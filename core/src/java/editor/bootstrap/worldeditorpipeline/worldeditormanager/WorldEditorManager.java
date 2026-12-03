@@ -238,6 +238,35 @@ public class WorldEditorManager extends ManagerPackage {
         return document;
     }
 
+    // Every pixel of one map color on a world's image painted in another, one step of the image's history, and saved
+    void replaceMapColor(String worldName, int mapColor, int replacementMapColor) {
+
+        if (!worldManager.hasWorld(worldName))
+            return;
+
+        WorldHandle replacedWorld = worldManager.getWorldHandleFromWorldName(worldName);
+        ImageDocumentInstance image = openLayerImage(
+                replacedWorld,
+                replacedWorld.getWorldName(),
+                replacedWorld.getWorldFile(),
+                replacedWorld.getWorld());
+        int imageColor = toImageColor(mapColor);
+        int replacementColor = toImageColor(replacementMapColor);
+
+        imageManager.beginPaint(image);
+
+        for (int y = 0; y < image.getHeight(); y++)
+            for (int x = 0; x < image.getWidth(); x++)
+                if (imageManager.pickColor(image, x, y) == imageColor)
+                    imageManager.paintPixel(image, x, y, replacementColor);
+
+        imageManager.flushPaint(image);
+        imageManager.endStroke(image);
+        setStatusMessage(imageManager.saveImage(image)
+                ? EditorSetting.WORLD_EDITOR_MESSAGE_SAVED + image.getImageName()
+                : EditorSetting.WORLD_EDITOR_MESSAGE_SAVE_FAILED + image.getImageName());
+    }
+
     // Every map tile and preview chunk a change to these world pixels can reach, regenerated, and the world drained
     // again so its rivers follow the edit wherever they run
     void restreamPixels(

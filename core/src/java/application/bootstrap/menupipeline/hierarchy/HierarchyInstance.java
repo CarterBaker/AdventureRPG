@@ -74,7 +74,7 @@ public class HierarchyInstance extends InstancePackage {
     // Expansion \\
 
     public boolean isExpanded(HierarchyNodeStruct node) {
-        return node.isExpandedByDefault() != toggledNodeKeys.contains(node.getNodeKey());
+        return toggledNodeKeys.contains(node.getNodeKey());
     }
 
     public void toggleExpanded(String nodeKey) {

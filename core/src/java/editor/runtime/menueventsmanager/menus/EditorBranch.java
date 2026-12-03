@@ -170,10 +170,6 @@ public class EditorBranch extends BranchPackage {
         tabManager.openCharacterWeights(window.getGLWindow());
     }
 
-    public void openCharacterPose(WindowInstance window) {
-        tabManager.openCharacterPose(window.getGLWindow());
-    }
-
     public void openCharacterPaint(WindowInstance window) {
         tabManager.openCharacterPaint(window.getGLWindow());
     }
@@ -204,6 +200,10 @@ public class EditorBranch extends BranchPackage {
 
     public void openAnimationEditor(WindowInstance window) {
         tabManager.openAnimationEditor(window.getGLWindow());
+    }
+
+    public void openAnimationTreeGraph(WindowInstance window) {
+        tabManager.openAnimationTreeGraph(window.getGLWindow());
     }
 
     public void openAnimationTreeEditor(WindowInstance window) {
@@ -272,10 +272,6 @@ public class EditorBranch extends BranchPackage {
 
     public void openRecorderKeyGraph(WindowInstance window) {
         tabManager.openRecorderKeyGraph(window.getGLWindow());
-    }
-
-    public void openRecordings(WindowInstance window) {
-        tabManager.openRecordings(window.getGLWindow());
     }
 
     public void openSoundLibrary(WindowInstance window) {

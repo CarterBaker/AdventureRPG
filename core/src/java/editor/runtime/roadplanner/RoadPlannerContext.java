@@ -88,7 +88,7 @@ public class RoadPlannerContext extends ContextPackage
 
     @Override
     public int getPaletteRevision() {
-        return roadPlannerManager.getRevision();
+        return roadPlannerManager.getPaletteRevision();
     }
 
     @Override

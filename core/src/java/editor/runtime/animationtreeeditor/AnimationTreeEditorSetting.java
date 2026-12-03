@@ -5,9 +5,9 @@ import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 public class AnimationTreeEditorSetting {
 
     /*
-     * Constants used only by AnimationTreeEditorContext — its toolbar menu
-     * and the row templates its rows are filled from in the Palette and
-     * Properties tabs.
+     * Constants used by the Blend Preview and the Blend Tree — the preview's
+     * status bar and the row templates their rows are filled from in the
+     * Palette and Properties tabs.
      */
 
     // Menus
@@ -54,5 +54,5 @@ public class AnimationTreeEditorSetting {
             null);
 
     // Properties — the title the Properties tab gives the tree's rows
-    public static final String PROPERTIES_TITLE = "Animation Tree";
+    public static final String PROPERTIES_TITLE = "Blend Tree";
 }

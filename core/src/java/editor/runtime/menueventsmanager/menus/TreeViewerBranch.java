@@ -1,7 +1,6 @@
 package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
-import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerNode;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -10,8 +9,8 @@ public class TreeViewerBranch extends BranchPackage {
 
     /*
      * Menu event handlers for the Tree Planner and Tree Viewer. Palette rows
-     * carry the species' name, graph nodes the node's and Properties rows the
-     * field's; a value is typed through the name dialog into the same setter
+     * carry the species' name and Properties rows the field's (a graph
+     * card is the planner's NodeGraphSystem's own); a value is typed through the name dialog into the same setter
      * the slider and step buttons use. New and Duplicate first open the
      * selected tree in the Hierarchy, so the Info Panel's own New and
      * Duplicate make the tree, named through the same dialogs; Save and
@@ -36,10 +35,6 @@ public class TreeViewerBranch extends BranchPackage {
 
     public void selectRow(String key) {
         treeViewerManager.selectTree(key);
-    }
-
-    public void selectNode(String node) {
-        treeViewerManager.selectNode(TreePlannerNode.valueOf(node));
     }
 
     // Fields \\

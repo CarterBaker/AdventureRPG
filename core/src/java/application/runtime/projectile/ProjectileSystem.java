@@ -20,7 +20,15 @@ public class ProjectileSystem extends SystemPackage {
     private ProjectileRenderSystem projectileRenderSystem;
     private WorldSystem worldSystem;
 
+    // Shown — whether this window draws thrown items, as an editor's layer eye leaves them out
+    private boolean shown;
+
     // Internal \\
+
+    @Override
+    protected void create() {
+        this.shown = true;
+    }
 
     @Override
     protected void get() {
@@ -36,7 +44,7 @@ public class ProjectileSystem extends SystemPackage {
 
         int windowID = context.getWindow().getWindowID();
 
-        if (!playerManager.hasPlayerForWindow(windowID))
+        if (!shown || !playerManager.hasPlayerForWindow(windowID))
             return;
 
         EntityInstance player = playerManager.getPlayerForWindow(windowID);
@@ -46,5 +54,11 @@ public class ProjectileSystem extends SystemPackage {
                 player.getWorldPositionStruct().getChunkCoordinate(),
                 worldSystem.getWorldFbo(),
                 context.getWindow());
+    }
+
+    // Accessible \\
+
+    public void setShown(boolean shown) {
+        this.shown = shown;
     }
 }

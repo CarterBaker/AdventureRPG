@@ -42,7 +42,6 @@ import editor.runtime.layerssource.LayersSourceSystem;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
-import editor.runtime.viewcamera.ViewCameraShareProvider;
 import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
@@ -51,7 +50,7 @@ import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public abstract class CharacterToolContext extends ContextPackage
-        implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider, ViewCameraShareProvider,
+        implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider,
         PropertiesProvider, PaletteRowSource, CharacterViewRowSource, FileMenuProvider, LayersProvider,
         CharacterModeProvider {
 

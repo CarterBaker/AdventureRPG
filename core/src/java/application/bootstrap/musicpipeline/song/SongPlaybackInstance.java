@@ -31,9 +31,10 @@ public class SongPlaybackInstance extends InstancePackage {
      * A player's song is held by name while it plays and let go when it stops
      * or ends. A song can instead follow a clock its owner drives, as the
      * recorder's timeline does: follow lays it out the same way and followTo
-     * walks it to the tick the owner's clock has reached, passing over every
-     * note before the first tick it is given, so it plays from wherever the
-     * clock stands; every note it sounds is scaled by the volume it follows
+     * walks it to the tick the owner's clock has reached, from the first tick
+     * it is given: every note begun before it and still held there is struck
+     * at once, as a sequencer chases notes, and every note already ended is
+     * passed over, so it plays from wherever the clock stands; every note it sounds is scaled by the volume it follows
      * at. Played on an override instrument, the song is moved by the whole
      * octaves that centre its notes in the instrument's range and any note
      * still outside is moved into it by octaves, so every note sounds. Placed
@@ -209,7 +210,7 @@ public class SongPlaybackInstance extends InstancePackage {
     }
 
     // The song walked to the tick its owner's clock has reached; the first tick it is given once its samples have
-    // landed is where it starts, every note before it passed over
+    // landed is where it starts, the notes still held there struck and every one ended before it passed over
     public void followTo(double tick) {
 
         if (!playing || !isReady())
@@ -228,18 +229,31 @@ public class SongPlaybackInstance extends InstancePackage {
         this.lastTick = at;
     }
 
-    // Every cursor moved on to its first note at or after the tick, and the clock set just before it
+    // Every cursor moved on to its first note at or after the tick, each note struck before it but still held there
+    // struck now, as a sequencer chases notes, and the clock set just before it
     private void skipTo(int tick) {
 
         for (int i = 0; i < cursorCount; i++) {
 
             SongCursorStruct cursor = cursors.get(i);
 
-            if (cursor.getKind() == SongClipKind.NOTES)
-                cursor.setNextNote(findFirstNote(cursor, tick));
+            if (cursor.getKind() != SongClipKind.NOTES)
+                continue;
+
+            int next = findFirstNote(cursor, tick);
+
+            chaseNotes(cursor, next, tick);
+            cursor.setNextNote(next);
         }
 
         this.lastTick = tick - 1;
+    }
+
+    // Every note of the window begun before the first note still to come and held past the tick
+    private void chaseNotes(SongCursorStruct cursor, int next, int tick) {
+        for (int note = findFirstNote(cursor, cursor.getWindowStart()); note < next; note++)
+            if (cursor.playsNote(note) && cursor.getNoteEndTick(note) > tick)
+                playNote(cursor, note);
     }
 
     private void resolve(SongCursorStruct cursor, short instrumentOverride) {

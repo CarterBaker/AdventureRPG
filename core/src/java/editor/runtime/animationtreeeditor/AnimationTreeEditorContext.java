@@ -19,6 +19,7 @@ import editor.runtime.filemenusource.FileMenuSourceSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -29,17 +30,14 @@ public class AnimationTreeEditorContext extends ContextPackage
         implements ViewCameraProvider, PropertiesProvider, CharacterViewRowSource, PaletteRowSource, FileMenuProvider {
 
     /*
-     * Editor tab for building animation trees: layers and their blend and
-     * bone masks, the nodes and blend spaces they play, the node each
-     * movement state and action enters, and the cross-fades between them —
-     * all played live on a character the tab simulates in any state, at any
-     * parameter, through any action. All state lives in
-     * AnimationTreeEditorManager and every edit in InfoManager; this tab
-     * reads input, orbits the camera, plays and draws the character, and
-     * shows the toolbar; the tree's layers and nodes are picked in the
-     * Palette tab and the values of what is picked, with how the character
-     * is simulated, set in the Properties tab, whose number sliders step them
-     * through the manager.
+     * Editor tab playing the animation tree the Blend Tree builds, live, on
+     * a character it simulates in any state, at any parameter, through any
+     * action. The Palette tab lists every entity whose race moves by a tree,
+     * one picked opening its tree and playing on it; the Properties tab holds
+     * how the character is simulated, then the values of the card or layer
+     * picked in the Blend Tree. All state lives in AnimationTreeEditorManager
+     * and every edit in InfoManager; this tab reads input, orbits the camera,
+     * plays and draws the character, and shows the status line.
      */
 
     // Internal
@@ -90,7 +88,6 @@ public class AnimationTreeEditorContext extends ContextPackage
         return AnimationTreeEditorSetting.PROPERTIES_TITLE;
     }
 
-    // How the character is simulated, then the values of the layer or node picked
     @Override
     public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
         animationTreeEditorManager.buildSimulationRows(rows);
@@ -109,7 +106,7 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     // Palette \\
 
-    // Every layer and node of the tree, to pick the one worked on
+    // Every entity whose race moves by a tree, to play its tree on
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;
@@ -122,7 +119,7 @@ public class AnimationTreeEditorContext extends ContextPackage
 
     @Override
     public void buildPaletteRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-        animationTreeEditorManager.buildPickRows(rows);
+        animationTreeEditorManager.buildEntityRows(rows);
     }
 
     @Override
@@ -142,9 +139,20 @@ public class AnimationTreeEditorContext extends ContextPackage
         return characterViewPoseSystem;
     }
 
+    // Stacked with the modelling and animation tabs, it shares their view
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_CHARACTER;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
+    }
+
     // Properties \\
 
-    // The values of the layer or node picked in the Palette tab
+    // How the character is simulated, then the values of the card or layer picked in the Blend Tree
     @Override
     public PropertiesContent getPropertiesContent() {
         return PropertiesContent.ROWS;

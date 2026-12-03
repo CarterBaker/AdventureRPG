@@ -120,9 +120,8 @@ public class EditorSetting {
     public static final String[] MENU_BAR_MENU_ELEMENTS = {
             "tools_menu",
             "assets_menu",
-            "characters_menu",
             "mesh_menu",
-            "textures_menu",
+            "animations_menu",
             "materials_menu",
             "world_menu",
             "media_menu",
@@ -365,18 +364,13 @@ public class EditorSetting {
             .with(FileMenuAction.DELETE, "deleteSelection");
     public static final FileMenuTableStruct FILE_MENU_RECORDER = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.RecorderBranch")
-            .with(FileMenuAction.SAVE, "saveRecording")
-            .with(FileMenuAction.UNDO, "undo")
-            .with(FileMenuAction.REDO, "redo")
-            .with(FileMenuAction.EXPORT, "exportMedia");
-    public static final FileMenuTableStruct FILE_MENU_RECORDINGS = new FileMenuTableStruct(
-            "editor.runtime.menueventsmanager.menus.RecordingsBranch")
             .with(FileMenuAction.NEW, "newRecording")
             .with(FileMenuAction.DUPLICATE, "duplicateRecording")
             .with(FileMenuAction.SAVE, "saveRecording")
             .with(FileMenuAction.DELETE, "deleteRecording")
             .with(FileMenuAction.UNDO, "undo")
-            .with(FileMenuAction.REDO, "redo");
+            .with(FileMenuAction.REDO, "redo")
+            .with(FileMenuAction.EXPORT, "exportMedia");
     public static final FileMenuTableStruct FILE_MENU_TREES = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.TreeViewerBranch")
             .with(FileMenuAction.NEW, "newTree")
@@ -412,7 +406,8 @@ public class EditorSetting {
     public static final FileMenuTableStruct FILE_MENU_BIOME_PLANNER = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.BiomePlannerBranch")
             .with(FileMenuAction.NEW, "newBiome")
-            .with(FileMenuAction.DUPLICATE, "duplicateBiome");
+            .with(FileMenuAction.DUPLICATE, "duplicateBiome")
+            .with(FileMenuAction.DELETE, "deleteBiome");
     public static final FileMenuTableStruct FILE_MENU_SHIPWRIGHT = new FileMenuTableStruct(
             "application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch")
             .with(FileMenuAction.NEW, "newShip")
@@ -436,7 +431,6 @@ public class EditorSetting {
     public static final String DIALOG_TITLE_SAVE_OVER_SUFFIX = "?";
     public static final String DIALOG_TITLE_COPY_PREFIX = "Copy ";
     public static final String DIALOG_TITLE_COPY_SUFFIX = " as";
-    public static final String DIALOG_TITLE_UNIQUE_PREFIX = "Unique ";
     public static final String DIALOG_TITLE_EDIT_VALUE = "Edit Value";
     public static final String DIALOG_TITLE_NEW_IMAGE = "Name the New Image";
     public static final String DIALOG_TITLE_NEW_MATERIAL = "Name the New Material";
@@ -447,8 +441,7 @@ public class EditorSetting {
     public static final String DIALOG_TITLE_NEW_NODE = "New Node";
     public static final String DIALOG_TITLE_RENAME_NODE = "Rename Node";
     public static final String DIALOG_TITLE_NEW_RECORDING = "New media file: type its name";
-    public static final String DIALOG_TITLE_RENAME_RECORDING = "Rename Recording";
-    public static final String DIALOG_TITLE_DUPLICATE_RECORDING = "Copy Recording As";
+    public static final String DIALOG_TITLE_DUPLICATE_RECORDING = "Copy media file as";
     public static final String DIALOG_TITLE_RENAME_TAKE = "Rename Take";
     public static final String DIALOG_TITLE_NEST_SELECTION = "Nest Selection As";
     public static final String DIALOG_TITLE_KEY_VALUE = "Key Value";
@@ -574,8 +567,9 @@ public class EditorSetting {
     // Tabs
     public static final String TAB_TITLE_COMMAND_CONSOLE = "Command Console";
     public static final String TAB_TITLE_ARPG_VIEWER = "ARPG Viewer";
-    public static final String TAB_TITLE_ANIMATION_EDITOR = "Animation Editor";
-    public static final String TAB_TITLE_ANIMATION_TREE_EDITOR = "Animation Tree Editor";
+    public static final String TAB_TITLE_ANIMATION_EDITOR = "Pose Editor";
+    public static final String TAB_TITLE_ANIMATION_TREE_EDITOR = "Blend Preview";
+    public static final String TAB_TITLE_ANIMATION_TREE_GRAPH = "Blend Tree";
     public static final String TAB_TITLE_BIOME_PLANNER = "Biome Planner";
     public static final String TAB_TITLE_BIOME_VIEWER = "Biome Viewer";
     public static final String TAB_TITLE_BRUSHES = "Brushes";
@@ -588,7 +582,6 @@ public class EditorSetting {
     public static final String TAB_TITLE_CHARACTER_WEIGHTS = "Weights";
     public static final String TAB_TITLE_CHARACTER_PAINT = "Paint";
     public static final String TAB_TITLE_CHARACTER_RIG = "Rig";
-    public static final String TAB_TITLE_CHARACTER_POSE = "Pose";
     public static final String TAB_TITLE_CHARACTER_UV = "UV";
     public static final String TAB_TITLE_CHARACTER_TOPOLOGY = "Topology";
     public static final String TAB_TITLE_CHARACTER_HAIR = "Hair";
@@ -607,7 +600,6 @@ public class EditorSetting {
     public static final String TAB_TITLE_TIMELINE = "Timeline";
     public static final String TAB_TITLE_RECORDER_KEYS = "Keys";
     public static final String TAB_TITLE_RECORDER_KEY_GRAPH = "Keys Graph";
-    public static final String TAB_TITLE_RECORDINGS = "Recordings";
     public static final String TAB_TITLE_SOUND_LIBRARY = "Sound Library";
     public static final String TAB_TITLE_NOTE_LIBRARY = "Note Library";
     public static final String TAB_TITLE_SCENE_ASSETS = "Scene Assets";
@@ -777,6 +769,32 @@ public class EditorSetting {
     public static final int FLAT_VIEW_BUTTON_HAND = Buttons.LEFT;
     public static final String FLAT_VIEW_UNIFORM_UV_TO_CLIP = "u_uvToClip";
 
+    // Node Graph — the view every node graph is drawn in (the Tree Planner's, the Blend Tree's): its menu and the
+    // entries it is filled through, the templates of a card, a card's line and a link with its arrowhead, and how
+    // cards are sized and spaced in window pixels; a link and its twin running back are drawn apart by the offset
+    public static final String MENU_NODE_GRAPH = "editor/NodeGraph/Graph";
+    public static final int ENTRY_NODE_GRAPH_LINKS = 0;
+    public static final int ENTRY_NODE_GRAPH_NODES = 1;
+    public static final int ENTRY_NODE_GRAPH_STATUS = 2;
+    public static final String TEMPLATE_NODE_GRAPH_CARD = "editor/NodeGraph/node_graph_card";
+    public static final String TEMPLATE_NODE_GRAPH_LINE = "editor/NodeGraph/node_graph_line";
+    public static final String TEMPLATE_NODE_GRAPH_LINK = "editor/NodeGraph/node_graph_link";
+    public static final String TEMPLATE_NODE_GRAPH_LINK_END = "editor/NodeGraph/node_graph_link_end";
+    public static final String ELEMENT_NODE_GRAPH_CARD_TITLE = "node_graph_card_title";
+    public static final String ELEMENT_NODE_GRAPH_CARD_LINES = "node_graph_card_lines";
+    public static final float NODE_GRAPH_CARD_WIDTH = 230f;
+    public static final float NODE_GRAPH_CARD_HEADER = 28f;
+    public static final float NODE_GRAPH_CARD_LINE = 16f;
+    public static final float NODE_GRAPH_CARD_PADDING = 8f;
+    public static final float NODE_GRAPH_COLUMN_GAP = 72f;
+    public static final float NODE_GRAPH_ROW_GAP = 24f;
+    public static final float NODE_GRAPH_MARGIN = 24f;
+    public static final float NODE_GRAPH_LINK_PIXELS = 2f;
+    public static final float NODE_GRAPH_LINK_TWIN_OFFSET = 5f;
+    public static final float NODE_GRAPH_LINK_END_DEGREES = 45f;
+    public static final float NODE_GRAPH_PICKED_ALPHA = 0.45f;
+    public static final float NODE_GRAPH_NODE_ALPHA = 1f;
+
     // View Camera — the one camera of every 3D viewport: the orbit button turns it and the pan button slides it, a
     // drag begun on a press no tool claimed; each notch of the wheel zooms by a factor; distances are in the bounding
     // radius of what is framed; a view snapped straight up or down leans this far so the camera keeps its heading
@@ -796,6 +814,11 @@ public class EditorSetting {
     // View Camera Share — the kind of view a viewport hands on to the tabs stacked with it; none keeps it its own
     public static final String VIEW_CAMERA_SHARE_NONE = "";
     public static final String VIEW_CAMERA_SHARE_CHARACTER = "character";
+    public static final String VIEW_CAMERA_SHARE_WORLD = "world";
+    public static final String VIEW_CAMERA_SHARE_VOXEL = "voxel";
+    public static final String VIEW_CAMERA_SHARE_SHIP = "ship";
+    public static final String VIEW_CAMERA_SHARE_TREE = "tree";
+    public static final String VIEW_CAMERA_SHARE_MATERIAL = "material";
 
     // View Gizmo — the axis gizmo in a viewport's corner (ViewGizmoSystem), as Blender's navigation gizmo: each axis a
     // bubble where it points on screen out to a radius in pixels, placed in steps across the gizmo, the positive ones
@@ -976,7 +999,7 @@ public class EditorSetting {
             "editor/AnimationEditor/animation_editor_item_row",
             "editor/AnimationEditor/animation_editor_item_row_selected",
             "editor/AnimationEditor/animation_editor_number_row",
-            null,
+            "editor/AnimationEditor/animation_editor_text_row",
             "editor/AnimationEditor/animation_editor_choice_row",
             "editor/AnimationEditor/animation_editor_action_row",
             null,
@@ -1175,7 +1198,6 @@ public class EditorSetting {
     public static final String CHARACTER_EDITOR_MODE_RIG = "Rig";
     public static final String CHARACTER_EDITOR_MODE_PAINT = "Paint";
     public static final String CHARACTER_EDITOR_MODE_UV = "UV";
-    public static final String CHARACTER_EDITOR_MODE_POSE = "Pose";
     public static final String CHARACTER_EDITOR_POSE_REST = "Bind";
     public static final String CHARACTER_EDITOR_POSE_IDLE = "Idle";
     public static final String CHARACTER_EDITOR_POSE_WALK = "Walk";
@@ -1445,8 +1467,6 @@ public class EditorSetting {
     public static final String CHARACTER_EDITOR_STATUS_RIG_HINT = "Click a joint to pick its bone; Move drags it,"
             + " Rotate turns its bind, Scale sizes it, Place adds a child, Erase removes one; the mesh stays put (Pose"
             + " on the Mesh layer moves it); drag off the joints to orbit";
-    public static final String CHARACTER_EDITOR_STATUS_POSE_HINT = "Pose turns the bone whose joint you drag, Pick"
-            + " picks one; the pose holds in every modelling tab until Reset Pose; drag off the joints to orbit";
     public static final String CHARACTER_EDITOR_STATUS_TRANSFORM_HINT = "X Y Z hold to an axis, Ctrl snaps, click or "
             + "Enter confirms, right click or Esc cancels";
     public static final String CHARACTER_EDITOR_MESSAGE_MESH_EMPTY = "A mesh needs at least one face";
@@ -2147,6 +2167,9 @@ public class EditorSetting {
 
     // Animation Editor — panel keys; the channel rows are keyed by their fields
     public static final String ANIMATION_EDITOR_KEY_BONE = "bone";
+    public static final String ANIMATION_EDITOR_KEY_CLIP = "clip";
+    public static final String ANIMATION_EDITOR_KEY_RIG = "clip_rig";
+    public static final String ANIMATION_EDITOR_KEY_LENGTH = "clip_length";
     public static final String ANIMATION_EDITOR_KEY_CHARACTER = "character";
     public static final String ANIMATION_EDITOR_KEY_LOOP = "loop";
     public static final String ANIMATION_EDITOR_KEY_ADD_KEY = "add_key";
@@ -2176,14 +2199,20 @@ public class EditorSetting {
 
     // Animation Editor — panel text
     public static final String ANIMATION_EDITOR_HEADER_CLIP = "Clip";
-    public static final String ANIMATION_EDITOR_HEADER_BONES = "Bones";
+    public static final String ANIMATION_EDITOR_HEADER_ROOT_FOLDER = "Animations";
     public static final String ANIMATION_EDITOR_HEADER_POSE = "Whole Pose";
     public static final String ANIMATION_EDITOR_HEADER_KEY = "Key ";
     public static final String ANIMATION_EDITOR_HEADER_NO_KEY = "No key at ";
     public static final String ANIMATION_EDITOR_KEY_AT = " at ";
     public static final String ANIMATION_EDITOR_KEY_COUNT_OPEN = "  (";
     public static final String ANIMATION_EDITOR_KEY_COUNT_CLOSE = ")";
+    public static final String ANIMATION_EDITOR_PALETTE_NO_CHARACTER =
+            "No entity chosen: pick one in the Properties tab";
+    public static final String ANIMATION_EDITOR_PALETTE_NO_ANIMATIONS =
+            "No animations on this entity's rig yet: File, New";
     public static final String ANIMATION_EDITOR_LABEL_CHARACTER = "Entity";
+    public static final String ANIMATION_EDITOR_LABEL_RIG = "Rig";
+    public static final String ANIMATION_EDITOR_LABEL_LENGTH = "Length";
     public static final String ANIMATION_EDITOR_LABEL_LOOP = "Loops";
     public static final String ANIMATION_EDITOR_LABEL_ROTATION = "Rotation";
     public static final String ANIMATION_EDITOR_LABEL_POSITION = "Position";
@@ -2251,6 +2280,8 @@ public class EditorSetting {
     public static final String ANIMATION_TREE_EDITOR_KEY_PLAY_ACTION = "play_action";
     public static final String ANIMATION_TREE_EDITOR_KEY_LAYER = "layer";
     public static final String ANIMATION_TREE_EDITOR_KEY_NODE = "node";
+    public static final String ANIMATION_TREE_EDITOR_KEY_LAYER_NODE = "layer_node";
+    public static final String ANIMATION_TREE_EDITOR_KEY_ENTITY = "entity";
     public static final String ANIMATION_TREE_EDITOR_KEY_ADD_LAYER = "add_layer";
     public static final String ANIMATION_TREE_EDITOR_KEY_RENAME_LAYER = "rename_layer";
     public static final String ANIMATION_TREE_EDITOR_KEY_REMOVE_LAYER = "remove_layer";
@@ -2301,6 +2332,7 @@ public class EditorSetting {
     public static final String ANIMATION_TREE_EDITOR_VIEW_MASK = "Mask";
     public static final String ANIMATION_TREE_EDITOR_VIEW_TRANSITIONS = "Transitions";
     public static final String ANIMATION_TREE_EDITOR_HEADER_SIMULATE = "Simulate";
+    public static final String ANIMATION_TREE_EDITOR_HEADER_ENTITIES = "Entities";
     public static final String ANIMATION_TREE_EDITOR_HEADER_LAYERS = "Layers";
     public static final String ANIMATION_TREE_EDITOR_HEADER_NODES = "Nodes";
     public static final String ANIMATION_TREE_EDITOR_HEADER_BLEND = "Blend";
@@ -2355,6 +2387,22 @@ public class EditorSetting {
     public static final String ANIMATION_TREE_EDITOR_MESSAGE_SAVED = "Saved ";
     public static final String ANIMATION_TREE_EDITOR_MESSAGE_REVERTED = "Reverted ";
     public static final String ANIMATION_TREE_EDITOR_MESSAGE_DELETED = "Deleted ";
+
+    // Blend Tree — the graph of the layer picked: its cards' keys, titles and lines
+    public static final String ANIMATION_TREE_GRAPH_KEY_ENTRY = "entry";
+    public static final String ANIMATION_TREE_GRAPH_KEY_TRANSITIONS = "transitions";
+    public static final String ANIMATION_TREE_GRAPH_KEY_OUTPUT = "output";
+    public static final String ANIMATION_TREE_GRAPH_KEY_MASK = "mask";
+    public static final String ANIMATION_TREE_GRAPH_TITLE_ENTRY = "Entry";
+    public static final String ANIMATION_TREE_GRAPH_TITLE_TRANSITIONS = "Transitions";
+    public static final String ANIMATION_TREE_GRAPH_TITLE_MASK = "Bone Mask";
+    public static final String ANIMATION_TREE_GRAPH_LINE_ARROW = "  >  ";
+    public static final String ANIMATION_TREE_GRAPH_LINE_VALUE = "  ";
+    public static final String ANIMATION_TREE_GRAPH_LINE_AT = "  at ";
+    public static final String ANIMATION_TREE_GRAPH_LINE_OPEN = " (";
+    public static final String ANIMATION_TREE_GRAPH_LINE_CLOSE = ")";
+    public static final String ANIMATION_TREE_GRAPH_MASK_WHOLE_BODY = "Whole body";
+    public static final String ANIMATION_TREE_GRAPH_MASK_BONES = " bones weighted";
     public static final String ANIMATION_TREE_EDITOR_MESSAGE_LAST_LAYER = "A tree needs at least its base layer";
     public static final String ANIMATION_TREE_EDITOR_MESSAGE_NO_ACTION = "No layer plays the action ";
 
@@ -2659,6 +2707,46 @@ public class EditorSetting {
     public static final String NEW_IMAGE_LABEL_WIDTH = "Width";
     public static final String NEW_IMAGE_LABEL_HEIGHT = "Height";
     public static final String NEW_IMAGE_LABEL_BACKGROUND = "Background";
+
+    // Info Dialog — New, Duplicate and Delete of a content entry
+    public static final String MENU_INFO_DIALOG = "editor/InfoDialog/Dialog";
+    public static final String MENU_INFO_DIALOG_HEADER_ROW = "editor/InfoDialog/info_dialog_header_row";
+    public static final String MENU_INFO_DIALOG_SLIDER_ROW = "editor/InfoDialog/info_dialog_slider_row";
+    public static final String MENU_INFO_DIALOG_OPTION_ROW = "editor/InfoDialog/info_dialog_option_row";
+    public static final String MENU_INFO_DIALOG_TEXT_ROW = "editor/InfoDialog/info_dialog_text_row";
+    public static final int ENTRY_INFO_DIALOG_TITLE = 0;
+    public static final int ENTRY_INFO_DIALOG_OPTIONS = 1;
+    public static final int ENTRY_INFO_DIALOG_STATUS = 2;
+    public static final int ENTRY_INFO_DIALOG_CONFIRM = 3;
+    public static final String ELEMENT_INFO_DIALOG_ROW_LABEL = "info_dialog_row_label";
+    public static final String ELEMENT_INFO_DIALOG_ROW_VALUE = "info_dialog_row_value";
+    public static final String ELEMENT_INFO_DIALOG_ROW_VALUE_BUTTON = "info_dialog_row_value_button";
+    public static final String ELEMENT_INFO_DIALOG_ROW_PREVIOUS = "info_dialog_row_previous";
+    public static final String ELEMENT_INFO_DIALOG_ROW_NEXT = "info_dialog_row_next";
+    public static final String ELEMENT_INFO_DIALOG_SLIDER_TRACK = "info_dialog_slider_track";
+    public static final String ELEMENT_INFO_DIALOG_SLIDER_KNOB = "info_dialog_slider_knob";
+    public static final String INFO_DIALOG_FIELD_NAME = "#name";
+    public static final String INFO_DIALOG_HEADER_NAME = "Name";
+    public static final String INFO_DIALOG_HEADER_FIELDS = "Fields";
+    public static final String INFO_DIALOG_HEADER_USES = "Where it is named";
+    public static final String INFO_DIALOG_LABEL_NAME = "Name";
+    public static final String INFO_DIALOG_CONFIRM_CREATE = "Create";
+    public static final String INFO_DIALOG_CONFIRM_DELETE = "Delete";
+    public static final String INFO_DIALOG_READY_CREATE = "Ready to create";
+    public static final String INFO_DIALOG_READY_DELETE = "Nothing else names it: ready to delete";
+    public static final String INFO_DIALOG_READY_DELETE_PLAN = "Ready to delete: every use is removed or replaced";
+    public static final String INFO_DRAFT_TITLE_NEW = "New in ";
+    public static final String INFO_DRAFT_TITLE_COPY = "Duplicate ";
+    public static final String INFO_DRAFT_PROBLEM_NO_NAME = "Type a name for it";
+    public static final String INFO_DRAFT_PROBLEM_INVALID_NAME = "That name cannot be a file's name";
+    public static final String INFO_DRAFT_PROBLEM_TAKEN = " is already taken";
+    public static final String INFO_DRAFT_PROBLEM_UNIQUE = " is already used by another entry";
+    public static final String INFO_DELETE_TITLE = "Delete ";
+    public static final String INFO_DELETE_REMOVE = "Remove it";
+    public static final String INFO_DELETE_REPLACE = "Replace with ";
+    public static final String INFO_DELETE_NO_REPLACEMENT = "Nothing can replace it";
+    public static final String INFO_DELETE_PROBLEM_NO_REPLACEMENT = "Nothing can replace it in ";
+    public static final int INFO_DELETE_CHOICE_REMOVE = -1;
     public static final String IMAGE_TEMP_SUFFIX = ".tmp";
     public static final int IMAGE_HISTORY_MAX_STEPS = 64;
     public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
@@ -2874,7 +2962,6 @@ public class EditorSetting {
     public static final String TOOL_CANVAS_CHARACTER_UV = "UV";
     public static final String TOOL_CANVAS_CHARACTER_TOPOLOGY = "Topology";
     public static final String TOOL_CANVAS_CHARACTER_HAIR = "Hair";
-    public static final String TOOL_CANVAS_CHARACTER_POSE = "Pose";
     public static final String TOOL_CANVAS_UV_EDITOR = "UV Editor";
     public static final String TOOL_CANVAS_IMAGE_EDITOR = "Image Editor";
     public static final String TOOL_CANVAS_MATERIAL_VIEWER = "Material Viewer";
@@ -3028,6 +3115,7 @@ public class EditorSetting {
     public static final String WORLD_EDITOR_LAYER_BIOMES = "Biomes";
     public static final String WORLD_EDITOR_LAYER_HEIGHTS = "Heights";
     public static final String WORLD_EDITOR_LAYER_CUBE = "Cube";
+    public static final String WORLD_EDITOR_LAYER_PLAYERS = "Players";
     public static final float WORLD_EDITOR_HEIGHT_PERCENT_SCALE = 100f;
     public static final String WORLD_EDITOR_HEIGHT_RAISE = "Raise ";
     public static final String WORLD_EDITOR_HEIGHT_LOWER = "Lower ";
@@ -3046,8 +3134,6 @@ public class EditorSetting {
     public static final String WORLD_EDITOR_MESSAGE_CELL_HELD = "This settlement cell already holds ";
     public static final String WORLD_EDITOR_MESSAGE_PLACEMENT_GONE = "The edited placement no longer stands";
     public static final String WORLD_EDITOR_MESSAGE_PLACEMENTS_RELOAD_FAILED = "Could not reload placements of ";
-    public static final String WORLD_EDITOR_PLAYERS_ON = "Players On";
-    public static final String WORLD_EDITOR_PLAYERS_OFF = "Players Off";
     public static final String WORLD_EDITOR_DIRTY_MARKER = "*";
     public static final String WORLD_EDITOR_STATUS_SEPARATOR = "  |  ";
     public static final String WORLD_EDITOR_STATUS_NO_BIOME =
@@ -3511,9 +3597,7 @@ public class EditorSetting {
     public static final String INFO_MESSAGE_REVERTED = "Reverted ";
     public static final String INFO_MESSAGE_CREATED = "Created ";
     public static final String INFO_MESSAGE_DELETED = "Deleted ";
-    public static final String INFO_MESSAGE_COPIED = "Copied ";
     public static final String INFO_MESSAGE_DUPLICATED = "Duplicated ";
-    public static final String INFO_MESSAGE_COPY_ABORTED = "Copy aborted: the source or a unique value changed";
     public static final String INFO_MESSAGE_REQUIRED = "Required fields cannot be removed";
     public static final String INFO_MESSAGE_FIXED_LENGTH = "This list has a fixed length";
     public static final String INFO_MESSAGE_SAVED_OF = " of ";
@@ -3916,7 +4000,6 @@ public class EditorSetting {
     public static final String SCENE_ASSETS_MENU = "editor/SceneAssets/SceneAssets";
     public static final String TRANSITIONS_MENU = "editor/Transitions/Transitions";
     public static final String FILTERS_MENU = "editor/Filters/Filters";
-    public static final String RECORDINGS_MENU = "editor/Recordings/Recordings";
     public static final String SOUND_LIBRARY_STATUS_READY =
             "Pick a sound to sample it, or drag it onto the Timeline";
     public static final String SOUND_LIBRARY_STATUS_SELECTED = "Selected ";
@@ -4118,6 +4201,9 @@ public class EditorSetting {
     public static final String RECORDER_LAYER_CHANNEL_SEPARATOR = ", ";
     public static final String RECORDER_LAYERS_TITLE_TAKE_FORMAT = "Layers of %s";
     public static final String RECORDER_PALETTE_TAKES_FORMAT = "Takes of %s";
+    public static final String RECORDER_PALETTE_MEDIA_HEADER = "Media";
+    public static final String RECORDER_PALETTE_NO_MEDIA = "No media yet: File, New, or Record in the Recorder";
+    public static final String RECORDER_PALETTE_KEY_MEDIA_PREFIX = "media_";
     public static final String RECORDER_LAYERS_TITLE_NO_CLIP = "Recorder: select a clip of a take";
     public static final String RECORDER_LAYERS_TITLE_NO_RECORDING = "Recorder: no media file open";
     public static final String RECORDER_LAYERS_TITLE_ARMED = "Recorded by the next take";
@@ -4417,12 +4503,10 @@ public class EditorSetting {
     public static final String RECORDER_STATUS_UNREADABLE = "Recording could not be read: ";
     public static final String RECORDER_STATUS_OPENED = "Opened ";
     public static final String RECORDER_STATUS_SAVE_FAILED = "Could not save ";
-    public static final String RECORDER_STATUS_RENAMED = "Renamed to ";
-    public static final String RECORDER_STATUS_RENAME_FAILED = "Could not rename ";
     public static final String RECORDER_STATUS_DELETED = "Deleted ";
     public static final String RECORDER_STATUS_DELETE_FAILED = "Could not delete ";
     public static final String RECORDER_STATUS_DUPLICATED = "Copied and opened as ";
-    public static final String RECORDER_STATUS_NO_RECORDING = "Open a recording in the Recordings tool first";
+    public static final String RECORDER_STATUS_NO_RECORDING = "Open a media file from the Palette tab first";
     public static final String RECORDER_STATUS_TRANSITION_PLACED = "Laid transition ";
     public static final String RECORDER_STATUS_TRANSITION_CHANGED = "Changed transition ";
     public static final String RECORDER_STATUS_TRANSITION_REMOVED = "Removed transition ";

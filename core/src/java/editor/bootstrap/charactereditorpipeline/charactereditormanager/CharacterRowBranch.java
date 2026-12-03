@@ -113,9 +113,7 @@ class CharacterRowBranch extends BranchPackage {
     // Mesh and Weights tabs those of the rig the part edited is on, its own rig's after the character's)
     void buildPickRows(CharacterDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RigHandle rigHandle = characterPropertyBranch.resolveRig(document);
-
-        if (rigHandle == null)
+        if (characterPropertyBranch.resolveRig(document) == null)
             return;
 
         switch (characterEditorManager.getMode()) {
@@ -129,7 +127,6 @@ class CharacterRowBranch extends BranchPackage {
             }
             case TOPOLOGY, SCULPT, PAINT, UV, HAIR -> characterMeshRowBranch.addPartRows(document, rows);
             case RIG -> characterRigRowBranch.addBoneRows(rows);
-            case POSE -> addBoneRows(rigHandle, rows);
         }
     }
 
@@ -259,15 +256,20 @@ class CharacterRowBranch extends BranchPackage {
         switch (characterEditorManager.getMode()) {
             case APPEARANCE -> addPreviewRows(document, rows);
             case EQUIPMENT -> addAnchorPropertyRows(document, rows);
-            case MESH -> characterMeshRowBranch.buildMeshRows(rows);
+            case MESH -> {
+                characterMeshRowBranch.buildMeshRows(rows);
+                characterPosePropertyBranch.buildPropertyRows(rows);
+            }
             case TOPOLOGY -> characterMeshRowBranch.buildTopologyRows(rows);
             case SCULPT -> characterMeshRowBranch.buildSculptRows(rows);
-            case WEIGHTS -> characterMeshRowBranch.buildWeightRows(rows);
+            case WEIGHTS -> {
+                characterMeshRowBranch.buildWeightRows(rows);
+                characterPosePropertyBranch.buildPropertyRows(rows);
+            }
             case PAINT -> characterPaintRowBranch.buildPropertyRows(rows);
             case RIG -> characterRigRowBranch.buildPropertyRows(rows);
             case UV -> characterUVBranch.buildPropertyRows(rows);
             case HAIR -> characterGroomBranch.buildPropertyRows(rows);
-            case POSE -> characterPosePropertyBranch.buildPropertyRows(rows);
         }
     }
 

@@ -196,15 +196,20 @@ public class EngineSetting {
     public static final int LOADER_BATCH_SIZE = 32;
     public static final String SAVE_DIRECTORY = "Saves";
     public static final String SCREENSHOT_DIRECTORY = "Screenshots";
-    public static final String USER_ASSETS_DIRECTORY = "Assets";
+    public static final String USER_ASSETS_DIRECTORY = BIN_DIRECTORY + "/Assets";
     public static final String MEDIA_USER_DIRECTORY = USER_ASSETS_DIRECTORY + "/Media";
     public static final String SETTINGS_FILE_NAME = "Settings.arpg";
+    public static final String[][] USER_FOLDER_RELOCATIONS = {
+            { "Assets", USER_ASSETS_DIRECTORY },
+            { EDITOR_SETTINGS_FILE_NAME, BIN_DIRECTORY + "/" + EDITOR_SETTINGS_FILE_NAME },
+            { SETTINGS_FILE_NAME, BIN_DIRECTORY + "/" + SETTINGS_FILE_NAME },
+            { "Logs", BIN_DIRECTORY + "/Logs" } };
     public static final String SETTINGS_UBO = "SettingsData";
     public static final String POST_PROCESS_UBO = "PostProcessData";
     public static final String VERSION = "0.0.0.1a";
 
     // Logging
-    public static final String LOG_DIRECTORY = "Logs";
+    public static final String LOG_DIRECTORY = BIN_DIRECTORY + "/Logs";
     public static final String LOG_DIRECTORY_PROPERTY = "adventurerpg.logDirectory";
     public static final String LOG_FILE_NAME_FORMAT = "AdventureRPG_%s_%s.log";
     public static final String LOG_FILE_TIMESTAMP_PATTERN = "yyyy-MM-dd_HH-mm-ss";

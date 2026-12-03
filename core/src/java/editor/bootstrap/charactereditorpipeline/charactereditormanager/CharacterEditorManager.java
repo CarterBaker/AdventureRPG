@@ -3075,7 +3075,7 @@ public class CharacterEditorManager extends ManagerPackage {
     // Pick, which takes a colour
     public boolean isBoneTool() {
 
-        if (!mode.editsVertices() && !mode.posesBones())
+        if (!mode.editsVertices())
             return false;
 
         EditorTool tool = toolManager.getTool(mode.getToolCanvas());

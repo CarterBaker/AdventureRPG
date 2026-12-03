@@ -16,6 +16,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.viewcamera.ViewCameraSubject;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.worldmap.WorldMapSetting;
 import editor.runtime.worldmap.layer.WorldMapLayer;
@@ -45,7 +46,10 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
      * hierarchy. The settled view is handed to the engine's map each frame,
      * which answers with the tiles to draw. Positions are world blocks,
      * wrapped like the world itself, and screen positions are window pixels
-     * with y up. A globe world is shown on its globe instead, a ball of unit
+     * with y up. The flat view is shared with the tabs stacked with it
+     * through the view camera's plane: one handed to it is taken, letting go
+     * of the character, and every move of its own is handed on. A globe
+     * world is shown on its globe instead, a ball of unit
      * radius the shared view camera orbits and closes on from its surface;
      * following turns the view to look straight down on the character,
      * orbiting lets go of it, a press is read where its pick ray strikes the
@@ -71,6 +75,11 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
     private double centerZ;
     private double blocksPerPixel;
     private boolean following;
+
+    // Handed — the shared plane as this view last left it
+    private double handedX;
+    private double handedZ;
+    private double handedBlocksPerPixel;
 
     // Layers
     private WorldMapLayerSystem worldMapLayerSystem;
@@ -135,6 +144,15 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
             return;
         }
 
+        ViewCameraStateStruct shared = viewCameraSystem.getViewCameraState();
+
+        if (shared.isPlaneMovedFrom(handedX, handedZ, handedBlocksPerPixel))
+            takePlane(shared);
+
+        double lastX = centerX;
+        double lastZ = centerZ;
+        double lastZoom = blocksPerPixel;
+
         syncMapView();
         handleZoom();
         handlePress();
@@ -150,12 +168,37 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         centerZ = WorldWrapUtility.wrapBlockZ(worldHandle, centerZ);
         blocksPerPixel = clampZoom(blocksPerPixel);
 
+        if (!shared.hasPlane() || centerX != lastX || centerZ != lastZ || blocksPerPixel != lastZoom)
+            handPlane(shared);
+
         syncMapView();
 
         WindowInstance window = context.getWindow();
 
         if (window.getWidth() > 0 && window.getHeight() > 0)
             mapManager.resolveView(mapView);
+    }
+
+    // The flat view the stack handed over taken, no longer following the player
+    private void takePlane(ViewCameraStateStruct shared) {
+        centerX = shared.getPlaneX();
+        centerZ = shared.getPlaneZ();
+        blocksPerPixel = clampZoom(shared.getPlaneBlocksPerPixel());
+        this.following = false;
+        notePlane(shared);
+    }
+
+    // This view handed to the stack
+    private void handPlane(ViewCameraStateStruct shared) {
+        shared.setPlane(centerX, centerZ, blocksPerPixel);
+        notePlane(shared);
+    }
+
+    // The plane as this view last left it, so a change from it is one handed over
+    private void notePlane(ViewCameraStateStruct shared) {
+        this.handedX = shared.getPlaneX();
+        this.handedZ = shared.getPlaneZ();
+        this.handedBlocksPerPixel = shared.getPlaneBlocksPerPixel();
     }
 
     private void syncMapView() {

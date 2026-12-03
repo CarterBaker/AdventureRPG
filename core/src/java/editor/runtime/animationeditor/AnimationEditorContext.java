@@ -25,6 +25,7 @@ import editor.runtime.input.EditorInputSystem;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -144,7 +145,7 @@ public class AnimationEditorContext extends ContextPackage
 
     @Override
     public int getPaletteRevision() {
-        return animationEditorManager.getRevision();
+        return animationEditorManager.getPaletteRevision();
     }
 
     @Override
@@ -167,6 +168,17 @@ public class AnimationEditorContext extends ContextPackage
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return characterViewPoseSystem;
+    }
+
+    // Stacked with the modelling and animation tabs, it shares their view
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_CHARACTER;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // File Menu \\

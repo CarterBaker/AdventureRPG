@@ -128,7 +128,7 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         LayoutPlannerNode[] nodes = LayoutPlannerNode.values();
         LayerNodeStruct root = new LayerNodeStruct(
-                nodes[0].name(), describeNode(nodes[0]), true, false, true, true);
+                nodes[0].name(), describeNode(nodes[0]), true, false, true);
 
         if (node == nodes[0])
             root.markChosen();
@@ -136,7 +136,7 @@ public class LayoutPlannerManager extends ManagerPackage {
         for (int i = 1; i < nodes.length; i++)
             root.addChild(new LayerNodeStruct(
                     nodes[i].name(), describeNode(nodes[i]), nodes[i] == node,
-                    nodes[i].hideable, !hidden[i], false));
+                    nodes[i].hideable, !hidden[i]));
 
         roots.add(root);
     }

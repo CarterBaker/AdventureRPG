@@ -154,13 +154,14 @@ public class RecorderManager extends ManagerPackage {
      * read again whenever it is asked for, and the Dev window renders the
      * timeline both with and without the clip it lies on — the side it plays
      * each frame set here — so the two can be blended; every clip's own sounds
-     * fade in and out with its transitions. The recordings themselves are
-     * listed, opened, renamed, copied and deleted from the Recordings tool.
+     * fade in and out with its transitions. The media files themselves are
+     * listed and opened in the Palette tab, made, copied and deleted through
+     * the File menu.
      * Each structural change marks the recording unsaved, moves the revision
      * the recorder tab redraws on and is a step of the open recording's undo
      * history, undone and redone as one, the selection and view kept. Takes save the recording at once.
      * A clip plays a take, another recording nested by name, a song or a notes
-     * clip: a saved recording dragged from the Recordings tab is laid as a
+     * clip: a saved recording dragged from the Palette tab is laid as a
      * clip nesting it, refused when it would reach the open recording again at
      * any depth, naming the loop, or when it shows a picture of another world;
      * every clip is bound to what it names whenever a recording opens, and a
@@ -231,10 +232,6 @@ public class RecorderManager extends ManagerPackage {
     private int writtenRevision;
     private int gestureCount;
 
-    // Recordings — whether the Recordings tab lists the animations of the character chosen rather than the
-    // media files
-    private boolean listingAnimations;
-
     // Nesting — the recordings opened on the way down to the open one, outermost first
     private ObjectArrayList<String> parentNames;
 
@@ -250,7 +247,8 @@ public class RecorderManager extends ManagerPackage {
     private boolean looping;
     private boolean autoKeying;
 
-    // Preview — the channels the Preview plays from the timeline while a session runs, its layers' eyes
+    // Preview — the channels the Preview shows, its layers' eyes: shown, a channel is live or played from the
+    // timeline; hidden, it is neither drawn nor heard there
     private int previewChannels;
 
     // Music — the lane whose mix the Properties tab shows, and the share of a render last shown
@@ -936,18 +934,30 @@ public class RecorderManager extends ManagerPackage {
         revision++;
     }
 
-    // A channel the Preview plays from the timeline let go to the live game, or taken back: shut, the window plays it
-    // live while the rest of the recording plays around it, and the export renders what the Preview plays
+    // A channel shown in the Preview hidden, or shown again, as a layer's eye hides it; only a channel drawn or heard
+    // on its own hides, and the export renders what the Preview shows
     public void togglePreviewChannel(RecorderChannel channel) {
+
+        if (!channel.isIn(RecorderChannel.HIDEABLE))
+            return;
+
         previewChannels ^= channel.getBit();
         layerRevision++;
         revision++;
     }
 
     // The channels as the Recorder's layers, open where armed for the next take, or as the Preview's, open where it
-    // plays them from the timeline
+    // shows them, only those that hide with an eye
     public void buildChannelLayers(ObjectArrayList<LayerNodeStruct> roots, boolean preview) {
-        recordingLayerBranch.buildChannels(roots, preview ? previewChannels : armedChannels);
+        recordingLayerBranch.buildChannels(
+                roots,
+                preview ? previewChannels : armedChannels,
+                preview ? RecorderChannel.HIDEABLE : RecorderChannel.ALL);
+    }
+
+    // True while the Preview shows the channel: its eye open, or a channel no eye hides
+    public boolean isShownInPreview(RecorderChannel channel) {
+        return channel.isIn(previewChannels);
     }
 
     // The channel a layer's key names, null for none
@@ -1061,27 +1071,6 @@ public class RecorderManager extends ManagerPackage {
         recordingSourceBranch.forget(recording.getRecordingName());
         this.unsaved = false;
         revision++;
-    }
-
-    public void renameRecording(String recordingName) {
-
-        releaseHeldPreview();
-
-        if (recording == null || state.isSession() || refuseAnimation() || !isRecordingNameAvailable(recordingName))
-            return;
-
-        saveRecording();
-
-        String previousName = recording.getRecordingName();
-
-        if (!getRecordingFile(previousName).renameTo(getRecordingFile(recordingName))) {
-            setStatus(EditorSetting.RECORDER_STATUS_RENAME_FAILED + previousName);
-            return;
-        }
-
-        recordingSourceBranch.forget(previousName);
-        recording.setRecordingName(recordingName);
-        setStatus(EditorSetting.RECORDER_STATUS_RENAMED + recordingName);
     }
 
     // A copy of the open recording saved under the name and opened in its place
@@ -1342,24 +1331,6 @@ public class RecorderManager extends ManagerPackage {
                 return true;
 
         return false;
-    }
-
-    // The Recordings tab turned to the animations or the media files, as working on either turns it, or by its switch
-    public void showAnimationTracks(boolean shown) {
-
-        if (shown == listingAnimations)
-            return;
-
-        this.listingAnimations = shown;
-        revision++;
-    }
-
-    public void toggleAnimationTracks() {
-        showAnimationTracks(!listingAnimations);
-    }
-
-    public boolean isListingAnimations() {
-        return listingAnimations;
     }
 
     public boolean isAnimationOpen(String clipName) {
@@ -1864,7 +1835,7 @@ public class RecorderManager extends ManagerPackage {
 
     // Laying a recording \\
 
-    // A saved recording picked up from the Recordings tab, to be laid where it is let go over the lanes, or opened
+    // A saved recording picked up from the Palette tab, to be laid where it is let go over the lanes, or opened
     // when it is let go where it was pressed
     public void beginRecordingDrag(String recordingName, WindowInstance window, float pressX, float pressY) {
 
@@ -3217,6 +3188,11 @@ public class RecorderManager extends ManagerPackage {
     // The take a Palette row's key names, -1 for any other row
     public int findTakeRow(String rowKey) {
         return recordingLayerBranch.findTake(rowKey);
+    }
+
+    // The media file a Palette row's key names, null for any other row
+    public String findMediaRow(String rowKey) {
+        return recordingLayerBranch.findMedia(rowKey);
     }
 
     // Moves whenever the takes, the take shown or the layer picked may have changed
@@ -5664,8 +5640,7 @@ public class RecorderManager extends ManagerPackage {
         return (state == RecorderState.PLAYING || state == RecorderState.RECORDING) && !suspended;
     }
 
-    // The channels a session plays from the timeline — every one the recording's kind plays but what a take records
-    // live
+    // The channels a session plays from the timeline — every one shown in the Preview but what a take records live
     public int getPlayedChannels() {
         return state.isSession() ? previewChannels & ~getLiveChannels() : RecorderChannel.NONE;
     }

@@ -11,11 +11,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class CharacterPosePropertyBranch extends BranchPackage {
 
     /*
-     * The one place the Pose tab's values are listed, read, stepped and
+     * The one place the edit pose's values are listed, read, stepped and
      * typed, by the key its row carries, for CharacterPropertyBranch to hand
-     * those keys to: the bone picked, then its turn in the edit pose about
-     * each of its axes in degrees, as a modeller's pose mode lists the
-     * rotation of the bone selected. Every change goes through
+     * those keys to: on the Mesh and Weights tabs, whose Pose tool turns the
+     * bones, the bone picked, then its turn in the edit pose about each of
+     * its axes in degrees, as a modeller's pose mode lists the rotation of
+     * the bone selected. Every change goes through
      * CharacterEditorManager.setEditPoseTurn, the path the Pose tool's drag
      * takes, so the twin follows while mirroring and every modelling tab
      * shows the pose at once.

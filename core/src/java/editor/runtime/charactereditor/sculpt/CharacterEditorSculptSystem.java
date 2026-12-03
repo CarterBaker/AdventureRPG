@@ -253,12 +253,12 @@ public class CharacterEditorSculptSystem extends SystemPackage implements Charac
     }
 
     // A shortcut acts only with the pointer over the view while nothing is pressed, painted, held or orbited, on a
-    // mode that edits the vertices or poses the bones (its shortcuts are kept to the canvases they name)
+    // mode that edits the vertices (its shortcuts are kept to the canvases they name)
     private boolean isReady() {
 
         CharacterEditorMode mode = characterEditorManager.getMode();
 
-        return (mode.editsVertices() || mode.posesBones()) && characterEditorMeshViewSystem.hasActiveDocument()
+        return mode.editsVertices() && characterEditorMeshViewSystem.hasActiveDocument()
                 && transform == null && !stroking && !pressed && editorInputSystem.isPointerActive()
                 && !viewCameraSystem.isDragging();
     }

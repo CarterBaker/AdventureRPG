@@ -31,7 +31,7 @@ All of it is in `editor.bootstrap.charactereditorpipeline`:
 
 ## The File menu actions
 
-- **Files live in `Documents/My Games/AdventureRPG/Assets/Models/`.** Export writes `<MeshName>.glb` there. A `.glb`
+- **Files live in `Documents/My Games/AdventureRPG/bin/Assets/Models/`.** Export writes `<MeshName>.glb` there. A `.glb`
   is brought in through File, Open, which lists `.glb` files beside workspace models in the system's file dialog and
   takes one from anywhere (`CharacterModelBranch.beginImport(File)`). File, Import is no longer glTF: it brings a
   workspace model into the game (see `.claude/docs/CharacterEditorPipeline.md`, Models).

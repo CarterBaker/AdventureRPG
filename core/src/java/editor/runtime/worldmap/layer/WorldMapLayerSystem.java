@@ -68,8 +68,7 @@ public class WorldMapLayerSystem extends SystemPackage {
                     listed.getLabel(),
                     listed == layer,
                     true,
-                    layer2Shown[i],
-                    false));
+                    layer2Shown[i]));
         }
     }
 

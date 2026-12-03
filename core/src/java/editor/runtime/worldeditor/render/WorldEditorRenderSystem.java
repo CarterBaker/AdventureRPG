@@ -97,9 +97,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
     private MeshHandle quadMesh;
     private int markerMaterialID;
     private ObjectArrayList<ModelInstance> markerModels;
-
-    // Markers
-    private boolean showingPlayers;
     private ObjectArrayList<MapMarkerStruct> markers;
     private Vector2 markerCenter;
     private Vector2 markerDirection;
@@ -468,7 +465,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
 
         renderPlacementIcons(window, worldHandle);
 
-        if (showingPlayers)
+        if (worldEditorLayerSystem.isShown(WorldEditorLayer.PLAYERS))
             renderPlayerMarkers(window, worldHandle);
     }
 
@@ -567,14 +564,6 @@ public class WorldEditorRenderSystem extends SystemPackage {
         markerModels.add(markerModel);
 
         return markerModel;
-    }
-
-    public void togglePlayers() {
-        showingPlayers = !showingPlayers;
-    }
-
-    public boolean isShowingPlayers() {
-        return showingPlayers;
     }
 
     // Utility \\

@@ -21,6 +21,8 @@ public enum RecorderChannel {
      * channels by their lower-case constant names, which are also the keys
      * the Recorder tab's channel rows hand back. Every channel but sound is
      * part of the picture, which a transition carries from clip to clip.
+     * The hideable channels are those drawn or heard on their own, which the
+     * Preview's layer eyes hide.
      */
 
     CAMERA(EditorSetting.RECORDER_CHANNEL_LABEL_CAMERA),
@@ -38,6 +40,8 @@ public enum RecorderChannel {
     public static final int ALL = (1 << VALUES.length) - 1;
     public static final int NONE = 0;
     public static final int PICTURE = ALL & ~SOUND.getBit();
+    public static final int HIDEABLE = PLAYER.getBit() | CHARACTERS.getBit() | ITEMS.getBit() | VEHICLES.getBit()
+            | INTERFACE.getBit() | SOUND.getBit();
 
     // Internal
     private final String label;

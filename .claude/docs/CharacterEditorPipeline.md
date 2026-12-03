@@ -14,8 +14,9 @@ own tool tab, laid out however the owner likes, each working the one character t
 `.claude/docs/Editor.md`). A viewport tab holds the status bar and the viewport; saving, reverting, copying, deleting,
 undoing and redoing are the editor's File and Edit menus' (`EditorSetting.FILE_MENU_CHARACTER`,
 `FILE_MENU_ANIMATION`), shared by each tool's viewport and docker tabs; everything else is its own tab, opened
-from the editor's Entities menu (its Entity section: Appearance, Equipment and Hair; the Animation section), the Mesh
-menu (its Mesh section: Mesh, Topology, Sculpt, Paint, UV and the UV Editor; its Rigging section: Rig and Weights), the
+from the editor's Assets menu (its Entities section: Appearance, Equipment and Hair), the Animations menu (the Pose
+Editor, the Blend Tree and the Blend Preview), the Mesh menu (its Mesh section: Mesh, Topology, Sculpt, Paint, UV and the UV Editor; its
+Rigging section: Rig and Weights), the
 Tools menu (Properties; Tools, Brushes, Stamps and the Palette in its Canvas section), and restored by
 layouts like any other. Whatever the owner sees says
 Entity, never Character (the Animation Editor's row, the command console's Entity group,
@@ -37,7 +38,7 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
 
 - **One tab per tool.** Every tool tab extends `CharacterToolContext` and names its `CharacterEditorMode` (`getMode`)
   and title (`getTabTitle`, `EditorSetting.TAB_TITLE_CHARACTER_*`: the tool's own name, Mesh or Sculpt, never
-  "Character Mesh"); each opens from its own Characters menu button
+  "Character Mesh"); each opens from its own menu button
   (`EditorBranch.openCharacter<Tool>`, `TabManager.openCharacter<Tool>`). Add a tool as a mode with its flags, a
   context naming it and a menu button, never as a mode switch inside a tab. `CharacterEditorModeSystem` holds the
   tab's mode, read from its context, and its region (`getRegion`).
@@ -161,7 +162,7 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
   **Stacked modelling tabs share one view.** Every mode that takes tools (`CharacterEditorMode.sharesView`: Mesh, Sculpt,
   Weights, Paint, Rig and UV) frames the region picked (`CharacterEditorModeSystem.getFramedRegion`, Paint's frame
   included though it paints the whole character) and names `EditorSetting.VIEW_CAMERA_SHARE_CHARACTER` as its
-  `ViewCameraShareProvider` kind, so the modelling tabs stacked in one dock look through one camera: switching between
+  `ViewCameraProvider` kind, so the modelling tabs stacked in one dock look through one camera: switching between
   them keeps the same part in sight, while modelling tabs in separate docks each keep their own view. Appearance and
   Equipment name none and keep a view of their own on the whole character.
   A viewport
@@ -318,13 +319,12 @@ is Sculpt, whose Brush places the part chosen in the Stamps tab instead of strok
   `AnimationStateHandle` postures, which every pose (the tree, a struck clip, the rest) now carries. A tab with an
   edit pose counts as posed: select, weigh, transform and sculpt in it (pose a thumb out of the way to reach the
   fingers).
-- **The Pose tab** (`CharacterPoseContext`, `CharacterEditorMode.POSE`, `ToolCanvas.CHARACTER_POSE`) is the edit pose's
-  own tab, as a modeller's pose mode is: Pose and Pick its tools, Reset Pose its action (Alt+R), Mirror its option; the
-  Palette tab lists every bone (with its eye) to pick, and the Properties tab the bone picked and its turn about each
-  axis in degrees (`CharacterPosePropertyBranch`, key `pose_turn`, stepped by `CHARACTER_EDITOR_POSE_TURN_STEP`), every
-  change through `setEditPoseTurn`. It poses the bones and never edits a vertex (`CharacterEditorMode.posesBones`,
-  kept out of `editsVertices` and `takesRegions`); the pose it holds is the one every modelling tab shows. Keying a
-  pose into a clip is the Animation Editor's (Record, then pose there).
+- **One posing tab.** There is no Pose tab of the modelling tools: the Pose Editor is the one tab that poses a
+  character, keying the bones moved at the playhead while Record is lit. The edit pose is posed where it is worked in,
+  on the Mesh and Weights tabs: their Palette lists every bone (with its eye) to pick, and their Properties rows end
+  with the bone picked and its turn about each axis in degrees (`CharacterPosePropertyBranch`, key `pose_turn`,
+  stepped by `CHARACTER_EDITOR_POSE_TURN_STEP`), every change through `setEditPoseTurn`; the pose it holds is the one
+  every modelling tab shows.
 - **Sculpt tools.** Brush, Smooth, Relax (even spacing along the surface without shrinking), Inflate, Pinch, Crease
   (a sharp line drawn in under the brush's centre, a ridge inverted: lid folds and lip lines), Flatten and Nudge, all
   in `CharacterShapeBranch.resolveMove`.
@@ -883,7 +883,7 @@ every modelling tab is.
 ## Models
 
 The character tabs open two kinds of character (`CharacterDocumentInstance`): a race, picked in the Hierarchy, and a
-**model**, a skinned mesh in the workspace (`Documents/My Games/AdventureRPG/Assets/Characters/<Name>.arpg`), the way
+**model**, a skinned mesh in the workspace (`Documents/My Games/AdventureRPG/bin/Assets/Characters/<Name>.arpg`), the way
 a modelling tool's skeletal mesh is skinned to a shared skeleton. `CharacterWorkspaceBranch` owns them; the File menu's
 New, Open and Import reach them (`FILE_MENU_CHARACTER`: `newModel`, `openModel`, `importModel`).
 
@@ -1194,12 +1194,14 @@ skinned mesh (the compact rigged layout, with UVs, seams, masks and morphs), rig
   playhead, playback, undo and redo are the recorder's; `AnimationEditorManager.getTime` reads its playhead. The
   Animation Editor's Properties rows key a bone's pose at the playhead on every axis it keys or that leaves its
   default (at least its first rotation axis), and its bone's keys are every moment any of its curves holds one.
-- **The Recordings tab** (`RecordingsPanelSystem`) lists `AnimationEditorManager.collectCharacterClips` while animations
-  are worked on, turning there and back as the work moves and by its Media / Animations switch in between
-  (`RecorderManager.showAnimationTracks`); a row clicked runs `AnimationEditorManager.openClip`, through `InfoManager.selectEntry`, so the
-  Hierarchy, the Info Panel, the Animation Editor and the Timeline all follow.
+- **The Palette tab** lists the clips on the chosen character's rig while the Pose Editor is worked in
+  (`AnimationEditorManager.buildPickRows`, `AnimationRowBranch.buildPickRows`): a folding header for each folder,
+  the clips sorted folder by folder, each row keyed by its place in `paletteClipNames`. A row clicked runs
+  `AnimationEditorManager.openClip`, through `InfoManager.selectEntry`, so the Hierarchy, the Info Panel, the Pose
+  Editor and the Timeline all follow. The bones are the Layers tab's, never the Palette's. The Properties tab's Clip
+  group shows the clip's rig and length (read-only text rows) between its entity and looping.
 - **Traps.** A clip open on the timeline refuses what only a media file does (laying, moving, cutting or recording
-  clips, tempo and lanes, export, rename, copy and delete: `canArrangeTimeline`, `refuseAnimation`); its layers are
+  clips, tempo and lanes, export, copy and delete: `canArrangeTimeline`, `refuseAnimation`); its layers are
   made by joining stamps, never on the timeline. A clip holds at most `SONG_LANE_COUNT` layers. A curve keeps at least
   one key on the Keys tab; to unkey a bone, delete its key in the Animation Editor's rows.
 

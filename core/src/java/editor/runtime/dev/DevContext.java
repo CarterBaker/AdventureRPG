@@ -19,6 +19,7 @@ import editor.runtime.dev.sceneassets.DevSceneAssetsSystem;
 import editor.runtime.dev.teleport.DevTeleportSystem;
 import editor.runtime.dev.time.DevTimeSystem;
 import editor.runtime.dev.vehicle.DevVehicleSystem;
+import editor.runtime.dev.layers.DevPreviewLayerSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -37,8 +38,10 @@ public class DevContext extends RuntimeContext implements LayersProvider {
      * included, and rendering its export — which its record, play, stop and mark commands
      * drive too. The scene assets system tells the Scene Assets tab what the
      * window shows while that tab watches it. Its layers in the Layers tab
-     * are the recorder's channels, each eye open while it plays the
-     * channel from the timeline during a session, shut to leave it live.
+     * are the recorder's channels, each eye showing or hiding what the
+     * channel draws or sounds here, live or played from the timeline
+     * (DevPreviewLayerSystem); a shown channel plays from the timeline during
+     * a session.
      * The editor opens it as its Preview tab.
      * Dev-only systems live beside it in the editor's runtime, never in the
      * game's.
@@ -66,6 +69,7 @@ public class DevContext extends RuntimeContext implements LayersProvider {
 
     // Layers
     private LayersSourceSystem layersSourceSystem;
+    private DevPreviewLayerSystem devPreviewLayerSystem;
     private RecorderManager recorderManager;
 
     // Internal \\
@@ -95,6 +99,7 @@ public class DevContext extends RuntimeContext implements LayersProvider {
 
         // Layers
         this.layersSourceSystem = create(LayersSourceSystem.class);
+        this.devPreviewLayerSystem = create(DevPreviewLayerSystem.class);
     }
 
     @Override
@@ -131,7 +136,7 @@ public class DevContext extends RuntimeContext implements LayersProvider {
         recorderManager.buildChannelLayers(roots, true);
     }
 
-    // A channel is played or left live by its eye alone; there is no channel to pick
+    // A channel is shown or hidden by its eye alone; there is no channel to pick
     @Override
     public void selectLayer(String layerKey) {
     }

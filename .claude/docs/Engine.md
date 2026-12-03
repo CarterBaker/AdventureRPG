@@ -51,13 +51,20 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   (`editor.runtime.viewcamera`), and its context implements `ViewCameraProvider`, naming the `ViewCameraSubject` it
   frames (shown, centre, bounding radius). Left drag orbits, right drag pans, the wheel zooms. A tool takes a click
   only when it acts on something and claims it (`EditorInputSystem.claim` / `takeClick`); the camera reads input in
-  `lateUpdate` and drags only on unclaimed presses. Tabs stacked in one dock that look at the same kind of thing share
-  one view: their context implements `ViewCameraShareProvider`, naming the kind (`EditorSetting.VIEW_CAMERA_SHARE_*`),
-  and the tab shown hands its `ViewCameraStateStruct` to the others behind it (`ViewCameraSystem.shareStack`, the
-  stack from `TabManager.getStackOf`); tabs in separate docks look independently. Never write a viewport camera of its
-  own. Every such viewport also creates `ViewGizmoSystem` after its menu system: the axis gizmo in its corner
-  (`menus/editor/ViewGizmo.arpg`), as Blender's navigation gizmo, whose bubbles snap the view along an axis (again for
-  its opposite) and whose middle centres it; never a gizmo of a tool's own.
+  `lateUpdate` and drags only on unclaimed presses. **Stacked tabs that look at the same kind of thing share one view,
+  always.** `ViewCameraProvider` makes every viewport name its kind (`getViewCameraShare`,
+  `EditorSetting.VIEW_CAMERA_SHARE_*`: Character for the modelling, Item, Pose Editor and Blend Preview views, World for
+  the World Editor and World Map, Voxel for the voxel planners, and one kind each for the Ship, Tree and Material
+  viewers) and hand over its `ViewCameraStateStruct` (`getViewCameraState`), so the compiler refuses a viewport that
+  does not; `VIEW_CAMERA_SHARE_NONE` only where nothing else looks alike (the look tabs). The tab shown hands its view
+  to the others behind it (`ViewCameraSystem.shareStack`, the stack from `TabManager.getStackOf`); tabs in separate
+  docks look independently. A flat view (a torus world's World Editor image and World Map) shares through the same
+  struct's plane, its middle and zoom in blocks (`setPlane`, `isPlaneMovedFrom`): each flat view takes a plane handed
+  to it and hands on every move of its own, converting to its own units. A new kind of view adds a kind; never a
+  viewport camera of its own and never a share of a view's own. Every such viewport also creates `ViewGizmoSystem`
+  after its menu system: the axis gizmo in its corner (`menus/editor/ViewGizmo.arpg`), as Blender's navigation gizmo,
+  whose bubbles snap the view along an axis (again for its opposite) and whose middle centres it; never a gizmo of a
+  tool's own.
 - **Selections carry the transform gizmo.** While Move, Rotate or Scale is the tool, red, green and blue handles stand
   on the selection (arrows, rings or cube-ended shafts, the tool choosing which, a fixed size on screen), and a press
   on one drags the selection held to its axis through the tool's own transform. Every character viewport creates

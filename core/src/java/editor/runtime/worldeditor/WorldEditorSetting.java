@@ -92,6 +92,5 @@ public class WorldEditorSetting {
     // Menus
     public static final String MENU_TOOLBAR = "editor/WorldEditor/Toolbar";
     public static final int ENTRY_STATUS = 0;
-    public static final int ENTRY_PLAYERS_LABEL = 1;
-    public static final int ENTRY_MODE_LABEL = 2;
+    public static final int ENTRY_MODE_LABEL = 1;
 }

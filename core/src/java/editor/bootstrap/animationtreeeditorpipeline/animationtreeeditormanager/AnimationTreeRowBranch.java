@@ -5,6 +5,8 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
+import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
+import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
@@ -16,15 +18,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class AnimationTreeRowBranch extends BranchPackage {
 
     /*
-     * Lists the rows of the animation tree editor's two panels. The left
-     * panel holds the simulation — the character, the movement state, every
-     * parameter and an action to play — then every layer of the tree and the
-     * nodes of the selected one. The right panel shows the selected layer as
-     * the editor's view asks: its blend, its selected node, the node each
-     * state and action enters, its bone mask, or its transitions. The base
-     * layer shows only what the builder lets a base layer declare. Every
-     * value shown is read through AnimationTreePropertyBranch, the same path
-     * that edits it.
+     * Lists what the Blend Tree's shared tabs show. The Palette tab lists
+     * every entity whose race moves by a tree; the Layers tab every layer of
+     * the open tree, topmost first, each a group holding its nodes. The
+     * Properties tab holds the simulation (the character, the movement
+     * state, every parameter and an action to play) and the selected layer
+     * as the view asks: its blend, its selected node, the node each state
+     * and action enters, its bone mask, or its transitions. The base layer
+     * shows only what the builder lets a base layer declare. Every value
+     * shown is read through AnimationTreePropertyBranch, the same path that
+     * edits it.
      */
 
     // Internal
@@ -46,22 +49,20 @@ class AnimationTreeRowBranch extends BranchPackage {
         addSimulationRows(rows);
     }
 
-    // Picks \\
+    // Entities \\
 
-    // Every layer and node of the tree, the ones picked marked, as the Palette tab lists them
-    void buildPickRows(TreeDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    // Every entity whose race moves by a tree, the one played on marked, as the Palette tab lists them
+    void buildEntityRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        addLayerRows(rows);
+        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_TREE_EDITOR_HEADER_ENTITIES));
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_TREE_EDITOR_HEADER_NODES));
+        ObjectArrayList<String> entityNames = animationTreeEditorManager.getEntityNames();
 
-        ObjectArrayList<String> nodeNames = animationTreePropertyBranch.getNodeNames();
-
-        for (int i = 0; i < nodeNames.size(); i++)
+        for (int i = 0; i < entityNames.size(); i++)
             rows.add(CharacterViewRowStruct.item(
-                    CharacterViewUtility.toKey(EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE, nodeNames.get(i)),
-                    nodeNames.get(i),
-                    nodeNames.get(i).equals(animationTreeEditorManager.getSelectedNodeName())));
+                    CharacterViewUtility.toKey(EditorSetting.ANIMATION_TREE_EDITOR_KEY_ENTITY, entityNames.get(i)),
+                    entityNames.get(i),
+                    entityNames.get(i).equals(animationTreeEditorManager.getCharacterName())));
     }
 
     private void addSimulationRows(ObjectArrayList<CharacterViewRowStruct> rows) {
@@ -88,26 +89,50 @@ class AnimationTreeRowBranch extends BranchPackage {
                 EditorSetting.ANIMATION_TREE_EDITOR_LABEL_PLAY_ACTION));
     }
 
-    private void addLayerRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+    // Layers \\
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_TREE_EDITOR_HEADER_LAYERS));
+    // Every layer of the tree, topmost first, each a group holding its nodes, as the Layers tab lists them
+    void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        for (int i = 0; i < animationTreePropertyBranch.getLayerCount(); i++) {
+        int selectedLayer = animationTreeEditorManager.getSelectedLayerIndex();
+        boolean nodeView = animationTreeEditorManager.getView() == AnimationTreeEditorView.NODE;
 
-            ArpgObjectStruct layer = animationTreePropertyBranch.getLayerArpg(i);
-            String label = ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME, "")
-                    + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_OPEN
-                    + (i == 0
-                            ? EditorSetting.ANIMATION_TREE_EDITOR_LABEL_BASE
-                            : ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE,
-                                    EditorSetting.ANIMATION_TREE_EDITOR_LABEL_OVERRIDE))
-                    + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_CLOSE;
+        for (int i = animationTreePropertyBranch.getLayerCount() - 1; i >= 0; i--) {
 
-            rows.add(CharacterViewRowStruct.item(
+            LayerNodeStruct layer = new LayerNodeStruct(
                     CharacterViewUtility.toKey(EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER, i),
-                    label,
-                    i == animationTreeEditorManager.getSelectedLayerIndex()));
+                    getLayerLabel(i),
+                    i == selectedLayer);
+            ObjectArrayList<String> nodeNames = animationTreePropertyBranch.getNodeNames(i);
+
+            for (int j = 0; j < nodeNames.size(); j++)
+                layer.addChild(new LayerNodeStruct(
+                        CharacterViewUtility.toKey(
+                                CharacterViewUtility.toKey(EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_NODE, i),
+                                nodeNames.get(j)),
+                        nodeNames.get(j),
+                        i == selectedLayer && nodeView
+                                && nodeNames.get(j).equals(animationTreeEditorManager.getSelectedNodeName())));
+
+            if (i == selectedLayer && !nodeView)
+                layer.markChosen();
+
+            roots.add(layer);
         }
+    }
+
+    // The layer's name and how it blends, the first layer being the base
+    private String getLayerLabel(int layerIndex) {
+
+        ArpgObjectStruct layer = animationTreePropertyBranch.getLayerArpg(layerIndex);
+
+        return ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NAME, "")
+                + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_OPEN
+                + (layerIndex == 0
+                        ? EditorSetting.ANIMATION_TREE_EDITOR_LABEL_BASE
+                        : ArpgUtility.getString(layer, EditorSetting.ANIMATION_TREE_EDITOR_FIELD_MODE,
+                                EditorSetting.ANIMATION_TREE_EDITOR_LABEL_OVERRIDE))
+                + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_CLOSE;
     }
 
     // Properties \\

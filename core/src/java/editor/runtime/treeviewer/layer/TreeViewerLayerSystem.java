@@ -60,7 +60,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
         for (int layer = 0; layer < layer2Shown.length; layer++)
             if (isListed(layer))
                 roots.add(new LayerNodeStruct(
-                        toKey(layer), getName(layer), layer == pickedLayer, true, layer2Shown[layer], false));
+                        toKey(layer), getName(layer), layer == pickedLayer, true, layer2Shown[layer]));
     }
 
     // Every mesh level before the impostor stage, and the impostor

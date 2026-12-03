@@ -16,7 +16,8 @@ public class WorldEditorLayerSystem extends SystemPackage {
      * layer named by its enum name, picks the layer the tools work on and
      * shows or hides a layer, the revision moving with every change so the
      * tab lays it out again. The Cube layer is listed only while the world is
-     * a globe, and a torus world's tools never work on it.
+     * a globe, and a torus world's tools never work on it; the Players layer
+     * is only shown or hidden, never picked.
      */
 
     // Internal
@@ -53,7 +54,7 @@ public class WorldEditorLayerSystem extends SystemPackage {
 
         WorldEditorLayer selected = ArpgUtility.toEnum(layerKey, WorldEditorLayer.class);
 
-        if (selected == layer)
+        if (selected == layer || !selected.isWorked())
             return;
 
         this.layer = selected;
@@ -83,8 +84,7 @@ public class WorldEditorLayerSystem extends SystemPackage {
                     listed.getLabel(),
                     listed == getLayer(),
                     true,
-                    layer2Shown[i],
-                    false));
+                    layer2Shown[i]));
         }
     }
 

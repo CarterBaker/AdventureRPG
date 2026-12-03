@@ -61,7 +61,7 @@ if [ ! -f "$LIB" ] || [ -n "$(find core/src/c -name '*.[ch]' -newer "$LIB")" ]; 
 fi
 
 # Run
-LOGS="$HOME/Documents/My Games/AdventureRPG/Logs"
+LOGS="$HOME/Documents/My Games/AdventureRPG/bin/Logs"
 mkdir -p "$LOGS"
 BEFORE=$(ls "$LOGS" | wc -l)
 cat > "$WORK/run.sh" <<EOF

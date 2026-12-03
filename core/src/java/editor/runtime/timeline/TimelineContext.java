@@ -39,7 +39,7 @@ public class TimelineContext extends ContextPackage
      * Editor tab for the recorder's timeline: its lanes of clips to move,
      * split, trim, stamp, mute and strip of channels, zoomed and scrolled,
      * sounds dropped onto them from the sound library, saved recordings from
-     * the Recordings tab to nest, and transitions on their edges from the
+     * the Palette tab to nest, and transitions on their edges from the
      * transitions tool, each clip showing the nodes of what the player does
      * along it; its title names the recording open and the ones it was opened
      * inside. A nested clip clicked twice opens its recording. The transport

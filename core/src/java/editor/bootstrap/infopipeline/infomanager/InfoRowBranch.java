@@ -133,7 +133,7 @@ class InfoRowBranch extends BranchPackage {
             return;
         }
 
-        boolean expanded = infoManager.isExpanded(path, depth);
+        boolean expanded = infoManager.isExpanded(path);
         boolean addable = type == InfoFieldType.MAP || (type == InfoFieldType.ARRAY && !field.isFixedLength());
         boolean duplicable = isElement(containerField, inArray)
                 && infoEditBranch.isDuplicable(containerField, inArray);

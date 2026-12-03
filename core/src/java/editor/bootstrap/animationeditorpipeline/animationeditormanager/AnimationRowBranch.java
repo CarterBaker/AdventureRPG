@@ -13,11 +13,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class AnimationRowBranch extends BranchPackage {
 
     /*
-     * Lists the animation editor's rows in the Properties tab: first the
+     * Lists the animation editor's rows. The Properties tab holds first the
      * selected bone at the playhead — its key there or the way to make one,
      * its rotation, position and scale — and the pose tools that work on
-     * every bone at once, then the clip's character and looping and every
-     * bone of its rig, each with how many keys it has, to pick from. Every value shown is read through AnimationPropertyBranch, the
+     * every bone at once, then the clip's character, rig, length and
+     * looping. The Palette tab lists every clip posed on the character's rig
+     * under a folding header for each folder they lie in, the one open
+     * marked. Every value shown is read through AnimationPropertyBranch, the
      * same path that edits it.
      */
 
@@ -35,42 +37,65 @@ class AnimationRowBranch extends BranchPackage {
 
     // Clip \\
 
-    // The clip's settings, as the Properties tab lists them: the character it plays on and whether it loops
+    // The clip's settings, as the Properties tab lists them: the character it plays on, the rig it keys, how long it
+    // runs and whether it loops
     void buildClipRows(AnimationDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        RigHandle rigHandle = document.getRigHandle();
+
         rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_CLIP));
         addChoice(document, rows, EditorSetting.ANIMATION_EDITOR_KEY_CHARACTER,
                 EditorSetting.ANIMATION_EDITOR_LABEL_CHARACTER);
+        rows.add(CharacterViewRowStruct.text(
+                EditorSetting.ANIMATION_EDITOR_KEY_RIG,
+                EditorSetting.ANIMATION_EDITOR_LABEL_RIG,
+                rigHandle != null ? rigHandle.getRigName() : EditorSetting.CHARACTER_VIEW_NONE));
+        rows.add(CharacterViewRowStruct.text(
+                EditorSetting.ANIMATION_EDITOR_KEY_LENGTH,
+                EditorSetting.ANIMATION_EDITOR_LABEL_LENGTH,
+                CharacterViewUtility.formatNumber(document.getDuration()) + EditorSetting.ANIMATION_EDITOR_TIME_SUFFIX));
         addChoice(document, rows, EditorSetting.ANIMATION_EDITOR_KEY_LOOP, EditorSetting.ANIMATION_EDITOR_LABEL_LOOP);
     }
 
     // Picks \\
 
-    // Every bone the clip keys, with how many keys it holds, as the Palette tab lists them
-    void buildPickRows(AnimationDocumentInstance document, ObjectArrayList<CharacterViewRowStruct> rows) {
+    // Every clip posed on the rig of the character chosen, as the Palette tab lists them: a folding header for each
+    // folder they lie in, then its clips by name, the one open marked; each row's key names the clip's place in the
+    // list handed in
+    void buildPickRows(
+            ObjectArrayList<String> clipNames,
+            String openClipName,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        RigHandle rigHandle = document.getRigHandle();
-
-        if (rigHandle == null)
+        if (animationEditorManager.getCharacterRig() == null) {
+            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_PALETTE_NO_CHARACTER));
             return;
+        }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_HEADER_BONES));
+        if (clipNames.isEmpty()) {
+            rows.add(CharacterViewRowStruct.header(EditorSetting.ANIMATION_EDITOR_PALETTE_NO_ANIMATIONS));
+            return;
+        }
 
-        for (int i = 0; i < rigHandle.getBoneCount(); i++) {
+        String folder = null;
 
-            if (rigHandle.isSpringBone(i))
-                continue;
+        for (int i = 0; i < clipNames.size(); i++) {
 
-            String boneName = rigHandle.getBone(i).getName();
-            int keyCount = animationPropertyBranch.getKeyCount(boneName);
-            String label = keyCount > 0
-                    ? boneName + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_OPEN + keyCount
-                            + EditorSetting.ANIMATION_EDITOR_KEY_COUNT_CLOSE
-                    : boneName;
+            String clipName = clipNames.get(i);
+            int split = clipName.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR);
+            String clipFolder = split >= 0
+                    ? clipName.substring(0, split)
+                    : EditorSetting.ANIMATION_EDITOR_HEADER_ROOT_FOLDER;
+
+            if (!clipFolder.equals(folder)) {
+                folder = clipFolder;
+                rows.add(CharacterViewRowStruct.header(folder));
+            }
 
             rows.add(CharacterViewRowStruct.item(
-                    CharacterViewUtility.toKey(EditorSetting.ANIMATION_EDITOR_KEY_BONE, i),
-                    label,
-                    i == animationEditorManager.getSelectedBoneIndex()));
+                    CharacterViewUtility.toKey(EditorSetting.ANIMATION_EDITOR_KEY_CLIP, i),
+                    clipName.substring(split + 1),
+                    clipName.equals(openClipName)));
         }
     }
 

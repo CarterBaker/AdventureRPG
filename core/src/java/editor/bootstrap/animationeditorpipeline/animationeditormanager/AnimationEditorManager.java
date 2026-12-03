@@ -29,7 +29,7 @@ public class AnimationEditorManager extends ManagerPackage {
      * Owns the animation editor's shared state — the open clips, the active
      * one, the selected bone, the character it plays on (the player until
      * another is chosen) and the copied pose. Clips are ARPG entries owned by
-     * InfoManager: selecting one there, or in the Recordings tab, opens it here
+     * InfoManager: selecting one there, or in the Palette tab, opens it here
      * and on the recorder's timeline, every edit goes back through it, and
      * every change to an open clip, made here, on the Keys tabs or in the
      * Info Panel, rebuilds its preview live. The timeline is the recorder's:
@@ -77,6 +77,9 @@ public class AnimationEditorManager extends ManagerPackage {
     private String statusMessage;
     private int revision;
 
+    // Scratch — the clips the Palette tab lists, in its order
+    private ObjectArrayList<String> paletteClipNames;
+
     // Base \\
 
     @Override
@@ -98,6 +101,9 @@ public class AnimationEditorManager extends ManagerPackage {
         this.poseBoneNames = new ObjectArrayList<>();
         this.posePoses = new ObjectArrayList<>();
         this.chainPoseStarts = new float[2][];
+
+        // Scratch
+        this.paletteClipNames = new ObjectArrayList<>();
 
         // Active
         this.characterName = EngineSetting.DEFAULT_PLAYER_RACE;
@@ -191,6 +197,7 @@ public class AnimationEditorManager extends ManagerPackage {
 
         if (document != null) {
             resolveSelection();
+            openCharacterRace();
             claimTimeline();
         }
 
@@ -241,9 +248,9 @@ public class AnimationEditorManager extends ManagerPackage {
             return;
 
         if (characterNames.contains(EngineSetting.DEFAULT_PLAYER_RACE))
-            this.characterName = EngineSetting.DEFAULT_PLAYER_RACE;
+            setCharacter(EngineSetting.DEFAULT_PLAYER_RACE);
         else
-            this.characterName = characterNames.isEmpty() ? null : characterNames.get(0);
+            setCharacter(characterNames.isEmpty() ? null : characterNames.get(0));
     }
 
     public void createClip(String localName) {
@@ -378,7 +385,7 @@ public class AnimationEditorManager extends ManagerPackage {
         return rigHandle != null ? entityManager.getTemplateNamesForRig(rigHandle) : new ObjectArrayList<>();
     }
 
-    // The rig the character chosen is posed on, whose clips the Recordings tab lists; null with none chosen
+    // The rig the character chosen is posed on, whose clips the Palette tab lists; null with none chosen
     public RigHandle getCharacterRig() {
         return characterName != null && entityManager.hasTemplate(characterName)
                 ? entityManager.getEntityHandleFromTemplateName(characterName).getEntityData().getRaceData()
@@ -386,8 +393,8 @@ public class AnimationEditorManager extends ManagerPackage {
                 : null;
     }
 
-    // The clips posed on the rig of the character chosen, by name, as the Recordings tab lists them
-    public void collectCharacterClips(ObjectArrayList<String> clipNames) {
+    // The clips posed on the rig of the character chosen, folder by folder and by name within each
+    private void collectCharacterClips(ObjectArrayList<String> clipNames) {
 
         clipNames.clear();
 
@@ -403,7 +410,17 @@ public class AnimationEditorManager extends ManagerPackage {
                     entries.get(i).getArpg(), EditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
                 clipNames.add(entries.get(i).getEntryName());
 
-        clipNames.sort(String.CASE_INSENSITIVE_ORDER);
+        clipNames.sort(AnimationEditorManager::compareClipNames);
+    }
+
+    private static int compareClipNames(String first, String second) {
+
+        int firstSplit = Math.max(0, first.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
+        int secondSplit = Math.max(0, second.lastIndexOf(EditorSetting.CHARACTER_VIEW_RESOURCE_SEPARATOR));
+        int folder = String.CASE_INSENSITIVE_ORDER.compare(
+                first.substring(0, firstSplit), second.substring(0, secondSplit));
+
+        return folder != 0 ? folder : String.CASE_INSENSITIVE_ORDER.compare(first, second);
     }
 
     void cycleCharacter(int direction) {
@@ -415,15 +432,33 @@ public class AnimationEditorManager extends ManagerPackage {
 
         int current = Math.max(0, characterNames.indexOf(characterName));
 
-        this.characterName = characterNames.get(Math.floorMod(current + direction, characterNames.size()));
+        setCharacter(characterNames.get(Math.floorMod(current + direction, characterNames.size())));
         notifyChanged();
+    }
+
+    // The one setter of the character posed, its race opened in the modelling tabs with it
+    private void setCharacter(String templateName) {
+
+        this.characterName = templateName;
+        openCharacterRace();
+    }
+
+    // The race of the character posed opened in the modelling tabs, so the model posed here is the model they edit, as
+    // opening anything anywhere opens it everywhere: done as a clip opens and as the character changes
+    private void openCharacterRace() {
+        if (characterName != null && entityManager.hasTemplate(characterName))
+            characterEditorManager.openRace(entityManager.getEntityHandleFromTemplateName(characterName)
+                    .getEntityData().getRaceData().getRaceName());
     }
 
     // Panel \\
 
+    // A Palette row opens its clip; any other row picks what it names in the clip open
     public void select(String key) {
 
-        if (activeDocument != null)
+        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.ANIMATION_EDITOR_KEY_CLIP))
+            openClip(paletteClipNames.get(CharacterViewUtility.getKeyIndex(key)));
+        else if (activeDocument != null)
             animationPropertyBranch.select(activeDocument, key);
     }
 
@@ -473,9 +508,9 @@ public class AnimationEditorManager extends ManagerPackage {
     }
 
     public void buildPickRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
-            animationRowBranch.buildPickRows(activeDocument, rows);
+        collectCharacterClips(paletteClipNames);
+        animationRowBranch.buildPickRows(
+                paletteClipNames, activeDocument != null ? activeDocument.getClipName() : null, rows);
     }
 
     public void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
@@ -704,6 +739,11 @@ public class AnimationEditorManager extends ManagerPackage {
 
     public int getRevision() {
         return revision;
+    }
+
+    // Moves whenever the clips the Palette tab lists may have changed: the clip open, the character or the clips
+    public int getPaletteRevision() {
+        return revision + infoManager.getRevision();
     }
 
     public String getStatusText() {

@@ -8,7 +8,9 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.input.EditorInputSystem;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
+import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.worldeditor.WorldEditorSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3Double;
@@ -27,18 +29,26 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
      * image position its pick ray strikes on the ball, read by the standard
      * cube map rule, through the window's GlobeViewStruct, which the globe's
      * shader casts the very same rays from. Image positions are pixels with y
-     * down, window positions pixels with y up.
+     * down, window positions pixels with y up. A flat view is shared with the
+     * tabs stacked with it through the view camera's plane, in blocks: one
+     * handed to it is taken, and every move of its own is handed on.
      */
 
     // Internal
     private EditorInputSystem editorInputSystem;
     private WorldEditorManager worldEditorManager;
+    private ViewCameraSystem viewCameraSystem;
 
     // View
     private double centerX;
     private double centerY;
     private double imagePixelsPerScreenPixel;
     private boolean fitted;
+
+    // Handed — the shared plane as this view last left it
+    private double handedX;
+    private double handedZ;
+    private double handedBlocksPerPixel;
 
     // Pan
     private boolean panning;
@@ -65,6 +75,7 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
     protected void get() {
         this.editorInputSystem = get(EditorInputSystem.class);
         this.worldEditorManager = get(WorldEditorManager.class);
+        this.viewCameraSystem = get(ViewCameraSystem.class);
     }
 
     // Update \\
@@ -84,18 +95,71 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
             return;
         }
 
-        if (!fitted) {
+        ViewCameraStateStruct shared = viewCameraSystem.getViewCameraState();
+        boolean moved = !fitted;
+
+        if (shared.isPlaneMovedFrom(handedX, handedZ, handedBlocksPerPixel))
+            takePlane(image, window, shared);
+        else if (!fitted) {
             centerX = image.getWidth() * 0.5;
             centerY = image.getHeight() * 0.5;
             imagePixelsPerScreenPixel = resolveFitZoom(image, window);
-            fitted = true;
         }
+
+        this.fitted = true;
+
+        double lastX = centerX;
+        double lastY = centerY;
+        double lastZoom = imagePixelsPerScreenPixel;
 
         handleZoom(image, window);
         handlePan();
 
         centerX = Math.max(0.0, Math.min(image.getWidth(), centerX));
         centerY = Math.max(0.0, Math.min(image.getHeight(), centerY));
+
+        if (moved || centerX != lastX || centerY != lastY || imagePixelsPerScreenPixel != lastZoom)
+            handPlane(image, shared);
+    }
+
+    // Share \\
+
+    // The flat view the stack handed over taken, from blocks into the image's pixels
+    private void takePlane(ImageDocumentInstance image, WindowInstance window, ViewCameraStateStruct shared) {
+
+        double blocksPerImageX = resolveBlocksPerImageX(image);
+
+        centerX = shared.getPlaneX() / blocksPerImageX;
+        centerY = shared.getPlaneZ() / resolveBlocksPerImageY(image);
+        imagePixelsPerScreenPixel = clampZoom(image, window, shared.getPlaneBlocksPerPixel() / blocksPerImageX);
+        notePlane(shared);
+    }
+
+    // This view handed to the stack in blocks
+    private void handPlane(ImageDocumentInstance image, ViewCameraStateStruct shared) {
+
+        double blocksPerImageX = resolveBlocksPerImageX(image);
+
+        shared.setPlane(
+                centerX * blocksPerImageX,
+                centerY * resolveBlocksPerImageY(image),
+                imagePixelsPerScreenPixel * blocksPerImageX);
+        notePlane(shared);
+    }
+
+    // The plane as this view last left it, so a change from it is one handed over
+    private void notePlane(ViewCameraStateStruct shared) {
+        this.handedX = shared.getPlaneX();
+        this.handedZ = shared.getPlaneZ();
+        this.handedBlocksPerPixel = shared.getPlaneBlocksPerPixel();
+    }
+
+    private double resolveBlocksPerImageX(ImageDocumentInstance image) {
+        return worldEditorManager.getWorldHandle().getWorldScale().x / (double) image.getWidth();
+    }
+
+    private double resolveBlocksPerImageY(ImageDocumentInstance image) {
+        return worldEditorManager.getWorldHandle().getWorldScale().y / (double) image.getHeight();
     }
 
     private double resolveFitZoom(ImageDocumentInstance image, WindowInstance window) {

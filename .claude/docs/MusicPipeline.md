@@ -22,7 +22,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 | Clips and items | `assets/animations/humanoid/instruments/Humanoid<Pipe/Flute/Harp/Lute/Fiddle/Cradle/Drum><Hold/Play>`, the tree's `perform` layer (`play` action, arms, hands and fingers); items `assets/items/instruments/Instruments.arpg`, meshes `assets/mesh/items/instruments/` |
 | Constants | `EngineSetting` groups `// Music Notes`, `// Music Scales`, `// Music Note Sets`, `// Music Instruments`, `// Music Sampler`, `// Music Songs`, `// Music MIDI`, `// Music Playback`, `// Music Performance`; `USER_ASSETS_DIRECTORY` and `MEDIA_USER_DIRECTORY` in `// Engine & Application` |
 | Content | `assets/notesets/<Instrument>.arpg`, `assets/instruments/<Instrument>.arpg`, samples and companions in `assets/sounds/notes/<Instrument>/`, `assets/songs/<Folder>/<Song>.arpg` (`Test/Scale` proves the pipeline); schemas `NoteSets.arpg`, `Instruments.arpg`, `Songs.arpg` |
-| Player songs | `Documents/My Games/AdventureRPG/Assets/Media/*.mid`, created by `Lwjgl3Launcher` (game) and `Lwjgl3LauncherEditor` as required directories |
+| Player songs | `Documents/My Games/AdventureRPG/bin/Assets/Media/*.mid`, created by `Lwjgl3Launcher` (game) and `Lwjgl3LauncherEditor` as required directories |
 | Items | `instrument` field, read by `ItemDefinitionBuilder.parseInstrument` exactly as `weapon`; `ItemDefinitionHandle.getInstrumentID` / `hasInstrument`; an item played as an instrument is gear |
 | Conversion | `.claude/tools/SfzConvert.py`, Claude-side only; nothing in the engine or the editor reads SFZ or WAV |
 
@@ -90,7 +90,9 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 - **Song time in a recording:** `toSongSeconds`, `resolveSongTickOffset` and `toSongTick` map a clip's source time to
   the song it sounds: a song from its own start, a notes clip from where it lies on the recording's tempo map.
 - **Playing from a timeline:** `SongPlaybackInstance.follow(songData, volume)` then `followTo(tick)` each frame; the
-  first tick after its samples land passes over every earlier note. `getHeldCount`/`getHeldNote` with
+  first tick after its samples land strikes every note begun before it and still held there (a sequencer's note
+  chase, `chaseNotes`) and passes over every note already ended, so a clip the playhead enters a frame late, a one-note
+  clip from the Note Library above all, still sounds. `getHeldCount`/`getHeldNote` with
   `SamplerManager.getNoteVoice` let the recorder keep those voices out of a take.
 - **Offline render:** `SamplerMixUtility.collectSamples` names every sample a cursor can sound (the caller decodes each
   once into a `SamplerPcmStruct`), `mixCursor` adds a cursor over a frame window; each stretch is computed from the
@@ -127,7 +129,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
   whole length, volume and transpose kept. A notes clip of many notes (from MIDI or an older song) is windowed as before.
 - **Recording:** `record()` records a take into any media file; `isTaking()` is true for every recording session.
 - **Export:** `RecorderManager.exportMidi` writes `SongMidiUtility.write(toSong(recording, true))` to
-  `Documents/My Games/AdventureRPG/Assets/Media/<Name>.mid`. `exportMusic` writes `RecordingMusicBranch.writeSong` to
+  `Documents/My Games/AdventureRPG/bin/Assets/Media/<Name>.mid`. `exportMusic` writes `RecordingMusicBranch.writeSong` to
   `Media/Export/songs/<Name>.arpg` and hands `toSong(recording, true)` to `RecordingRenderBranch.begin(soundFile, song)`,
   which flattens it, decodes and mixes it on the General thread through `SamplerMixUtility` (lane pan by equal power,
   `RECORDER_RENDER_TAIL_SECONDS` past the end) and encodes it through `FfmpegUtility.encodeVorbis` to

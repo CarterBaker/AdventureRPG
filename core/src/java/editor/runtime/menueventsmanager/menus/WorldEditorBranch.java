@@ -3,7 +3,6 @@ package editor.runtime.menueventsmanager.menus;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.worldeditor.WorldEditorContext;
 import editor.runtime.worldeditor.WorldEditorLayerProvider;
 import engine.root.BranchPackage;
 
@@ -68,16 +67,5 @@ public class WorldEditorBranch extends BranchPackage {
 
     public void turnPlacement() {
         settlementPlannerManager.turn();
-    }
-
-    public void togglePlayers(WindowInstance window) {
-        if (window.getContext() instanceof WorldEditorContext worldEditorContext)
-            worldEditorContext.togglePlayers();
-    }
-
-    // Palette \\
-
-    public void selectBiome(String biomeName) {
-        worldEditorManager.selectBiome(biomeName);
     }
 }

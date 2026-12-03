@@ -20,6 +20,7 @@ import editor.runtime.materialviewer.render.MaterialViewerRenderSystem;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -85,6 +86,17 @@ public class MaterialViewerContext extends ContextPackage
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return materialViewerFrameSystem;
+    }
+
+    // Stacked with another Material Viewer, it shares its view
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_MATERIAL;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // Tools \\

@@ -48,7 +48,9 @@ public class DevRecorderOverlaySystem extends SystemPackage {
      * shows while it plays: RecorderManager withholds its menus, and every
      * target the window pushed over the world this frame is taken back
      * before the recorded overlays are pushed. Renders after every other system of
-     * the window, so every overlay it pushes this frame is known.
+     * the window, so every overlay it pushes this frame is known. While the
+     * Preview's Interface eye is shut, nothing of the interface shows, its
+     * own or the recorded.
      */
 
     // Internal
@@ -156,6 +158,12 @@ public class DevRecorderOverlaySystem extends SystemPackage {
 
         if (session && take != null && recorderManager.getState() == RecorderState.RECORDING)
             capture();
+
+        if (!recorderManager.isShownInPreview(RecorderChannel.INTERFACE)) {
+            releasePlayback();
+            fboRenderSystem.withdrawPushedFbos(context.getWindow(), EditorSetting.RECORDER_INTERFACE_LIVE_LAYER);
+            return;
+        }
 
         if (isPlayed()) {
             prepare();

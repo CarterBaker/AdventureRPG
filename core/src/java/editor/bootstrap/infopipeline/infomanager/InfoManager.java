@@ -2,6 +2,7 @@ package editor.bootstrap.infopipeline.infomanager;
 
 import java.io.File;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import application.bootstrap.menupipeline.hierarchy.HierarchyNodeStruct;
@@ -9,12 +10,14 @@ import application.bootstrap.menupipeline.hierarchymanager.HierarchyManager;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
+import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.inforow.InfoRowStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
 import editor.bootstrap.infopipeline.infotab.InfoTabInstance;
 import editor.bootstrap.infopipeline.infotarget.InfoTargetStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.bootstrap.infopipeline.util.InfoIssueSeverity;
+import editor.bootstrap.infopipeline.util.InfoReferenceKind;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -22,7 +25,6 @@ import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
-import engine.util.arpg.ArpgValueStruct;
 import engine.util.io.FileUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -46,9 +48,12 @@ public class InfoManager extends ManagerPackage {
      * keys the game never reads are shown muted, kept, and never stop a save.
      * Change listeners hear every entry whose content moves — edited, created
      * or reverted, saved or not — and delete listeners every entry removed, so
-     * tools can preview edits live. A copy pins its source when it begins and
-     * is only built once a new name and every unique value check out, so a
-     * stale or clashing copy aborts without touching any document.
+     * tools can preview edits live. New and Duplicate draft the entry apart
+     * from every file and make it only once it checks out (InfoDraftBranch);
+     * Delete plans what becomes of everything naming what goes, removed or
+     * replaced, and carries it out before deleting (InfoDeleteBranch), replace
+     * listeners hearing each replacement where a schema holds more than its
+     * entries say.
      */
 
     // Internal
@@ -61,6 +66,8 @@ public class InfoManager extends ManagerPackage {
     private InfoReferenceBranch infoReferenceBranch;
     private InfoValidationBranch infoValidationBranch;
     private InfoIntegrityBranch infoIntegrityBranch;
+    private InfoDraftBranch infoDraftBranch;
+    private InfoDeleteBranch infoDeleteBranch;
 
     // Palette
     private Object2ObjectOpenHashMap<String, InfoSchemaHandle> schemaName2InfoSchemaHandle;
@@ -70,6 +77,7 @@ public class InfoManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2ChangeListeners;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2DeleteListeners;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2SaveListeners;
+    private Object2ObjectOpenHashMap<String, ObjectArrayList<BiConsumer<InfoLinkStruct, String>>> schemaName2ReplaceListeners;
 
     // Dependencies
     private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> schemaName2ReferrerSchemas;
@@ -80,11 +88,6 @@ public class InfoManager extends ManagerPackage {
     private InfoDocumentInstance selectedDocument;
     private String selectedEntryName;
     private String selectedFolderName;
-
-    // Copy
-    private InfoSchemaHandle copySchema;
-    private InfoDocumentInstance copyDocument;
-    private String copyEntryName;
 
     // Expansion
     private ObjectOpenHashSet<String> toggledPaths;
@@ -114,6 +117,8 @@ public class InfoManager extends ManagerPackage {
         this.infoReferenceBranch = create(InfoReferenceBranch.class);
         this.infoValidationBranch = create(InfoValidationBranch.class);
         this.infoIntegrityBranch = create(InfoIntegrityBranch.class);
+        this.infoDraftBranch = create(InfoDraftBranch.class);
+        this.infoDeleteBranch = create(InfoDeleteBranch.class);
 
         // Palette
         this.schemaName2InfoSchemaHandle = new Object2ObjectOpenHashMap<>();
@@ -123,6 +128,7 @@ public class InfoManager extends ManagerPackage {
         this.schemaName2ChangeListeners = new Object2ObjectOpenHashMap<>();
         this.schemaName2DeleteListeners = new Object2ObjectOpenHashMap<>();
         this.schemaName2SaveListeners = new Object2ObjectOpenHashMap<>();
+        this.schemaName2ReplaceListeners = new Object2ObjectOpenHashMap<>();
 
         // Dependencies
         this.schemaName2ReferrerSchemas = new Object2ObjectOpenHashMap<>();
@@ -230,6 +236,12 @@ public class InfoManager extends ManagerPackage {
         schemaName2SaveListeners.computeIfAbsent(schemaName, name -> new ObjectArrayList<>()).add(listener);
     }
 
+    // Heard as a delete replaces a name an entry of the schema holds: the link replaced and the name it now holds.
+    // A schema heard this way keeps more than its entries say, so a delete only ever replaces its links
+    public void addReplaceListener(String referrerSchemaName, BiConsumer<InfoLinkStruct, String> listener) {
+        schemaName2ReplaceListeners.computeIfAbsent(referrerSchemaName, k -> new ObjectArrayList<>()).add(listener);
+    }
+
     // Documents \\
 
     ObjectArrayList<InfoDocumentInstance> getDocuments(InfoSchemaHandle schema) {
@@ -291,7 +303,7 @@ public class InfoManager extends ManagerPackage {
         notifyDocumentsChanged(document.getSchema());
     }
 
-    private InfoDocumentInstance findDocument(InfoSchemaHandle schema, String definitionName) {
+    InfoDocumentInstance findDocument(InfoSchemaHandle schema, String definitionName) {
 
         ObjectArrayList<InfoDocumentInstance> documents = getDocuments(schema);
 
@@ -302,7 +314,7 @@ public class InfoManager extends ManagerPackage {
         return null;
     }
 
-    private boolean isDefinitionNameTaken(InfoSchemaHandle schema, String definitionName) {
+    boolean isDefinitionNameTaken(InfoSchemaHandle schema, String definitionName) {
         return findDocument(schema, definitionName) != null || infoLibraryBranch.exists(schema, definitionName);
     }
 
@@ -318,6 +330,19 @@ public class InfoManager extends ManagerPackage {
         this.statusMessage = null;
         this.statusRefused = false;
         notifyChanged();
+    }
+
+    // An edit made in place to one entry of a file, committed and heard by its change listeners
+    void commitEntry(InfoDocumentInstance document, String entryName) {
+
+        InfoSchemaHandle schema = document.getSchema();
+        ArpgObjectStruct entryArpg = schema.isArrayLayout() ? document.findEntry(entryName) : document.getRoot();
+
+        commit(document);
+
+        if (entryArpg != null)
+            notifyEntry(schemaName2ChangeListeners, new InfoEntryStruct(
+                    schema.getSchemaName(), document.getDefinitionName(), entryName, entryArpg));
     }
 
     // A file's tree replaced whole by a tool's write, or put back when the write was refused
@@ -638,146 +663,167 @@ public class InfoManager extends ManagerPackage {
         return folderName.isEmpty() ? "" : folderName + EditorSetting.INFO_FOLDER_SEPARATOR;
     }
 
-    // Copy \\
+    // Draft \\
 
-    public boolean beginCopy() {
+    // Whether New makes a file here, named alone, rather than an entry drafted in the dialog
+    public boolean createsNewFile() {
+        return activeSchema != null && createsFile();
+    }
 
-        if (getSelectedEntryArpg() == null)
+    // A blank entry drafted where New would make it, refused where the schema's entries are the game's own
+    public boolean beginNewDraft() {
+
+        if (activeSchema == null || activeSchema.hasFixedEntries() || createsFile())
             return false;
 
-        this.copySchema = activeSchema;
-        this.copyDocument = selectedDocument;
-        this.copyEntryName = activeSchema.isArrayLayout() ? selectedEntryName : null;
+        infoDraftBranch.begin(activeSchema, resolveTargetDefinitionName(), resolveFolderPrefix(), null, null);
         return true;
     }
 
-    public String getCopySourceName() {
-        return copyEntryName != null ? copyEntryName : copyDocument.getFileName();
-    }
+    // A copy of the entry selected drafted beside it
+    public boolean beginCopyDraft() {
 
-    public ObjectArrayList<String> getCopyUniqueKeys() {
+        ArpgObjectStruct sourceArpg = getSelectedEntryArpg();
 
-        ArpgObjectStruct sourceArpg = getCopySourceArpg();
-        ObjectArrayList<String> uniqueKeys = copySchema.getUniqueKeys();
-        ObjectArrayList<String> copyKeys = new ObjectArrayList<>(uniqueKeys.size());
-
-        for (int i = 0; i < uniqueKeys.size(); i++)
-            if (sourceArpg != null && sourceArpg.has(uniqueKeys.get(i)))
-                copyKeys.add(uniqueKeys.get(i));
-
-        return copyKeys;
-    }
-
-    public String getCopyValueText(String key) {
-
-        InfoTargetStruct target = resolveCopySource(key);
-
-        return target != null && target.hasValue()
-                ? infoEditBranch.formatValue(target.getValue(), target.resolveType())
-                : "";
-    }
-
-    public boolean isCopyNameValid(String copyName) {
-
-        if (!isCopySourceValid() || copySchema.hasFixedEntries()
-                || !FileUtility.isValidFileName(copyName, EditorSetting.NAME_INPUT_MAX_LENGTH))
+        if (sourceArpg == null || activeSchema.hasFixedEntries())
             return false;
 
-        return copySchema.isArrayLayout()
-                ? copyDocument.findEntryIndex(copyName) == EngineSetting.INDEX_NOT_FOUND
-                : !isDefinitionNameTaken(copySchema, toFolderPrefix(copyDocument.getFolderName()) + copyName);
-    }
-
-    public boolean isCopyValueValid(String key, String text) {
-
-        InfoTargetStruct target = resolveCopySource(key);
-
-        if (target == null || !target.hasValue())
-            return false;
-
-        ArpgElementStruct value = infoEditBranch.parse(target, text);
-        return value != null && value.isValue() && !isValueTaken(key, value.getAsValue());
-    }
-
-    public void copy(String copyName, ObjectArrayList<String> copyTexts) {
-
-        ObjectArrayList<String> copyKeys = isCopySourceValid() ? getCopyUniqueKeys() : null;
-
-        if (!isCopyReady(copyName, copyKeys, copyTexts)) {
-            endCopy();
-            setStatusMessage(EditorSetting.INFO_MESSAGE_COPY_ABORTED);
-            return;
-        }
-
-        InfoSchemaHandle schema = copySchema;
-        InfoDocumentInstance sourceDocument = copyDocument;
-        ArpgObjectStruct copyArpg = getCopySourceArpg().deepCopy();
-
-        endCopy();
-
-        for (int i = 0; i < copyKeys.size(); i++) {
-
-            InfoTargetStruct target = infoEditBranch.resolve(copyArpg, schema.getRootField(), copyKeys.get(i));
-            target.write(infoEditBranch.parse(target, copyTexts.get(i)));
-        }
-
-        if (schema.isArrayLayout()) {
-
-            copyArpg.addProperty(schema.getNameField(), copyName);
-            sourceDocument.requireEntryArray().add(copyArpg);
-            commit(sourceDocument);
-
-            select(schema, sourceDocument, copyName, null);
-            notifyEntry(schemaName2ChangeListeners, getSelectedEntry());
-        } else {
-
-            InfoDocumentInstance document = openNewDocument(
-                    schema, toFolderPrefix(sourceDocument.getFolderName()) + copyName, copyArpg);
-
-            select(schema, document, null, null);
-            notifyEntries(schemaName2ChangeListeners, schema, document);
-        }
-
-        setStatusMessage(EditorSetting.INFO_MESSAGE_COPIED + copyName);
-    }
-
-    private boolean isCopyReady(String copyName, ObjectArrayList<String> copyKeys, ObjectArrayList<String> copyTexts) {
-
-        if (copyKeys == null || copyKeys.size() != copyTexts.size() || !isCopyNameValid(copyName))
-            return false;
-
-        for (int i = 0; i < copyKeys.size(); i++)
-            if (!isCopyValueValid(copyKeys.get(i), copyTexts.get(i)))
-                return false;
-
+        infoDraftBranch.begin(
+                activeSchema,
+                selectedDocument.getDefinitionName(),
+                toFolderPrefix(selectedDocument.getFolderName()),
+                sourceArpg,
+                getSelectionName());
         return true;
     }
 
-    private boolean isCopySourceValid() {
-        return copyDocument != null && getDocuments(copySchema).contains(copyDocument) && getCopySourceArpg() != null;
+    public boolean isDrafting() {
+        return infoDraftBranch.isOpen();
     }
 
-    private ArpgObjectStruct getCopySourceArpg() {
-
-        if (copyDocument == null)
-            return null;
-
-        return copyEntryName != null ? copyDocument.findEntry(copyEntryName) : copyDocument.getRoot();
+    public String getDraftTitle() {
+        return infoDraftBranch.getTitle();
     }
 
-    private InfoTargetStruct resolveCopySource(String key) {
-        return isCopySourceValid() ? infoEditBranch.resolve(getCopySourceArpg(), copySchema.getRootField(), key) : null;
+    public ObjectArrayList<String> getDraftKeys() {
+        return infoDraftBranch.getKeys();
     }
 
-    private boolean isValueTaken(String key, ArpgValueStruct value) {
-        return infoReferenceBranch.countUniqueValue(copySchema, key, value) > 0;
+    public InfoFieldType getDraftType(String key) {
+        return infoDraftBranch.getType(key);
     }
 
-    private void endCopy() {
+    public String getDraftValueText(String key) {
+        return infoDraftBranch.getValueText(key);
+    }
 
-        this.copySchema = null;
-        this.copyDocument = null;
-        this.copyEntryName = null;
+    public boolean isDraftChoice(String key) {
+        return infoDraftBranch.isChoice(key);
+    }
+
+    public boolean hasDraftRange(String key) {
+        return infoDraftBranch.hasRange(key);
+    }
+
+    public float getDraftFraction(String key) {
+        return infoDraftBranch.getFraction(key);
+    }
+
+    public void setDraftFraction(String key, float fraction) {
+        infoDraftBranch.setFraction(key, fraction);
+    }
+
+    public void stepDraftValue(String key, int steps) {
+        infoDraftBranch.step(key, steps);
+    }
+
+    public boolean isDraftValueValid(String key, String text) {
+        return infoDraftBranch.isValueValid(key, text);
+    }
+
+    public void editDraftValue(String key, String text) {
+        infoDraftBranch.editValue(key, text);
+    }
+
+    // Why the draft cannot be made under this name, empty once it can
+    public String findDraftProblem(String name) {
+        return infoDraftBranch.findProblem(name);
+    }
+
+    public boolean createFromDraft(String name) {
+        return infoDraftBranch.create(name);
+    }
+
+    public void endDraft() {
+        infoDraftBranch.end();
+    }
+
+    // Delete Plan \\
+
+    // Every place the selection is named, each planned removed or replaced before it is deleted
+    public boolean beginDeletePlan() {
+
+        String selectionName = getSelectionName();
+
+        if (selectionName == null)
+            return false;
+
+        infoDeleteBranch.begin(
+                selectedDocument,
+                activeSchema.isArrayLayout() ? selectedEntryName : null,
+                selectionName);
+        return true;
+    }
+
+    public boolean isPlanningDelete() {
+        return infoDeleteBranch.isOpen();
+    }
+
+    public String getDeleteTitle() {
+        return infoDeleteBranch.getTitle();
+    }
+
+    public int getDeleteLinkCount() {
+        return infoDeleteBranch.getLinkCount();
+    }
+
+    public String describeDeleteLink(int index) {
+        return infoDeleteBranch.describeLink(index);
+    }
+
+    public String getDeleteChoiceText(int index) {
+        return infoDeleteBranch.getChoiceText(index);
+    }
+
+    public void stepDeleteChoice(int index, int steps) {
+        infoDeleteBranch.step(index, steps);
+    }
+
+    // Why the plan cannot be carried out, empty once it can
+    public String findDeleteProblem() {
+        return infoDeleteBranch.findProblem();
+    }
+
+    public boolean applyDeletePlan() {
+        return infoDeleteBranch.apply();
+    }
+
+    public void endDeletePlan() {
+        infoDeleteBranch.end();
+    }
+
+    boolean hasReplaceListener(String referrerSchemaName) {
+        return schemaName2ReplaceListeners.containsKey(referrerSchemaName);
+    }
+
+    void notifyReplaced(InfoLinkStruct link, String replacementName) {
+
+        ObjectArrayList<BiConsumer<InfoLinkStruct, String>> listeners =
+                schemaName2ReplaceListeners.get(link.getSourceSchemaName());
+
+        if (listeners != null)
+            for (int i = 0; i < listeners.size(); i++)
+                listeners.get(i).accept(link, replacementName);
     }
 
     // Delete \\
@@ -925,7 +971,7 @@ public class InfoManager extends ManagerPackage {
     // The one path every content file reaches disk through. Resources are looked for afresh, then every document the
     // game could load once the rest are written is written; a document refused takes those depending on it along,
     // and the first refusal is kept. Returns how many were written.
-    private int writeDocuments(ObjectArrayList<InfoDocumentInstance> candidates) {
+    int writeDocuments(ObjectArrayList<InfoDocumentInstance> candidates) {
 
         ObjectArrayList<InfoDocumentInstance> writable = new ObjectArrayList<>(candidates);
         ObjectArrayList<InfoDocumentInstance> refused = new ObjectArrayList<>();
@@ -1458,6 +1504,31 @@ public class InfoManager extends ManagerPackage {
     }
 
     // True when any content, live or on disk, names a file of a resource directory, so a tool may not remove it
+    // The first file of a resource directory an entry names, null when it names none: the one way a window that
+    // shows resources (the Material Viewer, a texture) follows the Hierarchy's selection
+    public String findResourceName(InfoEntryStruct entry, String directory) {
+
+        InfoSchemaHandle schema = getSchema(entry.getSchemaName());
+        InfoDocumentInstance document = findDocument(schema, entry.getDefinitionName());
+
+        if (document == null)
+            return null;
+
+        ObjectArrayList<InfoLinkStruct> links = infoValidationBranch.collectLinks(
+                schema, document.getDefinitionName(), document.getRoot());
+
+        for (int i = 0; i < links.size(); i++) {
+
+            InfoLinkStruct link = links.get(i);
+
+            if (link.getKind() == InfoReferenceKind.RESOURCE && link.getTargetName().equals(directory)
+                    && link.getEntryName().equals(entry.getEntryName()))
+                return link.getName();
+        }
+
+        return null;
+    }
+
     public boolean isResourceNamed(String directory, String name) {
         return infoIntegrityBranch.isResourceNamed(directory, name);
     }
@@ -1477,8 +1548,8 @@ public class InfoManager extends ManagerPackage {
         notifyChanged();
     }
 
-    boolean isExpanded(String path, int depth) {
-        return (depth == 0) != toggledPaths.contains(toExpansionKey(path));
+    boolean isExpanded(String path) {
+        return toggledPaths.contains(toExpansionKey(path));
     }
 
     private String toExpansionKey(String path) {
@@ -1521,7 +1592,7 @@ public class InfoManager extends ManagerPackage {
     }
 
     // Keeps why an action was refused, for the panel and for the tool that asked, and reports it was not done
-    private boolean refuse(String reason) {
+    boolean refuse(String reason) {
 
         this.refusal = reason;
         setStatusMessage(reason);

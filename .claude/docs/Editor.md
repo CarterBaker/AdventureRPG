@@ -21,8 +21,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   menus, a divider closing them, the search box centred in the room left, a divider, then Layouts. Every divider in the
   bar is the same thin line, so the groups read alike. Every other menu lists a tab under the section for what it works on. The tabs whose view
   changes with the window worked in last, the ones that serve the others, all sit in the Tools menu, the first: Data
-  (Hierarchy, Properties, Layers), Canvas (Tools, Brushes, Stamps, Palette) and Media (the
-  Recorder). A new shared tab joins the Tools menu, never another menu. The sword (`menus/Sword`,
+  (Hierarchy, Properties, Layers) and Canvas (Tools, Brushes, Stamps, Palette). A new shared tab joins the Tools menu,
+  never another menu. The sword (`menus/Sword`,
   `EditorSetting.WINDOW_ICON`) is every editor window's OS icon, set by `EditorFrameSystem` through
   `WindowPlatform.setWindowIcon`, never drawn in the toolbar. The menus between the two dividers lay out as
   equal cells (`StripLayoutUtility`'s grid helpers, in `EditorToolbarSystem`): each at its preferred width while the bar has
@@ -30,12 +30,17 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   beneath it. A dropdown's height is `"fit"`: `MenuBuilder` makes it the height of the rows it holds as it loads, so a
   row added or removed never leaves a dropdown clipped or padded; never count a dropdown's height by hand. A dropdown
   filled as it opens (Layouts, its saved layouts) is sized to the rows it was filled with in the same call
-  (`EditorBranch.fitLayoutList`), so it holds every one. The
-  Materials menu, after Textures, holds the Materials
-  tab, the editor's one list of materials, and the Material Viewer (see Materials below).
-  The Entities menu (once Characters) holds what only an entity has (its Entity section: Appearance, Equipment, Hair;
-  then Animation); the Mesh menu holds the general modelling tools any rigged model takes
-  (its Mesh section: Mesh, Topology, Sculpt, Paint, UV, UV Editor; its Rigging section: Rig, Weights, Pose). A tab or tool
+  (`EditorBranch.fitLayoutList`), so it holds every one.
+- **The menus, in order** (`EditorSetting.MENU_BAR_MENU_ELEMENTS`), each a few sections of the tabs that work on one
+  thing: Tools (above); Assets (Entities: Appearance, Equipment, Hair; Items: Item Editor; Vehicles: Shipwright, Ship
+  Viewer); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
+  Editor; Rigging: Rig, Weights); Animations (Pose Editor, Blend Tree, Blend Preview); Materials (Textures: Image Editor; Materials:
+  the Materials tab, the editor's one list of materials, and the Material Viewer, see Materials below); World (Map:
+  World Map, World Editor; Planners: Settlement, Architecture, Structure, Layout, Camera and Road; Biomes: Biome
+  Planner, Biome Viewer; Trees: Tree Planner, Tree Viewer); Media (Recording: Recorder, Timeline, Keys, Keys Graph;
+  Library: Sound Library, Note Library, Transitions, Filters); Debug (Play, Output, Performance). A new tab joins the
+  section for what it works on, never a menu of its own. A tab's title lives once, in `TabManager`'s title table
+  (`registerTitle`), so a renamed tab reads its new name wherever it opens, a saved layout included. A tab or tool
   shown to the owner says Entity, never Character; the code's `Character*` class names stay as they are. The Debug
   menu's Output section holds the ARPG Viewer beside the consoles. Its Preview opens `DevContext`, the game as it runs with the command console's systems; there is no other runtime
   tab. The Command Console is one window whose view follows the window worked in last
@@ -69,8 +74,26 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   (`MapOverlayBranch`). Every globe view, the
   World Editor's and the map's, casts its rays and projects through one `GlobeViewStruct`.
 - **Content.** Entities and races, like all content, are picked in the Hierarchy and edited in the Properties tab.
+- **Node graphs.** Every graph of nodes is drawn by the one `NodeGraphSystem` (`editor.runtime.nodegraph`,
+  `menus/editor/NodeGraph.arpg`), as a node editor draws one: the window implements `NodeGraphSource` (its revision,
+  the graph as a `NodeGraphStruct` of nodes, their lines and links, the card clicked handed back by its key, and the
+  status line), and the system lays the cards out in columns from the links itself (a node one column past the first
+  node linking to it, trailing nodes last), draws every link as a line with an arrowhead, a twin running back beside
+  it, and slides the graph under a drag on its empty ground. Cards are made again only when the graph's shape changes,
+  so a value dragged in the Properties tab only rewrites text. A new graph is a new source, never a canvas of its own.
+- **Blend Tree and Blend Preview.** An animation tree is built in the Blend Tree, the layer picked drawn as a node
+  graph the way an animator draws a state machine (`AnimationTreeGraphBranch`): Entry, listing the node each movement
+  state, action and the default enters and linked to each; every node, listing the clip or blend space it plays and
+  linked to the nodes it cross-fades into; and the layer's Output and Bone Mask last, every node feeding the Output,
+  with the Transitions card listing every cross-fade. A card clicked opens its values in the Properties tab (the
+  layer's blend, the node's clips, the state map, the mask, the transitions). The Layers tab lists the tree's layers,
+  topmost first, each a group holding its nodes, a layer or node picked there opening the same way. While either tab
+  is worked in, the Palette tab lists every entity whose race moves by a tree: one picked opens its tree (its race's
+  default gender's) and plays it on that entity in the Blend Preview, the 3D view whose Properties rows also simulate
+  the character's state, parameters and actions. `AnimationTreeEditorManager` holds what both share.
 - **Tree Planner and Tree Viewer.** Trees are built in the Tree Planner, the generator a species grows by drawn as a
-  graph of nodes (Tree, Trunk, Limbs, Twigs, Leaves, Wood, Growth), and seen in the Tree Viewer. While either is worked
+  node graph (Tree, then Trunk and Growth, the Trunk's Limbs and Wood, the Limbs' Twigs and the Twigs' Leaves, each
+  card listing the species' values for its stage), and seen in the Tree Viewer. While either is worked
   in, the Palette tab lists every tree species, the one picked being the Hierarchy's too; the planner's Properties tab
   holds the fields of the node clicked in its graph (`lod_seed` under Tree), each with a slider and a typed value, and
   the viewer's the species' whole entry. The viewer's LOD levels are its layers in the Layers tab; both tabs share the
@@ -142,7 +165,7 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   stage of the ladder), distant terrain's included, as one GPU instance of its impostor (`TreeImpostorRenderSystem`),
   the three nearest frames blended, crossfading with its mesh through the trees' dither.
 - **Character tool tabs.** Making a race's character is split into Appearance, Equipment, Hair, Mesh, Topology,
-  Sculpt, Weights, Paint, Rig, Pose and UV (see `.claude/docs/CharacterEditorPipeline.md`), all sharing the region, bone and
+  Sculpt, Weights, Paint, Rig and UV (see `.claude/docs/CharacterEditorPipeline.md`), all sharing the region, bone and
   vertices selected. The Appearance tab's Properties rows hold every slider and control, and the Rig tab marks which
   bone channels are sliders. The Hair tab grooms strands painted with the material chosen in the Materials tab. Every
   bone the Palette tab lists (Mesh, Weights, Rig) has an eye, as a layer has (`CharacterViewRowKind.EYE_ITEM`,
@@ -185,21 +208,26 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   the rows or the graph moves the view (on the graph its values too). This holds alike for a media file, a song, an
   entity's animation and an item's, all edited on the same tabs. Each opens its own menu through a shared
   `RecorderRowSystem`, and the pane tab worked in last is the one the recorder's deletes act on.
-- **Recording in the shared tabs.** While any Recorder tab is worked in, the Palette tab lists every take of the open
-  recording (`RecorderManager.buildTakeRows`), a take pressed picked for the take actions and dragged onto the
-  Timeline's lanes to lay it, and the Layers tab the selected clip's take's tracks (camera, player, characters, items,
+- **Recording in the shared tabs.** While any Recorder tab is worked in, the Palette tab lists every media file, video
+  and music alike, most recently changed first under its folding Media header, the open one marked, a file pressed
+  opened and dragged onto the Timeline's lanes laid nested, then every take of the open recording
+  (`RecorderManager.buildTakeRows`, `dragPaletteRow`), a take pressed picked for the take actions and dragged onto the
+  Timeline's lanes to lay it; File, New, Duplicate and Delete make, copy and delete media files. There is no
+  Recordings tab, and no media file is renamed. The Layers tab the selected clip's take's tracks (camera, player, characters, items,
   vehicles, weather, clock, sounds), the one picked what the Keys tab shows. The Recorder tab's own layers are the
-  channels, each eye open while the next take records it, and the Preview tab's are the same channels, each eye open
-  while the Preview plays it from the timeline during a session, shut to leave it live (`buildChannelLayers`); the
-  export renders what the Preview plays. The Tools tab holds every take, clip, key, sound, transition, filter and node
+  channels, each eye open while the next take records it, and the Preview tab's are the channels drawn or heard on
+  their own (`RecorderChannel.HIDEABLE`: Player, Characters, Items, Vehicles, Interface, Sound; the Camera, Weather and
+  Time have no eye), each eye showing or hiding what the channel draws or sounds in the Preview, live or played from
+  the timeline alike (`DevPreviewLayerSystem` handing each to the window's own system: `PlayerRenderSystem`,
+  `NpcSystem`, `ProjectileSystem`, `VehicleSystem`, `SoundListenerSystem.setSilenced`, the interface left out by
+  `DevRecorderOverlaySystem`), as an eye does on any layer; a shown channel plays from the timeline during a session
+  (`buildChannelLayers`, `getPlayedChannels`); the export renders what the Preview shows. The Tools tab holds every take, clip, key, sound, transition, filter and node
   action. The Properties tab lists the export first, then the clip's channels, mute, time ramp and filter (the lane
   and clip selected, its mix too) while the Recorder or Timeline is worked in on a media file (an animation clip has no mix: only its layer's
   name), the file's tempo, meter and key while the Recorder is, and the keys selected first (their time and value, moved
   together, and their mode) while the Keys or Keys Graph is. Delete removes what is selected in the pane worked in last;
   Edit, Undo and Redo (Ctrl+Z, Ctrl+Y) step through every edit of the open recording (`RecordingHistoryBranch`); File,
   Export exports.
-- **Recordings** (`RecordingsContext`). Every media file, video and music in one list, each with its own takes (the
-  Palette's while it is open); its rows drag onto the Timeline to lay.
 - **Filters** (`FiltersContext`, under Transitions in the Media menu). Every photo filter photo mode offers but the
   plain one, the one picked marked with its contrast, vignette and grain; a filter dragged onto a clip lays it over
   everything the clip shows (`RecorderManager.placeFilter`), or the Tools tab's Apply Filter lays the one picked on the
@@ -215,16 +243,20 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   material, shader, position) and every block, biome, texture, material and shader in view, from a grid of rays
   `DevSceneAssetsSystem` casts across the view about once a second while a Scene Assets tab is open. A row naming
   content opens it in the Properties tab.
-- **Animations are edited on the same timeline.** There is no animation timeline of its own: the Animation Editor is the
-  viewport, showing the character chosen (the player at first) posed at the Timeline's playhead, beside the Recorder,
+- **Animations are edited on the same timeline.** There is no animation timeline of its own: the Pose Editor
+  (`AnimationEditorContext`, the one tab that poses a character; the modelling tabs' edit pose is posed on the Mesh
+  and Weights tabs) is the viewport, showing the character chosen (the player at first) posed at the Timeline's playhead, its race opened in
+  the modelling tabs whenever a clip opens or the character changes (`AnimationEditorManager.openCharacterRace`), so
+  the model posed is the model they edit, beside the Recorder,
   Timeline, Keys, Keys Graph and Layers tabs. While animations are worked on (the Animation Editor worked in since any
-  Dev window) the Recordings tab lists the clips on that character's rig instead of the media files, and a clip clicked
-  there or picked in the Hierarchy opens on the Timeline in the media file's place (saved first), each of its layers
+  Dev window) the Palette tab lists the clips on that character's rig, one folding header to each folder they lie in
+  (`AnimationEditorManager.buildPickRows`), the Properties tab the open clip's entity, rig, length and looping; a clip
+  clicked there or picked in the Hierarchy opens on the Timeline in the media file's place (saved first), each of its layers
   (its own tracks and morphs, then every part a stamp joined) a clip on a lane of its own, together the one clip; the
   layer pressed is the one whose bones (nested as the rig nests them) and morphs the Layers tab lists, each axis of each
   channel a curve on the Keys and Keys Graph tabs, keyed, moved and bent like any take's; Record turns the recording of
   keys on and off as Blender's record button does, and only while it is lit does posing in the Animation Editor key the
-  bones moved at the playhead; the Recordings tab's Media / Animations switch turns its list either way between; the
+  bones moved at the playhead; the media tools never list animations nor the animation tools media files; the
   Recorder plays it, Undo and Redo step one history for every edit of it, a pose drag one step, and the bone picked in
   the Layers tab is the Animation Editor's and the other way round (see `.claude/docs/CharacterEditorPipeline.md`,
   Animation). Its clip is never moved, cut or recorded into, and it saves, reverts and deletes as content.
@@ -247,17 +279,19 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   keys are stable names (an enum's name, `region/mode`, a layer document's name), never IDs. The window keeps the layer
   picked itself and every system reads it there; a layer picked hands its tool canvas, Properties rows and File and Edit
   table to the shared tabs through the window's own providers, which answer for the layer picked.
-- **So far:** the World Editor (Heights over Biomes, and on a globe the Cube over both, each with an eye), the World Map
+- **So far:** the World Editor (Players over Heights over Biomes, and on a globe the Cube under Players, each with an
+  eye; Players, every player's marker, is only shown or hidden, never picked), the World Map
   (Player, Weather and Day And Night, each with an eye), the character Mesh, Topology, Sculpt, Weights,
   Rig and UV tabs (the Body and every region within it, one region picked for all of them; every region but the Body
   has an eye hiding its vertices on the part edited, `CharacterEditorManager.toggleRegionShown`), the character
   Paint tab (the paint layers of the map painted, each above the base with an eye), the Image Editor (every layer of
   the image, each with an eye; its maps are listed in the Palette tab, never here), the Item Editor (every part of the
-  item, each one material, the part picked being the one its tools lay; no eyes) and the Tree Viewer (every mesh level
+  item, each one material, the part picked being the one its tools lay; no eyes), the Blend Tree (the tree's layers,
+  each holding its nodes; no eyes) and the Tree Viewer (every mesh level
   a tree is drawn at before the Shared Tree LOD setting's impostor stage, as a mesh viewer lists its levels of detail,
   LOD 0 (Full) on, then the impostor, each with an eye; all stand on one root and only the topmost layer whose eye is
   open is drawn; `TreeViewerLayerSystem`), the Recorder panes (the selected clip's take's tracks), the Recorder
-  (the channels the next take records) and the Preview (the channels it plays from the timeline).
+  (the channels the next take records) and the Preview (the channels it shows).
 - **Up and Down** pick the layer listed above or below the one picked while the Layers tab is worked in
   (`LayersManager.stepLayer`, `assets/shortcuts/Layers.arpg`).
 - **New Layer and Delete Layer** are the icons at the foot of the Layers tab, as Photoshop's and Krita's Layers
@@ -354,6 +388,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   tab's Brush and Fill lay it in place of the colour and the Material Viewer shows it. A row pressed is chosen and picked up; let go over a
   window that implements `MaterialDropProvider`, the material is dropped there once (`MaterialsManager.update` sees
   the release), and the Item Editor colours the part under the pointer with it.
+- **The Hierarchy chooses too.** Content selected in the Hierarchy that names a texture (a block, an item, a covering)
+  makes that texture the material chosen (`MaterialsManager.followSelection`), so the Material Viewer shows it.
 - **A material is a texture set and its parameters**, as Substance and Unreal's material instances hold one: the
   texture it is made from (its base), the texture or the PNG image any of its maps (Albedo, Normal, Height, AO,
   Metallic, Roughness, Tint) is taken from instead (an image wins), and the parameters the surface shaders take (Base
@@ -437,7 +473,15 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   to make anything: it names what it makes, and a workspace file is written at once (in the Hierarchy, New makes a new
   file when a folder is picked in a schema that keeps its entries in files, a new entry otherwise). Open picks a workspace file in the system's own
   file dialog (`WorkspaceUtility.chooseFile`, LWJGL's tinyfd), listing only the files the window takes (`.arpg`, and
-  `.glb` too in the character tabs) and taking a workspace file only from the folder of the window's kind. Generating maps is not a file action: Generate and Clear live under the map's settings in the
+  `.glb` too in the character tabs) and taking a workspace file only from the folder of the window's kind. New and Duplicate of a content entry
+  open the Info dialog (`InfoDialogBranch`, `menus/editor/InfoDialog.arpg`), as an import dialog lays out all it needs
+  first: the name and every plain field the entry starts with, each with the control that fits it, the status line
+  naming what still stands in the way (a name taken, a unique value already used, anything the game would refuse;
+  `InfoDraftBranch`), Create refused until nothing does. Delete opens it on every place the entry is named, each
+  removed (from a list or a map's keys) or replaced by a name chosen, carried out and saved before the delete
+  (`InfoDeleteBranch`); a schema with a replace listener (`InfoManager.addReplaceListener`) holds more than its entries
+  say, so its links are only replaced: a world's image repaints a replaced biome's pixels in the replacement's color.
+  Generating maps is not a file action: Generate and Clear live under the map's settings in the
   Palette tab. They act on the last window that takes file actions (`editor.bootstrap.filemenupipeline`,
   `FileMenuManager.getTargetWindow`), name it at their head and after every item it takes, and mute what it does not
   take. A shared tab (Properties, Tools, Layers, Palette) takes none, so working in it leaves the menus on
@@ -453,7 +497,7 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
 
 ## The workspace
 
-- **New work lives in the workspace**, `Documents/My Games/AdventureRPG/Assets/` beside the saves, one folder to each
+- **New work lives in the workspace**, `Documents/My Games/AdventureRPG/bin/Assets/` (the game's folder holding only `Saves`, `Screenshots` and `bin`), one folder to each
   kind (`Characters` for models, `Hair` for grooms, `Items` for items, `Materials` for materials, `Images`, `Exports`
   for exported maps and, under `Exports/Hair` and `Exports/Materials`, exported hair cards and material maps, `Stamps` for stamp pictures, `Models` for `.glb` files, `Media` for songs and media files, video and music), resolved only through
   `WorkspaceUtility.resolveFolder`. A workspace file is not game
@@ -489,10 +533,12 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   (`RowPaletteSystem`). The contents: `IMAGE`, the colour wheel (`ColorWheelSystem`) over the window's rows (the maps of
   the image it paints, and the parts it picks from), for the Image Editor, the UV Editor and the Paint and UV tabs, the
   colour's sliders in the Properties tab while the Palette was worked in last; `ROWS`, the list a tool picks from (the
-  Equipment tab's gear and anchors, the modelling tabs' parts, the Mesh, Weights and Rig tabs' bones, the Animation
-  Editor's bones, the Animation Tree Editor's layers and nodes, every Recorder tab's takes), the Properties tab keeping
+  Equipment tab's gear and anchors, the modelling tabs' parts, the Mesh, Weights and Rig tabs' bones, the Pose
+  Editor's animations, the Blend Tree's and Blend Preview's entities, every Recorder tab's media files and takes), the Properties tab keeping
   that window's settings
-  while the Palette is worked in; `BIOMES`, the World Editor's Biomes layer, a grid of swatches with each biome's name
+  while the Palette is worked in; `BIOMES`, for a window that is a `BiomePaletteSource` (the World Editor's Biomes layer,
+  its world's biomes; the Biome Planner and Biome Viewer, every biome a map can paint, the choice shared with the Road
+  Planner), a grid of swatches with each biome's name
   under it, as many to a row as the tab's width holds, the one chosen highlighted and selected in the Hierarchy so its
   fields are the Properties tab's; `NONE`, a mode or layer with nothing to pick from (Appearance, Heights).
 - **The standard every tool follows.** What a tool picks from (parts, bones, gear, nodes, takes, biomes, colours) is
@@ -514,6 +560,10 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   content is a new `PropertiesContent` and a
   `PropertiesView` system in the Properties tab, never a new window. Its status line always works on the Hierarchy's
   selection; it takes no File or Edit actions of its own (see The File and Edit menus).
+- **Everything folded starts folded.** Every collapsible in the editor (Hierarchy folders, Layers groups, Info Panel
+  groups, the header rows of every tool's rows and the Palette's, the Sound Library's folders, the Scene Assets
+  sections, the command console's tree) starts collapsed; only what the owner opens is remembered. Never a group that
+  starts open.
 - **Headers fold.** Every header row of a tool's rows (`ROWS`, the Palette tab's rows, any `CharacterViewPanelSystem` panel) is a
   button that folds the rows under it shut or opens them again, its marker (`row_fold_label`, + or -) saying which; the
   panel keeps what it was handed, so a fold lays it out again without asking the tool, and the folds of a panel hold
@@ -528,4 +578,6 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
 - **The Info entry follows whatever was last selected, in any window**: a brush, a biome, a tree, a ship, a
   settlement, a character, an animation. A window that selects content routes the choice through
   `InfoManager.selectEntry`, and content picked in the Hierarchy becomes the window's choice through a selection
-  listener, so both directions stay in step.
+  listener, so both directions stay in step. Every viewer, list and palette shows the Hierarchy's selection this way,
+  never a choice of its own; a window that shows a resource rather than an entry (the Material Viewer, a texture)
+  follows the resource the selected entry names, found through `InfoManager.findResourceName`, the one helper for it.

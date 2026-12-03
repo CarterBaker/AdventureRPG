@@ -7,7 +7,7 @@ public enum RecorderDragKind {
      * picked up from the Palette tab to lay on the timeline, a sound picked up from
      * the sound library to lay as a take of its own or to add to the Sounds
      * layer of the Keys pane, a saved recording picked up from the
-     * Recordings tab to lay nested in the open one, a note picked up from the
+     * Palette tab to lay nested in the open one, a note picked up from the
      * Note Library
      * to lay as a note clip, a sound on that layer being retimed along its
      * row, a clip already on it

@@ -2,15 +2,13 @@ package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager.AnimationTreeEditorManager;
-import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 
 public class AnimationTreeEditorBranch extends BranchPackage {
 
     /*
-     * Menu event handlers for the Animation Tree Editor toolbar, panels and
-     * File menu actions.
+     * Menu event handlers for the Blend Tree's rows and File menu actions.
      * Every action works on the shared active tree. New trees, layers and
      * nodes, and their renames, are named through the name dialog; deleting
      * a tree asks for its name to be typed back as confirmation, and a
@@ -59,28 +57,6 @@ public class AnimationTreeEditorBranch extends BranchPackage {
                         + EditorSetting.DIALOG_TITLE_DELETE_SUFFIX,
                 animationTreeEditorManager::isActiveTreeName,
                 confirmedName -> animationTreeEditorManager.deleteActiveTree());
-    }
-
-    // Views \\
-
-    public void showLayer() {
-        animationTreeEditorManager.setView(AnimationTreeEditorView.LAYER);
-    }
-
-    public void showNode() {
-        animationTreeEditorManager.setView(AnimationTreeEditorView.NODE);
-    }
-
-    public void showStates() {
-        animationTreeEditorManager.setView(AnimationTreeEditorView.STATES);
-    }
-
-    public void showMask() {
-        animationTreeEditorManager.setView(AnimationTreeEditorView.MASK);
-    }
-
-    public void showTransitions() {
-        animationTreeEditorManager.setView(AnimationTreeEditorView.TRANSITIONS);
     }
 
     // Rows \\

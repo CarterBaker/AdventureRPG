@@ -20,15 +20,17 @@ class Lwjgl3LauncherUtility extends EngineUtility {
 
     /*
      * Shared startup path for the game, editor and launcher entry points.
-     * Resolves the game directory, opens the session log, loads settings,
-     * builds the GLFW window configuration, and runs the engine the entry
-     * point supplies until the application exits, handing the engine back. A
-     * windowed engine saves its window placement on close, and a framed one is
-     * windowed the same way but opens every window without the OS border, so
-     * its own menus draw the frame; a borderless one opens transparent, fixed
-     * and centred, never switches fullscreen, and leaves the game's placement
-     * alone, so engines can run one after another in the same JVM. A hidden
-     * one gives a tool its GL context and is never shown.
+     * Resolves the game directory, which holds only Saves, Screenshots and
+     * bin (settings, logs, layouts and the workspace), moving anything an
+     * older build left beside them into bin, opens the session log, loads
+     * settings, builds the GLFW window configuration, and runs the engine the
+     * entry point supplies until the application exits, handing the engine
+     * back. A windowed engine saves its window placement on close, and a
+     * framed one is windowed the same way but opens every window without the
+     * OS border, so its own menus draw the frame; a borderless one opens
+     * transparent, fixed and centred, never switches fullscreen, and leaves
+     * the game's placement alone, so engines can run one after another in the
+     * same JVM. A hidden one gives a tool its GL context and is never shown.
      */
 
     // Launch \\
@@ -110,12 +112,13 @@ class Lwjgl3LauncherUtility extends EngineUtility {
                 new File(System.getProperty(EngineSetting.USER_HOME_PROPERTY)),
                 EngineSetting.GAME_DOCUMENTS_SUBPATH + EngineSetting.PATH_SEPARATOR + EngineSetting.GAME_DIRECTORY);
 
+        relocateUserFolders(baseGameDir);
         LogUtility.openSession(baseGameDir, logSession);
 
         for (String directory : requiredDirectories)
             resolveDirectory(baseGameDir, directory);
 
-        File settingsFile = new File(baseGameDir, settingsFileName);
+        File settingsFile = new File(resolveDirectory(baseGameDir, EngineSetting.BIN_DIRECTORY), settingsFileName);
         Settings settings = SettingsUtility.load(settingsFile);
         SettingsUtility.applyBindings(settings);
 
@@ -141,6 +144,21 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     }
 
     // Utility \\
+
+    private static void relocateUserFolders(File baseGameDir) {
+
+        for (String[] relocation : EngineSetting.USER_FOLDER_RELOCATIONS) {
+
+            File source = new File(baseGameDir, relocation[0]);
+            File target = new File(baseGameDir, relocation[1]);
+
+            if (!source.exists() || target.exists())
+                continue;
+
+            target.getParentFile().mkdirs();
+            source.renameTo(target);
+        }
+    }
 
     private static File resolveDirectory(File parent, String path) {
 

@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
+import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -41,14 +42,39 @@ class AnimationTreePropertyBranch extends BranchPackage {
 
     // Selection \\
 
+    // A layer picked shows its blend; a node picked, in its layer or any other (keyed by its layer's index, then
+    // its name), shows its clips
     void select(String key) {
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
-        if (keyName.equals(EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER))
-            animationTreeEditorManager.selectLayer(CharacterViewUtility.getKeyIndex(key));
-        else if (keyName.equals(EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE))
-            animationTreeEditorManager.selectNode(CharacterViewUtility.getKeyArgument(key));
+        switch (keyName) {
+            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER -> {
+                animationTreeEditorManager.selectLayer(CharacterViewUtility.getKeyIndex(key));
+                animationTreeEditorManager.setView(AnimationTreeEditorView.LAYER);
+            }
+            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_LAYER_NODE -> {
+                String argument = CharacterViewUtility.getKeyArgument(key);
+                selectNodeIn(
+                        CharacterViewUtility.getKeyIndex(
+                                CharacterViewUtility.toKey(keyName, CharacterViewUtility.getKeyName(argument))),
+                        CharacterViewUtility.getKeyArgument(argument));
+            }
+            case EditorSetting.ANIMATION_TREE_EDITOR_KEY_NODE -> selectNodeIn(
+                    animationTreeEditorManager.getSelectedLayerIndex(),
+                    CharacterViewUtility.getKeyArgument(key));
+            default -> {
+            }
+        }
+    }
+
+    private void selectNodeIn(int layerIndex, String nodeName) {
+
+        if (layerIndex != animationTreeEditorManager.getSelectedLayerIndex())
+            animationTreeEditorManager.selectLayer(layerIndex);
+
+        animationTreeEditorManager.selectNode(nodeName);
+        animationTreeEditorManager.setView(AnimationTreeEditorView.NODE);
     }
 
     // Values \\
@@ -649,10 +675,14 @@ class AnimationTreePropertyBranch extends BranchPackage {
     }
 
     ObjectArrayList<String> getNodeNames() {
+        return getNodeNames(animationTreeEditorManager.getSelectedLayerIndex());
+    }
+
+    ObjectArrayList<String> getNodeNames(int layerIndex) {
 
         ObjectArrayList<String> nodeNames = new ObjectArrayList<>();
         ArpgObjectStruct nodes = CharacterViewUtility.findObject(
-                getLayerArpg(),
+                getLayerArpg(layerIndex),
                 EditorSetting.ANIMATION_TREE_EDITOR_FIELD_NODES);
 
         if (nodes != null)

@@ -5,6 +5,7 @@ import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
+import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -25,7 +26,8 @@ class WorldBiomeBranch extends BranchPackage {
      * clicked on a map is selected in the hierarchy, and a biome selected
      * there becomes the world editor's brush when it paints the world. The
      * biomes a world paints with are its own list (the world's biomes field),
-     * the palette taken again whenever the world's entry changes.
+     * the palette taken again whenever the world's entry changes. A biome a
+     * delete replaces in a world's list is replaced on its image as well.
      */
 
     // Internal
@@ -58,6 +60,23 @@ class WorldBiomeBranch extends BranchPackage {
                 EditorSetting.INFO_SCHEMA_BIOMES,
                 entry -> worldEditorManager.applyBiomeSelection(entry.getEntryName()));
         infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_WORLDS, entry -> worldEditorManager.invalidatePalette());
+        infoManager.addReplaceListener(EditorSetting.INFO_SCHEMA_WORLDS, this::replaceWorldBiome);
+    }
+
+    // Delete \\
+
+    // A biome a delete replaces in a world's list replaced on the world's image too: every pixel painted in its color
+    // painted in the replacement's, and the image saved with the world
+    private void replaceWorldBiome(InfoLinkStruct link, String replacementName) {
+
+        if (!link.getTargetName().equals(EditorSetting.INFO_SCHEMA_BIOMES)
+                || !biomeManager.hasBiome(link.getName()) || !biomeManager.hasBiome(replacementName))
+            return;
+
+        worldEditorManager.replaceMapColor(
+                link.getEntryName(),
+                biomeManager.getMapColor(biomeManager.getBiomeHandleFromBiomeName(link.getName())),
+                biomeManager.getMapColor(biomeManager.getBiomeHandleFromBiomeName(replacementName)));
     }
 
     // Palette \\

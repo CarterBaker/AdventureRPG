@@ -21,7 +21,7 @@ public class SceneAssetSectionStruct extends StructPackage {
     public SceneAssetSectionStruct(SceneAssetKind kind) {
         this.kind = kind;
         this.rows = new ObjectArrayList<>();
-        this.opened = true;
+        this.opened = false;
     }
 
     // Management \\

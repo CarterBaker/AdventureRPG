@@ -79,6 +79,13 @@ class InfoChoiceBranch extends BranchPackage {
             target.write(value);
     }
 
+    // Every value the field may take, in the order it steps through them
+    void collectChoices(InfoTargetStruct target, ObjectArrayList<String> outChoices) {
+
+        collectChoices(target);
+        outChoices.addAll(choices);
+    }
+
     private void collectChoices(InfoTargetStruct target) {
 
         choices.clear();

@@ -5,14 +5,19 @@ import application.bootstrap.entitypipeline.animationtree.AnimationNodeStruct;
 import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.animationtree.AnimationTreeHandle;
 import application.bootstrap.entitypipeline.entity.EntityAction;
+import application.bootstrap.entitypipeline.entity.EntityData;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
+import application.bootstrap.entitypipeline.race.RaceData;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
 import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.nodegraph.NodeGraphStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -32,8 +37,9 @@ public class AnimationTreeEditorManager extends ManagerPackage {
      * end. Trees are ARPG entries owned by InfoManager: selecting one there
      * opens it here, every edit goes back through it, and every change to an
      * open tree, made here or in the Info Panel, rebuilds its preview live.
-     * Edits, previews, panel values and panel rows each live in their own
-     * branch.
+     * An entity picked opens the tree its race moves by and plays on it.
+     * Edits, previews, panel values, panel rows and the graph of the layer
+     * picked each live in their own branch.
      */
 
     // Internal
@@ -43,6 +49,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     private AnimationTreePreviewBranch animationTreePreviewBranch;
     private AnimationTreePropertyBranch animationTreePropertyBranch;
     private AnimationTreeRowBranch animationTreeRowBranch;
+    private AnimationTreeGraphBranch animationTreeGraphBranch;
 
     // Palette
     private Object2ObjectOpenHashMap<String, TreeDocumentInstance> treeName2TreeDocument;
@@ -77,6 +84,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         this.animationTreePreviewBranch = create(AnimationTreePreviewBranch.class);
         this.animationTreePropertyBranch = create(AnimationTreePropertyBranch.class);
         this.animationTreeRowBranch = create(AnimationTreeRowBranch.class);
+        this.animationTreeGraphBranch = create(AnimationTreeGraphBranch.class);
 
         // Palette
         this.treeName2TreeDocument = new Object2ObjectOpenHashMap<>();
@@ -457,6 +465,42 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
+    // Entities \\
+
+    // Every entity whose race moves by an animation tree
+    public ObjectArrayList<String> getEntityNames() {
+
+        ObjectArrayList<String> entityNames = entityManager.getTemplateNames();
+
+        entityNames.removeIf(entityName -> resolveEntityTree(entityName) == null);
+        return entityNames;
+    }
+
+    // Opens the tree the entity's race moves by and plays it on the entity
+    void pickEntity(String entityName) {
+
+        String treeName = resolveEntityTree(entityName);
+
+        if (treeName == null)
+            return;
+
+        this.characterName = entityName;
+        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, treeName, treeName);
+        notifyChanged();
+    }
+
+    // The tree the entity's race moves by, as its default gender wears it; null when it has none
+    private String resolveEntityTree(String entityName) {
+
+        EntityData entityData = entityManager.getEntityHandleFromTemplateName(entityName).getEntityData();
+        RaceData raceData = entityData.getRaceData();
+
+        if (raceData.getRigHandle() == null || raceData.getGenderCount() == 0)
+            return null;
+
+        return raceData.getGender(raceData.getDefaultGenderID()).getAnimationTreeHandle().getTreeName();
+    }
+
     // Every clip made for the tree's rig, by name, saved or not
     ObjectArrayList<String> getClipNames() {
 
@@ -475,9 +519,12 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     // Panel \\
 
+    // An entity is picked with no tree open as well; every other pick works on the open tree
     public void select(String key) {
 
-        if (activeDocument != null)
+        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.ANIMATION_TREE_EDITOR_KEY_ENTITY))
+            pickEntity(CharacterViewUtility.getKeyArgument(key));
+        else if (activeDocument != null)
             animationTreePropertyBranch.select(key);
     }
 
@@ -519,16 +566,36 @@ public class AnimationTreeEditorManager extends ManagerPackage {
             animationTreeRowBranch.buildSimulationRows(rows);
     }
 
-    public void buildPickRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-
-        if (activeDocument != null)
-            animationTreeRowBranch.buildPickRows(activeDocument, rows);
+    public void buildEntityRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+        animationTreeRowBranch.buildEntityRows(rows);
     }
 
     public void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
         if (activeDocument != null)
             animationTreeRowBranch.buildPropertyRows(activeDocument, rows);
+    }
+
+    // Layers \\
+
+    public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
+
+        if (activeDocument != null)
+            animationTreeRowBranch.buildLayers(roots);
+    }
+
+    // Graph \\
+
+    public void buildGraph(NodeGraphStruct graph) {
+
+        if (activeDocument != null)
+            animationTreeGraphBranch.buildGraph(graph);
+    }
+
+    public void pickGraphNode(String nodeKey) {
+
+        if (activeDocument != null)
+            animationTreeGraphBranch.pickNode(nodeKey);
     }
 
     // Status \\

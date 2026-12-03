@@ -190,13 +190,12 @@ public class LayersManager extends ManagerPackage {
         revision++;
     }
 
-    // Whether a group of the target window lists what it holds: as it starts, unless it was turned from that
+    // Whether a group of the target window lists what it holds: folded as it starts, until it is opened
     public boolean isExpanded(LayerNodeStruct node) {
 
         WindowInstance targetWindow = getTargetWindow();
 
-        return targetWindow != null
-                && node.isExpandedByDefault() != window2ToggledKeys.get(targetWindow).contains(node.getLayerKey());
+        return targetWindow != null && window2ToggledKeys.get(targetWindow).contains(node.getLayerKey());
     }
 
     // Accessible \\

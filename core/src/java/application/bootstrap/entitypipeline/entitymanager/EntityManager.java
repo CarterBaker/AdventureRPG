@@ -137,6 +137,15 @@ public class EntityManager extends ManagerPackage {
         return templateNames;
     }
 
+    // Every registered template, by name
+    public ObjectArrayList<String> getTemplateNames() {
+
+        ObjectArrayList<String> templateNames = new ObjectArrayList<>(templateName2TemplateID.keySet());
+
+        templateNames.sort(String.CASE_INSENSITIVE_ORDER);
+        return templateNames;
+    }
+
     // An entity standing in a random chunk of the world given
     public EntityInstance spawnEntity(String templateName, WorldHandle worldHandle) {
         return spawnEntity(

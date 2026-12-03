@@ -12,10 +12,10 @@ public class CharacterViewPanelStruct extends StructPackage {
     /*
      * One side panel as it is shown: the menu and entry point it fills, the
      * templates it was filled with, every row it was last handed and the
-     * headers folded shut, the rows it lists (those under no folded header),
-     * the element injected for each, and for each the steps its slider has
-     * moved its value since the row was listed. Owned by
-     * CharacterViewPanelSystem.
+     * headers opened (every header starts folded), the rows it lists (those
+     * under no folded header), the element injected for each, and for each
+     * the steps its slider has moved its value since the row was listed.
+     * Owned by CharacterViewPanelSystem.
      */
 
     // Target
@@ -23,9 +23,9 @@ public class CharacterViewPanelStruct extends StructPackage {
     private final int entryPoint;
     private CharacterViewTemplateStruct templates;
 
-    // Listed — every row handed in, and the labels of the headers folded shut
+    // Listed — every row handed in, and the labels of the headers opened
     private final ObjectArrayList<CharacterViewRowStruct> listed;
-    private final ObjectOpenHashSet<String> foldedHeaders;
+    private final ObjectOpenHashSet<String> openedHeaders;
 
     // Rows
     private final ObjectArrayList<CharacterViewRowStruct> rows;
@@ -42,7 +42,7 @@ public class CharacterViewPanelStruct extends StructPackage {
 
         // Listed
         this.listed = new ObjectArrayList<>();
-        this.foldedHeaders = new ObjectOpenHashSet<>();
+        this.openedHeaders = new ObjectOpenHashSet<>();
 
         // Rows
         this.rows = new ObjectArrayList<>();
@@ -62,12 +62,12 @@ public class CharacterViewPanelStruct extends StructPackage {
     }
 
     public boolean isFolded(String headerLabel) {
-        return foldedHeaders.contains(headerLabel);
+        return !openedHeaders.contains(headerLabel);
     }
 
     public void toggleFolded(String headerLabel) {
-        if (!foldedHeaders.remove(headerLabel))
-            foldedHeaders.add(headerLabel);
+        if (!openedHeaders.remove(headerLabel))
+            openedHeaders.add(headerLabel);
     }
 
     // Rows \\

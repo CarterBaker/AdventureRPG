@@ -25,7 +25,8 @@ class InfoIntegrityBranch extends BranchPackage {
      * file only when no content names it. The files being written are checked
      * afresh, against resource directories scanned again for the save, and a
      * dirty file's disk content is read back from its file, so neither a stale
-     * check nor a change not yet saved ever hides a dependency.
+     * check nor a change not yet saved ever hides a dependency. It also lists
+     * every link to what a delete takes away, for the delete dialog to clear.
      */
 
     // Internal
@@ -185,25 +186,43 @@ class InfoIntegrityBranch extends BranchPackage {
     String findDeleteRefusal(InfoDocumentInstance document, String entryName) {
 
         InfoSchemaHandle schema = document.getSchema();
-        ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
+        ObjectOpenHashSet<String> names = collectDeletedNames(document, entryName);
+        String requiredRefusal = findRequiredRefusal(schema, names);
 
-        if (entryName != null) {
-            names.add(infoReferenceBranch.toReferenceName(schema, document.getDefinitionName(), entryName));
-        } else {
-            infoReferenceBranch.addLiveNames(document, names);
-            infoReferenceBranch.addSavedNames(document, names);
-        }
-
-        String requiredName = findLastRequiredName(schema, names);
-
-        if (requiredName != null)
-            return EditorSetting.INFO_REFUSAL_DELETE_PREFIX + requiredName + EditorSetting.INFO_REFUSAL_REQUIRED;
+        if (!requiredRefusal.isEmpty())
+            return requiredRefusal;
 
         InfoLinkStruct link = findAnyReferrer(schema.getSchemaName(), names, document, entryName);
 
         return link != null
                 ? EditorSetting.INFO_REFUSAL_DELETE_PREFIX + link.getName()
                         + EditorSetting.INFO_REFUSAL_STILL_NAMED + describeLink(link)
+                : EditorSetting.INFO_REFUSAL_NONE;
+    }
+
+    // Every name deleting a whole file, or one entry of it, takes away
+    ObjectOpenHashSet<String> collectDeletedNames(InfoDocumentInstance document, String entryName) {
+
+        ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
+
+        if (entryName != null) {
+            names.add(infoReferenceBranch.toReferenceName(
+                    document.getSchema(), document.getDefinitionName(), entryName));
+        } else {
+            infoReferenceBranch.addLiveNames(document, names);
+            infoReferenceBranch.addSavedNames(document, names);
+        }
+
+        return names;
+    }
+
+    // Why these names cannot go, empty unless one is a name the game cannot start without and no other entry holds
+    String findRequiredRefusal(InfoSchemaHandle schema, ObjectOpenHashSet<String> names) {
+
+        String requiredName = findLastRequiredName(schema, names);
+
+        return requiredName != null
+                ? EditorSetting.INFO_REFUSAL_DELETE_PREFIX + requiredName + EditorSetting.INFO_REFUSAL_REQUIRED
                 : EditorSetting.INFO_REFUSAL_NONE;
     }
 
@@ -218,6 +237,37 @@ class InfoIntegrityBranch extends BranchPackage {
                 return requiredNames.get(i);
 
         return null;
+    }
+
+    // Every link, as the editor holds it, to one of these names, other than from the content being deleted itself
+    void collectReferrerLinks(
+            String schemaName,
+            ObjectOpenHashSet<String> names,
+            InfoDocumentInstance deleted,
+            String deletedEntryName,
+            ObjectArrayList<InfoLinkStruct> outLinks) {
+
+        ObjectArrayList<InfoSchemaHandle> referrers = infoManager.getReferrerSchemas(schemaName);
+
+        for (int i = 0; i < referrers.size(); i++) {
+
+            ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(referrers.get(i));
+
+            for (int j = 0; j < documents.size(); j++) {
+
+                InfoDocumentInstance referrer = documents.get(j);
+
+                if (referrer == deleted && deletedEntryName == null)
+                    continue;
+
+                String skippedEntryName = referrer == deleted ? deletedEntryName : null;
+                ObjectArrayList<InfoLinkStruct> links = collectLinks(referrer, referrer.getRoot());
+
+                for (int k = 0; k < links.size(); k++)
+                    if (isLinkTo(links.get(k), schemaName, names, skippedEntryName))
+                        outLinks.add(links.get(k));
+            }
+        }
     }
 
     // A link to one of these names, live or on disk, other than from the content being deleted itself
@@ -300,16 +350,21 @@ class InfoIntegrityBranch extends BranchPackage {
             ObjectOpenHashSet<String> names,
             String skippedEntryName) {
 
-        for (int i = 0; i < links.size(); i++) {
-
-            InfoLinkStruct link = links.get(i);
-
-            if (link.getTargetName().equals(targetName) && names.contains(link.getName())
-                    && (skippedEntryName == null || !skippedEntryName.equals(link.getEntryName())))
-                return link;
-        }
+        for (int i = 0; i < links.size(); i++)
+            if (isLinkTo(links.get(i), targetName, names, skippedEntryName))
+                return links.get(i);
 
         return null;
+    }
+
+    private boolean isLinkTo(
+            InfoLinkStruct link,
+            String targetName,
+            ObjectOpenHashSet<String> names,
+            String skippedEntryName) {
+
+        return link.getTargetName().equals(targetName) && names.contains(link.getName())
+                && (skippedEntryName == null || !skippedEntryName.equals(link.getEntryName()));
     }
 
     // A file's content as it lies on disk: its live tree while it holds no unsaved edit
@@ -337,7 +392,7 @@ class InfoIntegrityBranch extends BranchPackage {
                 + infoManager.describeIssue(first);
     }
 
-    private String describeLink(InfoLinkStruct link) {
+    String describeLink(InfoLinkStruct link) {
 
         String location = link.getDefinitionName().equals(link.getEntryName())
                 ? link.getDefinitionName()

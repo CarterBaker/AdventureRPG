@@ -202,7 +202,7 @@ public class RoadPlannerManager extends ManagerPackage {
         rows.add(CharacterViewRowStruct.header(EditorSetting.ROAD_PLANNER_PALETTE_BIOMES));
         PaletteRowUtility.addEntryRows(
                 infoManager, rows, EditorSetting.INFO_SCHEMA_BIOMES, EditorSetting.ROAD_PLANNER_ROW_BIOME,
-                worldEditorManager.getSelectedBiomeName());
+                biomePlannerManager.getChosenBiomeName());
     }
 
     // A Palette row chosen: a road type to draw, or the biome the Brush paints, the grid's centre with it
@@ -213,7 +213,7 @@ public class RoadPlannerManager extends ManagerPackage {
             return;
         }
 
-        worldEditorManager.selectBiome(rowKey.substring(EditorSetting.ROAD_PLANNER_ROW_BIOME.length()));
+        biomePlannerManager.chooseBiome(rowKey.substring(EditorSetting.ROAD_PLANNER_ROW_BIOME.length()));
         notifyChanged();
     }
 
@@ -409,6 +409,11 @@ public class RoadPlannerManager extends ManagerPackage {
 
     public String getStatusMessage() {
         return statusMessage;
+    }
+
+    // Moves with the planner and with the biome chosen, wherever it was chosen
+    public int getPaletteRevision() {
+        return revision + biomePlannerManager.getPaletteRevision();
     }
 
     public int getRevision() {

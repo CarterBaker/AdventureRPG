@@ -96,6 +96,9 @@ public enum TreePlannerParameter implements PlannerParameter {
     SEED_CHANCE(TreePlannerNode.GROWTH, "growth", "seed_chance", EngineSetting.INDEX_NOT_FOUND, "Seed chance",
             0.05f, 0f, 1f, false, EngineSetting.TREE_DEFAULT_SEED_CHANCE, null);
 
+    // Values
+    public static final TreePlannerParameter[] VALUES = values();
+
     public final TreePlannerNode node;
     public final String group;
     public final String key;

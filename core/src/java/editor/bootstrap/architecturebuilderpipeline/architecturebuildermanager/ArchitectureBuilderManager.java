@@ -277,7 +277,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private LayerNodeStruct buildKindLayer(ArchitectureSlotKind kind, ObjectArrayList<String> slotNames) {
 
         String kindKey = kind.name();
-        LayerNodeStruct kindLayer = new LayerNodeStruct(kindKey, kind.label, holds(kindKey), true);
+        LayerNodeStruct kindLayer = new LayerNodeStruct(kindKey, kind.label, holds(kindKey));
         LayerNodeStruct groupLayer = null;
         String group = null;
 
@@ -292,14 +292,14 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
                 group = slotGroup;
                 String groupKey = toLayerKey(kind, group);
-                groupLayer = new LayerNodeStruct(groupKey, LabelUtility.toWords(group), holds(groupKey), true);
+                groupLayer = new LayerNodeStruct(groupKey, LabelUtility.toWords(group), holds(groupKey));
                 markChosen(groupLayer, groupKey);
                 kindLayer.addChild(groupLayer);
             }
 
             String slotKey = toLayerKey(kind, slotName);
 
-            groupLayer.addChild(new LayerNodeStruct(slotKey, toLayerLabel(kind, slotName), holds(slotKey), false));
+            groupLayer.addChild(new LayerNodeStruct(slotKey, toLayerLabel(kind, slotName), holds(slotKey)));
         }
 
         return kindLayer;

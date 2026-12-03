@@ -48,6 +48,7 @@ class SoundVoiceBranch extends BranchPackage {
     private Vector3 listenerDirection;
     private Vector3 listenerUp;
     private float[] listenerOrientation;
+    private boolean listenerSilenced;
 
     // Scratch
     private Vector3 offsetScratch;
@@ -373,6 +374,16 @@ class SoundVoiceBranch extends BranchPackage {
     }
 
     // Listener \\
+
+    // Everything heard silenced at the listener, or heard again
+    void setListenerSilenced(boolean silenced) {
+
+        if (silenced == listenerSilenced)
+            return;
+
+        this.listenerSilenced = silenced;
+        EngineContext.audio.alListenerf(EngineSetting.AL_GAIN, silenced ? 0f : 1f);
+    }
 
     // The listener moves to the camera, and every placed voice is set again at its offset from it
     void placeListener(

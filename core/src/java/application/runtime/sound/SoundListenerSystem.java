@@ -19,13 +19,18 @@ public class SoundListenerSystem extends SystemPackage {
      * world are heard from the game window last clicked into; a window pinned
      * as the one heard is heard instead whatever has focus. Its own ambience,
      * music and heartbeat play while it is heard, unless it is pinned quiet. A
-     * window with no player yet, as at the main menu, places nothing.
+     * window with no player yet, as at the main menu, places nothing. A
+     * window whose sound is left out, as an editor's layer eye leaves it,
+     * is heard silenced while it is the one heard.
      */
 
     // Internal
     private SoundManager soundManager;
     private PlayerManager playerManager;
     private WindowManager windowManager;
+
+    // Silenced — whether this window's sound is left out while it is the one heard
+    private boolean silenced;
 
     // Base \\
 
@@ -43,7 +48,12 @@ public class SoundListenerSystem extends SystemPackage {
 
         int windowID = context.getWindow().getWindowID();
 
-        if (!isHeardHere() || !playerManager.hasPlayerForWindow(windowID))
+        if (!isHeardHere())
+            return;
+
+        soundManager.setListenerSilenced(silenced);
+
+        if (!playerManager.hasPlayerForWindow(windowID))
             return;
 
         EntityInstance player = playerManager.getPlayerForWindow(windowID);
@@ -58,6 +68,10 @@ public class SoundListenerSystem extends SystemPackage {
     }
 
     // Accessible \\
+
+    public void setSilenced(boolean silenced) {
+        this.silenced = silenced;
+    }
 
     // True while this window is the one heard: pinned as it, or with none pinned it has focus, or no window does
     public boolean isHeardHere() {

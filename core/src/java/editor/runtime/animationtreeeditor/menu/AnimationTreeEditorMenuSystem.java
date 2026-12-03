@@ -14,10 +14,10 @@ import engine.root.SystemPackage;
 public class AnimationTreeEditorMenuSystem extends SystemPackage {
 
     /*
-     * Opens the Animation Tree Editor toolbar and its status bar over the
-     * viewport, and rewrites the status line when the editor's revision
-     * moves. The tree's layers and nodes are picked in the Palette tab and
-     * their values set in the Properties tab, never in panels of its own.
+     * Opens the Blend Preview's status bar over the viewport and rewrites the
+     * status line when the editor's revision moves. The tree is built in the
+     * Blend Tree's graph and its values set in the Properties tab, never in
+     * panels of its own.
      */
 
     // Internal

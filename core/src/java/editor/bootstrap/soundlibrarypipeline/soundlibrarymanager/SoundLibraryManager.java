@@ -35,7 +35,7 @@ public class SoundLibraryManager extends ManagerPackage {
 
     // Library
     private ObjectArrayList<SoundHandle> sounds;
-    private ObjectOpenHashSet<String> closedFolders;
+    private ObjectOpenHashSet<String> openedFolders;
     private int gatheredSoundCount;
 
     // Selection
@@ -58,7 +58,7 @@ public class SoundLibraryManager extends ManagerPackage {
 
         // Library
         this.sounds = new ObjectArrayList<>();
-        this.closedFolders = new ObjectOpenHashSet<>();
+        this.openedFolders = new ObjectOpenHashSet<>();
         this.gatheredSoundCount = EngineSetting.INDEX_NOT_FOUND;
 
         // Selection
@@ -155,14 +155,14 @@ public class SoundLibraryManager extends ManagerPackage {
 
     public void toggleFolder(String folderName) {
 
-        if (!closedFolders.remove(folderName))
-            closedFolders.add(folderName);
+        if (!openedFolders.remove(folderName))
+            openedFolders.add(folderName);
 
         revision++;
     }
 
     public boolean isFolderOpened(String folderName) {
-        return !closedFolders.contains(folderName);
+        return openedFolders.contains(folderName);
     }
 
     // The folder a sound lies in below the sound directory, empty for one at its root

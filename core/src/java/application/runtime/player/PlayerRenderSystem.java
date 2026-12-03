@@ -23,7 +23,15 @@ public class PlayerRenderSystem extends SystemPackage {
     private EntityRenderSystem entityRenderSystem;
     private WorldSystem worldSystem;
 
+    // Shown — whether this window draws its player, as an editor's layer eye leaves it out
+    private boolean shown;
+
     // Internal \\
+
+    @Override
+    protected void create() {
+        this.shown = true;
+    }
 
     @Override
     protected void get() {
@@ -39,7 +47,7 @@ public class PlayerRenderSystem extends SystemPackage {
 
         int windowID = context.getWindow().getWindowID();
 
-        if (!playerManager.hasPlayerForWindow(windowID) || playerManager.isFreeCameraForWindow(windowID)
+        if (!shown || !playerManager.hasPlayerForWindow(windowID) || playerManager.isFreeCameraForWindow(windowID)
                 || playerManager.isMenuViewForWindow(windowID) || playerManager.isPhotoPlayerHiddenForWindow(windowID))
             return;
 
@@ -53,5 +61,11 @@ public class PlayerRenderSystem extends SystemPackage {
                 player.getWorldPositionStruct().getChunkCoordinate(),
                 worldFbo,
                 context.getWindow());
+    }
+
+    // Accessible \\
+
+    public void setShown(boolean shown) {
+        this.shown = shown;
     }
 }

@@ -25,6 +25,7 @@ import editor.runtime.structureeditor.tool.StructureEditorToolSystem;
 import editor.runtime.structureeditor.view.StructureEditorViewSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -67,6 +68,9 @@ public class StructureEditorContext extends ContextPackage
     private LayersSourceSystem layersSourceSystem;
     private FileMenuSourceSystem fileMenuSourceSystem;
 
+    // View Camera
+    private ViewCameraSystem viewCameraSystem;
+
     // Internal \\
 
     @Override
@@ -75,7 +79,7 @@ public class StructureEditorContext extends ContextPackage
         this.voxelPreviewSystem = create(VoxelPreviewSystem.class);
         this.structureEditorViewSystem = create(StructureEditorViewSystem.class);
         this.structureEditorToolSystem = create(StructureEditorToolSystem.class);
-        create(ViewCameraSystem.class);
+        this.viewCameraSystem = create(ViewCameraSystem.class);
         create(VoxelPreviewRenderSystem.class);
         this.structureEditorMenuSystem = create(StructureEditorMenuSystem.class);
         create(ViewGizmoSystem.class);
@@ -101,6 +105,17 @@ public class StructureEditorContext extends ContextPackage
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return voxelPreviewSystem;
+    }
+
+    // Stacked with the other voxel planners, it shares their view
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_VOXEL;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // Tools \\

@@ -7,6 +7,8 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
+import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
+import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
@@ -43,10 +45,12 @@ public class MaterialsManager extends ManagerPackage {
      * lays the material chosen instead of the colour while the Materials tab
      * was worked in after the Palette, as a texturing tool's fill swaps
      * between a colour and a material; working in the Palette again paints
-     * the colour.
+     * the colour. Content selected in the Hierarchy that names a texture
+     * makes it the material chosen, so the Material Viewer shows it.
      */
 
     // Internal
+    private InfoManager infoManager;
     private TextureManager textureManager;
     private WindowManager windowManager;
     private ImageEditorManager imageEditorManager;
@@ -109,10 +113,16 @@ public class MaterialsManager extends ManagerPackage {
 
     @Override
     protected void get() {
+        this.infoManager = get(InfoManager.class);
         this.textureManager = get(TextureManager.class);
         this.windowManager = get(WindowManager.class);
         this.imageEditorManager = get(ImageEditorManager.class);
         this.activeWindowManager = get(ActiveWindowManager.class);
+    }
+
+    @Override
+    protected void awake() {
+        infoManager.addSelectionListener(this::followSelection);
     }
 
     // Update \\
@@ -179,6 +189,16 @@ public class MaterialsManager extends ManagerPackage {
         this.selectedMaterial = materialName;
         this.documentChosen = false;
         changeSource();
+    }
+
+    // Content selected in the Hierarchy that names a texture makes that texture the material chosen, so the Material
+    // Viewer and the Materials tab show what the Hierarchy holds
+    private void followSelection(InfoEntryStruct entry) {
+
+        String textureName = infoManager.findResourceName(entry, EngineSetting.BLOCK_TEXTURE_PATH);
+
+        if (textureName != null)
+            selectMaterial(textureName);
     }
 
     // The material chosen stepped through every material, pack by pack

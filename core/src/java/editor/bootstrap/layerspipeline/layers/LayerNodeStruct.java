@@ -9,9 +9,9 @@ public class LayerNodeStruct extends StructPackage {
      * One entry of a window's layer stack: a layer its tools work on, or a
      * group holding layers and groups of its own, as a painting tool nests
      * its layers in folders. The key is the window's identity for the entry,
-     * handed back on a click and used to remember which groups were folded
-     * or opened, so it must stay stable across rebuilds. A group may start
-     * open; the Layers tab only remembers the groups turned away from that.
+     * handed back on a click and used to remember which groups were
+     * opened, so it must stay stable across rebuilds. Every group starts
+     * folded; the Layers tab only remembers the groups opened.
      * The active layer is the one the window's tools work on now, and a
      * group holding it carries that too; a group that is itself a layer, as
      * a bone holding the bones below it is, is marked chosen while it is the
@@ -29,7 +29,6 @@ public class LayerNodeStruct extends StructPackage {
     private final boolean active;
     private final boolean hideable;
     private final boolean visible;
-    private final boolean expandedByDefault;
     private final boolean draggable;
     private boolean chosen;
 
@@ -38,18 +37,12 @@ public class LayerNodeStruct extends StructPackage {
 
     // Constructor \\
 
-    public LayerNodeStruct(String layerKey, String label, boolean active, boolean expandedByDefault) {
-        this(layerKey, label, active, false, true, expandedByDefault);
+    public LayerNodeStruct(String layerKey, String label, boolean active) {
+        this(layerKey, label, active, false, true);
     }
 
-    public LayerNodeStruct(
-            String layerKey,
-            String label,
-            boolean active,
-            boolean hideable,
-            boolean visible,
-            boolean expandedByDefault) {
-        this(layerKey, label, active, hideable, visible, expandedByDefault, false);
+    public LayerNodeStruct(String layerKey, String label, boolean active, boolean hideable, boolean visible) {
+        this(layerKey, label, active, hideable, visible, false);
     }
 
     private LayerNodeStruct(
@@ -58,7 +51,6 @@ public class LayerNodeStruct extends StructPackage {
             boolean active,
             boolean hideable,
             boolean visible,
-            boolean expandedByDefault,
             boolean draggable) {
 
         // Identity
@@ -69,7 +61,6 @@ public class LayerNodeStruct extends StructPackage {
         this.active = active;
         this.hideable = hideable;
         this.visible = visible;
-        this.expandedByDefault = expandedByDefault;
         this.draggable = draggable;
 
         // Tree
@@ -78,7 +69,7 @@ public class LayerNodeStruct extends StructPackage {
 
     // A layer picked up and carried out of the tab by a press, never a group
     public static LayerNodeStruct draggable(String layerKey, String label, boolean active) {
-        return new LayerNodeStruct(layerKey, label, active, false, true, false, true);
+        return new LayerNodeStruct(layerKey, label, active, false, true, true);
     }
 
     // Tree \\
@@ -118,10 +109,6 @@ public class LayerNodeStruct extends StructPackage {
 
     public boolean isVisible() {
         return visible;
-    }
-
-    public boolean isExpandedByDefault() {
-        return expandedByDefault;
     }
 
     public boolean isDraggable() {

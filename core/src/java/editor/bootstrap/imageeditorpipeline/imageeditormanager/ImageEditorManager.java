@@ -671,8 +671,7 @@ public class ImageEditorManager extends ManagerPackage {
                     stack.getLayerName(i),
                     i == stack.getActiveLayer() && activeProject.getShownMap() == ImageMap.ALBEDO,
                     true,
-                    stack.isLayerVisible(i),
-                    false));
+                    stack.isLayerVisible(i)));
     }
 
     // A layer picked is painted, and the albedo shown so it is

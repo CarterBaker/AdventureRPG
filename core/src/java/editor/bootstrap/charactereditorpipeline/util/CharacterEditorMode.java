@@ -136,17 +136,7 @@ public enum CharacterEditorMode {
             false,
             null,
             EditorSetting.CHARACTER_EDITOR_STATUS_UV_HINT,
-            PaletteContent.IMAGE),
-    POSE(
-            EditorSetting.CHARACTER_EDITOR_MODE_POSE,
-            ToolCanvas.CHARACTER_POSE,
-            true,
-            false,
-            false,
-            true,
-            null,
-            EditorSetting.CHARACTER_EDITOR_STATUS_POSE_HINT,
-            PaletteContent.ROWS);
+            PaletteContent.IMAGE);
 
     // Values
     public static final CharacterEditorMode[] VALUES = values();
@@ -240,14 +230,9 @@ public enum CharacterEditorMode {
         return toolCanvas == ToolCanvas.CHARACTER_SCULPT;
     }
 
-    // True for the mode that turns the bones of the edit pose, never the vertices
-    public boolean posesBones() {
-        return toolCanvas == ToolCanvas.CHARACTER_POSE;
-    }
-
-    // True for a mesh mode whose tools select and shape the part's vertices: every one but Paint, Hair and Pose
+    // True for a mesh mode whose tools select and shape the part's vertices: every one but Paint and Hair
     public boolean editsVertices() {
-        return meshMode && !paintsMaps() && !groomsHair() && !posesBones();
+        return meshMode && !paintsMaps() && !groomsHair();
     }
 
     // True for the mode that edits the rig, which draws the colliders its bones carry
@@ -278,7 +263,7 @@ public enum CharacterEditorMode {
 
     // True for a mode whose tab lists the regions as its layers, every edit held to the region picked
     public boolean takesRegions() {
-        return isModeling() && !paintsMaps() && !groomsHair() && !posesBones();
+        return isModeling() && !paintsMaps() && !groomsHair();
     }
 
     // True for a mode whose tab lists layers in the Layers tab: the regions, or the paint layers

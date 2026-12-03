@@ -26,6 +26,7 @@ import editor.runtime.treeviewer.layer.TreeViewerLayerSystem;
 import editor.runtime.treeviewer.menu.TreeViewerMenuSystem;
 import editor.runtime.treeviewer.render.TreeViewerRenderSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -94,6 +95,17 @@ public class TreeViewerContext extends ContextPackage
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return treeViewerFrameSystem;
+    }
+
+    // Stacked with another Tree Viewer, it shares its view
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_TREE;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // Tools \\

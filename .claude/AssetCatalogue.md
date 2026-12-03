@@ -733,6 +733,32 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-11-28: World Map layers. Rewrote `shaders/editor/worldmap/WorldMapGlobeTileShader.fsh` and
   `materials/editor/WorldMapGlobeTileMaterial.arpg` (day and night and weather on the globe) and `menus/editor/WorldMap.arpg`
   (its Day/Night and Weather buttons removed: they are Layers tab eyes now).
+- 2026-12-03: Editor menus. Regenerated `menus/editor/EditorWindow.arpg`: the Recorder moved to the Media menu, the
+  Entities section to the Assets menu, a new Animations menu (Pose Editor, Blend Tree), the Textures menu folded into
+  Materials and the Road Planner under Planners.
+- 2026-12-03: World Editor Players layer. Regenerated `menus/editor/WorldEditor.arpg`: its Players button removed (the
+  markers are the Layers tab's Players layer now).
+- 2026-12-03: Recordings in the Palette. Deleted `menus/editor/Recordings.arpg` (the Recordings tab is gone: media
+  files and animations are listed in the Palette tab); regenerated `menus/editor/EditorWindow.arpg` (no Recordings
+  item), `menus/editor/Recorder.arpg` (palette rows drag through `dragPaletteRow`) and
+  `menus/editor/AnimationEditor.arpg` (a read-only text row for the clip's rig and length).
+- 2026-12-03: Info dialog and biome palettes. Added `menus/editor/InfoDialog.arpg` (New, Duplicate and Delete of a
+  content entry: the name and fields drafted until they check out, or every use of what is deleted removed or
+  replaced); regenerated `menus/editor/Palette.arpg` (a biome swatch chooses through `BiomePaletteBranch`, so the
+  Biome Planner and Biome Viewer palettes work like the World Editor's).
+- 2026-12-03: Every tool keyed. Regenerated `shortcuts/Tools.arpg` (Shift+E Flip Edge, Shift+R Loop Cut, Shift+L
+  Dissolve Loop, Shift+B Draw, Shift+I IK, Shift+P Collider), so every tool has a rebindable key.
+- 2026-12-03: Pose tab merged into the Pose Editor. Regenerated `menus/editor/EditorWindow.arpg` (Pose gone from
+  the Mesh menu's Rigging section).
+- 2026-12-03: Node graphs. Added `menus/editor/NodeGraph.arpg` (the shared node graph: cards, lines, links and
+  arrowheads over a ground that slides); regenerated `menus/editor/TreePlanner.arpg` (its fixed Planner menu gone,
+  the planner drawn in the node graph).
+- 2026-12-03: Pose canvas references removed. Regenerated `shortcuts/CharacterEditor.arpg` (Reset Pose on the Mesh
+  and Weights canvases only) and `schemas/Shortcuts.arpg` (no `character_pose` canvas), which the Pose tab's removal
+  left naming a canvas that no longer exists.
+- 2026-12-03: Blend Tree graph. Regenerated `menus/editor/EditorWindow.arpg` (Blend Tree and Blend Preview under
+  Animations) and `menus/editor/AnimationTreeEditor.arpg` (the preview's view buttons gone; the views open from the
+  Blend Tree's node graph).
 
 ## Textures and Sprites (2603 files)
 
@@ -3100,9 +3126,9 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 `AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `RoadPlanner.arpg`, `StructureEditor.arpg`,
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterDock.arpg`, `CharacterEditor.arpg`,
 `CommandConsole.arpg`, `Console.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
-`ImageEditor.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
+`ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
 `NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
-`Recordings.arpg`, `SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `SoundLibrary.arpg`, `Stamps.arpg`,
+`SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `SoundLibrary.arpg`, `Stamps.arpg`,
 `TabFrame.arpg`,
 `Timeline.arpg`, `Tools.arpg`, `Transitions.arpg`, `TreePlanner.arpg`, `TreeViewer.arpg`, `ViewGizmo.arpg`,
 `WorldEditor.arpg`, `WorldMap.arpg`
@@ -3489,7 +3515,7 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 
 ### `assets/shortcuts/`
 
-`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
+`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `RecorderKeyGraph.arpg`,
 `RecorderKeys.arpg`, `SettlementPlanner.arpg`, `Timeline.arpg`, `Tools.arpg`, `UVEditor.arpg`, `WorldEditor.arpg`
 

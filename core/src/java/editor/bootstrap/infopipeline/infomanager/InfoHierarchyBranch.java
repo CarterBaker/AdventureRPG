@@ -95,8 +95,7 @@ class InfoHierarchyBranch extends BranchPackage {
         folderNode = new HierarchyNodeStruct(
                 EditorSetting.HIERARCHY_FOLDER_KEY_PREFIX + folderName,
                 label,
-                infoManager.isFolderSelected(schema, folderName),
-                true);
+                infoManager.isFolderSelected(schema, folderName));
 
         if (parentNode != null)
             parentNode.addChild(folderNode);
@@ -116,8 +115,7 @@ class InfoHierarchyBranch extends BranchPackage {
         return new HierarchyNodeStruct(
                 EditorSetting.HIERARCHY_FILE_KEY_PREFIX + document.getDefinitionName(),
                 label,
-                infoManager.isFileSelected(document),
-                true);
+                infoManager.isFileSelected(document));
     }
 
     private void addEntryNodes(HierarchyNodeStruct fileNode, InfoDocumentInstance document) {

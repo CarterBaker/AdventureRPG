@@ -156,11 +156,11 @@ public class LayoutRestoreBranch extends BranchPackage {
 
         if (contentClass == null) {
             errorLog("Layout restore skipped tab '" + baseTitle + "': '" + contentClassName
-                    + "' is not a context class.");
+                    + "' is not a tab's context class.");
             return null;
         }
 
-        return tabManager.openTab(baseTitle, contentClass, osWindow);
+        return tabManager.openTab(contentClass, osWindow);
     }
 
     private Class<? extends ContextPackage> resolveContentClass(String contentClassName) {
@@ -168,6 +168,7 @@ public class LayoutRestoreBranch extends BranchPackage {
         try {
             Class<?> contentClass = Class.forName(contentClassName);
             return ContextPackage.class.isAssignableFrom(contentClass)
+                    && tabManager.isTabClass(contentClass.asSubclass(ContextPackage.class))
                     ? contentClass.asSubclass(ContextPackage.class)
                     : null;
         } catch (ClassNotFoundException e) {

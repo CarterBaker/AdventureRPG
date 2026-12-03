@@ -4,7 +4,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class InfoPanelBranch extends BranchPackage {
 
@@ -13,15 +12,16 @@ public class InfoPanelBranch extends BranchPackage {
      * shared selection in InfoManager; row buttons carry the path of the value
      * they act on. A number steps down and up, a choice steps back and forth
      * through what it may name, and either is also typed into the text dialog
-     * like every other value; new entries, files, map keys and duplicated map
-     * entries are named through the name dialog, and deleting asks for the
-     * selection's name to be typed back as confirmation. Copying asks for a new name,
-     * then a new value for each unique field, before anything is created.
+     * like every other value; new files, map keys and duplicated map entries
+     * are named through the name dialog. New, Duplicate and Delete of an entry
+     * open the Info dialog, which drafts the entry until it checks out, or
+     * lists everywhere it is named with what becomes of each, before acting.
      */
 
     // Internal
     private InfoManager infoManager;
     private NameDialogBranch nameDialogBranch;
+    private InfoDialogBranch infoDialogBranch;
 
     // Base \\
 
@@ -29,14 +29,18 @@ public class InfoPanelBranch extends BranchPackage {
     protected void get() {
         this.infoManager = get(InfoManager.class);
         this.nameDialogBranch = get(NameDialogBranch.class);
+        this.infoDialogBranch = get(InfoDialogBranch.class);
     }
 
     // Files \\
 
+    // A new file in a folder of a schema that keeps its entries in files is only named; an entry is drafted
     public void newEntry(WindowInstance window) {
 
-        if (!infoManager.hasActiveSchema())
+        if (!infoManager.createsNewFile()) {
+            infoDialogBranch.openNew(window);
             return;
+        }
 
         nameDialogBranch.open(
                 window,
@@ -46,56 +50,11 @@ public class InfoPanelBranch extends BranchPackage {
     }
 
     public void copySelection(WindowInstance window) {
-
-        if (!infoManager.beginCopy())
-            return;
-
-        nameDialogBranch.open(
-                window,
-                EditorSetting.DIALOG_TITLE_COPY_PREFIX + infoManager.getCopySourceName()
-                        + EditorSetting.DIALOG_TITLE_COPY_SUFFIX,
-                infoManager::isCopyNameValid,
-                copyName -> requestCopyValue(
-                        window, copyName, infoManager.getCopyUniqueKeys(), new ObjectArrayList<>()));
-    }
-
-    private void requestCopyValue(
-            WindowInstance window,
-            String copyName,
-            ObjectArrayList<String> copyKeys,
-            ObjectArrayList<String> copyTexts) {
-
-        if (copyTexts.size() == copyKeys.size()) {
-            infoManager.copy(copyName, copyTexts);
-            return;
-        }
-
-        String key = copyKeys.get(copyTexts.size());
-
-        nameDialogBranch.openText(
-                window,
-                EditorSetting.DIALOG_TITLE_UNIQUE_PREFIX + key,
-                infoManager.getCopyValueText(key),
-                text -> infoManager.isCopyValueValid(key, text),
-                text -> {
-                    copyTexts.add(text);
-                    requestCopyValue(window, copyName, copyKeys, copyTexts);
-                });
+        infoDialogBranch.openCopy(window);
     }
 
     public void deleteSelection(WindowInstance window) {
-
-        String selectionName = infoManager.getSelectionName();
-
-        if (selectionName == null)
-            return;
-
-        nameDialogBranch.openText(
-                window,
-                EditorSetting.DIALOG_TITLE_DELETE_PREFIX + selectionName + EditorSetting.DIALOG_TITLE_DELETE_SUFFIX,
-                "",
-                infoManager::isSelectionName,
-                confirmedName -> infoManager.deleteSelection());
+        infoDialogBranch.openDelete(window);
     }
 
     public void save() {

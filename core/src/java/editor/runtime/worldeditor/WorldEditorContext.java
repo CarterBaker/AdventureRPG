@@ -4,6 +4,7 @@ import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.propertiespipeline.properties.BiomePaletteSource;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
@@ -11,6 +12,7 @@ import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.filemenusource.FileMenuSourceSystem;
@@ -20,6 +22,7 @@ import editor.runtime.placementicon.PlacementIconSystem;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -33,7 +36,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class WorldEditorContext extends ContextPackage
         implements ToolCanvasProvider, WorldEditorLayerProvider, LayersProvider, PropertiesProvider, PaletteProvider,
-        FileMenuProvider, ViewCameraProvider {
+        BiomePaletteSource, FileMenuProvider, ViewCameraProvider {
 
     /*
      * Editor tab for the world's images, one image pixel per biome cell of
@@ -72,6 +75,9 @@ public class WorldEditorContext extends ContextPackage
     private FileMenuSourceSystem fileMenuSourceSystem;
     private LayersSourceSystem layersSourceSystem;
 
+    // View Camera
+    private ViewCameraSystem viewCameraSystem;
+
     // Internal \\
 
     @Override
@@ -83,7 +89,7 @@ public class WorldEditorContext extends ContextPackage
         this.placementIconSystem = create(PlacementIconSystem.class);
         this.worldEditorRenderSystem = create(WorldEditorRenderSystem.class);
         this.worldEditorMenuSystem = create(WorldEditorMenuSystem.class);
-        create(ViewCameraSystem.class);
+        this.viewCameraSystem = create(ViewCameraSystem.class);
         create(ViewGizmoSystem.class);
         this.toolCanvasSystem = create(ToolCanvasSystem.class);
         this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
@@ -102,10 +108,6 @@ public class WorldEditorContext extends ContextPackage
     }
 
     // Management \\
-
-    public void togglePlayers() {
-        worldEditorRenderSystem.togglePlayers();
-    }
 
     public void dropDesign() {
         worldEditorToolSystem.drop();
@@ -178,12 +180,49 @@ public class WorldEditorContext extends ContextPackage
         return worldEditorLayerSystem.getLayer().getPaletteContent();
     }
 
+    // The biomes the world paints with, the one chosen the brush
+    @Override
+    public ObjectArrayList<WorldBiomeEntryStruct> getBiomePalette() {
+        return worldEditorManager.getPalette();
+    }
+
+    @Override
+    public int getBiomePaletteRevision() {
+        return worldEditorManager.getPaletteRevision();
+    }
+
+    @Override
+    public String getChosenBiomeName() {
+        return worldEditorManager.getSelectedBiomeName();
+    }
+
+    @Override
+    public void chooseBiome(String biomeName) {
+        worldEditorManager.selectBiome(biomeName);
+    }
+
+    @Override
+    public void showChosenBiome() {
+        worldEditorManager.showChosenBiome();
+    }
+
     // View Camera \\
 
     // The globe the view orbits, shown only while the world is one
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return worldEditorViewSystem;
+    }
+
+    // Stacked with the World Editor or the World Map, it shares their view, globe or flat
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_WORLD;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // File Menu \\

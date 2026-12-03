@@ -22,11 +22,13 @@ class RecordingLayerBranch extends BranchPackage {
      * the characters, items and vehicles each in a group of their own, the
      * weather, the clock and the Sounds layer, the one picked being what the
      * Keys tab shows; an animation clip layer's bones in a group of their
-     * own, nested as its rig nests them, then its morphs. The takes
-     * themselves are the Palette tab's rows: every take in the bin with its
-     * channels and its length, the one picked being the one the take actions
-     * lay, rename and delete, each dragged onto the Timeline's lanes to lay
-     * it there. Every channel is also a layer whose
+     * own, nested as its rig nests them, then its morphs. The media files
+     * and takes are the Palette tab's rows: every media file, most recently
+     * changed first and the open one marked, opened when pressed and nested
+     * when dragged onto the Timeline's lanes, then every take in the bin with
+     * its channels and its length, the one picked being the one the take
+     * actions lay, rename and delete, each dragged onto the Timeline's lanes
+     * to lay it there. Every channel is also a layer whose
      * eye says whether it is in a mask, one stack for the Recorder's channels
      * armed for the next take and one for the Preview's, what it plays from
      * the timeline. Every key is a stable name: a track by its place in the
@@ -57,13 +59,13 @@ class RecordingLayerBranch extends BranchPackage {
     // Build \\
 
     // Every channel as a layer whose eye is open while the mask holds it
-    void buildChannels(ObjectArrayList<LayerNodeStruct> roots, int channelMask) {
+    void buildChannels(ObjectArrayList<LayerNodeStruct> roots, int channelMask, int hideableMask) {
 
         RecorderChannel[] channels = RecorderChannel.VALUES;
 
         for (int i = 0; i < channels.length; i++)
             roots.add(new LayerNodeStruct(channels[i].getKey(), channels[i].getLabel(),
-                    false, true, channels[i].isIn(channelMask), false));
+                    false, channels[i].isIn(hideableMask), channels[i].isIn(channelMask)));
     }
 
     String resolveTitle() {
@@ -101,8 +103,7 @@ class RecordingLayerBranch extends BranchPackage {
             roots.add(new LayerNodeStruct(
                     EditorSetting.RECORDER_LAYER_KEY_SOUNDS,
                     String.format(EditorSetting.RECORDER_LAYER_SOUNDS_FORMAT, take.getSoundTrack().size()),
-                    recorderManager.getKeyLayer() == EditorSetting.RECORDER_KEY_TRACK_SOUNDS,
-                    false));
+                    recorderManager.getKeyLayer() == EditorSetting.RECORDER_KEY_TRACK_SOUNDS));
     }
 
     // A group holding a layer for each of its tracks that recorded anything, left out when none did
@@ -125,7 +126,7 @@ class RecordingLayerBranch extends BranchPackage {
         for (int i = 0; i < children.size(); i++)
             holding |= children.get(i).isActive();
 
-        LayerNodeStruct group = new LayerNodeStruct(groupKey, label, holding, true);
+        LayerNodeStruct group = new LayerNodeStruct(groupKey, label, holding);
 
         for (int i = 0; i < children.size(); i++)
             group.addChild(children.get(i));
@@ -174,7 +175,7 @@ class RecordingLayerBranch extends BranchPackage {
             holding |= children.get(i).isActive();
 
         LayerNodeStruct group = new LayerNodeStruct(
-                EditorSetting.RECORDER_LAYER_KEY_BONES, EditorSetting.RECORDER_LAYER_LABEL_BONES, holding, true);
+                EditorSetting.RECORDER_LAYER_KEY_BONES, EditorSetting.RECORDER_LAYER_LABEL_BONES, holding);
 
         for (int i = 0; i < children.size(); i++)
             group.addChild(children.get(i));
@@ -201,7 +202,7 @@ class RecordingLayerBranch extends BranchPackage {
         }
 
         LayerNodeStruct node = new LayerNodeStruct(
-                EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex, bone.getTrackLabel(), holding, true);
+                EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex, bone.getTrackLabel(), holding);
 
         for (int i = 0; i < children.size(); i++)
             node.addChild(children.get(i));
@@ -225,8 +226,7 @@ class RecordingLayerBranch extends BranchPackage {
         layers.add(new LayerNodeStruct(
                 EditorSetting.RECORDER_LAYER_KEY_TRACK_PREFIX + trackIndex,
                 track.getTrackLabel(),
-                recorderManager.getKeyLayer() == trackIndex,
-                false));
+                recorderManager.getKeyLayer() == trackIndex));
     }
 
     // The Palette tab's rows: every take in the bin with its channels and its length under the media file's name, the
@@ -234,6 +234,8 @@ class RecordingLayerBranch extends BranchPackage {
     void buildTakeRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
         RecordingInstance recording = recorderManager.getRecording();
+
+        buildMediaRows(recording, rows);
 
         if (recording == null) {
             rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_LAYERS_TITLE_NO_RECORDING));
@@ -250,6 +252,24 @@ class RecordingLayerBranch extends BranchPackage {
                     EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX + i,
                     describeTake(takes.get(i)),
                     i == recorderManager.getSelectedTake()));
+    }
+
+    // Every media file under one folding header, the open one marked, keyed by its name
+    private void buildMediaRows(RecordingInstance recording, ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        ObjectArrayList<String> recordingNames = recorderManager.getRecordingNames();
+        String openName = recording != null && !recording.isAnimation() ? recording.getRecordingName() : null;
+
+        rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_PALETTE_MEDIA_HEADER));
+
+        if (recordingNames.isEmpty())
+            rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_PALETTE_NO_MEDIA));
+
+        for (int i = 0; i < recordingNames.size(); i++)
+            rows.add(CharacterViewRowStruct.item(
+                    EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX + recordingNames.get(i),
+                    recordingNames.get(i),
+                    recordingNames.get(i).equals(openName)));
     }
 
     private String describeTake(RecordingTakeStruct take) {
@@ -288,5 +308,12 @@ class RecordingLayerBranch extends BranchPackage {
         return layerKey.startsWith(EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX)
                 ? Integer.parseInt(layerKey.substring(EditorSetting.RECORDER_LAYER_KEY_TAKE_PREFIX.length()))
                 : EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    // The media file a Palette row's key names, null for any other row
+    String findMedia(String rowKey) {
+        return rowKey.startsWith(EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX)
+                ? rowKey.substring(EditorSetting.RECORDER_PALETTE_KEY_MEDIA_PREFIX.length())
+                : null;
     }
 }

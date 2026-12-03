@@ -8,11 +8,11 @@ import engine.root.BranchPackage;
 public class BiomePlannerBranch extends BranchPackage {
 
     /*
-     * Menu event handlers for the Biome Planner. Cells carry their index in
-     * the grid. New and Duplicate first open the selected biome in the
-     * Hierarchy, so the Info Panel's own New and Duplicate make the biome,
-     * named through the same dialogs; Open Viewer opens a Biome Viewer beside
-     * the planner.
+     * Menu event handlers for the Biome Planner, whose File menu actions the
+     * Biome Viewer shares. Cells carry their index in the grid. New,
+     * Duplicate and Delete first open the chosen biome in the Hierarchy, so
+     * the Info Panel's own actions make, copy or delete the biome through the
+     * Info dialog; Open Viewer opens a Biome Viewer beside the planner.
      */
 
     // Internal
@@ -49,6 +49,11 @@ public class BiomePlannerBranch extends BranchPackage {
     public void duplicateBiome(WindowInstance window) {
         if (biomePlannerManager.focusCentre())
             infoPanelBranch.copySelection(window);
+    }
+
+    public void deleteBiome(WindowInstance window) {
+        if (biomePlannerManager.focusCentre())
+            infoPanelBranch.deleteSelection(window);
     }
 
     // Viewer \\

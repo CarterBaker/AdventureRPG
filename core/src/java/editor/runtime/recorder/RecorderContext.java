@@ -36,8 +36,8 @@ public class RecorderContext extends ContextPackage
      * when no Dev window is open. Its other work is in the tabs beside it: the
      * Timeline, where clips are laid and edited; the Keys, where every value
      * of the layer picked in the Layers tab is a row of keys; and the Keys
-     * Graph of the value selected. The recordings themselves are made and
-     * opened in the Recordings tool. All state lives in RecorderManager; this
+     * Graph of the value selected. The media files themselves are made
+     * through the File menu and opened from the Palette tab. All state lives in RecorderManager; this
      * tab only shows it and hands clicks to RecorderBranch. Its layers in the
      * Layers tab are the channels, each eye open while the next take records
      * it, as the Preview's layers say what it plays, and its Palette is every

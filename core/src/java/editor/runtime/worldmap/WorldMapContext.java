@@ -7,6 +7,7 @@ import editor.runtime.input.EditorInputSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
+import editor.runtime.viewcamera.ViewCameraStateStruct;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import editor.runtime.viewcamera.ViewGizmoSystem;
@@ -45,6 +46,9 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
     private WorldMapRenderSystem worldMapRenderSystem;
     private WorldMapMenuSystem worldMapMenuSystem;
 
+    // View Camera
+    private ViewCameraSystem viewCameraSystem;
+
     // Internal \\
 
     @Override
@@ -55,7 +59,7 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
         this.placementIconSystem = create(PlacementIconSystem.class);
         this.worldMapRenderSystem = create(WorldMapRenderSystem.class);
         this.worldMapMenuSystem = create(WorldMapMenuSystem.class);
-        create(ViewCameraSystem.class);
+        this.viewCameraSystem = create(ViewCameraSystem.class);
         create(ViewGizmoSystem.class);
         create(LayersSourceSystem.class);
     }
@@ -71,6 +75,17 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
     @Override
     public ViewCameraSubject getViewCameraSubject() {
         return worldMapViewSystem;
+    }
+
+    // Stacked with the World Editor or the World Map, it shares their view, globe or flat
+    @Override
+    public String getViewCameraShare() {
+        return EditorSetting.VIEW_CAMERA_SHARE_WORLD;
+    }
+
+    @Override
+    public ViewCameraStateStruct getViewCameraState() {
+        return viewCameraSystem.getViewCameraState();
     }
 
     // Management \\

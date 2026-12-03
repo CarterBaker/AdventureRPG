@@ -41,7 +41,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
      * console turns to the character being made or the game being played
      * and is laid out again when that changes. A unit the world's calendar
      * does not have gets no dial.
-     * Groups and categories start expanded and collapse on click; the tree is
+     * Groups and categories start collapsed and expand on click; the tree is
      * laid out on the first frame and again only when one of them is toggled.
      */
 
@@ -55,7 +55,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
 
     // Tree
     private ObjectArrayList<ElementInstance> treeElements;
-    private ObjectOpenHashSet<String> collapsedNodeKeys;
+    private ObjectOpenHashSet<String> expandedNodeKeys;
     private boolean layoutPending;
 
     // View
@@ -69,7 +69,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
 
         // Tree
         this.treeElements = new ObjectArrayList<>();
-        this.collapsedNodeKeys = new ObjectOpenHashSet<>();
+        this.expandedNodeKeys = new ObjectOpenHashSet<>();
         this.layoutPending = true;
 
         // View
@@ -144,7 +144,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
         if (!hasListedCommand(commandHandles, viewTarget))
             return;
 
-        boolean expanded = !collapsedNodeKeys.contains(groupName);
+        boolean expanded = expandedNodeKeys.contains(groupName);
 
         treeElements.add(menuManager.inject(
                 commandConsoleMenu,
@@ -312,7 +312,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
 
         String categoryKey = commandHandle.getCommandName() + CommandConsoleSetting.CATEGORY_KEY_SEPARATOR
                 + categoryTitle;
-        boolean expanded = !collapsedNodeKeys.contains(categoryKey);
+        boolean expanded = expandedNodeKeys.contains(categoryKey);
 
         treeElements.add(menuManager.inject(
                 commandConsoleMenu,
@@ -342,8 +342,8 @@ public class CommandConsoleTreeSystem extends SystemPackage {
     // Collapses an expanded group or category, or expands a collapsed one
     public void toggleTreeNode(String nodeKey) {
 
-        if (!collapsedNodeKeys.remove(nodeKey))
-            collapsedNodeKeys.add(nodeKey);
+        if (!expandedNodeKeys.remove(nodeKey))
+            expandedNodeKeys.add(nodeKey);
 
         this.layoutPending = true;
     }

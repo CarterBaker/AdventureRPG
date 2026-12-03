@@ -38,8 +38,8 @@ public class RecorderTimelineSystem extends SystemPackage {
      * a notes clip — is drawn in a shade of its own, and each is named after
      * its source, a nested recording's name in the form its kind gives it.
      * The transport, the Keys and the Keys Graph are their own tabs beside
-     * it, and the recordings themselves are listed in
-     * the Recordings tool. Only what lies in view is drawn,
+     * it, and the media files themselves are listed in
+     * the Palette tab. Only what lies in view is drawn,
      * cut at the view's edges, and the view's zooming and scrolling redraws
      * the timeline alone. Both playheads follow the playhead every frame from
      * positions built once, hidden while it is out of view, and what is being

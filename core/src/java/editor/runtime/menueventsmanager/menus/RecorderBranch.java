@@ -27,10 +27,11 @@ public class RecorderBranch extends BranchPackage {
      * Menu event handlers for the Recorder tabs — the transport, the
      * Timeline, the Keys and the Keys Graph — and the Tools tab's actions on
      * them, each the same key its shortcut runs. Every action
-     * works on the one recorder all tabs share; the recordings themselves are
-     * made, renamed, copied and deleted from the Recordings tool, where a row
-     * pressed is picked up and laid nested in the open recording when let go
-     * over the Timeline's lanes, or opened when let go where it was pressed.
+     * works on the one recorder all tabs share. The File menu makes a media
+     * file of the name typed, copies the open one under another and deletes
+     * it once its name is typed back; a media file pressed in the Palette tab
+     * is picked up and laid nested in the open one when let go over the
+     * Timeline's lanes, or opened when let go where it was pressed.
      * The lane strips select, mute and solo their lanes, the Properties rows
      * step, cycle and take typed values, and the File menu's Export sends a
      * video through the export dialog and exports music at once; Export MIDI
@@ -319,6 +320,41 @@ public class RecorderBranch extends BranchPackage {
     }
 
     // Recordings \\
+
+    // A new media file of the name typed: video or music, as what is laid on it makes it
+    public void newRecording(WindowInstance window) {
+        nameDialogBranch.open(
+                window,
+                EditorSetting.DIALOG_TITLE_NEW_RECORDING,
+                recorderManager::isRecordingNameAvailable,
+                recorderManager::createRecording);
+    }
+
+    public void duplicateRecording(WindowInstance window) {
+
+        if (!recorderManager.hasRecording())
+            return;
+
+        nameDialogBranch.open(
+                window,
+                EditorSetting.DIALOG_TITLE_DUPLICATE_RECORDING,
+                recorderManager::isRecordingNameAvailable,
+                recorderManager::duplicateRecording);
+    }
+
+    public void deleteRecording(WindowInstance window) {
+
+        if (!recorderManager.hasRecording())
+            return;
+
+        String recordingName = recorderManager.getRecording().getRecordingName();
+
+        nameDialogBranch.open(
+                window,
+                EditorSetting.DIALOG_TITLE_DELETE_PREFIX + recordingName + EditorSetting.DIALOG_TITLE_DELETE_SUFFIX,
+                recordingName::equals,
+                confirmedName -> recorderManager.deleteRecording());
+    }
 
     public void saveRecording() {
         recorderManager.saveRecording();
@@ -616,9 +652,16 @@ public class RecorderBranch extends BranchPackage {
 
     // Takes \\
 
-    // A take pressed in the Palette tab is picked up on the press and carried over the Timeline's lanes
-    // under the cursor until let go, or picked when let go where it was pressed
-    public void dragTake(String rowKey, WindowInstance window) {
+    // A media file or take pressed in the Palette tab is picked up on the press and carried over the Timeline's lanes
+    // under the cursor until let go: a media file opened when let go where it was pressed, a take picked
+    public void dragPaletteRow(String rowKey, WindowInstance window) {
+
+        String recordingName = recorderManager.findMediaRow(rowKey);
+
+        if (recordingName != null) {
+            dragRecording(recordingName, window);
+            return;
+        }
 
         int takeIndex = recorderManager.findTakeRow(rowKey);
 
@@ -662,9 +705,8 @@ public class RecorderBranch extends BranchPackage {
         dragOver(window, hovered, hovered != null ? findLanes(hovered) : null);
     }
 
-    // A saved recording is picked up on the press in the Recordings tab, and carried over the Timeline's lanes under
-    // the cursor until let go
-    public void dragRecording(String recordingName, WindowInstance window) {
+    // A saved media file picked up on the press, and carried over the Timeline's lanes under the cursor until let go
+    private void dragRecording(String recordingName, WindowInstance window) {
 
         if (!recorderManager.getDrag().isActive())
             recorderManager.beginRecordingDrag(

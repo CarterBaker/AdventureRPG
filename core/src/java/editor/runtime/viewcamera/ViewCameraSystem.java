@@ -36,7 +36,7 @@ public class ViewCameraSystem extends SystemPackage {
      * after every tool has had the press. A view can be snapped to look back
      * along any axis, centred, and the pan set back to the middle. The way
      * it faces, its pan and its distance are its ViewCameraStateStruct. A
-     * context naming a kind of view to share (ViewCameraShareProvider) shares
+     * context naming a kind of view to share (ViewCameraProvider) shares
      * it with the tabs stacked with it that name the same kind, as one
      * camera: the tab shown hands its view to the others behind it every
      * frame, and a tab brought forward or joining a stack first takes the
@@ -97,13 +97,14 @@ public class ViewCameraSystem extends SystemPackage {
 
         this.tabManager = get(TabManager.class);
         this.editorInputSystem = get(EditorInputSystem.class);
-        this.viewCameraShare = context instanceof ViewCameraShareProvider provider
-                ? provider.getViewCameraShare()
-                : EditorSetting.VIEW_CAMERA_SHARE_NONE;
-        this.viewCameraSubject = context instanceof ViewCameraProvider provider
-                ? provider.getViewCameraSubject()
-                : throwException("'" + context.getClass().getSimpleName()
-                        + "' creates a ViewCameraSystem but does not implement ViewCameraProvider.");
+        if (!(context instanceof ViewCameraProvider))
+            throwException("'" + context.getClass().getSimpleName()
+                    + "' creates a ViewCameraSystem but does not implement ViewCameraProvider.");
+
+        ViewCameraProvider provider = (ViewCameraProvider) context;
+
+        this.viewCameraShare = provider.getViewCameraShare();
+        this.viewCameraSubject = provider.getViewCameraSubject();
     }
 
     @Override
@@ -190,7 +191,7 @@ public class ViewCameraSystem extends SystemPackage {
 
             ContextPackage stacked = stack.get(i).getTabContext().getContentContext();
 
-            if (stacked == context || !(stacked instanceof ViewCameraShareProvider sharer)
+            if (stacked == context || !(stacked instanceof ViewCameraProvider sharer)
                     || !viewCameraShare.equals(sharer.getViewCameraShare()))
                 continue;
 

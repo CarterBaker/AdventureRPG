@@ -674,8 +674,7 @@ public class ItemEditorManager extends ManagerPackage {
                     part.getPartName(),
                     part.getPartName() + EditorSetting.ITEM_EDITOR_TEXTURE_SEPARATOR
                             + CharacterViewUtility.toResourceLabel(part.getTextureName()),
-                    i == activeDocument.getSelectedPartIndex(),
-                    false));
+                    i == activeDocument.getSelectedPartIndex()));
         }
     }
 

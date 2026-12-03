@@ -107,27 +107,20 @@ public class CharacterEditorModeSystem extends SystemPackage {
                     canvas.getLayerName(i),
                     i == canvas.getActiveLayer(),
                     i > 0,
-                    canvas.isLayerVisible(i),
-                    false));
+                    canvas.isLayerVisible(i)));
     }
 
-    // A region's group, open by default while it holds regions: the region itself, then the regions listed under it;
-    // every region but the whole character has an eye
+    // A region's group: the region itself, then the regions listed under it; every region but the whole character has
+    // an eye
     private LayerNodeStruct buildRegion(CharacterRegionStruct listed) {
 
         ObjectArrayList<CharacterRegionStruct> regions = characterEditorManager.getRegions();
-        boolean nests = false;
-
-        for (int i = 0; i < regions.size(); i++)
-            nests |= regions.get(i).getParent() == listed;
-
         LayerNodeStruct node = new LayerNodeStruct(
                 listed.getKey(),
                 listed.getLabel(),
                 listed == getRegion(),
                 !listed.isWhole(),
-                characterEditorManager.isRegionShown(listed),
-                nests);
+                characterEditorManager.isRegionShown(listed));
 
         for (int i = 0; i < regions.size(); i++)
             if (regions.get(i).getParent() == listed)

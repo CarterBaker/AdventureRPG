@@ -8,9 +8,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
-import editor.runtime.EditorSetting;
 import editor.runtime.worldeditor.WorldEditorSetting;
-import editor.runtime.worldeditor.render.WorldEditorRenderSystem;
 import editor.runtime.worldeditor.tool.WorldEditorToolSystem;
 import engine.root.SystemPackage;
 
@@ -20,8 +18,7 @@ public class WorldEditorMenuSystem extends SystemPackage {
      * Opens the World Editor toolbar and status line over the canvas. The
      * status line names the image, mode, tool and what the layer picked
      * paints or places, with the pixel, biome and height under the pointer,
-     * and rewrites only on change, as do the mode the editor follows and the
-     * player marker button's label. The layers, tools, brushes and biome
+     * and rewrites only on change, as does the mode the editor follows. The layers, tools, brushes and biome
      * palette are shown in their own tabs.
      */
 
@@ -30,14 +27,12 @@ public class WorldEditorMenuSystem extends SystemPackage {
     private FBOManager fboManager;
     private WorldEditorManager worldEditorManager;
     private WorldEditorToolSystem worldEditorToolSystem;
-    private WorldEditorRenderSystem worldEditorRenderSystem;
 
     // Menus
     private MenuInstance toolbarMenu;
 
     // Status
     private String shownStatus;
-    private String shownPlayers;
     private WorldEditorMode shownMode;
 
     // Base \\
@@ -48,7 +43,6 @@ public class WorldEditorMenuSystem extends SystemPackage {
         this.fboManager = get(FBOManager.class);
         this.worldEditorManager = get(WorldEditorManager.class);
         this.worldEditorToolSystem = get(WorldEditorToolSystem.class);
-        this.worldEditorRenderSystem = get(WorldEditorRenderSystem.class);
     }
 
     @Override
@@ -66,7 +60,6 @@ public class WorldEditorMenuSystem extends SystemPackage {
     protected void update() {
 
         refreshStatus();
-        refreshPlayers();
         refreshMode();
     }
 
@@ -85,19 +78,6 @@ public class WorldEditorMenuSystem extends SystemPackage {
 
         shownStatus = status;
         setEntryText(WorldEditorSetting.ENTRY_STATUS, status);
-    }
-
-    private void refreshPlayers() {
-
-        String players = worldEditorRenderSystem.isShowingPlayers()
-                ? EditorSetting.WORLD_EDITOR_PLAYERS_ON
-                : EditorSetting.WORLD_EDITOR_PLAYERS_OFF;
-
-        if (players.equals(shownPlayers))
-            return;
-
-        shownPlayers = players;
-        setEntryText(WorldEditorSetting.ENTRY_PLAYERS_LABEL, players);
     }
 
     private void refreshMode() {

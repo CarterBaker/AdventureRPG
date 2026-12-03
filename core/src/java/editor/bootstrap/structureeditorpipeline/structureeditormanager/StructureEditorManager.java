@@ -282,11 +282,11 @@ public class StructureEditorManager extends ManagerPackage {
 
             StructureEditorPartStruct part = parts.get(i);
             LayerNodeStruct group = new LayerNodeStruct(
-                    part.getName(), part.getName(), i == partIndex, true, part.isShown(), i == partIndex);
+                    part.getName(), part.getName(), i == partIndex, true, part.isShown());
 
             for (int j = 0; j < jobs.length; j++)
                 group.addChild(new LayerNodeStruct(
-                        toLayerKey(part, jobs[j]), jobs[j].label, i == partIndex && jobs[j] == layer, false));
+                        toLayerKey(part, jobs[j]), jobs[j].label, i == partIndex && jobs[j] == layer));
 
             roots.add(group);
         }

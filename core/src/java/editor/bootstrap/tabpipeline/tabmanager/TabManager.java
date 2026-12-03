@@ -5,6 +5,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.runtime.animationeditor.AnimationEditorContext;
 import editor.runtime.animationtreeeditor.AnimationTreeEditorContext;
+import editor.runtime.animationtreegraph.AnimationTreeGraphContext;
 import editor.runtime.architecturebuilder.ArchitectureBuilderContext;
 import editor.runtime.arpgviewer.ArpgViewerContext;
 import editor.runtime.biomeplanner.BiomePlannerContext;
@@ -25,7 +26,6 @@ import editor.runtime.charactereditor.CharacterMeshContext;
 import editor.runtime.charactereditor.CharacterHairContext;
 import editor.runtime.charactereditor.CharacterTopologyContext;
 import editor.runtime.charactereditor.CharacterPaintContext;
-import editor.runtime.charactereditor.CharacterPoseContext;
 import editor.runtime.charactereditor.CharacterRigContext;
 import editor.runtime.charactereditor.CharacterSculptContext;
 import editor.runtime.charactereditor.CharacterUVContext;
@@ -48,7 +48,6 @@ import editor.runtime.properties.PropertiesContext;
 import editor.runtime.recorder.RecorderContext;
 import editor.runtime.recorderkeygraph.RecorderKeyGraphContext;
 import editor.runtime.recorderkeys.RecorderKeysContext;
-import editor.runtime.recordings.RecordingsContext;
 import editor.runtime.roadplanner.RoadPlannerContext;
 import editor.runtime.sceneassets.SceneAssetsContext;
 import editor.runtime.EditorSecondaryWindowContext;
@@ -108,6 +107,9 @@ public class TabManager extends ManagerPackage {
     // Batch — suppresses pushRects()/notifyLayoutChanged() side effects while
     // many structural changes happen back to back
     private boolean batching;
+    // Titles — the title every tab of a content class opens under, so a renamed tab reads its new name
+    // wherever it opens, restored layouts included
+    private Object2ObjectOpenHashMap<Class<? extends ContextPackage>, String> contentClass2BaseTitle;
     // Guards — the close guard of each content window that set one
     private Object2ObjectOpenHashMap<WindowInstance, TabCloseGuard> contentWindow2CloseGuard;
     // Internal
@@ -127,6 +129,64 @@ public class TabManager extends ManagerPackage {
         classInstanceCounter.defaultReturnValue(0);
         osWindow2DockRect = new Object2ObjectOpenHashMap<>();
         contentWindow2CloseGuard = new Object2ObjectOpenHashMap<>();
+        contentClass2BaseTitle = new Object2ObjectOpenHashMap<>();
+        registerTitle(DevContext.class, EditorSetting.TAB_TITLE_PREVIEW);
+        registerTitle(HierarchyContext.class, EditorSetting.TAB_TITLE_HIERARCHY);
+        registerTitle(PropertiesContext.class, EditorSetting.TAB_TITLE_PROPERTIES);
+        registerTitle(LayersContext.class, EditorSetting.TAB_TITLE_LAYERS);
+        registerTitle(PaletteContext.class, EditorSetting.TAB_TITLE_PALETTE);
+        registerTitle(ImageEditorContext.class, EditorSetting.TAB_TITLE_IMAGE_EDITOR);
+        registerTitle(ItemEditorContext.class, EditorSetting.TAB_TITLE_ITEM_EDITOR);
+        registerTitle(CharacterAppearanceContext.class, EditorSetting.TAB_TITLE_CHARACTER_APPEARANCE);
+        registerTitle(CharacterEquipmentContext.class, EditorSetting.TAB_TITLE_CHARACTER_EQUIPMENT);
+        registerTitle(CharacterMeshContext.class, EditorSetting.TAB_TITLE_CHARACTER_MESH);
+        registerTitle(CharacterTopologyContext.class, EditorSetting.TAB_TITLE_CHARACTER_TOPOLOGY);
+        registerTitle(CharacterSculptContext.class, EditorSetting.TAB_TITLE_CHARACTER_SCULPT);
+        registerTitle(CharacterWeightsContext.class, EditorSetting.TAB_TITLE_CHARACTER_WEIGHTS);
+        registerTitle(CharacterPaintContext.class, EditorSetting.TAB_TITLE_CHARACTER_PAINT);
+        registerTitle(CharacterRigContext.class, EditorSetting.TAB_TITLE_CHARACTER_RIG);
+        registerTitle(CharacterUVContext.class, EditorSetting.TAB_TITLE_CHARACTER_UV);
+        registerTitle(CharacterHairContext.class, EditorSetting.TAB_TITLE_CHARACTER_HAIR);
+        registerTitle(MaterialsContext.class, EditorSetting.TAB_TITLE_MATERIALS);
+        registerTitle(MaterialViewerContext.class, EditorSetting.TAB_TITLE_MATERIAL_VIEWER);
+        registerTitle(UVEditorContext.class, EditorSetting.TAB_TITLE_UV_EDITOR);
+        registerTitle(AnimationEditorContext.class, EditorSetting.TAB_TITLE_ANIMATION_EDITOR);
+        registerTitle(AnimationTreeGraphContext.class, EditorSetting.TAB_TITLE_ANIMATION_TREE_GRAPH);
+        registerTitle(AnimationTreeEditorContext.class, EditorSetting.TAB_TITLE_ANIMATION_TREE_EDITOR);
+        registerTitle(ShipwrightContext.class, EditorSetting.TAB_TITLE_SHIPWRIGHT);
+        registerTitle(ShipViewerContext.class, EditorSetting.TAB_TITLE_SHIP_VIEWER);
+        registerTitle(WorldMapContext.class, EditorSetting.TAB_TITLE_WORLD_MAP);
+        registerTitle(WorldEditorContext.class, EditorSetting.TAB_TITLE_WORLD_EDITOR);
+        registerTitle(SettlementPlannerContext.class, EditorSetting.TAB_TITLE_SETTLEMENT_PLANNER);
+        registerTitle(CameraPlannerContext.class, EditorSetting.TAB_TITLE_CAMERA_PLANNER);
+        registerTitle(ToolsContext.class, EditorSetting.TAB_TITLE_TOOLS);
+        registerTitle(BrushesContext.class, EditorSetting.TAB_TITLE_BRUSHES);
+        registerTitle(StampsContext.class, EditorSetting.TAB_TITLE_STAMPS);
+        registerTitle(BiomePlannerContext.class, EditorSetting.TAB_TITLE_BIOME_PLANNER);
+        registerTitle(BiomeViewerContext.class, EditorSetting.TAB_TITLE_BIOME_VIEWER);
+        registerTitle(TreePlannerContext.class, EditorSetting.TAB_TITLE_TREE_PLANNER);
+        registerTitle(ArchitectureBuilderContext.class, EditorSetting.TAB_TITLE_ARCHITECTURE_BUILDER);
+        registerTitle(StructureEditorContext.class, EditorSetting.TAB_TITLE_STRUCTURE_EDITOR);
+        registerTitle(LayoutPlannerContext.class, EditorSetting.TAB_TITLE_LAYOUT_PLANNER);
+        registerTitle(RoadPlannerContext.class, EditorSetting.TAB_TITLE_ROAD_PLANNER);
+        registerTitle(TreeViewerContext.class, EditorSetting.TAB_TITLE_TREE_VIEWER);
+        registerTitle(ConsoleContext.class, EditorSetting.TAB_TITLE_CONSOLE);
+        registerTitle(CommandConsoleContext.class, EditorSetting.TAB_TITLE_COMMAND_CONSOLE);
+        registerTitle(ProfilerContext.class, EditorSetting.TAB_TITLE_PROFILER);
+        registerTitle(ArpgViewerContext.class, EditorSetting.TAB_TITLE_ARPG_VIEWER);
+        registerTitle(RecorderContext.class, EditorSetting.TAB_TITLE_RECORDER);
+        registerTitle(TimelineContext.class, EditorSetting.TAB_TITLE_TIMELINE);
+        registerTitle(RecorderKeysContext.class, EditorSetting.TAB_TITLE_RECORDER_KEYS);
+        registerTitle(RecorderKeyGraphContext.class, EditorSetting.TAB_TITLE_RECORDER_KEY_GRAPH);
+        registerTitle(SoundLibraryContext.class, EditorSetting.TAB_TITLE_SOUND_LIBRARY);
+        registerTitle(SceneAssetsContext.class, EditorSetting.TAB_TITLE_SCENE_ASSETS);
+        registerTitle(NoteLibraryContext.class, EditorSetting.TAB_TITLE_NOTE_LIBRARY);
+        registerTitle(TransitionsContext.class, EditorSetting.TAB_TITLE_TRANSITIONS);
+        registerTitle(FiltersContext.class, EditorSetting.TAB_TITLE_FILTERS);
+    }
+
+    private void registerTitle(Class<? extends ContextPackage> contentClass, String baseTitle) {
+        contentClass2BaseTitle.put(contentClass, baseTitle);
     }
 
     @Override
@@ -154,235 +214,224 @@ public class TabManager extends ManagerPackage {
 
     // Management \\
     public TabHandle openPreview(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_PREVIEW, DevContext.class, osWindow);
+        return openTab(DevContext.class, osWindow);
     }
 
     public TabHandle openHierarchy(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_HIERARCHY, HierarchyContext.class, osWindow);
+        return openTab(HierarchyContext.class, osWindow);
     }
 
     public TabHandle openProperties(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_PROPERTIES, PropertiesContext.class, osWindow);
+        return openTab(PropertiesContext.class, osWindow);
     }
 
     public TabHandle openLayers(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_LAYERS, LayersContext.class, osWindow);
+        return openTab(LayersContext.class, osWindow);
     }
 
     public TabHandle openPalette(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_PALETTE, PaletteContext.class, osWindow);
+        return openTab(PaletteContext.class, osWindow);
     }
 
     public TabHandle openImageEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_IMAGE_EDITOR, ImageEditorContext.class, osWindow);
+        return openTab(ImageEditorContext.class, osWindow);
     }
 
     public TabHandle openItemEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_ITEM_EDITOR, ItemEditorContext.class, osWindow);
+        return openTab(ItemEditorContext.class, osWindow);
     }
 
     public TabHandle openCharacterAppearance(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_APPEARANCE, CharacterAppearanceContext.class, osWindow);
+        return openTab(CharacterAppearanceContext.class, osWindow);
     }
 
     public TabHandle openCharacterEquipment(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_EQUIPMENT, CharacterEquipmentContext.class, osWindow);
+        return openTab(CharacterEquipmentContext.class, osWindow);
     }
 
     public TabHandle openCharacterMesh(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_MESH, CharacterMeshContext.class, osWindow);
+        return openTab(CharacterMeshContext.class, osWindow);
     }
 
     public TabHandle openCharacterTopology(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_TOPOLOGY, CharacterTopologyContext.class, osWindow);
+        return openTab(CharacterTopologyContext.class, osWindow);
     }
 
     public TabHandle openCharacterSculpt(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_SCULPT, CharacterSculptContext.class, osWindow);
+        return openTab(CharacterSculptContext.class, osWindow);
     }
 
     public TabHandle openCharacterWeights(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_WEIGHTS, CharacterWeightsContext.class, osWindow);
-    }
-
-    public TabHandle openCharacterPose(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_POSE, CharacterPoseContext.class, osWindow);
+        return openTab(CharacterWeightsContext.class, osWindow);
     }
 
     public TabHandle openCharacterPaint(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_PAINT, CharacterPaintContext.class, osWindow);
+        return openTab(CharacterPaintContext.class, osWindow);
     }
 
     // The Paint tab brought forward, a new one opened only when none is
     public TabHandle showCharacterPaint(WindowInstance osWindow) {
-        return showTab(EditorSetting.TAB_TITLE_CHARACTER_PAINT, CharacterPaintContext.class, osWindow);
+        return showTab(CharacterPaintContext.class, osWindow);
     }
 
     public TabHandle openCharacterRig(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_RIG, CharacterRigContext.class, osWindow);
+        return openTab(CharacterRigContext.class, osWindow);
     }
 
     public TabHandle openCharacterUV(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_UV, CharacterUVContext.class, osWindow);
+        return openTab(CharacterUVContext.class, osWindow);
     }
 
     public TabHandle openCharacterHair(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CHARACTER_HAIR, CharacterHairContext.class, osWindow);
+        return openTab(CharacterHairContext.class, osWindow);
     }
 
     public TabHandle openMaterials(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_MATERIALS, MaterialsContext.class, osWindow);
+        return openTab(MaterialsContext.class, osWindow);
     }
 
     public TabHandle openMaterialViewer(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_MATERIAL_VIEWER, MaterialViewerContext.class, osWindow);
+        return openTab(MaterialViewerContext.class, osWindow);
     }
 
     public TabHandle openUVEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_UV_EDITOR, UVEditorContext.class, osWindow);
+        return openTab(UVEditorContext.class, osWindow);
     }
 
     public TabHandle openAnimationEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_ANIMATION_EDITOR, AnimationEditorContext.class, osWindow);
+        return openTab(AnimationEditorContext.class, osWindow);
+    }
+
+    public TabHandle openAnimationTreeGraph(WindowInstance osWindow) {
+        return openTab(AnimationTreeGraphContext.class, osWindow);
     }
 
     public TabHandle openAnimationTreeEditor(WindowInstance osWindow) {
-        return openTab(
-                EditorSetting.TAB_TITLE_ANIMATION_TREE_EDITOR,
-                AnimationTreeEditorContext.class,
-                osWindow);
+        return openTab(AnimationTreeEditorContext.class, osWindow);
     }
 
     public TabHandle openShipwright(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_SHIPWRIGHT, ShipwrightContext.class, osWindow);
+        return openTab(ShipwrightContext.class, osWindow);
     }
 
     public TabHandle openShipViewer(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_SHIP_VIEWER, ShipViewerContext.class, osWindow);
+        return openTab(ShipViewerContext.class, osWindow);
     }
 
     public TabHandle openWorldMap(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_WORLD_MAP, WorldMapContext.class, osWindow);
+        return openTab(WorldMapContext.class, osWindow);
     }
 
     public TabHandle openWorldEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_WORLD_EDITOR, WorldEditorContext.class, osWindow);
+        return openTab(WorldEditorContext.class, osWindow);
     }
 
     public TabHandle openSettlementPlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_SETTLEMENT_PLANNER, SettlementPlannerContext.class, osWindow);
+        return openTab(SettlementPlannerContext.class, osWindow);
     }
 
     public TabHandle openCameraPlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CAMERA_PLANNER, CameraPlannerContext.class, osWindow);
+        return openTab(CameraPlannerContext.class, osWindow);
     }
 
     public TabHandle openTools(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_TOOLS, ToolsContext.class, osWindow);
+        return openTab(ToolsContext.class, osWindow);
     }
 
     public TabHandle openBrushes(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_BRUSHES, BrushesContext.class, osWindow);
+        return openTab(BrushesContext.class, osWindow);
     }
 
     public TabHandle openStamps(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_STAMPS, StampsContext.class, osWindow);
+        return openTab(StampsContext.class, osWindow);
     }
 
     public TabHandle openBiomePlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_BIOME_PLANNER, BiomePlannerContext.class, osWindow);
+        return openTab(BiomePlannerContext.class, osWindow);
     }
 
     public TabHandle openBiomeViewer(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_BIOME_VIEWER, BiomeViewerContext.class, osWindow);
+        return openTab(BiomeViewerContext.class, osWindow);
     }
 
     public TabHandle openTreePlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_TREE_PLANNER, TreePlannerContext.class, osWindow);
+        return openTab(TreePlannerContext.class, osWindow);
     }
 
     public TabHandle openArchitectureBuilder(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_ARCHITECTURE_BUILDER, ArchitectureBuilderContext.class, osWindow);
+        return openTab(ArchitectureBuilderContext.class, osWindow);
     }
 
     public TabHandle openStructureEditor(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_STRUCTURE_EDITOR, StructureEditorContext.class, osWindow);
+        return openTab(StructureEditorContext.class, osWindow);
     }
 
     public TabHandle openLayoutPlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_LAYOUT_PLANNER, LayoutPlannerContext.class, osWindow);
+        return openTab(LayoutPlannerContext.class, osWindow);
     }
 
     public TabHandle openRoadPlanner(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_ROAD_PLANNER, RoadPlannerContext.class, osWindow);
+        return openTab(RoadPlannerContext.class, osWindow);
     }
 
     public TabHandle openTreeViewer(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_TREE_VIEWER, TreeViewerContext.class, osWindow);
+        return openTab(TreeViewerContext.class, osWindow);
     }
 
     public TabHandle openConsole(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_CONSOLE, ConsoleContext.class, osWindow);
+        return openTab(ConsoleContext.class, osWindow);
     }
 
     public TabHandle openCommandConsole(WindowInstance osWindow) {
-        return openTab(
-                EditorSetting.TAB_TITLE_COMMAND_CONSOLE,
-                CommandConsoleContext.class,
-                osWindow);
+        return openTab(CommandConsoleContext.class, osWindow);
     }
 
     public TabHandle openProfiler(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_PROFILER, ProfilerContext.class, osWindow);
+        return openTab(ProfilerContext.class, osWindow);
     }
 
     public TabHandle openArpgViewer(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_ARPG_VIEWER, ArpgViewerContext.class, osWindow);
+        return openTab(ArpgViewerContext.class, osWindow);
     }
 
     public TabHandle openRecorder(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_RECORDER, RecorderContext.class, osWindow);
+        return openTab(RecorderContext.class, osWindow);
     }
 
     public TabHandle openTimeline(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_TIMELINE, TimelineContext.class, osWindow);
+        return openTab(TimelineContext.class, osWindow);
     }
 
     public TabHandle openRecorderKeys(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_RECORDER_KEYS, RecorderKeysContext.class, osWindow);
+        return openTab(RecorderKeysContext.class, osWindow);
     }
 
     public TabHandle openRecorderKeyGraph(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_RECORDER_KEY_GRAPH, RecorderKeyGraphContext.class, osWindow);
-    }
-
-    public TabHandle openRecordings(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_RECORDINGS, RecordingsContext.class, osWindow);
+        return openTab(RecorderKeyGraphContext.class, osWindow);
     }
 
     public TabHandle openSoundLibrary(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_SOUND_LIBRARY, SoundLibraryContext.class, osWindow);
+        return openTab(SoundLibraryContext.class, osWindow);
     }
 
     public TabHandle openSceneAssets(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_SCENE_ASSETS, SceneAssetsContext.class, osWindow);
+        return openTab(SceneAssetsContext.class, osWindow);
     }
 
     public TabHandle openNoteLibrary(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_NOTE_LIBRARY, NoteLibraryContext.class, osWindow);
+        return openTab(NoteLibraryContext.class, osWindow);
     }
 
     public TabHandle openTransitions(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_TRANSITIONS, TransitionsContext.class, osWindow);
+        return openTab(TransitionsContext.class, osWindow);
     }
 
     public TabHandle openFilters(WindowInstance osWindow) {
-        return openTab(EditorSetting.TAB_TITLE_FILTERS, FiltersContext.class, osWindow);
+        return openTab(FiltersContext.class, osWindow);
     }
 
     // The first open tab of a kind brought forward, or a new one opened when there is none
     public TabHandle showTab(
-            String baseTitle,
             Class<? extends ContextPackage> contentClass,
             WindowInstance osWindow) {
 
@@ -392,17 +441,17 @@ public class TabManager extends ManagerPackage {
                 return openTabs.get(i);
             }
 
-        return openTab(baseTitle, contentClass, osWindow);
+        return openTab(contentClass, osWindow);
     }
 
     public TabHandle openTab(
-            String baseTitle,
             Class<? extends ContextPackage> contentClass,
             WindowInstance osWindow) {
-        if (baseTitle == null)
-            throwException("Cannot open a tab with a null title.");
         if (contentClass == null)
-            throwException("Cannot open tab '" + baseTitle + "' without a content context class.");
+            throwException("Cannot open a tab without a content context class.");
+        String baseTitle = contentClass2BaseTitle.get(contentClass);
+        if (baseTitle == null)
+            throwException("Cannot open a tab of " + contentClass.getName() + ": it has no registered title.");
         if (!osWindow2DockRect.containsKey(osWindow))
             throwException("Cannot open tab '" + baseTitle + "' on an unregistered editor OS window.");
         int instance = classInstanceCounter.getInt(contentClass) + 1;
@@ -439,6 +488,10 @@ public class TabManager extends ManagerPackage {
         pushRects();
         notifyLayoutChanged();
         return handle;
+    }
+
+    public boolean isTabClass(Class<? extends ContextPackage> contentClass) {
+        return contentClass2BaseTitle.containsKey(contentClass);
     }
 
     // Closes a tab as its chrome asks: only once its content's close guard, if it set one, allows it

@@ -319,6 +319,11 @@ public class SoundManager extends ManagerPackage {
         this.pinnedQuiet = quiet;
     }
 
+    // Everything the window heard plays silenced, as an editor's layer eye leaves its sound out, or heard again
+    public void setListenerSilenced(boolean silenced) {
+        soundVoiceBranch.setListenerSilenced(silenced);
+    }
+
     // Every window heard by focus again
     public void unpinHeardWindow() {
         this.pinnedWindowID = EngineSetting.INDEX_NOT_FOUND;
