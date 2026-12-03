@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 198
-Task: EditorTouchUps
+Delivery: 199
+Task: DeliveryReplyRules
 Applied: 2026-12-03
 
 ## Log
@@ -208,3 +208,4 @@ Applied: 2026-12-03
 - 196, 2026-11-28, MeshGizmoToggle
 - 197, 2026-11-28, WorldMapLayers
 - 198, 2026-12-03, EditorTouchUps
+- 199, 2026-12-03, DeliveryReplyRules
