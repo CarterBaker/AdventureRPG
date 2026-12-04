@@ -219,16 +219,26 @@ public class TextureManager extends ManagerPackage {
         textureStreamBranch.replaceBake(tileID, bake);
     }
 
-    // A tile the editor baked and wrote, shown at once: put in place of the one loaded, or loaded new as bootstrap
-    // loads every tile
+    // A tile the editor baked and wrote into the assets, shown at once
     public void applyTileBake(TextureBakeStruct bake) {
+        applyTileBake(new File(EngineSetting.BAKED_TEXTURE_PATH), bake);
+    }
+
+    // A tile baked and written under a bake root, shown at once: put in place of the one loaded, or loaded new as
+    // bootstrap loads every tile
+    public void applyTileBake(File bakeRoot, TextureBakeStruct bake) {
 
         if (hasTexture(bake.getTileName())) {
             replaceTileBake(getTileIDFromTextureName(bake.getTileName()), bake);
             return;
         }
 
-        ((TextureLoader) internalLoader).loadBakedTile(bake.getTileName());
+        loadBakedTile(bakeRoot, bake.getTileName());
+    }
+
+    // A tile already baked under a bake root and not yet loaded, read and uploaded as bootstrap loads every tile
+    public void loadBakedTile(File bakeRoot, String tileName) {
+        ((TextureLoader) internalLoader).loadBakedTile(bakeRoot, tileName);
     }
 
     // Accessible \\

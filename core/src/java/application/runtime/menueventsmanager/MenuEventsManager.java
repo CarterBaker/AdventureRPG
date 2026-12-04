@@ -24,6 +24,7 @@ import application.runtime.menueventsmanager.menus.music.SongbookBranch;
 import application.runtime.menueventsmanager.menus.settings.SettingsBindingBranch;
 import application.runtime.menueventsmanager.menus.settings.SettingsMenuBranch;
 import application.runtime.menueventsmanager.menus.settings.SettingsOptionBranch;
+import application.runtime.menueventsmanager.menus.shipdesign.ShipDesignBranch;
 import application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch;
 import application.runtime.menueventsmanager.util.GenericButtonBranch;
 import application.runtime.menueventsmanager.util.ProgressionDisplayBranch;
@@ -56,6 +57,7 @@ public class MenuEventsManager extends ManagerPackage {
         create(InventoryContainerBranch.class);
         create(InventoryDragBranch.class);
         create(ShipwrightBranch.class);
+        create(ShipDesignBranch.class);
         create(SongbookBranch.class);
         create(CharacterBranch.class);
         create(CharacterAttributeBranch.class);

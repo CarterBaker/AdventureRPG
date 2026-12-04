@@ -283,7 +283,8 @@ public class ShipwrightRenderSystem extends SystemPackage {
         float areaHeight = Math.max(1f, area.getComputedH());
         MaterialInstance material = sheetModel.getMaterial();
 
-        setViewRect(area.getComputedLeft(), area.getComputedTop(), areaWidth, areaHeight, window);
+        ShipwrightViewUtility.toViewRect(
+                area.getComputedLeft(), area.getComputedTop(), areaWidth, areaHeight, window, viewRect);
         contentRect.set(
                 (shipwrightSystem.getSheetLeft() - area.getComputedLeft()) / areaWidth,
                 (shipwrightSystem.getSheetBottom() - area.getComputedTop()) / areaHeight,
@@ -331,7 +332,8 @@ public class ShipwrightRenderSystem extends SystemPackage {
         float contentHeight = height * scale / areaHeight;
         MaterialInstance material = model.getMaterial();
 
-        setViewRect(area.getComputedLeft(), area.getComputedTop(), areaWidth, areaHeight, window);
+        ShipwrightViewUtility.toViewRect(
+                area.getComputedLeft(), area.getComputedTop(), areaWidth, areaHeight, window, viewRect);
         contentRect.set(
                 (1f - contentWidth) * 0.5f,
                 (1f - contentHeight) * 0.5f,
@@ -438,18 +440,5 @@ public class ShipwrightRenderSystem extends SystemPackage {
                 && icon.getComputedLeft() + icon.getComputedW() > iconMask.getX()
                 && icon.getComputedTop() < iconMask.getY() + iconMask.getH()
                 && icon.getComputedTop() + icon.getComputedH() > iconMask.getY();
-    }
-
-    // A window rectangle as (left, bottom, right, top) in normalized device coordinates
-    private void setViewRect(float left, float bottom, float width, float height, WindowInstance window) {
-
-        float windowWidth = window.getWidth();
-        float windowHeight = window.getHeight();
-
-        viewRect.set(
-                left / windowWidth * 2f - 1f,
-                bottom / windowHeight * 2f - 1f,
-                (left + width) / windowWidth * 2f - 1f,
-                (bottom + height) / windowHeight * 2f - 1f);
     }
 }

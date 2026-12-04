@@ -5,9 +5,11 @@ import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingMana
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDraftStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -19,6 +21,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInst
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
+import application.bootstrap.shipwrightpipeline.util.ShipNameUtility;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -70,6 +73,7 @@ public class ShipwrightManager extends ManagerPackage {
     private FurnishingManager furnishingManager;
     private SoundCueManager soundCueManager;
     private ShipStyleManager shipStyleManager;
+    private ShipDesignManager shipDesignManager;
 
     // Cues
     private int launchCueID;
@@ -127,6 +131,7 @@ public class ShipwrightManager extends ManagerPackage {
         this.furnishingManager = get(FurnishingManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.shipStyleManager = get(ShipStyleManager.class);
+        this.shipDesignManager = get(ShipDesignManager.class);
     }
 
     @Override
@@ -352,7 +357,7 @@ public class ShipwrightManager extends ManagerPackage {
     public boolean saveShip(ShipwrightSessionInstance session) {
 
         ShipBlueprintStruct blueprint = session.getBlueprint();
-        String shipName = shipwrightLibraryBranch.toShipName(blueprint.getDisplayName());
+        String shipName = ShipNameUtility.toResourceName(blueprint.getDisplayName());
 
         if (session.isSurveyDue())
             surveySession(session);
@@ -497,6 +502,11 @@ public class ShipwrightManager extends ManagerPackage {
         shipwrightEditBranch.pickOption(session, index);
     }
 
+    // Lays the design in hand on the sails or the flag, as one change
+    public void layDesign(ShipwrightSessionInstance session, ShipDesignTarget target) {
+        shipwrightEditBranch.layDesign(session, target);
+    }
+
     public void nextTab(ShipwrightSessionInstance session) {
         shipwrightEditBranch.selectTab(session, session.getTab().next());
     }
@@ -562,7 +572,9 @@ public class ShipwrightManager extends ManagerPackage {
             return EngineSetting.SHIPWRIGHT_SECTION_MASTS;
 
         if (tab.getFollowingTool() == ShipwrightTool.STYLES)
-            return EngineSetting.SHIPWRIGHT_SECTION_STYLES;
+            return isDesignOption(getEntryOption(session, entry))
+                    ? EngineSetting.SHIPWRIGHT_SECTION_DESIGNS
+                    : EngineSetting.SHIPWRIGHT_SECTION_STYLES;
 
         return furnishingSections.get(getEntryOption(session, entry) - EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS);
     }
@@ -652,9 +664,11 @@ public class ShipwrightManager extends ManagerPackage {
             case OPENINGS -> ArpgUtility.toEnumName(ShipOpening.VALUES[option]);
             case STAIRS -> ArpgUtility.toEnumName(ShipClimb.VALUES[option]);
             case FURNITURE -> resolveItemUnlockName(option);
-            case STYLES -> option <= 0 || option > shipStyleManager.getStyleCount()
-                    ? EngineSetting.SHIPWRIGHT_UNLOCK_AS_BUILT
-                    : shipStyleManager.getStyle(option - 1).getStyleName();
+            case STYLES -> isDesignOption(option)
+                    ? EngineSetting.SHIPWRIGHT_UNLOCK_DESIGN
+                    : option <= 0 || option > shipStyleManager.getStyleCount()
+                            ? EngineSetting.SHIPWRIGHT_UNLOCK_AS_BUILT
+                            : shipStyleManager.getStyle(option - 1).getStyleName();
             case MASTS -> EngineSetting.SHIPWRIGHT_UNLOCK_MAST;
         };
 
@@ -676,11 +690,46 @@ public class ShipwrightManager extends ManagerPackage {
                                 : getItemFurnishingName(item);
     }
 
-    // The name an option of the styles is shown by: as built first, then every style kept by its display name
+    // The name an option of the styles is shown by: as built first, then every style kept by its display name, then
+    // plain cloth and every design by its own
     public String getStyleName(int option) {
+
+        if (isDesignOption(option))
+            return option == getDesignOptionOffset()
+                    ? EngineSetting.SHIPWRIGHT_TEXT_PLAIN_CLOTH
+                    : shipDesignManager.getDisplayName(option - getDesignOptionOffset() - 1);
+
         return option <= 0 || option > shipStyleManager.getStyleCount()
                 ? EngineSetting.SHIPWRIGHT_TEXT_AS_BUILT
                 : shipStyleManager.getStyle(option - 1).getDisplayName();
+    }
+
+    // Designs \\
+
+    // How many options the styles list: as built, every style, plain cloth and every design
+    public int getStyleOptionCount() {
+        return getDesignOptionOffset() + 1 + shipDesignManager.getDesignCount();
+    }
+
+    // The option of the styles plain cloth is listed as, every design following it
+    public int getDesignOptionOffset() {
+        return 1 + shipStyleManager.getStyleCount();
+    }
+
+    // Whether an option of the styles lays a design, plain cloth among them, rather than dressing the ship
+    public boolean isDesignOption(int option) {
+        return option >= getDesignOptionOffset();
+    }
+
+    // The design an option of the styles lays, VEHICLE_DESIGN_NONE for plain cloth
+    public String getOptionDesignName(int option) {
+        return option == getDesignOptionOffset()
+                ? EngineSetting.VEHICLE_DESIGN_NONE
+                : shipDesignManager.getDesignName(option - getDesignOptionOffset() - 1);
+    }
+
+    public int getDesignRevision() {
+        return shipDesignManager.getRevision();
     }
 
     public String getMastName(ShipwrightSessionInstance session, int mastIndex) {

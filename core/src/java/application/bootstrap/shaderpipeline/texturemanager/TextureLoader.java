@@ -22,6 +22,7 @@ class TextureLoader extends LoaderPackage {
      */
 
     // Internal
+    private File bakeRoot;
     private File root;
     private TextureManager textureManager;
     private TextureBuilder internalBuilder;
@@ -35,7 +36,8 @@ class TextureLoader extends LoaderPackage {
     @Override
     protected void scan() {
 
-        this.root = new File(new File(EngineSetting.BAKED_TEXTURE_PATH), EngineSetting.BAKED_TEXTURE_TILE_DIRECTORY);
+        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
+        this.root = new File(bakeRoot, EngineSetting.BAKED_TEXTURE_TILE_DIRECTORY);
         this.arrayName2File = new Object2ObjectOpenHashMap<>();
         this.arrayNames = new ObjectArrayList<>();
 
@@ -90,7 +92,7 @@ class TextureLoader extends LoaderPackage {
         definitionFiles.sort(null);
 
         for (int i = 0; i < definitionFiles.size(); i++)
-            internalBuilder.build(definitionFiles.get(i), arrayName);
+            internalBuilder.build(bakeRoot, definitionFiles.get(i), arrayName);
 
         textureManager.flushUploads();
     }
@@ -107,24 +109,24 @@ class TextureLoader extends LoaderPackage {
         request(directory);
     }
 
-    // A tile baked while the game runs, read and uploaded as bootstrap reads every tile; a pack it starts is known
-    // from then on, as the next bootstrap's scan will find it
-    void loadBakedTile(String tileName) {
+    // A tile baked while the game runs, read from the bake root it was written under and uploaded as bootstrap reads
+    // every tile; a pack it starts in the assets is known from then on, as the next bootstrap's scan will find it,
+    // while one baked elsewhere (a player's saves) is no pack anything imports into or lists
+    void loadBakedTile(File tileBakeRoot, String tileName) {
 
         String arrayName = tileName.substring(0, tileName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR));
-        File definitionFile = TextureBakeUtility.resolveDefinitionFile(
-                new File(EngineSetting.BAKED_TEXTURE_PATH), tileName);
+        File definitionFile = TextureBakeUtility.resolveDefinitionFile(tileBakeRoot, tileName);
 
         if (!definitionFile.isFile())
             throwException("Baked texture '" + tileName + "' has no definition: " + definitionFile.getAbsolutePath());
 
-        if (!arrayName2File.containsKey(arrayName)) {
+        if (tileBakeRoot.equals(bakeRoot) && !arrayName2File.containsKey(arrayName)) {
             arrayName2File.put(arrayName, definitionFile.getParentFile());
             arrayNames.add(arrayName);
             arrayNames.sort(null);
         }
 
-        internalBuilder.build(definitionFile, arrayName);
+        internalBuilder.build(tileBakeRoot, definitionFile, arrayName);
         textureManager.flushUploads();
     }
 

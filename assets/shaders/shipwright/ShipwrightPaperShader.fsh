@@ -26,7 +26,9 @@ out vec4 FragColor;
 // in octants with every block ruled heavier, the centre line marked while
 // the hull is drawn mirrored, and the cursor laid over the octant under the
 // pointer and its mirror. Mode 2 is a card: paper with a view inked across
-// u_contentRect. u_contentRect is a share of the quad, u_inkRect the share
+// u_contentRect. Mode 3 is an easel's canvas: paper with a design laid across
+// u_contentRect and the brush's reach about the cursor tinted, u_cells the
+// design's texels. u_contentRect is a share of the quad, u_inkRect the share
 // of the ink texture drawn across it, u_cells the octants across and up.
 
 float hash(float n) {
@@ -89,6 +91,9 @@ void main() {
                 color = mix(color, u_cursorColor.rgb, u_cursorColor.a);
         } else {
             color = mix(color, ink.rgb, ink.a);
+
+            if (u_mode > 2.5 && inRect(local * u_cells, u_cursor))
+                color = mix(color, u_cursorColor.rgb, u_cursorColor.a);
         }
     }
 

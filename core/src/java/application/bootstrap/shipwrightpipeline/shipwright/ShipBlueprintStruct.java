@@ -14,8 +14,8 @@ public class ShipBlueprintStruct extends StructPackage {
 
     /*
      * A vehicle as it is drawn at the drafting table, everything its file
-     * keeps, the category it is drawn and built as and the style it is
-     * dressed in. A ship is a stack of
+     * keeps, the category it is drawn and built as, the style it is
+     * dressed in and the designs laid on its sails and its flag. A ship is a stack of
      * decks from the bottom up, each drawn as its outline: how many octants it
      * reaches out from the centre line at every octant along the sheet, on
      * each side, drawn mirrored to both sides or, as a porch, to one. The
@@ -42,6 +42,9 @@ public class ShipBlueprintStruct extends StructPackage {
 
     // Style — the style the ship is dressed in, SHIP_STYLE_AS_BUILT for none
     private String styleName;
+
+    // Designs — the design laid on each target's cloth by ShipDesignTarget, VEHICLE_DESIGN_NONE for plain cloth
+    private final String[] designNames;
 
     // Decks — the half-beam of every deck at every octant along the sheet, deck after deck, starboard then port
     private final byte[] outlines;
@@ -93,6 +96,10 @@ public class ShipBlueprintStruct extends StructPackage {
 
         // Style
         this.styleName = EngineSetting.SHIP_STYLE_AS_BUILT;
+
+        // Designs
+        this.designNames = new String[ShipDesignTarget.VALUES.length];
+        Arrays.fill(designNames, EngineSetting.VEHICLE_DESIGN_NONE);
 
         // Decks
         this.outlines = new byte[EngineSetting.SHIP_SIDE_COUNT * EngineSetting.SHIP_MAX_DECKS
@@ -156,6 +163,9 @@ public class ShipBlueprintStruct extends StructPackage {
 
         // Style
         this.styleName = other.styleName;
+
+        // Designs
+        System.arraycopy(other.designNames, 0, designNames, 0, designNames.length);
 
         // Decks
         System.arraycopy(other.outlines, 0, outlines, 0, outlines.length);
@@ -661,6 +671,10 @@ public class ShipBlueprintStruct extends StructPackage {
         this.styleName = styleName;
     }
 
+    public void setDesignName(ShipDesignTarget target, String designName) {
+        designNames[target.ordinal()] = designName;
+    }
+
     // Sets how many decks the stack holds, as a ship file is read
     public void setDeckCount(int deckCount) {
         this.deckCount = Math.max(1, Math.min(EngineSetting.SHIP_MAX_DECKS, deckCount));
@@ -703,6 +717,10 @@ public class ShipBlueprintStruct extends StructPackage {
 
     public boolean isStyled() {
         return !styleName.equals(EngineSetting.SHIP_STYLE_AS_BUILT);
+    }
+
+    public String getDesignName(ShipDesignTarget target) {
+        return designNames[target.ordinal()];
     }
 
     public int getDeckCount() {

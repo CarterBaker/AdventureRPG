@@ -5,6 +5,7 @@ import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleHandle;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -918,7 +919,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
         return switch (tab.getFollowingTool()) {
             case MASTS -> session.getBlueprint().getMasts().size();
-            case STYLES -> 1 + shipStyleManager.getStyleCount();
+            case STYLES -> shipwrightManager.getStyleOptionCount();
             case FURNITURE -> resolveItemCount() - tab.getFollowingOffset();
             default -> 0;
         };
@@ -953,7 +954,9 @@ class ShipwrightEditBranch extends BranchPackage {
             case STAIRS -> session.getClimb().ordinal();
             case FURNITURE -> resolveHeldItem(session);
             case MASTS -> session.hasMastPicked() ? session.getMastIndex() : EngineSetting.INDEX_NOT_FOUND;
-            case STYLES -> resolveStyleOption(session.getBlueprint().getStyleName());
+            case STYLES -> session.hasDesign()
+                    ? session.getDesignOption()
+                    : resolveStyleOption(session.getBlueprint().getStyleName());
         };
     }
 
@@ -1003,6 +1006,11 @@ class ShipwrightEditBranch extends BranchPackage {
 
         session.setTool(tab, tool);
 
+        if (tool == ShipwrightTool.STYLES && shipwrightManager.isDesignOption(option)) {
+            session.holdDesign(option);
+            return;
+        }
+
         switch (tool) {
             case DECK, WAIST, ROOF -> session.setSideOption(option);
             case WALLS -> session.setWall(ShipWall.VALUES[option]);
@@ -1010,7 +1018,10 @@ class ShipwrightEditBranch extends BranchPackage {
             case STAIRS -> session.setClimb(ShipClimb.VALUES[option]);
             case FURNITURE -> session.setItemIndex(option);
             case MASTS -> session.setMastIndex(option);
-            case STYLES -> dress(session, option);
+            case STYLES -> {
+                session.dropDesign();
+                dress(session, option);
+            }
             default -> {
             }
         }
@@ -1040,6 +1051,32 @@ class ShipwrightEditBranch extends BranchPackage {
         session.getBlueprint().setStyleName(styleName);
         commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_STYLED
                 + shipwrightManager.getOptionName(session, ShipwrightTool.STYLES, option),
+                session.getLayout().hasBuildProblem());
+    }
+
+    // Lays the design in hand on the sails or the flag, as one change, unless it already lies there
+    void layDesign(ShipwrightSessionInstance session, ShipDesignTarget target) {
+
+        if (!session.hasDesign())
+            return;
+
+        String designName = shipwrightManager.getOptionDesignName(session.getDesignOption());
+
+        if (designName.equals(session.getBlueprint().getDesignName(target)))
+            return;
+
+        String locked = findLockProblem(session, ShipwrightTool.STYLES, session.getDesignOption());
+
+        if (!locked.isEmpty()) {
+            refuse(session, locked);
+            return;
+        }
+
+        ShipBlueprintStruct before = session.getBlueprint().copy();
+
+        session.getBlueprint().setDesignName(target, designName);
+        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_DESIGNED
+                + shipwrightManager.getStyleName(session.getDesignOption()) + target.getTitle(),
                 session.getLayout().hasBuildProblem());
     }
 

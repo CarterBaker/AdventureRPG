@@ -87,6 +87,7 @@ class VehicleAssemblyBranch extends BranchPackage {
                 motorParts,
                 clothParts,
                 vehicleGeometryBranch.resolveClothTiles(parts, clothParts),
+                vehicleGeometryBranch.resolveClothDesignTiles(parts, clothParts),
                 findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
                 solidGrid,
                 buildClimbZones(parts),

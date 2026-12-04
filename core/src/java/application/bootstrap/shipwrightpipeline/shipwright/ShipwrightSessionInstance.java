@@ -21,7 +21,8 @@ public class ShipwrightSessionInstance extends InstancePackage {
      * half wall, railing or lip painted, which opening, cover or gun platform
      * is set down, whether a climb is a stair, a ladder or a boarding ladder,
      * the mast picked, the furniture item and the quarter turn something is
-     * set down at — and the cursor, the octant of the sheet the pointer or the
+     * set down at, and a design picked from the styles until the table has
+     * asked whether it goes on the sails or the flag — and the cursor, the octant of the sheet the pointer or the
      * movement bindings last put it on, with whatever stands under it and why
      * the thing in hand could not be set down there, worked out again whenever
      * either changes. The blueprint compiles into this session's own layout
@@ -69,6 +70,11 @@ public class ShipwrightSessionInstance extends InstancePackage {
     private int mastIndex;
     private int itemIndex;
     private int spin;
+
+    // Design — the option of the styles the design in hand is listed as, INDEX_NOT_FOUND for none, and whether the
+    // table has still to ask where it is laid
+    private int designOption;
+    private boolean designQuestion;
 
     // Cursor — the octant of the sheet the cursor stands on
     private int cursorU;
@@ -182,6 +188,8 @@ public class ShipwrightSessionInstance extends InstancePackage {
         this.strokeSnapshot = null;
         this.deck = 0;
         this.mastIndex = EngineSetting.INDEX_NOT_FOUND;
+        this.designOption = EngineSetting.INDEX_NOT_FOUND;
+        this.designQuestion = false;
         this.naming = false;
         undoStack.clear();
         redoStack.clear();
@@ -372,6 +380,29 @@ public class ShipwrightSessionInstance extends InstancePackage {
         markChanged();
     }
 
+    // Takes a design into the hand, still to be asked whether it goes on the sails or the flag
+    public void holdDesign(int designOption) {
+        this.designOption = designOption;
+        this.designQuestion = true;
+        markChanged();
+    }
+
+    // Puts the design in hand down, as a style taken up does
+    public void dropDesign() {
+        this.designOption = EngineSetting.INDEX_NOT_FOUND;
+        this.designQuestion = false;
+        markChanged();
+    }
+
+    // True once for a design taken into the hand, the question where it is laid then asked
+    public boolean takeDesignQuestion() {
+
+        boolean asking = designQuestion;
+        this.designQuestion = false;
+
+        return asking;
+    }
+
     // Cursor \\
 
     // Moves the cursor onto an octant of the sheet, true when it moved
@@ -555,6 +586,14 @@ public class ShipwrightSessionInstance extends InstancePackage {
     // The furniture item picked: the helm, the capstan, then every furnishing table in the drafting table's list
     public int getItemIndex() {
         return itemIndex;
+    }
+
+    public boolean hasDesign() {
+        return designOption != EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public int getDesignOption() {
+        return designOption;
     }
 
     public int getSpin() {

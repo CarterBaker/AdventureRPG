@@ -30,4 +30,5 @@ still applies in full.
 ## Not decided yet (the owner's design)
 
 How recipes are crafted: whether they take ingredients and make items, any crafting menu or station other than the
-drafting table, time, practice and deeds. Build none of it until the owner says how crafting plays.
+drafting table and the painter's easel (which the owner asked for; see `.claude/docs/Vehicle.md`, Designs), time,
+practice and deeds. Build none of it until the owner says how crafting plays.

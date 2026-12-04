@@ -39,6 +39,7 @@ public class VehicleData extends DataPackage {
     private final IntArrayList motorParts;
     private final IntArrayList clothParts;
     private final int[] clothTiles;
+    private final int[] clothDesignTiles;
     private final int envelopePart;
 
     // Grid
@@ -81,6 +82,7 @@ public class VehicleData extends DataPackage {
             IntArrayList motorParts,
             IntArrayList clothParts,
             int[] clothTiles,
+            int[] clothDesignTiles,
             int envelopePart,
             SubVoxelGridStruct solidGrid,
             IntArrayList climbZones,
@@ -113,6 +115,7 @@ public class VehicleData extends DataPackage {
         this.motorParts = motorParts;
         this.clothParts = clothParts;
         this.clothTiles = clothTiles;
+        this.clothDesignTiles = clothDesignTiles;
         this.envelopePart = envelopePart;
 
         // Grid
@@ -195,6 +198,10 @@ public class VehicleData extends DataPackage {
 
     public int[] getClothTiles() {
         return clothTiles;
+    }
+
+    public int[] getClothDesignTiles() {
+        return clothDesignTiles;
     }
 
     public int getEnvelopePart() {

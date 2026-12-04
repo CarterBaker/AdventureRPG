@@ -28,7 +28,8 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 | The player | `Documents/My Games/AdventureRPG/Saves/Vehicles/<Name>.arpg` | `saved/<Name>` |
 
 - The file is the `Vehicles` schema: `display_name`, `category`, `style` (the ship style it is dressed in, empty for
-  as built), `decks` (each `start`, `outline`, an optional
+  as built), `sail_design` and `flag_design` (the design laid on its sails and its flag, a design's tile name, empty
+  for plain cloth), `decks` (each `start`, `outline`, an optional
   `port_outline` written only where the sides differ, `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`, `gun_platforms`,
   `stairs`, `ladders`, `boarding_ladders`, the drives `inboard_motors`, `outboard_motors`, `fans` and `envelopes`,
   `furniture`), `helm`, `console`, `capstan`,
@@ -256,9 +257,42 @@ takes the band its middle lies in. A ship naming a style no longer kept is built
 different materials than `SHIP_STYLE_MATERIAL_WARNING` is reported in the console when it loads or is saved, as every
 material is another texture a ship keeps resident; painting more materials never adds a draw call.
 
-Styles are made and edited as content in the editor (Hierarchy, ShipStyles; every slot a choice of texture in the
-Properties tab); saving one dresses the ship on an open drafting table in it at once. The game ships three defaults:
+Styles are made and edited in the editor's Style Builder (Assets, Vehicles: the slots as layers, a material dropped
+from the Materials tab painting the slot picked, the whole entry in the Properties tab) or as any content in the
+Hierarchy; saving one dresses the ship on an open drafting table in it at once. The game ships three defaults:
 Merchantman, Man of War and Corsair.
+
+## 3b. Designs
+
+A **design** is a 128 × 128 picture a ship flies on its flag and sets on its sails, held to one fixed palette of 128
+colours (`SHIP_DESIGN_PALETTE`: every step of a five-level RGB cube, 125 colours, and three greys between its own, as
+the 216-colour web-safe set is a six-level cube). A design therefore travels as 128 × 128 palette indices. The game's
+own are the `designs` texture pack (`assets/textures/designs/<Name>_A.png`, baked as every tile is, named
+`designs/<Name>`): Chevron, Nordic Cross, Quartered, Saltire, Stripes and Sunburst. A player's are kept in their saves
+as `Saves/Designs/<Name>.png`, named `saved/<Name>`, held to the palette and baked into `Saves/Designs/Baked/` when the
+picture changed since its last bake, and read in as tiles at boot; nothing of a player's is written under `assets/`.
+
+The Styles tab lists, after the styles, Plain cloth and then every design, each pictured on a square of cloth. Picking
+one (a click or Q/F) takes it into the hand and asks **Sails**, **Flag** or **Cancel**; the answer lays it, as one
+change, on every sail or on the flag over the tallest mast (Plain cloth takes a design off). The design is squashed
+once across the whole cloth, its top at the sail's head or the top of the flag's pole, and filtered smooth; a ship
+naming a design no longer kept flies plain cloth.
+
+A player paints designs at a **painter's easel** (the `easel` furniture item, station `painter`), its menu built like
+the drafting table's: the canvas on the table's paper, 128 × 128 texels with the brush's reach tinted about the
+cursor; the tools Brush, Erase, Fill and Pick; the brush in use from the shared Brushes (Q/F or the arrows), sized by
+Page Up/Down, the wheel or Size − and +; the 128 palette colours as swatches; the layers listed top first with New
+Layer, Delete Layer, an eye each and the one painted lit; and Name, New, Save, Open..., Delete, Undo, Redo and Close.
+Strokes never blend, so a soft brush dithers instead of mixing a colour the palette lacks. Saving writes the design
+under its name and bakes it, and every ship flying it shows it at once; saving under a new name moves it (ships
+naming the old name fly plain cloth); Delete removes it from the saves and leaves the picture on the easel. New, Open
+and Close ask first over unsaved work, as the table does. Everything works from the bindings too: the movement keys
+step the cursor, Jump paints with the tool and Sprint erases, Activate takes up the next tool.
+
+The editor's **Designs** tab (Assets, Vehicles) is the very same easel painting the game's own designs: saving writes
+the picture held to the palette as `textures/designs/<Name>_A.png`, bakes it into the baked textures at once (commit
+both) and keeps its layers in the workspace's `Designs` folder; Open lists every design of the pack, one with no
+layers kept opening from its picture as one layer; Delete removes its layers, picture and bake.
 
 ---
 
@@ -361,11 +395,9 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 
 ## 9. Open items
 
-- **Still to build from the owner's ship list:** the designs table (128 × 128 pictures painted in game from a fixed
-  128-colour palette on the shared `ImagePipeline` layers, saved as PNGs, chosen for the flag and the sails, squashed
-  and filtered onto them, with defaults and an editor tool under Assets), the dedicated style builder tool (slots as
-  layers, materials dropped from the Materials tab) and the Shipwright's mirror, brush and palette in the editor's
-  shared tabs. Styles are edited through the Info Panel until the builder exists. Crafting is a data framework only
+- **From the owner's ship list:** everything is built. In the editor's shared tabs the Shipwright shows its decks
+  (Layers), the catalogue's options (Palette) and the vehicle entry (Properties); the Tools tab offers it nothing, as the
+  table's tools are its catalogue's options and it has no brush. Crafting is a data framework only
   (`.claude/docs/Crafting.md`): how the owner wants crafting to play is not designed yet, so nothing beyond the recipe
   locks is built.
 - **No motor or envelope sound** yet.
@@ -381,6 +413,11 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
   water, ladder climbing, climbing onto a crow's nest and up the mast's ladder, the waist's rails, anchor placement, the unstick lift, washed riders, the free rudder gain and storm
   strength were built and compiled but not yet sailed. Tune them from a test ship. So were the post-and-rail railings,
   lips, glass floors, portholes, gun platforms with a cannon's barrel in its port, and dropping through a diving bay.
+- **Untested in play:** the Style Builder, the Shipwright's rows in the shared tabs, the painter's easel and the
+  editor's Designs tab (menu layout, painting, saving and baking a
+  design while the game or the editor runs).
+- **Designs at rest:** the Ship Viewer and the command console draw cloth from its resting part meshes, so they show
+  sails and the flag plain; designs show on ships afloat.
 - **The Ship Viewer** (editor) shows the ship on the Shipwright's table as it is drawn, built again whenever the sheet
   rests, with its furniture in place; a vehicle chosen in the hierarchy is shown instead until the table is saved
   from. Left drag orbits, right drag pans with the ship following the pointer, the wheel zooms. The axis gizmo turns

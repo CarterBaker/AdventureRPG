@@ -4,6 +4,7 @@ import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleHandle;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleSlot;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
@@ -30,7 +31,8 @@ class ShipwrightStyleBranch extends BranchPackage {
      * The main deck is the deck under the lowest deck drawn in more than one
      * piece, as a quarterdeck and a forecastle stand apart over a waist, else
      * the highest deck the waist is cut through, else the top deck. A ship
-     * named after no style kept is left as built.
+     * named after no style kept is left as built. Whatever its style, every
+     * sail and the flag carry the design the blueprint lays on them.
      */
 
     // Internal
@@ -101,8 +103,11 @@ class ShipwrightStyleBranch extends BranchPackage {
 
     // Dress \\
 
-    // Every part of a compiled layout painted as the blueprint's style paints its slot, the hull cut into its bands
+    // Every part of a compiled layout painted as the blueprint's style paints its slot, the hull cut into its bands,
+    // and every sail and the flag given the design laid on them
     void dress(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+
+        layDesigns(blueprint, layout);
 
         ShipStyleHandle style = shipStyleManager.findStyle(blueprint.getStyleName());
 
@@ -128,6 +133,20 @@ class ShipwrightStyleBranch extends BranchPackage {
 
             if (slot != null && style.isPainted(slot))
                 part.setTextureName(style.getTexture(slot));
+        }
+    }
+
+    // Every piece of cloth given the design the blueprint lays on its target, plain cloth for none
+    private static void layDesigns(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+
+        ObjectArrayList<VehiclePartStruct> parts = layout.getParts();
+
+        for (int i = 0; i < parts.size(); i++) {
+
+            ShipDesignTarget target = ShipDesignTarget.ofRole(parts.get(i).getRole());
+
+            if (target != null)
+                parts.get(i).setDesignName(blueprint.getDesignName(target));
         }
     }
 

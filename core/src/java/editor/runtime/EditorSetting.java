@@ -383,6 +383,12 @@ public class EditorSetting {
             .with(FileMenuAction.DUPLICATE, "duplicateArchitecture")
             .with(FileMenuAction.SAVE, "save")
             .with(FileMenuAction.REVERT, "revert");
+    public static final FileMenuTableStruct FILE_MENU_SHIP_STYLES = new FileMenuTableStruct(
+            "editor.runtime.menueventsmanager.menus.StyleBuilderBranch")
+            .with(FileMenuAction.NEW, "newStyle")
+            .with(FileMenuAction.DUPLICATE, "duplicateStyle")
+            .with(FileMenuAction.SAVE, "save")
+            .with(FileMenuAction.REVERT, "revert");
     public static final FileMenuTableStruct FILE_MENU_STRUCTURES = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.StructureEditorBranch")
             .with(FileMenuAction.NEW, "newStructure")
@@ -412,6 +418,14 @@ public class EditorSetting {
             "application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch")
             .with(FileMenuAction.NEW, "newShip")
             .with(FileMenuAction.SAVE, "saveShip")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+    public static final FileMenuTableStruct FILE_MENU_SHIP_DESIGNS = new FileMenuTableStruct(
+            "application.runtime.menueventsmanager.menus.shipdesign.ShipDesignBranch")
+            .with(FileMenuAction.NEW, "newDesign")
+            .with(FileMenuAction.OPEN, "openDesignList")
+            .with(FileMenuAction.SAVE, "saveDesign")
+            .with(FileMenuAction.DELETE, "deleteDesign")
             .with(FileMenuAction.UNDO, "undo")
             .with(FileMenuAction.REDO, "redo");
 
@@ -606,6 +620,11 @@ public class EditorSetting {
     public static final String TAB_TITLE_SETTLEMENT_PLANNER = "Settlement Planner";
     public static final String TAB_TITLE_SHIPWRIGHT = "Shipwright";
     public static final String TAB_TITLE_SHIP_VIEWER = "Ship Viewer";
+    public static final String TAB_TITLE_SHIP_DESIGNS = "Designs";
+    public static final String SHIPWRIGHT_LAYER_TITLE = "Decks";
+    public static final String SHIPWRIGHT_PALETTE_ROW_ENTRY = "entry:";
+    public static final int SHIPWRIGHT_PALETTE_REVISION_SPAN = 4096;
+    public static final String TAB_TITLE_STYLE_BUILDER = "Style Builder";
     public static final String TAB_TITLE_TOOLS = "Tools";
     public static final String TAB_TITLE_TRANSITIONS = "Transitions";
     public static final String TAB_TITLE_FILTERS = "Filters";
@@ -994,6 +1013,25 @@ public class EditorSetting {
             "image_editor_row_pair_label",
             "image_editor_row_pair_value",
             "image_editor_row_pair_value_button");
+    public static final CharacterViewTemplateStruct SHIPWRIGHT_PALETTE_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/ShipwrightPalette/shipwright_palette_header_row",
+            "editor/ShipwrightPalette/shipwright_palette_item_row",
+            "editor/ShipwrightPalette/shipwright_palette_item_row_selected",
+            null,
+            null,
+            null,
+            null,
+            null,
+            "shipwright_palette_row_label",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
     public static final CharacterViewTemplateStruct ANIMATION_EDITOR_ROW_TEMPLATES = new CharacterViewTemplateStruct(
             "editor/AnimationEditor/animation_editor_header_row",
             "editor/AnimationEditor/animation_editor_item_row",
@@ -2531,6 +2569,7 @@ public class EditorSetting {
     // Image Editor — its folder in the workspace, the keys of its files, the names of its documents in ImageManager,
     // its layers, sizes and backgrounds
     public static final String IMAGE_EDITOR_USER_DIRECTORY = "Images";
+    public static final String SHIP_DESIGN_USER_DIRECTORY = "Designs";
 
     // Image Export and Import — the workspace folder exports are written to, each PNG named for its image and map's
     // suffix after the separator a texture's alias follows, the pack first offered, the dialogs and what they report
@@ -2607,24 +2646,9 @@ public class EditorSetting {
     public static final String IMAGE_IMPORT_MESSAGE_IMPORTED = "Imported and baked the texture ";
     public static final String IMAGE_IMPORT_MESSAGE_REFUSED =
             "Import takes a pack under textures and a texture name with no underscore";
-    public static final String IMAGE_FILE_KEY_WIDTH = "width";
-    public static final String IMAGE_FILE_KEY_HEIGHT = "height";
-    public static final String IMAGE_FILE_KEY_ACTIVE_LAYER = "active_layer";
-    public static final String IMAGE_FILE_KEY_NEXT_LAYER = "next_layer";
-    public static final String IMAGE_FILE_KEY_LAYERS = "layers";
-    public static final String IMAGE_FILE_KEY_NAME = "name";
-    public static final String IMAGE_FILE_KEY_OPACITY = "opacity";
-    public static final String IMAGE_FILE_KEY_VISIBLE = "visible";
-    public static final String IMAGE_FILE_KEY_PIXELS = "pixels";
     public static final String IMAGE_FILE_KEY_MAPS = "maps";
     public static final String IMAGE_FILE_KEY_SETTINGS = "settings";
     public static final String IMAGE_EDITOR_DOCUMENT_PREFIX = "image_editor/";
-    public static final String IMAGE_EDITOR_DOCUMENT_SEPARATOR = "/";
-    public static final String IMAGE_EDITOR_DOCUMENT_COMPOSITE = "composite";
-    public static final String IMAGE_EDITOR_DOCUMENT_LAYER = "layer";
-    public static final int IMAGE_EDITOR_MAX_LAYERS = 64;
-    public static final String IMAGE_EDITOR_LAYER_NAME = "Layer ";
-    public static final String IMAGE_EDITOR_LAYER_BACKGROUND = "Background";
     public static final int IMAGE_EDITOR_SIZE_MIN = 1;
     public static final int IMAGE_EDITOR_SIZE_MAX = 8192;
     public static final int IMAGE_EDITOR_SIZE_STEP = 16;
@@ -2673,7 +2697,7 @@ public class EditorSetting {
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_ADDED = "Layer added: ";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_REMOVED = "Layer deleted: ";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_LAST = "An image keeps at least one layer";
-    public static final String IMAGE_EDITOR_MESSAGE_LAYER_FULL = "An image holds at most " + IMAGE_EDITOR_MAX_LAYERS
+    public static final String IMAGE_EDITOR_MESSAGE_LAYER_FULL = "An image holds at most " + EngineSetting.IMAGE_MAX_LAYERS
             + " layers";
 
     // New Image Dialog — its menu, rows and entry points, the fields its rows hand back, and its text
@@ -3181,6 +3205,19 @@ public class EditorSetting {
 
     // Architecture Builder — the roots of its layers and the separator between a layer's kind and its slot or group,
     // the prefixes its Palette rows carry, the text of its labels and the messages of its file actions
+    public static final String STYLE_BUILDER_AS_BUILT = "As Built";
+    public static final String STYLE_BUILDER_LABEL_HULL = "Hull";
+    public static final String STYLE_BUILDER_LABEL_SEPARATOR = "  ·  ";
+    public static final String STYLE_BUILDER_LAYER_HULL = "HULL";
+    public static final String STYLE_BUILDER_MESSAGE_NONE = "Select a style first";
+    public static final String STYLE_BUILDER_MESSAGE_NOT_TEXTURE = "Only a texture of the game's packs paints a slot";
+    public static final String STYLE_BUILDER_MESSAGE_PICK_SLOT = "Pick a slot in the Layers tab, then drop a material";
+    public static final String STYLE_BUILDER_MESSAGE_REVERTED = "Reverted ";
+    public static final String STYLE_BUILDER_MESSAGE_SAVED = "Saved ";
+    public static final String STYLE_BUILDER_MESSAGE_SAVE_FAILED = "Could not save ";
+    public static final String STYLE_BUILDER_PALETTE_STYLES = "Styles";
+    public static final String STYLE_BUILDER_ROW_AS_BUILT = "as_built";
+    public static final String STYLE_BUILDER_ROW_STYLE = "style:";
     public static final String ARCHITECTURE_BUILDER_LAYER_BLOCKS = "Blocks";
     public static final String ARCHITECTURE_BUILDER_LAYER_FURNITURE = "Furniture";
     public static final char ARCHITECTURE_BUILDER_LAYER_SEPARATOR = ':';

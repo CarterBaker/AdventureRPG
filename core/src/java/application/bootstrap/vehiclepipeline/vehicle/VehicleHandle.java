@@ -125,6 +125,11 @@ public class VehicleHandle extends HandlePackage {
         return vehicleData.getClothTiles()[clothIndex];
     }
 
+    // The tile of the design laid once across a piece of cloth, 0 for plain cloth
+    public int getClothDesignTile(int clothIndex) {
+        return vehicleData.getClothDesignTiles()[clothIndex];
+    }
+
     public boolean hasEnvelope() {
         return vehicleData.getEnvelopePart() != EngineSetting.INDEX_NOT_FOUND;
     }

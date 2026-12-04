@@ -53,11 +53,13 @@ import editor.runtime.sceneassets.SceneAssetsContext;
 import editor.runtime.EditorSecondaryWindowContext;
 import editor.runtime.EditorSetting;
 import editor.runtime.settlementplanner.SettlementPlannerContext;
+import editor.runtime.shipdesign.ShipDesignContext;
 import editor.runtime.shipviewer.ShipViewerContext;
 import editor.runtime.shipwright.ShipwrightContext;
 import editor.runtime.soundlibrary.SoundLibraryContext;
 import editor.runtime.stamps.StampsContext;
 import editor.runtime.structureeditor.StructureEditorContext;
+import editor.runtime.stylebuilder.StyleBuilderContext;
 import editor.runtime.timeline.TimelineContext;
 import editor.runtime.tools.ToolsContext;
 import editor.runtime.transitions.TransitionsContext;
@@ -154,6 +156,8 @@ public class TabManager extends ManagerPackage {
         registerTitle(AnimationTreeGraphContext.class, EditorSetting.TAB_TITLE_ANIMATION_TREE_GRAPH);
         registerTitle(AnimationTreeEditorContext.class, EditorSetting.TAB_TITLE_ANIMATION_TREE_EDITOR);
         registerTitle(ShipwrightContext.class, EditorSetting.TAB_TITLE_SHIPWRIGHT);
+        registerTitle(ShipDesignContext.class, EditorSetting.TAB_TITLE_SHIP_DESIGNS);
+        registerTitle(StyleBuilderContext.class, EditorSetting.TAB_TITLE_STYLE_BUILDER);
         registerTitle(ShipViewerContext.class, EditorSetting.TAB_TITLE_SHIP_VIEWER);
         registerTitle(WorldMapContext.class, EditorSetting.TAB_TITLE_WORLD_MAP);
         registerTitle(WorldEditorContext.class, EditorSetting.TAB_TITLE_WORLD_EDITOR);
@@ -316,6 +320,14 @@ public class TabManager extends ManagerPackage {
 
     public TabHandle openShipViewer(WindowInstance osWindow) {
         return openTab(ShipViewerContext.class, osWindow);
+    }
+
+    public TabHandle openShipDesigns(WindowInstance osWindow) {
+        return openTab(ShipDesignContext.class, osWindow);
+    }
+
+    public TabHandle openStyleBuilder(WindowInstance osWindow) {
+        return openTab(StyleBuilderContext.class, osWindow);
     }
 
     public TabHandle openWorldMap(WindowInstance osWindow) {

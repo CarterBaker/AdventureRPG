@@ -25,6 +25,7 @@ import editor.bootstrap.shortcutpipeline.ShortcutPipeline;
 import editor.bootstrap.soundlibrarypipeline.SoundLibraryPipeline;
 import editor.bootstrap.stamppipeline.StampPipeline;
 import editor.bootstrap.structureeditorpipeline.StructureEditorPipeline;
+import editor.bootstrap.stylebuilderpipeline.StyleBuilderPipeline;
 import editor.bootstrap.tabpipeline.TabPipeline;
 import editor.bootstrap.toolpipeline.ToolPipeline;
 import editor.bootstrap.transitionpipeline.TransitionPipeline;
@@ -81,6 +82,7 @@ public class EditorBootstrapAssembly extends AssemblyPackage {
         create(TreeImpostorPipeline.class);
         create(ShipViewerPipeline.class);
         create(ArchitectureBuilderPipeline.class);
+        create(StyleBuilderPipeline.class);
         create(StructureEditorPipeline.class);
         create(LayoutPlannerPipeline.class);
         create(CharacterEditorPipeline.class);

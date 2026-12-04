@@ -26,6 +26,13 @@ and File, Open picks one there in the system's file dialog.
   pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `EngineSetting`'s Images and
   Brushes group.
 
+- **Layered images are shared.** `ImageLayeredInstance` (`application.bootstrap.imagepipeline.imagelayer`: name, file,
+  document prefix, stack, composite, undo and redo documents) and `ImageLayeredBranch` (through `ImageManager`:
+  `createLayered`, `openComposite`, `openLayer`, `addLayer`, `removeLayer`, `selectLayer`, `toggleLayerVisible`,
+  `recordStep`, `stepHistory`, `readLayers`, `writeLayers`, `closeLayered`) are the one model and path for every
+  layered image: the Image Editor's `ImageProjectInstance` extends it with its maps, and the game's easel paints ship
+  designs on it. The layer keys and names are `EngineSetting`'s (`IMAGE_FILE_KEY_*`, `IMAGE_LAYER_*`,
+  `IMAGE_MAX_LAYERS`); `ImageEditorLayerBranch` only adds the editor's messages.
 - **`ImageLayerStackStruct`** (`application.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers bottom
   first (each an `ImageDocumentInstance`, so every stroke is an undo step), names, opacities, eyes, the layer picked,
   and the flattened composite. `CharacterPaintCanvasStruct` extends it, so a character's texture maps and the Image
@@ -38,6 +45,9 @@ and File, Open picks one there in the system's file dialog.
   `MapGenerateOption`s it takes. Each map keeps its own copy of its settings. `ImageManager.generateMap` is the one
   path that generates (`ImageMapBranch`, scratch in `MapGenerateScratchStruct`, grown only for a larger image). The
   albedo is the layers themselves and is never generated.
+- **Fixed palettes.** `ImageColorUtility.quantize` gives the entry of an RGB palette nearest a colour and
+  `toPaletteColor` its opaque RGBA; `fromARGB` / `toARGB` cross to Java's images. Ship designs are held to
+  `SHIP_DESIGN_PALETTE` through them (see `.claude/docs/Vehicle.md`, Designs).
 - **The maps in the Palette tab** (`editor.runtime.palette`, `ImagePaletteSystem`, under the colour wheel) follow the
   window worked in last that has a palette, tracked by `PropertiesManager.getPalette` as the Properties tab's provider
   is; every `PaletteRowSource` offering `PaletteContent.IMAGE` lists its maps there (`buildPaletteRows`): the Image

@@ -6,10 +6,12 @@ import java.util.function.Consumer;
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import engine.assets.image.Pixmap;
 import engine.root.ManagerPackage;
+import engine.util.arpg.ArpgObjectStruct;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -25,8 +27,9 @@ public class ImageManager extends ManagerPackage {
      * fills each make one undo step, and so does a paint, whose tool writes
      * its pixels one by one and hands them over a stamp at a time. Edits,
      * history, disk access and the texture each live in their own branch,
-     * and so do the two things every layered image shares: laying its layers
-     * flat and working its maps out of it.
+     * and so do the things every layered image shares: laying its layers
+     * flat, keeping its layers, history and file, and working its maps out
+     * of it.
      */
 
     // Internal
@@ -35,6 +38,7 @@ public class ImageManager extends ManagerPackage {
     private ImageLibraryBranch imageLibraryBranch;
     private ImageTextureBranch imageTextureBranch;
     private ImageLayerBranch imageLayerBranch;
+    private ImageLayeredBranch imageLayeredBranch;
     private ImageMapBranch imageMapBranch;
 
     // Palette
@@ -55,6 +59,7 @@ public class ImageManager extends ManagerPackage {
         this.imageLibraryBranch = create(ImageLibraryBranch.class);
         this.imageTextureBranch = create(ImageTextureBranch.class);
         this.imageLayerBranch = create(ImageLayerBranch.class);
+        this.imageLayeredBranch = create(ImageLayeredBranch.class);
         this.imageMapBranch = create(ImageMapBranch.class);
 
         // Palette
@@ -278,6 +283,109 @@ public class ImageManager extends ManagerPackage {
 
     public void compositeLayers(ImageLayerStackStruct stack) {
         imageLayerBranch.composite(stack, 0, 0, stack.getWidth() - 1, stack.getHeight() - 1);
+    }
+
+    // Layered \\
+
+    // A layered image made at a size, its composite open and no layer yet
+    public ImageLayeredInstance createLayered(String imageName, File file, String documentPrefix, int width, int height) {
+
+        ImageLayeredInstance layered = create(ImageLayeredInstance.class);
+
+        layered.constructor(imageName, file, documentPrefix, width, height);
+        imageLayeredBranch.openComposite(layered);
+
+        return layered;
+    }
+
+    // The document a layered image made by its owner, as the Image Editor makes its own, is shown through
+    public void openComposite(ImageLayeredInstance layered) {
+        imageLayeredBranch.openComposite(layered);
+    }
+
+    public ImageDocumentInstance openLayer(
+            ImageLayeredInstance layered,
+            Pixmap pixmap,
+            String layerName,
+            float opacity,
+            boolean visible) {
+        return imageLayeredBranch.openLayer(layered, pixmap, layerName, opacity, visible);
+    }
+
+    public void recompositeAll(ImageLayeredInstance layered) {
+        imageLayeredBranch.recompositeAll(layered);
+    }
+
+    public boolean addLayer(ImageLayeredInstance layered) {
+        return imageLayeredBranch.addLayer(layered);
+    }
+
+    public boolean removeLayer(ImageLayeredInstance layered) {
+        return imageLayeredBranch.removeLayer(layered);
+    }
+
+    public boolean selectLayer(ImageLayeredInstance layered, int layerIndex) {
+        return imageLayeredBranch.selectLayer(layered, layerIndex);
+    }
+
+    public boolean toggleLayerVisible(ImageLayeredInstance layered, int layerIndex) {
+        return imageLayeredBranch.toggleLayerVisible(layered, layerIndex);
+    }
+
+    public void setLayerOpacity(ImageLayeredInstance layered, float opacity) {
+        imageLayeredBranch.setOpacity(layered, opacity);
+    }
+
+    public void renameLayer(ImageLayeredInstance layered, String layerName) {
+        imageLayeredBranch.renameLayer(layered, layerName);
+    }
+
+    public int findLayer(ImageLayeredInstance layered, String documentName) {
+        return imageLayeredBranch.findLayer(layered, documentName);
+    }
+
+    public void markLayeredSaved(ImageLayeredInstance layered) {
+        imageLayeredBranch.markSaved(layered);
+    }
+
+    public boolean recordStep(ImageLayeredInstance layered, ImageDocumentInstance document, int revisionBefore) {
+        return imageLayeredBranch.recordStep(layered, document, revisionBefore);
+    }
+
+    public boolean stepHistory(ImageLayeredInstance layered, boolean back) {
+        return imageLayeredBranch.stepHistory(layered, back);
+    }
+
+    public void closeLayeredDocument(ImageLayeredInstance layered, ImageDocumentInstance document) {
+        imageLayeredBranch.closeDocument(layered, document);
+    }
+
+    public void closeLayered(ImageLayeredInstance layered) {
+        imageLayeredBranch.closeLayers(layered);
+    }
+
+    public String toDocumentName(ImageLayeredInstance layered, String part) {
+        return imageLayeredBranch.toDocumentName(layered, part);
+    }
+
+    public int readLayeredWidth(ArpgObjectStruct arpg) {
+        return imageLayeredBranch.readWidth(arpg);
+    }
+
+    public int readLayeredHeight(ArpgObjectStruct arpg) {
+        return imageLayeredBranch.readHeight(arpg);
+    }
+
+    public boolean readLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
+        return imageLayeredBranch.readLayers(layered, arpg);
+    }
+
+    public Pixmap decodeLayer(ImageLayeredInstance layered, byte[] bytes) {
+        return imageLayeredBranch.decode(layered, bytes);
+    }
+
+    public boolean writeLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
+        return imageLayeredBranch.writeLayers(layered, arpg);
     }
 
     // Maps \\

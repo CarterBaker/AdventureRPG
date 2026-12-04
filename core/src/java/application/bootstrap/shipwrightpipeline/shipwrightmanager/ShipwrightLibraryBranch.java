@@ -19,7 +19,7 @@ class ShipwrightLibraryBranch extends BranchPackage {
      * game's assets for the editor, every player's to sail, and in the
      * player's saves for a table in the game, shared by every character on
      * the machine. A ship's resource name is its display name run together
-     * into one PascalCase word, its file that name. A ship in the assets that
+     * into one PascalCase word (ShipNameUtility), its file that name. A ship in the assets that
      * cannot be read stops the game, as any broken content does; one in the
      * saves is logged and passed over, and writing one never stops the game.
      * A ship for the assets goes to the asset writer when one is set, which
@@ -42,30 +42,6 @@ class ShipwrightLibraryBranch extends BranchPackage {
         this.assetRoot = new File(EngineSetting.VEHICLE_PATH);
         this.saveRoot = new File(internal.path, EngineSetting.SAVE_DIRECTORY + EngineSetting.PATH_SEPARATOR
                 + EngineSetting.VEHICLE_SAVE_DIRECTORY);
-    }
-
-    // Names \\
-
-    // A display name's words run together into one PascalCase word, empty when it holds no letter or digit
-    String toShipName(String displayName) {
-
-        StringBuilder shipName = new StringBuilder(displayName.length());
-        boolean wordStart = true;
-
-        for (int i = 0; i < displayName.length(); i++) {
-
-            char character = displayName.charAt(i);
-
-            if (!Character.isLetterOrDigit(character)) {
-                wordStart = character == ' ' || character == '-' || wordStart;
-                continue;
-            }
-
-            shipName.append(wordStart ? Character.toUpperCase(character) : character);
-            wordStart = false;
-        }
-
-        return shipName.toString();
     }
 
     // Every ship kept in a storage, by resource name, sorted

@@ -138,6 +138,14 @@ public class EditorBranch extends BranchPackage {
         tabManager.openShipViewer(window.getGLWindow());
     }
 
+    public void openShipDesigns(WindowInstance window) {
+        tabManager.openShipDesigns(window.getGLWindow());
+    }
+
+    public void openStyleBuilder(WindowInstance window) {
+        tabManager.openStyleBuilder(window.getGLWindow());
+    }
+
     // Textures Dropdown \\
 
     public void openImageEditor(WindowInstance window) {

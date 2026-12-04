@@ -1,6 +1,7 @@
 package application.bootstrap.shipwrightpipeline.util;
 
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
@@ -21,7 +22,9 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
      * The one reader and writer of vehicle files, shared by the loader at boot
      * and the drafting table's library while the game runs. A vehicle file
      * keeps its display name, the "category" it is built as, the "style" it
-     * is dressed in (empty for as built) and its "decks" from the bottom up. Each deck keeps its
+     * is dressed in (empty for as built), the design laid on its sails and on
+     * its flag ("sail_design", "flag_design", each a design's tile name, empty
+     * for plain cloth) and its "decks" from the bottom up. Each deck keeps its
      * "outline": the octants it reaches out from the centre line at every
      * octant along the sheet from its "start", aft to fore, to starboard and
      * to port alike unless a "port_outline" of the same length gives the port
@@ -75,6 +78,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
         if (hasCell(arpg, "helm") && hasCell(arpg, "console"))
             return "it is steered from both a helm and a console";
+
+        for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
+            if (arpg.has(ShipDesignTarget.VALUES[i].getKey())
+                    && !ArpgUtility.hasString(arpg, ShipDesignTarget.VALUES[i].getKey()))
+                return "its " + ShipDesignTarget.VALUES[i].getKey() + " is not a design's name";
 
         if (ArpgUtility.hasArray(arpg, "masts")) {
 
@@ -237,6 +245,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         blueprint.setDisplayName(ArpgUtility.getString(arpg, "display_name", shipName));
         blueprint.setCategory(ArpgUtility.getEnum(arpg, "category", VehicleCategory.class, VehicleCategory.SHIP));
         blueprint.setStyleName(ArpgUtility.getString(arpg, "style", EngineSetting.SHIP_STYLE_AS_BUILT));
+
+        for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
+            blueprint.setDesignName(ShipDesignTarget.VALUES[i], ArpgUtility.getString(
+                    arpg, ShipDesignTarget.VALUES[i].getKey(), EngineSetting.VEHICLE_DESIGN_NONE));
+
         blueprint.setDeckCount(decksArpg.size());
 
         for (int deck = 0; deck < decksArpg.size(); deck++)
@@ -374,6 +387,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         arpg.addProperty("display_name", blueprint.getDisplayName());
         arpg.addProperty("category", ArpgUtility.toEnumName(blueprint.getCategory()));
         arpg.addProperty("style", blueprint.getStyleName());
+
+        for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
+            arpg.addProperty(ShipDesignTarget.VALUES[i].getKey(),
+                    blueprint.getDesignName(ShipDesignTarget.VALUES[i]));
+
         arpg.add("decks", decksArpg);
         arpg.add("helm", writeCell(blueprint.getHelm()));
         arpg.add("console", writeCell(blueprint.getConsole()));

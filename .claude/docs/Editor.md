@@ -33,7 +33,7 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   (`EditorBranch.fitLayoutList`), so it holds every one.
 - **The menus, in order** (`EditorSetting.MENU_BAR_MENU_ELEMENTS`), each a few sections of the tabs that work on one
   thing: Tools (above); Assets (Entities: Appearance, Equipment, Hair; Items: Item Editor; Vehicles: Shipwright, Ship
-  Viewer); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
+  Viewer, Designs, Style Builder); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
   Editor; Rigging: Rig, Weights); Animations (Pose Editor, Blend Tree, Blend Preview); Materials (Textures: Image Editor; Materials:
   the Materials tab, the editor's one list of materials, and the Material Viewer, see Materials below); World (Map:
   World Map, World Editor; Planners: Settlement, Architecture, Structure, Layout, Camera and Road; Biomes: Biome
@@ -155,6 +155,15 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Biome Viewer (the toolbar's button) shows it as the game builds it, bridges and tunnels included. The Properties
   tab holds the road type's entry, rebuilt live (`RoadManager.rebuildRoad`, its revision settling every settlement
   cell again); the Palette lists road types over the biomes.
+- **Style Builder** (`editor.bootstrap.stylebuilderpipeline`, under Vehicles in the Assets menu). Builds ship styles
+  as the Architecture Builder builds architectures: the style's slots are its layers in the Layers tab (the Hull holding
+  its four bands from the keel up, then Decks, Walls, Rails, Roofs, Spars, Sails, Flag, Rigging, Glass and Iron, each
+  labelled with the material painting it), the viewport shows every slot as a cube of its material in the shared voxel
+  preview, the slot picked standing taller; a material carried out of the Materials tab and let go over the tab paints
+  the slot picked (`MaterialDropProvider`, only a game texture); the Palette tab lists every style, then the slot
+  picked's As Built; the Properties tab holds the whole entry and the File menu makes, saves and reverts styles, every
+  fill through `InfoManager.editEntry` (`StyleBuilderManager`). Its status line counts the different materials the
+  style paints and warns past `SHIP_STYLE_MATERIAL_WARNING`.
 - **Tree impostors** (`editor.bootstrap.treeimpostorpipeline`). Every species' impostor is baked by the editor, as
   SpeedTree bakes billboards: its shared tree, grown in full from its `lod_seed`, drawn from 8 by 8 hemi-octahedral
   directions into an albedo and a normal atlas, BC7, written to `assets/bakedimpostors/<Tree>.arpg`
@@ -260,7 +269,12 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Recorder plays it, Undo and Redo step one history for every edit of it, a pose drag one step, and the bone picked in
   the Layers tab is the Animation Editor's and the other way round (see `.claude/docs/CharacterEditorPipeline.md`,
   Animation). Its clip is never moved, cut or recorded into, and it saves, reverts and deletes as content.
-- **The one exception** is the Shipwright: it is shared with the game, so it keeps its own tools and layout.
+- **The one exception** is what the editor shares with the game: the Shipwright (the drafting table) and the Designs
+  tab (the painter's easel, painting the game's own ship designs into the `designs` texture pack) keep their own tools
+  and layout, as the game's table and easel are the very same. The shared tabs drive the Shipwright as well, without
+  changing the game's table: its decks are layers in the Layers tab (top first, the one drawn picked), the options of
+  the catalogue's tab open are the Palette tab's rows under their sections (a row picked taken into the hand as its tile
+  is, `ShipwrightPaletteBranch`), and the Properties tab holds the vehicle's entry.
 - **Layouts are the user's.** Every layout lives in the user's `bin/editorLayout/` folder and is listed in the Layouts
   menu as Photoshop lists its workspaces (`LayoutManager`); the editor ships none. Only when the owner hands over
   layouts of their own to ship are any added to the project.
@@ -285,7 +299,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Rig and UV tabs (the Body and every region within it, one region picked for all of them; every region but the Body
   has an eye hiding its vertices on the part edited, `CharacterEditorManager.toggleRegionShown`), the character
   Paint tab (the paint layers of the map painted, each above the base with an eye), the Image Editor (every layer of
-  the image, each with an eye; its maps are listed in the Palette tab, never here), the Item Editor (every part of the
+  the image, each with an eye; its maps are listed in the Palette tab, never here), the Shipwright (its decks), the
+  Style Builder (a ship style's slots), the Item Editor (every part of the
   item, each one material, the part picked being the one its tools lay; no eyes), the Blend Tree (the tree's layers,
   each holding its nodes; no eyes) and the Tree Viewer (every mesh level
   a tree is drawn at before the Shared Tree LOD setting's impostor stage, as a mesh viewer lists its levels of detail,
@@ -492,14 +507,15 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   already run) and creates a `FileMenuSourceSystem`. Every item runs through `ElementHitSystem.executeAction` on the
   tool's window, the route its shortcuts take, so a menu item and its key always do the same thing. A new tool adds a
   table; it never adds a Save, New, Revert, Undo or Redo button.
-- **The Shipwright keeps its own buttons** because the game shares its table; the File and Edit menus reach it all the
-  same through `EditorSetting.FILE_MENU_SHIPWRIGHT`.
+- **The Shipwright and the Designs tab keep their own buttons** because the game shares its table and its easel; the
+  File and Edit menus reach them all the same through `EditorSetting.FILE_MENU_SHIPWRIGHT` and
+  `FILE_MENU_SHIP_DESIGNS`.
 
 ## The workspace
 
 - **New work lives in the workspace**, `Documents/My Games/AdventureRPG/bin/Assets/` (the game's folder holding only `Saves`, `Screenshots` and `bin`), one folder to each
   kind (`Characters` for models, `Hair` for grooms, `Items` for items, `Materials` for materials, `Images`, `Exports`
-  for exported maps and, under `Exports/Hair` and `Exports/Materials`, exported hair cards and material maps, `Stamps` for stamp pictures, `Models` for `.glb` files, `Media` for songs and media files, video and music), resolved only through
+  for exported maps and, under `Exports/Hair` and `Exports/Materials`, exported hair cards and material maps, `Stamps` for stamp pictures, `Designs` for the layers of the game's ship designs, `Models` for `.glb` files, `Media` for songs and media files, video and music), resolved only through
   `WorkspaceUtility.resolveFolder`. A workspace file is not game
   content: the Hierarchy never lists it, and it reaches the game only through Import, as a painting or modelling
   tool's project file reaches an engine through its export.

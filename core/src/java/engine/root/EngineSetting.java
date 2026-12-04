@@ -3181,9 +3181,25 @@ public class EngineSetting {
     public static final float IMAGE_BRUSH_EDGE_PIXELS = 0.5f;
     public static final float IMAGE_BRUSH_RANDOM_SCALE = 1f / (1 << 24);
     public static final int IMAGE_BRUSH_RANDOM_SEED = 0x2545F491;
+    public static final String IMAGE_DOCUMENT_COMPOSITE = "composite";
+    public static final String IMAGE_DOCUMENT_LAYER = "layer";
+    public static final String IMAGE_DOCUMENT_SEPARATOR = "/";
+    public static final String IMAGE_FILE_KEY_ACTIVE_LAYER = "active_layer";
+    public static final String IMAGE_FILE_KEY_HEIGHT = "height";
+    public static final String IMAGE_FILE_KEY_LAYERS = "layers";
+    public static final String IMAGE_FILE_KEY_NAME = "name";
+    public static final String IMAGE_FILE_KEY_NEXT_LAYER = "next_layer";
+    public static final String IMAGE_FILE_KEY_OPACITY = "opacity";
+    public static final String IMAGE_FILE_KEY_PIXELS = "pixels";
+    public static final String IMAGE_FILE_KEY_VISIBLE = "visible";
+    public static final String IMAGE_FILE_KEY_WIDTH = "width";
     public static final String IMAGE_FORMAT = "png";
+    public static final String IMAGE_FILE_EXTENSION = "." + IMAGE_FORMAT;
     public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
     public static final int IMAGE_HISTORY_MAX_STEPS = 64;
+    public static final String IMAGE_LAYER_BACKGROUND = "Background";
+    public static final String IMAGE_LAYER_NAME = "Layer ";
+    public static final int IMAGE_MAX_LAYERS = 64;
     public static final float IMAGE_RAISE_LEVELS = 6f;
     public static final float IMAGE_RELIEF_MIN_Z = 0.05f;
     public static final float IMAGE_RELIEF_SLOPE = 0.08f;
@@ -3596,12 +3612,14 @@ public class EngineSetting {
     public static final float VEHICLE_CAPSTAN_TURNS_PER_BLOCK = 1.2f;
     public static final int VEHICLE_ROPE_ITERATIONS = 6;
 
-    // Vehicle Cloth — every sail and flag a Verlet grid of columns along its edge and rows away from it
+    // Vehicle Cloth — every sail and flag a Verlet grid of columns along its edge and rows away from it, and no
+    // design laid across it
     public static final float VEHICLE_CLOTH_CLEW_PULL = 0.5f;
     public static final int VEHICLE_CLOTH_COLUMNS = 7;
     public static final float VEHICLE_CLOTH_DAMPING = 0.97f;
     public static final int VEHICLE_CLOTH_ITERATIONS = 4;
     public static final int VEHICLE_CLOTH_ROWS = 6;
+    public static final String VEHICLE_DESIGN_NONE = "";
     public static final int VEHICLE_CLOTH_POINTS = VEHICLE_CLOTH_COLUMNS * VEHICLE_CLOTH_ROWS;
     public static final float VEHICLE_CLOTH_WEIGHT = 0.3f;
     public static final float VEHICLE_CLOTH_WIND_DRAG = 1.5f;
@@ -3676,10 +3694,12 @@ public class EngineSetting {
     public static final float DEFAULT_VEHICLE_SAIL_FORCE = 20f;
     public static final float DEFAULT_VEHICLE_SWAY_DRAG = 0.1f;
 
-    // Ships — ship names, problems and the triangle limit
+    // Ships — ship names, the characters that start a new word of one, problems and the triangle limit
     public static final String SHIP_LINK_NONE = "";
     public static final int SHIP_NAME_MAX_LENGTH = 24;
     public static final String SHIP_NAME_NONE = "";
+    public static final char SHIP_NAME_WORD_JOINER = '-';
+    public static final char SHIP_NAME_WORD_SEPARATOR = ' ';
     public static final String SHIP_PROBLEM_NONE = "";
     public static final int SHIP_TRIANGLE_LIMIT = 24000;
 
@@ -3877,6 +3897,102 @@ public class EngineSetting {
     public static final int SHIP_STYLE_MATERIAL_WARNING = 8;
     public static final String SHIP_STYLE_PATH = "shipstyles";
 
+    // Ship Designs — the pictures a ship flies on its flag and sets on its sails: their size in texels, the
+    // blueprint key each is kept under, the texture pack the game's own are baked in, the pack a player's are named
+    // in, the folders under the saves a player's are kept and baked in, the alias a design's picture is named with in
+    // its pack, and the fixed palette every design is held to: 128 colours packed as RGB, every step of a
+    // five-level cube, then three greys between its own
+    public static final int SHIP_DESIGN_SIZE = 128;
+    public static final String SHIP_DESIGN_KEY_SAILS = "sail_design";
+    public static final String SHIP_DESIGN_KEY_FLAG = "flag_design";
+    public static final String SHIP_DESIGN_PACK = "designs";
+    public static final String SHIP_DESIGN_SAVED_PACK = "saved";
+    public static final String SHIP_DESIGN_SAVE_DIRECTORY = "Designs";
+    public static final String SHIP_DESIGN_BAKE_DIRECTORY = "Baked";
+    public static final String SHIP_DESIGN_PICTURE_ALIAS = "A";
+    public static final String SHIP_DESIGN_PICTURE_SEPARATOR = "_";
+    public static final String SHIP_DESIGN_DOCUMENT_PREFIX = "ship_design/";
+    public static final int SHIP_DESIGN_GROUND = 0xFFFFFFFF;
+    public static final String SHIP_DESIGN_UNNAMED = "Untitled";
+    public static final int[] SHIP_DESIGN_PALETTE = {
+            0x000000, 0x000040, 0x000080, 0x0000BF, 0x0000FF, 0x004000, 0x004040, 0x004080,
+            0x0040BF, 0x0040FF, 0x008000, 0x008040, 0x008080, 0x0080BF, 0x0080FF, 0x00BF00,
+            0x00BF40, 0x00BF80, 0x00BFBF, 0x00BFFF, 0x00FF00, 0x00FF40, 0x00FF80, 0x00FFBF,
+            0x00FFFF, 0x400000, 0x400040, 0x400080, 0x4000BF, 0x4000FF, 0x404000, 0x404040,
+            0x404080, 0x4040BF, 0x4040FF, 0x408000, 0x408040, 0x408080, 0x4080BF, 0x4080FF,
+            0x40BF00, 0x40BF40, 0x40BF80, 0x40BFBF, 0x40BFFF, 0x40FF00, 0x40FF40, 0x40FF80,
+            0x40FFBF, 0x40FFFF, 0x800000, 0x800040, 0x800080, 0x8000BF, 0x8000FF, 0x804000,
+            0x804040, 0x804080, 0x8040BF, 0x8040FF, 0x808000, 0x808040, 0x808080, 0x8080BF,
+            0x8080FF, 0x80BF00, 0x80BF40, 0x80BF80, 0x80BFBF, 0x80BFFF, 0x80FF00, 0x80FF40,
+            0x80FF80, 0x80FFBF, 0x80FFFF, 0xBF0000, 0xBF0040, 0xBF0080, 0xBF00BF, 0xBF00FF,
+            0xBF4000, 0xBF4040, 0xBF4080, 0xBF40BF, 0xBF40FF, 0xBF8000, 0xBF8040, 0xBF8080,
+            0xBF80BF, 0xBF80FF, 0xBFBF00, 0xBFBF40, 0xBFBF80, 0xBFBFBF, 0xBFBFFF, 0xBFFF00,
+            0xBFFF40, 0xBFFF80, 0xBFFFBF, 0xBFFFFF, 0xFF0000, 0xFF0040, 0xFF0080, 0xFF00BF,
+            0xFF00FF, 0xFF4000, 0xFF4040, 0xFF4080, 0xFF40BF, 0xFF40FF, 0xFF8000, 0xFF8040,
+            0xFF8080, 0xFF80BF, 0xFF80FF, 0xFFBF00, 0xFFBF40, 0xFFBF80, 0xFFBFBF, 0xFFBFFF,
+            0xFFFF00, 0xFFFF40, 0xFFFF80, 0xFFFFBF, 0xFFFFFF, 0x202020, 0x606060, 0xDFDFDF };
+
+    // Ship Design Easel — the brush's sizes in texels and its strength, the swatches to a row, the layers listed, and
+    // how long a held movement binding waits to step the cursor again
+    public static final int SHIP_DESIGN_BRUSH_SIZE_DEFAULT = 2;
+    public static final int SHIP_DESIGN_BRUSH_SIZE_MAX = 24;
+    public static final int SHIP_DESIGN_BRUSH_SIZE_MIN = 0;
+    public static final float SHIP_DESIGN_BRUSH_STRENGTH = 1f;
+    public static final int SHIP_DESIGN_SWATCHES_PER_ROW = 16;
+
+    // Ship Design Easel Text
+    public static final String SHIP_DESIGN_NAME_UNNAMED = "Unnamed design - click to name";
+    public static final String SHIP_DESIGN_STATUS_DELETED = "Deleted ";
+    public static final String SHIP_DESIGN_STATUS_LAYER_ADDED = "Layer added: ";
+    public static final String SHIP_DESIGN_STATUS_LAYER_FULL = "A design holds at most " + IMAGE_MAX_LAYERS
+            + " layers";
+    public static final String SHIP_DESIGN_STATUS_LAYER_LAST = "A design keeps at least one layer";
+    public static final String SHIP_DESIGN_STATUS_LAYER_REMOVED = "Layer deleted: ";
+    public static final String SHIP_DESIGN_STATUS_NEW = "A new design, a white ground on its one layer";
+    public static final String SHIP_DESIGN_STATUS_NOT_DELETED = "The design could not be deleted";
+    public static final String SHIP_DESIGN_STATUS_NOT_SAVED = "Not saved: ";
+    public static final String SHIP_DESIGN_STATUS_NO_NAME = "name the design first";
+    public static final String SHIP_DESIGN_STATUS_NOT_WRITTEN = "the design could not be written";
+    public static final String SHIP_DESIGN_STATUS_OPENED = "Opened ";
+    public static final String SHIP_DESIGN_STATUS_SAVED = "Saved; it goes on sails and flags at the drafting table: ";
+    public static final String SHIP_DESIGN_STATUS_UNREADABLE = "Could not read ";
+    public static final String SHIP_DESIGN_TEXT_BRUSH = "Brush ";
+    public static final String SHIP_DESIGN_TEXT_COLOR = "Colour ";
+    public static final String SHIP_DESIGN_TEXT_HINT =
+            "Left paints with the tool, right erases; Q/F turns the brush, Page Up/Down sizes it";
+    public static final String SHIP_DESIGN_TEXT_LAYER_HIDDEN = " (hidden)";
+    public static final String SHIP_DESIGN_TEXT_NONE_KEPT = "No designs kept yet";
+    public static final String SHIP_DESIGN_TEXT_TEXEL = "Texel ";
+    public static final String SHIP_DESIGN_TEXT_UNSAVED_CHANGES = " has unsaved changes. Save it first?";
+    public static final String SHIP_DESIGN_TOOL_BRUSH = "Brush";
+    public static final String SHIP_DESIGN_TOOL_ERASE = "Erase";
+    public static final String SHIP_DESIGN_TOOL_FILL = "Fill";
+    public static final String SHIP_DESIGN_TOOL_PICK = "Pick";
+
+    // Ship Design Easel Menus — entry points in the order each menu lists them
+    public static final int SHIP_DESIGN_ENTRY_CANVAS = 0;
+    public static final int SHIP_DESIGN_ENTRY_NAME = 1;
+    public static final int SHIP_DESIGN_ENTRY_STATUS = 2;
+    public static final int SHIP_DESIGN_ENTRY_HINT = 3;
+    public static final int SHIP_DESIGN_ENTRY_INSPECT = 4;
+    public static final int SHIP_DESIGN_ENTRY_SWATCHES = 5;
+    public static final int SHIP_DESIGN_ENTRY_LAYERS = 6;
+    public static final int SHIP_DESIGN_ENTRY_TOOLS = 7;
+    public static final int SHIP_DESIGN_ENTRY_COLOR = 8;
+    public static final int SHIP_DESIGN_ENTRY_DESIGN_LIST = 0;
+    public static final String SHIP_DESIGN_MENU_CONFIRM = "Easel/Confirm";
+    public static final String SHIP_DESIGN_MENU_DESIGNS = "Easel/Designs";
+    public static final String SHIP_DESIGN_MENU_EASEL = "Easel/Easel";
+    public static final String SHIP_DESIGN_MENU_NOTICE = "Easel/Notice";
+    public static final String SHIP_DESIGN_ELEMENT_LAYER_EYE = "easel_layer_row_eye";
+    public static final String SHIP_DESIGN_ELEMENT_LAYER_LABEL = "easel_layer_row_label";
+    public static final String SHIP_DESIGN_ELEMENT_LAYER_PICK = "easel_layer_row_pick";
+    public static final String SHIP_DESIGN_ELEMENT_DESIGN_ROW_LABEL = "easel_design_row_label";
+    public static final String SHIP_DESIGN_TEMPLATE_DESIGN_ROW = "Easel/easel_design_row";
+    public static final String SHIP_DESIGN_TEMPLATE_LAYER_ROW = "Easel/easel_layer_row";
+    public static final String SHIP_DESIGN_TEMPLATE_SWATCH = "Easel/easel_swatch";
+    public static final String SHIP_DESIGN_TEMPLATE_SWATCH_ROW = "Easel/easel_swatch_row";
+
     // Ship Flag — sub-voxels unless named octants: the staff over the tallest mast's head and the flag flying aft
     public static final int SHIP_FLAG_HEIGHT_SUB_VOXELS = 20;
     public static final int SHIP_FLAG_LENGTH_SUB_VOXELS = 32;
@@ -3969,6 +4085,7 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_UNLOCK_AS_BUILT = "as_built";
     public static final String SHIPWRIGHT_UNLOCK_CAPSTAN = "capstan";
     public static final String SHIPWRIGHT_UNLOCK_CONSOLE = "console";
+    public static final String SHIPWRIGHT_UNLOCK_DESIGN = "design";
     public static final String SHIPWRIGHT_UNLOCK_HELM = "helm";
     public static final String SHIPWRIGHT_UNLOCK_MAST = "mast";
     public static final String SHIPWRIGHT_UNLOCK_MIRRORED = "mirrored";
@@ -4074,6 +4191,7 @@ public class EngineSetting {
 
     // Shipwright Tabs — the catalogue's four tabs and the sections their options are listed under
     public static final String SHIPWRIGHT_SECTION_CLIMBS = "Stairs & Ladders";
+    public static final String SHIPWRIGHT_SECTION_DESIGNS = "Designs";
     public static final String SHIPWRIGHT_SECTION_DRIVES = "Drives";
     public static final String SHIPWRIGHT_SECTION_FLOORS = "Floors";
     public static final String SHIPWRIGHT_SECTION_GUNS = "Gunnery";
@@ -4174,6 +4292,7 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_STATUS_REMOVED = "Took away ";
     public static final String SHIPWRIGHT_STATUS_SAVED = "Saved to ";
     public static final String SHIPWRIGHT_STATUS_STYLED = "Dressed in ";
+    public static final String SHIPWRIGHT_STATUS_DESIGNED = "Laid ";
     public static final String SHIPWRIGHT_STATUS_SAVE_FAILED = "The ship could not be written";
     public static final String SHIPWRIGHT_STATUS_UNDONE = "Undone";
     public static final String SHIPWRIGHT_STATUS_UNREADABLE = "Could not read ";
@@ -4187,6 +4306,7 @@ public class EngineSetting {
     public static final int SHIPWRIGHT_LAYER = 9;
     public static final String SHIPWRIGHT_MATERIAL_PAPER = "shipwright/ShipwrightPaperMaterial";
     public static final String SHIPWRIGHT_MESH_QUAD = "shipwright/ShipwrightQuad";
+    public static final float SHIPWRIGHT_MODE_CANVAS = 3f;
     public static final float SHIPWRIGHT_MODE_CARD = 2f;
     public static final float SHIPWRIGHT_MODE_SHEET = 1f;
     public static final float SHIPWRIGHT_MODE_TABLE = 0f;
@@ -4223,6 +4343,7 @@ public class EngineSetting {
     public static final int SHIPWRIGHT_ENTRY_TRIANGLES = 13;
     public static final int SHIPWRIGHT_ENTRY_WATER = 8;
     public static final String SHIPWRIGHT_MENU_CONFIRM = "Shipwright/Confirm";
+    public static final String SHIPWRIGHT_MENU_DESIGN = "Shipwright/Design";
     public static final String SHIPWRIGHT_MENU_LEAVE = "Shipwright/Leave";
     public static final String SHIPWRIGHT_MENU_NOTICE = "Shipwright/Notice";
     public static final String SHIPWRIGHT_MENU_SHIPS = "Shipwright/Ships";
@@ -4251,7 +4372,7 @@ public class EngineSetting {
     public static final String[] SHIPWRIGHT_HINTS = {
             "Decks, waists and roofs both sides or one; glass floors the bottom waist, take it up for a diving bay",
             "Walls, railings and lips; doors, windows, floors, guns, helm or console, motors, fans, envelope, stairs",
-            "Pick a style to dress the whole ship: its hull bands, decks, spars, sails, flag and ironwork",
+            "Pick a style to dress the whole ship, or a design for its sails or its flag",
             "Step a mast on the centre line; its height, sails and rigging follow from the hull",
             "Pick an item below and set it down; a cannon stands on a gun platform set in Fittings" };
     public static final String SHIPWRIGHT_NAME_CARET = "|";
@@ -4261,6 +4382,12 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_TEXT_ABOVE_WATER = "  (above water)";
     public static final String SHIPWRIGHT_TEXT_AS_BUILT = "As built";
     public static final String SHIPWRIGHT_TEXT_DRESSES = ": dresses the whole ship";
+    public static final String SHIPWRIGHT_TEXT_GOES_ON_CLOTH = ": goes on the sails or the flag";
+    public static final String SHIPWRIGHT_TEXT_LAY = "Lay ";
+    public static final String SHIPWRIGHT_TEXT_ON_CLOTH = " on the sails or the flag?";
+    public static final String SHIPWRIGHT_TEXT_ON_FLAG = " on the flag";
+    public static final String SHIPWRIGHT_TEXT_ON_SAILS = " on the sails";
+    public static final String SHIPWRIGHT_TEXT_PLAIN_CLOTH = "Plain cloth";
     public static final String SHIPWRIGHT_TEXT_BLOCKS = " blocks";
     public static final String SHIPWRIGHT_TEXT_BOARDING = "Boarding ladder";
     public static final String SHIPWRIGHT_TEXT_CAPSIZES = "Capsizes! Too tall or too narrow";

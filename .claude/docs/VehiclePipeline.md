@@ -7,8 +7,8 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 ## Layout
 
-- **`VehiclePipeline`** creates `VehicleManager`; **`ShipwrightPipeline`** creates `ShipStyleManager` then
-  `ShipwrightManager` after it, so every style is loaded before any ship compiles.
+- **`VehiclePipeline`** creates `VehicleManager`; **`ShipwrightPipeline`** creates `ShipStyleManager`, then
+  `ShipDesignManager`, then `ShipwrightManager`, so every style and design is loaded before any ship compiles.
   Both are registered in `ApplicationBootstrapAssembly`.
 - **`vehiclepipeline/vehiclemanager/`** — the runtime, the same for every category:
 
@@ -28,7 +28,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding |
 | `VehicleControlSystem` | Finding and working a control, steering input |
 | `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts |
-| `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle), the water mask inside a hull |
+| `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle; the painted rig pool: cloth carrying a design, `writeDesignSheet`), the water mask inside a hull |
 
 - **`shipwrightpipeline/`** — the drafting table, the only place vehicles come from:
 
@@ -44,7 +44,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightFittingBranch` | Doors, windows, gun platforms and their ports (`findPlatformProblem`), cannons (`findCannonProblem`), helm, capstan, rudder, anchors, hatch and port lids (`addPanel`, `resolveHingeSpin`), grates, glass floors, ladders, boarding ladders, windows glazed into `PANES` (`glazeWindow`), roofs (`addRoofs`), portholes (`addPortholes`), cargo |
 | `ShipwrightRigBranch` | Bowsprit, masts (foot, height, sails and nest worked out; a raft's short pole and small sail), crow's nests, shrouds (tapered to the mast), the ladder up each mast over its nest, stays and spring stays (`addSpringStays`), the flag over the tallest mast (`addFlag`) |
 | `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), every drive's rule (`findDriveProblem`) and build: inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`) |
-| `ShipwrightStyleBranch` | Dressing a compiled ship in its style (`dress`): slots by role, piece and material, the hull cut into its four bands, the main deck |
+| `ShipwrightStyleBranch` | Dressing a compiled ship in its style (`dress`): its designs laid on the sails and flag (`layDesigns`), slots by role, piece and material, the hull cut into its four bands, the main deck |
 | `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
@@ -59,7 +59,28 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   `ShipDrive` (the four drives, listed among the furniture tool's items from `SHIPWRIGHT_ITEM_DRIVES`, `ofItem`,
   `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette, `applyStyle` for a style saved while the game
   runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`, `shipstyle/ShipStyleHandle` / `ShipStyleData` /
-  `ShipStyleSlot`. **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
+  `ShipStyleSlot`. **Designs:** `shipdesignmanager/ShipDesignManager` (the list: the `designs` pack's tiles, then the
+  player's; display names; revision), `ShipDesignLibraryBranch` (`Saves/Designs`: held to the palette, baked into
+  `Saves/Designs/Baked` when changed, loaded through `TextureManager.loadBakedTile(bakeRoot, tile)`),
+  `ShipDesignTarget` (sails or flag: blueprint key, cloth role, status text). **The easel:** `ShipDesignManager`'s
+  Easel, Painting, Layers and History sections (new, open, save and rename, delete, strokes, layers, undo; every
+  layered-image operation through `ImageManager`), `ShipDesignPaintBranch` (strokes, fill, pick; never blending),
+  `shipdesign/ShipDesignSessionInstance` (one easel: its `ShipwrightStorage`, the design, saved and typed names, tool, colour, brush size,
+  cursor, stroke), `ShipDesignTool`; runtime `application/runtime/shipdesign/` (`ShipDesignSystem` input, cursor,
+  swatches, layer rows, labels; `ShipDesignDialogSystem` the open list, unsaved question and notice;
+  `ShipDesignRenderSystem` the table and canvas through the paper material's canvas mode) and
+  `menus/shipdesign/ShipDesignBranch` (menu events, and the `PAINTER` station opening it), menu file `menus/Easel`;
+  the editor's Designs tab is `editor/runtime/shipdesign/` (`ShipDesignContext`, `ShipDesignTabSystem`: the easel
+  open on `ASSETS`, its layers in the workspace through `ShipDesignManager.setAssetLayerRoot`).
+  `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS` pictures in `textures/designs`, baked
+  through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in `Saves/Designs`.
+- **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`,
+  `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
+  material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks),
+  `PaletteRowSource` (the tab open's options, `choosePaletteRow` through `ShipwrightPaletteBranch`) and
+  `PropertiesProvider` (`INFO`).
+  `ShipNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
+  **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
   one style reader), `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
 - **Runtime glue:** `application/runtime/shipwright/ShipwrightSystem` (input, bindings, labels, the lit tool),
   `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
@@ -79,6 +100,13 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   keeps the camera's right and up for the gizmo `ShipViewerMenuSystem` places from positions made once; buttons route through `ShipViewerBranch`. The game's own
   vehicle and item materials write the deferred G-buffer, which an editor viewport never lights, so the viewer keeps a
   material of its own on the game's vehicle vertex shader.
+
+- **Designs in the Styles tab:** the STYLES tool's options run as built, every style, plain cloth
+  (`ShipwrightManager.getDesignOptionOffset`), then every design (`isDesignOption`, `getOptionDesignName`,
+  `getStyleOptionCount`). A design option taken up is held on the session (`holdDesign`, never stored as the tab's
+  entry), `ShipwrightDialogSystem.update` asks once through `takeDesignQuestion` (menu `Shipwright/Design`), and
+  `ShipwrightEditBranch.layDesign` commits it to `ShipBlueprintStruct.setDesignName(target, name)`. Taking up a style
+  drops the design in hand. Every design is unlocked by `shipwright/styles/design`.
 
 ---
 
@@ -135,6 +163,11 @@ first and rails the rim after, so a waist painted wide never rails its own octan
 ---
 
 ## Traps
+
+- **A design is a tile.** Its name is its texture tile's (`designs/<Name>`, `saved/<Name>`); a cloth part carries it
+  as `VehiclePartStruct.getDesignName`, set in `dress` before any style check, and `VehicleGeometryBranch`
+  resolves it once into `VehicleData.getClothDesignTiles` (0 for plain or a design no longer kept). A tile baked
+  outside the assets never joins the pack list (`TextureLoader.loadBakedTile`), so nothing imports into it.
 
 - **Cloth and cables live on the instance, in model blocks.** `VehicleInstance` keeps every cloth point
   (`VEHICLE_CLOTH_POINTS` per cloth part, `VehicleClothBranch.toBase`) and every cable point (`VEHICLE_CABLE_POINTS`

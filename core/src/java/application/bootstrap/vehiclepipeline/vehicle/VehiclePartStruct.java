@@ -11,7 +11,7 @@ public class VehiclePartStruct extends StructPackage {
 
     /*
      * One named part of a vehicle: its role, the texture its sub-voxels draw
-     * with, the boxes of sub-voxels it fills in the vehicle's model grid and
+     * with, the design a piece of cloth carries squashed across it, the boxes of sub-voxels it fills in the vehicle's model grid and
      * the bounds around them. A part that moves keeps its pivot in model
      * blocks, its axle or hinge where it has one, how far it swings open, the
      * mast, yard, sail, door, anchor or cloth it belongs to once assembly
@@ -28,6 +28,7 @@ public class VehiclePartStruct extends StructPackage {
     private final String partName;
     private final VehiclePartRole role;
     private String textureName;
+    private String designName;
     private final String linkName;
 
     // Pivot
@@ -76,6 +77,7 @@ public class VehiclePartStruct extends StructPackage {
         this.partName = partName;
         this.role = role;
         this.textureName = textureName;
+        this.designName = EngineSetting.VEHICLE_DESIGN_NONE;
         this.linkName = linkName;
 
         // Pivot
@@ -211,6 +213,11 @@ public class VehiclePartStruct extends StructPackage {
         this.textureName = textureName;
     }
 
+    // The picture laid once across a piece of cloth, a texture tile's name, as a ship's design dresses it
+    public void setDesignName(String designName) {
+        this.designName = designName;
+    }
+
     // Links \\
 
     public void setMastIndex(int mastIndex) {
@@ -259,6 +266,14 @@ public class VehiclePartStruct extends StructPackage {
 
     public String getTextureName() {
         return textureName;
+    }
+
+    public String getDesignName() {
+        return designName;
+    }
+
+    public boolean hasDesign() {
+        return !designName.isEmpty();
     }
 
     public String getLinkName() {

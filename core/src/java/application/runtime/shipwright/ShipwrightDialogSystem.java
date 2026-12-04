@@ -3,6 +3,7 @@ package application.runtime.shipwright;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -21,7 +22,8 @@ public class ShipwrightDialogSystem extends SystemPackage {
      * tab in the editor — goes ahead at once over saved work; over unsaved
      * work it asks first: save it and go on, go on without saving, or stay.
      * A save that cannot be made says why in a notice, and the ship stays on
-     * the sheet. The pause binding answers any dialog as staying. What closing
+     * the sheet. A design taken up from the styles asks whether it goes on
+     * the sails or the flag. The pause binding answers any dialog as staying. What closing
      * means is the table's to say: in the game it walks away, in the editor
      * the tab sets its own.
      */
@@ -78,6 +80,9 @@ public class ShipwrightDialogSystem extends SystemPackage {
 
         if (isOpen() && inputManager.bindingClicked(KeyBindings.PAUSE, context.getWindow()))
             closeDialog();
+
+        if (!isOpen() && shipwrightSystem.isOpen() && shipwrightSystem.getSession().takeDesignQuestion())
+            openDesign();
     }
 
     // Leave \\
@@ -187,7 +192,26 @@ public class ShipwrightDialogSystem extends SystemPackage {
             requestLeave(ShipwrightLeave.OPEN, shipName);
     }
 
+    // Designs \\
+
+    // Lays the design in hand on the sails or the flag, the question answered
+    public void layDesign(ShipDesignTarget target) {
+        closeDialog();
+        shipwrightManager.layDesign(shipwrightSystem.getSession(), target);
+    }
+
     // Dialogs \\
+
+    private void openDesign() {
+
+        if (!openDialog(EngineSetting.SHIPWRIGHT_MENU_DESIGN))
+            return;
+
+        ShipwrightSessionInstance session = shipwrightSystem.getSession();
+
+        setMessage(EngineSetting.SHIPWRIGHT_TEXT_LAY + shipwrightManager.getStyleName(session.getDesignOption())
+                + EngineSetting.SHIPWRIGHT_TEXT_ON_CLOTH);
+    }
 
     private void openConfirm() {
 

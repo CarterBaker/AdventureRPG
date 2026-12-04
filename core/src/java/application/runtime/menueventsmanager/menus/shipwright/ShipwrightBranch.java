@@ -3,6 +3,7 @@ package application.runtime.menueventsmanager.menus.shipwright;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
@@ -131,6 +132,14 @@ public class ShipwrightBranch extends BranchPackage {
 
     public void closeDialog() {
         shipwrightDialogSystem.closeDialog();
+    }
+
+    public void layDesignOnSails() {
+        shipwrightDialogSystem.layDesign(ShipDesignTarget.SAILS);
+    }
+
+    public void layDesignOnFlag() {
+        shipwrightDialogSystem.layDesign(ShipDesignTarget.FLAG);
     }
 
     public void undo() {

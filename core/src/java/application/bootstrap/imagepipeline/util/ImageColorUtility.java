@@ -11,7 +11,9 @@ public class ImageColorUtility extends EngineUtility {
      * where it is asked to; laying one over another is the painting tools'
      * normal blend, straight alpha, the top pixel's alpha scaled by its
      * share covering the one below and the alphas joining, so a stroke on a
-     * clear layer comes out its own colour however faint it is.
+     * clear layer comes out its own colour however faint it is. A fixed
+     * palette's entries are packed as RGB; a colour held to one takes the
+     * entry nearest it by red, green and blue, opaque.
      */
 
     // Mix \\
@@ -69,6 +71,51 @@ public class ImageColorUtility extends EngineUtility {
         int worn = Math.round(alpha * (1f - Math.clamp(share, 0f, 1f)));
 
         return (color & ~EngineSetting.PACKED_COLOR_CHANNEL_MASK) | worn;
+    }
+
+    // Palette \\
+
+    // The index of the palette entry nearest a colour by its red, green and blue, its alpha ignored
+    public static int quantize(int rgba, int[] palette) {
+
+        int nearest = 0;
+        int nearestDistance = Integer.MAX_VALUE;
+
+        for (int i = 0; i < palette.length; i++) {
+
+            int entry = toPaletteColor(palette[i]);
+            int distance = 0;
+
+            for (int channel = 0; channel < EngineSetting.COLOR_CHANNEL_COUNT - 1; channel++) {
+
+                int delta = toChannel(rgba, channel) - toChannel(entry, channel);
+                distance += delta * delta;
+            }
+
+            if (distance < nearestDistance) {
+                nearest = i;
+                nearestDistance = distance;
+            }
+        }
+
+        return nearest;
+    }
+
+    // A palette entry packed as RGB as an opaque RGBA colour
+    public static int toPaletteColor(int rgb) {
+        return (rgb << Byte.SIZE) | EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+    }
+
+    // ARGB \\
+
+    // A colour packed alpha first, as Java's images pack theirs, as RGBA
+    public static int fromARGB(int argb) {
+        return (argb << Byte.SIZE) | (argb >>> (Byte.SIZE * (EngineSetting.COLOR_CHANNEL_COUNT - 1)));
+    }
+
+    // An RGBA colour packed alpha first, as Java's images pack theirs
+    public static int toARGB(int rgba) {
+        return (rgba >>> Byte.SIZE) | (rgba << (Byte.SIZE * (EngineSetting.COLOR_CHANNEL_COUNT - 1)));
     }
 
     // Utility \\

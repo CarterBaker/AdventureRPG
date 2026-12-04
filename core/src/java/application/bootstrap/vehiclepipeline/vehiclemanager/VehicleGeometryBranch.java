@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -35,6 +36,7 @@ class VehicleGeometryBranch extends BranchPackage {
 
     // Internal
     private SubVoxelManager subVoxelManager;
+    private TextureManager textureManager;
 
     // Scratch — main thread only
     private SubVoxelGridStruct countGrid;
@@ -59,6 +61,7 @@ class VehicleGeometryBranch extends BranchPackage {
     @Override
     protected void get() {
         this.subVoxelManager = get(SubVoxelManager.class);
+        this.textureManager = get(TextureManager.class);
     }
 
     // Grid \\
@@ -242,6 +245,23 @@ class VehicleGeometryBranch extends BranchPackage {
                     parts.get(clothParts.getInt(clothIndex)).getTextureName());
 
         return clothTiles;
+    }
+
+    // The tile ID of the design laid across every piece of cloth, indexed by cloth: 0 for plain cloth and for a
+    // design no longer kept, which is drawn plain
+    int[] resolveClothDesignTiles(ObjectArrayList<VehiclePartStruct> parts, IntArrayList clothParts) {
+
+        int[] designTiles = new int[clothParts.size()];
+
+        for (int clothIndex = 0; clothIndex < clothParts.size(); clothIndex++) {
+
+            String designName = parts.get(clothParts.getInt(clothIndex)).getDesignName();
+
+            if (!designName.isEmpty() && textureManager.hasTexture(designName))
+                designTiles[clothIndex] = textureManager.getTileIDFromTextureName(designName);
+        }
+
+        return designTiles;
     }
 
     // The tile ID of every part, indexed by part

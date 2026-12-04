@@ -17,20 +17,15 @@ class TextureBuilder extends BuilderPackage {
      * Builds a TextureHandle from one baked tile definition: its size, the
      * average colour and reveal the far tier stands in with, the tier files
      * streaming reads, and the fallback and extra maps the pools take at
-     * once. A tile spans its whole layer, so its UV region is the unit square
-     * and its pixel size is the size it was baked at.
+     * once, all read from the bake root the definition was found under. A tile
+     * spans its whole layer, so its UV region is the unit square and its pixel
+     * size is the size it was baked at.
      */
 
     // Internal
     private TextureManager textureManager;
-    private File bakeRoot;
 
     // Base \\
-
-    @Override
-    protected void create() {
-        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
-    }
 
     @Override
     protected void get() {
@@ -39,7 +34,7 @@ class TextureBuilder extends BuilderPackage {
 
     // Build \\
 
-    void build(File file, String arrayName) {
+    void build(File bakeRoot, File file, String arrayName) {
 
         String tileName = TextureBakeUtility.toTileName(arrayName, FileUtility.getFileName(file));
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);

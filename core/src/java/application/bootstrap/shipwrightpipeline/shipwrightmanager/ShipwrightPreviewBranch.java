@@ -51,6 +51,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipwrightFittingBranch shipwrightFittingBranch;
     private ShipwrightCompileBranch shipwrightCompileBranch;
     private ShipwrightDriveBranch shipwrightDriveBranch;
+    private ShipwrightManager shipwrightManager;
     private ShipStyleManager shipStyleManager;
     private MeshManager meshManager;
     private VehicleManager vehicleManager;
@@ -66,9 +67,11 @@ class ShipwrightPreviewBranch extends BranchPackage {
     private ShipPreviewStruct consolePreview;
     private ShipPreviewStruct[] drivePreviews;
 
-    // Styles — by option, as built first, made as asked for and the style revision they were made at
+    // Styles — by option, as built first and the designs after the styles, made as asked for, and the style and
+    // design revisions they were made at
     private ObjectArrayList<ShipPreviewStruct> stylePreviews;
     private int styleRevision;
+    private int designRevision;
     private ShipPreviewStruct[] wallPreviews;
     private ShipPreviewStruct[] openingPreviews;
     private ShipPreviewStruct[] climbPreviews;
@@ -101,6 +104,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightCompileBranch = get(ShipwrightCompileBranch.class);
         this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
+        this.shipwrightManager = get(ShipwrightManager.class);
         this.shipStyleManager = get(ShipStyleManager.class);
         this.meshManager = get(MeshManager.class);
         this.vehicleManager = get(VehicleManager.class);
@@ -459,20 +463,24 @@ class ShipwrightPreviewBranch extends BranchPackage {
     // Styles \\
 
     // The picture of an option of the styles, made the first time it is asked for, every picture made again once a
-    // style changed or another was kept
+    // style or the designs changed or another was kept
     private ShipPreviewStruct resolveStylePreview(int option) {
 
         if (styleRevision != shipStyleManager.getRevision()
-                || stylePreviews.size() > 1 + shipStyleManager.getStyleCount()) {
+                || designRevision != shipwrightManager.getDesignRevision()
+                || stylePreviews.size() > shipwrightManager.getStyleOptionCount()) {
             releaseStylePreviews();
             this.styleRevision = shipStyleManager.getRevision();
+            this.designRevision = shipwrightManager.getDesignRevision();
         }
 
         while (stylePreviews.size() <= option)
             stylePreviews.add(null);
 
         if (stylePreviews.get(option) == null)
-            stylePreviews.set(option, buildStyle(option == 0 ? null : shipStyleManager.getStyle(option - 1)));
+            stylePreviews.set(option, shipwrightManager.isDesignOption(option)
+                    ? buildDesign(shipwrightManager.getOptionDesignName(option))
+                    : buildStyle(option == 0 ? null : shipStyleManager.getStyle(option - 1)));
 
         return stylePreviews.get(option);
     }
@@ -508,7 +516,7 @@ class ShipwrightPreviewBranch extends BranchPackage {
 
             ShipStyleSlot slot = ShipStyleSlot.VALUES[band];
             VehiclePartStruct part = createPart(EngineSetting.SHIP_PART_HULL + slot.getPartSuffix(),
-                    VehiclePartRole.HULL, resolveTexture(style, slot, EngineSetting.SHIP_TEXTURE_HULL));
+                    VehiclePartRole.HULL, resolveTexture(style, slot));
 
             part.addBox(0, y, 0, span, y + heights[band], span / 2);
             layout.addPart(part);
@@ -516,11 +524,11 @@ class ShipwrightPreviewBranch extends BranchPackage {
         }
 
         VehiclePartStruct deck = createPart(EngineSetting.SHIP_PART_DECKS, VehiclePartRole.DECK,
-                resolveTexture(style, ShipStyleSlot.DECKS, EngineSetting.SHIP_TEXTURE_DECK));
+                resolveTexture(style, ShipStyleSlot.DECKS));
         VehiclePartStruct spar = createPart(EngineSetting.SHIP_MAST_NAME_SINGLE, VehiclePartRole.STRUCTURE,
-                resolveTexture(style, ShipStyleSlot.SPARS, EngineSetting.SHIP_TEXTURE_SPAR));
+                resolveTexture(style, ShipStyleSlot.SPARS));
         VehiclePartStruct sail = createPart(EngineSetting.SHIP_SAIL_TIER_NAMES[0], VehiclePartRole.STRUCTURE,
-                resolveTexture(style, ShipStyleSlot.SAILS, EngineSetting.SHIP_TEXTURE_SAIL));
+                resolveTexture(style, ShipStyleSlot.SAILS));
 
         deck.addBox(0, y, 0, span, y + 2, span / 2);
         spar.addBox(span / 2 - 2, y + 2, span / 4 - 2, span / 2 + 2, y + span, span / 4 + 2);
@@ -532,9 +540,25 @@ class ShipwrightPreviewBranch extends BranchPackage {
         return finish();
     }
 
-    // The texture a style paints a slot with, or the one given where it keeps the slot as built
-    private static String resolveTexture(ShipStyleHandle style, ShipStyleSlot slot, String asBuilt) {
-        return style != null && style.isPainted(slot) ? style.getTexture(slot) : asBuilt;
+    // A sheet of cloth one block square carrying a design once across it, the plain sail's canvas for none
+    private ShipPreviewStruct buildDesign(String designName) {
+
+        int block = EngineSetting.SUB_VOXEL_RESOLUTION;
+
+        begin();
+
+        VehiclePartStruct cloth = createPart(EngineSetting.SHIP_SAIL_TIER_NAMES[0], VehiclePartRole.STRUCTURE,
+                designName.isEmpty() ? EngineSetting.SHIP_TEXTURE_SAIL : designName);
+
+        cloth.addBox(0, 0, 0, 1, block, block);
+        layout.addPart(cloth);
+
+        return finish();
+    }
+
+    // The texture a style paints a slot with, or the slot's own where it keeps the slot as built
+    private static String resolveTexture(ShipStyleHandle style, ShipStyleSlot slot) {
+        return style != null && style.isPainted(slot) ? style.getTexture(slot) : slot.getAsBuiltTexture();
     }
 
     // Utility \\

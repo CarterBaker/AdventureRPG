@@ -143,7 +143,7 @@ public class ImageEditorManager extends ManagerPackage {
             for (int x = 0; x < width; x++)
                 pixmap.drawPixel(x, y, background);
 
-        imageEditorLayerBranch.openLayer(project, pixmap, EditorSetting.IMAGE_EDITOR_LAYER_BACKGROUND, 1f, true);
+        imageEditorLayerBranch.openLayer(project, pixmap, EngineSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
         imageEditorLayerBranch.recompositeAll(project);
         project.getStack().markLayersChanged(true);
         activate(project);
@@ -362,16 +362,12 @@ public class ImageEditorManager extends ManagerPackage {
 
     private void markSaved(ImageProjectInstance project) {
 
-        ImageLayerStackStruct stack = project.getStack();
-
-        for (int i = 0; i < stack.getLayerCount(); i++)
-            stack.getLayer(i).markSaved();
+        imageManager.markLayeredSaved(project);
 
         for (ImageMap map : ImageMap.VALUES)
             if (project.getMap(map) != null)
                 project.getMap(map).markSaved();
 
-        stack.markLayersChanged(false);
         project.markMapsChanged(false);
     }
 
@@ -613,46 +609,27 @@ public class ImageEditorManager extends ManagerPackage {
 
     // A document painted since its revision stood at the one given becomes the image's newest undo step
     void recordStep(ImageProjectInstance project, ImageDocumentInstance document, int revisionBefore) {
-
-        if (document.getRevision() == revisionBefore)
-            return;
-
-        project.getUndoDocuments().add(document);
-        project.getRedoDocuments().clear();
-
-        while (project.getUndoDocuments().size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
-            project.getUndoDocuments().remove(0);
-
-        notifyChanged();
+        if (imageManager.recordStep(project, document, revisionBefore))
+            notifyChanged();
     }
 
     public void undo() {
-        if (activeProject != null)
-            stepHistory(activeProject.getUndoDocuments(), activeProject.getRedoDocuments(), true);
+        stepHistory(true);
     }
 
     public void redo() {
-        if (activeProject != null)
-            stepHistory(activeProject.getRedoDocuments(), activeProject.getUndoDocuments(), false);
+        stepHistory(false);
     }
 
-    private void stepHistory(
-            ObjectArrayList<ImageDocumentInstance> from,
-            ObjectArrayList<ImageDocumentInstance> to,
-            boolean back) {
+    private void stepHistory(boolean back) {
+
+        if (activeProject == null)
+            return;
 
         endStroke();
 
-        while (!from.isEmpty()) {
-
-            ImageDocumentInstance document = from.pop();
-
-            if (back ? imageManager.undo(document) : imageManager.redo(document)) {
-                to.push(document);
-                notifyChanged();
-                return;
-            }
-        }
+        if (imageManager.stepHistory(activeProject, back))
+            notifyChanged();
     }
 
     // Layers \\

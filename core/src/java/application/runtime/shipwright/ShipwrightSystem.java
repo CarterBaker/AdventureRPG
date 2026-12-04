@@ -504,7 +504,10 @@ public class ShipwrightSystem extends SystemPackage {
         int option = shipwrightManager.getHeldOption(session);
 
         if (tool == ShipwrightTool.STYLES)
-            return text.append(shipwrightManager.getStyleName(option)).append(EngineSetting.SHIPWRIGHT_TEXT_DRESSES)
+            return text.append(shipwrightManager.getStyleName(option))
+                    .append(shipwrightManager.isDesignOption(option)
+                            ? EngineSetting.SHIPWRIGHT_TEXT_GOES_ON_CLOTH
+                            : EngineSetting.SHIPWRIGHT_TEXT_DRESSES)
                     .toString();
 
         if (option == EngineSetting.INDEX_NOT_FOUND && tool != ShipwrightTool.MASTS)

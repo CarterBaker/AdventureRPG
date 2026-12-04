@@ -5,14 +5,13 @@ import java.io.File;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
-import engine.util.arpg.ArpgArrayStruct;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -23,16 +22,16 @@ class ImageProjectBranch extends BranchPackage {
 
     /*
      * Reads and writes the Image Editor's images, one .arpg file each in the
-     * workspace's Images folder beside the player's saves, as a painting tool keeps its
-     * layered project file: the image's size, its layers bottom first (name,
-     * opacity, whether shown, and the pixels as the bytes of an image file),
-     * the layer painted, and per map its own settings and, once generated,
-     * its pixels. A file that cannot be read is reported, never fatal.
+     * workspace's Images folder beside the player's saves, as a painting
+     * tool keeps its layered project file: the layered image as every one is
+     * kept (ImageManager.writeLayers: its size, the layer painted and its
+     * layers bottom first), then per map its own settings and, once
+     * generated, its pixels. A file that cannot be read is reported, never
+     * fatal.
      */
 
     // Internal
     private ImageManager imageManager;
-    private ImageEditorLayerBranch imageEditorLayerBranch;
     private ImageEditorMapBranch imageEditorMapBranch;
 
     // Directory
@@ -48,7 +47,6 @@ class ImageProjectBranch extends BranchPackage {
     @Override
     protected void get() {
         this.imageManager = get(ImageManager.class);
-        this.imageEditorLayerBranch = get(ImageEditorLayerBranch.class);
         this.imageEditorMapBranch = get(ImageEditorMapBranch.class);
     }
 
@@ -90,40 +88,18 @@ class ImageProjectBranch extends BranchPackage {
 
     // The size a file records, zero where it records none
     int readWidth(ArpgObjectStruct arpg) {
-        return ArpgUtility.getInt(arpg, EditorSetting.IMAGE_FILE_KEY_WIDTH, 0);
+        return imageManager.readLayeredWidth(arpg);
     }
 
     int readHeight(ArpgObjectStruct arpg) {
-        return ArpgUtility.getInt(arpg, EditorSetting.IMAGE_FILE_KEY_HEIGHT, 0);
+        return imageManager.readLayeredHeight(arpg);
     }
 
     // The layers and maps of a file laid into a project made at the file's size; false when an image will not decode
     boolean load(ImageProjectInstance project, ArpgObjectStruct arpg) {
 
-        ImageLayerStackStruct stack = project.getStack();
-        ArpgArrayStruct layerArray = ArpgUtility.validateArray(arpg, EditorSetting.IMAGE_FILE_KEY_LAYERS);
-
-        for (int i = 0; i < layerArray.size(); i++) {
-
-            ArpgObjectStruct layerArpg = layerArray.get(i).getAsObject();
-            Pixmap pixmap = decode(project, ArpgUtility.validateBytes(layerArpg, EditorSetting.IMAGE_FILE_KEY_PIXELS));
-
-            if (pixmap == null)
-                return false;
-
-            imageEditorLayerBranch.openLayer(
-                    project,
-                    pixmap,
-                    ArpgUtility.validateString(layerArpg, EditorSetting.IMAGE_FILE_KEY_NAME),
-                    ArpgUtility.validateFloat(layerArpg, EditorSetting.IMAGE_FILE_KEY_OPACITY),
-                    ArpgUtility.validateBoolean(layerArpg, EditorSetting.IMAGE_FILE_KEY_VISIBLE));
-        }
-
-        stack.setActiveLayer(Math.clamp(
-                ArpgUtility.getInt(arpg, EditorSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0), 0, stack.getLayerCount() - 1));
-        stack.setNextLayerNumber(Math.max(
-                stack.getNextLayerNumber(),
-                ArpgUtility.getInt(arpg, EditorSetting.IMAGE_FILE_KEY_NEXT_LAYER, stack.getNextLayerNumber())));
+        if (!imageManager.readLayers(project, arpg))
+            return false;
 
         return !ArpgUtility.hasObject(arpg, EditorSetting.IMAGE_FILE_KEY_MAPS)
                 || loadMaps(project, arpg.getAsObject(EditorSetting.IMAGE_FILE_KEY_MAPS));
@@ -150,10 +126,11 @@ class ImageProjectBranch extends BranchPackage {
                             settingsArpg, ArpgUtility.toEnumName(option), option.get(settings)));
             }
 
-            if (!ArpgUtility.hasBytes(mapArpg, EditorSetting.IMAGE_FILE_KEY_PIXELS))
+            if (!ArpgUtility.hasBytes(mapArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS))
                 continue;
 
-            Pixmap pixmap = decode(project, ArpgUtility.validateBytes(mapArpg, EditorSetting.IMAGE_FILE_KEY_PIXELS));
+            Pixmap pixmap = imageManager.decodeLayer(
+                    project, ArpgUtility.validateBytes(mapArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS));
 
             if (pixmap == null)
                 return false;
@@ -164,51 +141,16 @@ class ImageProjectBranch extends BranchPackage {
         return true;
     }
 
-    // An image file's bytes as pixels, refused where they are not an image of the project's size
-    private Pixmap decode(ImageProjectInstance project, byte[] bytes) {
-
-        Pixmap pixmap = imageManager.decodeImage(bytes);
-
-        if (pixmap == null)
-            return null;
-
-        if (pixmap.getWidth() == project.getWidth() && pixmap.getHeight() == project.getHeight())
-            return pixmap;
-
-        pixmap.dispose();
-        errorLog("An image layer does not match its image's size: " + project.getFile().getAbsolutePath());
-        return null;
-    }
-
     // Write \\
 
     // The image written to a file, its own or a copy's
     boolean write(ImageProjectInstance project, File file) {
 
-        ImageLayerStackStruct stack = project.getStack();
         ArpgObjectStruct arpg = new ArpgObjectStruct();
-        ArpgArrayStruct layerArray = new ArpgArrayStruct();
         ArpgObjectStruct mapsArpg = new ArpgObjectStruct();
 
-        arpg.addProperty(EditorSetting.IMAGE_FILE_KEY_WIDTH, project.getWidth());
-        arpg.addProperty(EditorSetting.IMAGE_FILE_KEY_HEIGHT, project.getHeight());
-        arpg.addProperty(EditorSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, stack.getActiveLayer());
-        arpg.addProperty(EditorSetting.IMAGE_FILE_KEY_NEXT_LAYER, stack.getNextLayerNumber());
-
-        for (int i = 0; i < stack.getLayerCount(); i++) {
-
-            ArpgObjectStruct layerArpg = new ArpgObjectStruct();
-            byte[] pixels = imageManager.encodeImage(stack.getLayer(i).getPixmap());
-
-            if (pixels == null)
-                return false;
-
-            layerArpg.addProperty(EditorSetting.IMAGE_FILE_KEY_NAME, stack.getLayerName(i));
-            layerArpg.addProperty(EditorSetting.IMAGE_FILE_KEY_OPACITY, stack.getOpacity(i));
-            layerArpg.addProperty(EditorSetting.IMAGE_FILE_KEY_VISIBLE, stack.isLayerVisible(i));
-            layerArpg.addProperty(EditorSetting.IMAGE_FILE_KEY_PIXELS, pixels);
-            layerArray.add(layerArpg);
-        }
+        if (!imageManager.writeLayers(project, arpg))
+            return false;
 
         for (ImageMap map : ImageMap.VALUES) {
 
@@ -223,7 +165,6 @@ class ImageProjectBranch extends BranchPackage {
             mapsArpg.add(ArpgUtility.toEnumName(map), mapArpg);
         }
 
-        arpg.add(EditorSetting.IMAGE_FILE_KEY_LAYERS, layerArray);
         arpg.add(EditorSetting.IMAGE_FILE_KEY_MAPS, mapsArpg);
         imageRoot.mkdirs();
 
@@ -251,7 +192,7 @@ class ImageProjectBranch extends BranchPackage {
         if (pixels == null)
             return null;
 
-        mapArpg.addProperty(EditorSetting.IMAGE_FILE_KEY_PIXELS, pixels);
+        mapArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_PIXELS, pixels);
         return mapArpg;
     }
 

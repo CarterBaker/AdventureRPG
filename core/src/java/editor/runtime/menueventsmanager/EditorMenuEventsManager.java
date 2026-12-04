@@ -27,6 +27,8 @@ import editor.runtime.menueventsmanager.menus.NoteLibraryBranch;
 import editor.runtime.menueventsmanager.menus.ProfilerBranch;
 import editor.runtime.menueventsmanager.menus.RecorderBranch;
 import editor.runtime.menueventsmanager.menus.SceneAssetsBranch;
+import editor.runtime.menueventsmanager.menus.ShipwrightPaletteBranch;
+import editor.runtime.menueventsmanager.menus.StyleBuilderBranch;
 import editor.runtime.menueventsmanager.menus.TabBranch;
 import editor.runtime.menueventsmanager.menus.StampBranch;
 import editor.runtime.menueventsmanager.menus.ToolBranch;
@@ -89,6 +91,8 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(TreeViewerBranch.class);
         create(ShipViewerBranch.class);
         create(ArchitectureBuilderBranch.class);
+        create(StyleBuilderBranch.class);
+        create(ShipwrightPaletteBranch.class);
         create(StructureEditorBranch.class);
         create(LayoutPlannerBranch.class);
         create(RoadPlannerBranch.class);
