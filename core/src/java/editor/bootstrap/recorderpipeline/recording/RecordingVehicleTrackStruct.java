@@ -11,12 +11,13 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
     /*
      * One vehicle in a take: the type it was, how many masts, sails and doors
      * that type had when it was taken, and, sample by sample, how it lay and
-     * how its rig stood — its turn, its rudder, whether it rode at anchor,
-     * and every mast's brace, sail's hoist and door's opening, each kept in a
+     * how its rig stood — its turn, its rudder, its motors' throttle, its
+     * envelope's inflation, whether it rode at anchor, and every mast's
+     * brace, sail's hoist and door's opening, each kept in a
      * column of its own that holds one value per mast, sail or door per
      * sample. Its turn is carried on curves as a yaw, a pitch and a roll,
      * and each mast, sail and door has a curve slot of its own after the
-     * rudder's.
+     * inflation's.
      */
 
     // Identity
@@ -31,6 +32,8 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
     private final FloatArrayList orientationsY;
     private final FloatArrayList orientationsZ;
     private final FloatArrayList rudderAngles;
+    private final FloatArrayList throttles;
+    private final FloatArrayList inflations;
     private final IntArrayList anchored;
     private final FloatArrayList braceAngles;
     private final FloatArrayList sailHoists;
@@ -52,6 +55,8 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
         this.orientationsY = new FloatArrayList();
         this.orientationsZ = new FloatArrayList();
         this.rudderAngles = new FloatArrayList();
+        this.throttles = new FloatArrayList();
+        this.inflations = new FloatArrayList();
         this.anchored = new IntArrayList();
         this.braceAngles = new FloatArrayList();
         this.sailHoists = new FloatArrayList();
@@ -70,6 +75,8 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
         orientationsY.add(vehicle.getOrientation().getY());
         orientationsZ.add(vehicle.getOrientation().getZ());
         rudderAngles.add(vehicle.getRudderAngle());
+        throttles.add(vehicle.getThrottle());
+        inflations.add(vehicle.getInflation());
         anchored.add(vehicle.isAnchored() ? 1 : 0);
 
         for (int i = 0; i < mastCount; i++)
@@ -162,6 +169,8 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
                     orientationsY.getFloat(sample),
                     orientationsZ.getFloat(sample));
             case RUDDER -> rudderAngles.getFloat(sample);
+            case THROTTLE -> throttles.getFloat(sample);
+            case INFLATION -> inflations.getFloat(sample);
             case BRACE -> braceAngles.getFloat(sample * mastCount + getCurvePart(slot));
             case HOIST -> sailHoists.getFloat(sample * sailCount + getCurvePart(slot));
             case DOOR -> doorOpenings.getFloat(sample * doorCount + getCurvePart(slot));
@@ -205,6 +214,14 @@ public class RecordingVehicleTrackStruct extends RecordingTrackStruct {
 
     public FloatArrayList getRudderAngles() {
         return rudderAngles;
+    }
+
+    public FloatArrayList getThrottles() {
+        return throttles;
+    }
+
+    public FloatArrayList getInflations() {
+        return inflations;
     }
 
     public IntArrayList getAnchored() {

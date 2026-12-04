@@ -27,9 +27,11 @@ How vehicles are made, stored, sailed, ridden and broken, and what is still open
 | The editor | `assets/vehicles/<Name>.arpg`, through the Info Panel | `<Name>`, its path below `vehicles/` |
 | The player | `Documents/My Games/AdventureRPG/Saves/Vehicles/<Name>.arpg` | `saved/<Name>` |
 
-- The file is the `Vehicles` schema: `display_name`, `category`, `decks` (each `start`, `outline`, an optional
+- The file is the `Vehicles` schema: `display_name`, `category`, `style` (the ship style it is dressed in, empty for
+  as built), `decks` (each `start`, `outline`, an optional
   `port_outline` written only where the sides differ, `waists`, `roofs`, `walls`, `half_walls`, `railings`, `lips`, `doors`, `windows`, `hatches`, `grates`, `glass_floors`, `gun_platforms`,
-  `stairs`, `ladders`, `boarding_ladders`, `furniture`), `helm`, `capstan`,
+  `stairs`, `ladders`, `boarding_ladders`, the drives `inboard_motors`, `outboard_motors`, `fans` and `envelopes`,
+  `furniture`), `helm`, `console`, `capstan`,
   `masts` (each only its `x`; older files' `height`, `crows_nest` and `rigging` are ignored).
 - `assets/vehicles/` is optional; the game boots with no vehicle of its own. A saved vehicle that cannot be read or
   built is logged and skipped; one in the assets stops the game.
@@ -54,12 +56,13 @@ like everything else. The **water gauge** in the sheet's aft margin shows where 
 empty when the deck stands clear of the water, full when the whole deck lies under it, and filled as far up as the
 waterline crosses it.
 
-The catalogue has four tabs; each lists the options of several tools, and every tool works as described below.
+The catalogue has five tabs; each lists the options of several tools, and every tool works as described below.
 
 | Tab | Options (by section) |
 |---|---|
 | Hull | Deck, Porch, Waist, Side waist, Roof, Side roof |
-| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm & Capstan · Stairs & Ladders: Staircase, Ladder, Boarding ladder |
+| Fittings | Walls: Full wall, Half wall, Railing, Lip · Doors & Windows: Door, Window · Floors: Hatch, Grate, Glass floor · Gunnery: Gun platform · Helm, Console & Capstan · Drives: Inboard motor, Outboard motor, Fan, Envelope · Stairs & Ladders: Staircase, Ladder, Boarding ladder |
+| Styles | As built, then every ship style kept (`assets/shipstyles/`) |
 | Masts | Every mast stepped (none picked steps a new one) |
 | Furniture | Every furnishing in the game, cannons included, by the folder it is kept in |
 
@@ -71,8 +74,9 @@ The catalogue has four tabs; each lists the options of several tools, and every 
 | Walls | Paints walls on open floor, **not mirrored**; railings and lips also in place of the side or a bulwark |
 | Openings | Door or window **on the wall it is cut through**; hatch, grate or glass floor in a floor; gun platform facing the side |
 | Stairs & Ladders | Staircase climbing one deck the way it faces; ladder; boarding ladder over the side |
+| Styles | Dresses the whole ship in the style picked, one change; never set down on the sheet |
 | Masts | Steps a mast on the centre line; the rest is worked out |
-| Furniture | Sets the helm, the capstan or any furnishing in the game down |
+| Furniture | Sets the helm, the console, the capstan, a drive or any furnishing in the game down |
 
 **Working the table.** The catalogue under the sheet is one scrolling list of every option of the tab open, grouped
 under section headings, each a tile pictured by its item's model, the helm and the capstan by the very fittings a ship
@@ -164,11 +168,22 @@ Rules the compile enforces (the change is refused with the reason shown when it 
   over them) down the outside of the hull to the keel, rungs between two ropes, clear of the widest the side reaches
   below, with a step bridging the ladder's head to the deck. The bulwark is opened where it comes aboard. They face
   outboard by themselves and are climbed from the water or the deck like any ladder.
+- **A raft** is a hull of the bottom deck alone: it carries no bulwark (the sea comes aboard over its edge) and every
+  mast on it is a short pole (`SHIP_RAFT_MAST_HEIGHT`) carrying one small sail no wider than
+  `SHIP_RAFT_SAIL_HALF_SPAN` either side.
+- **Ladders let into the hull** are built on every ship, one either side, as near amidships as the side runs whole
+  from above the bilge up to an open deck's edge, clear of every mast's channels: each octant of the outermost
+  planking is opened for a recess `SHIP_HULL_LADDER_RECESS_SUB_VOXELS` deep and closed behind it by a backing, so the
+  hull stays whole and watertight, two rungs cross each octant in the recess, and at the deck's edge the bulwark is
+  opened and a post and grab rail stand to come aboard by. Nothing pokes out of the side, and whoever falls overboard
+  can always climb back.
 - **Gun platforms** (Fittings tab) are part of the ship: a low bed (`SHIP_GUN_PLATFORM_SUB_VOXELS`) over a cannon's
   footprint on open floor, facing the side. Each cuts a **port of its own** right through the planking before it,
   however far out the side flares (within `SHIP_OPENING_REACH`), its lid on the outer face, `SHIP_GUN_PORT_SILL` octants over the floor, the height of the barrel of a cannon standing on the bed,
   closed from outside by a framed lid, its board set in from the frame and battened inside, that swings out and up
-  about its top edge with Activate. A platform facing a bulwark or nothing (one on an open deck) and two platforms
+  about its top edge with Activate. Every port is lined through its whole depth by a paper-thin sleeve
+  (`SHIP_PORT_LINING_SUB_VOXELS`: sill, head and both cheeks, up to the closed lid), so the planking a curved side
+  leaves at different depths round the port never shows a gap through to the deck. A platform facing a bulwark or nothing (one on an open deck) and two platforms
   whose ports would touch are refused. A port lowers the opening sill, so one under the waterline is a shape problem.
 - **Cannons** (`ship/Cannon`) stand only on a gun platform: drawn over an empty platform the cannon is set down where
   the platform stands, facing its way, its barrel in the port. A cannon is cargo and can be taken away; the platform
@@ -182,8 +197,13 @@ Rules the compile enforces (the change is refused with the reason shown when it 
   topsail and topgallant) gets a **crow's nest over the topgallant**. Every mast is rigged so **every sail and the nest
   can be reached**: the shrouds climb from a **channel** (`SHIP_CHANNEL_REACH_SUB_VOXELS` out from the hull at the
   deck's edge) to the nest's rim, level with its floor, where its rail is left open, or to the mast's head where it has
-  none, close in under the head and spreading toward the foot (`SHIP_SHROUD_CURVE`); over a nest a **ladder runs up
-  the after face of the mast** from the nest's floor to the head, past every upper yard. The **bowsprit is automatic** on every hull at least
+  none, close in under the head and spreading toward the foot (`SHIP_SHROUD_CURVE`), and narrower at the head than
+  the foot: without a nest it closes in to the mast's own width at the head, so no shroud sticks out past the mast;
+  over a nest a **ladder runs up
+  the after face of the mast** from the nest's floor to the head, past every upper yard. Every mast is stayed forward
+  to the next mast's foot or the bowsprit, and every mast's head is stayed to the next mast's head (spring stays), so
+  the rigging joins the whole line whatever heights the masts are worked out at. **A flag** flies aft from a staff over
+  the tallest mast's head (`SHIP_FLAG_*`), cloth in the world. The **bowsprit is automatic** on every hull at least
   `SHIP_BOWSPRIT_MIN_HULL_LENGTH` long, sized to the hull.
 - **Windows** under water are fine: glass keeps the sea out, so a window does not lower the opening sill. Every
   window in the side the waterline reaches is framed in iron as a **porthole** (a rim through the planking with its
@@ -191,17 +211,54 @@ Rules the compile enforces (the change is refused with the reason shown when it 
 - **Furniture** must stand on open floor. Every door and piece of furniture is cargo: a real item, taken up, set down
   and used like the same item in the world. Chests, barrels and cargo crates open (`ship/Chest`, `ship/Stores`).
 - **Anchors are automatic**: one per `SHIP_ANCHOR_LENGTH_PER_ANCHOR` blocks of hull, up to `SHIP_MAX_ANCHORS`, bow
-  pair first, then the quarters, hung at catheads outboard of the side. Their cables show only while they are down.
+  pair first, then the quarters, hung at catheads outboard of the side. Their cables are simulated in the world
+  (section 5), not built.
+- **The helm or the console.** A ship is steered from one place: the wheel, or a powered **console** (a pedestal
+  with a slanted desk, 1 × 2 octants on open floor). Setting one down while the other stands is refused. A ship
+  carrying any motor, fan or envelope must be steered from a console to be saved.
+- **Drives** (Fittings tab, Drives section), each run from the console:
+  - **Inboard motor**: an engine on the bottom deck's open floor (2 × 2) turning a screw under the stern, just aft
+    of the rudder; up to `SHIP_MAX_SCREWS`, the second and third screws either side of the first.
+  - **Outboard motor**: a small propeller hung over an open deck's outermost octant, facing outboard: its head on the
+    deck, an arm out to a shaft hanging clear of the widest the side reaches below, down to the keel.
+  - **Fan**: a great airscrew on a pylon (`SHIP_FAN_PYLON_OCTANTS` high) on 2 × 2 of open deck under the sky, for an
+    air ship.
+  - **Envelope** (one to a ship): set down as its mooring post on 2 × 2 of the top deck's open floor; the gas bag is
+    built over everything aboard, the tallest mast included (`SHIP_ENVELOPE_CLEARANCE`), as long and broad as shares
+    of the hull, a smooth ellipsoid of quads (`SHIP_ENVELOPE_RINGS` by `SHIP_ENVELOPE_SEGMENTS`) centred over its post, and tethered to the edge of the highest deck under it either side by at
+    least two pairs of ropes (four points), more as it is longer. It is weighed by its skin alone.
+  Every screw, propeller and fan is a motor part whose blades spin while it runs.
 - **Facings.** A placement's quarter turn is the way it faces on the sheet: a cannon facing starboard points its
   muzzle to starboard, and a door or window faces across the wall it is cut through.
-- **Saving needs** a name, a buildable ship within the triangle limit, a **helm** and a **capstan** (it weighs the
-  anchors).
+- **Saving needs** a name, a buildable ship within the triangle limit, a **helm or a console** (a **console** when it
+  carries drives) and a **capstan** (it weighs the anchors).
 - **The test ship** is `assets/vehicles/Galleon.arpg`: a large Spanish galleon of seven decks (hold, orlop, lower gun
   deck, main deck, quarterdeck and forecastle, poop, poop royal), four masts, thirty guns each behind its own lidded
   port, the main deck's waist cut open over the lower gun deck, hatches, forty windows, a boarding ladder over either
   side of the main deck's gangways amidships, and a captain's loft of two floors (great cabin and bedchamber, a stair
   inside) with a railed stern gallery off it, drawn only with what the table offers and editable piece by piece at
   the table.
+
+---
+
+## 3a. Styles
+
+A **ship style** (`assets/shipstyles/<Name>.arpg`, the `ShipStyles` schema) is the material every piece of a ship is
+painted with, so a player's ship looks how they choose while staying deterministic. Its slots (`ShipStyleSlot`):
+the hull in four bands from the keel up — `bottom` under the waterline, `band` along the waterline
+(`band_height` octants high), `topsides` up to the main deck and `upperworks` above it — then `decks`, `walls`,
+`rails`, `roofs`, `spars`, `sails` (the envelope too), `flag`, `rigging`, `glass` and `iron`. A slot left empty keeps
+the material the ship is built with. The **main deck** is the deck under the lowest deck drawn in more than one piece
+(a quarterdeck and a forecastle standing apart over the waist), else the highest deck the waist is cut through, else
+the top deck. A ship is dressed as the last step of its compile, after it is floated, so a style never changes how
+it floats; the hull's planking, bulwarks, ladder backings and channels are cut into a part per band, every port lid
+takes the band its middle lies in. A ship naming a style no longer kept is built as built. A style that paints more
+different materials than `SHIP_STYLE_MATERIAL_WARNING` is reported in the console when it loads or is saved, as every
+material is another texture a ship keeps resident; painting more materials never adds a draw call.
+
+Styles are made and edited as content in the editor (Hierarchy, ShipStyles; every slot a choice of texture in the
+Properties tab); saving one dresses the ship on an open drafting table in it at once. The game ships three defaults:
+Merchantman, Man of War and Corsair.
 
 ---
 
@@ -225,14 +282,31 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 
 ## 5. Sailing
 
-- **Propulsion** is anything driving the vehicle: today a sail hoisted past `VEHICLE_PROPELLED_HOIST`. A motor,
-  wheels or a propeller joins the same check (`VehicleRigBranch.isPropelled`).
-- **The helm steers only when** someone stands at it (taken with Activate, lost on walking off or swimming), **every
-  anchor is up**, and the vehicle is **propelled**. Otherwise the wheel does nothing.
+- **Propulsion accumulates.** Every drive adds to one propulsion (`VehicleRigBranch.isPropelled`): sails set past
+  `VEHICLE_PROPELLED_HOIST` (always manual: set and taken in at their yards), motors running, and an envelope holding
+  gas. Each pushes as hard as it drives: sails by the wind across them, every motor along the length by the disc its
+  blades sweep (`DEFAULT_VEHICLE_MOTOR_FORCE`) at the throttle, swung with the rudder so motors steer in the air as
+  on the water. With the anchors up the vehicle moves by all of it together; a console steers a ship under sail alone.
+- **The helm or console steers only when** someone stands at it (taken with Activate, lost on walking off or
+  swimming), **every anchor is aboard** (no cable out), and the vehicle is **propelled**. Otherwise it does nothing.
+- **Motors** start at full ahead when the helm or console is taken, and run only while a hand is at it with the
+  anchors aboard: forward and back open and close the throttle (`VEHICLE_THROTTLE_RATE`, astern to
+  `VEHICLE_MOTOR_ASTERN_SHARE`); their blades spin as fast as they run. Nobody at the helm, they stop.
+- **The envelope** lifts straight up through its centre by its volume, its inflation and `DEFAULT_VEHICLE_ENVELOPE_LIFT`,
+  less as the air thins with height over the sea (`VEHICLE_AIR_SCALE_HEIGHT`), so a ship climbs until its lift meets
+  its weight and floats there; it drags through the air. At the helm, jump lets gas in and sprint lets it out
+  (`VEHICLE_INFLATION_RATE`); left alone it holds where it stands. Every vehicle launches with it empty.
 - **Unmanned, the rudder swings free** with the sea running across the hull (`VEHICLE_FREE_RUDDER_GAIN`), so a ship
-  under sail with nobody at the helm drifts where the waves turn it.
-- **Anchors** are dropped and weighed together at the capstan. While down they drag the hull's drift and swing; the
-  hull still floats, heaves and rolls. Every vehicle enters the world at anchor.
+  with nobody at the helm drifts with the wind and the waves.
+- **Anchors** are let go and weighed together at the capstan, which turns with the cable as it runs. Each anchor pays
+  out on its own (`VEHICLE_ANCHOR_PAYOUT_RATE`), sinking until it bites the bottom or its cable runs out
+  (`DEFAULT_VEHICLE_ANCHOR_REACH`, the deepest water it can hold in), then lets out a scope of the depth
+  (`VEHICLE_ANCHOR_SCOPE`). One that holds pulls its hawse back by a damped spring whenever the hull drifts farther
+  than its cable, and the anchors drag the hull's drift and swing by their share that holds; in deeper water an
+  anchor only hangs. Weighing hauls each cable in (`VEHICLE_ANCHOR_HAUL_RATE`). Every cable is a Verlet rope of
+  `VEHICLE_CABLE_POINTS` points from hawse to anchor, kept out of the ground, so it hangs, swings and lies on the
+  bottom as a chain does. Every vehicle enters the world at anchor, each anchor already on the bottom where it can
+  reach it.
 - **Rudder** lift needs way on the hull: it only bites while water streams past it.
 
 ---
@@ -270,6 +344,12 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 ## 8. Geometry
 
 - Hull, decks, walls, stairs and spars are octant boxes merged by the greedy mesher, as every sub-voxel mesh is.
+- **Cloth.** Every sail and the flag are cloth in the world: a Verlet grid of `VEHICLE_CLOTH_COLUMNS` by
+  `VEHICLE_CLOTH_ROWS` points stepped in the vehicle's frame, a sail's head held along its braced yard and its clews
+  drawn toward their sheets so the wind fills a belly between them, its rows closed up toward the yard as it is taken
+  in; the flag streams and flutters from its staff. The sail's drive is still worked out from the wind and the canvas
+  set; the cloth is how it is seen. Cloth and anchor cables are written each frame into one rig mesh per vehicle drawn
+  (one draw for all of them), from a pool the frame's vehicles share. The Ship Viewer shows sails and flag at rest.
 - **Rope is never sub-voxels.** Stays, cables, shroud netting and ladder rungs are flat quads (`VehiclePartStruct`
   quads) drawn from both sides with their texture's cut-outs open: `Rope`, `Ratlines`, `Rungs`. They fill no
   sub-voxel; ladders and shrouds are climbable through climb zones built around each quad.
@@ -281,6 +361,17 @@ All are rebindable on the Controls tab. The engine has no gamepad input yet; a c
 
 ## 9. Open items
 
+- **Still to build from the owner's ship list:** the designs table (128 × 128 pictures painted in game from a fixed
+  128-colour palette on the shared `ImagePipeline` layers, saved as PNGs, chosen for the flag and the sails, squashed
+  and filtered onto them, with defaults and an editor tool under Assets), the dedicated style builder tool (slots as
+  layers, materials dropped from the Materials tab) and the Shipwright's mirror, brush and palette in the editor's
+  shared tabs. Styles are edited through the Info Panel until the builder exists. Crafting is a data framework only
+  (`.claude/docs/Crafting.md`): how the owner wants crafting to play is not designed yet, so nothing beyond the recipe
+  locks is built.
+- **No motor or envelope sound** yet.
+- **Untested in play:** cloth sails and flag, anchor cables and holding, motors, fans, the envelope's lift and the
+  console were built and compiled but not yet sailed; tune `VEHICLE_CLOTH_*`, `VEHICLE_ANCHOR_*`,
+  `DEFAULT_VEHICLE_MOTOR_FORCE` and `DEFAULT_VEHICLE_ENVELOPE_LIFT` from a test ship.
 - **Live refit:** saving a design does not change vehicles of it already afloat; they keep the old type until
   launched again. Refitting them in place needs their cargo restowed.
 - **Categories:** only `ship` exists. A car or an air ship needs its own compile step (chassis and wheels, envelope)

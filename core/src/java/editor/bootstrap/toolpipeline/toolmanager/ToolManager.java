@@ -1,7 +1,9 @@
 package editor.bootstrap.toolpipeline.toolmanager;
 
 import application.kernel.windowpipeline.window.WindowInstance;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
+import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
@@ -9,7 +11,9 @@ import editor.bootstrap.toolpipeline.tool.ToolOptionStruct;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
+import editor.runtime.EditorSetting;
 import engine.root.ManagerPackage;
+import engine.root.UtilityPackage.InternalException;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -33,11 +37,16 @@ public class ToolManager extends ManagerPackage {
      * or it is closed again. The tools, their options and the brush
      * in use are kept between sessions
      * through ToolStateBranch, written once on the frame after they change.
+     * Brushes are content: an edit or delete in the Hierarchy reaches the
+     * shared BrushManager here, a brush picked there becomes the brush in
+     * use, and showActiveBrush() picks the brush in use in the Hierarchy so
+     * the Info Panel shows it.
      */
 
     // Internal
     private ActiveWindowManager activeWindowManager;
     private BrushManager brushManager;
+    private InfoManager infoManager;
     private ToolStateBranch toolStateBranch;
 
     // Windows
@@ -95,11 +104,17 @@ public class ToolManager extends ManagerPackage {
     protected void get() {
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.brushManager = get(BrushManager.class);
+        this.infoManager = get(InfoManager.class);
     }
 
     @Override
     protected void awake() {
 
+        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_BRUSHES, this::rebuildBrush);
+        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_BRUSHES,
+                entry -> brushManager.retireBrush(entry.getEntryName()));
+        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_BRUSHES,
+                entry -> brushManager.selectBrush(entry.getEntryName()));
         toolStateBranch.restore();
 
         // Status
@@ -133,6 +148,26 @@ public class ToolManager extends ManagerPackage {
         this.savedStateRevision = stateRevision;
         this.savedBrushRevision = brushRevision;
         toolStateBranch.save();
+    }
+
+    // Brushes \\
+
+    // A brush edited in the Hierarchy built again live, its refusal reported when it cannot be built
+    private void rebuildBrush(InfoEntryStruct entry) {
+
+        try {
+            brushManager.rebuildBrush(entry.getEntryName(), entry.getArpg());
+        } catch (InternalException e) {
+            errorLog(EditorSetting.BRUSH_MESSAGE_REFUSED + e.getMessage());
+        }
+    }
+
+    // The brush in use picked in the Hierarchy, so the Info Panel shows it
+    public void showActiveBrush() {
+
+        String brushName = brushManager.getActiveBrush().getBrushName();
+
+        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BRUSHES, brushName, brushName);
     }
 
     // Windows \\

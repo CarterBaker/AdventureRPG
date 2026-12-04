@@ -2,8 +2,8 @@ package editor.runtime.charactereditor.sculpt;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
-import editor.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;

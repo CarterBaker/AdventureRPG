@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
@@ -186,7 +187,16 @@ class ShipwrightDraftBranch extends BranchPackage {
         drawPlacements(session, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(), blueprint.getDoors(), deck);
         drawFurniture(session, blueprint, deck);
         drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_HELM, blueprint.getHelm(), deck);
+        drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_CONSOLE, blueprint.getConsole(), deck);
         drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN, blueprint.getCapstan(), deck);
+
+        for (int i = 0; i < ShipDrive.VALUES.length; i++) {
+
+            IntArrayList drives = blueprint.getDrives(ShipDrive.VALUES[i]);
+
+            for (int index = 0; index < drives.size(); index++)
+                drawItem(session, ShipDrive.VALUES[i].toItem(), drives.getInt(index), deck);
+        }
     }
 
     private void drawFloor(ShipwrightSessionInstance session, ShipLayoutStruct layout, int floor) {
@@ -318,7 +328,8 @@ class ShipwrightDraftBranch extends BranchPackage {
     // Gauge \\
 
     // The water gauge in the sheet's aft margin, the deck picked from its floor at the bottom to the floor above at the
-    // top, filled as far up as the waterline the ship floats at crosses it
+    // top, filled from the bottom as far up as the waterline the ship floats at crosses it; the sheet's rows run top
+    // down on screen, so the gauge's bottom is its highest row
     private void drawGauge(ShipwrightSessionInstance session) {
 
         int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
@@ -332,11 +343,11 @@ class ShipwrightDraftBranch extends BranchPackage {
         float share = layout.isAfloat()
                 ? Math.max(0f, Math.min(1f, (layout.getDraft() - deckBottom) / deckHeight))
                 : 0f;
-        int waterZ = minZ + 1 + Math.round((maxZ - minZ - 2) * share);
+        int waterZ = maxZ - 1 - Math.round((maxZ - minZ - 2) * share);
 
         fillPlan(session, minX, minZ, maxX, maxZ, EngineSetting.SHIPWRIGHT_INK_GAUGE_FRAME);
         fillPlan(session, minX + 1, minZ + 1, maxX - 1, maxZ - 1, EngineSetting.SHIPWRIGHT_INK_GAUGE_EMPTY);
-        fillPlan(session, minX + 1, minZ + 1, maxX - 1, waterZ, EngineSetting.SHIPWRIGHT_INK_GAUGE_WATER);
+        fillPlan(session, minX + 1, waterZ, maxX - 1, maxZ - 1, EngineSetting.SHIPWRIGHT_INK_GAUGE_WATER);
     }
 
     // Hand \\
@@ -357,7 +368,8 @@ class ShipwrightDraftBranch extends BranchPackage {
         int option = shipwrightEditBranch.getHeldOption(session);
 
         if (x < 0 || x >= EngineSetting.SHIP_SHEET_LENGTH || z < 0 || z >= EngineSetting.SHIP_SHEET_BREADTH
-                || option == EngineSetting.INDEX_NOT_FOUND && session.getTool() != ShipwrightTool.MASTS)
+                || option == EngineSetting.INDEX_NOT_FOUND && session.getTool() != ShipwrightTool.MASTS
+                || session.getTool() == ShipwrightTool.STYLES)
             return;
 
         int cell = shipwrightEditBranch.resolvePlacementCell(session, x, z);
@@ -430,8 +442,15 @@ class ShipwrightDraftBranch extends BranchPackage {
         if (tool == ShipwrightTool.MASTS)
             return EngineSetting.SHIPWRIGHT_INK_MAST;
 
-        if (option == EngineSetting.SHIPWRIGHT_ITEM_HELM || option == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN)
+        if (option == EngineSetting.SHIPWRIGHT_ITEM_HELM || option == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN
+                || option == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE)
             return EngineSetting.SHIPWRIGHT_INK_FITTING;
+
+        if (option == ShipDrive.ENVELOPE.toItem())
+            return EngineSetting.SHIPWRIGHT_INK_ENVELOPE;
+
+        if (ShipDrive.ofItem(option) != null)
+            return EngineSetting.SHIPWRIGHT_INK_DRIVE;
 
         if (option == shipwrightManager.findItemIndex(EngineSetting.SHIP_CANNON_FURNISHING))
             return EngineSetting.SHIPWRIGHT_INK_CANNON;

@@ -3,19 +3,19 @@ package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import java.io.File;
 
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import editor.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
-import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import editor.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.bootstrap.imagepipeline.util.ImageColorUtility;
-import editor.bootstrap.imagepipeline.util.ImageMap;
-import editor.bootstrap.imagepipeline.util.ImageStroke;
-import editor.bootstrap.imagepipeline.util.MapGenerateUtility;
-import editor.bootstrap.imagepipeline.util.MapPaintRule;
+import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.ImageStroke;
+import application.bootstrap.imagepipeline.util.MapGenerateUtility;
+import application.bootstrap.imagepipeline.util.MapPaintRule;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -620,7 +620,7 @@ public class ImageEditorManager extends ManagerPackage {
         project.getUndoDocuments().add(document);
         project.getRedoDocuments().clear();
 
-        while (project.getUndoDocuments().size() > EditorSetting.IMAGE_HISTORY_MAX_STEPS)
+        while (project.getUndoDocuments().size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
             project.getUndoDocuments().remove(0);
 
         notifyChanged();

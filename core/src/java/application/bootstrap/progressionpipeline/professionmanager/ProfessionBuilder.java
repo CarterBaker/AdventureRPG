@@ -8,8 +8,6 @@ import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionData;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
-import application.bootstrap.progressionpipeline.profession.RequirementKind;
-import application.bootstrap.progressionpipeline.profession.RequirementStruct;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
@@ -82,7 +80,13 @@ class ProfessionBuilder extends BuilderPackage {
         String owner = "Profession '" + professionName + "' in " + arpgFile.getPath();
         short professionID = professionManager.registerProfessionName(professionName);
         boolean starting = ArpgUtility.getBoolean(professionArpg, "starting", false);
-        RequirementGroupStruct[] requirementGroups = parseRequirementGroups(professionArpg, owner);
+        RequirementGroupStruct[] requirementGroups = ProgressionArpgUtility.parseRequirementGroups(
+                professionArpg,
+                owner,
+                tradeManager::getTradeIDFromTradeName,
+                skillManager::getSkillIDFromSkillName,
+                deedManager::getDeedIDFromDeedName,
+                professionManager::registerProfessionName);
 
         if (!starting && requirementGroups.length == 0)
             throwException(owner + " can never be held — it needs \"requirements\" unless it is \"starting\".");
@@ -122,65 +126,5 @@ class ProfessionBuilder extends BuilderPackage {
         professionHandle.constructor(professionData);
 
         return professionHandle;
-    }
-
-    // Requirements \\
-
-    private RequirementGroupStruct[] parseRequirementGroups(ArpgObjectStruct professionArpg, String owner) {
-
-        if (!ArpgUtility.hasArray(professionArpg, "requirements"))
-            return new RequirementGroupStruct[0];
-
-        ArpgArrayStruct groupArray = professionArpg.getAsArray("requirements");
-        RequirementGroupStruct[] groups = new RequirementGroupStruct[groupArray.size()];
-
-        for (int i = 0; i < groups.length; i++) {
-
-            ArpgArrayStruct requirementArray = ArpgUtility.validateArray(groupArray.get(i).getAsObject(), "all");
-            RequirementStruct[] requirements = new RequirementStruct[requirementArray.size()];
-
-            if (requirements.length == 0)
-                throwException(owner + " has a requirement group with nothing in its \"all\" list.");
-
-            for (int j = 0; j < requirements.length; j++)
-                requirements[j] = parseRequirement(requirementArray.get(j).getAsObject(), owner);
-
-            groups[i] = new RequirementGroupStruct(requirements);
-        }
-
-        return groups;
-    }
-
-    private RequirementStruct parseRequirement(ArpgObjectStruct requirementArpg, String owner) {
-
-        RequirementKind kind = ArpgUtility.toEnum(
-                ArpgUtility.validateString(requirementArpg, "kind"), RequirementKind.class);
-        float min = ArpgUtility.getFloat(requirementArpg, "min", EngineSetting.STAT_DEFAULT_MIN);
-        float max = ArpgUtility.getFloat(requirementArpg, "max", EngineSetting.STAT_DEFAULT_MAX);
-
-        short targetID = switch (kind) {
-            case TRADE -> tradeManager.getTradeIDFromTradeName(validateTarget(requirementArpg, owner));
-            case SKILL -> skillManager.getSkillIDFromSkillName(validateTarget(requirementArpg, owner));
-            case DEED -> deedManager.getDeedIDFromDeedName(validateTarget(requirementArpg, owner));
-            case PROFESSION -> professionManager.registerProfessionName(validateTarget(requirementArpg, owner));
-            default -> EngineSetting.REGISTRY_RESERVED_ID;
-        };
-
-        if (kind == RequirementKind.DEED)
-            min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.PROFESSION_DEFAULT_DEED_COUNT);
-
-        if (min > max)
-            throwException(owner + " has a " + ArpgUtility.toEnumName(kind)
-                    + " requirement whose \"min\" is above its \"max\".");
-
-        return new RequirementStruct(kind, targetID, min, max);
-    }
-
-    private String validateTarget(ArpgObjectStruct requirementArpg, String owner) {
-
-        if (!ArpgUtility.hasString(requirementArpg, "name"))
-            throwException(owner + " has a requirement that needs the \"name\" of what it reads.");
-
-        return requirementArpg.get("name").getAsString();
     }
 }

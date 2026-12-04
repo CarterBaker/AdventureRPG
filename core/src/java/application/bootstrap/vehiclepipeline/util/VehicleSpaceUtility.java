@@ -2,7 +2,6 @@ package application.bootstrap.vehiclepipeline.util;
 
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehiclePartMotion;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleSailStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -150,8 +149,9 @@ public class VehicleSpaceUtility extends EngineUtility {
     // Parts \\
 
     // Where a moving part stands in model blocks: a yard braced about its mast, a sail braced with it and gathered
-    // up toward its head as it is taken in, a wheel spun about its axle, a rudder swung about its hinge, a door
-    // swung about its hinge as far as it stands open and a portcullis lifted by as much of its height
+    // up toward its head as it is taken in, a wheel spun about its axle, a rudder swung about its hinge, an anchor
+    // hanging at the end of its cable, a capstan turned about its drum, a motor's blades spun about their axle, a
+    // door swung about its hinge as far as it stands open and a portcullis lifted by as much of its height
     public static Matrix4 composePartMatrix(
             VehicleInstance vehicle,
             VehiclePartStruct part,
@@ -211,11 +211,36 @@ public class VehicleSpaceUtility extends EngineUtility {
                     0, 0, 1, 0,
                     0, 0, 0, 1);
 
-            case DROP -> out.set(
-                    1, 0, 0, 0,
-                    0, 1, 0, vehicle.isAnchored() ? -vehicleHandle.getHandling().getAnchorDrop() : 0f,
-                    0, 0, 1, 0,
-                    0, 0, 0, 1);
+            case HANG -> {
+
+                int anchorIndex = part.getAnchorIndex();
+                int last = (anchorIndex * EngineSetting.VEHICLE_CABLE_POINTS + EngineSetting.VEHICLE_CABLE_POINTS - 1)
+                        * EngineSetting.AXIS_COUNT;
+                float[] points = vehicle.getCablePoints();
+                float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+
+                out.set(
+                        1, 0, 0, points[last] - (part.getMinX() + part.getMaxX()) * 0.5f * scale,
+                        0, 1, 0, points[last + 1] - part.getMaxY() * scale,
+                        0, 0, 1, points[last + 2] - (part.getMinZ() + part.getMaxZ()) * 0.5f * scale,
+                        0, 0, 0, 1);
+            }
+
+            case WINCH -> composeTurn(
+                    part.getPivot(),
+                    EngineSetting.AXIS_Y,
+                    vehicle.getCapstanTurn(),
+                    turnScratch,
+                    turnMatrix,
+                    out);
+
+            case SPIN -> composeTurn(
+                    part.getPivot(),
+                    part.getAxis(),
+                    vehicle.getMotorTurn(),
+                    turnScratch,
+                    turnMatrix,
+                    out);
 
             default -> out.set(1f);
         }
@@ -223,7 +248,8 @@ public class VehicleSpaceUtility extends EngineUtility {
         return out;
     }
 
-    private static Matrix4 composeBrace(
+    // Where a mast's yards stand braced, as a turn about the mast in model blocks
+    public static Matrix4 composeBrace(
             VehicleInstance vehicle,
             int mastIndex,
             Quaternion turnScratch,
@@ -265,16 +291,6 @@ public class VehicleSpaceUtility extends EngineUtility {
                         0, 1, 0, -pivot.y,
                         0, 0, 1, -pivot.z,
                         0, 0, 0, 1);
-    }
-
-    // Whether a part is drawn now — an anchor cable only while the anchor is down
-    public static boolean isPartShown(VehicleInstance vehicle, VehiclePartStruct part) {
-        return isPartShownUnderWay(part) || vehicle.isAnchored();
-    }
-
-    // Whether a part is drawn on a vehicle under way, its anchor aboard — every part but an anchor cable
-    public static boolean isPartShownUnderWay(VehiclePartStruct part) {
-        return part.getRole().getMotion() != VehiclePartMotion.PAYOUT;
     }
 
     // Solid \\

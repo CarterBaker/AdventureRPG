@@ -2,7 +2,7 @@ package editor.bootstrap.toolpipeline.toolmanager;
 
 import java.io.File;
 
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;

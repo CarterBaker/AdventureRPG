@@ -4,8 +4,8 @@ import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.kernel.inputpipeline.input.RawInputHandle;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
-import editor.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;

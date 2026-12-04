@@ -1,10 +1,10 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import editor.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
-import editor.bootstrap.imagepipeline.util.ImageMap;
-import editor.bootstrap.imagepipeline.util.MapGenerateOption;
-import editor.bootstrap.imagepipeline.util.MapRowUtility;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;

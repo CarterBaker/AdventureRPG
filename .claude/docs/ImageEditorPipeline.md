@@ -18,7 +18,15 @@ and File, Open picks one there in the system's file dialog.
 
 ## One model for every painted image
 
-- **`ImageLayerStackStruct`** (`editor.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers bottom
+- **Shared with the game.** The image model and its editing (`application.bootstrap.imagepipeline`: documents,
+  layers, strokes, history, maps; `ImageManager`) and the brushes (`application.bootstrap.brushpipeline`,
+  `BrushManager`) are application code, created in `ApplicationBootstrapAssembly`, so the game's design table paints
+  with the very code the Image Editor does. Only what lays out editor rows stays in the editor
+  (`editor.bootstrap.imageeditorpipeline.util.MapRowUtility`), and the brushes' Hierarchy hooks (live edit, delete,
+  pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `EngineSetting`'s Images and
+  Brushes group.
+
+- **`ImageLayerStackStruct`** (`application.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers bottom
   first (each an `ImageDocumentInstance`, so every stroke is an undo step), names, opacities, eyes, the layer picked,
   and the flattened composite. `CharacterPaintCanvasStruct` extends it, so a character's texture maps and the Image
   Editor's images are the same model. `ImageManager.compositeLayers` is the one flatten: a canvas whose base keeps its

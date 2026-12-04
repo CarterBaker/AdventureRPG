@@ -6,7 +6,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipDraftStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
-import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
@@ -153,7 +152,7 @@ public class ShipViewerSystem extends SystemPackage implements ViewCameraSubject
 
             VehiclePartStruct part = vehicleHandle.getPart(partIndex);
 
-            if (!part.getRole().isStatic() && VehicleSpaceUtility.isPartShownUnderWay(part))
+            if (!part.getRole().isStatic())
                 meshes.addAll(part.getMeshes());
 
             includeDeck(part);

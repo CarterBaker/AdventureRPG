@@ -244,6 +244,7 @@ public class EngineSetting {
     public static final String DAMAGE_TYPE_PATH = "damagetypes";
     public static final String PHOTO_FILTER_PATH = "photofilters";
     public static final String DEED_PATH = "deeds";
+    public static final String RECIPE_PATH = "recipes";
     public static final String ENTITY_PATH = "entities";
     public static final String FEATURE_PATH = "features";
     public static final String FBO_CATALOG_PATH = "application/fbos";
@@ -3151,6 +3152,61 @@ public class EngineSetting {
 
     // Professions
     public static final int PROFESSION_DEFAULT_DEED_COUNT = 1;
+
+    // Images and Brushes — the layered images, their strokes, history and maps, and the brush tips, shared by the
+    // editor's painting tools and the game's design table
+    public static final float BRUSH_ANGLE_DEFAULT = 0f;
+    public static final float BRUSH_ANGLE_MAX = 180f;
+    public static final String BRUSH_DEFAULT = "Basic";
+    public static final float BRUSH_DENSITY_DEFAULT = 1f;
+    public static final float BRUSH_FIELD_MIN = 0.05f;
+    public static final float BRUSH_HARDNESS_DEFAULT = 1f;
+    public static final String BRUSH_KEY_ANGLE = "angle";
+    public static final String BRUSH_KEY_DENSITY = "density";
+    public static final String BRUSH_KEY_HARDNESS = "hardness";
+    public static final String BRUSH_KEY_RATIO = "ratio";
+    public static final String BRUSH_KEY_SPACING = "spacing";
+    public static final String BRUSH_PATH = "brushes";
+    public static final float BRUSH_RATIO_DEFAULT = 1f;
+    public static final String BRUSH_SHAPE_DIAMOND = "Diamond";
+    public static final String BRUSH_SHAPE_ROUND = "Round";
+    public static final String BRUSH_SHAPE_SQUARE = "Square";
+    public static final float BRUSH_SPACING_DEFAULT = 0.1f;
+    public static final int BRUSH_THUMBNAIL_HEIGHT = 32;
+    public static final float BRUSH_THUMBNAIL_PATH_STEP = 0.25f;
+    public static final float BRUSH_THUMBNAIL_RADIUS = 9f;
+    public static final int BRUSH_THUMBNAIL_SEED = 0x3C6EF372;
+    public static final float BRUSH_THUMBNAIL_WAVE = 0.22f;
+    public static final int BRUSH_THUMBNAIL_WIDTH = 96;
+    public static final float IMAGE_BRUSH_EDGE_PIXELS = 0.5f;
+    public static final float IMAGE_BRUSH_RANDOM_SCALE = 1f / (1 << 24);
+    public static final int IMAGE_BRUSH_RANDOM_SEED = 0x2545F491;
+    public static final String IMAGE_FORMAT = "png";
+    public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
+    public static final int IMAGE_HISTORY_MAX_STEPS = 64;
+    public static final float IMAGE_RAISE_LEVELS = 6f;
+    public static final float IMAGE_RELIEF_MIN_Z = 0.05f;
+    public static final float IMAGE_RELIEF_SLOPE = 0.08f;
+    public static final int IMAGE_SMOOTH_REACH_PIXELS = 1;
+    public static final String IMAGE_TEMP_SUFFIX = ".tmp";
+    public static final float MAP_GENERATE_MAX_DIELECTRIC_SPECULAR = 0.08f;
+    public static final float MAP_GENERATE_MIN_GLOW_SOFTNESS = 0.001f;
+    public static final float MAP_GENERATE_TOGGLE_ON = 0.5f;
+
+    // Recipes — the section a recipe is listed under when it names none
+    public static final String RECIPE_SECTION_NONE = "";
+
+    // Requirements — a requirement in words, shared by the character page, crafting tables and the drafting table
+    public static final String REQUIREMENT_FORMAT_DEED = "%s  x%d";
+    public static final String REQUIREMENT_FORMAT_LEVEL = "Level %d";
+    public static final String REQUIREMENT_FORMAT_MORALITY_MAX = "Morality %d or less";
+    public static final String REQUIREMENT_FORMAT_MORALITY_MIN = "Morality %d or more";
+    public static final String REQUIREMENT_FORMAT_MORALITY_RANGE = "Morality %d to %d";
+    public static final String REQUIREMENT_FORMAT_PROFESSION = "Unlocked %s";
+    public static final String REQUIREMENT_FORMAT_PROFICIENCY = "%s %d";
+    public static final String REQUIREMENT_SEPARATOR = ", ";
+    public static final String REQUIREMENT_TEXT_GRANTED = "Granted in the world";
+    public static final String REQUIREMENT_TEXT_OR = " or ";
     public static final float NPC_TRADE_GROWTH_PER_LEVEL = 0.05f;
 
     // Gear Tiers — tiers multiply nothing until gear is forged, and luck tilts every draw toward the rarer ranks
@@ -3492,6 +3548,7 @@ public class EngineSetting {
 
     // Vehicles
     public static final float VEHICLE_AIR_DENSITY = 0.001225f;
+    public static final float VEHICLE_AIR_SCALE_HEIGHT = 64f;
     public static final int VEHICLE_BRACE_SAMPLES = 13;
     public static final float VEHICLE_DOOR_SWING_SECONDS = 0.5f;
     public static final float VEHICLE_DOWNFLOOD_UPRIGHTNESS = 0.75f;
@@ -3514,6 +3571,43 @@ public class EngineSetting {
     public static final int VEHICLE_SUB_STEPS = 4;
     public static final float VEHICLE_WATER_DENSITY = 1.025f;
     public static final float VEHICLE_WHEEL_TURNS_PER_RUDDER = 6f;
+
+    // Vehicle Drive — the throttle and blades of the motors, the envelope's gas and its drag through the air
+    public static final float VEHICLE_ENVELOPE_DRAG = 0.5f;
+    public static final float VEHICLE_FULL_TURN = (float) (Math.PI * 2.0);
+    public static final float VEHICLE_INFLATION_RATE = 0.1f;
+    public static final float VEHICLE_MOTOR_ASTERN_SHARE = 0.5f;
+    public static final float VEHICLE_MOTOR_SPIN_RATE = 30f;
+    public static final float VEHICLE_PROPELLED_INFLATION = 0.05f;
+    public static final float VEHICLE_THROTTLE_RATE = 0.5f;
+
+    // Vehicle Anchors — cable paid out and hauled in, in blocks a second, each cable a Verlet rope of
+    // VEHICLE_CABLE_POINTS points, its taut pull per tonne of the hull's share, and the capstan's turn per block run
+    public static final float VEHICLE_ANCHOR_BITE = 0.125f;
+    public static final float VEHICLE_ANCHOR_CABLE_DAMPING = 2f;
+    public static final float VEHICLE_ANCHOR_CABLE_STIFFNESS = 4f;
+    public static final float VEHICLE_ANCHOR_HAUL_RATE = 1.5f;
+    public static final float VEHICLE_ANCHOR_PAYOUT_RATE = 3f;
+    public static final float VEHICLE_ANCHOR_SCOPE = 1.5f;
+    public static final float VEHICLE_CABLE_DAMPING = 0.98f;
+    public static final int VEHICLE_CABLE_POINTS = 13;
+    public static final float VEHICLE_CABLE_HALF_WIDTH = 0.06f;
+    public static final String VEHICLE_CABLE_TEXTURE = "items/standard/Rope";
+    public static final float VEHICLE_CAPSTAN_TURNS_PER_BLOCK = 1.2f;
+    public static final int VEHICLE_ROPE_ITERATIONS = 6;
+
+    // Vehicle Cloth — every sail and flag a Verlet grid of columns along its edge and rows away from it
+    public static final float VEHICLE_CLOTH_CLEW_PULL = 0.5f;
+    public static final int VEHICLE_CLOTH_COLUMNS = 7;
+    public static final float VEHICLE_CLOTH_DAMPING = 0.97f;
+    public static final int VEHICLE_CLOTH_ITERATIONS = 4;
+    public static final int VEHICLE_CLOTH_ROWS = 6;
+    public static final int VEHICLE_CLOTH_POINTS = VEHICLE_CLOTH_COLUMNS * VEHICLE_CLOTH_ROWS;
+    public static final float VEHICLE_CLOTH_WEIGHT = 0.3f;
+    public static final float VEHICLE_CLOTH_WIND_DRAG = 1.5f;
+    public static final float VEHICLE_FLAG_FLUTTER = 0.6f;
+    public static final float VEHICLE_FLAG_FLUTTER_PHASE = 1.1f;
+    public static final float VEHICLE_FLAG_FLUTTER_RATE = 9f;
 
     // Vehicle Categories
     public static final String VEHICLE_CATEGORY_TITLE_SHIP = "Ships";
@@ -3566,13 +3660,15 @@ public class EngineSetting {
     public static final float VEHICLE_RIDER_UNSTICK_LIMIT = 0.5f;
 
     // Vehicle Defaults
-    public static final float DEFAULT_VEHICLE_ANCHOR_DROP = 6f;
     public static final float DEFAULT_VEHICLE_ANCHOR_HOLD = 0.6f;
+    public static final float DEFAULT_VEHICLE_ANCHOR_REACH = 48f;
     public static final float DEFAULT_VEHICLE_BRACE_LIMIT_DEGREES = 50f;
     public static final float DEFAULT_VEHICLE_BRACE_RATE_DEGREES = 8f;
+    public static final float DEFAULT_VEHICLE_ENVELOPE_LIFT = 0.25f;
     public static final float DEFAULT_VEHICLE_FLOOD_RATE = 0.06f;
     public static final float DEFAULT_VEHICLE_HEAVE_DRAG = 0.4f;
     public static final float DEFAULT_VEHICLE_HOIST_SECONDS = 6f;
+    public static final float DEFAULT_VEHICLE_MOTOR_FORCE = 40f;
     public static final float DEFAULT_VEHICLE_PUMP_RATE = 0.002f;
     public static final float DEFAULT_VEHICLE_RUDDER_FORCE = 3f;
     public static final float DEFAULT_VEHICLE_RUDDER_LIMIT_DEGREES = 35f;
@@ -3624,6 +3720,9 @@ public class EngineSetting {
     public static final int SHIP_HATCH_MAX_OCTANTS = 16;
     public static final int SHIP_GRATE_MAX_OCTANTS = 64;
     public static final int SHIP_HATCH_OCTANTS = 2;
+    public static final int SHIP_HULL_LADDER_MIN_RISE = 2;
+    public static final int SHIP_HULL_LADDER_RECESS_SUB_VOXELS = 3;
+    public static final int SHIP_HULL_LADDER_RUNG_SUB_VOXELS = 2;
     public static final int SHIP_LADDER_HANDHOLD = 2;
     public static final int SHIP_LIP_SUB_VOXELS = 1;
     public static final int SHIP_OPENING_REACH = 3;
@@ -3679,6 +3778,8 @@ public class EngineSetting {
     public static final int SHIP_MAST_OCTANTS = 2;
     public static final int SHIP_MAST_SPACING_OCTANTS = 6;
     public static final int SHIP_MAX_MASTS = 5;
+    public static final int SHIP_RAFT_MAST_HEIGHT = SHIP_MAST_MIN_HEIGHT;
+    public static final int SHIP_RAFT_SAIL_HALF_SPAN = 24;
     public static final int SHIP_ROPE_HALF_WIDTH = 1;
     public static final int SHIP_SAIL_CLEARANCE = 5;
     public static final int SHIP_SAIL_MIN_HALF_SPAN = 16;
@@ -3694,7 +3795,6 @@ public class EngineSetting {
 
     // Ship Fittings — sub-voxels unless named octants
     public static final int SHIP_ANCHOR_ARM_SUB_VOXELS = 6;
-    public static final float SHIP_ANCHOR_BELOW_KEEL = 4f;
     public static final int SHIP_ANCHOR_FLUKE_SUB_VOXELS = 4;
     public static final float SHIP_ANCHOR_LENGTH_PER_ANCHOR = 12f;
     public static final int SHIP_ANCHOR_OUTBOARD_SUB_VOXELS = 4;
@@ -3729,6 +3829,8 @@ public class EngineSetting {
     public static final int SHIP_PANE_SUB_VOXELS = 2;
     public static final int SHIP_PORTHOLE_FILLET_SUB_VOXELS = 2;
     public static final int SHIP_PORTHOLE_FRAME_SUB_VOXELS = 1;
+    public static final int SHIP_PORT_LINING_FACES = 4;
+    public static final int SHIP_PORT_LINING_SUB_VOXELS = 1;
     public static final float SHIP_PORT_OPEN_DEGREES = 80f;
     public static final int SHIP_RUDDER_DEPTH = 2;
     public static final int SHIP_RUDDER_HALF_THICKNESS = 3;
@@ -3736,6 +3838,50 @@ public class EngineSetting {
     public static final int SHIP_WHEEL_HEIGHT = 16;
     public static final int SHIP_WHEEL_RADIUS = 9;
     public static final int SHIP_WHEEL_THICKNESS = 2;
+
+    // Ship Drives — sub-voxels unless named octants: the console's pedestal, the motors' blades, the fan's pylon,
+    // the envelope's size as shares of the hull, its clearance over the highest thing aboard and its tethers
+    public static final int SHIP_CONSOLE_DESK_SUB_VOXELS = 4;
+    public static final int SHIP_CONSOLE_HEIGHT = 14;
+    public static final int SHIP_ENGINE_OCTANTS = 2;
+    public static final float SHIP_ENVELOPE_BEAM_SHARE = 1.2f;
+    public static final float SHIP_ENVELOPE_BELLY_SHARE = 0.7f;
+    public static final int SHIP_ENVELOPE_CLEARANCE = 4;
+    public static final float SHIP_ENVELOPE_LENGTH_SHARE = 0.85f;
+    public static final float SHIP_ENVELOPE_MAX_RADIUS_SHARE = 0.2f;
+    public static final int SHIP_ENVELOPE_MIN_TETHER_PAIRS = 2;
+    public static final float SHIP_ENVELOPE_SKIN_MASS = 0.002f;
+    public static final int SHIP_ENVELOPE_RINGS = 16;
+    public static final int SHIP_ENVELOPE_SEGMENTS = 16;
+    public static final int SHIP_ENVELOPE_TETHER_SPACING = 24;
+    public static final int SHIP_FAN_HUB_SUB_VOXELS = 4;
+    public static final int SHIP_FAN_PYLON_OCTANTS = 6;
+    public static final int SHIP_FAN_RADIUS_SUB_VOXELS = 28;
+    public static final int SHIP_MAX_SCREWS = 3;
+    public static final int SHIP_MOTOR_BLADE_SUB_VOXELS = 2;
+    public static final int SHIP_OUTBOARD_HEAD_SUB_VOXELS = 6;
+    public static final int SHIP_OUTBOARD_RADIUS_SUB_VOXELS = 7;
+    public static final int SHIP_OUTBOARD_SHAFT_SUB_VOXELS = 2;
+    public static final int SHIP_SCREW_RADIUS_SUB_VOXELS = 7;
+    public static final int SHIP_SCREW_SPACING = 3;
+    public static final String[] SHIP_DRIVE_KEYS = { "inboard_motors", "outboard_motors", "fans", "envelopes" };
+
+    // Ship Styles — the material slots a style paints, the band along the waterline in octants, the part name suffix
+    // of every hull band by ShipStyleSlot, and how many materials a style may paint before it is reported
+    public static final String SHIP_STYLE_AS_BUILT = "";
+    public static final int SHIP_STYLE_BAND_HEIGHT = 1;
+    public static final int SHIP_STYLE_BAND_MAX_HEIGHT = 8;
+    public static final int SHIP_STYLE_HULL_BANDS = 4;
+    public static final String[] SHIP_STYLE_BAND_SUFFIXES = {
+            "Bottom", "Band", "Topsides", "Upperworks", "", "", "", "", "", "", "", "", "", "" };
+    public static final int SHIP_STYLE_MATERIAL_WARNING = 8;
+    public static final String SHIP_STYLE_PATH = "shipstyles";
+
+    // Ship Flag — sub-voxels unless named octants: the staff over the tallest mast's head and the flag flying aft
+    public static final int SHIP_FLAG_HEIGHT_SUB_VOXELS = 20;
+    public static final int SHIP_FLAG_LENGTH_SUB_VOXELS = 32;
+    public static final int SHIP_FLAG_STAFF_OCTANTS = 4;
+    public static final int SHIP_FLAG_STAFF_SUB_VOXELS = 2;
 
     // Ship Parts
     public static final String SHIP_PART_ANCHOR = "Anchor";
@@ -3745,7 +3891,6 @@ public class EngineSetting {
     public static final String SHIP_PART_BOTTOM = "Bottom";
     public static final String SHIP_PART_BOWSPRIT = "Bowsprit";
     public static final String SHIP_PART_BULWARK = "Bulwark";
-    public static final String SHIP_PART_CABLE = "AnchorCable";
     public static final String SHIP_PART_CAPSTAN = "Capstan";
     public static final String SHIP_PART_CHANNELS = "Channels";
     public static final String SHIP_PART_DECKS = "Decks";
@@ -3763,6 +3908,21 @@ public class EngineSetting {
     public static final String SHIP_PART_LIPS = "Lips";
     public static final String SHIP_PART_PORTHOLES = "Portholes";
     public static final String SHIP_PART_PORT_LID = "PortLid";
+    public static final String SHIP_PART_PORT_LININGS = "PortLinings";
+    public static final String SHIP_PART_CONSOLE = "Console";
+    public static final String SHIP_PART_ENGINES = "Engines";
+    public static final String SHIP_PART_ENVELOPE = "Envelope";
+    public static final String SHIP_PART_FAN = "Fan";
+    public static final String SHIP_PART_FAN_PYLONS = "FanPylons";
+    public static final String SHIP_PART_FLAG = "Flag";
+    public static final String SHIP_PART_FLAG_STAFF = "FlagStaff";
+    public static final String SHIP_PART_HULL_LADDERS = "HullLadders";
+    public static final String SHIP_PART_HULL_LADDER_BACKS = "HullLadderBacks";
+    public static final String SHIP_PART_MOORING = "EnvelopeMooring";
+    public static final String SHIP_PART_OUTBOARD = "Outboard";
+    public static final String SHIP_PART_OUTBOARD_MOUNTS = "OutboardMounts";
+    public static final String SHIP_PART_SCREW = "Screw";
+    public static final String SHIP_PART_TETHERS = "Tethers";
     public static final String SHIP_PART_RAILS = "Rails";
     public static final String SHIP_PART_ROOFS = "Roofs";
     public static final String SHIP_PART_RUDDER = "Rudder";
@@ -3779,6 +3939,7 @@ public class EngineSetting {
     // Ship Textures — every material a ship is built of, with what a block of it weighs in tonnes as it is built
     // into an octant: planking, spars and rope far thinner than the octant they fill
     public static final String SHIP_TEXTURE_DECK = "items/standard/OakPlanks";
+    public static final String SHIP_TEXTURE_FLAG = "items/standard/Canvas";
     public static final String SHIP_TEXTURE_GLASS = "items/standard/ShipGlass";
     public static final String SHIP_TEXTURE_HULL = "items/standard/Oak";
     public static final String SHIP_TEXTURE_IRON = "items/standard/Iron";
@@ -3804,13 +3965,26 @@ public class EngineSetting {
     public static final float SHIPWRIGHT_TENDER_DEGREES = 30f;
     public static final int SHIPWRIGHT_UNDO_DEPTH = 64;
 
+    // Shipwright Unlocks — the names recipes unlock the table's options by: shipwright/<tool>/<option>
+    public static final String SHIPWRIGHT_UNLOCK_AS_BUILT = "as_built";
+    public static final String SHIPWRIGHT_UNLOCK_CAPSTAN = "capstan";
+    public static final String SHIPWRIGHT_UNLOCK_CONSOLE = "console";
+    public static final String SHIPWRIGHT_UNLOCK_HELM = "helm";
+    public static final String SHIPWRIGHT_UNLOCK_MAST = "mast";
+    public static final String SHIPWRIGHT_UNLOCK_MIRRORED = "mirrored";
+    public static final String SHIPWRIGHT_UNLOCK_ONE_SIDE = "one_side";
+    public static final String SHIPWRIGHT_UNLOCK_PREFIX = "shipwright/";
+
     // Shipwright Options — a sided tool's two options: mirrored either side of the centre line, or one side alone
     public static final int SHIPWRIGHT_OPTION_MIRRORED = 0;
     public static final int SHIPWRIGHT_OPTION_ONE_SIDE = 1;
 
-    // Shipwright Items — the furniture tool's list: the helm, the capstan, then every furnishing table
+    // Shipwright Items — the furniture tool's list: the helm, the capstan, the console, the four drives
+    // (ShipDrive), then every furnishing table
     public static final int SHIPWRIGHT_ITEM_CAPSTAN = 1;
-    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = 2;
+    public static final int SHIPWRIGHT_ITEM_CONSOLE = 2;
+    public static final int SHIPWRIGHT_ITEM_DRIVES = 3;
+    public static final int SHIPWRIGHT_ITEM_FURNISHINGS = SHIPWRIGHT_ITEM_DRIVES + 4;
     public static final int SHIPWRIGHT_ITEM_HELM = 0;
 
     // Shipwright Catalogue — the options of the tab open as tiles in rows under section headings, each picture
@@ -3820,6 +3994,7 @@ public class EngineSetting {
     public static final int SHIPWRIGHT_CATALOGUE_COLUMNS = 8;
     public static final float SHIPWRIGHT_ICON_ZOOM = 1.3f;
     public static final int SHIPWRIGHT_PREVIEW_MAST_OCTANTS = 12;
+    public static final int[] SHIPWRIGHT_PREVIEW_BAND_SUB_VOXELS = { 8, 3, 10, 7 };
     public static final int SHIPWRIGHT_PREVIEW_ORIGIN_SUB_VOXELS = 16;
     public static final int SHIPWRIGHT_PREVIEW_SPAN_OCTANTS = 4;
 
@@ -3849,6 +4024,8 @@ public class EngineSetting {
     public static final int SHIPWRIGHT_INK_BOARDING = 0xA8823EFF;
     public static final int SHIPWRIGHT_INK_CANNON = 0x454A52FF;
     public static final int SHIPWRIGHT_INK_DOOR = 0xB0302AFF;
+    public static final int SHIPWRIGHT_INK_DRIVE = 0x3A5A7AFF;
+    public static final int SHIPWRIGHT_INK_ENVELOPE = 0xB8C4CCFF;
     public static final int SHIPWRIGHT_INK_FACING = 0xF2C230FF;
     public static final int SHIPWRIGHT_INK_FITTING = 0xD07A1EFF;
     public static final int SHIPWRIGHT_INK_FLOOR = 0xC8A876C0;
@@ -3897,16 +4074,19 @@ public class EngineSetting {
 
     // Shipwright Tabs — the catalogue's four tabs and the sections their options are listed under
     public static final String SHIPWRIGHT_SECTION_CLIMBS = "Stairs & Ladders";
+    public static final String SHIPWRIGHT_SECTION_DRIVES = "Drives";
     public static final String SHIPWRIGHT_SECTION_FLOORS = "Floors";
     public static final String SHIPWRIGHT_SECTION_GUNS = "Gunnery";
     public static final String SHIPWRIGHT_SECTION_HULL = "Hull";
     public static final String SHIPWRIGHT_SECTION_MASTS = "Masts";
+    public static final String SHIPWRIGHT_SECTION_STYLES = "Styles";
     public static final String SHIPWRIGHT_SECTION_OPENINGS = "Doors & Windows";
     public static final String SHIPWRIGHT_SECTION_WALLS = "Walls";
     public static final String SHIPWRIGHT_TAB_FITTINGS = "Fittings";
     public static final String SHIPWRIGHT_TAB_FURNITURE = "Furniture";
     public static final String SHIPWRIGHT_TAB_HULL = "Hull";
     public static final String SHIPWRIGHT_TAB_MASTS = "Masts";
+    public static final String SHIPWRIGHT_TAB_STYLES = "Styles";
 
     // Shipwright Tools
     public static final String SHIPWRIGHT_TOOL_DECK = "Deck";
@@ -3914,6 +4094,7 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_TOOL_MASTS = "Masts";
     public static final String SHIPWRIGHT_TOOL_OPENINGS = "Openings";
     public static final String SHIPWRIGHT_TOOL_STAIRS = "Stairs & Ladders";
+    public static final String SHIPWRIGHT_TOOL_STYLES = "Styles";
     public static final String SHIPWRIGHT_TOOL_ROOF = "Roof";
     public static final String SHIPWRIGHT_TOOL_WAIST = "Waist";
     public static final String SHIPWRIGHT_TOOL_WALLS = "Walls";
@@ -3932,6 +4113,15 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_PROBLEM_HATCH_BOTTOM = "A hatch cannot lie in the bottom deck";
     public static final String SHIPWRIGHT_PROBLEM_HATCH_FLOOR = "A hatch must lie in open floor over open room below";
     public static final String SHIPWRIGHT_PROBLEM_HELM_FLOOR = "The helm must stand on open floor";
+    public static final String SHIPWRIGHT_PROBLEM_LOCKED = "Locked: needs ";
+    public static final String SHIPWRIGHT_PROBLEM_CONSOLE_FLOOR = "The console must stand on open floor";
+    public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_DECK = "The envelope moors on the top deck's open floor";
+    public static final String SHIPWRIGHT_PROBLEM_ENVELOPE_ONE = "A ship carries one envelope";
+    public static final String SHIPWRIGHT_PROBLEM_FAN_FLOOR = "A fan stands on open floor under the open sky";
+    public static final String SHIPWRIGHT_PROBLEM_INBOARD_FLOOR = "An inboard motor stands on the bottom deck";
+    public static final String SHIPWRIGHT_PROBLEM_ONE_HELM = "A ship is steered from a helm or a console, not both";
+    public static final String SHIPWRIGHT_PROBLEM_OUTBOARD_EDGE = "An outboard motor hangs over an open deck's edge";
+    public static final String SHIPWRIGHT_PROBLEM_SCREW_ROOM = "No room for another screw under the stern";
     public static final String SHIPWRIGHT_PROBLEM_LADDER_BLOCKED = "A ladder runs into the hull or a wall";
     public static final String SHIPWRIGHT_PROBLEM_LADDER_FLOOR = "A ladder must stand on open floor";
     public static final String SHIPWRIGHT_PROBLEM_LADDER_NO_FLOOR = "A ladder has no floor above it to climb to";
@@ -3964,7 +4154,8 @@ public class EngineSetting {
     // Shipwright Refusals — why a change, a save or a launch was not made
     public static final String SHIPWRIGHT_REFUSAL_CAPSTAN = "Set a capstan down before saving";
     public static final String SHIPWRIGHT_REFUSAL_DECKS_FULL = "No more decks can be laid";
-    public static final String SHIPWRIGHT_REFUSAL_HELM = "Set a helm down before saving";
+    public static final String SHIPWRIGHT_REFUSAL_CONSOLE = "Motors, fans and an envelope are run from a console";
+    public static final String SHIPWRIGHT_REFUSAL_HELM = "Set a helm or a console down before saving";
     public static final String SHIPWRIGHT_REFUSAL_LAST_DECK = "A ship needs at least one deck";
     public static final String SHIPWRIGHT_REFUSAL_LAUNCH = "Save the ship before launching it";
     public static final String SHIPWRIGHT_REFUSAL_NAME = "Name the ship before saving";
@@ -3982,6 +4173,7 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_STATUS_REDONE = "Redone";
     public static final String SHIPWRIGHT_STATUS_REMOVED = "Took away ";
     public static final String SHIPWRIGHT_STATUS_SAVED = "Saved to ";
+    public static final String SHIPWRIGHT_STATUS_STYLED = "Dressed in ";
     public static final String SHIPWRIGHT_STATUS_SAVE_FAILED = "The ship could not be written";
     public static final String SHIPWRIGHT_STATUS_UNDONE = "Undone";
     public static final String SHIPWRIGHT_STATUS_UNREADABLE = "Could not read ";
@@ -4058,7 +4250,8 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_FORMAT_WEIGHT = "Weighs %.0f t";
     public static final String[] SHIPWRIGHT_HINTS = {
             "Decks, waists and roofs both sides or one; glass floors the bottom waist, take it up for a diving bay",
-            "Walls, railings and lips on any floor or in the side; doors, windows, floors, guns, helm, stairs",
+            "Walls, railings and lips; doors, windows, floors, guns, helm or console, motors, fans, envelope, stairs",
+            "Pick a style to dress the whole ship: its hull bands, decks, spars, sails, flag and ironwork",
             "Step a mast on the centre line; its height, sails and rigging follow from the hull",
             "Pick an item below and set it down; a cannon stands on a gun platform set in Fittings" };
     public static final String SHIPWRIGHT_NAME_CARET = "|";
@@ -4066,6 +4259,8 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_NAME_UNNAMED = "Unnamed ship - click to name";
     public static final String SHIPWRIGHT_NAME_UNNAMED_SHIP = "This ship";
     public static final String SHIPWRIGHT_TEXT_ABOVE_WATER = "  (above water)";
+    public static final String SHIPWRIGHT_TEXT_AS_BUILT = "As built";
+    public static final String SHIPWRIGHT_TEXT_DRESSES = ": dresses the whole ship";
     public static final String SHIPWRIGHT_TEXT_BLOCKS = " blocks";
     public static final String SHIPWRIGHT_TEXT_BOARDING = "Boarding ladder";
     public static final String SHIPWRIGHT_TEXT_CAPSIZES = "Capsizes! Too tall or too narrow";
@@ -4076,7 +4271,12 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_TEXT_DECK = "Deck ";
     public static final String SHIPWRIGHT_TEXT_DOOR = "Door";
     public static final String SHIPWRIGHT_TEXT_ERASES = " erases";
-    public static final String SHIPWRIGHT_TEXT_FITTINGS = "Helm & Capstan";
+    public static final String SHIPWRIGHT_TEXT_CONSOLE = "Console";
+    public static final String SHIPWRIGHT_TEXT_ENVELOPE = "Envelope";
+    public static final String SHIPWRIGHT_TEXT_FAN = "Fan";
+    public static final String SHIPWRIGHT_TEXT_FITTINGS = "Helm, Console & Capstan";
+    public static final String SHIPWRIGHT_TEXT_INBOARD = "Inboard motor";
+    public static final String SHIPWRIGHT_TEXT_OUTBOARD = "Outboard motor";
     public static final String SHIPWRIGHT_TEXT_FULL_WALL = "Full walls";
     public static final String SHIPWRIGHT_TEXT_HALF_WALL = "Half walls";
     public static final String SHIPWRIGHT_TEXT_GLASS_FLOOR = "Glass floor";

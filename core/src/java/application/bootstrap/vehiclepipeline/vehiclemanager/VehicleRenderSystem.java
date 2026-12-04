@@ -1,7 +1,9 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
+import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -11,6 +13,7 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
+import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -18,8 +21,9 @@ import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
-import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
 public class VehicleRenderSystem extends SystemPackage {
 
@@ -33,9 +37,14 @@ public class VehicleRenderSystem extends SystemPackage {
      * moving part through that transform and its own pose, an anchor only
      * while it is aboard, and every cargo item through the vehicle's transform
      * and its own placement on the vehicle's grid, save a container standing
-     * open, which the inventory draws open where it lies. Every draw takes a
-     * model of its own from ItemModelManager. Held vehicles are not drawn;
-     * pushVehicle() draws any one vehicle, a recording's puppets included.
+     * open, which the inventory draws open where it lies. Its cloth and its
+     * anchors' cables are drawn as they were last stepped, every sail and
+     * flag a sheet of quads through its points and every cable two crossed
+     * ribbons along its links, written each frame into one rig mesh from a
+     * pool the frame's vehicles share, the vehicle's one draw for all of it.
+     * Every draw takes a model of its own from ItemModelManager. Held
+     * vehicles are not drawn; pushVehicle() draws any one vehicle, a
+     * recording's puppets included.
      */
 
     // Internal
@@ -44,10 +53,20 @@ public class VehicleRenderSystem extends SystemPackage {
     private ItemModelManager itemModelManager;
     private VehicleManager vehicleManager;
     private VehicleCargoSystem vehicleCargoSystem;
+    private SubVoxelManager subVoxelManager;
+    private MeshManager meshManager;
 
     // Material
     private int vehicleMaterialID;
     private int equipmentMaterialID;
+    private int cableTile;
+
+    // Rig — meshes written afresh each frame, one to each vehicle drawn, and the next one free
+    private ObjectArrayList<MeshInstance> rigMeshes;
+    private int rigCursor;
+    private FloatArrayList rigVertices;
+    private ShortArrayList rigIndices;
+    private float[] cornerScratch;
 
     // Scratch
     private Matrix4 vehicleMatrix;
@@ -67,6 +86,12 @@ public class VehicleRenderSystem extends SystemPackage {
         this.turnMatrix = new Matrix4();
         this.drawMatrix = new Matrix4();
         this.turnScratch = new Quaternion();
+
+        // Rig
+        this.rigMeshes = new ObjectArrayList<>();
+        this.rigVertices = new FloatArrayList();
+        this.rigIndices = new ShortArrayList();
+        this.cornerScratch = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
     }
 
     @Override
@@ -76,6 +101,8 @@ public class VehicleRenderSystem extends SystemPackage {
         this.itemModelManager = get(ItemModelManager.class);
         this.vehicleManager = get(VehicleManager.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
+        this.subVoxelManager = get(SubVoxelManager.class);
+        this.meshManager = get(MeshManager.class);
     }
 
     @Override
@@ -85,6 +112,22 @@ public class VehicleRenderSystem extends SystemPackage {
         this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.VEHICLE_ITEM_MATERIAL);
         this.equipmentMaterialID = materialManager.getMaterialIDFromMaterialName(
                 EngineSetting.EQUIPMENT_ITEM_MATERIAL);
+        this.cableTile = subVoxelManager.resolveTile(EngineSetting.VEHICLE_CABLE_TEXTURE);
+    }
+
+    // Every rig mesh free again for the frame's vehicles
+    @Override
+    protected void render() {
+        rigCursor = 0;
+    }
+
+    @Override
+    protected void dispose() {
+
+        for (int i = 0; i < rigMeshes.size(); i++)
+            meshManager.removeMesh(rigMeshes.get(i));
+
+        rigMeshes.clear();
     }
 
     // Render \\
@@ -118,6 +161,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
         pushHull(vehicle, targetFbo, window);
         pushParts(vehicle, targetFbo, window);
+        pushRig(vehicle, targetFbo, window);
         pushCargo(vehicle, targetFbo, window);
     }
 
@@ -137,7 +181,7 @@ public class VehicleRenderSystem extends SystemPackage {
 
             VehiclePartStruct part = vehicleHandle.getPart(partIndex);
 
-            if (part.getRole().isStatic() || !VehicleSpaceUtility.isPartShown(vehicle, part))
+            if (part.getRole().isStatic() || part.getRole().isCloth())
                 continue;
 
             VehicleSpaceUtility.composePartMatrix(vehicle, part, turnScratch, turnMatrix, partMatrix);
@@ -147,6 +191,134 @@ public class VehicleRenderSystem extends SystemPackage {
 
             for (int i = 0; i < meshes.size(); i++)
                 pushMesh(meshes.get(i), vehicleMaterialID, drawMatrix, targetFbo, window);
+        }
+    }
+
+    // Every piece of cloth and every cable out written into the next rig mesh and drawn through the vehicle's
+    // transform, nothing drawn when it has neither
+    private void pushRig(VehicleInstance vehicle, FBOInstance targetFbo, WindowInstance window) {
+
+        rigVertices.clear();
+        rigIndices.clear();
+
+        writeCloth(vehicle);
+        writeCables(vehicle);
+
+        if (rigIndices.isEmpty())
+            return;
+
+        MeshInstance mesh;
+
+        if (rigCursor == rigMeshes.size()) {
+            mesh = subVoxelManager.createMesh(rigVertices, rigIndices);
+            rigMeshes.add(mesh);
+        } else {
+            mesh = rigMeshes.get(rigCursor);
+            meshManager.updateMesh(mesh, rigVertices, rigIndices);
+        }
+
+        rigCursor++;
+        pushMesh(mesh, vehicleMaterialID, vehicleMatrix, targetFbo, window);
+    }
+
+    // Every piece of cloth as quads through its points, front and back
+    private void writeCloth(VehicleInstance vehicle) {
+
+        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        float[] points = vehicle.getClothPoints();
+
+        for (int clothIndex = 0; clothIndex < vehicleHandle.getClothCount(); clothIndex++) {
+
+            VehiclePartStruct part = vehicleHandle.getCloth(clothIndex);
+            int tile = vehicleHandle.getClothTile(clothIndex);
+            int axis = part.getRole() == VehiclePartRole.SAIL ? EngineSetting.AXIS_X : EngineSetting.AXIS_Z;
+
+            for (int row = 0; row + 1 < EngineSetting.VEHICLE_CLOTH_ROWS; row++)
+                for (int column = 0; column + 1 < EngineSetting.VEHICLE_CLOTH_COLUMNS; column++) {
+
+                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row), 0);
+                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row + 1), 1);
+                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row + 1), 2);
+                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row), 3);
+                    writeSheet(axis, tile);
+                }
+        }
+    }
+
+    // Every cable with any length out as two ribbons crossed along each link, one spread along the length and one
+    // across it, front and back
+    private void writeCables(VehicleInstance vehicle) {
+
+        float[] points = vehicle.getCablePoints();
+        float half = EngineSetting.VEHICLE_CABLE_HALF_WIDTH;
+
+        for (int anchorIndex = 0; anchorIndex < vehicle.getVehicleHandle().getAnchorCount(); anchorIndex++) {
+
+            if (vehicle.getAnchorPayout(anchorIndex) <= 0f)
+                continue;
+
+            for (int link = 0; link + 1 < EngineSetting.VEHICLE_CABLE_POINTS; link++) {
+
+                int from = (anchorIndex * EngineSetting.VEHICLE_CABLE_POINTS + link) * EngineSetting.AXIS_COUNT;
+                int to = from + EngineSetting.AXIS_COUNT;
+
+                writeRibbon(points, from, to, half, 0f, EngineSetting.AXIS_Z);
+                writeRibbon(points, from, to, 0f, half, EngineSetting.AXIS_X);
+            }
+        }
+    }
+
+    // One ribbon between two points of a cable, spread either side of its line along the length or across it
+    private void writeRibbon(float[] points, int from, int to, float spreadX, float spreadZ, int axis) {
+
+        setCorner(0, points[from] - spreadX, points[from + 1], points[from + 2] - spreadZ);
+        setCorner(1, points[to] - spreadX, points[to + 1], points[to + 2] - spreadZ);
+        setCorner(2, points[to] + spreadX, points[to + 1], points[to + 2] + spreadZ);
+        setCorner(3, points[from] + spreadX, points[from + 1], points[from + 2] + spreadZ);
+        writeSheet(axis, cableTile);
+    }
+
+    // The quad in the corner scratch written front and back, read by the shader as facing along an axis either way;
+    // nothing once the rig mesh is full
+    private void writeSheet(int axis, int tile) {
+
+        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+
+        if (rigVertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE + sideVertices > EngineSetting.MESH_VERT_LIMIT)
+            return;
+
+        subVoxelManager.emitQuad(subVoxelManager.resolveFace(axis, true), cornerScratch, tile, rigVertices,
+                rigIndices);
+        reverseCorners();
+        subVoxelManager.emitQuad(subVoxelManager.resolveFace(axis, false), cornerScratch, tile, rigVertices,
+                rigIndices);
+    }
+
+    private void copyCorner(float[] points, int base, int corner) {
+        setCorner(corner, points[base], points[base + 1], points[base + 2]);
+    }
+
+    private void setCorner(int corner, float x, float y, float z) {
+
+        int base = corner * EngineSetting.AXIS_COUNT;
+
+        cornerScratch[base] = x;
+        cornerScratch[base + 1] = y;
+        cornerScratch[base + 2] = z;
+    }
+
+    // The corner scratch wound the other way, its first and third corners kept and its second and fourth swapped
+    private void reverseCorners() {
+
+        int second = EngineSetting.AXIS_COUNT;
+        int fourth = EngineSetting.AXIS_COUNT * 3;
+
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+
+            float swap = cornerScratch[second + axis];
+
+            cornerScratch[second + axis] = cornerScratch[fourth + axis];
+            cornerScratch[fourth + axis] = swap;
         }
     }
 

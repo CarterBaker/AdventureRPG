@@ -71,7 +71,7 @@ public class ShipwrightBranch extends BranchPackage {
                 || useTarget.getItemDefinitionHandle().getStation() != ItemStation.SHIPWRIGHT)
             return;
 
-        shipwrightSystem.open(ShipwrightStorage.SAVES);
+        shipwrightSystem.open(ShipwrightStorage.SAVES, playerManager.getPlayerForWindow(windowID));
     }
 
     // Table \\

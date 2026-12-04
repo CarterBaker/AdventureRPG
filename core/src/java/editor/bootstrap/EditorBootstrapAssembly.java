@@ -4,13 +4,11 @@ import editor.bootstrap.animationeditorpipeline.AnimationEditorPipeline;
 import editor.bootstrap.animationtreeeditorpipeline.AnimationTreeEditorPipeline;
 import editor.bootstrap.architecturebuilderpipeline.ArchitectureBuilderPipeline;
 import editor.bootstrap.biomeplannerpipeline.BiomePlannerPipeline;
-import editor.bootstrap.brushpipeline.BrushPipeline;
 import editor.bootstrap.cameraplannerpipeline.CameraPlannerPipeline;
 import editor.bootstrap.charactereditorpipeline.CharacterEditorPipeline;
 import editor.bootstrap.commandpipeline.CommandPipeline;
 import editor.bootstrap.filemenupipeline.FileMenuPipeline;
 import editor.bootstrap.imageeditorpipeline.ImageEditorPipeline;
-import editor.bootstrap.imagepipeline.ImagePipeline;
 import editor.bootstrap.infopipeline.InfoPipeline;
 import editor.bootstrap.itemeditorpipeline.ItemEditorPipeline;
 import editor.bootstrap.layerspipeline.LayersPipeline;
@@ -67,7 +65,6 @@ public class EditorBootstrapAssembly extends AssemblyPackage {
     protected void create() {
         create(TabPipeline.class);
         create(InfoPipeline.class);
-        create(BrushPipeline.class);
         create(StampPipeline.class);
         create(ToolPipeline.class);
         create(PropertiesPipeline.class);
@@ -75,7 +72,6 @@ public class EditorBootstrapAssembly extends AssemblyPackage {
         create(MaterialsPipeline.class);
         create(FileMenuPipeline.class);
         create(ItemEditorPipeline.class);
-        create(ImagePipeline.class);
         create(WorldEditorPipeline.class);
         create(SettlementPlannerPipeline.class);
         create(CameraPlannerPipeline.class);

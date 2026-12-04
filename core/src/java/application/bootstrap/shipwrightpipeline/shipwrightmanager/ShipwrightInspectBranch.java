@@ -2,6 +2,7 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
@@ -65,9 +66,16 @@ class ShipwrightInspectBranch extends BranchPackage {
             return;
 
         if (pickFitting(session, blueprint.getHelm(), EngineSetting.SHIPWRIGHT_ITEM_HELM, deck, x, z, pick)
+                || pickFitting(session, blueprint.getConsole(), EngineSetting.SHIPWRIGHT_ITEM_CONSOLE, deck, x, z,
+                        pick)
                 || pickFitting(session, blueprint.getCapstan(), EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN, deck, x, z,
                         pick))
             return;
+
+        for (int i = 0; i < ShipDrive.VALUES.length; i++)
+            if (pickCells(session, ShipwrightTool.FURNITURE, ShipDrive.VALUES[i].toItem(),
+                    blueprint.getDrives(ShipDrive.VALUES[i]), deck, x, z, pick))
+                return;
 
         if (pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(), blueprint.getDoors(), deck, x, z,
                 pick)
@@ -224,9 +232,15 @@ class ShipwrightInspectBranch extends BranchPackage {
     private void resolveItemFootprint(int item, int x, int z, int spin, ShipPickStruct out) {
 
         int fittings = EngineSetting.SHIP_FITTING_OCTANTS;
+        ShipDrive drive = ShipDrive.ofItem(item);
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM) {
+        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM || item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE) {
             out.setFootprint(x, z, x + 1, z + fittings);
+            return;
+        }
+
+        if (drive != null) {
+            out.setFootprint(x, z, x + drive.getSize(), z + drive.getSize());
             return;
         }
 

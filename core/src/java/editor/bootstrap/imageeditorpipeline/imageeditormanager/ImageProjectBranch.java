@@ -4,11 +4,11 @@ import java.io.File;
 
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import editor.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.bootstrap.imagepipeline.util.ImageMap;
-import editor.bootstrap.imagepipeline.util.MapGenerateOption;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;

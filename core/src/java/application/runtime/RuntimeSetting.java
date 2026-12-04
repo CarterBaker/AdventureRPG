@@ -934,15 +934,7 @@ public class RuntimeSetting {
     public static final String CHARACTER_FORMAT_PEAK = "peak %s";
     public static final String CHARACTER_FORMAT_EFFECTIVE = "with trades %s";
     public static final String CHARACTER_FORMAT_WAY = "Way %d";
-    public static final String CHARACTER_FORMAT_REQUIRE_LEVEL = "Level %d";
-    public static final String CHARACTER_FORMAT_REQUIRE_PROFICIENCY = "%s %d";
-    public static final String CHARACTER_FORMAT_REQUIRE_DEED = "%s  x%d";
-    public static final String CHARACTER_FORMAT_REQUIRE_PROFESSION = "Unlocked %s";
-    public static final String CHARACTER_FORMAT_REQUIRE_MORALITY_MIN = "Morality %d or more";
-    public static final String CHARACTER_FORMAT_REQUIRE_MORALITY_MAX = "Morality %d or less";
-    public static final String CHARACTER_FORMAT_REQUIRE_MORALITY_RANGE = "Morality %d to %d";
     public static final String CHARACTER_FORMAT_SWITCHED = "You are now a %s.";
-    public static final String CHARACTER_TEXT_REQUIRE_GRANTED = "Granted in the world";
     public static final String CHARACTER_TEXT_YES = "Yes";
     public static final String CHARACTER_TEXT_NO = "No";
     public static final String CHARACTER_TEXT_NONE = "";

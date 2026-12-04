@@ -759,8 +759,15 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-03: Blend Tree graph. Regenerated `menus/editor/EditorWindow.arpg` (Blend Tree and Blend Preview under
   Animations) and `menus/editor/AnimationTreeEditor.arpg` (the preview's view buttons gone; the views open from the
   Blend Tree's node graph).
+- 2026-12-03: Ship drives, styles and rigging. Added the `TabStyles` sprite with its companion (a copy of the other tab
+  sprites, for the Styles tab), the `ShipStyles.arpg` schema and the default ship styles `Merchantman.arpg`,
+  `ManOfWar.arpg` and `Corsair.arpg` under `assets/shipstyles/`; regenerated `menus/Shipwright.arpg` (the Styles tab
+  between Fittings and Masts) and `schemas/Vehicles.arpg` (`style`, `console`, and the `inboard_motors`,
+  `outboard_motors`, `fans` and `envelopes` lists in the deck default).
+- 2026-12-04: Crafting framework. Added the `Recipes.arpg` schema and the example recipes `Motors.arpg` and
+  `AirShips.arpg` under `assets/recipes/shipwright/` (drafting table options unlocked by Seafaring).
 
-## Textures and Sprites (2603 files)
+## Textures and Sprites (2604 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -942,6 +949,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `TabFurniture`
 - `TabHull`
 - `TabMasts`
+- `TabStyles`
 - `TurnLeft`
 - `TurnRight`
 - `Undo`
@@ -2265,7 +2273,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3878 files)
+## Data Files (3886 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3293,6 +3301,10 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 
 `Human.arpg`
 
+### `assets/recipes/shipwright/`
+
+`AirShips.arpg`, `Motors.arpg`
+
 ### `assets/relations/`
 
 `Relations.arpg`
@@ -3328,7 +3340,8 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
 `Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
 `Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
-`Rigs.arpg`, `Roads.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Settlements.arpg`, `Shaders.arpg`, `Shortcuts.arpg`,
+`Recipes.arpg`, `Rigs.arpg`, `Roads.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Settlements.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
+`Shortcuts.arpg`,
 `Skills.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
 `StructureLists.arpg`,
 `Structures.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
@@ -3512,6 +3525,10 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 ### `assets/shaders/weather/standard/`
 
 `WeatherShader.arpg`
+
+### `assets/shipstyles/`
+
+`Corsair.arpg`, `ManOfWar.arpg`, `Merchantman.arpg`
 
 ### `assets/shortcuts/`
 
@@ -3788,7 +3805,7 @@ images replace a tile's and it is baked again, its baked files are the owner's t
 `AddDeck.arpg`, `CatalogueItem.arpg`, `CatalogueNext.arpg`, `CataloguePrevious.arpg`, `CatalogueText.arpg`,
 `Close.arpg`, `ConfirmCancel.arpg`, `ConfirmDiscard.arpg`, `ConfirmSave.arpg`, `DeckDown.arpg`, `DeckUp.arpg`,
 `Launch.arpg`, `New.arpg`, `Redo.arpg`, `RemoveDeck.arpg`, `Save.arpg`, `ShipRow.arpg`, `TabFittings.arpg`,
-`TabFurniture.arpg`, `TabHull.arpg`, `TabMasts.arpg`, `TurnLeft.arpg`, `TurnRight.arpg`, `Undo.arpg`
+`TabFurniture.arpg`, `TabHull.arpg`, `TabMasts.arpg`, `TabStyles.arpg`, `TurnLeft.arpg`, `TurnRight.arpg`, `Undo.arpg`
 
 ### `assets/sprites/menus/wood/`
 

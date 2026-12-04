@@ -23,10 +23,12 @@ public class VehicleControlSystem extends SystemPackage {
      * works it: the helm is taken or left, every sail of a yard is set or
      * taken in together, the anchor dropped or weighed, and a door opened or
      * shut. While an entity holds a helm, activate() lets it go wherever the
-     * entity looks, and steer() is its turn at the wheel: its sideways input
-     * turns the wheel and it stands fast, the rudder answering only while
-     * the anchors are up and the vehicle is driven; it lets go once it moves
-     * off the helm or starts to swim.
+     * entity looks, and steer() is its turn at the wheel or console: its
+     * sideways input turns the wheel, its forward and back input opens and
+     * closes the motors' throttle, jump lets gas into the envelope and sprint
+     * lets it out, and it stands fast, the rudder answering only while the
+     * anchors are up and the vehicle is driven; it lets go once it moves off
+     * the helm or starts to swim.
      */
 
     // Internal
@@ -79,11 +81,14 @@ public class VehicleControlSystem extends SystemPackage {
         EntityInputHandle input = entity.getEntityInputHandle();
 
         vehicle.setWheelInput(input.getHorizontalX());
+        vehicle.setThrottleInput(input.getHorizontalZ());
+        vehicle.setLiftInput((input.isJump() ? 1f : 0f) - (input.isSprint() ? 1f : 0f));
         input.setForward(false);
         input.setBack(false);
         input.setLeft(false);
         input.setRight(false);
         input.setJump(false);
+        input.setSprint(false);
     }
 
     private boolean isAtHelm(EntityInstance entity, VehicleInstance vehicle) {

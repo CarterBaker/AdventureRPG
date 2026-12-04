@@ -13,15 +13,15 @@ import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import editor.bootstrap.brushpipeline.brush.BrushHandle;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
-import editor.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
-import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageColorUtility;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
@@ -191,7 +191,7 @@ class CharacterPaintBranch extends BranchPackage {
                         + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR
                         + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[map]
                         + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR
-                        + EditorSetting.IMAGE_FORMAT);
+                        + EngineSetting.IMAGE_FORMAT);
         CharacterPaintCanvasStruct canvas = new CharacterPaintCanvasStruct(
                 textureName,
                 map,
@@ -434,7 +434,7 @@ class CharacterPaintBranch extends BranchPackage {
             redoSteps.clear();
         }
 
-        while (undoSteps.size() > EditorSetting.IMAGE_HISTORY_MAX_STEPS)
+        while (undoSteps.size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
             undoSteps.remove(0);
 
         strokeCanvases.clear();

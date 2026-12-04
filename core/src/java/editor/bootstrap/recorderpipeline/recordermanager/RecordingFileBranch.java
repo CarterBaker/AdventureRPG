@@ -291,6 +291,7 @@ class RecordingFileBranch extends BranchPackage {
         vehicleArpg.addProperty("sails", track.getSailCount());
         vehicleArpg.addProperty("doors", track.getDoorCount());
         vehicleArpg.add("samples", packVehicle(track));
+        vehicleArpg.add("drive", packVehicleDrive(track));
         vehicleArpg.add("curves", buildCurves(track));
         return vehicleArpg;
     }
@@ -530,6 +531,21 @@ class RecordingFileBranch extends BranchPackage {
         RecordingArpgUtility.writeFloats(block, track.getSailHoists());
         RecordingArpgUtility.writeFloats(block, track.getDoorOpenings());
         return keep(track, EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
+    }
+
+    // The motors' throttle and the envelope's inflation, a block of their own so takes made before them still read
+    private ArpgElementStruct packVehicleDrive(RecordingVehicleTrackStruct track) {
+
+        ArpgElementStruct packed = packCache.find(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION);
+
+        if (packed != null)
+            return packed;
+
+        ByteBuffer block = RecordingArpgUtility.allocateBlock(
+                track.size(), EditorSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
+        RecordingArpgUtility.writeFloats(block, track.getThrottles());
+        RecordingArpgUtility.writeFloats(block, track.getInflations());
+        return keep(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, block);
     }
 
     private ArpgElementStruct packWeather(RecordingWeatherTrackStruct track) {
@@ -1158,6 +1174,7 @@ class RecordingFileBranch extends BranchPackage {
 
             if (track.getMastCount() < 0 || track.getSailCount() < 0 || track.getDoorCount() < 0
                     || !unpackVehicle(vehicleArpg.get("samples").getAsString(), track)
+                    || !unpackVehicleDrive(vehicleArpg, track)
                     || !parseCurves(vehicleArpg, "curves", track))
                 return false;
 
@@ -1424,6 +1441,33 @@ class RecordingFileBranch extends BranchPackage {
         RecordingArpgUtility.readFloats(block, count * track.getMastCount(), track.getBraceAngles());
         RecordingArpgUtility.readFloats(block, count * track.getSailCount(), track.getSailHoists());
         RecordingArpgUtility.readFloats(block, count * track.getDoorCount(), track.getDoorOpenings());
+        return true;
+    }
+
+    // A take made before motors and envelopes holds no drive block: every sample then reads idle and empty
+    private boolean unpackVehicleDrive(ArpgObjectStruct vehicleArpg, RecordingVehicleTrackStruct track) {
+
+        if (!ArpgUtility.hasString(vehicleArpg, "drive")) {
+
+            track.getThrottles().size(track.size());
+            track.getInflations().size(track.size());
+            return true;
+        }
+
+        ByteBuffer block = RecordingArpgUtility.fromText(
+                vehicleArpg.get("drive").getAsString(), EditorSetting.RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES);
+
+        if (block == null)
+            return false;
+
+        int count = RecordingArpgUtility.readSampleCount(block);
+
+        if (count != track.size())
+            return false;
+
+        RecordingArpgUtility.readFloats(block, count, track.getThrottles());
+        RecordingArpgUtility.readFloats(block, count, track.getInflations());
+        remember(track.getThrottles(), EditorSetting.RECORDER_PACK_RECORDED_REVISION, vehicleArpg.get("drive"));
         return true;
     }
 

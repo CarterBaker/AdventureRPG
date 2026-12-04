@@ -1,8 +1,11 @@
 package editor.bootstrap.shipviewerpipeline.shipviewermanager;
 
+import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
+import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
+import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import engine.root.ManagerPackage;
 
 public class ShipViewerManager extends ManagerPackage {
@@ -14,11 +17,15 @@ public class ShipViewerManager extends ManagerPackage {
      * name, looked up in the palette by each viewer; the table by its
      * session, built afresh by each viewer whenever its sheet rests. A table
      * closing lets its session go, and the viewers fall back to the vehicle.
-     * The revision moves only when the choice does.
+     * A ship style saved in the editor dresses ships in it at once: the style
+     * is applied to the game's palette and the ship on the table is compiled
+     * again in it. The revision moves when the choice or a style does.
      */
 
     // Internal
     private InfoManager infoManager;
+    private ShipStyleManager shipStyleManager;
+    private ShipwrightManager shipwrightManager;
 
     // Choice
     private String vehicleName;
@@ -30,11 +37,25 @@ public class ShipViewerManager extends ManagerPackage {
     @Override
     protected void get() {
         this.infoManager = get(InfoManager.class);
+        this.shipStyleManager = get(ShipStyleManager.class);
+        this.shipwrightManager = get(ShipwrightManager.class);
     }
 
     @Override
     protected void awake() {
         infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_VEHICLES, entry -> choose(entry.getEntryName()));
+        infoManager.addSaveListener(EditorSetting.INFO_SCHEMA_SHIP_STYLES, this::applyStyle);
+    }
+
+    // A ship style as it was saved applied to the game, the ship on the table dressed in it again
+    private void applyStyle(InfoEntryStruct entry) {
+
+        shipStyleManager.applyStyle(entry.getEntryName(), entry.getArpg());
+
+        if (session != null)
+            shipwrightManager.redress(session);
+
+        this.revision++;
     }
 
     // Management \\

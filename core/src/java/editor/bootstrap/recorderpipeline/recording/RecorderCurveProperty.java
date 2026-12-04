@@ -35,6 +35,8 @@ public enum RecorderCurveProperty {
     RISE_SPEED(EditorSetting.RECORDER_CURVE_LABEL_RISE_SPEED, RecorderCurveKind.SCALAR),
     GROUND_OFFSET(EditorSetting.RECORDER_CURVE_LABEL_GROUND_OFFSET, RecorderCurveKind.DISTANCE),
     RUDDER(EditorSetting.RECORDER_CURVE_LABEL_RUDDER, RecorderCurveKind.DEGREES),
+    THROTTLE(EditorSetting.RECORDER_CURVE_LABEL_THROTTLE, RecorderCurveKind.SCALAR),
+    INFLATION(EditorSetting.RECORDER_CURVE_LABEL_INFLATION, RecorderCurveKind.SCALAR),
     BRACE(EditorSetting.RECORDER_CURVE_LABEL_BRACE, RecorderCurveKind.DEGREES),
     HOIST(EditorSetting.RECORDER_CURVE_LABEL_HOIST, RecorderCurveKind.SCALAR),
     DOOR(EditorSetting.RECORDER_CURVE_LABEL_DOOR, RecorderCurveKind.SCALAR),
@@ -62,7 +64,7 @@ public enum RecorderCurveProperty {
     public static final RecorderCurveProperty[] PROJECTILE = {
             POSITION_X, POSITION_Y, POSITION_Z, YAW, PITCH, ROLL };
     public static final RecorderCurveProperty[] VEHICLE = {
-            POSITION_X, POSITION_Y, POSITION_Z, YAW, PITCH, ROLL, RUDDER };
+            POSITION_X, POSITION_Y, POSITION_Z, YAW, PITCH, ROLL, RUDDER, THROTTLE, INFLATION };
     public static final RecorderCurveProperty[] WEATHER = { DRIFT_X, DRIFT_Z, GUST };
     public static final RecorderCurveProperty[] CLOCK = { TIME };
     public static final RecorderCurveProperty[] BONE = {

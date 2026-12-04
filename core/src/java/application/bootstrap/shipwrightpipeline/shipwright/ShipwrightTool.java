@@ -13,8 +13,9 @@ public enum ShipwrightTool {
      * or a window is set on the wall or side it is cut through, and a hatch
      * in a floor; a staircase is set at its foot facing the way it climbs, a
      * ladder at its foot and a boarding ladder over the side of an open deck;
-     * a mast is stepped on the centre line; furniture, cannons, the helm and
-     * the capstan are set down. A painted tool works every octant the cursor
+     * a style dresses the whole ship, never set down on the sheet; a mast is
+     * stepped on the centre line; furniture, cannons, the helm, the console,
+     * the capstan and the drives are set down. A painted tool works every octant the cursor
      * crosses while held; any other works the octant it was pressed on once,
      * setting the thing in hand down there or picking up or taking away
      * whatever already stands there. Tools are taken up through the options
@@ -27,6 +28,7 @@ public enum ShipwrightTool {
     WALLS(EngineSetting.SHIPWRIGHT_TOOL_WALLS, true, null),
     OPENINGS(EngineSetting.SHIPWRIGHT_TOOL_OPENINGS, false, null),
     STAIRS(EngineSetting.SHIPWRIGHT_TOOL_STAIRS, false, null),
+    STYLES(EngineSetting.SHIPWRIGHT_TOOL_STYLES, false, null),
     MASTS(EngineSetting.SHIPWRIGHT_TOOL_MASTS, false, null),
     FURNITURE(EngineSetting.SHIPWRIGHT_TOOL_FURNITURE, false, null);
 

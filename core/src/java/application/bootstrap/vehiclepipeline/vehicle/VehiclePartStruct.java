@@ -14,8 +14,8 @@ public class VehiclePartStruct extends StructPackage {
      * with, the boxes of sub-voxels it fills in the vehicle's model grid and
      * the bounds around them. A part that moves keeps its pivot in model
      * blocks, its axle or hinge where it has one, how far it swings open, the
-     * mast, yard, sail or door it belongs to once assembly links it, and
-     * the meshes it is drawn with. The
+     * mast, yard, sail, door, anchor or cloth it belongs to once assembly
+     * links it, and the meshes it is drawn with. The
      * control a part works is its own when it is one, or the one it is a
      * fitting of, so a hand on a wheel's stand takes the wheel.
      * Boxes are six ints each, minimum inclusive and maximum exclusive. Rope
@@ -27,7 +27,7 @@ public class VehiclePartStruct extends StructPackage {
     // Identity
     private final String partName;
     private final VehiclePartRole role;
-    private final String textureName;
+    private String textureName;
     private final String linkName;
 
     // Pivot
@@ -40,6 +40,8 @@ public class VehiclePartStruct extends StructPackage {
     private int yardIndex;
     private int sailIndex;
     private int doorIndex;
+    private int anchorIndex;
+    private int clothIndex;
     private int controlIndex;
 
     // Boxes
@@ -86,6 +88,8 @@ public class VehiclePartStruct extends StructPackage {
         this.yardIndex = EngineSetting.INDEX_NOT_FOUND;
         this.sailIndex = EngineSetting.INDEX_NOT_FOUND;
         this.doorIndex = EngineSetting.INDEX_NOT_FOUND;
+        this.anchorIndex = EngineSetting.INDEX_NOT_FOUND;
+        this.clothIndex = EngineSetting.INDEX_NOT_FOUND;
         this.controlIndex = EngineSetting.INDEX_NOT_FOUND;
 
         // Boxes
@@ -200,6 +204,13 @@ public class VehiclePartStruct extends StructPackage {
         this.maxZ = Math.max(this.maxZ, maxZ);
     }
 
+    // Texture \\
+
+    // The part painted with another texture, as a ship's style dresses it before it is built
+    public void setTextureName(String textureName) {
+        this.textureName = textureName;
+    }
+
     // Links \\
 
     public void setMastIndex(int mastIndex) {
@@ -216,6 +227,14 @@ public class VehiclePartStruct extends StructPackage {
 
     public void setDoorIndex(int doorIndex) {
         this.doorIndex = doorIndex;
+    }
+
+    public void setAnchorIndex(int anchorIndex) {
+        this.anchorIndex = anchorIndex;
+    }
+
+    public void setClothIndex(int clothIndex) {
+        this.clothIndex = clothIndex;
     }
 
     public void setControlIndex(int controlIndex) {
@@ -282,6 +301,16 @@ public class VehiclePartStruct extends StructPackage {
 
     public boolean isDoor() {
         return doorIndex != EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    // The anchor this part hangs as, INDEX_NOT_FOUND when it is none
+    public int getAnchorIndex() {
+        return anchorIndex;
+    }
+
+    // The cloth this part is simulated as, INDEX_NOT_FOUND when it is none
+    public int getClothIndex() {
+        return clothIndex;
     }
 
     // The part whose control this part works, INDEX_NOT_FOUND when it works none

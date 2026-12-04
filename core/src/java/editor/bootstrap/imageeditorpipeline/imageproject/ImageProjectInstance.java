@@ -2,10 +2,10 @@ package editor.bootstrap.imageeditorpipeline.imageproject;
 
 import java.io.File;
 
-import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import editor.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
-import editor.bootstrap.imagepipeline.util.ImageMap;
-import editor.bootstrap.imagepipeline.util.MapGenerateOption;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 

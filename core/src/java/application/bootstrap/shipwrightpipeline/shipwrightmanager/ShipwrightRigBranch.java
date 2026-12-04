@@ -163,6 +163,7 @@ class ShipwrightRigBranch extends BranchPackage {
         ObjectArrayList<VehiclePartStruct> canvas = new ObjectArrayList<>();
 
         int base = resolveHeadBase(layout, masts);
+        boolean raft = blueprint.isRaft();
 
         for (int i = 0; i < masts.size(); i++) {
 
@@ -181,13 +182,15 @@ class ShipwrightRigBranch extends BranchPackage {
                 layout.reportBuildProblem(EngineSetting.SHIPWRIGHT_PROBLEM_MAST_BLOCKED);
 
             String mastName = resolveMastName(masts.size(), i);
-            int height = resolveMastHeight(layout, i, masts.size(), deck, base);
-            boolean nest = hasCrowsNest(height);
-            int tiers = resolveTierCount(height, nest);
+            int height = raft
+                    ? EngineSetting.SHIP_RAFT_MAST_HEIGHT
+                    : resolveMastHeight(layout, i, masts.size(), deck, base);
+            boolean nest = !raft && hasCrowsNest(height);
+            int tiers = raft ? 1 : resolveTierCount(height, nest);
 
             layout.addMast(height, tiers, nest);
             layout.addPart(buildMast(layout, mast, mastName, foot, deck, height));
-            addCanvas(layout, mast, mastName, deck, tiers, nest, canvas);
+            addCanvas(layout, mast, mastName, deck, tiers, nest, raft, canvas);
             canvas.add(buildShrouds(layout, mast, mastName, deck, height, tiers, nest, channels));
 
             if (nest) {
@@ -197,6 +200,9 @@ class ShipwrightRigBranch extends BranchPackage {
 
             addStay(blueprint, layout, i, deck, height, stays);
         }
+
+        addSpringStays(layout, masts, stays);
+        addFlag(layout, masts);
 
         if (!tops.isEmpty())
             layout.addPart(tops);
@@ -268,7 +274,8 @@ class ShipwrightRigBranch extends BranchPackage {
         return false;
     }
 
-    // Each tier's yard on the mast's forward face and its sail hanging beneath it, a sub-voxel thick
+    // Each tier's yard on the mast's forward face and its sail hanging beneath it, a sub-voxel thick; a raft's one
+    // small sail no wider than SHIP_RAFT_SAIL_HALF_SPAN either side
     private void addCanvas(
             ShipLayoutStruct layout,
             ShipMastStruct mast,
@@ -276,13 +283,15 @@ class ShipwrightRigBranch extends BranchPackage {
             int deck,
             int tiers,
             boolean nest,
+            boolean raft,
             ObjectArrayList<VehiclePartStruct> canvas) {
 
         int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
         int center = EngineSetting.SHIP_SHEET_HALF_BREADTH * octant;
         int fore = (layout.getOriginX() + mast.getX() + EngineSetting.SHIP_MAST_OCTANTS) * octant;
-        float span = shipwrightHullBranch.findWidestSection(layout, mast.getX()) * octant
+        float width = shipwrightHullBranch.findWidestSection(layout, mast.getX()) * octant
                 * EngineSetting.SHIP_SAIL_SPAN_SHARE;
+        float span = raft ? Math.min(width, EngineSetting.SHIP_RAFT_SAIL_HALF_SPAN) : width;
 
         for (int tier = 0; tier < tiers; tier++) {
 
@@ -399,8 +408,10 @@ class ShipwrightRigBranch extends BranchPackage {
 
         int inner = nest ? 1 + EngineSetting.SHIP_CROWS_NEST_REACH : 1;
         int steps = Math.max(1, deckHalf - inner);
-        int minX = middleX - EngineSetting.SHIP_SHROUD_HALF_SPAN;
-        int maxX = middleX + EngineSetting.SHIP_SHROUD_HALF_SPAN;
+        int footSpan = EngineSetting.SHIP_SHROUD_HALF_SPAN;
+        int headSpan = nest ? footSpan : Math.min(footSpan, EngineSetting.SHIP_MAST_OCTANTS * octant / 2);
+        int minX = middleX - footSpan;
+        int maxX = middleX + footSpan;
         int innerReach = inner * octant;
         int outerReach = deckHalf * octant + EngineSetting.SHIP_CHANNEL_REACH_SUB_VOXELS;
         int sheet = EngineSetting.SHIP_SHEET_BREADTH * octant;
@@ -413,8 +424,10 @@ class ShipwrightRigBranch extends BranchPackage {
             int low = top - (top - bottom) * (step + 1) / steps;
             int near = resolveShroudReach(innerReach, outerReach, step, steps);
             int far = resolveShroudReach(innerReach, outerReach, step + 1, steps);
+            int highSpan = resolveShroudReach(headSpan, footSpan, step, steps);
+            int lowSpan = resolveShroudReach(headSpan, footSpan, step + 1, steps);
 
-            addRatline(shrouds, minX, maxX, low, high, middleZ + near * outward,
+            addRatline(shrouds, middleX, lowSpan, highSpan, low, high, middleZ + near * outward,
                     Math.clamp(middleZ + far * outward, 0, sheet));
         }
 
@@ -425,8 +438,9 @@ class ShipwrightRigBranch extends BranchPackage {
             addChannel(channels, minX, maxX, bottom, Math.max(0, middleZ - outerReach), middleZ - deckHalf * octant);
     }
 
-    // How far from the centre line a shroud reaches a step down from its head, in sub-voxels: little at first and
-    // more with every step, so the netting hangs close in under its head and spreads toward its foot
+    // How far a shroud reaches a step down from its head, in sub-voxels, out from the centre line or along the length
+    // from its middle: little at first and more with every step, so the netting hangs close in under its head and
+    // spreads toward its foot
     private int resolveShroudReach(int innerReach, int outerReach, int step, int steps) {
 
         float share = (float) Math.pow((float) step / steps, EngineSetting.SHIP_SHROUD_CURVE);
@@ -483,13 +497,22 @@ class ShipwrightRigBranch extends BranchPackage {
     }
 
     // One step of a shroud's netting: a sheet falling from the inboard edge at its head to the outboard edge at its
-    // foot, the ratlines drawn on it, its own climb zone keeping the climber close to it
-    private void addRatline(VehiclePartStruct shrouds, int minX, int maxX, int low, int high, int innerZ, int outerZ) {
+    // foot, narrower at its head than its foot so the netting closes in on the mast as it climbs, the ratlines drawn
+    // on it, its own climb zone keeping the climber close to it
+    private void addRatline(
+            VehiclePartStruct shrouds,
+            int middleX,
+            int lowSpan,
+            int highSpan,
+            int low,
+            int high,
+            int innerZ,
+            int outerZ) {
         shrouds.addQuad(EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z,
-                minX, low, outerZ,
-                maxX, low, outerZ,
-                maxX, high, innerZ,
-                minX, high, innerZ);
+                middleX - lowSpan, low, outerZ,
+                middleX + lowSpan, low, outerZ,
+                middleX + highSpan, high, innerZ,
+                middleX - highSpan, high, innerZ);
     }
 
     // The sub-voxel along the length a mast's shrouds are centred on
@@ -502,7 +525,8 @@ class ShipwrightRigBranch extends BranchPackage {
 
     // Stays \\
 
-    // From a mast's head forward and down to the foot of the next mast forward, or to the bowsprit's tip
+    // From a mast's head forward and down to the foot of the next mast forward, or to the bowsprit's tip; the heads
+    // are stayed to one another by addSpringStays
     private void addStay(
             ShipBlueprintStruct blueprint,
             ShipLayoutStruct layout,
@@ -542,6 +566,77 @@ class ShipwrightRigBranch extends BranchPackage {
             return;
 
         ShipRopeUtility.addRope(stays, startX, top, z, endX, bottom, z);
+    }
+
+    // From every mast's head forward to the head of the next mast forward, so the heads of the line are stayed to
+    // one another however their heights fall
+    private void addSpringStays(
+            ShipLayoutStruct layout,
+            ObjectArrayList<ShipMastStruct> masts,
+            VehiclePartStruct stays) {
+
+        int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
+        int z = EngineSetting.SHIP_SHEET_HALF_BREADTH * octant;
+
+        for (int i = 0; i + 1 < masts.size(); i++) {
+
+            int aftDeck = resolveDeckLayer(layout, masts.get(i));
+            int foreDeck = resolveDeckLayer(layout, masts.get(i + 1));
+
+            if (aftDeck == EngineSetting.SHIP_LEVEL_NONE || foreDeck == EngineSetting.SHIP_LEVEL_NONE)
+                continue;
+
+            int fromX = (layout.getOriginX() + masts.get(i).getX() + EngineSetting.SHIP_MAST_OCTANTS) * octant;
+            int toX = (layout.getOriginX() + masts.get(i + 1).getX()) * octant;
+            int fromY = resolveMastTop(layout.getMastHeight(i), aftDeck) - EngineSetting.SHIP_MAST_HEAD * octant;
+            int toY = resolveMastTop(layout.getMastHeight(i + 1), foreDeck) - EngineSetting.SHIP_MAST_HEAD * octant;
+
+            if (toX > fromX)
+                ShipRopeUtility.addRope(stays, fromX, fromY, z, toX, toY, z);
+        }
+    }
+
+    // Flag \\
+
+    // A staff over the head of the tallest mast with the ship's flag flying aft from it
+    private void addFlag(ShipLayoutStruct layout, ObjectArrayList<ShipMastStruct> masts) {
+
+        int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
+        int tallest = EngineSetting.INDEX_NOT_FOUND;
+        int head = 0;
+
+        for (int i = 0; i < masts.size(); i++) {
+
+            int deck = resolveDeckLayer(layout, masts.get(i));
+
+            if (deck == EngineSetting.SHIP_LEVEL_NONE || resolveMastTop(layout.getMastHeight(i), deck) <= head)
+                continue;
+
+            tallest = i;
+            head = resolveMastTop(layout.getMastHeight(i), deck);
+        }
+
+        if (tallest == EngineSetting.INDEX_NOT_FOUND)
+            return;
+
+        int staff = EngineSetting.SHIP_FLAG_STAFF_SUB_VOXELS;
+        int middleX = (layout.getOriginX() + masts.get(tallest).getX()) * octant
+                + EngineSetting.SHIP_MAST_OCTANTS * octant / 2;
+        int middleZ = EngineSetting.SHIP_SHEET_HALF_BREADTH * octant;
+        int top = head + EngineSetting.SHIP_FLAG_STAFF_OCTANTS * octant;
+        int hoist = middleX - staff / 2;
+        VehiclePartStruct staffPart = createPart(
+                EngineSetting.SHIP_PART_FLAG_STAFF, VehiclePartRole.STRUCTURE, EngineSetting.SHIP_TEXTURE_SPAR);
+        VehiclePartStruct flag = createPart(
+                EngineSetting.SHIP_PART_FLAG, VehiclePartRole.FLAG, EngineSetting.SHIP_TEXTURE_FLAG);
+
+        staffPart.addBox(middleX - staff / 2, head, middleZ - staff / 2, middleX + staff / 2, top,
+                middleZ + staff / 2);
+        flag.addBox(Math.max(0, hoist - EngineSetting.SHIP_FLAG_LENGTH_SUB_VOXELS),
+                top - EngineSetting.SHIP_FLAG_HEIGHT_SUB_VOXELS, middleZ, hoist, top, middleZ + 1);
+
+        layout.addPart(staffPart);
+        layout.addPart(flag);
     }
 
     // Mast \\

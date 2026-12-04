@@ -52,7 +52,11 @@ class ShipwrightHullBranch extends BranchPackage {
      * right over it, opening a hatchway there, or in the open up the face of
      * the raised deck it faces. A boarding ladder hangs from the edge of an
      * open deck down the outside of the hull to its keel, clear of the widest
-     * of the side below, its bulwark opened where it comes aboard. A hatch
+     * of the side below, its bulwark opened where it comes aboard. Every hull
+     * has a ladder let into its side either side, as near amidships as the
+     * side runs whole from above the bilge up to an open deck, its octants of
+     * planking opened for the recess its rungs stand in and its bulwark
+     * opened where it comes aboard. A hatch
      * lies in a floor over a deck: set on an opening a stair or ladder climbs
      * through it closes the whole of it, anywhere else it cuts its own. A
      * grate or a glass floor lies fixed over the whole of the opening it is
@@ -62,6 +66,18 @@ class ShipwrightHullBranch extends BranchPackage {
      * compile asks again before laying it. Every query about where floors lie
      * goes through here.
      */
+
+    // Scratch — main thread only
+    private int[] extent;
+
+    // Base \\
+
+    @Override
+    protected void create() {
+
+        // Scratch
+        this.extent = new int[2];
+    }
 
     // Sections \\
 
@@ -142,10 +158,12 @@ class ShipwrightHullBranch extends BranchPackage {
 
     // Bulwarks \\
 
-    // A bulwark round every open deck where it looks out over nothing, the lowest bulwark's top kept as the sill
-    void layBulwarks(ShipLayoutStruct layout) {
+    // A bulwark round every open deck where it looks out over nothing, the lowest bulwark's top kept as the sill; a
+    // raft is left open at its edge, the sea coming aboard over its deck
+    void layBulwarks(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
 
         ShipOctantGridStruct grid = layout.getGrid();
+        boolean raft = blueprint.isRaft();
         int sill = layout.getSectionLayers();
 
         for (int y = 0; y < layout.getSectionLayers(); y += EngineSetting.SHIP_DECK_HEIGHT)
@@ -156,7 +174,7 @@ class ShipwrightHullBranch extends BranchPackage {
                             || !isDeckEdge(layout, x, y, z))
                         continue;
 
-                    sill = Math.min(sill, y + 1 + layBulwark(grid, layout.getOriginX() + x, y, z));
+                    sill = Math.min(sill, y + 1 + (raft ? 0 : layBulwark(grid, layout.getOriginX() + x, y, z)));
                 }
 
         layout.setSillHeight(sill * EngineSetting.SUB_BLOCK_SIZE);
@@ -740,6 +758,127 @@ class ShipwrightHullBranch extends BranchPackage {
                 return EngineSetting.SHIPWRIGHT_PROBLEM_BOARDING_EDGE;
 
         return EngineSetting.SHIP_PROBLEM_NONE;
+    }
+
+    // Hull Ladders \\
+
+    // A ladder let into the side either side, as near amidships as the side allows, so whoever falls overboard can
+    // always climb back aboard
+    void layHullLadders(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+
+        if (!blueprint.resolveExtent(extent))
+            return;
+
+        int middle = (extent[0] + extent[1]) / 2;
+
+        for (int side = 0; side < EngineSetting.SHIP_SIDE_COUNT; side++)
+            for (int offset = 0; offset < EngineSetting.SHIP_SHEET_LENGTH; offset++) {
+
+                if (canLetIn(blueprint, layout, middle + offset, side)) {
+                    letIn(layout, middle + offset, side);
+                    break;
+                }
+
+                if (offset > 0 && canLetIn(blueprint, layout, middle - offset, side)) {
+                    letIn(layout, middle - offset, side);
+                    break;
+                }
+            }
+    }
+
+    // True when a ladder a stair's width along the sheet from an octant can be let into one side: the side's planking
+    // whole at its outer edge from above the bilge up to an open deck's edge at the same height all along, clear of
+    // every mast's channels
+    private boolean canLetIn(ShipBlueprintStruct blueprint, ShipLayoutStruct layout, int x, int side) {
+
+        int width = EngineSetting.SHIP_STAIR_WIDTH;
+
+        if (x < 0 || x + width > EngineSetting.SHIP_SHEET_LENGTH)
+            return false;
+
+        for (int i = 0; i < blueprint.getMasts().size(); i++)
+            if (Math.abs(blueprint.getMasts().get(i).getX() - x) < EngineSetting.SHIP_MAST_OCTANTS + width)
+                return false;
+
+        int top = findOpenTop(layout, x, side);
+
+        if (top == EngineSetting.SHIP_LEVEL_NONE)
+            return false;
+
+        for (int along = 0; along < width; along++) {
+
+            int bottom = findSideBottom(layout, x + along, side);
+
+            if (bottom == EngineSetting.SHIP_LEVEL_NONE || findOpenTop(layout, x + along, side) != top
+                    || top - bottom <= EngineSetting.SHIP_HULL_LADDER_MIN_RISE)
+                return false;
+
+            for (int y = bottom + 1; y < top; y++)
+                if (layout.getGrid().get(layout.getOriginX() + x + along, y,
+                        toEdgeZ(layout.getSection(x + along, y, side), side)) != ShipPiece.HULL)
+                    return false;
+        }
+
+        return true;
+    }
+
+    // The side's outermost planking opened for the ladder's recess from above the bilge to the open deck, the
+    // bulwark over the deck's edge opened where it comes aboard, and every octant kept for its rungs and landing
+    private void letIn(ShipLayoutStruct layout, int x, int side) {
+
+        ShipOctantGridStruct grid = layout.getGrid();
+        int top = findOpenTop(layout, x, side);
+        int spin = side == EngineSetting.SHIP_SIDE_STARBOARD ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1;
+
+        for (int along = 0; along < EngineSetting.SHIP_STAIR_WIDTH; along++) {
+
+            int gridX = layout.getOriginX() + x + along;
+            int edge = toEdgeZ(layout.getSection(x + along, top, side), side);
+
+            for (int y = findSideBottom(layout, x + along, side) + 1; y < top; y++) {
+
+                int z = toEdgeZ(layout.getSection(x + along, y, side), side);
+
+                grid.clear(gridX, y, z);
+                layout.addHullLadder(gridX, y, z, spin);
+            }
+
+            clearLanding(grid, gridX, top, edge);
+            layout.addHullLanding(gridX, top + 1, edge, spin);
+        }
+    }
+
+    // The floor layer of the highest deck whose open floor reaches the side at an octant along the sheet,
+    // SHIP_LEVEL_NONE when no open deck does
+    private int findOpenTop(ShipLayoutStruct layout, int x, int side) {
+
+        for (int y = layout.getSectionLayers() - 1; y >= 0; y--) {
+
+            int section = layout.getSection(x, y, side);
+
+            if (y % EngineSetting.SHIP_DECK_HEIGHT == 0 && section > 0)
+                return layout.getGrid().get(layout.getOriginX() + x, y, toEdgeZ(section, side))
+                        == ShipPiece.WEATHER_DECK ? y : EngineSetting.SHIP_LEVEL_NONE;
+        }
+
+        return EngineSetting.SHIP_LEVEL_NONE;
+    }
+
+    // The lowest layer the side reaches on one side at an octant along the sheet, SHIP_LEVEL_NONE when none
+    private int findSideBottom(ShipLayoutStruct layout, int x, int side) {
+
+        for (int y = 0; y < layout.getSectionLayers(); y++)
+            if (layout.getSection(x, y, side) > 0)
+                return y;
+
+        return EngineSetting.SHIP_LEVEL_NONE;
+    }
+
+    // The outermost octant across the sheet a section reaches on its side
+    private static int toEdgeZ(int section, int side) {
+        return side == EngineSetting.SHIP_SIDE_STARBOARD
+                ? ShipCellUtility.toStarboard(section - 1)
+                : ShipCellUtility.toPort(section - 1);
     }
 
     // Hatches \\

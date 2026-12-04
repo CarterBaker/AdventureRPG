@@ -872,6 +872,10 @@ public class DevRecorderSystem extends SystemPackage {
         puppet.refreshRotation();
         puppet.setRudderAngle(RecordingCurveUtility.resolveFloat(
                 track, RecorderCurveProperty.RUDDER, takeTime, track.getRudderAngles(), sample, blend));
+        puppet.setThrottle(RecordingCurveUtility.resolveFloat(
+                track, RecorderCurveProperty.THROTTLE, takeTime, track.getThrottles(), sample, blend));
+        puppet.setInflation(RecordingCurveUtility.resolveFloat(
+                track, RecorderCurveProperty.INFLATION, takeTime, track.getInflations(), sample, blend));
         puppet.setAnchored(track.getAnchored().getInt(sample) != 0);
 
         for (int i = 0; i < Math.min(track.getMastCount(), vehicleHandle.getMastCount()); i++)
@@ -886,6 +890,7 @@ public class DevRecorderSystem extends SystemPackage {
             puppet.setDoorOpening(i, RecordingCurveUtility.resolvePart(track, RecorderCurveProperty.DOOR, i,
                     takeTime, track.getDoorOpenings(), track.getDoorCount(), sample, blend));
 
+        vehicleManager.animate(puppet, internal.getDeltaTime());
         shownVehicles.add(puppet);
     }
 

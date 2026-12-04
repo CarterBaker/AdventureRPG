@@ -69,6 +69,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
     // Internal
     private ShipwrightHullBranch shipwrightHullBranch;
+    private ShipwrightDriveBranch shipwrightDriveBranch;
     private FurnishingManager furnishingManager;
     private LootTableManager lootTableManager;
     private ItemRotationBufferSystem itemRotationBufferSystem;
@@ -109,6 +110,7 @@ class ShipwrightFittingBranch extends BranchPackage {
     @Override
     protected void get() {
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
+        this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
         this.furnishingManager = get(FurnishingManager.class);
         this.lootTableManager = get(LootTableManager.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
@@ -632,9 +634,13 @@ class ShipwrightFittingBranch extends BranchPackage {
         if (blueprint.hasHelm())
             addHelm(layout, blueprint.getHelm());
 
+        if (blueprint.hasConsole())
+            shipwrightDriveBranch.addConsole(layout, blueprint.getConsole());
+
         if (blueprint.hasCapstan())
             addCapstan(layout, blueprint.getCapstan());
 
+        shipwrightDriveBranch.addDrives(blueprint, layout);
         addRudder(layout);
         addAnchors(layout);
         addHatchLids(layout);
@@ -644,6 +650,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         addPortLids(layout);
         addLadders(layout);
         addBoardingLadders(layout);
+        addHullLadders(layout);
     }
 
     // Lids \\
@@ -772,13 +779,16 @@ class ShipwrightFittingBranch extends BranchPackage {
     }
 
     // A lid over every gun port cut through the planking, closing it from outside, hinged along its top outer edge,
-    // swinging out and up
+    // swinging out and up, and every port lined through its whole depth so no gap ever shows round it
     void addPortLids(ShipLayoutStruct layout) {
 
         IntArrayList boxes = layout.getPortBoxes();
         int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
         int thickness = EngineSetting.SHIP_LID_THICKNESS_SUB_VOXELS;
         float angle = (float) Math.toRadians(EngineSetting.SHIP_PORT_OPEN_DEGREES);
+        VehiclePartStruct linings = new VehiclePartStruct(
+                EngineSetting.SHIP_PART_PORT_LININGS, VehiclePartRole.STRUCTURE, EngineSetting.SHIP_TEXTURE_WALL,
+                EngineSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
@@ -789,6 +799,7 @@ class ShipwrightFittingBranch extends BranchPackage {
             int top = ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_Y) * octant;
 
             readFittingBox(boxes, i);
+            addPortLining(linings, normal, outward);
 
             if (outward)
                 panelMin[normal] = panelMax[normal] - thickness;
@@ -801,6 +812,37 @@ class ShipwrightFittingBranch extends BranchPackage {
 
             addPanel(lid, normal, outward, EngineSetting.AXIS_Y, 0, 0);
             layout.addPart(lid);
+        }
+
+        if (!linings.isEmpty())
+            layout.addPart(linings);
+    }
+
+    // A paper thin sleeve round the inside of the port in the panel scratch, sill, head and both cheeks, from its
+    // inboard end up to the lid closing its outer end, so the planking a curved side leaves at different depths round
+    // the port never shows a gap through to the deck
+    private void addPortLining(VehiclePartStruct linings, int normal, boolean outerPositive) {
+
+        int across = EngineSetting.AXIS_COUNT * (EngineSetting.AXIS_COUNT - 1) / 2 - normal - EngineSetting.AXIS_Y;
+        int skin = EngineSetting.SHIP_PORT_LINING_SUB_VOXELS;
+
+        for (int face = 0; face < EngineSetting.SHIP_PORT_LINING_FACES; face++) {
+
+            int axis = face < 2 ? EngineSetting.AXIS_Y : across;
+
+            resetPanelBox();
+
+            if (outerPositive)
+                boxMax[normal] -= EngineSetting.SHIP_LID_THICKNESS_SUB_VOXELS;
+            else
+                boxMin[normal] += EngineSetting.SHIP_LID_THICKNESS_SUB_VOXELS;
+
+            if ((face & 1) == 0)
+                boxMax[axis] = boxMin[axis] + skin;
+            else
+                boxMin[axis] = boxMax[axis] - skin;
+
+            linings.addBox(boxMin[0], boxMin[1], boxMin[2], boxMax[0], boxMax[1], boxMax[2]);
         }
     }
 
@@ -978,6 +1020,65 @@ class ShipwrightFittingBranch extends BranchPackage {
         ladders.addQuad(
                 stepZ > 0 ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_Z,
                 minX, minY, face, maxX, minY, face, maxX, maxY, face, minX, maxY, face);
+    }
+
+    // Hull Ladders \\
+
+    // Every ladder let into the side: each octant of planking opened for it closed again by a backing as thick as
+    // the planking less the recess, so the hull stays whole and watertight, two rungs across the recess in front of
+    // it, and at the deck's edge a post and grab rail to come aboard by
+    void addHullLadders(ShipLayoutStruct layout) {
+
+        IntArrayList boxes = layout.getHullLadderBoxes();
+        IntArrayList landings = layout.getHullLandingBoxes();
+        int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
+        int recess = EngineSetting.SHIP_HULL_LADDER_RECESS_SUB_VOXELS;
+        int rung = EngineSetting.SHIP_HULL_LADDER_RUNG_SUB_VOXELS;
+        VehiclePartStruct backs = new VehiclePartStruct(
+                EngineSetting.SHIP_PART_HULL_LADDER_BACKS, VehiclePartRole.HULL, EngineSetting.SHIP_TEXTURE_HULL,
+                EngineSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+        VehiclePartStruct rungs = new VehiclePartStruct(
+                EngineSetting.SHIP_PART_HULL_LADDERS, VehiclePartRole.LADDER, EngineSetting.SHIP_TEXTURE_SPAR,
+                EngineSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+
+        for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
+
+            readFittingBox(boxes, i);
+
+            boolean outward = ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.SHIP_FITTING_SPIN) == 1;
+            int innerZ = outward ? panelMin[EngineSetting.AXIS_Z] : panelMin[EngineSetting.AXIS_Z] + recess;
+            int outerZ = outward ? panelMax[EngineSetting.AXIS_Z] - recess : panelMax[EngineSetting.AXIS_Z];
+            int rungZ = outward ? panelMax[EngineSetting.AXIS_Z] - recess / 2 - 1 : panelMin[EngineSetting.AXIS_Z]
+                    + recess / 2;
+
+            backs.addBox(panelMin[0], panelMin[1], innerZ, panelMax[0], panelMax[1], outerZ);
+
+            for (int step = 0; step < 2; step++) {
+
+                int y = panelMin[1] + octant / 4 + step * octant / 2;
+
+                rungs.addBox(panelMin[0], y, rungZ, panelMax[0], y + rung, rungZ + 1);
+            }
+        }
+
+        for (int i = 0; i < ShipLayoutStruct.countFittings(landings); i++) {
+
+            readFittingBox(landings, i);
+
+            boolean outward = ShipLayoutStruct.getFittingBound(landings, i, EngineSetting.SHIP_FITTING_SPIN) == 1;
+            int railZ = outward ? panelMax[EngineSetting.AXIS_Z] - rung : panelMin[EngineSetting.AXIS_Z];
+            int middleX = (panelMin[0] + panelMax[0]) / 2;
+            int top = panelMin[1] + EngineSetting.SHIP_LADDER_HANDHOLD * octant;
+
+            rungs.addBox(middleX - rung / 2, panelMin[1], railZ, middleX + rung / 2, top, railZ + rung);
+            rungs.addBox(panelMin[0], top - rung, railZ, panelMax[0], top, railZ + rung);
+        }
+
+        if (!backs.isEmpty())
+            layout.addPart(backs);
+
+        if (!rungs.isEmpty())
+            layout.addPart(rungs);
     }
 
     // Boarding Ladders \\
@@ -1341,7 +1442,7 @@ class ShipwrightFittingBranch extends BranchPackage {
     // Anchors \\
 
     // As many anchors as the hull's length carries, each hung at a cathead outboard of the side near the bow, then
-    // the quarters, its cable let out below it only while it is down
+    // the quarters; its cable is paid out from its hawse at the top of its shank as it is let go
     private void addAnchors(ShipLayoutStruct layout) {
 
         int center = EngineSetting.SHIP_SHEET_HALF_BREADTH;
@@ -1356,16 +1457,13 @@ class ShipwrightFittingBranch extends BranchPackage {
                 Math.round(length * EngineSetting.SUB_BLOCK_SIZE / EngineSetting.SHIP_ANCHOR_LENGTH_PER_ANCHOR)));
         int setback = Math.max(1, Math.round(length * EngineSetting.SHIP_ANCHOR_SETBACK_SHARE));
 
-        layout.setAnchorDrop(layout.getSectionLayers() * EngineSetting.SUB_BLOCK_SIZE
-                + EngineSetting.SHIP_ANCHOR_BELOW_KEEL);
-
         for (int anchor = 0; anchor < count; anchor++)
             addAnchor(layout, anchor, anchor < 2 ? stem - setback : stern + setback, anchor % 2 == 0);
     }
 
-    // One anchor hung outboard of the side at an octant along the sheet, and the cable it pays out as it drops; an
-    // anchor never reaches past the edge of the sheet or below the keel, so a hull drawn full breadth or a single
-    // deck high still carries one within its model grid
+    // One anchor hung outboard of the side at an octant along the sheet; an anchor never reaches past the edge of
+    // the sheet or below the keel, so a hull drawn full breadth or a single deck high still carries one within its
+    // model grid
     private void addAnchor(ShipLayoutStruct layout, int anchorIndex, int x, boolean starboard) {
 
         int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
@@ -1397,14 +1495,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         anchor.addBox(middleX + arm - 2, crown, middleZ - 1, middleX + arm, crown + fluke, middleZ + 1);
         anchor.addBox(middleX - 1, cathead - 2, middleZ - fluke, middleX + 1, cathead, middleZ + fluke);
 
-        int drop = Math.round(layout.getAnchorDrop() * EngineSetting.SUB_VOXEL_RESOLUTION);
-        VehiclePartStruct cable = new VehiclePartStruct(
-                EngineSetting.SHIP_PART_CABLE + (anchorIndex + 1), VehiclePartRole.CABLE,
-                EngineSetting.SHIP_TEXTURE_ROPE, EngineSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
-        ShipRopeUtility.addRope(cable, middleX, cathead + 2, middleZ, middleX, cathead - drop, middleZ);
-
         layout.addPart(anchor);
-        layout.addPart(cable);
     }
 
     // The aftmost or foremost octant along the sheet the hull reaches on a line along its length
@@ -1500,7 +1591,8 @@ class ShipwrightFittingBranch extends BranchPackage {
                 ShipCellUtility.unpackZ(cell) * octant);
     }
 
-    // The capstan's drum, cap and bars over its square of floor from a corner given in sub-voxels, added to the parts
+    // The capstan's drum, cap and bars over its square of floor from a corner given in sub-voxels, turning about the
+    // middle of its drum, added to the parts
     void buildCapstan(ObjectArrayList<VehiclePartStruct> parts, int minX, int floor, int minZ) {
 
         int span = EngineSetting.SHIP_FITTING_OCTANTS * EngineSetting.SHIP_OCTANT_SUB_VOXELS;
@@ -1509,9 +1601,11 @@ class ShipwrightFittingBranch extends BranchPackage {
         int drum = EngineSetting.SHIP_CAPSTAN_DRUM_HEIGHT;
         int bar = EngineSetting.SHIP_CAPSTAN_BAR_REACH;
 
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
         VehiclePartStruct capstan = new VehiclePartStruct(
                 EngineSetting.SHIP_PART_CAPSTAN, VehiclePartRole.CAPSTAN, EngineSetting.SHIP_TEXTURE_SPAR,
-                EngineSetting.SHIP_LINK_NONE, new Vector3(), EngineSetting.AXIS_Y, 0f);
+                EngineSetting.SHIP_LINK_NONE, new Vector3(middleX * scale, floor * scale, middleZ * scale),
+                EngineSetting.AXIS_Y, 0f);
         capstan.addBox(minX + 3, floor, minZ + 3, minX + span - 3, floor + drum, minZ + span - 3);
         capstan.addBox(minX + 1, floor + drum, minZ + 1, minX + span - 1, floor + drum + 2, minZ + span - 1);
         capstan.addBox(middleX - bar, floor + drum + 2, middleZ - 1, middleX + bar, floor + drum + 3, middleZ + 1);
@@ -1554,7 +1648,7 @@ class ShipwrightFittingBranch extends BranchPackage {
     }
 
     // The aftmost octant along the sheet the hull reaches on the centre line within a deck of its bottom
-    private int findSternPost(ShipLayoutStruct layout, int center) {
+    int findSternPost(ShipLayoutStruct layout, int center) {
 
         for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
             for (int y = 0; y < Math.min(layout.getSectionLayers(), EngineSetting.SHIP_DECK_HEIGHT); y++)

@@ -8,6 +8,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
@@ -230,6 +231,18 @@ class VehicleGeometryBranch extends BranchPackage {
     }
 
     // Utility \\
+
+    // The tile ID of every piece of cloth, indexed by cloth, resolved once so its cloth is drawn without a lookup
+    int[] resolveClothTiles(ObjectArrayList<VehiclePartStruct> parts, IntArrayList clothParts) {
+
+        int[] clothTiles = new int[clothParts.size()];
+
+        for (int clothIndex = 0; clothIndex < clothParts.size(); clothIndex++)
+            clothTiles[clothIndex] = subVoxelManager.resolveTile(
+                    parts.get(clothParts.getInt(clothIndex)).getTextureName());
+
+        return clothTiles;
+    }
 
     // The tile ID of every part, indexed by part
     private int[] resolvePartTiles(ObjectArrayList<VehiclePartStruct> parts) {

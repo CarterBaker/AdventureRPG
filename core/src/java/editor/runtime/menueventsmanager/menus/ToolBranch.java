@@ -3,7 +3,7 @@ package editor.runtime.menueventsmanager.menus;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.bootstrap.toolpipeline.tool.ToolOptionStruct;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -124,16 +124,16 @@ public class ToolBranch extends BranchPackage {
 
     public void selectBrush(String brushName) {
         brushManager.selectBrush(brushName);
-        brushManager.showActiveBrush();
+        toolManager.showActiveBrush();
     }
 
     public void previousBrush() {
         brushManager.cycleBrush(-1);
-        brushManager.showActiveBrush();
+        toolManager.showActiveBrush();
     }
 
     public void nextBrush() {
         brushManager.cycleBrush(1);
-        brushManager.showActiveBrush();
+        toolManager.showActiveBrush();
     }
 }

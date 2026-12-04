@@ -1,5 +1,6 @@
 package application.runtime.shipwright;
 
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
@@ -126,7 +127,9 @@ public class ShipwrightSystem extends SystemPackage {
 
     // Open / Close \\
 
-    public void open(ShipwrightStorage storage) {
+    // The table opened for a being working it, whose unlocked recipes decide what it may set down; none at the
+    // editor's table
+    public void open(ShipwrightStorage storage, EntityInstance crafter) {
 
         if (isOpen())
             return;
@@ -135,6 +138,8 @@ public class ShipwrightSystem extends SystemPackage {
 
         if (session == null || session.getStorage() != storage)
             this.session = shipwrightManager.openSession(storage);
+
+        session.setCrafter(crafter);
 
         this.tableMenu = menuManager.openMenu(EngineSetting.SHIPWRIGHT_MENU_TABLE, window);
 
@@ -497,6 +502,10 @@ public class ShipwrightSystem extends SystemPackage {
         }
 
         int option = shipwrightManager.getHeldOption(session);
+
+        if (tool == ShipwrightTool.STYLES)
+            return text.append(shipwrightManager.getStyleName(option)).append(EngineSetting.SHIPWRIGHT_TEXT_DRESSES)
+                    .toString();
 
         if (option == EngineSetting.INDEX_NOT_FOUND && tool != ShipwrightTool.MASTS)
             return text.append(EngineSetting.SHIPWRIGHT_TEXT_NOTHING_IN_HAND).toString();

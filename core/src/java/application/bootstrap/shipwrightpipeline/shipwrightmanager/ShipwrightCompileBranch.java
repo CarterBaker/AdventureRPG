@@ -6,6 +6,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.BranchPackage;
@@ -23,31 +24,35 @@ class ShipwrightCompileBranch extends BranchPackage {
      * the sheet with room aft for the rudder and headroom for deckhouses and
      * bulwarks; the hull, its decks, bulwarks, waist, walls, railings and
      * lips, stairs, ladders, boarding ladders, hatches, grates, glass floors,
-     * roofs, doors, windows, gun platforms and their ports are laid into it through
-     * ShipwrightHullBranch and ShipwrightFittingBranch, and every piece merged
+     * roofs, doors, windows, gun platforms and their ports and the ladders let
+     * into the side are laid into it through ShipwrightHullBranch and
+     * ShipwrightFittingBranch, and every piece merged
      * into its part, every rail built as posts under a handrail. The bowsprit,
-     * helm, capstan, rudder, anchors, lids, covers, ladders, boarding ladders,
-     * glass and the whole rig are then built as parts of their own, and the
-     * cargo is placed and checked against everything solid. Last the ship is weighed, every box by what it is
-     * made of, and floated: stone ballast is laid along its bottom until it
+     * helm or console, capstan, drives, rudder, anchors, lids, covers, ladders,
+     * boarding ladders, glass and the whole rig are then built as parts of
+     * their own, the envelope over all of it, and the cargo is placed and
+     * checked against everything solid. Last the ship is weighed, every box
+     * by what it is made of and the envelope by its skin alone, and floated:
+     * stone ballast is laid along its bottom until it
      * sinks to its share of the height the sea may rise to before it comes
      * aboard, no deeper than its share of its beam, or none when it is heavy
      * enough already, and the draft it floats
      * at follows from what it then weighs, so where the water sits is worked
      * out, never drawn. Every window in the side the sea then reaches is
      * framed in iron as a porthole, and the ship is floated again with its
-     * frames aboard. A hull too short, too round or too blunt at its
+     * frames aboard; last it is dressed in its style. A hull too short, too round or too blunt at its
      * waterline to sail, or one that would sink, is a problem in its shape. A
      * compiled layout becomes a VehicleDesignStruct, named for the vehicle it
-     * is registered as, with every handling value at its default but the
-     * drop its anchors fall to, and the drag along its length left to the
-     * shape of its bow.
+     * is registered as, with every handling value at its default and the drag
+     * along its length left to the shape of its bow.
      */
 
     // Internal
     private ShipwrightHullBranch shipwrightHullBranch;
     private ShipwrightRigBranch shipwrightRigBranch;
     private ShipwrightFittingBranch shipwrightFittingBranch;
+    private ShipwrightDriveBranch shipwrightDriveBranch;
+    private ShipwrightStyleBranch shipwrightStyleBranch;
     private VehicleManager vehicleManager;
 
     // Base \\
@@ -57,6 +62,8 @@ class ShipwrightCompileBranch extends BranchPackage {
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
         this.shipwrightRigBranch = get(ShipwrightRigBranch.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
+        this.shipwrightDriveBranch = get(ShipwrightDriveBranch.class);
+        this.shipwrightStyleBranch = get(ShipwrightStyleBranch.class);
         this.vehicleManager = get(VehicleManager.class);
     }
 
@@ -79,7 +86,7 @@ class ShipwrightCompileBranch extends BranchPackage {
                 EngineSetting.SHIP_SHEET_BREADTH);
 
         shipwrightHullBranch.layShell(layout);
-        shipwrightHullBranch.layBulwarks(layout);
+        shipwrightHullBranch.layBulwarks(blueprint, layout);
         shipwrightHullBranch.layWaists(blueprint, layout);
         shipwrightHullBranch.layWalls(blueprint, layout);
         shipwrightHullBranch.layStairs(blueprint, layout);
@@ -89,12 +96,14 @@ class ShipwrightCompileBranch extends BranchPackage {
         shipwrightHullBranch.layCovers(blueprint, layout);
         shipwrightHullBranch.layRoofs(blueprint, layout);
         shipwrightFittingBranch.cutOpenings(blueprint, layout);
+        shipwrightHullBranch.layHullLadders(blueprint, layout);
 
         mergePieces(layout);
 
         shipwrightRigBranch.addBowsprit(blueprint, layout);
         shipwrightFittingBranch.addFittings(blueprint, layout);
         shipwrightRigBranch.addRig(blueprint, layout);
+        shipwrightDriveBranch.addEnvelope(blueprint, layout);
         shipwrightFittingBranch.addCargo(blueprint, layout);
 
         floatHull(blueprint, layout);
@@ -103,6 +112,7 @@ class ShipwrightCompileBranch extends BranchPackage {
             floatHull(blueprint, layout);
 
         verifyWaterline(layout);
+        shipwrightStyleBranch.dress(blueprint, layout);
     }
 
     // Decks \\
@@ -216,6 +226,15 @@ class ShipwrightCompileBranch extends BranchPackage {
             VehiclePartStruct part = parts.get(i);
             float density = resolveDensity(part.getTextureName());
 
+            if (part.getRole() == VehiclePartRole.ENVELOPE) {
+
+                float skin = weighSkin(part);
+
+                mass += skin;
+                moment += skin * (part.getMinY() + part.getMaxY()) * 0.5f * scale;
+                continue;
+            }
+
             for (int box = 0; box < part.getBoxCount(); box++) {
 
                 float sizeX = (part.getBoxBound(box, EngineSetting.BOX_MAX_X)
@@ -234,6 +253,16 @@ class ShipwrightCompileBranch extends BranchPackage {
         }
 
         return new float[] { mass, moment };
+    }
+
+    // The tonnes an envelope's skin weighs, the gas bag being hollow: its skin round the length it spans
+    private static float weighSkin(VehiclePartStruct envelope) {
+
+        float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
+        float length = (envelope.getMaxX() - envelope.getMinX()) * scale;
+        float diameter = (envelope.getMaxY() - envelope.getMinY()) * scale;
+
+        return (float) Math.PI * length * diameter * EngineSetting.SHIP_ENVELOPE_SKIN_MASS;
     }
 
     private float resolveDensity(String textureName) {
@@ -336,11 +365,11 @@ class ShipwrightCompileBranch extends BranchPackage {
                 parts,
                 layout.getDraft(),
                 layout.getCenterOfMassHeight(),
-                createHandling(layout),
+                createHandling(),
                 cargoSlots);
     }
 
-    private VehicleHandlingStruct createHandling(ShipLayoutStruct layout) {
+    private VehicleHandlingStruct createHandling() {
         return new VehicleHandlingStruct(
                 EngineSetting.DEFAULT_VEHICLE_SWAY_DRAG,
                 EngineSetting.DEFAULT_VEHICLE_HEAVE_DRAG,
@@ -353,7 +382,9 @@ class ShipwrightCompileBranch extends BranchPackage {
                 (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_RUDDER_LIMIT_DEGREES),
                 (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_RUDDER_RATE_DEGREES),
                 EngineSetting.DEFAULT_VEHICLE_RUDDER_FORCE,
+                EngineSetting.DEFAULT_VEHICLE_MOTOR_FORCE,
+                EngineSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT,
                 EngineSetting.DEFAULT_VEHICLE_ANCHOR_HOLD,
-                layout.getAnchorDrop());
+                EngineSetting.DEFAULT_VEHICLE_ANCHOR_REACH);
     }
 }

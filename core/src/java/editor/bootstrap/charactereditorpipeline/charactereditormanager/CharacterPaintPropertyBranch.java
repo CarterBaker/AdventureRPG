@@ -1,7 +1,7 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
-import editor.bootstrap.imagepipeline.util.MapGenerateOption;
+import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
 import engine.graphics.color.Color;

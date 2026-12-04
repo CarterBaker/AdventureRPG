@@ -14,7 +14,8 @@ public class ShipBlueprintStruct extends StructPackage {
 
     /*
      * A vehicle as it is drawn at the drafting table, everything its file
-     * keeps, and the category it is drawn and built as. A ship is a stack of
+     * keeps, the category it is drawn and built as and the style it is
+     * dressed in. A ship is a stack of
      * decks from the bottom up, each drawn as its outline: how many octants it
      * reaches out from the centre line at every octant along the sheet, on
      * each side, drawn mirrored to both sides or, as a porch, to one. The
@@ -25,8 +26,10 @@ public class ShipBlueprintStruct extends StructPackage {
      * ladders and furniture stand on a deck at an octant along the length and
      * across the full breadth, never mirrored, each packed through
      * ShipCellUtility with its deck as its level; walls, half walls, railings
-     * and lips are kept sorted and a place holds at most one of them. The helm
-     * and the capstan are one placement each, and masts stand on the centre
+     * and lips are kept sorted and a place holds at most one of them. Every
+     * drive (inboard and outboard motors, fans and the envelope) stands on a
+     * deck the same way, kept sorted by kind. The helm, the console and the
+     * capstan are one placement each, and masts stand on the centre
      * line kept from the stern forward. Copied whole for undo; every list
      * writes in a fixed order, so saving an unchanged blueprint writes the
      * same bytes.
@@ -36,6 +39,9 @@ public class ShipBlueprintStruct extends StructPackage {
     private String shipName;
     private String displayName;
     private VehicleCategory category;
+
+    // Style — the style the ship is dressed in, SHIP_STYLE_AS_BUILT for none
+    private String styleName;
 
     // Decks — the half-beam of every deck at every octant along the sheet, deck after deck, starboard then port
     private final byte[] outlines;
@@ -62,8 +68,12 @@ public class ShipBlueprintStruct extends StructPackage {
     private final IntArrayList ladders;
     private final IntArrayList boardingLadders;
 
+    // Drives — packed cells, one list to each kind
+    private final IntArrayList[] drives;
+
     // Fittings — packed cells
     private int helm;
+    private int console;
     private int capstan;
 
     // Furniture
@@ -80,6 +90,9 @@ public class ShipBlueprintStruct extends StructPackage {
         this.shipName = EngineSetting.SHIP_NAME_NONE;
         this.displayName = EngineSetting.SHIP_NAME_NONE;
         this.category = VehicleCategory.SHIP;
+
+        // Style
+        this.styleName = EngineSetting.SHIP_STYLE_AS_BUILT;
 
         // Decks
         this.outlines = new byte[EngineSetting.SHIP_SIDE_COUNT * EngineSetting.SHIP_MAX_DECKS
@@ -107,8 +120,15 @@ public class ShipBlueprintStruct extends StructPackage {
         this.ladders = new IntArrayList();
         this.boardingLadders = new IntArrayList();
 
+        // Drives
+        this.drives = new IntArrayList[ShipDrive.VALUES.length];
+
+        for (int i = 0; i < drives.length; i++)
+            drives[i] = new IntArrayList();
+
         // Fittings
         this.helm = EngineSetting.SHIP_CELL_NONE;
+        this.console = EngineSetting.SHIP_CELL_NONE;
         this.capstan = EngineSetting.SHIP_CELL_NONE;
 
         // Furniture
@@ -133,6 +153,9 @@ public class ShipBlueprintStruct extends StructPackage {
         this.shipName = other.shipName;
         this.displayName = other.displayName;
         this.category = other.category;
+
+        // Style
+        this.styleName = other.styleName;
 
         // Decks
         System.arraycopy(other.outlines, 0, outlines, 0, outlines.length);
@@ -159,8 +182,13 @@ public class ShipBlueprintStruct extends StructPackage {
         copyCells(other.ladders, ladders);
         copyCells(other.boardingLadders, boardingLadders);
 
+        // Drives
+        for (int i = 0; i < drives.length; i++)
+            copyCells(other.drives[i], drives[i]);
+
         // Fittings
         this.helm = other.helm;
+        this.console = other.console;
         this.capstan = other.capstan;
 
         // Furniture
@@ -232,6 +260,19 @@ public class ShipBlueprintStruct extends StructPackage {
         return false;
     }
 
+    // True for a raft: a hull of the bottom deck alone, no deck drawn over it
+    public boolean isRaft() {
+
+        if (!hasHull())
+            return false;
+
+        for (int deck = 1; deck < deckCount; deck++)
+            if (isDeckDrawn(deck))
+                return false;
+
+        return true;
+    }
+
     // A new deck on top of the stack, drawn as the deck under it to start from; false when the stack is full
     public boolean addDeck() {
 
@@ -279,7 +320,12 @@ public class ShipBlueprintStruct extends StructPackage {
         removeDeckCells(stairs, deck);
         removeDeckCells(ladders, deck);
         removeDeckCells(boardingLadders, deck);
+
+        for (int i = 0; i < drives.length; i++)
+            removeDeckCells(drives[i], deck);
+
         this.helm = removeDeckCell(helm, deck);
+        this.console = removeDeckCell(console, deck);
         this.capstan = removeDeckCell(capstan, deck);
 
         for (int i = furniture.size() - 1; i >= 0; i--) {
@@ -346,8 +392,14 @@ public class ShipBlueprintStruct extends StructPackage {
         pruneCells(ladders);
         pruneCells(boardingLadders);
 
+        for (int i = 0; i < drives.length; i++)
+            pruneCells(drives[i]);
+
         if (!isCellOnDeck(helm))
             this.helm = EngineSetting.SHIP_CELL_NONE;
+
+        if (!isCellOnDeck(console))
+            this.console = EngineSetting.SHIP_CELL_NONE;
 
         if (!isCellOnDeck(capstan))
             this.capstan = EngineSetting.SHIP_CELL_NONE;
@@ -605,6 +657,10 @@ public class ShipBlueprintStruct extends StructPackage {
         this.category = category;
     }
 
+    public void setStyleName(String styleName) {
+        this.styleName = styleName;
+    }
+
     // Sets how many decks the stack holds, as a ship file is read
     public void setDeckCount(int deckCount) {
         this.deckCount = Math.max(1, Math.min(EngineSetting.SHIP_MAX_DECKS, deckCount));
@@ -612,6 +668,10 @@ public class ShipBlueprintStruct extends StructPackage {
 
     public void setHelm(int helm) {
         this.helm = helm;
+    }
+
+    public void setConsole(int console) {
+        this.console = console;
     }
 
     public void setCapstan(int capstan) {
@@ -635,6 +695,14 @@ public class ShipBlueprintStruct extends StructPackage {
 
     public VehicleCategory getCategory() {
         return category;
+    }
+
+    public String getStyleName() {
+        return styleName;
+    }
+
+    public boolean isStyled() {
+        return !styleName.equals(EngineSetting.SHIP_STYLE_AS_BUILT);
     }
 
     public int getDeckCount() {
@@ -721,6 +789,34 @@ public class ShipBlueprintStruct extends StructPackage {
 
     public boolean hasHelm() {
         return helm != EngineSetting.SHIP_CELL_NONE;
+    }
+
+    public int getConsole() {
+        return console;
+    }
+
+    public boolean hasConsole() {
+        return console != EngineSetting.SHIP_CELL_NONE;
+    }
+
+    // True when the ship has somewhere to be steered from: the helm or the console
+    public boolean isSteered() {
+        return hasHelm() || hasConsole();
+    }
+
+    // The placements of one kind of drive
+    public IntArrayList getDrives(ShipDrive drive) {
+        return drives[drive.ordinal()];
+    }
+
+    // True when the ship carries any drive that only a powered console runs
+    public boolean hasDrives() {
+
+        for (int i = 0; i < drives.length; i++)
+            if (!drives[i].isEmpty())
+                return true;
+
+        return false;
     }
 
     public int getCapstan() {

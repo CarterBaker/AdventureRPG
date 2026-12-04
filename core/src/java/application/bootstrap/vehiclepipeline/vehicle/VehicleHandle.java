@@ -96,6 +96,48 @@ public class VehicleHandle extends HandlePackage {
         return getPart(vehicleData.getDoorParts().getInt(doorIndex));
     }
 
+    public int getAnchorCount() {
+        return vehicleData.getAnchorParts().size();
+    }
+
+    public VehiclePartStruct getAnchor(int anchorIndex) {
+        return getPart(vehicleData.getAnchorParts().getInt(anchorIndex));
+    }
+
+    public int getMotorCount() {
+        return vehicleData.getMotorParts().size();
+    }
+
+    public VehiclePartStruct getMotor(int motorIndex) {
+        return getPart(vehicleData.getMotorParts().getInt(motorIndex));
+    }
+
+    public int getClothCount() {
+        return vehicleData.getClothParts().size();
+    }
+
+    public VehiclePartStruct getCloth(int clothIndex) {
+        return getPart(vehicleData.getClothParts().getInt(clothIndex));
+    }
+
+    // The tile a piece of cloth is drawn with
+    public int getClothTile(int clothIndex) {
+        return vehicleData.getClothTiles()[clothIndex];
+    }
+
+    public boolean hasEnvelope() {
+        return vehicleData.getEnvelopePart() != EngineSetting.INDEX_NOT_FOUND;
+    }
+
+    public VehiclePartStruct getEnvelope() {
+        return getPart(vehicleData.getEnvelopePart());
+    }
+
+    // True when the vehicle is steered from a powered console rather than a wheel
+    public boolean hasConsole() {
+        return hasHelm() && getHelm().getRole() == VehiclePartRole.CONSOLE;
+    }
+
     public SubVoxelGridStruct getSolidGrid() {
         return vehicleData.getSolidGrid();
     }

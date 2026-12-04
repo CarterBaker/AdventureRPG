@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
+import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
@@ -293,6 +294,21 @@ public class ProgressionManager extends ManagerPackage {
 
     public float getRequirementValue(EntityInstance entity, RequirementStruct requirement) {
         return careerBranch.resolveRequirementValue(entity, requirement);
+    }
+
+    // True when a being meets any one group of requirements given, as a recipe asks; true for none
+    public boolean meetsRequirements(EntityInstance entity, RequirementGroupStruct[] groups) {
+        return careerBranch.meetsAny(entity, groups);
+    }
+
+    // What a requirement asks, in words
+    public String describeRequirement(RequirementStruct requirement) {
+        return careerBranch.describeRequirement(requirement);
+    }
+
+    // Every group of requirements in words, the groups offered as choices
+    public String describeRequirements(RequirementGroupStruct[] groups) {
+        return careerBranch.describeRequirements(groups);
     }
 
     // Vitality \\

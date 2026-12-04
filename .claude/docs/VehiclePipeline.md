@@ -7,25 +7,28 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 ## Layout
 
-- **`VehiclePipeline`** creates `VehicleManager`; **`ShipwrightPipeline`** creates `ShipwrightManager` after it.
+- **`VehiclePipeline`** creates `VehicleManager`; **`ShipwrightPipeline`** creates `ShipStyleManager` then
+  `ShipwrightManager` after it, so every style is loaded before any ship compiles.
   Both are registered in `ApplicationBootstrapAssembly`.
 - **`vehiclepipeline/vehiclemanager/`** — the runtime, the same for every category:
 
 | Class | Owns |
 |---|---|
-| `VehicleManager` | Palette (`registerVehicle`), `spawn`/`despawn`, fixed step, helm, sails, doors, anchors |
+| `VehicleManager` | Palette (`registerVehicle`), `spawn`/`despawn`, fixed step, helm, sails, doors, anchors, `animate` (a puppet's cloth and cables) |
 | `VehicleAssemblyBranch` | `assemble(design)`: links parts, sails, doors, climb zones, bounds |
 | `VehicleGeometryBranch` | Solid grid, hull and part meshes, rope quads, triangle count |
 | `VehicleHullFormBranch` | Dry volume, columns, lumps, draft, righting arm |
 | `VehicleHullBranch` | Sea sampling, buoyancy, drag, flooding |
-| `VehicleRigBranch` | Rudder (steered or free), sails, braces, `isSteered`, `isPropelled` |
-| `VehicleMooringBranch` | Anchor drag, spawn pose |
+| `VehicleRigBranch` | Rudder (steered or free), sails, braces, motors (throttle, spin, thrust), envelope (inflation, lift, drag), `isSteered`, `isPropelled`, `resolveApparentWind` |
+| `VehicleMooringBranch` | Anchors: payout and haul per anchor, biting the bottom, the Verlet cables (`stepAnchors`, `settleAnchors`), the taut cable's pull and drag, the capstan's turn; spawn pose |
+| `VehicleClothBranch` | Every sail and flag as Verlet cloth (`settle`, `step`, `toBase`) |
+| `util/VehicleVerletUtility` | The one link constraint every cable and cloth is held to (`holdLink`) |
 | `VehicleMotionBranch`, `VehicleGroundBranch` | Integration, grounding |
 | `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound |
 | `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding |
 | `VehicleControlSystem` | Finding and working a control, steering input |
 | `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts |
-| `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing, the water mask inside a hull |
+| `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle), the water mask inside a hull |
 
 - **`shipwrightpipeline/`** — the drafting table, the only place vehicles come from:
 
@@ -39,8 +42,10 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightCompileBranch` | `compile(blueprint, layout)` order, weighing, floating, `toDesign` |
 | `ShipwrightHullBranch` | Sections (per side, `laySections` / `resolveSection`), shell, bulwarks, waist and its rails, walls, railings and lips, stairs, ladders, boarding ladders, hatches, grates and glass floors (`layCovers`), roofs (`layRoofs`, `findRoofProblem`), the railings' posts and handrails (`addRailings`) and window panes (`addPanes`, both through `addArm`); their `find...Problem` rules |
 | `ShipwrightFittingBranch` | Doors, windows, gun platforms and their ports (`findPlatformProblem`), cannons (`findCannonProblem`), helm, capstan, rudder, anchors, hatch and port lids (`addPanel`, `resolveHingeSpin`), grates, glass floors, ladders, boarding ladders, windows glazed into `PANES` (`glazeWindow`), roofs (`addRoofs`), portholes (`addPortholes`), cargo |
-| `ShipwrightRigBranch` | Bowsprit, masts (foot, height, sails and nest worked out), crow's nests, shrouds, the ladder up each mast over its nest, stays |
-| `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm and the capstan among them |
+| `ShipwrightRigBranch` | Bowsprit, masts (foot, height, sails and nest worked out; a raft's short pole and small sail), crow's nests, shrouds (tapered to the mast), the ladder up each mast over its nest, stays and spring stays (`addSpringStays`), the flag over the tallest mast (`addFlag`) |
+| `ShipwrightDriveBranch` | The console (`addConsole`, `buildConsole`), every drive's rule (`findDriveProblem`) and build: inboard engines and their screws, outboard motors, fans, propellers (`buildPropeller`), the envelope, its mooring and tethers (`addEnvelope`, `buildEnvelope`) |
+| `ShipwrightStyleBranch` | Dressing a compiled ship in its style (`dress`): slots by role, piece and material, the hull cut into its four bands, the main deck |
+| `ShipwrightPreviewBranch` | The catalogue's little models of every option no item stands for, the helm, console, capstan and drives among them, and every style's slice of hull (made as asked for, again once a style changes) |
 | `ShipwrightDraftBranch` | Sheet glyphs at `SHIPWRIGHT_INK_SCALE`, the thing in hand, the hover outline, the water gauge, side and top views |
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
 
@@ -49,9 +54,13 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   each tab last held, tool, option, the side option of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing,
   cursor, `hover` and `placementProblem`), `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece`
   (with the height a slab piece keeps and its `ShipPieceShape`: merged blocks, a railing or a pane),
-  `ShipwrightTab` (the catalogue's four tabs: fixed entries of tool, option and section, then a following tool's
-  options), `ShipwrightTool` (a sided tool's one-side title, `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`. **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer),
-  `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
+  `ShipwrightTab` (the catalogue's five tabs: fixed entries of tool, option and section, then a following tool's
+  options), `ShipwrightTool` (a sided tool's one-side title, `getTitle(option)`), `ShipWall`, `ShipOpening`, `ShipClimb`,
+  `ShipDrive` (the four drives, listed among the furniture tool's items from `SHIPWRIGHT_ITEM_DRIVES`, `ofItem`,
+  `toItem`). **Styles:** `shipstylemanager/ShipStyleManager` (palette, `applyStyle` for a style saved while the game
+  runs, its revision), `ShipStyleLoader` / `ShipStyleBuilder`, `shipstyle/ShipStyleHandle` / `ShipStyleData` /
+  `ShipStyleSlot`. **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
+  one style reader), `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
 - **Runtime glue:** `application/runtime/shipwright/ShipwrightSystem` (input, bindings, labels, the lit tool),
   `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
   templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship
@@ -75,12 +84,13 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 
 ## Compile order
 
-`ShipwrightCompileBranch.compile`: sections → shell → bulwarks → waist → walls, railings and lips → stairs → ladders →
-boarding ladders → hatches → grates and glass floors → roofs (cells recorded) → openings (doors, windows glazed as
-panes, gun platforms and their ports) → merge pieces into parts (rails as posts and handrails, panes as sheets reaching
-to their neighbours) → bowsprit → fittings (helm, capstan, rudder, anchors, hatch lids, grates, glass floors, port lids,
-ladders, roofs) → rig → cargo → float → portholes (and float again when any were
-framed) → waterline. Everything that cuts the grid runs before
+`ShipwrightCompileBranch.compile`: sections → shell → bulwarks (none on a raft) → waist → walls, railings and lips →
+stairs → ladders → boarding ladders → hatches → grates and glass floors → roofs (cells recorded) → openings (doors,
+windows glazed as panes, gun platforms and their ports) → ladders let into the hull (`layHullLadders`) → merge pieces
+into parts (rails as posts and handrails, panes as sheets reaching to their neighbours) → bowsprit → fittings (helm,
+console, capstan, drives, rudder, anchors, hatch lids, grates, glass floors, port lids and linings, ladders, boarding
+ladders, hull ladders, roofs) → rig (flag and spring stays last) → envelope → cargo → float → portholes (and float
+again when any were framed) → waterline → style. Everything that cuts the grid runs before
 the merge; everything built as its own part runs after. Hatches run after stairs and ladders so they can close the
 openings those cut. The waist runs before walls, stairs and furniture so they see its cut floor; it cuts every octant
 first and rails the rim after, so a waist painted wide never rails its own octants.
@@ -109,6 +119,11 @@ first and rails the rim after, so a waist painted wide never rails its own octan
 - **New fitting.** Lay what it cuts into the grid before the merge, record its octant box in `ShipLayoutStruct`
   (`addHatch`/`addLadder`/`addBoardingLadder`/`addPort`/`addPane` pattern), build its part in `ShipwrightFittingBranch.addFittings`, draw
   it in `ShipwrightDraftBranch`.
+- **New drive.** Add it to `ShipDrive` (and `SHIPWRIGHT_ITEM_FURNISHINGS` moves up by one), its key to
+  `SHIP_DRIVE_KEYS` and the `Vehicles` schema's deck default, its rule to `findDriveProblem`, its build to
+  `ShipwrightDriveBranch.addDrives`, its picture to `ShipwrightPreviewBranch`. A part that drives is a `MOTOR`.
+- **New style slot.** Add it to `ShipStyleSlot`, `SHIP_STYLE_BAND_SUFFIXES` (empty for any slot that is not a hull
+  band), the `ShipStyles` schema, and its parts to `ShipwrightStyleBranch`'s tables.
 - **New category.** Add it to `VehicleCategory` and the schema's enum, branch the compile by the blueprint's category
   through data, and add its propulsion to `VehicleRigBranch.isPropelled`. The runtime stays shared.
 - **Rope** goes through `ShipRopeUtility.addRope` or `VehiclePartStruct.addQuad`, never `addBox`.
@@ -120,6 +135,28 @@ first and rails the rim after, so a waist painted wide never rails its own octan
 ---
 
 ## Traps
+
+- **Cloth and cables live on the instance, in model blocks.** `VehicleInstance` keeps every cloth point
+  (`VEHICLE_CLOTH_POINTS` per cloth part, `VehicleClothBranch.toBase`) and every cable point (`VEHICLE_CABLE_POINTS`
+  per anchor) with the step before; they are stepped in the fixed step for vehicles afloat and by
+  `VehicleManager.animate` for a recording's puppets, and laid at rest by `settle` / `settleAnchors` at spawn and
+  puppet creation. An anchor that holds keeps its world point (chunk and local point), turned into model blocks each
+  step. Cloth parts (`VehiclePartRole.isCloth`, sails and the flag) are never drawn from their part meshes in the
+  world; the Ship Viewer and command console still draw those at rest.
+- **Takes carry the drive.** A vehicle track keeps its throttle and inflation in a `drive` block of its own beside
+  `samples` (`RecordingFileBranch.packVehicleDrive`), so takes made before motors read as idle and empty; the Keys tab
+  shows them as the Throttle and Inflation curves, and the puppet takes them before `animate` spins its motors.
+- **The rig mesh pool resets in `render()`**, as `ItemModelManager`'s models do; every vehicle drawn takes the next
+  mesh, so a vehicle never owns one and a puppet dropped by the recorder frees nothing.
+- **Anchors hang from their cable.** The `ANCHOR` part (`HANG`) is translated from its hawse (the top of its shank,
+  `VehicleMooringBranch.resolveHawse`) to the cable's last point; there is no cable part. The capstan (`WINCH`)
+  turns about its pivot, the middle of its drum; motors (`SPIN`) about their axle at their hub.
+- **The helm part is the steering part.** `VehicleData`'s helm is the wheel or the console (`findSteeringPart`, never
+  both); `VehicleControlSystem` measures reach from its pivot, so a console's pivot is its desk.
+- **A style cuts hull parts after the float**, so it never changes buoyancy, but it adds up to four parts per hull
+  band part: mind `SUB_VOXEL_MAX_PARTS`. Never style before floating.
+- **The envelope is weighed by its skin** (`ShipwrightCompileBranch.weighSkin`), not its boxes, and lifts from its
+  bounds as an ellipsoid; its boxes only draw it.
 
 - **Items turn the other way round** from the sheet's quarter turns. Every furnishing's footprint and slot goes
   through `ShipwrightFittingBranch.resolveItemSpin`, which also turns a door a quarter further

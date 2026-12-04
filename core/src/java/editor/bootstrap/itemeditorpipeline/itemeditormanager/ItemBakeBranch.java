@@ -17,7 +17,7 @@ import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
@@ -376,7 +376,7 @@ class ItemBakeBranch extends BranchPackage {
                 textureName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
         File packFolder = new File(textureRoot, EditorSetting.ITEM_BAKE_PACK);
         File file = new File(packFolder, instanceName + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR + suffix
-                + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + EditorSetting.IMAGE_FORMAT);
+                + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + EngineSetting.IMAGE_FORMAT);
         Pixmap pixmap = PixmapUtility.fromBufferedImage(image, false);
 
         packFolder.mkdirs();

@@ -9,12 +9,15 @@ public enum ShipwrightTab {
      * part of the work: the hull — the deck's outline, the waist cut through
      * it and the roof laid over it, each mirrored or one side alone; the
      * fittings — walls, railings and lips, doors and windows, the floors laid
-     * over openings, the gun platforms cannons stand on, the helm and the
-     * capstan, stairs and ladders; the masts; and every piece of furniture. A
+     * over openings, the gun platforms cannons stand on, the helm, the console
+     * and the capstan, the drives, stairs and ladders; the styles the whole
+     * ship is dressed in, as built first; the masts; and every piece of
+     * furniture. A
      * tab lists its fixed options first, each the tool that works it, the
      * option of that tool and the section it is listed under, then the options
-     * of one tool whose count follows the ship or the game: every mast
-     * stepped, or every furnishing past the helm and the capstan.
+     * of one tool whose count follows the ship or the game: every style kept,
+     * every mast stepped, or every furnishing past the fittings and the
+     * drives.
      */
 
     HULL(EngineSetting.SHIPWRIGHT_TAB_HULL,
@@ -37,7 +40,9 @@ public enum ShipwrightTab {
                     ShipwrightTool.OPENINGS, ShipwrightTool.OPENINGS,
                     ShipwrightTool.OPENINGS, ShipwrightTool.OPENINGS, ShipwrightTool.OPENINGS,
                     ShipwrightTool.OPENINGS,
-                    ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
+                    ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
+                    ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE, ShipwrightTool.FURNITURE,
+                    ShipwrightTool.FURNITURE,
                     ShipwrightTool.STAIRS, ShipwrightTool.STAIRS, ShipwrightTool.STAIRS },
             new int[] {
                     ShipWall.FULL.ordinal(), ShipWall.HALF.ordinal(), ShipWall.RAILING.ordinal(),
@@ -45,7 +50,10 @@ public enum ShipwrightTab {
                     ShipOpening.DOOR.ordinal(), ShipOpening.WINDOW.ordinal(),
                     ShipOpening.HATCH.ordinal(), ShipOpening.GRATE.ordinal(), ShipOpening.GLASS.ordinal(),
                     ShipOpening.PLATFORM.ordinal(),
-                    EngineSetting.SHIPWRIGHT_ITEM_HELM, EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN,
+                    EngineSetting.SHIPWRIGHT_ITEM_HELM, EngineSetting.SHIPWRIGHT_ITEM_CONSOLE,
+                    EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN,
+                    ShipDrive.INBOARD.toItem(), ShipDrive.OUTBOARD.toItem(), ShipDrive.FAN.toItem(),
+                    ShipDrive.ENVELOPE.toItem(),
                     ShipClimb.STAIR.ordinal(), ShipClimb.LADDER.ordinal(), ShipClimb.BOARDING.ordinal() },
             new String[] {
                     EngineSetting.SHIPWRIGHT_SECTION_WALLS, EngineSetting.SHIPWRIGHT_SECTION_WALLS,
@@ -54,9 +62,18 @@ public enum ShipwrightTab {
                     EngineSetting.SHIPWRIGHT_SECTION_FLOORS, EngineSetting.SHIPWRIGHT_SECTION_FLOORS,
                     EngineSetting.SHIPWRIGHT_SECTION_FLOORS, EngineSetting.SHIPWRIGHT_SECTION_GUNS,
                     EngineSetting.SHIPWRIGHT_TEXT_FITTINGS, EngineSetting.SHIPWRIGHT_TEXT_FITTINGS,
+                    EngineSetting.SHIPWRIGHT_TEXT_FITTINGS,
+                    EngineSetting.SHIPWRIGHT_SECTION_DRIVES, EngineSetting.SHIPWRIGHT_SECTION_DRIVES,
+                    EngineSetting.SHIPWRIGHT_SECTION_DRIVES, EngineSetting.SHIPWRIGHT_SECTION_DRIVES,
                     EngineSetting.SHIPWRIGHT_SECTION_CLIMBS, EngineSetting.SHIPWRIGHT_SECTION_CLIMBS,
                     EngineSetting.SHIPWRIGHT_SECTION_CLIMBS },
             null,
+            0),
+    STYLES(EngineSetting.SHIPWRIGHT_TAB_STYLES,
+            new ShipwrightTool[0],
+            new int[0],
+            new String[0],
+            ShipwrightTool.STYLES,
             0),
     MASTS(EngineSetting.SHIPWRIGHT_TAB_MASTS,
             new ShipwrightTool[0],

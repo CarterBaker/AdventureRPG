@@ -18,7 +18,7 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
-import editor.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;

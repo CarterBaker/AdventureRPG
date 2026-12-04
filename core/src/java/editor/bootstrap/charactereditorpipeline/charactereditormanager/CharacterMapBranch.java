@@ -3,9 +3,9 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.Arrays;
 
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.bootstrap.imagepipeline.util.ImageMap;
-import editor.bootstrap.imagepipeline.util.MapGenerateOption;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;

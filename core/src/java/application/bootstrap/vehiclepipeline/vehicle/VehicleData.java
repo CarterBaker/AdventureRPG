@@ -11,8 +11,8 @@ public class VehicleData extends DataPackage {
 
     /*
      * Immutable vehicle definition assembled from its design. Holds its
-     * identity and category, every part in data order with the masts, sails, helm, rudder,
-     * capstan and doors its rig and controls work through, the solid sub-voxels
+     * identity and category, every part in data order with the masts, sails, helm or console, rudder,
+     * capstan, doors, anchors, motors, cloth and envelope its rig and controls work through, the solid sub-voxels
      * riders and cargo collide with, the zones its ladders can be climbed in,
      * the merged meshes of every part that never moves, the bounds of its
      * model grid, the hull's mass and dry volume, how it handles, and the
@@ -35,6 +35,11 @@ public class VehicleData extends DataPackage {
     private final int rudderPart;
     private final int capstanPart;
     private final IntArrayList doorParts;
+    private final IntArrayList anchorParts;
+    private final IntArrayList motorParts;
+    private final IntArrayList clothParts;
+    private final int[] clothTiles;
+    private final int envelopePart;
 
     // Grid
     private final SubVoxelGridStruct solidGrid;
@@ -72,6 +77,11 @@ public class VehicleData extends DataPackage {
             int rudderPart,
             int capstanPart,
             IntArrayList doorParts,
+            IntArrayList anchorParts,
+            IntArrayList motorParts,
+            IntArrayList clothParts,
+            int[] clothTiles,
+            int envelopePart,
             SubVoxelGridStruct solidGrid,
             IntArrayList climbZones,
             ObjectArrayList<MeshInstance> hullMeshes,
@@ -99,6 +109,11 @@ public class VehicleData extends DataPackage {
         this.rudderPart = rudderPart;
         this.capstanPart = capstanPart;
         this.doorParts = doorParts;
+        this.anchorParts = anchorParts;
+        this.motorParts = motorParts;
+        this.clothParts = clothParts;
+        this.clothTiles = clothTiles;
+        this.envelopePart = envelopePart;
 
         // Grid
         this.solidGrid = solidGrid;
@@ -164,6 +179,26 @@ public class VehicleData extends DataPackage {
 
     public IntArrayList getDoorParts() {
         return doorParts;
+    }
+
+    public IntArrayList getAnchorParts() {
+        return anchorParts;
+    }
+
+    public IntArrayList getMotorParts() {
+        return motorParts;
+    }
+
+    public IntArrayList getClothParts() {
+        return clothParts;
+    }
+
+    public int[] getClothTiles() {
+        return clothTiles;
+    }
+
+    public int getEnvelopePart() {
+        return envelopePart;
     }
 
     public SubVoxelGridStruct getSolidGrid() {

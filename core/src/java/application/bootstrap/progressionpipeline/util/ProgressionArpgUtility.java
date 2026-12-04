@@ -2,6 +2,10 @@ package application.bootstrap.progressionpipeline.util;
 
 import java.util.function.ToIntFunction;
 
+import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
+import application.bootstrap.progressionpipeline.profession.RequirementKind;
+import application.bootstrap.progressionpipeline.profession.RequirementStruct;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -14,7 +18,11 @@ public class ProgressionArpgUtility extends EngineUtility {
      * optional object of names to numbers into a ValueMapStruct, resolving
      * every name to its registry ID through the owning manager, so an unknown
      * name fails at load with the file and key that named it. parseNames()
-     * reads an optional array of names the same way. Bootstrap-only.
+     * reads an optional array of names the same way. parseRequirementGroups()
+     * reads the "requirements" a profession or a recipe is unlocked by: groups
+     * whose "all" list must hold at once, each requirement naming its "kind",
+     * the "name" it reads when it reads one, and its "min" and "max", a deed's
+     * "count" standing for its min. Bootstrap-only.
      */
 
     // Parse \\
@@ -61,5 +69,78 @@ public class ProgressionArpgUtility extends EngineUtility {
             ids[i] = (short) resolver.applyAsInt(namesArpg.get(i).getAsString());
 
         return ids;
+    }
+
+    // Requirements \\
+
+    public static RequirementGroupStruct[] parseRequirementGroups(
+            ArpgObjectStruct ownerArpg,
+            String owner,
+            ToIntFunction<String> tradeResolver,
+            ToIntFunction<String> skillResolver,
+            ToIntFunction<String> deedResolver,
+            ToIntFunction<String> professionResolver) {
+
+        if (!ArpgUtility.hasArray(ownerArpg, "requirements"))
+            return new RequirementGroupStruct[0];
+
+        ArpgArrayStruct groupArray = ownerArpg.getAsArray("requirements");
+        RequirementGroupStruct[] groups = new RequirementGroupStruct[groupArray.size()];
+
+        for (int i = 0; i < groups.length; i++) {
+
+            ArpgArrayStruct requirementArray = ArpgUtility.validateArray(groupArray.get(i).getAsObject(), "all");
+            RequirementStruct[] requirements = new RequirementStruct[requirementArray.size()];
+
+            if (requirements.length == 0)
+                throwException(owner + " has a requirement group with nothing in its \"all\" list.");
+
+            for (int j = 0; j < requirements.length; j++)
+                requirements[j] = parseRequirement(requirementArray.get(j).getAsObject(), owner, tradeResolver,
+                        skillResolver, deedResolver, professionResolver);
+
+            groups[i] = new RequirementGroupStruct(requirements);
+        }
+
+        return groups;
+    }
+
+    private static RequirementStruct parseRequirement(
+            ArpgObjectStruct requirementArpg,
+            String owner,
+            ToIntFunction<String> tradeResolver,
+            ToIntFunction<String> skillResolver,
+            ToIntFunction<String> deedResolver,
+            ToIntFunction<String> professionResolver) {
+
+        RequirementKind kind = ArpgUtility.toEnum(
+                ArpgUtility.validateString(requirementArpg, "kind"), RequirementKind.class);
+        float min = ArpgUtility.getFloat(requirementArpg, "min", EngineSetting.STAT_DEFAULT_MIN);
+        float max = ArpgUtility.getFloat(requirementArpg, "max", EngineSetting.STAT_DEFAULT_MAX);
+
+        short targetID = switch (kind) {
+            case TRADE -> (short) tradeResolver.applyAsInt(validateTarget(requirementArpg, owner));
+            case SKILL -> (short) skillResolver.applyAsInt(validateTarget(requirementArpg, owner));
+            case DEED -> (short) deedResolver.applyAsInt(validateTarget(requirementArpg, owner));
+            case PROFESSION -> (short) professionResolver.applyAsInt(validateTarget(requirementArpg, owner));
+            default -> EngineSetting.REGISTRY_RESERVED_ID;
+        };
+
+        if (kind == RequirementKind.DEED)
+            min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.PROFESSION_DEFAULT_DEED_COUNT);
+
+        if (min > max)
+            throwException(owner + " has a " + ArpgUtility.toEnumName(kind)
+                    + " requirement whose \"min\" is above its \"max\".");
+
+        return new RequirementStruct(kind, targetID, min, max);
+    }
+
+    private static String validateTarget(ArpgObjectStruct requirementArpg, String owner) {
+
+        if (!ArpgUtility.hasString(requirementArpg, "name"))
+            throwException(owner + " has a requirement that needs the \"name\" of what it reads.");
+
+        return requirementArpg.get("name").getAsString();
     }
 }

@@ -26,8 +26,9 @@ class VehicleAssemblyBranch extends BranchPackage {
      * is made, whether read from a file at boot or drawn at the drafting table
      * while the game runs. Its parts are linked by name, a yard to its mast
      * and a sail to its yard, a structure to the control it is a fitting of,
-     * and every mast and door numbered in data order; there is at most one
-     * helm, one rudder and one capstan. Geometry and the hull's physics are
+     * and every mast, door, anchor, motor and piece of cloth numbered in data
+     * order; there is at most one helm or console, one rudder, one capstan and
+     * one envelope. Geometry and the hull's physics are
      * worked out by VehicleGeometryBranch and VehicleHullFormBranch, each sail
      * spreads across the bounds of its part, and every ladder box can be
      * climbed from a little either side of it. A malformed design fails here,
@@ -59,7 +60,10 @@ class VehicleAssemblyBranch extends BranchPackage {
         verifyParts(parts, vehicleName);
 
         IntArrayList doorParts = new IntArrayList();
-        IntArrayList mastParts = linkParts(parts, doorParts, vehicleName);
+        IntArrayList anchorParts = new IntArrayList();
+        IntArrayList motorParts = new IntArrayList();
+        IntArrayList clothParts = new IntArrayList();
+        IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
         SubVoxelGridStruct solidGrid = vehicleGeometryBranch.buildSolidGrid(parts);
         ObjectArrayList<MeshInstance> hullMeshes = vehicleGeometryBranch.buildHullMeshes(parts);
         vehicleGeometryBranch.buildPartMeshes(parts);
@@ -75,10 +79,15 @@ class VehicleAssemblyBranch extends BranchPackage {
                 parts,
                 mastParts,
                 buildSails(parts),
-                findSinglePart(parts, VehiclePartRole.HELM, vehicleName),
+                findSteeringPart(parts, vehicleName),
                 findSinglePart(parts, VehiclePartRole.RUDDER, vehicleName),
                 findSinglePart(parts, VehiclePartRole.CAPSTAN, vehicleName),
                 doorParts,
+                anchorParts,
+                motorParts,
+                clothParts,
+                vehicleGeometryBranch.resolveClothTiles(parts, clothParts),
+                findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
                 solidGrid,
                 buildClimbZones(parts),
                 hullMeshes,
@@ -179,11 +188,14 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Links \\
 
-    // Yards to their masts and sails to their yards, every door numbered into the doors given, returning the masts
-    // in data order
+    // Yards to their masts and sails to their yards, every door, anchor, motor and piece of cloth numbered into the
+    // lists given, returning the masts in data order
     private IntArrayList linkParts(
             ObjectArrayList<VehiclePartStruct> parts,
             IntArrayList doorParts,
+            IntArrayList anchorParts,
+            IntArrayList motorParts,
+            IntArrayList clothParts,
             String vehicleName) {
 
         Object2IntOpenHashMap<String> partName2PartIndex = new Object2IntOpenHashMap<>();
@@ -207,6 +219,19 @@ class VehicleAssemblyBranch extends BranchPackage {
             if (parts.get(partIndex).getRole().getControl() == VehiclePartControl.OPEN) {
                 parts.get(partIndex).setDoorIndex(doorParts.size());
                 doorParts.add(partIndex);
+            }
+
+            if (parts.get(partIndex).getRole() == VehiclePartRole.ANCHOR) {
+                parts.get(partIndex).setAnchorIndex(anchorParts.size());
+                anchorParts.add(partIndex);
+            }
+
+            if (parts.get(partIndex).getRole() == VehiclePartRole.MOTOR)
+                motorParts.add(partIndex);
+
+            if (parts.get(partIndex).getRole().isCloth()) {
+                parts.get(partIndex).setClothIndex(clothParts.size());
+                clothParts.add(partIndex);
             }
         }
 
@@ -294,6 +319,18 @@ class VehicleAssemblyBranch extends BranchPackage {
                     + " by name, but links to '" + part.getLinkName() + "'.");
 
         return parts.get(linkedIndex);
+    }
+
+    // The one part the vehicle is steered from, a wheel or a console, INDEX_NOT_FOUND when it has neither
+    private int findSteeringPart(ObjectArrayList<VehiclePartStruct> parts, String vehicleName) {
+
+        int helm = findSinglePart(parts, VehiclePartRole.HELM, vehicleName);
+        int console = findSinglePart(parts, VehiclePartRole.CONSOLE, vehicleName);
+
+        if (helm != EngineSetting.INDEX_NOT_FOUND && console != EngineSetting.INDEX_NOT_FOUND)
+            throwException("Vehicle '" + vehicleName + "' has both a helm and a console; it can have one of them.");
+
+        return helm != EngineSetting.INDEX_NOT_FOUND ? helm : console;
     }
 
     private int findSinglePart(ObjectArrayList<VehiclePartStruct> parts, VehiclePartRole role, String vehicleName) {

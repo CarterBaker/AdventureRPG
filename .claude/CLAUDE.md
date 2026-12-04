@@ -65,6 +65,7 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
   gear, trades, skills, professions, morality or health, read `.claude/docs/ProgressionPipeline.md` (design:
   `.claude/docs/Progression.md`). Before touching vehicles, ships, the drafting table (Shipwright), riders or the sea's
   hold on a hull, read `.claude/docs/VehiclePipeline.md` (design: `.claude/docs/Vehicle.md`).
+  Before touching recipes, crafting or anything a station locks, read `.claude/docs/Crafting.md`.
   Before touching instruments, note sets, the sampler, songs, MIDI or the recorder's music side, read
   `.claude/docs/MusicPipeline.md` (design: `.claude/docs/Music.md`; the stage prompts are
   `.claude/prompts/Music1InstrumentsPrompt.md` to `Music5InGameMusicPrompt.md`).

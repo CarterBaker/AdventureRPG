@@ -12,7 +12,6 @@ import application.bootstrap.renderpipeline.render.MaskStruct;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
-import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -187,7 +186,7 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
 
             VehiclePartStruct part = vehicle.getPart(partIndex);
 
-            if (part.getRole().isStatic() || !VehicleSpaceUtility.isPartShownUnderWay(part))
+            if (part.getRole().isStatic())
                 continue;
 
             ObjectArrayList<MeshInstance> meshes = part.getMeshes();

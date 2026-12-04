@@ -29,11 +29,14 @@ public class VehicleManager extends ManagerPackage {
      * in UPDATE on their own fixed clock, ahead of the entity pipeline, so
      * every entity moved and every camera placed this frame meets a vehicle
      * where it is drawn. Each step a vehicle whose chunk is loaded steers and
-     * trims through VehicleRigBranch, samples the sea and floods through
+     * trims through VehicleRigBranch, pays out or hauls in its anchors'
+     * cables through VehicleMooringBranch, blows its cloth through
+     * VehicleClothBranch, samples the sea and floods through
      * VehicleHullBranch, then over every sub-step gathers gravity, the sea's
-     * lift and drag, its sails and rudder, the land and its anchor, and
-     * VehicleMotionBranch integrates them. A vehicle is never pinned to the
-     * world: at anchor it still floats and rocks, and its anchor only drags.
+     * lift and drag, its sails, motors, envelope and rudder, the land and its
+     * anchors, and VehicleMotionBranch integrates them. A vehicle is never
+     * pinned to the world: at anchor it still floats and rocks, held only by
+     * its cables. A puppet's cloth and cables are stepped through animate().
      * Riders are carried to where the deck now stands once every vehicle has
      * stepped, and every door swings toward open or shut. The helm, the
      * sails, the doors and the anchor change only through here, and an entity
@@ -63,6 +66,7 @@ public class VehicleManager extends ManagerPackage {
     private VehicleRigBranch vehicleRigBranch;
     private VehicleGroundBranch vehicleGroundBranch;
     private VehicleMooringBranch vehicleMooringBranch;
+    private VehicleClothBranch vehicleClothBranch;
     private VehicleDoorBranch vehicleDoorBranch;
     private VehicleSoundBranch vehicleSoundBranch;
 
@@ -109,6 +113,7 @@ public class VehicleManager extends ManagerPackage {
         this.vehicleRigBranch = create(VehicleRigBranch.class);
         this.vehicleGroundBranch = create(VehicleGroundBranch.class);
         this.vehicleMooringBranch = create(VehicleMooringBranch.class);
+        this.vehicleClothBranch = create(VehicleClothBranch.class);
         this.vehicleDoorBranch = create(VehicleDoorBranch.class);
         this.vehicleSoundBranch = create(VehicleSoundBranch.class);
 
@@ -179,6 +184,8 @@ public class VehicleManager extends ManagerPackage {
 
         vehicleDoorBranch.swing(vehicle, timeStep);
         vehicleRigBranch.trim(vehicle, timeStep);
+        vehicleMooringBranch.stepAnchors(vehicle, timeStep);
+        vehicleClothBranch.step(vehicle, timeStep);
         vehicleHullBranch.sampleSea(vehicle);
         vehicleHullBranch.flood(vehicle, timeStep);
 
@@ -324,6 +331,8 @@ public class VehicleManager extends ManagerPackage {
         vehicles.add(vehicle);
         vehicleSoundBranch.attach(vehicle);
         vehicleMooringBranch.dropAnchor(vehicle);
+        vehicleMooringBranch.settleAnchors(vehicle);
+        vehicleClothBranch.settle(vehicle);
         vehicleCargoSystem.stow(vehicle);
 
         return vehicle;
@@ -382,8 +391,22 @@ public class VehicleManager extends ManagerPackage {
 
         VehicleInstance puppet = create(VehicleInstance.class);
         puppet.constructor(vehicleHandle, worldHandle, position, chunkCoordinate, orientation);
+        vehicleMooringBranch.settleAnchors(puppet);
+        vehicleClothBranch.settle(puppet);
 
         return puppet;
+    }
+
+    // A puppet's anchors and cloth carried on by a span of seconds in fixed steps as they would be afloat, once it
+    // has been posed
+    public void animate(VehicleInstance puppet, float seconds) {
+
+        int steps = Math.min(EngineSetting.MAX_FIXED_STEPS_PER_FRAME, (int) Math.ceil(seconds / timeStep));
+
+        for (int step = 0; step < steps; step++) {
+            vehicleMooringBranch.stepAnchors(puppet, timeStep);
+            vehicleClothBranch.step(puppet, timeStep);
+        }
     }
 
     // Hold \\
@@ -398,10 +421,12 @@ public class VehicleManager extends ManagerPackage {
 
     // Helm \\
 
+    // An entity takes the helm, the motors starting at full ahead as the wheel or console is taken
     public void takeHelm(VehicleInstance vehicle, EntityInstance entity) {
 
         releaseHelm(entity);
         vehicle.setHelmsman(entity);
+        vehicle.setThrottle(1f);
         vehicleSoundBranch.helm(vehicle);
     }
 

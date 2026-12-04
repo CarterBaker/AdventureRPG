@@ -77,7 +77,7 @@ public class ShipwrightTabSystem extends SystemPackage {
         shipwrightManager.setAssetWriter(assetWriter);
         shipwrightDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));
         tabManager.setCloseGuard(window, shipwrightDialogSystem::allowClose);
-        shipwrightSystem.open(ShipwrightStorage.ASSETS);
+        shipwrightSystem.open(ShipwrightStorage.ASSETS, null);
     }
 
     @Override

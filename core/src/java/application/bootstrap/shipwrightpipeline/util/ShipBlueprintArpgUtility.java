@@ -1,6 +1,7 @@
 package application.bootstrap.shipwrightpipeline.util;
 
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
+import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
@@ -19,8 +20,8 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
     /*
      * The one reader and writer of vehicle files, shared by the loader at boot
      * and the drafting table's library while the game runs. A vehicle file
-     * keeps its display name, the "category" it is built as and its "decks"
-     * from the bottom up. Each deck keeps its
+     * keeps its display name, the "category" it is built as, the "style" it
+     * is dressed in (empty for as built) and its "decks" from the bottom up. Each deck keeps its
      * "outline": the octants it reaches out from the centre line at every
      * octant along the sheet from its "start", aft to fore, to starboard and
      * to port alike unless a "port_outline" of the same length gives the port
@@ -29,10 +30,12 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
      * across the full breadth, or [x, z, spin] where it faces a way: "walls",
      * "half_walls", "railings", "lips", "doors", "windows", "hatches",
      * "grates", "glass_floors", "gun_platforms", "stairs", "ladders",
-     * "boarding_ladders" and every piece of "furniture" naming its furnishing
-     * table and its "cell". A deck kept before gun platforms were drawn gets
-     * one under every cannon standing on it. The "helm" and "capstan" are one
-     * [deck, x, z] each, empty for none, and every mast keeps only its "x",
+     * "boarding_ladders", the drives ("inboard_motors", "outboard_motors",
+     * "fans", "envelopes") and every piece of "furniture" naming its
+     * furnishing table and its "cell". A deck kept before gun platforms were
+     * drawn gets one under every cannon standing on it. The "helm", "console"
+     * and "capstan" are one [deck, x, z] each, empty for none, a ship steered
+     * from one of the helm and the console, and every mast keeps only its "x",
      * everything else about it following from the hull. findProblem() says
      * what keeps a file from
      * being read, so a ship in the assets fails loudly and a ship in a
@@ -66,8 +69,12 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         int deckCount = decksArpg.size();
 
         if (hasCell(arpg, "helm") && !isCellSound(arpg.getAsArray("helm"), deckCount)
+                || hasCell(arpg, "console") && !isCellSound(arpg.getAsArray("console"), deckCount)
                 || hasCell(arpg, "capstan") && !isCellSound(arpg.getAsArray("capstan"), deckCount))
-            return "its helm or capstan stands off its sheet";
+            return "its helm, console or capstan stands off its sheet";
+
+        if (hasCell(arpg, "helm") && hasCell(arpg, "console"))
+            return "it is steered from both a helm and a console";
 
         if (ArpgUtility.hasArray(arpg, "masts")) {
 
@@ -120,9 +127,10 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
                 || !areCellsSound(deckArpg, "gun_platforms", EngineSetting.SHIP_PLACE_FIELDS + 1)
                 || !areCellsSound(deckArpg, "stairs", EngineSetting.SHIP_PLACE_FIELDS + 1)
                 || !areCellsSound(deckArpg, "ladders", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "boarding_ladders", EngineSetting.SHIP_PLACE_FIELDS + 1))
-            return "its waist, a wall, railing, lip, door, window, hatch, floor, gun platform, stair or ladder stands"
-                    + " off its sheet";
+                || !areCellsSound(deckArpg, "boarding_ladders", EngineSetting.SHIP_PLACE_FIELDS + 1)
+                || !areDrivesSound(deckArpg))
+            return "its waist, a wall, railing, lip, door, window, hatch, floor, gun platform, stair, ladder or drive"
+                    + " stands off its sheet";
 
         if (ArpgUtility.hasArray(deckArpg, "furniture"))
             for (ArpgElementStruct pieceArpg : deckArpg.getAsArray("furniture"))
@@ -134,6 +142,15 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
                     return "a piece of its furniture names no furnishing or stands off its sheet";
 
         return EngineSetting.SHIP_PROBLEM_NONE;
+    }
+
+    private static boolean areDrivesSound(ArpgObjectStruct deckArpg) {
+
+        for (int i = 0; i < ShipDrive.VALUES.length; i++)
+            if (!areCellsSound(deckArpg, EngineSetting.SHIP_DRIVE_KEYS[i], EngineSetting.SHIP_PLACE_FIELDS + 1))
+                return false;
+
+        return true;
     }
 
     // Every half-beam of an outline a number from none to the sheet's half breadth
@@ -219,6 +236,7 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         blueprint.setShipName(shipName);
         blueprint.setDisplayName(ArpgUtility.getString(arpg, "display_name", shipName));
         blueprint.setCategory(ArpgUtility.getEnum(arpg, "category", VehicleCategory.class, VehicleCategory.SHIP));
+        blueprint.setStyleName(ArpgUtility.getString(arpg, "style", EngineSetting.SHIP_STYLE_AS_BUILT));
         blueprint.setDeckCount(decksArpg.size());
 
         for (int deck = 0; deck < decksArpg.size(); deck++)
@@ -226,6 +244,9 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
         if (hasCell(arpg, "helm"))
             blueprint.setHelm(parseCell(arpg.getAsArray("helm")));
+
+        if (hasCell(arpg, "console"))
+            blueprint.setConsole(parseCell(arpg.getAsArray("console")));
 
         if (hasCell(arpg, "capstan"))
             blueprint.setCapstan(parseCell(arpg.getAsArray("capstan")));
@@ -265,6 +286,9 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         parsePlaces(deckArpg, "stairs", deck, blueprint.getStairs());
         parsePlaces(deckArpg, "ladders", deck, blueprint.getLadders());
         parsePlaces(deckArpg, "boarding_ladders", deck, blueprint.getBoardingLadders());
+
+        for (int i = 0; i < ShipDrive.VALUES.length; i++)
+            parsePlaces(deckArpg, EngineSetting.SHIP_DRIVE_KEYS[i], deck, blueprint.getDrives(ShipDrive.VALUES[i]));
 
         if (!ArpgUtility.hasArray(deckArpg, "furniture"))
             return;
@@ -349,8 +373,10 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
         arpg.addProperty("display_name", blueprint.getDisplayName());
         arpg.addProperty("category", ArpgUtility.toEnumName(blueprint.getCategory()));
+        arpg.addProperty("style", blueprint.getStyleName());
         arpg.add("decks", decksArpg);
         arpg.add("helm", writeCell(blueprint.getHelm()));
+        arpg.add("console", writeCell(blueprint.getConsole()));
         arpg.add("capstan", writeCell(blueprint.getCapstan()));
         arpg.add("masts", writeMasts(blueprint));
 
@@ -403,6 +429,10 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         deckArpg.add("stairs", writePlaces(blueprint.getStairs(), deck, true));
         deckArpg.add("ladders", writePlaces(blueprint.getLadders(), deck, true));
         deckArpg.add("boarding_ladders", writePlaces(blueprint.getBoardingLadders(), deck, true));
+
+        for (int i = 0; i < ShipDrive.VALUES.length; i++)
+            deckArpg.add(EngineSetting.SHIP_DRIVE_KEYS[i], writePlaces(blueprint.getDrives(ShipDrive.VALUES[i]), deck,
+                    true));
         deckArpg.add("furniture", writeFurniture(blueprint, deck));
 
         return deckArpg;

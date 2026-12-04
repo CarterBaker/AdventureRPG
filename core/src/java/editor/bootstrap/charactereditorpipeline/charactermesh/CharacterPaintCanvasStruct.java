@@ -3,7 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactermesh;
 import java.io.File;
 
 import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
-import editor.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 
 public class CharacterPaintCanvasStruct extends ImageLayerStackStruct {
 

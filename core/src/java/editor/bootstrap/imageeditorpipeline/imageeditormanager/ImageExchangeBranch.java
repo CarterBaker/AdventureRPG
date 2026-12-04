@@ -15,9 +15,9 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScr
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import editor.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageMap;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;

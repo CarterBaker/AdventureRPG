@@ -21,11 +21,16 @@ public class VehicleInstance extends InstancePackage {
      * angular velocity, and every step gathers the forces and torques on it
      * about its centre of mass before VehicleMotionBranch integrates them.
      * It carries the sea it last sampled under each hull column, who stands
-     * at its helm and where its rudder lies, how far each mast's yards are
-     * braced and each sail is set, how far each door stands open and whether
-     * it is opening or shutting, whether it rides at anchor, how much water it
-     * has taken on, and the cargo set down aboard. Spawned and owned by
-     * VehicleManager.
+     * at its helm and where its rudder lies, the throttle its motors run at
+     * and how far their blades have turned, how far its envelope is inflated
+     * and toward what, how far each mast's yards are braced and each sail is
+     * set, every point of its cloth, how far each door stands open and
+     * whether it is opening or shutting, whether its anchors are let go, how
+     * much cable each has out, whether each holds the bottom and where, every
+     * point of each cable and how far the capstan has turned, how much water
+     * it has taken on, and the cargo set down aboard. Cloth and cable points
+     * are model blocks, three floats each, the step before kept beside them.
+     * Spawned and owned by VehicleManager.
      */
 
     // Internal
@@ -54,17 +59,40 @@ public class VehicleInstance extends InstancePackage {
     private float wheelInput;
     private float rudderAngle;
 
+    // Drive — the throttle from full astern to full ahead, how far the blades have turned, the input raising or
+    // lowering the envelope's inflation, and the inflation it stands at and is brought toward
+    private float throttle;
+    private float throttleInput;
+    private float motorTurn;
+    private float liftInput;
+    private float inflation;
+    private float inflationTarget;
+
     // Rig
     private float[] braceAngles;
     private float[] sailHoists;
     private boolean[] sailsSet;
 
+    // Cloth — every point of every piece of cloth, row after row from its pinned edge, and where each stood a step
+    // before
+    private float[] clothPoints;
+    private float[] clothPrevious;
+    private float clothClock;
+
     // Doors
     private float[] doorOpenings;
     private boolean[] doorsOpen;
 
-    // Mooring
+    // Mooring — the cable each anchor has out, whether it holds the bottom and the world point it holds at, every
+    // point of every cable from its hawse to its anchor and where each stood a step before, and the capstan's turn
     private boolean anchored;
+    private float[] anchorPayouts;
+    private boolean[] anchorsHolding;
+    private long[] holdChunks;
+    private float[] holdPoints;
+    private float[] cablePoints;
+    private float[] cablePrevious;
+    private float capstanTurn;
 
     // Flooding
     private float flood;
@@ -124,9 +152,24 @@ public class VehicleInstance extends InstancePackage {
         this.sailHoists = new float[vehicleHandle.getSailCount()];
         this.sailsSet = new boolean[vehicleHandle.getSailCount()];
 
+        // Cloth
+        int clothFloats = vehicleHandle.getClothCount() * EngineSetting.VEHICLE_CLOTH_POINTS * EngineSetting.AXIS_COUNT;
+        this.clothPoints = new float[clothFloats];
+        this.clothPrevious = new float[clothFloats];
+
         // Doors
         this.doorOpenings = new float[vehicleHandle.getDoorCount()];
         this.doorsOpen = new boolean[vehicleHandle.getDoorCount()];
+
+        // Mooring
+        int anchorCount = vehicleHandle.getAnchorCount();
+        int cableFloats = anchorCount * EngineSetting.VEHICLE_CABLE_POINTS * EngineSetting.AXIS_COUNT;
+        this.anchorPayouts = new float[anchorCount];
+        this.anchorsHolding = new boolean[anchorCount];
+        this.holdChunks = new long[anchorCount];
+        this.holdPoints = new float[anchorCount * EngineSetting.AXIS_COUNT];
+        this.cablePoints = new float[cableFloats];
+        this.cablePrevious = new float[cableFloats];
     }
 
     // Pose \\
@@ -164,6 +207,8 @@ public class VehicleInstance extends InstancePackage {
     public void setHelmsman(EntityInstance helmsman) {
         this.helmsman = helmsman;
         this.wheelInput = 0f;
+        this.throttleInput = 0f;
+        this.liftInput = 0f;
     }
 
     public void setWheelInput(float wheelInput) {
@@ -172,6 +217,32 @@ public class VehicleInstance extends InstancePackage {
 
     public void setRudderAngle(float rudderAngle) {
         this.rudderAngle = rudderAngle;
+    }
+
+    // Drive \\
+
+    public void setThrottle(float throttle) {
+        this.throttle = throttle;
+    }
+
+    public void setThrottleInput(float throttleInput) {
+        this.throttleInput = throttleInput;
+    }
+
+    public void setMotorTurn(float motorTurn) {
+        this.motorTurn = motorTurn;
+    }
+
+    public void setLiftInput(float liftInput) {
+        this.liftInput = liftInput;
+    }
+
+    public void setInflation(float inflation) {
+        this.inflation = inflation;
+    }
+
+    public void setInflationTarget(float inflationTarget) {
+        this.inflationTarget = inflationTarget;
     }
 
     // Rig \\
@@ -202,6 +273,30 @@ public class VehicleInstance extends InstancePackage {
 
     public void setAnchored(boolean anchored) {
         this.anchored = anchored;
+    }
+
+    public void setAnchorPayout(int anchorIndex, float payout) {
+        anchorPayouts[anchorIndex] = payout;
+    }
+
+    // An anchor biting the bottom at a chunk-local world point, or let go of it
+    public void setAnchorHolding(int anchorIndex, boolean holding, long chunkCoordinate, float x, float y, float z) {
+
+        anchorsHolding[anchorIndex] = holding;
+        holdChunks[anchorIndex] = chunkCoordinate;
+        holdPoints[anchorIndex * EngineSetting.AXIS_COUNT] = x;
+        holdPoints[anchorIndex * EngineSetting.AXIS_COUNT + 1] = y;
+        holdPoints[anchorIndex * EngineSetting.AXIS_COUNT + 2] = z;
+    }
+
+    public void setCapstanTurn(float capstanTurn) {
+        this.capstanTurn = capstanTurn;
+    }
+
+    // Cloth \\
+
+    public void setClothClock(float clothClock) {
+        this.clothClock = clothClock;
     }
 
     // Flooding \\
@@ -272,6 +367,35 @@ public class VehicleInstance extends InstancePackage {
         return rudderAngle;
     }
 
+    // The throttle the motors run at, from -VEHICLE_MOTOR_ASTERN_SHARE full astern to 1 full ahead
+    public float getThrottle() {
+        return throttle;
+    }
+
+    // The helmsman's input on the throttle, 1 opening it ahead, -1 closing it astern, 0 holding it
+    public float getThrottleInput() {
+        return throttleInput;
+    }
+
+    // How far, in radians, every motor's blades have turned
+    public float getMotorTurn() {
+        return motorTurn;
+    }
+
+    // The helmsman's input on the envelope, 1 letting gas in, -1 letting it out, 0 holding it
+    public float getLiftInput() {
+        return liftInput;
+    }
+
+    // How full the envelope stands, from 0 empty to 1 full
+    public float getInflation() {
+        return inflation;
+    }
+
+    public float getInflationTarget() {
+        return inflationTarget;
+    }
+
     public float getBraceAngle(int mastIndex) {
         return braceAngles[mastIndex];
     }
@@ -294,8 +418,62 @@ public class VehicleInstance extends InstancePackage {
         return doorsOpen[doorIndex];
     }
 
+    // True while the anchors are let go, whether or not they have reached the bottom
     public boolean isAnchored() {
         return anchored;
+    }
+
+    // True while any anchor has cable out, so the vehicle is not yet free to answer its helm
+    public boolean isMoored() {
+
+        for (int i = 0; i < anchorPayouts.length; i++)
+            if (anchorPayouts[i] > 0f)
+                return true;
+
+        return anchored && anchorPayouts.length > 0;
+    }
+
+    // How many blocks of cable an anchor has out
+    public float getAnchorPayout(int anchorIndex) {
+        return anchorPayouts[anchorIndex];
+    }
+
+    public boolean isAnchorHolding(int anchorIndex) {
+        return anchorsHolding[anchorIndex];
+    }
+
+    public long getHoldChunk(int anchorIndex) {
+        return holdChunks[anchorIndex];
+    }
+
+    public float getHoldPoint(int anchorIndex, int axis) {
+        return holdPoints[anchorIndex * EngineSetting.AXIS_COUNT + axis];
+    }
+
+    public float[] getCablePoints() {
+        return cablePoints;
+    }
+
+    public float[] getCablePrevious() {
+        return cablePrevious;
+    }
+
+    // How far, in radians, the capstan has turned as cable ran over it
+    public float getCapstanTurn() {
+        return capstanTurn;
+    }
+
+    // The seconds the cloth has been stepped through, the clock a flag flutters by
+    public float getClothClock() {
+        return clothClock;
+    }
+
+    public float[] getClothPoints() {
+        return clothPoints;
+    }
+
+    public float[] getClothPrevious() {
+        return clothPrevious;
     }
 
     public float getFlood() {

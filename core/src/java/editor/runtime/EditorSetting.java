@@ -3,7 +3,7 @@ package editor.runtime;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
-import editor.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.imagepipeline.util.ImageMap;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 import engine.input.Buttons;
 import engine.root.EngineSetting;
@@ -2499,14 +2499,10 @@ public class EditorSetting {
     public static final float[] PLACEMENT_ICON_COLOR_EDITED = { 1f, 0.42f, 0.32f, 1f };
 
     // Image Editing
-    public static final String IMAGE_FORMAT = "png";
 
     // Map Generation — the switch's on value, how values read, the most a non-metal reflects, and the narrowest a
     // glow's edge fades
-    public static final float MAP_GENERATE_TOGGLE_ON = 0.5f;
     public static final String MAP_GENERATE_VALUE_FORMAT = "%.2f";
-    public static final float MAP_GENERATE_MAX_DIELECTRIC_SPECULAR = 0.08f;
-    public static final float MAP_GENERATE_MIN_GLOW_SOFTNESS = 0.001f;
 
     // Maps — the Maps tab's rows and status, shared by every window whose image carries maps
     public static final String PALETTE_HEADER_NONE = "Nothing to pick from here";
@@ -2747,31 +2743,11 @@ public class EditorSetting {
     public static final String INFO_DELETE_NO_REPLACEMENT = "Nothing can replace it";
     public static final String INFO_DELETE_PROBLEM_NO_REPLACEMENT = "Nothing can replace it in ";
     public static final int INFO_DELETE_CHOICE_REMOVE = -1;
-    public static final String IMAGE_TEMP_SUFFIX = ".tmp";
-    public static final int IMAGE_HISTORY_MAX_STEPS = 64;
-    public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
-    public static final int IMAGE_SMOOTH_REACH_PIXELS = 1;
-    public static final float IMAGE_BRUSH_EDGE_PIXELS = 0.5f;
-    public static final int IMAGE_BRUSH_RANDOM_SEED = 0x2545F491;
-    public static final float IMAGE_BRUSH_RANDOM_SCALE = 1f / (1 << 24);
     // Levels a raise or lower stamp moves a channel by at full strength, its fraction dithered so light strokes build
-    public static final float IMAGE_RAISE_LEVELS = 6f;
-    public static final float IMAGE_RELIEF_SLOPE = 0.08f;
-    public static final float IMAGE_RELIEF_MIN_Z = 0.05f;
     public static final int IMAGE_PAINT_HSB_BRIGHTNESS = 2;
 
     // Brushes — loaded from this directory, the default one standing in for any deleted
-    public static final String BRUSH_PATH = "brushes";
-    public static final String BRUSH_DEFAULT = "Basic";
     public static final String BRUSH_MESSAGE_REFUSED = "Brush not applied: ";
-    public static final String BRUSH_SHAPE_ROUND = "Round";
-    public static final String BRUSH_SHAPE_SQUARE = "Square";
-    public static final String BRUSH_SHAPE_DIAMOND = "Diamond";
-    public static final String BRUSH_KEY_HARDNESS = "hardness";
-    public static final String BRUSH_KEY_DENSITY = "density";
-    public static final String BRUSH_KEY_SPACING = "spacing";
-    public static final String BRUSH_KEY_RATIO = "ratio";
-    public static final String BRUSH_KEY_ANGLE = "angle";
 
     // Transitions — loaded from this directory, the default one standing in for any deleted or no longer found; a
     // transition runs at least and at most this long, and unless it says otherwise is first laid this long with an
@@ -2796,13 +2772,6 @@ public class EditorSetting {
     public static final String TRANSITION_EASING_EASE_IN = "Slow start";
     public static final String TRANSITION_EASING_EASE_OUT = "Slow finish";
     public static final String TRANSITION_EASING_EASE_IN_OUT = "Slow start and finish";
-    public static final float BRUSH_FIELD_MIN = 0.05f;
-    public static final float BRUSH_HARDNESS_DEFAULT = 1f;
-    public static final float BRUSH_DENSITY_DEFAULT = 1f;
-    public static final float BRUSH_SPACING_DEFAULT = 0.1f;
-    public static final float BRUSH_RATIO_DEFAULT = 1f;
-    public static final float BRUSH_ANGLE_DEFAULT = 0f;
-    public static final float BRUSH_ANGLE_MAX = 180f;
 
     // Stamps — body parts loaded from this directory, each carrying its own bones under the host bone it joins, and
     // drawn as a front view on a square thumbnail this many texels a side, a margin around it, shaded by how far each
@@ -2907,12 +2876,6 @@ public class EditorSetting {
 
     // Brush Thumbnails — a stroke of the tip along one wave across a strip this many texels, stamped at this radius,
     // its path walked in steps this many texels long
-    public static final int BRUSH_THUMBNAIL_WIDTH = 96;
-    public static final int BRUSH_THUMBNAIL_HEIGHT = 32;
-    public static final float BRUSH_THUMBNAIL_RADIUS = 9f;
-    public static final float BRUSH_THUMBNAIL_WAVE = 0.22f;
-    public static final float BRUSH_THUMBNAIL_PATH_STEP = 0.25f;
-    public static final int BRUSH_THUMBNAIL_SEED = 0x3C6EF372;
 
     // Tools — sizes are brush radii, in image pixels on the world's layers and window pixels on a character; every
     // tool's emblem is its PascalCase name under the icon folder
@@ -3530,6 +3493,7 @@ public class EditorSetting {
     public static final String INFO_SCHEMA_RIGS = "Rigs";
     public static final String INFO_SCHEMA_BONE_CONTROLS = "BoneControls";
     public static final String INFO_SCHEMA_WORLDS = "Worlds";
+    public static final String INFO_SCHEMA_SHIP_STYLES = "ShipStyles";
     public static final String INFO_SCHEMA_VEHICLES = "Vehicles";
     public static final String INFO_SCHEMA_SHORTCUTS = "Shortcuts";
     public static final String INFO_SCHEMA_SETTLEMENTS = "Settlements";
@@ -4145,6 +4109,8 @@ public class EditorSetting {
     public static final String RECORDER_CURVE_LABEL_RISE_SPEED = "Rise speed";
     public static final String RECORDER_CURVE_LABEL_GROUND_OFFSET = "Ground offset";
     public static final String RECORDER_CURVE_LABEL_RUDDER = "Rudder";
+    public static final String RECORDER_CURVE_LABEL_THROTTLE = "Throttle";
+    public static final String RECORDER_CURVE_LABEL_INFLATION = "Inflation";
     public static final String RECORDER_CURVE_LABEL_BRACE = "Mast brace";
     public static final String RECORDER_CURVE_LABEL_HOIST = "Sail hoist";
     public static final String RECORDER_CURVE_LABEL_DOOR = "Door opening";
@@ -4261,6 +4227,7 @@ public class EditorSetting {
     public static final int RECORDER_VEHICLE_SAMPLE_BYTES = RECORDER_PLACE_SAMPLE_BYTES + Float.BYTES * 5
             + Integer.BYTES;
     public static final int RECORDER_VEHICLE_PART_BYTES = Float.BYTES;
+    public static final int RECORDER_VEHICLE_DRIVE_SAMPLE_BYTES = Float.BYTES * 2;
     public static final int RECORDER_OVERLAY_FRAME_BYTES = Float.BYTES + Integer.BYTES * 4;
 
     // Recorder — export choices, cycled in order; the first motion blur choice is none

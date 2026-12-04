@@ -57,14 +57,13 @@ public class ShipLayoutStruct extends StructPackage {
     private final IntArrayList glassFloorBoxes;
     private final IntArrayList ladderBoxes;
     private final IntArrayList boardingLadderBoxes;
+    private final IntArrayList hullLadderBoxes;
+    private final IntArrayList hullLandingBoxes;
     private final IntArrayList portBoxes;
     private final IntArrayList paneBoxes;
 
     // Roofs — every roofed octant as its model octant along the grid, the layer of the floor it roofs and across
     private final IntArrayList roofCells;
-
-    // Anchors — model blocks
-    private float anchorDrop;
 
     // Rig — every mast's height in octants, its sails and its crow's nest, from the stern forward
     private final IntArrayList mastHeights;
@@ -118,6 +117,8 @@ public class ShipLayoutStruct extends StructPackage {
         this.glassFloorBoxes = new IntArrayList();
         this.ladderBoxes = new IntArrayList();
         this.boardingLadderBoxes = new IntArrayList();
+        this.hullLadderBoxes = new IntArrayList();
+        this.hullLandingBoxes = new IntArrayList();
         this.portBoxes = new IntArrayList();
         this.paneBoxes = new IntArrayList();
 
@@ -148,10 +149,11 @@ public class ShipLayoutStruct extends StructPackage {
         glassFloorBoxes.clear();
         ladderBoxes.clear();
         boardingLadderBoxes.clear();
+        hullLadderBoxes.clear();
+        hullLandingBoxes.clear();
         portBoxes.clear();
         paneBoxes.clear();
         roofCells.clear();
-        this.anchorDrop = EngineSetting.DEFAULT_VEHICLE_ANCHOR_DROP;
         mastHeights.clear();
         mastSailCounts.clear();
         mastNests.clear();
@@ -266,6 +268,16 @@ public class ShipLayoutStruct extends StructPackage {
         addFittingBox(boardingLadderBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
     }
 
+    // One octant of the side's planking a ladder is let into, facing outboard
+    public void addHullLadder(int x, int y, int z, int spin) {
+        addFittingBox(hullLadderBoxes, x, y, z, x + 1, y + 1, z + 1, spin);
+    }
+
+    // The octant over a deck's edge a ladder let into the side comes aboard at, facing outboard
+    public void addHullLanding(int x, int y, int z, int spin) {
+        addFittingBox(hullLandingBoxes, x, y, z, x + 1, y + 1, z + 1, spin);
+    }
+
     // A gun port cut through the planking, its lid filling the octants cut
     public void addPort(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int spin) {
         addFittingBox(portBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
@@ -300,10 +312,6 @@ public class ShipLayoutStruct extends StructPackage {
         boxes.add(maxY);
         boxes.add(maxZ);
         boxes.add(spin);
-    }
-
-    public void setAnchorDrop(float anchorDrop) {
-        this.anchorDrop = anchorDrop;
     }
 
     // The rig worked out for the next mast from the stern forward
@@ -421,6 +429,14 @@ public class ShipLayoutStruct extends StructPackage {
         return boardingLadderBoxes;
     }
 
+    public IntArrayList getHullLadderBoxes() {
+        return hullLadderBoxes;
+    }
+
+    public IntArrayList getHullLandingBoxes() {
+        return hullLandingBoxes;
+    }
+
     public IntArrayList getPortBoxes() {
         return portBoxes;
     }
@@ -442,11 +458,6 @@ public class ShipLayoutStruct extends StructPackage {
     // One bound of a fitting's octant box, 0 to 5 as a box's bounds run, 6 the quarter turn it faces
     public static int getFittingBound(IntArrayList boxes, int fittingIndex, int bound) {
         return boxes.getInt(fittingIndex * EngineSetting.SHIP_FITTING_BOX_STRIDE + bound);
-    }
-
-    // How far the anchors fall below their catheads when let go, in model blocks
-    public float getAnchorDrop() {
-        return anchorDrop;
     }
 
     public int getMastCount() {

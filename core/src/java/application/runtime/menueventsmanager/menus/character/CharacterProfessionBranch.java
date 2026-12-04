@@ -4,14 +4,11 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
-import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
-import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import engine.root.BranchPackage;
@@ -33,9 +30,6 @@ public class CharacterProfessionBranch extends BranchPackage {
     private MenuManager menuManager;
     private ProfessionManager professionManager;
     private ProgressionManager progressionManager;
-    private TradeManager tradeManager;
-    private SkillManager skillManager;
-    private DeedManager deedManager;
     private CharacterBranch characterBranch;
 
     // Colors
@@ -59,9 +53,6 @@ public class CharacterProfessionBranch extends BranchPackage {
         this.menuManager = get(MenuManager.class);
         this.professionManager = get(ProfessionManager.class);
         this.progressionManager = get(ProgressionManager.class);
-        this.tradeManager = get(TradeManager.class);
-        this.skillManager = get(SkillManager.class);
-        this.deedManager = get(DeedManager.class);
         this.characterBranch = get(CharacterBranch.class);
     }
 
@@ -140,50 +131,10 @@ public class CharacterProfessionBranch extends BranchPackage {
 
         characterBranch.injectValueRow(
                 session,
-                toRequirementText(requirement),
+                progressionManager.describeRequirement(requirement),
                 toStandingText(player, professionID, requirement),
                 RuntimeSetting.CHARACTER_TEXT_NONE,
                 met ? metColor : unmetColor);
-    }
-
-    // What a requirement asks, in words
-    private String toRequirementText(RequirementStruct requirement) {
-        return switch (requirement.getKind()) {
-            case LEVEL -> String.format(RuntimeSetting.CHARACTER_FORMAT_REQUIRE_LEVEL, (int) requirement.getMin());
-            case MORALITY -> toMoralityText(requirement);
-            case TRADE -> String.format(
-                    RuntimeSetting.CHARACTER_FORMAT_REQUIRE_PROFICIENCY,
-                    tradeManager.getTradeHandleFromTradeID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
-            case SKILL -> String.format(
-                    RuntimeSetting.CHARACTER_FORMAT_REQUIRE_PROFICIENCY,
-                    skillManager.getSkillHandleFromSkillID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
-            case DEED -> String.format(
-                    RuntimeSetting.CHARACTER_FORMAT_REQUIRE_DEED,
-                    deedManager.getDeedHandleFromDeedID(requirement.getTargetID()).getDisplayName(),
-                    (int) requirement.getMin());
-            case PROFESSION -> String.format(
-                    RuntimeSetting.CHARACTER_FORMAT_REQUIRE_PROFESSION,
-                    professionManager.getProfessionHandleFromProfessionID(requirement.getTargetID())
-                            .getDisplayName());
-            case GRANTED -> RuntimeSetting.CHARACTER_TEXT_REQUIRE_GRANTED;
-        };
-    }
-
-    private String toMoralityText(RequirementStruct requirement) {
-
-        boolean hasMin = requirement.getMin() > EngineSetting.STAT_DEFAULT_MIN;
-        boolean hasMax = requirement.getMax() < EngineSetting.STAT_DEFAULT_MAX;
-
-        if (hasMin && hasMax)
-            return String.format(
-                    RuntimeSetting.CHARACTER_FORMAT_REQUIRE_MORALITY_RANGE,
-                    (int) requirement.getMin(), (int) requirement.getMax());
-
-        return hasMin
-                ? String.format(RuntimeSetting.CHARACTER_FORMAT_REQUIRE_MORALITY_MIN, (int) requirement.getMin())
-                : String.format(RuntimeSetting.CHARACTER_FORMAT_REQUIRE_MORALITY_MAX, (int) requirement.getMax());
     }
 
     // Where the player stands on a requirement

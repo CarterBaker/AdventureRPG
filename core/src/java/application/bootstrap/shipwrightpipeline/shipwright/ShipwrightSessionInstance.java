@@ -2,6 +2,7 @@ package application.bootstrap.shipwrightpipeline.shipwright;
 
 import java.util.Arrays;
 
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -10,6 +11,8 @@ public class ShipwrightSessionInstance extends InstancePackage {
 
     /*
      * One drafting table in use: where the ships drawn at it are kept, the
+     * being working it in the game (none at the editor's table), whose
+     * unlocked recipes decide which options it may set down, the
      * blueprint on the sheet and the name it was last saved under, and the
      * history every change can be undone and redone through, one stroke or
      * press at a time. It holds the catalogue's tab open, the option each tab
@@ -32,6 +35,9 @@ public class ShipwrightSessionInstance extends InstancePackage {
 
     // Storage
     private ShipwrightStorage storage;
+
+    // Crafter — the being working the table, null at the editor's table
+    private EntityInstance crafter;
 
     // Blueprint
     private ShipBlueprintStruct blueprint;
@@ -462,6 +468,15 @@ public class ShipwrightSessionInstance extends InstancePackage {
 
     public ShipwrightStorage getStorage() {
         return storage;
+    }
+
+    // The being working the table, null when nothing is locked to it, as at the editor's table
+    public EntityInstance getCrafter() {
+        return crafter;
+    }
+
+    public void setCrafter(EntityInstance crafter) {
+        this.crafter = crafter;
     }
 
     public ShipBlueprintStruct getBlueprint() {

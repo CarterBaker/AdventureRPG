@@ -11,9 +11,10 @@ public class VehicleHandlingStruct extends StructPackage {
      * and kept by its hull; how fast water floods in once the deck edge goes under and
      * how fast the crew pumps it out again; how hard its sails pull, how far
      * and how fast its yards brace and how fast a sail is set or taken in; how
-     * far and how fast its rudder swings and how hard it bites; and how firmly
-     * its anchor holds and how far below its cathead it hangs once dropped,
-     * in blocks. Angles are radians.
+     * far and how fast its rudder swings and how hard it bites; how hard its
+     * motors drive and how much its envelope lifts at full inflation; and how
+     * firmly its anchors hold and how much cable each can pay out, in blocks,
+     * the deepest water it can reach the bottom in. Angles are radians.
      */
 
     // Hull
@@ -33,9 +34,13 @@ public class VehicleHandlingStruct extends StructPackage {
     private final float rudderRate;
     private final float rudderForce;
 
+    // Drive
+    private final float motorForce;
+    private final float envelopeLift;
+
     // Anchor
     private final float anchorHold;
-    private final float anchorDrop;
+    private final float anchorReach;
 
     // Constructor \\
 
@@ -51,8 +56,10 @@ public class VehicleHandlingStruct extends StructPackage {
             float rudderLimit,
             float rudderRate,
             float rudderForce,
+            float motorForce,
+            float envelopeLift,
             float anchorHold,
-            float anchorDrop) {
+            float anchorReach) {
 
         // Hull
         this.swayDrag = swayDrag;
@@ -71,9 +78,13 @@ public class VehicleHandlingStruct extends StructPackage {
         this.rudderRate = rudderRate;
         this.rudderForce = rudderForce;
 
+        // Drive
+        this.motorForce = motorForce;
+        this.envelopeLift = envelopeLift;
+
         // Anchor
         this.anchorHold = anchorHold;
-        this.anchorDrop = anchorDrop;
+        this.anchorReach = anchorReach;
     }
 
     // Accessible \\
@@ -122,11 +133,22 @@ public class VehicleHandlingStruct extends StructPackage {
         return rudderForce;
     }
 
+    // Tonnes of thrust a motor drives with at full throttle per block of the disc its blades sweep
+    public float getMotorForce() {
+        return motorForce;
+    }
+
+    // Tonnes an envelope lifts per block of its volume, fully inflated at the sea's surface
+    public float getEnvelopeLift() {
+        return envelopeLift;
+    }
+
     public float getAnchorHold() {
         return anchorHold;
     }
 
-    public float getAnchorDrop() {
-        return anchorDrop;
+    // How many blocks of cable each anchor can pay out
+    public float getAnchorReach() {
+        return anchorReach;
     }
 }

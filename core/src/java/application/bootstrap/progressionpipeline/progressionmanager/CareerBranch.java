@@ -5,7 +5,10 @@ import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
+import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
+import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
+import application.bootstrap.progressionpipeline.trademanager.TradeManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -22,11 +25,17 @@ class CareerBranch extends BranchPackage {
      * profession; grant() records that the world itself handed a profession
      * over, as a captain recruits a guard, for the requirements that ask for
      * it. resolveRequirementValue() is the one reading of what a requirement
-     * compares, so the character page shows the same progress the check uses.
+     * compares, so the character page shows the same progress the check uses,
+     * and describeRequirement() the one wording of what it asks. meetsAny()
+     * answers requirements that unlock something other than a profession,
+     * such as a recipe.
      */
 
     // Internal
     private ProfessionManager professionManager;
+    private TradeManager tradeManager;
+    private SkillManager skillManager;
+    private DeedManager deedManager;
     private ProficiencyBranch proficiencyBranch;
     private ProgressionSoundBranch progressionSoundBranch;
 
@@ -37,6 +46,9 @@ class CareerBranch extends BranchPackage {
 
         // Internal
         this.professionManager = get(ProfessionManager.class);
+        this.tradeManager = get(TradeManager.class);
+        this.skillManager = get(SkillManager.class);
+        this.deedManager = get(DeedManager.class);
         this.proficiencyBranch = get(ProficiencyBranch.class);
         this.progressionSoundBranch = get(ProgressionSoundBranch.class);
     }
@@ -73,6 +85,20 @@ class CareerBranch extends BranchPackage {
         return false;
     }
 
+    // True when a being meets every requirement of any one of the groups given, or there are none; a requirement
+    // asking for a grant is never met outside a profession
+    boolean meetsAny(EntityInstance entity, RequirementGroupStruct[] groups) {
+
+        if (groups.length == 0)
+            return true;
+
+        for (int i = 0; i < groups.length; i++)
+            if (meetsGroup(entity, EngineSetting.REGISTRY_RESERVED_ID, groups[i]))
+                return true;
+
+        return false;
+    }
+
     private boolean meetsGroup(EntityInstance entity, short professionID, RequirementGroupStruct group) {
 
         for (int i = 0; i < group.size(); i++)
@@ -85,7 +111,8 @@ class CareerBranch extends BranchPackage {
     boolean isMet(EntityInstance entity, short professionID, RequirementStruct requirement) {
         return switch (requirement.getKind()) {
             case PROFESSION -> entity.getCareerHandle().isUnlocked(requirement.getTargetID());
-            case GRANTED -> entity.getCareerHandle().isGranted(professionID);
+            case GRANTED -> professionID != EngineSetting.REGISTRY_RESERVED_ID
+                    && entity.getCareerHandle().isGranted(professionID);
             default -> requirement.accepts(resolveRequirementValue(entity, requirement));
         };
     }
@@ -101,6 +128,70 @@ class CareerBranch extends BranchPackage {
             case PROFESSION -> entity.getCareerHandle().isUnlocked(requirement.getTargetID()) ? 1f : 0f;
             case GRANTED -> 0f;
         };
+    }
+
+    // Words \\
+
+    // What a requirement asks, in words
+    String describeRequirement(RequirementStruct requirement) {
+        return switch (requirement.getKind()) {
+            case LEVEL -> String.format(EngineSetting.REQUIREMENT_FORMAT_LEVEL, (int) requirement.getMin());
+            case MORALITY -> describeMorality(requirement);
+            case TRADE -> String.format(
+                    EngineSetting.REQUIREMENT_FORMAT_PROFICIENCY,
+                    tradeManager.getTradeHandleFromTradeID(requirement.getTargetID()).getDisplayName(),
+                    (int) requirement.getMin());
+            case SKILL -> String.format(
+                    EngineSetting.REQUIREMENT_FORMAT_PROFICIENCY,
+                    skillManager.getSkillHandleFromSkillID(requirement.getTargetID()).getDisplayName(),
+                    (int) requirement.getMin());
+            case DEED -> String.format(
+                    EngineSetting.REQUIREMENT_FORMAT_DEED,
+                    deedManager.getDeedHandleFromDeedID(requirement.getTargetID()).getDisplayName(),
+                    (int) requirement.getMin());
+            case PROFESSION -> String.format(
+                    EngineSetting.REQUIREMENT_FORMAT_PROFESSION,
+                    professionManager.getProfessionHandleFromProfessionID(requirement.getTargetID())
+                            .getDisplayName());
+            case GRANTED -> EngineSetting.REQUIREMENT_TEXT_GRANTED;
+        };
+    }
+
+    private String describeMorality(RequirementStruct requirement) {
+
+        boolean hasMin = requirement.getMin() > EngineSetting.STAT_DEFAULT_MIN;
+        boolean hasMax = requirement.getMax() < EngineSetting.STAT_DEFAULT_MAX;
+
+        if (hasMin && hasMax)
+            return String.format(
+                    EngineSetting.REQUIREMENT_FORMAT_MORALITY_RANGE,
+                    (int) requirement.getMin(), (int) requirement.getMax());
+
+        return hasMin
+                ? String.format(EngineSetting.REQUIREMENT_FORMAT_MORALITY_MIN, (int) requirement.getMin())
+                : String.format(EngineSetting.REQUIREMENT_FORMAT_MORALITY_MAX, (int) requirement.getMax());
+    }
+
+    // Every group of requirements in words, the requirements of a group joined and the groups offered as choices
+    String describeRequirements(RequirementGroupStruct[] groups) {
+
+        StringBuilder text = new StringBuilder();
+
+        for (int i = 0; i < groups.length; i++) {
+
+            if (i > 0)
+                text.append(EngineSetting.REQUIREMENT_TEXT_OR);
+
+            for (int j = 0; j < groups[i].size(); j++) {
+
+                if (j > 0)
+                    text.append(EngineSetting.REQUIREMENT_SEPARATOR);
+
+                text.append(describeRequirement(groups[i].get(j)));
+            }
+        }
+
+        return text.toString();
     }
 
     // Choose \\

@@ -7,7 +7,7 @@ import java.nio.file.Files;
 
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import editor.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
