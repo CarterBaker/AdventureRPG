@@ -33,7 +33,7 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   (`EditorBranch.fitLayoutList`), so it holds every one.
 - **The menus, in order** (`EditorSetting.MENU_BAR_MENU_ELEMENTS`), each a few sections of the tabs that work on one
   thing: Tools (above); Assets (Entities: Appearance, Equipment, Hair; Items: Item Editor; Vehicles: Shipwright, Ship
-  Viewer, Designs, Style Builder); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
+  Viewer, Style Builder; Designs: Designs, the easel, which paints more than ships); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
   Editor; Rigging: Rig, Weights); Animations (Pose Editor, Blend Tree, Blend Preview); Materials (Textures: Image Editor; Materials:
   the Materials tab, the editor's one list of materials, and the Material Viewer, see Materials below); World (Map:
   World Map, World Editor; Planners: Settlement, Architecture, Construct, Connections, Structure Table, Layout

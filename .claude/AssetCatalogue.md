@@ -829,6 +829,9 @@ One line per session that changed this file: the date, what was added or removed
   Builder's Bench, station `builder`) and `schemas/Items.arpg` (the `builder` station).
 - 2026-12-05: Placed structures. Regenerated the menu `menus/StructureBench.arpg` (Pick Up and Take Down).
 - 2026-12-05: Structures inside structures. Regenerated the menu `menus/StructureBench.arpg` (Storey buttons).
+- 2026-12-05: Designs tab. Regenerated the menu `menus/Easel.arpg` (the layer row's Eye and layer buttons written
+  out in full, so the easel finds them and the tab opens) and `menus/editor/EditorWindow.arpg` (Designs in its own
+  section of the Assets menu).
 
 ## Textures and Sprites (2613 files)
 
