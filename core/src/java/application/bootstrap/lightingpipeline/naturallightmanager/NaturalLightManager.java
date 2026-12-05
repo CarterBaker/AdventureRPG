@@ -1,6 +1,7 @@
 package application.bootstrap.lightingpipeline.naturallightmanager;
 
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
+import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.lightingpipeline.directionallight.DirectionalLightStruct;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
@@ -18,8 +19,9 @@ public class NaturalLightManager extends ManagerPackage {
      * computed from that grid's own clock, so each window sees them for
      * wherever its player stands, and written into the grid's Sun and Moon UBO
      * instances that LightingSystem binds. The star sphere's turn for that
-     * grid, the sun's apparent size from its calendar star and the moon's from
-     * its orbit go into the grid's CelestialData UBO that the sky draws from.
+     * grid, the sun's apparent size from its calendar star and the world's
+     * distance from it along its orbit, and the moon's from its orbit go
+     * into the grid's CelestialData UBO that the sky draws from.
      */
 
     // Internal
@@ -67,12 +69,11 @@ public class NaturalLightManager extends ManagerPackage {
 
     private void updateGridLighting(GridInstance grid) {
 
-        float visualTimeOfDay = (float) grid.getClockInstance().getVisualTimeOfDay();
-        double northHeading = grid.getClockInstance().getNorthHeading();
+        ClockInstance clockInstance = grid.getClockInstance();
 
-        sunLightSystem.update(visualTimeOfDay, northHeading);
-        moonLightSystem.update(visualTimeOfDay, northHeading);
-        starSphereSystem.update(grid.getClockInstance());
+        sunLightSystem.update(clockInstance);
+        moonLightSystem.update(clockInstance);
+        starSphereSystem.update(clockInstance);
 
         sunLight.setDirection(
                 sunLightSystem.getDirection().x,
@@ -127,7 +128,9 @@ public class NaturalLightManager extends ManagerPackage {
         ClockHandle clockHandle = clockManager.getClockHandle();
 
         ubo.updateUniform(EngineSetting.UNIFORM_STAR_ROTATION, starSphereSystem.getRotation());
-        ubo.updateUniform(EngineSetting.UNIFORM_SUN_SCALE, clockHandle.getCalendarHandle().getStarApparentScale());
+        ubo.updateUniform(
+                EngineSetting.UNIFORM_SUN_SCALE,
+                (float) (clockHandle.getCalendarHandle().getStarApparentScale() / clockHandle.getSolarDistance()));
         ubo.updateUniform(EngineSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
         uboManager.push(ubo);
     }

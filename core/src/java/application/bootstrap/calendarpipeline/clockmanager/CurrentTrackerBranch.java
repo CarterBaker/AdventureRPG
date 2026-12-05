@@ -2,7 +2,7 @@ package application.bootstrap.calendarpipeline.clockmanager;
 
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
-import application.bootstrap.weatherpipeline.util.SkyColorUtility;
+import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 
@@ -20,16 +20,15 @@ class CurrentTrackerBranch extends BranchPackage {
      * and minute shifts the epoch, so time keeps running from there; the
      * minute is resolved in whole milliseconds so a move lands on exactly the
      * minute asked for.
-     * computeVisualTimeOfDay() then localizes the shared solar time per grid,
-     * bending it by season and latitude, the bend deepening toward the poles
-     * so high latitudes see long winter nights and long summer days.
+     * computeLocalTimeOfDay() localizes the shared solar time per grid, and
+     * computeVisualTimeOfDay() bends it so sunrise and sunset land where the
+     * sunrise equation puts them for the grid's latitude and the sun's
+     * declination: an even day at the equator, long summer days and long
+     * winter nights toward the poles, as the world's tilt alone decides.
      */
 
     // Internal
     private long MILLIS_PER_REAL_DAY;
-    private double LATITUDE_CURVE_POWER;
-    private float LATITUDE_POLAR_START;
-    private double LATITUDE_POLAR_GAIN;
 
     // Seasonal Bending
     private double SUNRISE_MIN;
@@ -46,8 +45,7 @@ class CurrentTrackerBranch extends BranchPackage {
     private long startMillisIntoDay;
     private int totalDaysInYear;
 
-    // Per-world
-    private double axialTiltStrength;
+    // Clock
     private ClockHandle clockHandle;
 
     // Tracking
@@ -59,9 +57,6 @@ class CurrentTrackerBranch extends BranchPackage {
     protected void create() {
 
         this.MILLIS_PER_REAL_DAY = EngineSetting.MILLIS_PER_REAL_DAY;
-        this.LATITUDE_CURVE_POWER = EngineSetting.LATITUDE_DAYLENGTH_CURVE_POWER;
-        this.LATITUDE_POLAR_START = EngineSetting.LATITUDE_DAYLENGTH_POLAR_START;
-        this.LATITUDE_POLAR_GAIN = EngineSetting.LATITUDE_DAYLENGTH_POLAR_GAIN;
 
         this.SUNRISE_MIN = EngineSetting.CLOCK_SUNRISE_MIN;
         this.SUNRISE_MAX = EngineSetting.CLOCK_SUNRISE_MAX;
@@ -76,19 +71,13 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Assignment \\
 
-    void assignData(
-            CalendarHandle calendarHandle,
-            ClockHandle clockHandle,
-            float axialTilt) {
+    void assignData(CalendarHandle calendarHandle, ClockHandle clockHandle) {
 
         this.clockHandle = clockHandle;
         this.calendarHandle = calendarHandle;
         this.millisPerGameDay = MILLIS_PER_REAL_DAY / calendarHandle.getDaysPerDay();
         this.startMillisIntoDay = calculateStartMillisIntoDay();
         this.totalDaysInYear = calendarHandle.getTotalDaysInYear();
-        this.axialTiltStrength = Math.max(
-                0.0,
-                axialTilt / EngineSetting.LATITUDE_DAYLENGTH_REFERENCE_TILT_DEGREES);
 
         resetTracking();
     }
@@ -157,14 +146,18 @@ class CurrentTrackerBranch extends BranchPackage {
 
     // Location Time \\
 
-    double computeVisualTimeOfDay(double locationOffset, double latitudeFactor) {
+    // The solar time of day where the world stands locationOffset of a turn from its reference meridian
+    double computeLocalTimeOfDay(double locationOffset) {
+        return wrapFraction(clockHandle.getRawTimeOfDay() + locationOffset);
+    }
 
-        double rawTimeOfDay = clockHandle.getRawTimeOfDay();
-        double yearProgress = clockHandle.getVisualYearProgress();
+    double computeVisualTimeOfDay(double localTimeOfDay, double latitudeFactor) {
 
-        double localRawTimeOfDay = wrapFraction(rawTimeOfDay + locationOffset);
+        double dayLength = CelestialUtility.resolveDayLength(
+                CelestialUtility.resolveObserverLatitude(latitudeFactor),
+                CelestialUtility.resolveDeclination(clockHandle.getSolarPlace()));
 
-        return calculateVisualTimeOfDay(localRawTimeOfDay, yearProgress, latitudeFactor);
+        return calculateVisualTimeOfDay(localTimeOfDay, dayLength);
     }
 
     // Calculations \\
@@ -187,10 +180,8 @@ class CurrentTrackerBranch extends BranchPackage {
         return calendarHandle.getHoursPerDay() * calendarHandle.getMinutesPerHour();
     }
 
-    double calculateVisualTimeOfDay(double rawTimeOfDay, double yearProgress, double latitudeFactor) {
+    double calculateVisualTimeOfDay(double rawTimeOfDay, double dayLength) {
 
-        float seasonDayLength = calendarHandle.getDayLengthForYearProgress(yearProgress);
-        double dayLength = applyLatitudeBend(seasonDayLength, latitudeFactor);
         double shift = (dayLength - 0.5) * 0.5;
 
         double actualSunrise = Math.max(SUNRISE_MIN, Math.min(SUNRISE_MAX, QUARTER - shift));
@@ -206,29 +197,6 @@ class CurrentTrackerBranch extends BranchPackage {
             return NOON + ((rawTimeOfDay - NOON) / (actualSunset - NOON)) * QUARTER;
 
         return THREE_QUARTERS + ((rawTimeOfDay - actualSunset) / (1.0 - actualSunset)) * QUARTER;
-    }
-
-    // Bends the day length away from an even split toward the poles, flipped per hemisphere and scaled by tilt
-    double applyLatitudeBend(float seasonDayLength, double latitudeFactor) {
-
-        double curvedLatitude = Math.signum(latitudeFactor)
-                * Math.pow(Math.abs(latitudeFactor), LATITUDE_CURVE_POWER);
-
-        double delta = (seasonDayLength - 0.5) * curvedLatitude * axialTiltStrength
-                * resolvePolarGain(latitudeFactor);
-
-        return Math.max(0.0, Math.min(1.0, 0.5 + delta));
-    }
-
-    // Ramps the bend up past the polar start, so the extremes gather at high latitudes instead of spreading evenly
-    private double resolvePolarGain(double latitudeFactor) {
-
-        float polarWeight = SkyColorUtility.smoothstep(
-                LATITUDE_POLAR_START,
-                1f,
-                (float) Math.abs(latitudeFactor));
-
-        return 1.0 + (LATITUDE_POLAR_GAIN - 1.0) * polarWeight;
     }
 
     double wrapFraction(double value) {

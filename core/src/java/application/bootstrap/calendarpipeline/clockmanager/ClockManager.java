@@ -25,8 +25,9 @@ public class ClockManager extends ManagerPackage {
      * ClockInstance, handed out by this manager, so time of day resolves
      * independently per location. A world is fresh every session, so its
      * clock starts the moment it is wired, on its calendar's own start date
-     * and time, giving every session the same starting point. The moon's
-     * place in its orbit advances with the clock. Loading and switching
+     * and time, giving every session the same starting point. The sun's and
+     * the moon's places on the sky advance with the clock, and every grid's
+     * clock turns them onto its own horizon. Loading and switching
      * worlds share one wiring path, and the clock is solved immediately
      * afterward so every value is already correct before the first frame
      * reads it. Any place on the world can ask its visual time of day, so a
@@ -53,6 +54,7 @@ public class ClockManager extends ManagerPackage {
     private DayTrackerBranch dayTracker;
     private MonthTrackerBranch monthTracker;
     private YearTrackerBranch yearTracker;
+    private SolarTrackerBranch solarTracker;
     private LunarTrackerBranch lunarTracker;
     private ClockBufferSystem internalBuffer;
 
@@ -78,6 +80,7 @@ public class ClockManager extends ManagerPackage {
         this.dayTracker = create(DayTrackerBranch.class);
         this.monthTracker = create(MonthTrackerBranch.class);
         this.yearTracker = create(YearTrackerBranch.class);
+        this.solarTracker = create(SolarTrackerBranch.class);
         this.lunarTracker = create(LunarTrackerBranch.class);
         this.internalBuffer = create(ClockBufferSystem.class);
 
@@ -126,11 +129,12 @@ public class ClockManager extends ManagerPackage {
         clockHandle.setWorldEpochStart(internal.getTime());
         clockHandle.setCalendarHandle(calendarHandle);
 
-        currentTracker.assignData(calendarHandle, clockHandle, world.getAxialTilt());
+        currentTracker.assignData(calendarHandle, clockHandle);
         dayTracker.assignData(calendarHandle, clockHandle, world.getSeed());
         monthTracker.assignData(clockHandle);
         yearTracker.assignData(calendarHandle, clockHandle);
-        lunarTracker.assignData(calendarHandle, clockHandle);
+        solarTracker.assignData(calendarHandle, clockHandle, world.getAxialTilt());
+        lunarTracker.assignData(calendarHandle, clockHandle, solarTracker.getObliquity());
 
         advanceGameClock();
     }
@@ -145,6 +149,7 @@ public class ClockManager extends ManagerPackage {
                     yearTracker.advanceTime();
 
         currentTracker.advanceVisualYear();
+        solarTracker.advanceOrbit();
         dayTracker.advanceDayBlend();
         lunarTracker.advanceOrbit();
 
@@ -165,9 +170,11 @@ public class ClockManager extends ManagerPackage {
 
             grid.getClockInstance().update(
                     computeVisualTimeOfDay(locationWorld, chunkCoordinate),
+                    computeLocalTimeOfDay(locationWorld, chunkCoordinate),
                     WorldWrapUtility.wrappedPlanetaryOffset(locationWorld, chunkCoordinate, locationDirection),
                     WorldWrapUtility.wrappedLatitudeFactor(locationWorld, chunkCoordinate, locationDirection),
-                    WorldWrapUtility.wrappedNorthHeading(locationWorld, chunkCoordinate, locationDirection));
+                    WorldWrapUtility.wrappedNorthHeading(locationWorld, chunkCoordinate, locationDirection),
+                    clockHandle);
         }
     }
 
@@ -179,8 +186,18 @@ public class ClockManager extends ManagerPackage {
             return EngineSetting.CLOCK_NOON;
 
         return currentTracker.computeVisualTimeOfDay(
-                WorldWrapUtility.wrappedPlanetaryOffset(world, chunkCoordinate, locationDirection),
+                computeLocalTimeOfDay(world, chunkCoordinate),
                 WorldWrapUtility.wrappedLatitudeFactor(world, chunkCoordinate, locationDirection));
+    }
+
+    // The solar time of day at a place, noon on a world whose time does not tick
+    public double computeLocalTimeOfDay(WorldHandle world, long chunkCoordinate) {
+
+        if (!world.isTickTime())
+            return EngineSetting.CLOCK_NOON;
+
+        return currentTracker.computeLocalTimeOfDay(
+                WorldWrapUtility.wrappedPlanetaryOffset(world, chunkCoordinate, locationDirection));
     }
 
     // Move \\

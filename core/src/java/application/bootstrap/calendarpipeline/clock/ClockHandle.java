@@ -2,6 +2,7 @@ package application.bootstrap.calendarpipeline.clock;
 
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import engine.root.HandlePackage;
+import engine.util.mathematics.vectors.Vector3Double;
 
 public class ClockHandle extends HandlePackage {
 
@@ -194,6 +195,34 @@ public class ClockHandle extends HandlePackage {
 
     public void setRandomNoiseFromDay(float randomNoiseFromDay) {
         clockData.setRandomNoiseFromDay(randomNoiseFromDay);
+    }
+
+    // The sun's place on the equatorial sphere, x toward the vernal equinox and z the north celestial pole
+    public Vector3Double getSolarPlace() {
+        return clockData.getSolarPlace();
+    }
+
+    // The sun's ecliptic longitude in radians, 0 at the vernal equinox
+    public double getSolarLongitude() {
+        return clockData.getSolarLongitude();
+    }
+
+    public void setSolarLongitude(double solarLongitude) {
+        clockData.setSolarLongitude(solarLongitude);
+    }
+
+    // The world's distance from its star as a share of its orbit's mean distance
+    public double getSolarDistance() {
+        return clockData.getSolarDistance();
+    }
+
+    public void setSolarDistance(double solarDistance) {
+        clockData.setSolarDistance(solarDistance);
+    }
+
+    // The moon's place on the equatorial sphere, in the sun's frame
+    public Vector3Double getLunarPlace() {
+        return clockData.getLunarPlace();
     }
 
     public double getLunarPhase() {

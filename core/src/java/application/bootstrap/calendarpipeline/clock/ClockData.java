@@ -2,6 +2,7 @@ package application.bootstrap.calendarpipeline.clock;
 
 import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import engine.root.DataPackage;
+import engine.util.mathematics.vectors.Vector3Double;
 
 public class ClockData extends DataPackage {
 
@@ -43,7 +44,13 @@ public class ClockData extends DataPackage {
     // Noise
     private float randomNoiseFromDay;
 
+    // Solar State
+    private final Vector3Double solarPlace;
+    private double solarLongitude;
+    private double solarDistance;
+
     // Lunar State
+    private final Vector3Double lunarPlace;
     private double lunarPhase;
     private float lunarIllumination;
     private float lunarLatitude;
@@ -55,6 +62,13 @@ public class ClockData extends DataPackage {
 
         // Epoch
         this.worldEpochStart = worldEpochStart;
+
+        // Solar State
+        this.solarPlace = new Vector3Double();
+        this.solarDistance = 1.0;
+
+        // Lunar State
+        this.lunarPlace = new Vector3Double();
     }
 
     // Accessible \\
@@ -209,6 +223,30 @@ public class ClockData extends DataPackage {
 
     public void setRandomNoiseFromDay(float randomNoiseFromDay) {
         this.randomNoiseFromDay = randomNoiseFromDay;
+    }
+
+    public Vector3Double getSolarPlace() {
+        return solarPlace;
+    }
+
+    public double getSolarLongitude() {
+        return solarLongitude;
+    }
+
+    public void setSolarLongitude(double solarLongitude) {
+        this.solarLongitude = solarLongitude;
+    }
+
+    public double getSolarDistance() {
+        return solarDistance;
+    }
+
+    public void setSolarDistance(double solarDistance) {
+        this.solarDistance = solarDistance;
+    }
+
+    public Vector3Double getLunarPlace() {
+        return lunarPlace;
     }
 
     public double getLunarPhase() {

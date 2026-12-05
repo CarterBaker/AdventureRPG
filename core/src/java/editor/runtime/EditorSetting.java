@@ -742,6 +742,70 @@ public class EditorSetting {
     public static final String COMMAND_MESSAGE_NO_PART_MESH =
             "No character is open in the character tabs, or it wears no mesh of its own for its ";
 
+    // Dev Info — the Preview's read-out in the Properties tab: its title and row templates, how often it refreshes,
+    // the words its sections and rows are named by and how each value is written
+    public static final String DEV_INFO_PROPERTIES_TITLE = "Preview";
+    public static final CharacterViewTemplateStruct DEV_INFO_ROW_TEMPLATES = new CharacterViewTemplateStruct(
+            "editor/DevInfo/dev_info_header_row",
+            null,
+            null,
+            null,
+            "editor/DevInfo/dev_info_text_row",
+            null,
+            null,
+            null,
+            "dev_info_row_label",
+            "dev_info_row_value",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    public static final float DEV_INFO_REFRESH_SECONDS = 0.25f;
+    public static final String DEV_INFO_HEADER_POSITION = "Position";
+    public static final String DEV_INFO_HEADER_PLACE = "Place";
+    public static final String DEV_INFO_HEADER_TIME = "Time";
+    public static final String DEV_INFO_HEADER_SKY = "Sky";
+    public static final String DEV_INFO_HEADER_WEATHER = "Weather";
+    public static final String DEV_INFO_ROW_WORLD = "World";
+    public static final String DEV_INFO_ROW_CHUNK = "Chunk";
+    public static final String DEV_INFO_ROW_CANONICAL_CHUNK = "Canonical Chunk";
+    public static final String DEV_INFO_ROW_IN_CHUNK = "In Chunk";
+    public static final String DEV_INFO_ROW_POSITION = "Position";
+    public static final String DEV_INFO_ROW_BIOME = "Biome";
+    public static final String DEV_INFO_ROW_LATITUDE = "Latitude";
+    public static final String DEV_INFO_ROW_NORTH_HEADING = "North Heading";
+    public static final String DEV_INFO_ROW_CLOCK = "Clock";
+    public static final String DEV_INFO_ROW_LOCAL_TIME = "Local Solar Time";
+    public static final String DEV_INFO_ROW_DAY_LENGTH = "Day Length";
+    public static final String DEV_INFO_ROW_YEAR = "Year";
+    public static final String DEV_INFO_ROW_SUN_ELEVATION = "Sun Elevation";
+    public static final String DEV_INFO_ROW_SUN_DECLINATION = "Sun Declination";
+    public static final String DEV_INFO_ROW_SUN_DISTANCE = "Sun Distance";
+    public static final String DEV_INFO_ROW_MOON_ELEVATION = "Moon Elevation";
+    public static final String DEV_INFO_ROW_MOON_LIT = "Moon Lit";
+    public static final String DEV_INFO_ROW_MOON_SIZE = "Moon Size";
+    public static final String DEV_INFO_ROW_WEATHER = "Weather";
+    public static final String DEV_INFO_ROW_TEMPERATURE = "Temperature";
+    public static final String DEV_INFO_ROW_WIND = "Wind Speed";
+    public static final String DEV_INFO_ROW_HUMIDITY = "Humidity";
+    public static final String DEV_INFO_ROW_CLOUDS = "Cloud Cover";
+    public static final String DEV_INFO_ROW_PRECIPITATION = "Precipitation";
+    public static final String DEV_INFO_NO_PLAYER = "No player in this window";
+    public static final String DEV_INFO_NONE = "None";
+    public static final String DEV_INFO_FORMAT_PAIR = "%d, %d";
+    public static final String DEV_INFO_FORMAT_TRIPLE = "%.2f, %.2f, %.2f";
+    public static final String DEV_INFO_FORMAT_DECIMAL = "%.2f";
+    public static final String DEV_INFO_FORMAT_SHARE = "%.4f";
+    public static final String DEV_INFO_FORMAT_DEGREES = "%.2f°";
+    public static final String DEV_INFO_FORMAT_PERCENT = "%.1f%%";
+    public static final String DEV_INFO_FORMAT_HOURS = "%.2f h";
+    public static final String DEV_INFO_FORMAT_TEMPERATURE = "%.1f°";
+    public static final String DEV_INFO_FORMAT_CLOCK = "%02d:%02d";
+
     // Dev Time — units, the groups the command console's dials sit in, and how the clock is described
     public static final String DEV_TIME_UNIT_HOUR = "hour";
     public static final String DEV_TIME_UNIT_MINUTE = "minute";

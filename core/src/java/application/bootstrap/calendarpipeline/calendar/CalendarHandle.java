@@ -128,6 +128,18 @@ public class CalendarHandle extends HandlePackage {
         return calendarData.getStar().getLuminosity();
     }
 
+    public float getStarEccentricity() {
+        return calendarData.getStar().getEccentricity();
+    }
+
+    public float getStarPerihelion() {
+        return calendarData.getStar().getPerihelion();
+    }
+
+    public float getStarEquinox() {
+        return calendarData.getStar().getEquinox();
+    }
+
     public float getStarTemperatureScale() {
         return calendarData.getStar().getTemperatureScale();
     }

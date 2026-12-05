@@ -4,11 +4,17 @@ import application.runtime.RuntimeContext;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
+import editor.bootstrap.propertiespipeline.util.PropertiesContent;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.panel.CharacterViewRowSource;
+import editor.runtime.characterview.panel.CharacterViewRowStruct;
+import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 import editor.runtime.dev.command.DevCommandSystem;
 import editor.runtime.dev.freecamera.FreeCameraSystem;
+import editor.runtime.dev.info.DevInfoSystem;
 import editor.runtime.dev.item.DevItemSystem;
 import editor.runtime.dev.recorder.DevRecorderExportSystem;
 import editor.runtime.dev.recorder.DevRecorderOverlaySystem;
@@ -21,9 +27,11 @@ import editor.runtime.dev.time.DevTimeSystem;
 import editor.runtime.dev.vehicle.DevVehicleSystem;
 import editor.runtime.dev.layers.DevPreviewLayerSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
+import editor.runtime.propertiessource.PropertiesSourceSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class DevContext extends RuntimeContext implements LayersProvider {
+public class DevContext extends RuntimeContext
+        implements LayersProvider, PropertiesProvider, CharacterViewRowSource {
 
     /*
      * Dev mode entry point for testing. Runs every system RuntimeContext runs,
@@ -41,7 +49,9 @@ public class DevContext extends RuntimeContext implements LayersProvider {
      * are the recorder's channels, each eye showing or hiding what the
      * channel draws or sounds here, live or played from the timeline
      * (DevPreviewLayerSystem); a shown channel plays from the timeline during
-     * a session.
+     * a session. While it was worked in last the Properties tab reads out
+     * where its player stands and what the world does around it, for testing
+     * (DevInfoSystem).
      * The editor opens it as its Preview tab.
      * Dev-only systems live beside it in the editor's runtime, never in the
      * game's.
@@ -72,6 +82,10 @@ public class DevContext extends RuntimeContext implements LayersProvider {
     private DevPreviewLayerSystem devPreviewLayerSystem;
     private RecorderManager recorderManager;
 
+    // Properties
+    private DevInfoSystem devInfoSystem;
+    private PropertiesSourceSystem propertiesSourceSystem;
+
     // Internal \\
 
     @Override
@@ -100,6 +114,10 @@ public class DevContext extends RuntimeContext implements LayersProvider {
         // Layers
         this.layersSourceSystem = create(LayersSourceSystem.class);
         this.devPreviewLayerSystem = create(DevPreviewLayerSystem.class);
+
+        // Properties
+        this.devInfoSystem = create(DevInfoSystem.class);
+        this.propertiesSourceSystem = create(PropertiesSourceSystem.class);
     }
 
     @Override
@@ -150,4 +168,36 @@ public class DevContext extends RuntimeContext implements LayersProvider {
             recorderManager.togglePreviewChannel(channel);
     }
 
+    // Properties \\
+
+    // The Properties tab reads out where this window's player stands and what the world does around it
+    @Override
+    public PropertiesContent getPropertiesContent() {
+        return PropertiesContent.ROWS;
+    }
+
+    @Override
+    public int getRowRevision() {
+        return devInfoSystem.getRevision();
+    }
+
+    @Override
+    public String getRowTitle() {
+        return EditorSetting.DEV_INFO_PROPERTIES_TITLE;
+    }
+
+    @Override
+    public void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+        devInfoSystem.buildRows(rows);
+    }
+
+    @Override
+    public CharacterViewTemplateStruct getRowTemplates() {
+        return EditorSetting.DEV_INFO_ROW_TEMPLATES;
+    }
+
+    // Every row is read-only, so nothing steps
+    @Override
+    public void stepRow(String key, int steps) {
+    }
 }

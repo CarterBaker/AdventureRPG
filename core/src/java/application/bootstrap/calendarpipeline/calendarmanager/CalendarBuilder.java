@@ -142,6 +142,9 @@ class CalendarBuilder extends BuilderPackage {
 
         float distance = ArpgUtility.validateFloat(starObject, "distance");
         float luminosity = ArpgUtility.validateFloat(starObject, "luminosity");
+        float eccentricity = ArpgUtility.getFloat(starObject, "eccentricity", EngineSetting.DEFAULT_STAR_ECCENTRICITY);
+        float perihelion = ArpgUtility.getFloat(starObject, "perihelion", EngineSetting.DEFAULT_STAR_PERIHELION);
+        float equinox = ArpgUtility.getFloat(starObject, "equinox", EngineSetting.DEFAULT_STAR_EQUINOX);
 
         if (distance <= 0f)
             throwException("Calendar \"" + calendarName + "\" star.distance " + distance +
@@ -151,7 +154,19 @@ class CalendarBuilder extends BuilderPackage {
             throwException("Calendar \"" + calendarName + "\" star.luminosity " + luminosity +
                     " is out of range — must be greater than 0.0");
 
-        return new CalendarStarStruct(distance, luminosity);
+        if (eccentricity < 0f || eccentricity >= 1f)
+            throwException("Calendar \"" + calendarName + "\" star.eccentricity " + eccentricity +
+                    " is out of range — must be at least 0.0 and below 1.0");
+
+        if (perihelion < 0f || perihelion >= 1f)
+            throwException("Calendar \"" + calendarName + "\" star.perihelion " + perihelion +
+                    " is out of range — must be at least 0.0 and below 1.0");
+
+        if (equinox < 0f || equinox >= 1f)
+            throwException("Calendar \"" + calendarName + "\" star.equinox " + equinox +
+                    " is out of range — must be at least 0.0 and below 1.0");
+
+        return new CalendarStarStruct(distance, luminosity, eccentricity, perihelion, equinox);
     }
 
     private CalendarMoonStruct parseMoon(ArpgObjectStruct arpg, String calendarName) {

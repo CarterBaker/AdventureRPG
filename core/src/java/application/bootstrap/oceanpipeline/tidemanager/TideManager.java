@@ -12,11 +12,13 @@ public class TideManager extends ManagerPackage {
 
     /*
      * Owns the world's one tide, raised by the moon itself. Every frame the
-     * global clock places the moon and the sun on their paths exactly as the
-     * sky draws them, and each lifts the sea into two bulges, one beneath it
+     * global clock places the moon and the sun on the sky exactly as the sky
+     * draws them, seen from the world's equator on its reference meridian,
+     * and each lifts the sea into two bulges, one beneath it
      * and one opposite, so high water follows the moon overhead and underfoot
      * and arrives later every day. The moon pulls harder the closer it passes
-     * and not at all in a calendar without one; the weaker sun adds springs at
+     * and not at all in a calendar without one, the sun harder near
+     * perihelion; the weaker sun adds springs at
      * new and full moon and neaps at the quarters. The surface is published
      * twice: as a continuous height every renderer and physics read, and as
      * quantized liquid levels held a lead above it, so the voxel sea already
@@ -63,18 +65,19 @@ public class TideManager extends ManagerPackage {
             return;
 
         ClockHandle clockHandle = clockManager.getClockHandle();
-        double timeOfDay = clockHandle.getRawTimeOfDay();
+        double siderealTime = CelestialUtility.resolveSiderealTime(
+                clockHandle.getRawTimeOfDay(),
+                clockHandle.getSolarPlace());
         float sizeScale = clockHandle.getLunarSizeScale();
+        double solarNearness = 1.0 / clockHandle.getSolarDistance();
 
-        CelestialUtility.resolveOrbitDirection(
-                CelestialUtility.wrapFraction(timeOfDay - clockHandle.getLunarPhase()),
-                clockHandle.getLunarLatitude(),
-                bodyDirection);
+        CelestialUtility.resolveHorizonDirection(clockHandle.getLunarPlace(), siderealTime, 0.0, bodyDirection);
         double lunarPull = EngineSetting.OCEAN_TIDE_LUNAR_SHARE * sizeScale * sizeScale * sizeScale
                 * computeBulge(bodyDirection);
 
-        CelestialUtility.resolveSunDirection(timeOfDay, bodyDirection);
-        double solarPull = EngineSetting.OCEAN_TIDE_SOLAR_SHARE * computeBulge(bodyDirection);
+        CelestialUtility.resolveHorizonDirection(clockHandle.getSolarPlace(), siderealTime, 0.0, bodyDirection);
+        double solarPull = EngineSetting.OCEAN_TIDE_SOLAR_SHARE * solarNearness * solarNearness * solarNearness
+                * computeBulge(bodyDirection);
 
         tideOffsetBlocks = (float) (EngineSetting.OCEAN_TIDE_AMPLITUDE_BLOCKS
                 * Math.max(-1.0, Math.min(1.0, lunarPull + solarPull)));

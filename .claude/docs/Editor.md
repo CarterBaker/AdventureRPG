@@ -363,6 +363,10 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   material, shader, position) and every block, biome, texture, material and shader in view, from a grid of rays
   `DevSceneAssetsSystem` casts across the view about once a second while a Scene Assets tab is open. A row naming
   content opens it in the Properties tab.
+- **Preview read-out.** While the Preview (`DevContext`) was worked in last, the Properties tab reads out where its
+  player stands and what the world does around it (`DevInfoSystem`, `menus/editor/DevInfo.arpg`): world, chunk, place
+  in the chunk and whole position, biome, latitude, clock, local solar time and day length, the sun's and moon's
+  places, and the weather, refreshed in place `DEV_INFO_REFRESH_SECONDS` apart. A new value is a new row there.
 - **Animations are edited on the same timeline.** There is no animation timeline of its own: the Pose Editor
   (`AnimationEditorContext`, the one tab that poses a character; the modelling tabs' edit pose is posed on the Mesh
   and Weights tabs) is the viewport, showing the character chosen (the player at first) posed at the Timeline's playhead, its race opened in

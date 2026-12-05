@@ -837,6 +837,9 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-05: World Editor globe fixes. Rewrote `shaders/editor/worldmap/WorldMapGlobeTileShader.fsh` (day and night
   read with each face's outer texels on its edges, so the night side crosses every seam unbroken) and regenerated
   `shortcuts/WorldEditor.arpg` (Ctrl lowers with the Heights layer's Brush, which replaces Raise there).
+- 2026-12-05: Scale-model sky and Preview read-out. Added the menu `menus/editor/DevInfo.arpg` (the Preview's
+  read-out rows in the Properties tab); regenerated `schemas/Calendars.arpg` (the star's `eccentricity`, `perihelion`
+  and `equinox`) and `calendars/TerraArcanaCalendar.arpg` (an Earth-like orbit, closest in early winter).
 
 ## Textures and Sprites (2613 files)
 
@@ -2360,7 +2363,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3905 files)
+## Data Files (3906 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3260,7 +3263,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `ConstructEditor.arpg`,
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterDock.arpg`, `CharacterEditor.arpg`,
-`CommandConsole.arpg`, `Console.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
+`CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
 `NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `ShipwrightPalette.arpg`, `SoundLibrary.arpg`,

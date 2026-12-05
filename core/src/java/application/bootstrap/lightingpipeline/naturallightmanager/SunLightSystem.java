@@ -1,5 +1,6 @@
 package application.bootstrap.lightingpipeline.naturallightmanager;
 
+import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -8,10 +9,11 @@ import engine.util.mathematics.vectors.Vector3;
 public class SunLightSystem extends SystemPackage {
 
     /*
-     * Computes sun direction, color, and intensity each frame from the current
-     * visual time of day. Direction traces the sun's path through
-     * CelestialUtility, turned onto the grid by its north heading — intensity
-     * peaks at noon and falls to zero at the horizon cutoff.
+     * Computes sun direction, color, and intensity each frame for one grid.
+     * Direction is the true sun the grid's clock turned onto its horizon,
+     * high in summer and low in winter by the world's tilt; intensity peaks
+     * with the sun overhead and falls to zero at the horizon cutoff, so a
+     * winter noon is weaker than a summer one.
      */
 
     // Output
@@ -33,22 +35,19 @@ public class SunLightSystem extends SystemPackage {
 
     // Update \\
 
-    public void update(float visualTimeOfDay, double northHeading) {
+    public void update(ClockInstance clockInstance) {
 
-        CelestialUtility.resolveSunDirection(visualTimeOfDay, direction);
-        CelestialUtility.applyNorthHeading(northHeading, direction);
+        direction.set(clockInstance.getSunDirection());
         color.set(1f, 1f, 1f);
-        intensity = computeIntensity(visualTimeOfDay);
+        intensity = computeIntensity(CelestialUtility.resolveZenithShare(direction) * 2f);
     }
 
-    private float computeIntensity(float t) {
+    private float computeIntensity(float zenithDistance) {
 
-        float distFromNoon = Math.abs(t - 0.5f) * 2f;
-
-        if (distFromNoon > SUN_HORIZON_CUTOFF)
+        if (zenithDistance > SUN_HORIZON_CUTOFF)
             return 0f;
 
-        float blend = 1f - (distFromNoon / SUN_HORIZON_CUTOFF);
+        float blend = 1f - (zenithDistance / SUN_HORIZON_CUTOFF);
 
         return blend * blend;
     }

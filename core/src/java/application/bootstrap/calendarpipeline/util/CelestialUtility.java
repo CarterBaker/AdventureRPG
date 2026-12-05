@@ -4,48 +4,134 @@ import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
+import engine.util.mathematics.vectors.Vector3Double;
 
 public class CelestialUtility extends EngineUtility {
 
     /*
      * The geometry of the sky, shared by everything that needs to know where
-     * something in it stands. The sun and the moon ride one great circle that
-     * rises in the east, crosses the zenith and sets in the west; a body's
-     * place on it is a fraction of the day, and the moon can lift above or
-     * sink below it by its orbital latitude. The stars sit on a sphere that
-     * turns once per sidereal day about the celestial pole, which stands due
-     * north at an elevation equal to the observer's latitude, so the pole star
-     * gives north and latitude while the turning sky gives the hour and the
-     * season. All of it is worked in the sky's own frame, up +Y, north +Z and
-     * east -X; a grid whose +Z is not true north turns it by its north
-     * heading.
+     * something in it stands, worked as an ephemeris works it. The world runs
+     * its orbit by Kepler's laws, so the sun's place along the ecliptic and
+     * its distance fall out of the year; the moon stands on the ecliptic its
+     * phase ahead of the sun, lifted off it by its orbital latitude. A body's
+     * ecliptic place is turned by the world's axial tilt onto the equatorial
+     * sphere, and the sphere turns once per sidereal day about the celestial
+     * pole, which stands due north at an elevation equal to the observer's
+     * latitude, so the sun climbs high in summer and low in winter, days
+     * lengthen and shorten by the sunrise equation, and the stars, the sun
+     * and the moon all turn together. All of it is worked in the sky's own
+     * frame, up +Y, north +Z and east -X; a grid whose +Z is not true north
+     * turns it by its north heading.
      */
 
     private static final double TWO_PI = Math.PI * 2.0;
+    private static final double HALF_TURN = 0.5;
 
-    // Orbit \\
+    // Visual Day \\
 
-    // The vertical component of the sun's direction at a visual time of day, -1 at nadir and 1 at zenith
+    // The vertical component of the sun's direction on the visual day, -1 at visual midnight and 1 at visual noon
     public static double resolveSolarElevation(double visualTimeOfDay) {
         return -Math.cos(visualTimeOfDay * TWO_PI);
     }
 
-    // Direction toward the sun at a visual time of day — the sun rides its own path
-    public static void resolveSunDirection(double visualTimeOfDay, Vector3 out) {
-        resolveOrbitDirection(visualTimeOfDay, 0.0, out);
+    // The share of a day the sun stands above the horizon at latitude radians with the sun at declination radians:
+    // the sunrise equation, a whole day under the midnight sun and none in the polar night
+    public static double resolveDayLength(double latitude, double declination) {
+
+        double cosHourAngle = -Math.tan(latitude) * Math.tan(declination);
+
+        return Math.acos(Math.max(-1.0, Math.min(1.0, cosHourAngle))) / Math.PI;
     }
 
-    // Direction toward a body on the sun's path at a fraction of the day, 0 at nadir and 0.5 at zenith, lifted off
-    // the path toward the north by latitude radians
-    public static void resolveOrbitDirection(double orbitTime, double latitude, Vector3 out) {
+    // Orbit \\
 
-        double angle = orbitTime * TWO_PI;
-        double pathScale = Math.cos(latitude);
+    // The eccentric anomaly of a body at mean anomaly radians on an orbit of this eccentricity, solving Kepler's
+    // equation by Newton's method
+    public static double resolveEccentricAnomaly(double meanAnomaly, double eccentricity) {
+
+        double eccentricAnomaly = meanAnomaly;
+
+        for (int i = 0; i < EngineSetting.CELESTIAL_KEPLER_ITERATIONS; i++)
+            eccentricAnomaly -= (eccentricAnomaly - eccentricity * Math.sin(eccentricAnomaly) - meanAnomaly)
+                    / (1.0 - eccentricity * Math.cos(eccentricAnomaly));
+
+        return eccentricAnomaly;
+    }
+
+    // Radians a body stands past its closest approach at an eccentric anomaly
+    public static double resolveTrueAnomaly(double eccentricAnomaly, double eccentricity) {
+        return 2.0 * Math.atan2(
+                Math.sqrt(1.0 + eccentricity) * Math.sin(eccentricAnomaly * 0.5),
+                Math.sqrt(1.0 - eccentricity) * Math.cos(eccentricAnomaly * 0.5));
+    }
+
+    // A body's distance at an eccentric anomaly as a share of its orbit's semi-major axis
+    public static double resolveOrbitDistance(double eccentricAnomaly, double eccentricity) {
+        return 1.0 - eccentricity * Math.cos(eccentricAnomaly);
+    }
+
+    // Ecliptic \\
+
+    // A body's place on the equatorial sphere, x toward the vernal equinox and z the north celestial pole, from its
+    // ecliptic longitude and latitude in radians on a world whose axis tilts obliquity radians from its orbit
+    public static void resolveEquatorialPlace(
+            double longitude,
+            double latitude,
+            double obliquity,
+            Vector3Double out) {
+
+        double cosLatitude = Math.cos(latitude);
+        double eclipticX = cosLatitude * Math.cos(longitude);
+        double eclipticY = cosLatitude * Math.sin(longitude);
+        double eclipticZ = Math.sin(latitude);
+        double cosObliquity = Math.cos(obliquity);
+        double sinObliquity = Math.sin(obliquity);
 
         out.set(
-                (float) (-Math.sin(angle) * pathScale),
-                (float) (-Math.cos(angle) * pathScale),
-                (float) Math.sin(latitude));
+                eclipticX,
+                eclipticY * cosObliquity - eclipticZ * sinObliquity,
+                eclipticY * sinObliquity + eclipticZ * cosObliquity);
+    }
+
+    // A body's declination in radians from its equatorial place
+    public static double resolveDeclination(Vector3Double place) {
+        return Math.asin(Math.max(-1.0, Math.min(1.0, place.z)));
+    }
+
+    // Horizon \\
+
+    // Local sidereal time as a fraction of a turn: the sun's hour angle at a local solar time, zero at noon, plus its
+    // right ascension, so the sun, the moon and the stars turn together
+    public static double resolveSiderealTime(double localTimeOfDay, Vector3Double solarPlace) {
+        return wrapFraction(localTimeOfDay - HALF_TURN + Math.atan2(solarPlace.y, solarPlace.x) / TWO_PI);
+    }
+
+    // Direction toward a body at its equatorial place for an observer at latitude radians while the local sidereal
+    // time stands at siderealTime turns, in the sky's own frame
+    public static void resolveHorizonDirection(
+            Vector3Double place,
+            double siderealTime,
+            double latitude,
+            Vector3 out) {
+
+        double turn = siderealTime * TWO_PI;
+        double cosTurn = Math.cos(turn);
+        double sinTurn = Math.sin(turn);
+        double meridian = place.x * cosTurn + place.y * sinTurn;
+        double east = place.y * cosTurn - place.x * sinTurn;
+        double cosLatitude = Math.cos(latitude);
+        double sinLatitude = Math.sin(latitude);
+
+        out.set(
+                (float) -east,
+                (float) (sinLatitude * place.z + cosLatitude * meridian),
+                (float) (cosLatitude * place.z - sinLatitude * meridian));
+    }
+
+    // How far a direction stands from the zenith as a share of a half turn, 0 overhead, 0.5 on the horizon and 1
+    // underfoot
+    public static float resolveZenithShare(Vector3 direction) {
+        return (float) (Math.acos(Math.max(-1.0, Math.min(1.0, direction.y))) / Math.PI);
     }
 
     // North Heading \\
@@ -67,12 +153,6 @@ public class CelestialUtility extends EngineUtility {
     }
 
     // Star Sphere \\
-
-    // Sidereal time as a fraction of a turn: one turn per day plus one more per year, so the stars rise a little
-    // earlier each night and the night sky walks through the year
-    public static double resolveSiderealTime(double visualTimeOfDay, double visualYearProgress) {
-        return wrapFraction(visualTimeOfDay + visualYearProgress);
-    }
 
     // The observer's latitude in radians from a grid's latitude factor in [-1, 1]
     public static double resolveObserverLatitude(double latitudeFactor) {

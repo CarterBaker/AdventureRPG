@@ -1176,7 +1176,11 @@ public class EngineSetting {
     public static final String UNIFORM_VIGNETTE = "u_vignette";
 
     // Lighting
+    public static final int CELESTIAL_KEPLER_ITERATIONS = 6;
     public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
+    public static final float DEFAULT_STAR_ECCENTRICITY = 0.0167f;
+    public static final float DEFAULT_STAR_EQUINOX = 0.0f;
+    public static final float DEFAULT_STAR_PERIHELION = 0.0f;
     public static final float MOON_BRIGHTNESS_BASE = 0.7f;
     public static final float MOON_BRIGHTNESS_LUNAR_SCALE = 0.3f;
     public static final float MOON_COLOR_B = 1.0f;
@@ -3015,10 +3019,6 @@ public class EngineSetting {
     public static final float DEFAULT_SEASON_PREVAILING_WIND_DIRECTION_DEGREES = 0.0f;
     public static final float DEFAULT_SEASON_TEMPERATURE_VARIANCE = 5.0f;
     public static final float DEFAULT_SEASON_WIND_VARIANCE = 1.0f;
-    public static final float LATITUDE_DAYLENGTH_CURVE_POWER = 1.0f;
-    public static final double LATITUDE_DAYLENGTH_POLAR_GAIN = 3.0;
-    public static final float LATITUDE_DAYLENGTH_POLAR_START = 0.6f;
-    public static final float LATITUDE_DAYLENGTH_REFERENCE_TILT_DEGREES = 23.5f;
     public static final float SEASON_BLEND_RECOMPUTE_EPSILON = 0.00001f;
 
     // Time & Clock

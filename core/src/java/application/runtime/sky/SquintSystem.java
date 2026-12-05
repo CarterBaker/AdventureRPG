@@ -1,6 +1,5 @@
 package application.runtime.sky;
 
-import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -143,8 +142,7 @@ public class SquintSystem extends SystemPackage {
         if (grid == null || camera == null || waterSystem.isCameraSubmerged())
             return 0f;
 
-        CelestialUtility.resolveSunDirection(grid.getClockInstance().getVisualTimeOfDay(), sunDirection);
-        CelestialUtility.applyNorthHeading(grid.getClockInstance().getNorthHeading(), sunDirection);
+        sunDirection.set(grid.getClockInstance().getSunDirection());
 
         float glare = resolveSunHeight()
                 * resolveLook(camera.getDirection())
