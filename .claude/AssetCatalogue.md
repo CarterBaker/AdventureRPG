@@ -832,6 +832,8 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-05: Designs tab. Regenerated the menu `menus/Easel.arpg` (the layer row's Eye and layer buttons written
   out in full, so the easel finds them and the tab opens) and `menus/editor/EditorWindow.arpg` (Designs in its own
   section of the Assets menu).
+- 2026-12-05: Shortcut canvases. Regenerated `schemas/Shortcuts.arpg` (the `cube`, `tree`, `construct`, `layout`
+  and `connections` canvases), so the Hierarchy no longer flags `shortcuts/ConstructEditor.arpg` as an error.
 
 ## Textures and Sprites (2613 files)
 
