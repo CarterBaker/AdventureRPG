@@ -66,7 +66,8 @@ public enum ToolCanvas {
     HEIGHTS(
             EditorSetting.TOOL_CANVAS_HEIGHTS,
             new EditorTool[] {
-                    EditorTool.HAND, EditorTool.RAISE, EditorTool.SMOOTH, EditorTool.FLATTEN, EditorTool.ERASE },
+                    EditorTool.HAND, EditorTool.BRUSH, EditorTool.SMOOTH, EditorTool.FLATTEN, EditorTool.SWIRL,
+                    EditorTool.SCATTER, EditorTool.ERASE },
             true,
             imageSize(),
             strength(EditorSetting.TOOL_STRENGTH_DEFAULT)),

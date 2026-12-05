@@ -7,6 +7,7 @@ import application.bootstrap.worldpipeline.layout.LayoutSurfaceKind;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
+import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
@@ -25,7 +26,8 @@ public class MapGenerationBranch extends BranchPackage {
      * The terrain is sampled on a lattice at most MAP_TILE_SAMPLES_PER_SIDE on
      * a side, one sample beyond the tile all round, and spread to every texel,
      * one texel beyond the tile all round, so each texel finds its slope; then
-     * each texel is shaded as land or water, the sea and still water alike
+     * each texel is shaded as land or water, land lit from the same side of
+     * true north wherever it lies, so a globe's faces meet without a seam, the sea and still water alike
      * deepening below their own surfaces. Once the lattice is fine enough to
      * show a building, the settlements and roads reaching the tile, and the
      * layout the editor previews, are gathered and laid over it: roads recolor the ground and constructs,
@@ -119,9 +121,24 @@ public class MapGenerationBranch extends BranchPackage {
                 scratch.sampleTopColors[index] = sample.getTopColor();
                 scratch.sampleSideColors[index] = sample.getSideColor();
 
+                double northHeading = resolveNorthHeading(
+                        scratch, worldHandle, latticeX + x * spacing, latticeZ + z * spacing);
+
+                scratch.sampleLightX[index] = MapShadeUtility.resolveLightX(northHeading);
+                scratch.sampleLightZ[index] = MapShadeUtility.resolveLightZ(northHeading);
+
                 overlayLayouts(scratch, worldHandle, index, latticeX + x * spacing, latticeZ + z * spacing, spacing);
             }
         }
+    }
+
+    // The heading of true north on the grid at a lattice point, none on a torus, whose +Z is north
+    private double resolveNorthHeading(MapTileAsyncContainer scratch, WorldHandle worldHandle, double x, double z) {
+
+        if (!worldHandle.isGlobe())
+            return 0.0;
+
+        return GlobeUtility.resolveBlockNorthHeading(worldHandle, x, z, scratch.direction);
     }
 
     // Layouts \\
@@ -220,6 +237,8 @@ public class MapGenerationBranch extends BranchPackage {
                 scratch.texelWaterSurfaces[texel] = bilinear(scratch.sampleWaterSurfaces, corner, below, tx, tz);
                 scratch.texelTopColors[texel] = bilinear(scratch.sampleTopColors, corner, below, tx, tz);
                 scratch.texelSideColors[texel] = bilinear(scratch.sampleSideColors, corner, below, tx, tz);
+                scratch.texelLightX[texel] = bilinear(scratch.sampleLightX, corner, below, tx, tz);
+                scratch.texelLightZ[texel] = bilinear(scratch.sampleLightZ, corner, below, tx, tz);
             }
         }
     }
@@ -264,6 +283,8 @@ public class MapGenerationBranch extends BranchPackage {
                             (scratch.texelHeights[texel + 1] - scratch.texelHeights[texel - 1]) / (2f * texelBlocks),
                             (scratch.texelHeights[texel + texelsPerSide] - scratch.texelHeights[texel - texelsPerSide])
                                     / (2f * texelBlocks),
+                            scratch.texelLightX[texel],
+                            scratch.texelLightZ[texel],
                             texelBlocks);
 
                 MapShadeUtility.writeTexel(pixels, z * EngineSetting.MAP_TILE_TEXELS + x, color);

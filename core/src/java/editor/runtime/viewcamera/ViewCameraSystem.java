@@ -30,7 +30,9 @@ public class ViewCameraSystem extends SystemPackage {
      * height above it, zooming closes on the ground down to a sliver of a
      * radius without passing through it, and an orbit turns slower the lower
      * the camera stands, so the ground under the pointer keeps pace with it,
-     * as globe viewers navigate. A drag
+     * as globe viewers navigate. An anchored subject (the World Editor's and
+     * World Map's globes) is never slid off the middle: the pan button turns it as the
+     * orbit button does, so its tools keep the left button. A drag
      * begins only on a press over the view that no tool of the window claimed
      * that frame, made with no other button held, so it reads input late,
      * after every tool has had the press. A view can be snapped to look back
@@ -128,7 +130,7 @@ public class ViewCameraSystem extends SystemPackage {
         if (!viewCameraSubject.isShown())
             return;
 
-        if (dragButton == EditorSetting.VIEW_CAMERA_BUTTON_ORBIT) {
+        if (isTurning()) {
 
             float pace = resolveOrbitPace();
 
@@ -228,6 +230,12 @@ public class ViewCameraSystem extends SystemPackage {
 
     // Orbit \\
 
+    // True while the drag turns the view: the orbit button always, and the pan button on an anchored subject
+    private boolean isTurning() {
+        return dragButton == EditorSetting.VIEW_CAMERA_BUTTON_ORBIT
+                || dragButton == EditorSetting.VIEW_CAMERA_BUTTON_PAN && viewCameraSubject.isAnchored();
+    }
+
     // The view faced the way a new camera faces, turned by the initial yaw and pitch
     private void aimInitial() {
 
@@ -282,7 +290,7 @@ public class ViewCameraSystem extends SystemPackage {
     }
 
     // The camera faced along the view and set back from the point it turns about, as far as what is shown is large,
-    // its right and up worked out again
+    // its right and up worked out again; an anchored subject's pan is left out, so it stays in the middle
     private void placeCamera() {
 
         CameraInstance camera = context.getWindow().getActiveCamera();
@@ -302,7 +310,11 @@ public class ViewCameraSystem extends SystemPackage {
         target.set(
                 viewCameraSubject.getCenter(EngineSetting.AXIS_X),
                 viewCameraSubject.getCenter(EngineSetting.AXIS_Y),
-                viewCameraSubject.getCenter(EngineSetting.AXIS_Z)).add(viewCameraState.getPan());
+                viewCameraSubject.getCenter(EngineSetting.AXIS_Z));
+
+        if (!viewCameraSubject.isAnchored())
+            target.add(viewCameraState.getPan());
+
         position.set(target).subtract(view.x * reach, view.y * reach, view.z * reach);
         camera.setPosition(position);
         camera.setNearPlane(Math.clamp(

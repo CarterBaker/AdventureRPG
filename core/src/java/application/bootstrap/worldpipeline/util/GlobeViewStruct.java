@@ -63,13 +63,22 @@ public class GlobeViewStruct extends StructPackage {
 
     // Strike \\
 
-    // The unit direction where a window position's ray first meets the ball, false when it misses
-    public boolean strike(CameraInstance camera, float ndcX, float ndcY, Vector3Double out) {
+    // The unit direction where a window position's ray first meets the ball, false when it misses: the ray cast
+    // from the camera's place along forward plus the position's offset along the side axes, exactly as the shader
+    // casts it, so a click strikes the very texel drawn under it
+    public boolean strike(float ndcX, float ndcY, Vector3Double out) {
 
-        camera.getPickRay(ndcX, ndcY, rayOrigin, rayDirection);
+        double rayX = forward.x + ndcX * right.x + ndcY * up.x;
+        double rayY = forward.y + ndcX * right.y + ndcY * up.y;
+        double rayZ = forward.z + ndcX * right.z + ndcY * up.z;
+        double length = Math.sqrt(rayX * rayX + rayY * rayY + rayZ * rayZ);
 
-        double along = rayOrigin.x * rayDirection.x + rayOrigin.y * rayDirection.y + rayOrigin.z * rayDirection.z;
-        double beyond = rayOrigin.x * rayOrigin.x + rayOrigin.y * rayOrigin.y + rayOrigin.z * rayOrigin.z - 1.0;
+        rayX /= length;
+        rayY /= length;
+        rayZ /= length;
+
+        double along = position.x * rayX + position.y * rayY + position.z * rayZ;
+        double beyond = position.x * position.x + position.y * position.y + position.z * position.z - 1.0;
         double reach = along * along - beyond;
 
         if (reach < 0.0)
@@ -81,9 +90,9 @@ public class GlobeViewStruct extends StructPackage {
             return false;
 
         out.set(
-                rayOrigin.x + rayDirection.x * distance,
-                rayOrigin.y + rayDirection.y * distance,
-                rayOrigin.z + rayDirection.z * distance).normalize();
+                position.x + rayX * distance,
+                position.y + rayY * distance,
+                position.z + rayZ * distance).normalize();
 
         return true;
     }

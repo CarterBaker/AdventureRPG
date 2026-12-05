@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 204
-Task: ShortcutCanvases
+Delivery: 205
+Task: WorldEditorGlobeFixes
 Applied: 2026-12-05
 
 ## Log
@@ -214,3 +214,4 @@ Applied: 2026-12-05
 - 202, 2026-12-05, Structures
 - 203, 2026-12-05, DesignsTab
 - 204, 2026-12-05, ShortcutCanvases
+- 205, 2026-12-05, WorldEditorGlobeFixes

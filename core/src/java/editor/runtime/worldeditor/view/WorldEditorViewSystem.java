@@ -28,7 +28,9 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
      * to a single pixel filling much of the window; a window position is the
      * image position its pick ray strikes on the ball, read by the standard
      * cube map rule, through the window's GlobeViewStruct, which the globe's
-     * shader casts the very same rays from. Image positions are pixels with y
+     * shader casts the very same rays from. The globe is anchored, held in
+     * the middle of the view, so the right button turns it instead of
+     * sliding it and the left button stays the tools'. Image positions are pixels with y
      * down, window positions pixels with y up. A flat view is shared with the
      * tabs stacked with it through the view camera's plane, in blocks: one
      * handed to it is taken, and every move of its own is handed on.
@@ -259,7 +261,6 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
         WindowInstance window = context.getWindow();
 
         this.located = globeView.strike(
-                window.getActiveCamera(),
                 screenX / window.getWidth() * 2f - 1f,
                 screenY / window.getHeight() * 2f - 1f,
                 locatedDirection);
@@ -335,6 +336,12 @@ public class WorldEditorViewSystem extends SystemPackage implements ViewCameraSu
     @Override
     public float getSurfaceRadius() {
         return WorldEditorSetting.GLOBE_RADIUS;
+    }
+
+    // The World Editor's globe stays in the middle of the view, turned by the right button as by the left
+    @Override
+    public boolean isAnchored() {
+        return true;
     }
 
     // Accessible \\

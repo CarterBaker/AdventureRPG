@@ -43,7 +43,9 @@ out vec4 FragColor;
 // still generating, and shaded by how squarely the ground faces the eye. The shared overlays lie over the world's
 // image, its six faces side by side, each a whole number of overlay texels wide, so the place is read at its share of
 // the image, held half a texel inside its own face so the face beside it never bleeds in: the weather, slid by the
-// weather flow, tints rain and lays cloud, and day and night shades the night side.
+// weather flow, tints rain and lays cloud, and day and night shades the night side. Day and night's texels stand with
+// each face's outer ones on its edges, so the faces either side of an edge read the same darkness along it and the
+// night side runs across every seam unbroken.
 
 const vec3 FACE_NORMAL[6] = vec3[](
         vec3(1.0, 0.0, 0.0), vec3(-1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0),
@@ -62,6 +64,14 @@ vec2 toImage(int face, vec2 share, sampler2D overlay) {
     float inset = 0.5 / float(textureSize(overlay, 0).x);
     float left  = float(face) / FACE_COUNT;
     return vec2(clamp(left + share.x / FACE_COUNT, left + inset, left + 1.0 / FACE_COUNT - inset), share.y);
+}
+
+// A face's place as a share of an overlay whose faces each hold their outer texels on the face's edges
+vec2 toEdgeImage(int face, vec2 share, sampler2D overlay) {
+    vec2  size       = vec2(textureSize(overlay, 0));
+    float faceTexels = size.x / FACE_COUNT;
+    vec2  texel      = share * (vec2(faceTexels, size.y) - 1.0) + 0.5;
+    return vec2((float(face) * faceTexels + texel.x) / size.x, texel.y / size.y);
 }
 
 int locateFace(vec3 d) {
@@ -114,7 +124,7 @@ void main() {
     }
 
     if (u_showDayNight > 0.5) {
-        float night = texture(u_daylightTexture, toImage(face, share, u_daylightTexture)).r;
+        float night = texture(u_daylightTexture, toEdgeImage(face, share, u_daylightTexture)).r;
         color = mix(color, color * u_nightColor.rgb, night * u_nightStrength);
     }
 

@@ -834,6 +834,9 @@ One line per session that changed this file: the date, what was added or removed
   section of the Assets menu).
 - 2026-12-05: Shortcut canvases. Regenerated `schemas/Shortcuts.arpg` (the `cube`, `tree`, `construct`, `layout`
   and `connections` canvases), so the Hierarchy no longer flags `shortcuts/ConstructEditor.arpg` as an error.
+- 2026-12-05: World Editor globe fixes. Rewrote `shaders/editor/worldmap/WorldMapGlobeTileShader.fsh` (day and night
+  read with each face's outer texels on its edges, so the night side crosses every seam unbroken) and regenerated
+  `shortcuts/WorldEditor.arpg` (Ctrl lowers with the Heights layer's Brush, which replaces Raise there).
 
 ## Textures and Sprites (2613 files)
 

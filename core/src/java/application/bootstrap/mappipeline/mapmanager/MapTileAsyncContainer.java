@@ -5,6 +5,7 @@ import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class MapTileAsyncContainer extends AsyncContainerPackage {
@@ -12,7 +13,7 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
     /*
      * Thread-local scratch for one map tile: the terrain lattice the tile is
      * sampled on, one sample beyond the tile on every side, and the ground,
-     * water cover, water surface and colors resolved at every texel, one texel beyond the tile
+     * water cover, water surface, colors and light resolved at every texel, one texel beyond the tile
      * on every side so each inner texel finds its slope, and the settlement
      * and road layouts reaching the tile with the sample each point is read
      * against them through. Filled and read by MapGenerationBranch on the
@@ -29,6 +30,8 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
     float[] sampleWaterSurfaces;
     int[] sampleTopColors;
     int[] sampleSideColors;
+    float[] sampleLightX;
+    float[] sampleLightZ;
 
     // Texels
     float[] texelHeights;
@@ -36,6 +39,8 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
     float[] texelWaterSurfaces;
     int[] texelTopColors;
     int[] texelSideColors;
+    float[] texelLightX;
+    float[] texelLightZ;
 
     // Layouts
     ObjectArrayList<LayoutPlanStruct> layouts;
@@ -43,6 +48,7 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
 
     // Surface
     TerrainSurfaceSampleStruct sample;
+    Vector3Double direction;
 
     @Override
     protected void create() {
@@ -55,14 +61,19 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
         this.sampleWaterSurfaces = new float[sampleCount];
         this.sampleTopColors = new int[sampleCount];
         this.sampleSideColors = new int[sampleCount];
+        this.sampleLightX = new float[sampleCount];
+        this.sampleLightZ = new float[sampleCount];
         this.texelHeights = new float[texelCount];
         this.texelWater = new float[texelCount];
         this.texelWaterSurfaces = new float[texelCount];
         this.texelTopColors = new int[texelCount];
         this.texelSideColors = new int[texelCount];
+        this.texelLightX = new float[texelCount];
+        this.texelLightZ = new float[texelCount];
         this.layouts = new ObjectArrayList<>();
         this.layoutSurface = new LayoutSurfaceStruct();
         this.sample = new TerrainSurfaceSampleStruct();
+        this.direction = new Vector3Double();
     }
 
     @Override

@@ -53,8 +53,8 @@ public class WorldEditorManager extends ManagerPackage {
      * mode placing, and every stroke is made with BrushManager's brush in use
      * and the tool's own strength and twist, dithered on the biome image,
      * whose colors name biomes, and blended on the height layer, which is
-     * raised, lowered, smoothed, flattened and erased and never painted from a
-     * palette. Height levels are described through WorldHeightBranch, and the
+     * raised, lowered, smoothed, flattened, swirled, roughened and erased and
+     * never painted from a palette. Height levels are described through WorldHeightBranch, and the
      * placements the Select tool holds through WorldSelectionBranch.
      * Each edited region of either layer is handed to MapManager, which
      * regenerates only the map tiles it reaches, and to WorldStreamManager,
@@ -108,10 +108,10 @@ public class WorldEditorManager extends ManagerPackage {
     private String selectedBiomeName;
     private ImageBrushStruct brush;
 
-    // Tools — what each tool strokes onto a layer, by the tool's ordinal, and what it strokes inverted (Ctrl held);
-    // null for a tool that does not stroke
-    private ImageStroke[] tool2Stroke;
-    private ImageStroke[] tool2InvertedStroke;
+    // Tools — what each tool strokes onto each layer, by the layer's and the tool's ordinals, and what it strokes
+    // inverted (Ctrl held); null for a tool that does not stroke there
+    private ImageStroke[][] layer2Tool2Stroke;
+    private ImageStroke[][] layer2Tool2InvertedStroke;
 
     // Status
     private String statusMessage;
@@ -142,16 +142,25 @@ public class WorldEditorManager extends ManagerPackage {
         this.brush = new ImageBrushStruct();
 
         // Tools
-        this.tool2Stroke = new ImageStroke[EditorTool.VALUES.length];
-        this.tool2Stroke[EditorTool.BRUSH.ordinal()] = ImageStroke.PAINT;
-        this.tool2Stroke[EditorTool.ERASE.ordinal()] = ImageStroke.PAINT;
-        this.tool2Stroke[EditorTool.SMOOTH.ordinal()] = ImageStroke.SMOOTH;
-        this.tool2Stroke[EditorTool.SWIRL.ordinal()] = ImageStroke.SWIRL;
-        this.tool2Stroke[EditorTool.SCATTER.ordinal()] = ImageStroke.SCATTER;
-        this.tool2Stroke[EditorTool.FLATTEN.ordinal()] = ImageStroke.PAINT;
-        this.tool2Stroke[EditorTool.RAISE.ordinal()] = ImageStroke.RAISE;
-        this.tool2InvertedStroke = tool2Stroke.clone();
-        this.tool2InvertedStroke[EditorTool.RAISE.ordinal()] = ImageStroke.LOWER;
+        this.layer2Tool2Stroke = new ImageStroke[WorldEditorLayer.VALUES.length][EditorTool.VALUES.length];
+        this.layer2Tool2InvertedStroke = new ImageStroke[WorldEditorLayer.VALUES.length][EditorTool.VALUES.length];
+        mapStroke(WorldEditorLayer.BIOMES, EditorTool.BRUSH, ImageStroke.PAINT, ImageStroke.PAINT);
+        mapStroke(WorldEditorLayer.BIOMES, EditorTool.SMOOTH, ImageStroke.SMOOTH, ImageStroke.SMOOTH);
+        mapStroke(WorldEditorLayer.BIOMES, EditorTool.SWIRL, ImageStroke.SWIRL, ImageStroke.SWIRL);
+        mapStroke(WorldEditorLayer.BIOMES, EditorTool.SCATTER, ImageStroke.SCATTER, ImageStroke.SCATTER);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.BRUSH, ImageStroke.RAISE, ImageStroke.LOWER);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.SMOOTH, ImageStroke.SMOOTH, ImageStroke.SMOOTH);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.FLATTEN, ImageStroke.PAINT, ImageStroke.PAINT);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.SWIRL, ImageStroke.SWIRL, ImageStroke.SWIRL);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.SCATTER, ImageStroke.SCATTER, ImageStroke.SCATTER);
+        mapStroke(WorldEditorLayer.HEIGHTS, EditorTool.ERASE, ImageStroke.PAINT, ImageStroke.PAINT);
+    }
+
+    // What a tool strokes onto a layer, and inverted: the height layer's Brush raises the ground and lowers it
+    // inverted, the biome layer's paints the biome chosen
+    private void mapStroke(WorldEditorLayer layer, EditorTool tool, ImageStroke stroke, ImageStroke invertedStroke) {
+        layer2Tool2Stroke[layer.ordinal()][tool.ordinal()] = stroke;
+        layer2Tool2InvertedStroke[layer.ordinal()][tool.ordinal()] = invertedStroke;
     }
 
     @Override
@@ -414,7 +423,7 @@ public class WorldEditorManager extends ManagerPackage {
         return !layer.isPlacing() || !activeMode.isPlacing();
     }
 
-    // A stroke begun on the layer; inverted, Raise lowers the ground instead
+    // A stroke begun on the layer; inverted, the height layer's Brush lowers the ground instead
     public void beginStroke(WorldEditorLayer layer, int pixelX, int pixelY, boolean inverted) {
 
         ImageDocumentInstance image = getImage(layer);
@@ -429,7 +438,7 @@ public class WorldEditorManager extends ManagerPackage {
 
             case PICK -> pickBiome(image, pixelX, pixelY);
 
-            default -> beginBrush(layer, image, pixelX, pixelY, resolveStroke(tool, inverted), tool);
+            default -> beginBrush(layer, image, pixelX, pixelY, resolveStroke(layer, tool, inverted), tool);
         }
     }
 
@@ -442,8 +451,8 @@ public class WorldEditorManager extends ManagerPackage {
         imageManager.endStroke(getImage(layer));
     }
 
-    private ImageStroke resolveStroke(EditorTool tool, boolean inverted) {
-        return (inverted ? tool2InvertedStroke : tool2Stroke)[tool.ordinal()];
+    private ImageStroke resolveStroke(WorldEditorLayer layer, EditorTool tool, boolean inverted) {
+        return (inverted ? layer2Tool2InvertedStroke : layer2Tool2Stroke)[layer.ordinal()][tool.ordinal()];
     }
 
     // A stroke of the tool's own kind begun with the brush in use and the tool's options; only painting takes a color

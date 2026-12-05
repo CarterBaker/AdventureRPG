@@ -536,8 +536,25 @@ public final class GlobeUtility extends EngineUtility {
 
     // The angle in radians from the grid's +Z toward its +X at which true north lies, zero at either pole
     public static double resolveNorthHeading(WorldHandle worldHandle, long chunkCoordinate, Vector3Double direction) {
+        return resolveFaceNorthHeading(
+                worldHandle, faceOf(Coordinate2Long.unpackX(chunkCoordinate), getFaceChunks(worldHandle)), direction);
+    }
 
-        int face = faceOf(Coordinate2Long.unpackX(chunkCoordinate), getFaceChunks(worldHandle));
+    // The same at a block position, x and z in the packed face layout, its direction left in scratch
+    public static double resolveBlockNorthHeading(
+            WorldHandle worldHandle,
+            double blockX,
+            double blockZ,
+            Vector3Double scratch) {
+
+        resolveDirection(worldHandle, blockX, blockZ, scratch);
+
+        return resolveFaceNorthHeading(worldHandle, faceOf(blockX, getFaceBlocks(worldHandle)), scratch);
+    }
+
+    // The heading of true north at a direction on the ball against one face's grid
+    private static double resolveFaceNorthHeading(WorldHandle worldHandle, int face, Vector3Double direction) {
+
         int[] axisT = FACE_T[face];
         Matrix3Double globeFromCube = worldHandle.getGlobeFromCube();
 

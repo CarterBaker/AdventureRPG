@@ -331,7 +331,9 @@ class ConstructSiteBranch extends BranchPackage {
                 float slopeZ = (heights[Math.min(size - 1, v + 1) * size + u]
                         - heights[Math.max(0, v - 1) * size + u]) * 0.5f;
 
-                colors[texel] = MapShadeUtility.shadeLand(colors[texel], colors[texel], slopeX, slopeZ, 1f);
+                colors[texel] = MapShadeUtility.shadeLand(
+                        colors[texel], colors[texel], slopeX, slopeZ,
+                        EngineSetting.MAP_LIGHT_X, EngineSetting.MAP_LIGHT_Z, 1f);
             }
         }
     }

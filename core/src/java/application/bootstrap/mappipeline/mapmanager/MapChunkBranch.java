@@ -14,6 +14,7 @@ import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
@@ -21,6 +22,7 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.mathematics.vectors.Vector3Double;
 import engine.util.memory.BufferUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -32,7 +34,7 @@ public class MapChunkBranch extends BranchPackage {
      * top block of each column, seen from straight above, overwrites the
      * generated terrain in that tile's texture. Water shows its depth over the
      * block it lies on, and land is lit by the same relief rule as the
-     * generated tiles, so built, dug and grown blocks read in the same style.
+     * generated tiles, from the same side of true north, so built, dug and grown blocks read in the same style.
      * A chunk is redrawn whenever its merge version moves, so edits appear as
      * soon as the chunk rebuilds. Blocks are read on the main thread, like
      * every other gameplay query, under the budget MapManager hands in. On a
@@ -56,6 +58,7 @@ public class MapChunkBranch extends BranchPackage {
     // Globe
     private final SurfacePointStruct chartHome = new SurfacePointStruct();
     private final GlobeFrameStruct frameScratch = new GlobeFrameStruct();
+    private final Vector3Double directionScratch = new Vector3Double();
 
     // Scratch
     private int[] columnHeights;
@@ -64,6 +67,8 @@ public class MapChunkBranch extends BranchPackage {
     private float[] columnWaterDepths;
     private byte[] chunkPixels;
     private ByteBuffer chunkBuffer;
+    private float lightX;
+    private float lightZ;
 
     // Base \\
 
@@ -129,7 +134,7 @@ public class MapChunkBranch extends BranchPackage {
                 if (tile.getChunkVersion(chunkIndex) == version)
                     continue;
 
-                drawChunk(tile, chunk, x, z);
+                drawChunk(tile, worldHandle, chunk, coordinate, x, z);
                 tile.setChunkVersion(chunkIndex, version);
                 budget--;
             }
@@ -175,12 +180,22 @@ public class MapChunkBranch extends BranchPackage {
     // Chunk \\
 
     // Every column read in the chunk's own axes and laid where it stands in its face cell's, turned by the chunk's
-    // frame; a torus chunk is unturned
-    private void drawChunk(MapTileInstance tile, ChunkInstance chunk, int chunkX, int chunkZ) {
+    // frame, and lit from the same side of true north on its face cell's grid; a torus chunk is unturned
+    private void drawChunk(
+            MapTileInstance tile,
+            WorldHandle worldHandle,
+            ChunkInstance chunk,
+            long faceChunk,
+            int chunkX,
+            int chunkZ) {
 
         SubChunkInstance[] subChunks = chunk.getSubChunks();
         int topY = findHighestOccupiedY(subChunks);
         int turns = chunk.getFrameTurns();
+        double northHeading = WorldWrapUtility.wrappedNorthHeading(worldHandle, faceChunk, directionScratch);
+
+        this.lightX = MapShadeUtility.resolveLightX(northHeading);
+        this.lightZ = MapShadeUtility.resolveLightZ(northHeading);
 
         for (int z = 0; z < chunkSize; z++)
             for (int x = 0; x < chunkSize; x++)
@@ -298,7 +313,7 @@ public class MapChunkBranch extends BranchPackage {
                     / (float) (southZ - northZ);
 
             color = MapShadeUtility.shadeLand(
-                    columnTopColors[column], columnSideColors[column], slopeX, slopeZ, 1f);
+                    columnTopColors[column], columnSideColors[column], slopeX, slopeZ, lightX, lightZ, 1f);
         }
 
         MapShadeUtility.writeTexel(chunkPixels, column, color);

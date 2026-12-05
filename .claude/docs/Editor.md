@@ -52,8 +52,9 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
 ## The tabs
 
 - **World Editor.** Paints the biomes and places settlements and cameras on its Biomes layer, and shapes the ground on
-  its Heights layer with one Raise brush that lowers while Ctrl is held (`WorldEditor/InvertStroke`). On either layer,
-  the Hand only looks: its left drag pans the view as the right drag does. The biome it paints is chosen in the Palette
+  its Heights layer with Brush (raising, lowering while Ctrl is held, `WorldEditor/InvertStroke`), Smooth, Flatten, Swirl,
+  Scatter and Erase, each stamping the Brushes tab's tip. On either layer,
+  the Hand only looks: its left drag moves the view as the right drag does. The biome it paints is chosen in the Palette
   tab, which lists the biomes the world itself names in its `biomes` field (edited with the world in the Worlds tab)
   while the Biomes layer is picked, the chosen biome selected in the Hierarchy as the palette is shown, so its fields
   are the Properties tab's. The Biome Planner only plans.
@@ -67,7 +68,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   entry's change turns the world and restreams it, typed in the Properties tab or turned by hand alike. Blocks and
   image positions meet only through `WorldImagePointStruct`.
 - **World Map.** Shows the active world from above, its tiles generated on the fly (`MapManager`). A globe world is
-  shown on its globe, orbited and zoomed by the shared view camera: the tile pyramid stands on the block cube's faces,
+  shown on its globe, orbited and zoomed by the shared view camera, anchored in the middle as the World Editor's globe
+  is (either button turns it, neither slides it), the two sharing one view: the tile pyramid stands on the block cube's faces,
   refined per tile by how large it shows and culled at the horizon (`MapManager.resolveGlobeView`), each tile drawn as
   a ray-cast quad kept to its square of its face (`editor/worldmap/WorldMapGlobeTileShader`). Its layers in the Layers
   tab are Player over Weather over Day And Night, each shown or hidden by its eye (`WorldMapLayerSystem`), never a

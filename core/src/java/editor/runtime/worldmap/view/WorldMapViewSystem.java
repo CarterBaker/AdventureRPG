@@ -50,7 +50,9 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
      * through the view camera's plane: one handed to it is taken, letting go
      * of the character, and every move of its own is handed on. A globe
      * world is shown on its globe instead, a ball of unit
-     * radius the shared view camera orbits and closes on from its surface;
+     * radius the shared view camera orbits and closes on from its surface,
+     * anchored as the World Editor's globe is, so it stays in the middle of
+     * the view and either button turns it, the two tabs sharing one view;
      * following turns the view to look straight down on the character,
      * orbiting lets go of it, a press is read where its pick ray strikes the
      * ball, at the world's own position there, and the view's centre is the
@@ -305,7 +307,6 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
         WindowInstance window = context.getWindow();
 
         if (!mapView.getGlobeView().strike(
-                window.getActiveCamera(),
                 screenX / window.getWidth() * 2f - 1f,
                 screenY / window.getHeight() * 2f - 1f,
                 globeDirection))
@@ -393,6 +394,12 @@ public class WorldMapViewSystem extends SystemPackage implements ViewCameraSubje
     @Override
     public float getSurfaceRadius() {
         return WorldMapSetting.GLOBE_RADIUS;
+    }
+
+    // The globe stays in the middle of the view, turned by the right button as by the left, as the World Editor's does
+    @Override
+    public boolean isAnchored() {
+        return true;
     }
 
     // World \\

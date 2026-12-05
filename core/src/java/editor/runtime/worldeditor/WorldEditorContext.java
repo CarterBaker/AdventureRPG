@@ -43,9 +43,9 @@ public class WorldEditorContext extends ContextPackage
      * the world, worked as a stack of layers in the Layers tab: Biomes, the
      * biome canvas, which also places settlements, constructs and cameras,
      * and Heights over it, drawn as its black and white heightmap, where the
-     * Raise and Lower tools build the ground up and wear it down, Smooth
-     * evens it, Flatten levels it and Erase returns it to the ground as
-     * generated. Reads input, pans and zooms the view, turns the pointer into
+     * Brush builds the ground up, or wears it down while Ctrl is held, Smooth
+     * evens it, Flatten levels it, Swirl twists it, Scatter roughens it and
+     * Erase returns it to the ground as generated. Reads input, pans and zooms the view, turns the pointer into
      * image pixels for the tool chosen for the layer picked, draws every
      * layer shown with the brush or the design's footprint and an icon for
      * every hand placement, and shows the toolbar and status line, with every

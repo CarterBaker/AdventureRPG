@@ -66,7 +66,9 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   (`editor.runtime.viewcamera`), and its context implements `ViewCameraProvider`, naming the `ViewCameraSubject` it
   frames (shown, centre, bounding radius). Left drag orbits, right drag pans, the wheel zooms. A tool takes a click
   only when it acts on something and claims it (`EditorInputSystem.claim` / `takeClick`); the camera reads input in
-  `lateUpdate` and drags only on unclaimed presses. **Stacked tabs that look at the same kind of thing share one view,
+  `lateUpdate` and drags only on unclaimed presses. The one exception is a globe world's globe in the World Editor and the
+  World Map, an anchored subject (`ViewCameraSubject.isAnchored`): it stays in the middle of the view and the right drag
+  turns it as the left does, so the left button stays the tools', the two tabs sharing one view. **Stacked tabs that look at the same kind of thing share one view,
   always.** `ViewCameraProvider` makes every viewport name its kind (`getViewCameraShare`,
   `EditorSetting.VIEW_CAMERA_SHARE_*`: Character for the modelling, Item, Pose Editor and Blend Preview views, World for
   the World Editor and World Map, Voxel for the voxel planners, and one kind each for the Ship, Tree and Material

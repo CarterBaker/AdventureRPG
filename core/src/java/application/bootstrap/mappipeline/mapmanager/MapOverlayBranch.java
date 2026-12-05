@@ -29,7 +29,10 @@ class MapOverlayBranch extends BranchPackage {
      * season by latitude, rebuilt every frame it is shown. On a globe both
      * grids lie over the image's faces side by side, a whole number of texels
      * to each face, so a view reads each face without the next bleeding in,
-     * and every day and night texel takes the time of its place on its face.
+     * and every day and night texel takes the time of its place on its face,
+     * each face's outer texels standing on its edges, so the faces either
+     * side of an edge read the same darkness along it and the night side
+     * runs across every seam unbroken.
      * The weather covers the whole world in noise space, each texel the cloud
      * cover and precipitation of the weather cell beneath it, resampled a
      * budget of texels per frame and uploaded once a pass completes; views
@@ -187,11 +190,10 @@ class MapOverlayBranch extends BranchPackage {
 
         int columns = daylightColumns;
         int rows = EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
-        int worldHeightChunks = worldHandle.getWorldScale().y / EngineSetting.CHUNK_SIZE;
 
         for (int row = 0; row < rows; row++) {
 
-            int chunkZ = (int) ((row + 0.5) / rows * worldHeightChunks);
+            int chunkZ = resolveDaylightChunkZ(row);
 
             for (int column = 0; column < columns; column++) {
 
@@ -217,7 +219,7 @@ class MapOverlayBranch extends BranchPackage {
         this.daylightReady = true;
     }
 
-    // The chunk column a texel column stands over: across the world's width, or on a globe at its place on its face,
+    // The chunk column a texel column stands over: across the world's width, or on a globe at its share of its face,
     // in the canonical layout that spaces the faces apart
     private int resolveDaylightChunkX(int column) {
 
@@ -227,10 +229,26 @@ class MapOverlayBranch extends BranchPackage {
         int faceBlocks = GlobeUtility.getFaceBlocks(worldHandle);
         int faceColumns = daylightColumns / EngineSetting.GLOBE_FACE_COUNT;
         int face = column / faceColumns;
-        double blockX = GlobeUtility.faceOriginX(face, faceBlocks)
-                + (column - face * faceColumns + 0.5) / faceColumns * faceBlocks;
+        long blockX = GlobeUtility.faceOriginX(face, faceBlocks)
+                + resolveFaceBlock(column - face * faceColumns, faceColumns, faceBlocks);
 
-        return (int) Math.floor(blockX / EngineSetting.CHUNK_SIZE);
+        return (int) Math.floorDiv(blockX, EngineSetting.CHUNK_SIZE);
+    }
+
+    // The chunk row a texel row stands over: across the world's height, or on a globe at its share of every face
+    private int resolveDaylightChunkZ(int row) {
+
+        int rows = EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
+
+        if (!worldHandle.isGlobe())
+            return (int) ((row + 0.5) / rows * (worldHandle.getWorldScale().y / EngineSetting.CHUNK_SIZE));
+
+        return (int) (resolveFaceBlock(row, rows, GlobeUtility.getFaceBlocks(worldHandle)) / EngineSetting.CHUNK_SIZE);
+    }
+
+    // The block across a face a texel stands on, the face's first and last texels on its two edges, held on the face
+    private long resolveFaceBlock(int texel, int texels, int faceBlocks) {
+        return Math.min(faceBlocks - 1, (long) Math.floor(texel / (double) (texels - 1) * faceBlocks));
     }
 
     // Weather \\
