@@ -33,10 +33,10 @@ public class ArchitectureBuilderContext extends ContextPackage
 
     /*
      * Editor tab for building architectures, the style blueprints every
-     * settlement's structures are built in: the blocks each block slot is
+     * settlement's constructs are built in: the blocks each block slot is
      * laid with (Siding Wall, Roof Cover, Floor Boards...) and the furniture
      * each furnishing table stands as (Beds Parents, Beds Kids Bunk...). The
-     * slots are its layers in the Layers tab, grouped as structures name
+     * slots are its layers in the Layers tab, grouped as constructs name
      * them; the one picked is shown in the viewport, a block slot as a wall
      * of its block and a furniture slot as its piece, and a group or a kind
      * as every slot it holds side by side. The Palette tab lists every
@@ -128,17 +128,6 @@ public class ArchitectureBuilderContext extends ContextPackage
     // No slot can be hidden
     @Override
     public void toggleLayerVisible(String layerKey) {
-    }
-
-    // Slots come from the structures that name them, so the stack takes no new layers
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
     }
 
     // Palette \\

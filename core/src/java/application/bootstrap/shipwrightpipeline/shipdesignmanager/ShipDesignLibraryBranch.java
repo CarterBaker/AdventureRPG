@@ -3,19 +3,20 @@ package application.bootstrap.shipwrightpipeline.shipdesignmanager;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-
 import javax.imageio.ImageIO;
 
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.savepipeline.library.SaveLibrary;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -32,10 +33,11 @@ class ShipDesignLibraryBranch extends BranchPackage {
      * picture <Name>_A.png under textures/designs, baked as the bake tool
      * bakes every tile into the game's baked textures, and its layers kept
      * in the folder the editor hands over (its workspace), never under the
-     * assets. A player's are kept in their saves: <Name>.arpg, the layers,
-     * and <Name>.png, the picture, baked as saved/<Name> into the saves' own
-     * bake folder. Every picture is written laid over the white ground and
-     * held to the design palette, so a design is opaque and of the palette
+     * assets. A player's are kept in their saves' design library, through
+     * SaveManager: <Name>.arpg, the layers, and beside it <Name>.png, the
+     * picture, baked as saved/<Name> into the library's own bake folder.
+     * Every picture is written laid over the white ground and held to the
+     * design palette, so a design is opaque and of the palette
      * whatever was painted; a picture found in the saves is held to it again
      * as it is baked, baked only when it changed since its last bake. One
      * that cannot be read, or is not SHIP_DESIGN_SIZE texels square, is logged
@@ -45,10 +47,9 @@ class ShipDesignLibraryBranch extends BranchPackage {
     // Internal
     private TextureManager textureManager;
     private ImageManager imageManager;
+    private SaveManager saveManager;
 
-    // Directory — the saves' and the assets' pictures and bakes, and the folder the game's own layers are kept in
-    private File saveRoot;
-    private File saveBakeRoot;
+    // Directory — the assets' pictures and bakes, and the folder the game's own layers are kept in
     private File assetPictureRoot;
     private File assetBakeRoot;
     private File assetLayerRoot;
@@ -63,9 +64,6 @@ class ShipDesignLibraryBranch extends BranchPackage {
     protected void create() {
 
         // Directory
-        this.saveRoot = new File(internal.path, EngineSetting.SAVE_DIRECTORY + EngineSetting.PATH_SEPARATOR
-                + EngineSetting.SHIP_DESIGN_SAVE_DIRECTORY);
-        this.saveBakeRoot = new File(saveRoot, EngineSetting.SHIP_DESIGN_BAKE_DIRECTORY);
         this.assetPictureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH, EngineSetting.SHIP_DESIGN_PACK);
         this.assetBakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
 
@@ -79,6 +77,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
     protected void get() {
         this.textureManager = get(TextureManager.class);
         this.imageManager = get(ImageManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // The folder the game's own designs keep their layers in, the editor's workspace
@@ -89,39 +88,48 @@ class ShipDesignLibraryBranch extends BranchPackage {
     // Names \\
 
     // The tile a design kept in a storage is drawn by
-    String toDesignName(ShipwrightStorage storage, String savedName) {
-        return TextureBakeUtility.toTileName(storage == ShipwrightStorage.ASSETS
+    String toDesignName(DraftStorage storage, String savedName) {
+        return TextureBakeUtility.toTileName(storage == DraftStorage.ASSETS
                 ? EngineSetting.SHIP_DESIGN_PACK
                 : EngineSetting.SHIP_DESIGN_SAVED_PACK, savedName);
     }
 
-    File resolveFile(ShipwrightStorage storage, String savedName) {
-        return ArpgUtility.resolveFile(storage == ShipwrightStorage.ASSETS ? assetLayerRoot : saveRoot, savedName);
+    File resolveFile(DraftStorage storage, String savedName) {
+        return storage == DraftStorage.ASSETS
+                ? ArpgUtility.resolveFile(assetLayerRoot, savedName)
+                : saveManager.resolveLibraryFile(SaveLibrary.DESIGNS, savedName);
     }
 
-    private File resolvePicture(ShipwrightStorage storage, String savedName) {
-        return storage == ShipwrightStorage.ASSETS
+    private File resolvePicture(DraftStorage storage, String savedName) {
+        return storage == DraftStorage.ASSETS
                 ? new File(assetPictureRoot, savedName + EngineSetting.SHIP_DESIGN_PICTURE_SEPARATOR
                         + EngineSetting.SHIP_DESIGN_PICTURE_ALIAS + EngineSetting.IMAGE_FILE_EXTENSION)
-                : new File(saveRoot, savedName + EngineSetting.IMAGE_FILE_EXTENSION);
+                : new File(getSaveRoot(), savedName + EngineSetting.IMAGE_FILE_EXTENSION);
     }
 
-    private File resolveBakeRoot(ShipwrightStorage storage) {
-        return storage == ShipwrightStorage.ASSETS ? assetBakeRoot : saveBakeRoot;
+    private File resolveBakeRoot(DraftStorage storage) {
+        return storage == DraftStorage.ASSETS
+                ? assetBakeRoot
+                : new File(getSaveRoot(), EngineSetting.SHIP_DESIGN_BAKE_DIRECTORY);
+    }
+
+    private File getSaveRoot() {
+        return saveManager.resolveLibraryDirectory(SaveLibrary.DESIGNS);
     }
 
     // Every design kept in a storage, by name, sorted: the game's own by their pictures, a player's by their layers
-    ObjectArrayList<String> listDesigns(ShipwrightStorage storage) {
+    ObjectArrayList<String> listDesigns(DraftStorage storage) {
+
+        if (storage == DraftStorage.SAVES)
+            return saveManager.listLibrary(SaveLibrary.DESIGNS);
 
         ObjectArrayList<String> savedNames = new ObjectArrayList<>();
-        boolean assets = storage == ShipwrightStorage.ASSETS;
-        File root = assets ? assetPictureRoot : saveRoot;
 
-        if (!root.isDirectory())
+        if (!assetPictureRoot.isDirectory())
             return savedNames;
 
-        ObjectArrayList<File> files = FileUtility.collectFilesShallow(root,
-                assets ? EngineSetting.TEXTURE_FILE_EXTENSIONS : EngineSetting.ARPG_FILE_EXTENSIONS);
+        ObjectArrayList<File> files = FileUtility.collectFilesShallow(assetPictureRoot,
+                EngineSetting.TEXTURE_FILE_EXTENSIONS);
 
         for (int i = 0; i < files.size(); i++)
             savedNames.add(FileUtility.splitFileNameByUnderscore(FileUtility.getFileName(files.get(i)))[0]);
@@ -136,6 +144,9 @@ class ShipDesignLibraryBranch extends BranchPackage {
     // Every design kept in the saves read in as a tile, baked first where it changed, its name added to the list
     void loadSavedDesigns(ObjectArrayList<String> designNames) {
 
+        File saveRoot = getSaveRoot();
+        File saveBakeRoot = resolveBakeRoot(DraftStorage.SAVES);
+
         if (!saveRoot.isDirectory())
             return;
 
@@ -144,7 +155,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
 
         for (int i = 0; i < files.size(); i++) {
 
-            String designName = toDesignName(ShipwrightStorage.SAVES, FileUtility.getFileName(files.get(i)));
+            String designName = toDesignName(DraftStorage.SAVES, FileUtility.getFileName(files.get(i)));
             TextureSourceStruct source = createSource(files.get(i), designName);
             long checksum = TextureBakeUtility.computeChecksum(source);
 
@@ -158,7 +169,10 @@ class ShipDesignLibraryBranch extends BranchPackage {
     }
 
     // A design's layers as written, null when it keeps none or they cannot be read
-    ArpgObjectStruct readDesign(ShipwrightStorage storage, String savedName) {
+    ArpgObjectStruct readDesign(DraftStorage storage, String savedName) {
+
+        if (storage == DraftStorage.SAVES)
+            return saveManager.readLibraryEntry(SaveLibrary.DESIGNS, savedName);
 
         File file = resolveFile(storage, savedName);
 
@@ -166,7 +180,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
     }
 
     // A design's picture alone, for one of the game's own whose layers are not kept; null when it has none
-    Pixmap readPicture(ShipwrightStorage storage, String savedName) {
+    Pixmap readPicture(DraftStorage storage, String savedName) {
 
         File file = resolvePicture(storage, savedName);
 
@@ -177,24 +191,21 @@ class ShipDesignLibraryBranch extends BranchPackage {
 
     // A design written under a name in a storage, its layers and its picture held to the palette, then baked and
     // shown at once wherever it is drawn; false when it could not be written
-    boolean save(ShipwrightStorage storage, ImageLayeredInstance layered, String savedName) {
+    boolean save(DraftStorage storage, ImageLayeredInstance layered, String savedName) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
-        File file = resolveFile(storage, savedName);
         File picture = resolvePicture(storage, savedName);
 
-        file.getParentFile().mkdirs();
-        picture.getParentFile().mkdirs();
         holdToPalette(layered.getStack().getComposite(), heldScratch);
 
         if (!imageManager.writeLayers(layered, arpg)
-                || !ArpgUtility.tryWriteObject(file, arpg)
-                || !imageManager.writeImage(picture, heldScratch))
+                || !writeLayers(storage, savedName, arpg)
+                || !writePicture(picture))
             return false;
 
         String designName = toDesignName(storage, savedName);
         TextureSourceStruct source = createSource(picture, designName);
-        TextureBakeStruct bake = storage == ShipwrightStorage.ASSETS
+        TextureBakeStruct bake = storage == DraftStorage.ASSETS
                 ? bakeAsset(designName)
                 : bakeSaved(picture, designName, source, TextureBakeUtility.computeChecksum(source));
 
@@ -206,20 +217,45 @@ class ShipDesignLibraryBranch extends BranchPackage {
         return true;
     }
 
+    private boolean writeLayers(DraftStorage storage, String savedName, ArpgObjectStruct arpg) {
+
+        if (storage == DraftStorage.SAVES)
+            return saveManager.writeLibraryEntry(SaveLibrary.DESIGNS, savedName, arpg);
+
+        File file = resolveFile(storage, savedName);
+
+        file.getParentFile().mkdirs();
+
+        return ArpgUtility.tryWriteObject(file, arpg);
+    }
+
+    private boolean writePicture(File picture) {
+
+        picture.getParentFile().mkdirs();
+
+        return imageManager.writeImage(picture, heldScratch);
+    }
+
     // Delete \\
 
     // A design's layers, picture and bake removed; false when any of them stays
-    boolean delete(ShipwrightStorage storage, String savedName) {
+    boolean delete(DraftStorage storage, String savedName) {
 
         String designName = toDesignName(storage, savedName);
         File bakeRoot = resolveBakeRoot(storage);
-        boolean deleted = deleteFile(resolveFile(storage, savedName)) & deleteFile(resolvePicture(storage, savedName))
+        boolean deleted = deleteLayers(storage, savedName) & deleteFile(resolvePicture(storage, savedName))
                 & deleteFile(TextureBakeUtility.resolveDefinitionFile(bakeRoot, designName));
 
         for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
             deleted &= deleteFile(TextureBakeUtility.resolveTierFile(bakeRoot, designName, tier));
 
         return deleted;
+    }
+
+    private boolean deleteLayers(DraftStorage storage, String savedName) {
+        return storage == DraftStorage.SAVES
+                ? saveManager.deleteLibraryEntry(SaveLibrary.DESIGNS, savedName)
+                : deleteFile(resolveFile(storage, savedName));
     }
 
     private static boolean deleteFile(File file) {
@@ -266,7 +302,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
                 checksum,
                 compressionScratch);
 
-        TextureBakeUtility.writeBake(saveBakeRoot, bake);
+        TextureBakeUtility.writeBake(resolveBakeRoot(DraftStorage.SAVES), bake);
 
         return bake;
     }

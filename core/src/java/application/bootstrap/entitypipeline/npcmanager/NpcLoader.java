@@ -14,7 +14,7 @@ class NpcLoader extends LoaderPackage {
      * Scans the NPC ARPG directory and loads every NPC definition into
      * NpcManager, one definition per file, named by its path below the
      * directory. Supports on-demand loading by NPC name, and requestAll() so
-     * NpcManager completes its palette before any structure is lived in.
+     * NpcManager completes its palette before any construct is lived in.
      */
 
     // Internal

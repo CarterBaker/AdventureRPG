@@ -24,7 +24,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
      * orientation an item set against a face takes, the orientation an item
      * takes when whatever it stands in turns about the vertical, and an
      * item's transform, so world items, cargo aboard a vehicle and furniture
-     * in a turned structure are placed alike.
+     * in a turned construct are placed alike.
      */
 
     // Internal
@@ -81,7 +81,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
 
     private void buildTurns() {
 
-        int turnCount = EngineSetting.STRUCTURE_QUARTER_TURN_COUNT;
+        int turnCount = EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
         Direction3Vector up = Direction3Vector.UP;
 
         this.turnedOrientations = new int[rotations.length * turnCount];
@@ -150,10 +150,10 @@ public class ItemRotationBufferSystem extends SystemPackage {
     }
 
     // The orientation an item takes when whatever it stands in turns clockwise about the vertical, seen from above,
-    // by whole quarter turns — the same turn a structure's offsets take
+    // by whole quarter turns — the same turn a construct's offsets take
     public int turnOrientation(int orientation, int quarterTurns) {
 
-        int turnCount = EngineSetting.STRUCTURE_QUARTER_TURN_COUNT;
+        int turnCount = EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
 
         return turnedOrientations[orientation * turnCount + Math.floorMod(quarterTurns, turnCount)];
     }

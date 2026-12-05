@@ -20,15 +20,24 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
 
     /*
      * The one preview every voxel editor tab builds what it shows into, the
-     * Architecture Builder, the Structure Editor and the Layout Planner
-     * alike, and the subject their shared view camera frames. Between
-     * begin() and finish() a tab lays whole or partial blocks, each by its
-     * tile and the octants it fills, and boxes of sub-voxels into one
-     * sub-voxel grid, one part to each tile, and stands items at the corner
-     * of their model grid; finish() greedily meshes the grid through
-     * SubVoxelManager, the last meshes freed. Positions are model blocks from
-     * the preview's corner and never lie below zero. VoxelPreviewRenderSystem
-     * draws what is laid.
+     * Architecture Builder, the Construct Editor and the Layout Planner
+     * alike, and the subject their shared view camera frames. Between begin()
+     * and finish() a tab lays whole or partial blocks, each by its tile and
+     * the octants it fills, and boxes of sub-voxels into one sub-voxel grid,
+     * one part to each tile, and stands items at the corner of their model
+     * grid; finish() greedily meshes the grid through SubVoxelManager, the
+     * last meshes freed. Positions are model blocks from the preview's corner
+     * and never lie below zero. The frame the camera holds is the bounds of
+     * what is laid, taken again at every finish() unless the tab holds it, as
+     * an editor does while the same thing is built up stroke by stroke, so
+     * the view never drifts as it grows; a frame held while nothing was
+     * framed is taken all the same. A tab may also lay blocks and boxes into
+     * its overlays (EditorSetting.VOXEL_PREVIEW_OVERLAY_*, a highlight and a
+     * connector's entrance and exit), each its own grid meshed alike and
+     * drawn see-through in its own color over what is laid, and one placement
+     * preview, a frame or an item's ghost in the game's colours, filled every
+     * frame without meshing anything again. VoxelPreviewRenderSystem draws
+     * what is laid.
      */
 
     // Internal
@@ -40,6 +49,14 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
     private Int2IntOpenHashMap tile2Part;
     private IntArrayList partTiles;
 
+    // Overlays — one grid and its meshes to each overlay, every cell of one part
+    private SubVoxelGridStruct[] overlayGrids;
+    private ObjectArrayList<ObjectArrayList<MeshInstance>> overlayMeshes;
+    private int[] overlayPartTiles;
+
+    // Placement — the placement preview the tab shows this frame
+    private VoxelPreviewPlacementStruct placement;
+
     // Shown — the meshes, every item with its corner in model blocks and its orientation, and the bounds
     private ObjectArrayList<MeshInstance> meshes;
     private ObjectArrayList<ItemDefinitionHandle> items;
@@ -48,6 +65,12 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
     private float maxX;
     private float maxY;
     private float maxZ;
+
+    // Frame — the bounds the camera frames, and whether finish() leaves them as they are
+    private float frameX;
+    private float frameY;
+    private float frameZ;
+    private boolean frameHeld;
 
     // Base \\
 
@@ -59,6 +82,20 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
         this.tile2Part = new Int2IntOpenHashMap();
         this.tile2Part.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
         this.partTiles = new IntArrayList();
+
+        // Overlays
+        int overlays = EditorSetting.VOXEL_PREVIEW_OVERLAY_MATERIALS.length;
+        this.overlayGrids = new SubVoxelGridStruct[overlays];
+        this.overlayMeshes = new ObjectArrayList<>(overlays);
+        this.overlayPartTiles = new int[1];
+
+        for (int overlay = 0; overlay < overlays; overlay++) {
+            overlayGrids[overlay] = new SubVoxelGridStruct();
+            overlayMeshes.add(new ObjectArrayList<>());
+        }
+
+        // Placement
+        this.placement = new VoxelPreviewPlacementStruct();
 
         // Shown
         this.meshes = new ObjectArrayList<>();
@@ -85,6 +122,10 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
 
         releaseMeshes();
         grid.clear();
+
+        for (int overlay = 0; overlay < overlayGrids.length; overlay++)
+            overlayGrids[overlay].clear();
+
         tile2Part.clear();
         partTiles.clear();
         items.clear();
@@ -141,6 +182,24 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
         grid.fillBox(minX, minY, minZ, maxX, maxY, maxZ, part, false);
     }
 
+    // A whole block laid into an overlay; nothing below zero
+    public void layOverlayBlock(int overlay, int x, int y, int z) {
+
+        if (x < 0 || y < 0 || z < 0)
+            return;
+
+        overlayGrids[overlay].fillBlock(x, y, z, 0, false);
+    }
+
+    // A box of sub-voxels laid into an overlay, minimum inclusive and maximum exclusive; nothing below zero
+    public void layOverlayBox(int overlay, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
+        if (minX < 0 || minY < 0 || minZ < 0)
+            return;
+
+        overlayGrids[overlay].fillBox(minX, minY, minZ, maxX, maxY, maxZ, 0, false);
+    }
+
     // An item stood at the corner of its model grid, in model blocks, turned to an orientation
     public void addItem(ItemDefinitionHandle item, float cornerX, float cornerY, float cornerZ, int orientation) {
 
@@ -163,6 +222,23 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
 
         if (!grid.isEmpty())
             meshes.addAll(subVoxelManager.createGridMeshes(grid, partTiles.toIntArray()));
+
+        for (int overlay = 0; overlay < overlayGrids.length; overlay++)
+            if (!overlayGrids[overlay].isEmpty())
+                overlayMeshes.get(overlay).addAll(
+                        subVoxelManager.createGridMeshes(overlayGrids[overlay], overlayPartTiles));
+
+        if (frameHeld && frameX + frameY + frameZ > 0f)
+            return;
+
+        this.frameX = maxX;
+        this.frameY = maxY;
+        this.frameZ = maxZ;
+    }
+
+    // Whether the next finish() leaves the frame the camera holds as it is
+    public void setFrameHeld(boolean frameHeld) {
+        this.frameHeld = frameHeld;
     }
 
     // The grid part a tile is drawn as, given one the first time it is met; INDEX_NOT_FOUND for no tile or past the
@@ -197,6 +273,16 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
             meshManager.removeMesh(meshes.get(i));
 
         meshes.clear();
+
+        for (int overlay = 0; overlay < overlayMeshes.size(); overlay++) {
+
+            ObjectArrayList<MeshInstance> laid = overlayMeshes.get(overlay);
+
+            for (int i = 0; i < laid.size(); i++)
+                meshManager.removeMesh(laid.get(i));
+
+            laid.clear();
+        }
     }
 
     // Accessible \\
@@ -207,26 +293,36 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
         return !meshes.isEmpty() || !items.isEmpty();
     }
 
-    // The middle of what is laid on an axis, in model blocks from the corner
+    // The middle of the frame on an axis, in model blocks from the corner
     @Override
     public float getCenter(int axis) {
         return switch (axis) {
-            case EngineSetting.AXIS_X -> maxX * 0.5f;
-            case EngineSetting.AXIS_Y -> maxY * 0.5f;
-            default -> maxZ * 0.5f;
+            case EngineSetting.AXIS_X -> frameX * 0.5f;
+            case EngineSetting.AXIS_Y -> frameY * 0.5f;
+            default -> frameZ * 0.5f;
         };
     }
 
-    // Half the diagonal of what is laid, in model blocks, never smaller than a block
+    // Half the diagonal of the frame, in model blocks, never smaller than a block
     @Override
     public float getBoundingRadius() {
         return Math.max(
                 EditorSetting.VOXEL_PREVIEW_MIN_RADIUS_BLOCKS,
-                0.5f * (float) Math.sqrt(maxX * maxX + maxY * maxY + maxZ * maxZ));
+                0.5f * (float) Math.sqrt(frameX * frameX + frameY * frameY + frameZ * frameZ));
     }
 
     public ObjectArrayList<MeshInstance> getMeshes() {
         return meshes;
+    }
+
+    // The meshes of an overlay, drawn over what is laid
+    public ObjectArrayList<MeshInstance> getOverlayMeshes(int overlay) {
+        return overlayMeshes.get(overlay);
+    }
+
+    // The placement preview, filled by the tab and drawn over what is laid
+    public VoxelPreviewPlacementStruct getPlacement() {
+        return placement;
     }
 
     public ObjectArrayList<ItemDefinitionHandle> getItems() {

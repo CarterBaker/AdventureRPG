@@ -11,15 +11,16 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
+import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
-import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
+import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -34,13 +35,16 @@ import engine.util.mathematics.vectors.Vector3;
 class PlayerRestoreBranch extends BranchPackage {
 
     /*
-     * Applies a character save to a window's player in place. The save is fully
-     * validated first, so a stale one changes nothing; the location is wrapped
-     * into world bounds; inventory restores leniently, logging and skipping
-     * items that no longer exist or fit. The race and gender a save names
-     * are taken on first, so the appearance restores onto their model; a
-     * save older than them keeps the being's own. A look — a character and
-     * inventory without a place — restores onto any being the same way.
+     * Applies a character save to a window's player in place. The save is
+     * fully validated first, so a stale one changes nothing; the location is
+     * wrapped into world bounds; inventory restores leniently, logging and
+     * skipping items that no longer exist or fit. The race and gender a save
+     * names are taken on first, so the appearance restores onto their model;
+     * a save older than them keeps the being's own. The discoveries a save
+     * holds replace the being's, each recorded through ProgressionManager as
+     * it was first found; a save older than them leaves none. A look — a
+     * character and inventory without a place — restores onto any being the
+     * same way.
      */
 
     // Internal
@@ -50,6 +54,7 @@ class PlayerRestoreBranch extends BranchPackage {
     private RaceManager raceManager;
     private GenderManager genderManager;
     private WorldStreamManager worldStreamManager;
+    private ProgressionManager progressionManager;
 
     // Base \\
 
@@ -61,6 +66,7 @@ class PlayerRestoreBranch extends BranchPackage {
         this.raceManager = get(RaceManager.class);
         this.genderManager = get(GenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+        this.progressionManager = get(ProgressionManager.class);
     }
 
     // Management \\
@@ -73,6 +79,7 @@ class PlayerRestoreBranch extends BranchPackage {
         restoreLocation(ArpgUtility.validateObject(playerArpg, "location"), player);
         restoreCharacter(ArpgUtility.validateObject(playerArpg, "character"), player);
         restoreInventory(playerArpg, player.getInventoryHandle());
+        restoreDiscoveries(playerArpg, player);
 
         return true;
     }
@@ -102,6 +109,21 @@ class PlayerRestoreBranch extends BranchPackage {
                 WorldWrapUtility.wrapAroundChunk(parseVector(locationArpg, "position")),
                 WorldWrapUtility.wrapAroundWorld(player.getWorldHandle(), chunkCoordinate));
         worldStreamManager.restartChartFor(player);
+    }
+
+    // Discoveries \\
+
+    private void restoreDiscoveries(ArpgObjectStruct playerArpg, EntityInstance player) {
+
+        progressionManager.clearDiscoveries(player);
+
+        if (!ArpgUtility.hasArray(playerArpg, "discoveries"))
+            return;
+
+        ArpgArrayStruct discoveriesArpg = playerArpg.getAsArray("discoveries");
+
+        for (int i = 0; i < discoveriesArpg.size(); i++)
+            progressionManager.discover(player, discoveriesArpg.get(i).getAsString());
     }
 
     // Character \\

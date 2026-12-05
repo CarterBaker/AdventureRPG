@@ -153,16 +153,6 @@ public class RecorderContext extends ContextPackage
             recorderManager.toggleArm(channel);
     }
 
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Palette \\
 
     @Override

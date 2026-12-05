@@ -9,50 +9,49 @@ import editor.runtime.EditorSetting;
 public enum ToolCanvas {
 
     /*
-     * What a window's tools work on right now, each with the tools it
-     * takes, the first being the one it starts with, the actions it lists
-     * under them in titled groups — one-off operations such as a mesh's
-     * selection and geometry edits, run by its window — whether what it
-     * holds can blend between values, and every tool option it honours
-     * with its range there: a brush is sized in image pixels on the
-     * world's layers, in window pixels on a character and in sub-voxels on
-     * an item, whose Brush builds and Erase digs the stamp of its tip, Wall
-     * stands a wall, Fill moves a run of one part's cubes into the part laid
-     * and Pick takes up the part struck, and whose parts are added and
-     * deleted. A tool shows
-     * only the options both it and the canvas have, and a canvas without
-     * Size takes no brush; on one with it, every tool that carries Size
-     * strokes with the brush, so a mesh's Select sweeps the brush over its
-     * vertices. Biome colors name biomes, so they never blend; heights,
-     * bone weights and a sculpted surface do. The world's heights are
-     * their own canvas, raised, lowered, smoothed, flattened and erased
-     * back to level with the brush, never painted from a palette. A globe's
-     * block cube is picked and turned inside its globe. A
-     * character's rig and an animation's pose take the tools that pick and
-     * drag its joints. A character's UV tab selects the vertices whose
-     * edges it marks as seams and whose faces it unwraps; the UV Editor
-     * selects, moves, turns and scales their UVs and packs, evens,
+     * What a window's tools work on right now, each with the tools it takes,
+     * the first being the one it starts with, the actions it lists under them
+     * in titled groups — one-off operations such as a mesh's selection and
+     * geometry edits, run by its window — whether what it holds can blend
+     * between values, and every tool option it honours with its range there:
+     * a brush is sized in image pixels on the world's layers, in window
+     * pixels on a character and in sub-voxels on an item, whose Brush builds
+     * and Erase digs the stamp of its tip, Wall stands a wall, Fill moves a
+     * run of one part's cubes into the part laid and Pick takes up the part
+     * struck, and whose parts are added and deleted. A tool shows only the
+     * options both it and the canvas have, and a canvas without Size takes no
+     * brush; on one with it, every tool that carries Size strokes with the
+     * brush, so a mesh's Select sweeps the brush over its vertices. Biome
+     * colors name biomes, so they never blend; heights, bone weights and a
+     * sculpted surface do. The world's heights are their own canvas, raised,
+     * lowered, smoothed, flattened and erased back to level with the brush,
+     * never painted from a palette. A globe's block cube is picked and turned
+     * inside its globe. A character's rig and an animation's pose take the
+     * tools that pick and drag its joints. A character's UV tab selects the
+     * vertices whose edges it marks as seams and whose faces it unwraps; the
+     * UV Editor selects, moves, turns and scales their UVs and packs, evens,
      * stitches and pins their islands. The Image Editor paints an image's
-     * layers and maps as the world's images are painted, its brush sized
-     * in image pixels, and adds and deletes layers. A character's mesh and
-     * weights also take Pick, which picks the bone under the pointer to weigh, and
-     * Pose, which turns a bone out of the way while the mesh follows;
-     * every modelling canvas of a character mirrors (how the bones are drawn
-     * is the Properties tab's Bone Display). A character's Topology tab
-     * flips, cuts and dissolves the edges clicked and evens the faces under
-     * the brush, and cleans what a retopology pass leaves; its Hair tab draws,
-     * grows, combs, smooths, lengthens, shortens and cuts strands of hair
-     * and paints them with the material chosen. A character's Stamp tab joins
-     * body parts to it, each scaled and twisted, and lays fur combed one way
-     * or the other, with their twins across the body while mirroring. A
-     * character's Paint tab's Brush and Fill lay the material chosen instead
-     * of the colour, every map at once, while the Materials tab was worked in
-     * after the Color Wheel.
-     * The Material Viewer turns its light and shows the material on the
-     * shape chosen. The tree tabs only look, and grow their preview from a
-     * new seed or to another age. The recorder's Timeline selects and cuts
-     * clips, nests the selection or opens a nested clip, and exports the
-     * media file, as a video or as music, or as MIDI.
+     * layers and maps as the world's images are painted, its brush sized in
+     * image pixels, and adds and deletes layers. A character's mesh and
+     * weights also take Pick, which picks the bone under the pointer to
+     * weigh, and Pose, which turns a bone out of the way while the mesh
+     * follows; every modelling canvas of a character mirrors (how the bones
+     * are drawn is the Properties tab's Bone Display). A character's Topology
+     * tab flips, cuts and dissolves the edges clicked and evens the faces
+     * under the brush, and cleans what a retopology pass leaves; its Hair tab
+     * draws, grows, combs, smooths, lengthens, shortens and cuts strands of
+     * hair and paints them with the material chosen. A character's Stamp tab
+     * joins body parts to it, each scaled and twisted, and lays fur combed
+     * one way or the other, with their twins across the body while mirroring.
+     * A character's Paint tab's Brush and Fill lay the material chosen
+     * instead of the colour, every map at once, while the Materials tab was
+     * worked in after the Color Wheel. The Material Viewer turns its light
+     * and shows the material on the shape chosen. The tree tabs only look,
+     * and grow their preview from a new seed or to another age. The
+     * Connections tab only looks, adds entrances and exits to the piece
+     * picked and steps which entrance it joins by. The recorder's Timeline
+     * selects and cuts clips, nests the selection or opens a nested clip, and
+     * exports the media file, as a video or as music, or as MIDI.
      */
 
     BIOMES(
@@ -151,7 +150,7 @@ public enum ToolCanvas {
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.ERASE, EditorTool.SMOOTH, EditorTool.FILL,
                     EditorTool.PICK },
-            new ToolActionGroupStruct[] { paintLayers() },
+            new ToolActionGroupStruct[] {},
             true,
             screenSize(),
             strength(EditorSetting.TOOL_PAINT_STRENGTH_DEFAULT),
@@ -185,7 +184,7 @@ public enum ToolCanvas {
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.ERASE, EditorTool.SMOOTH, EditorTool.SWIRL,
                     EditorTool.SCATTER, EditorTool.FILL, EditorTool.PICK },
-            new ToolActionGroupStruct[] { imageLayers() },
+            new ToolActionGroupStruct[] {},
             true,
             imageSize(),
             strength(EditorSetting.TOOL_PAINT_STRENGTH_DEFAULT),
@@ -211,28 +210,29 @@ public enum ToolCanvas {
     ITEM(
             EditorSetting.TOOL_CANVAS_ITEM,
             new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.WALL, EditorTool.FILL, EditorTool.PICK },
-            new ToolActionGroupStruct[] { itemParts(), itemPaint() },
+            new ToolActionGroupStruct[] { itemPaint() },
             false,
             itemSize(),
             strength(EditorSetting.TOOL_STRENGTH_DEFAULT),
             itemDepth(),
             itemSpacing()),
-    STRUCTURE(
-            EditorSetting.TOOL_CANVAS_STRUCTURE,
-            new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.ERASE, EditorTool.FILL, EditorTool.PICK },
-            new ToolActionGroupStruct[] { structureLayers() },
+    CONSTRUCT(
+            EditorSetting.TOOL_CANVAS_CONSTRUCT,
+            new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.PLACE, EditorTool.FILL, EditorTool.PICK },
+            new ToolActionGroupStruct[] {},
             false,
-            structureSize(),
-            strength(EditorSetting.TOOL_STRENGTH_DEFAULT)),
+            constructSize(),
+            strength(EditorSetting.TOOL_STRENGTH_DEFAULT),
+            piece()),
     LAYOUT(
             EditorSetting.TOOL_CANVAS_LAYOUT,
             new EditorTool[] { EditorTool.HAND },
             new ToolActionGroupStruct[] { layoutPreview() },
             false),
-    ROAD(
-            EditorSetting.TOOL_CANVAS_ROAD,
-            new EditorTool[] { EditorTool.PLACE, EditorTool.BRUSH, EditorTool.ERASE },
-            new ToolActionGroupStruct[] { roadActions() },
+    CONNECTIONS(
+            EditorSetting.TOOL_CANVAS_CONNECTIONS,
+            new EditorTool[] { EditorTool.HAND },
+            new ToolActionGroupStruct[] { connectors() },
             false),
     RECORDER(
             EditorSetting.TOOL_CANVAS_RECORDER,
@@ -443,41 +443,6 @@ public enum ToolCanvas {
                 action(EditorSetting.CHARACTER_RIG_LABEL_PART_REMOVE, EditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
     }
 
-    private static ToolActionGroupStruct paintLayers() {
-        return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_PAINT_HEADER_LAYERS,
-                action(EditorSetting.CHARACTER_PAINT_LABEL_LAYER_ADD, EditorSetting.CHARACTER_PAINT_KEY_LAYER_ADD),
-                action(
-                        EditorSetting.CHARACTER_PAINT_LABEL_LAYER_REMOVE,
-                        EditorSetting.CHARACTER_PAINT_KEY_LAYER_REMOVE));
-    }
-
-    private static ToolActionGroupStruct imageLayers() {
-        return new ToolActionGroupStruct(
-                EditorSetting.IMAGE_EDITOR_HEADER_LAYERS,
-                action(EditorSetting.IMAGE_EDITOR_LABEL_LAYER_ADD, EditorSetting.IMAGE_EDITOR_KEY_LAYER_ADD),
-                action(EditorSetting.IMAGE_EDITOR_LABEL_LAYER_REMOVE, EditorSetting.IMAGE_EDITOR_KEY_LAYER_REMOVE));
-    }
-
-    private static ToolActionGroupStruct itemParts() {
-        return new ToolActionGroupStruct(
-                EditorSetting.ITEM_EDITOR_HEADER_PARTS,
-                action(EditorSetting.ITEM_EDITOR_LABEL_PART_ADD, EditorSetting.ITEM_EDITOR_KEY_PART_ADD),
-                action(EditorSetting.ITEM_EDITOR_LABEL_PART_REMOVE, EditorSetting.ITEM_EDITOR_KEY_PART_REMOVE));
-    }
-
-    private static ToolActionGroupStruct structureLayers() {
-        return new ToolActionGroupStruct(
-                EditorSetting.STRUCTURE_EDITOR_HEADER_LAYERS,
-                action(EditorSetting.STRUCTURE_EDITOR_LABEL_LAYER_ADD, EditorSetting.STRUCTURE_EDITOR_KEY_LAYER_ADD),
-                action(EditorSetting.STRUCTURE_EDITOR_LABEL_LAYER_REMOVE,
-                        EditorSetting.STRUCTURE_EDITOR_KEY_LAYER_REMOVE),
-                action(EditorSetting.STRUCTURE_EDITOR_LABEL_LAYER_UP, EditorSetting.STRUCTURE_EDITOR_KEY_LAYER_UP),
-                action(EditorSetting.STRUCTURE_EDITOR_LABEL_LAYER_DOWN, EditorSetting.STRUCTURE_EDITOR_KEY_LAYER_DOWN),
-                action(EditorSetting.STRUCTURE_EDITOR_LABEL_LAYER_RENAME,
-                        EditorSetting.STRUCTURE_EDITOR_KEY_LAYER_RENAME));
-    }
-
     private static ToolActionGroupStruct layoutPreview() {
         return new ToolActionGroupStruct(
                 EditorSetting.LAYOUT_PLANNER_HEADER_PREVIEW,
@@ -485,10 +450,12 @@ public enum ToolCanvas {
                 action(EditorSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
     }
 
-    private static ToolActionGroupStruct roadActions() {
+    private static ToolActionGroupStruct connectors() {
         return new ToolActionGroupStruct(
-                EditorSetting.ROAD_PLANNER_HEADER_ROAD,
-                action(EditorSetting.ROAD_PLANNER_LABEL_CLEAR, EditorSetting.ROAD_PLANNER_KEY_CLEAR));
+                EditorSetting.CONNECTIONS_HEADER_CONNECTORS,
+                action(EditorSetting.CONNECTIONS_LABEL_ADD_ENTRANCE, EditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE),
+                action(EditorSetting.CONNECTIONS_LABEL_ADD_EXIT, EditorSetting.CONNECTIONS_KEY_ADD_EXIT),
+                action(EditorSetting.CONNECTIONS_LABEL_NEXT_JOIN, EditorSetting.CONNECTIONS_KEY_NEXT_JOIN));
     }
 
     private static ToolActionGroupStruct treePreview() {
@@ -694,13 +661,13 @@ public enum ToolCanvas {
                 EditorSetting.TOOL_ITEM_SPACING_DEFAULT);
     }
 
-    private static ToolOptionStruct structureSize() {
+    private static ToolOptionStruct constructSize() {
         return new ToolOptionStruct(
                 ToolOption.SIZE,
-                EditorSetting.TOOL_STRUCTURE_SIZE_MIN,
-                EditorSetting.TOOL_STRUCTURE_SIZE_MAX,
-                EditorSetting.TOOL_STRUCTURE_SIZE_STEP,
-                EditorSetting.TOOL_STRUCTURE_SIZE_DEFAULT);
+                EditorSetting.TOOL_CONSTRUCT_SIZE_MIN,
+                EditorSetting.TOOL_CONSTRUCT_SIZE_MAX,
+                EditorSetting.TOOL_CONSTRUCT_SIZE_STEP,
+                EditorSetting.TOOL_CONSTRUCT_SIZE_DEFAULT);
     }
 
     private static ToolOptionStruct screenSize() {
@@ -778,6 +745,10 @@ public enum ToolCanvas {
 
     private static ToolOptionStruct shape() {
         return choice(ToolOption.SHAPE, EditorSetting.TOOL_SHAPE_NAMES, EditorSetting.TOOL_SHAPE_DEFAULT);
+    }
+
+    private static ToolOptionStruct piece() {
+        return choice(ToolOption.PIECE, EditorSetting.TOOL_PIECE_NAMES, EditorSetting.TOOL_PIECE_FULL);
     }
 
     private static ToolOptionStruct comb() {

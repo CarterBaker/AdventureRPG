@@ -162,13 +162,19 @@ class NpcSteerBranch extends BranchPackage {
 
         Vector3 position = other.getWorldPositionStruct().getPosition();
         Vector3 size = other.getSize();
-        Vector3 offset = resolveOffset(
+
+        face(
                 entity,
                 other.getWorldPositionStruct().getChunkCoordinate(),
                 position.x + size.x * 0.5f,
                 position.y,
-                position.z + size.z * 0.5f,
-                headingScratch);
+                position.z + size.z * 0.5f);
+    }
+
+    // The NPC turned toward a point given in a chunk's frame
+    void face(EntityInstance entity, long chunkCoordinate, float x, float y, float z) {
+
+        Vector3 offset = resolveOffset(entity, chunkCoordinate, x, y, z, headingScratch);
         float distance = (float) Math.sqrt(offset.x * offset.x + offset.z * offset.z);
 
         if (distance > EngineSetting.DIVISION_EPSILON)

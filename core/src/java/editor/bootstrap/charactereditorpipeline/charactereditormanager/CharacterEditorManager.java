@@ -39,6 +39,7 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
@@ -1702,6 +1703,22 @@ public class CharacterEditorManager extends ManagerPackage {
 
     public void togglePaintLayerVisible(int layerIndex) {
         characterPaintPropertyBranch.toggleLayerVisible(layerIndex);
+    }
+
+    public void editPaintLayers(LayerEdit edit) {
+        characterPaintPropertyBranch.editLayers(edit);
+    }
+
+    public void renamePaintLayer(String layerName) {
+        characterPaintPropertyBranch.renameLayer(layerName);
+    }
+
+    public String getPaintLayerName() {
+        return characterPaintPropertyBranch.getLayerName();
+    }
+
+    public boolean canRenamePaintLayer() {
+        return characterPaintPropertyBranch.canRenameLayer();
     }
 
     // UV \\

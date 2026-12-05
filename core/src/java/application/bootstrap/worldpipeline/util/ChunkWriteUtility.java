@@ -9,7 +9,7 @@ public final class ChunkWriteUtility extends EngineUtility {
 
     /*
      * The one way world generation writes a block into a chunk column after
-     * its terrain is laid: structures, roads and settlement walls all go
+     * its terrain is laid: constructs, roads and settlement walls all go
      * through here. A write sets the block whole or as a sub-block mask, its
      * orientation, and fills or empties its liquid, and a write outside the
      * world's height is dropped, so a caller never checks the column's ends.

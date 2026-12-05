@@ -84,6 +84,20 @@ class ImageEditorLayerBranch extends BranchPackage {
         imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_REMOVED + layerName);
     }
 
+    // The layer painted moved a place up the stack, or down for a negative step, staying the one painted
+    void moveLayer(ImageProjectInstance project, int direction) {
+
+        ImageLayerStackStruct stack = project.getStack();
+
+        if (!imageManager.moveLayer(project, direction)) {
+            imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_END);
+            return;
+        }
+
+        imageEditorManager.setStatusMessage(
+                EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_MOVED + stack.getLayerName(stack.getActiveLayer()));
+    }
+
     void selectLayer(ImageProjectInstance project, int layerIndex) {
         if (imageManager.selectLayer(project, layerIndex))
             imageEditorManager.notifyChanged();

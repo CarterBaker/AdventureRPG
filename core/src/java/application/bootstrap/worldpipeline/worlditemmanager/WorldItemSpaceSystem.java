@@ -303,7 +303,8 @@ public class WorldItemSpaceSystem extends SystemPackage {
                 out);
     }
 
-    // The model grid cornered here, pushed out along a direction until the shape fits
+    // The model grid cornered here, pushed out along a direction until the shape fits — where it never does, the
+    // corner it was given is written instead, so a preview still has a place to show the refusal
     public boolean resolveCornerPlacement(
             WorldHandle world,
             long frameChunk,
@@ -324,22 +325,34 @@ public class WorldItemSpaceSystem extends SystemPackage {
             if (!fits(world, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
                 continue;
 
-            int chunkOffsetX = Math.floorDiv(cornerX, chunkSpan);
-            int chunkOffsetZ = Math.floorDiv(cornerZ, chunkSpan);
-
-            out.set(
-                    WorldWrapUtility.wrapAroundWorld(
-                            world, Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ)),
-                    Coordinate4Long.pack(
-                            Math.floorMod(cornerX, chunkSpan),
-                            cornerY,
-                            Math.floorMod(cornerZ, chunkSpan),
-                            orientation));
-
+            writeCorner(world, frameChunk, orientation, cornerX, cornerY, cornerZ, out);
             return true;
         }
 
+        writeCorner(world, frameChunk, orientation, baseX, baseY, baseZ, out);
         return false;
+    }
+
+    // A corner counted from a frame chunk written as the chunk it lies in and its packed place there
+    private void writeCorner(
+            WorldHandle world,
+            long frameChunk,
+            int orientation,
+            int cornerX,
+            int cornerY,
+            int cornerZ,
+            WorldItemPlacementStruct out) {
+
+        int chunkOffsetX = Math.floorDiv(cornerX, chunkSpan);
+        int chunkOffsetZ = Math.floorDiv(cornerZ, chunkSpan);
+
+        out.set(
+                WorldWrapUtility.wrapAroundWorld(world, Coordinate2Long.add(frameChunk, chunkOffsetX, chunkOffsetZ)),
+                Coordinate4Long.pack(
+                        Math.floorMod(cornerX, chunkSpan),
+                        cornerY,
+                        Math.floorMod(cornerZ, chunkSpan),
+                        orientation));
     }
 
     // Blocks \\

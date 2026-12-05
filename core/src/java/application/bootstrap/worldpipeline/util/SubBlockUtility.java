@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -14,7 +15,9 @@ public class SubBlockUtility extends EngineUtility {
      * and the upper layer the high one. Every system that reads or writes a
      * mask (storage, generation, meshing, collision, raycasting, breaking)
      * resolves octants through here, so there is exactly one definition of
-     * which bit is which.
+     * which bit is which. Building and breaking follow one rule, here, which
+     * the game and the editor's game-rule tools share: what mask a cell takes
+     * when a block or one octant of it is laid in it, or one is broken out.
      */
 
     // Settings
@@ -22,6 +25,7 @@ public class SubBlockUtility extends EngineUtility {
     public static final int OCTANT_COUNT = EngineSetting.SUB_BLOCK_OCTANT_COUNT;
     public static final int MASK_EMPTY = EngineSetting.SUB_BLOCK_MASK_EMPTY;
     public static final int MASK_FULL = EngineSetting.SUB_BLOCK_MASK_FULL;
+    public static final int MASK_REFUSED = EngineSetting.SUB_BLOCK_MASK_REFUSED;
     public static final float SIZE = EngineSetting.SUB_BLOCK_SIZE;
 
     // Octant \\
@@ -112,5 +116,41 @@ public class SubBlockUtility extends EngineUtility {
         }
 
         return mask;
+    }
+
+    // Rules \\
+
+    // The mask a cell takes when a block is laid in it, whole or one octant, given the geometry of the block it holds
+    // and whether that is the same block; MASK_REFUSED where it may not be laid. A whole block goes into open space
+    // (air or liquid) or completes the same block's pieces; an octant, only of a whole-cube block, goes into air or
+    // an empty octant of the same block
+    public static int resolvePlacedMask(
+            DynamicGeometryType currentGeometry,
+            boolean sameBlock,
+            int currentMask,
+            DynamicGeometryType geometry,
+            int octant,
+            boolean subBlock) {
+
+        if (!subBlock) {
+
+            boolean open = currentGeometry == DynamicGeometryType.NONE
+                    || currentGeometry == DynamicGeometryType.LIQUID;
+
+            return (sameBlock ? currentMask != MASK_FULL : open) ? MASK_FULL : MASK_REFUSED;
+        }
+
+        if (geometry != DynamicGeometryType.FULL)
+            return MASK_REFUSED;
+
+        if (currentGeometry == DynamicGeometryType.NONE)
+            return getOctantBit(octant);
+
+        return sameBlock && !hasOctant(currentMask, octant) ? currentMask | getOctantBit(octant) : MASK_REFUSED;
+    }
+
+    // The mask a cell is left with when a blow breaks it: one octant out of a subdivided cell, otherwise all of it
+    public static int resolveBrokenMask(int currentMask, int octant) {
+        return isSubdivided(currentMask) ? currentMask & ~getOctantBit(octant) : MASK_EMPTY;
     }
 }

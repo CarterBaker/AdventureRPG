@@ -11,7 +11,7 @@ public class FurnishingSlotStruct extends StructPackage {
      * grid in its owner's sub-voxels, its packed orientation, the chance the
      * place is furnished at all, and the loot table a container standing
      * there is found filled from, by name and resolved ID. A vehicle and a
-     * structure list their places alike and draw one item from the table for
+     * construct list their places alike and draw one item from the table for
      * each place furnished.
      */
 

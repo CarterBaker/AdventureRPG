@@ -59,8 +59,9 @@ public class NpcManager extends ManagerPackage {
      * generated takes stock of the beings about it through
      * NpcPerceptionBranch, which settles its mind, and that mind writes what
      * it wants into its input exactly as the player's keys and mouse would: a
-     * calm one wanders through NpcWanderBranch, a fighting or fleeing one
-     * fights or runs through NpcCombatBranch, and one whose fight is over
+     * calm one wanders through NpcWanderBranch, or mends its village through
+     * NpcRepairBranch when a building of it is broken, a fighting or fleeing
+     * one fights or runs through NpcCombatBranch, and one whose fight is over
      * walks home, every way walked through NpcSteerBranch along the paths
      * PathfindingManager finds. It then moves, animates and fights exactly as
      * the player does, through MovementManager and CombatManager.control().
@@ -100,6 +101,7 @@ public class NpcManager extends ManagerPackage {
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcWanderBranch npcWanderBranch;
     private NpcCombatBranch npcCombatBranch;
+    private NpcRepairBranch npcRepairBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -131,6 +133,7 @@ public class NpcManager extends ManagerPackage {
         this.npcPerceptionBranch = create(NpcPerceptionBranch.class);
         this.npcWanderBranch = create(NpcWanderBranch.class);
         this.npcCombatBranch = create(NpcCombatBranch.class);
+        this.npcRepairBranch = create(NpcRepairBranch.class);
 
         // Systems
         create(NpcRenderSystem.class);
@@ -214,16 +217,20 @@ public class NpcManager extends ManagerPackage {
             case FIGHT -> npcCombatBranch.fight(resident, deltaTime);
             case FLEE -> npcCombatBranch.flee(resident, deltaTime);
             case RETURN -> npcWanderBranch.returnHome(resident, deltaTime);
+            case REPAIR -> npcRepairBranch.repair(resident, deltaTime);
         }
     }
 
-    // A calm resident attends to whoever talks with it, and wanders otherwise
+    // A calm resident attends to whoever talks with it, takes up any mending its village needs, and wanders otherwise
     private void rest(NpcInstance resident, float deltaTime) {
 
         if (resident.isTalking()) {
             npcWanderBranch.attend(resident);
             return;
         }
+
+        if (npcRepairBranch.seek(resident, deltaTime))
+            return;
 
         npcWanderBranch.wander(resident, deltaTime);
     }

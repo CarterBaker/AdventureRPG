@@ -36,7 +36,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 |---|---|
 | `ShipwrightManager` | Sessions, `compileSession`, save, open, launch, `toVehicleName`, registration at boot |
 | `ShipwrightLoader` / `ShipwrightBuilder` | The one vehicle loader: scans `assets/vehicles/` |
-| `ShipwrightLibraryBranch` | Reading and writing files in the assets or `Saves/Vehicles` |
+| `ShipwrightLibraryBranch` | Reading and writing files in the assets, or `Saves/Vehicles` through `SaveManager` |
 | `ShipwrightEditBranch` | Every change: strokes, pick up / take away / place, `findPlacementProblem`, the tabs' entries (`getOptionCount` / `getOptionIndex` / `pickOption` / `hold` / `selectTab`), the bottom waist's glazing, cannon mounting, decks, undo, commit/refuse |
 | `ShipwrightInspectBranch` | What stands at an octant over its whole footprint (`pick`), and the footprint any tool's option covers (`resolveFootprint`) |
 | `ShipwrightCompileBranch` | `compile(blueprint, layout)` order, weighing, floating, `toDesign` |
@@ -50,8 +50,8 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `ShipwrightSurveyBranch` | Stability, speed, triangle survey |
 
 - **Data:** `ShipBlueprintStruct` (the file's content, `category` included), `ShipLayoutStruct` (one compile),
-  `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use: tab, the entry
-  each tab last held, tool, option, the side option of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing,
+  `ShipOctantGridStruct` (octant grid and box merge), `ShipwrightSessionInstance` (one table in use, on the shared
+  `DraftSessionInstance` of `.claude/docs/Crafting.md`: tab, the entry each tab last held, tool, option, the side option of Deck, Waist and Roof (`getSideOption`, `isMirroring`), facing,
   cursor, `hover` and `placementProblem`), `ShipPickStruct` (what stands somewhere, and its footprint), `ShipPiece`
   (with the height a slab piece keeps and its `ShipPieceShape`: merged blocks, a railing or a pane),
   `ShipwrightTab` (the catalogue's five tabs: fixed entries of tool, option and section, then a following tool's
@@ -65,7 +65,7 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   `ShipDesignTarget` (sails or flag: blueprint key, cloth role, status text). **The easel:** `ShipDesignManager`'s
   Easel, Painting, Layers and History sections (new, open, save and rename, delete, strokes, layers, undo; every
   layered-image operation through `ImageManager`), `ShipDesignPaintBranch` (strokes, fill, pick; never blending),
-  `shipdesign/ShipDesignSessionInstance` (one easel: its `ShipwrightStorage`, the design, saved and typed names, tool, colour, brush size,
+  `shipdesign/ShipDesignSessionInstance` (one easel: its `DraftStorage`, the design, saved and typed names, tool, colour, brush size,
   cursor, stroke), `ShipDesignTool`; runtime `application/runtime/shipdesign/` (`ShipDesignSystem` input, cursor,
   swatches, layer rows, labels; `ShipDesignDialogSystem` the open list, unsaved question and notice;
   `ShipDesignRenderSystem` the table and canvas through the paper material's canvas mode) and
@@ -73,19 +73,20 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
   the editor's Designs tab is `editor/runtime/shipdesign/` (`ShipDesignContext`, `ShipDesignTabSystem`: the easel
   open on `ASSETS`, its layers in the workspace through `ShipDesignManager.setAssetLayerRoot`).
   `ShipDesignLibraryBranch` is the one place a storage is resolved: `ASSETS` pictures in `textures/designs`, baked
-  through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in `Saves/Designs`.
+  through `TextureBakeUtility.bakeSource` into `bakedtextures`; `SAVES` in `Saves/Designs`, through `SaveManager`'s
+  design library.
 - **Editor tabs over the table:** the Style Builder (`editor/bootstrap/stylebuilderpipeline/StyleBuilderManager`,
   `editor/runtime/stylebuilder/`) edits `ShipStyles` entries through `InfoManager.editEntry`, each slot's as-built
   material being `ShipStyleSlot.getAsBuiltTexture`; the editor's `ShipwrightContext` is also a `LayersProvider` (decks),
   `PaletteRowSource` (the tab open's options, `choosePaletteRow` through `ShipwrightPaletteBranch`) and
   `PropertiesProvider` (`INFO`).
-  `ShipNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
+  `DraftNameUtility` is the one name rule for ships and designs; `ShipwrightViewUtility` places a paper quad for both.
   **Utilities:** `ShipBlueprintArpgUtility` (the one file reader/writer), `ShipStyleArpgUtility` (the
   one style reader), `ShipCellUtility` (cell packing, mirroring, steps), `ShipRopeUtility` (the one rope layer).
 - **Runtime glue:** `application/runtime/shipwright/ShipwrightSystem` (input, bindings, labels, the lit tool),
   `ShipwrightCatalogueSystem` (the scrolling, sectioned tile list injected from the `shipwright_catalogue_*`
   templates; `ShipwrightManager.getOptionSection` / `getOptionItem` feed it), `ShipwrightDialogSystem` (the ship
-  list, the unsaved-changes question through `requestLeave` / `ShipwrightLeave`, the save notice, the close action),
+  list, the unsaved-changes question through `requestLeave` / `DraftLeave`, the save notice, the close action),
   `ShipwrightRenderSystem`, `menus/shipwright/ShipwrightBranch` (menu events), and in the editor
   `editor/runtime/shipwright/ShipwrightTabSystem` (writes through `InfoManager` with the `Vehicles` schema), and the
   editor's Ship Viewer, `editor/runtime/shipviewer/`. The ship it shows is `ShipViewerManager`'s choice: a vehicle by

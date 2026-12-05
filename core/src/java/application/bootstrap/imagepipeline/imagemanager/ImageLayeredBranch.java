@@ -125,6 +125,22 @@ class ImageLayeredBranch extends BranchPackage {
         return true;
     }
 
+    // The layer painted moved a place up the stack, or down for a negative step — false at either end
+    boolean moveLayer(ImageLayeredInstance layered, int direction) {
+
+        ImageLayerStackStruct stack = layered.getStack();
+        int layerIndex = stack.getActiveLayer();
+        int targetIndex = layerIndex + direction;
+
+        if (targetIndex < 0 || targetIndex >= stack.getLayerCount())
+            return false;
+
+        stack.moveLayer(layerIndex, targetIndex);
+        changed(layered);
+
+        return true;
+    }
+
     // False for an index no layer stands at
     boolean selectLayer(ImageLayeredInstance layered, int layerIndex) {
 

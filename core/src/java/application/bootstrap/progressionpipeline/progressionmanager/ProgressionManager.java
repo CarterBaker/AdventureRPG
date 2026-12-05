@@ -10,6 +10,8 @@ import application.bootstrap.progressionpipeline.profession.RequirementGroupStru
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -27,7 +29,8 @@ public class ProgressionManager extends ManagerPackage {
      * once, and a few beings in turn have their trades and skills settled
      * against the clock, so decay costs the same however many beings there
      * are. Stats, experience, attributes, trades and skills, deeds and regard,
-     * professions, vitality and gear each run in their own branch; this
+     * professions, discoveries, vitality and gear each run in their own
+     * branch; this
      * manager only routes to them. Time is game seconds from the world clock,
      * which keeps running while a player is away; nothing regenerates or
      * settles while the game is paused.
@@ -44,6 +47,7 @@ public class ProgressionManager extends ManagerPackage {
     private ProficiencyBranch proficiencyBranch;
     private ConductBranch conductBranch;
     private CareerBranch careerBranch;
+    private DiscoveryBranch discoveryBranch;
     private VitalityBranch vitalityBranch;
     private GearBranch gearBranch;
 
@@ -63,6 +67,7 @@ public class ProgressionManager extends ManagerPackage {
         this.proficiencyBranch = create(ProficiencyBranch.class);
         this.conductBranch = create(ConductBranch.class);
         this.careerBranch = create(CareerBranch.class);
+        this.discoveryBranch = create(DiscoveryBranch.class);
         this.vitalityBranch = create(VitalityBranch.class);
         this.gearBranch = create(GearBranch.class);
         create(ProgressionSoundBranch.class);
@@ -141,6 +146,7 @@ public class ProgressionManager extends ManagerPackage {
         entity.getConductHandle().reset(identity, time);
         entity.getCareerHandle().reset();
         entity.getDispositionHandle().reset(time);
+        discoveryBranch.clear(entity);
         entity.getStatisticsHandle().resetVitality();
 
         experienceBranch.setLevel(entity, EngineSetting.LEVEL_START);
@@ -309,6 +315,38 @@ public class ProgressionManager extends ManagerPackage {
     // Every group of requirements in words, the groups offered as choices
     public String describeRequirements(RequirementGroupStruct[] groups) {
         return careerBranch.describeRequirements(groups);
+    }
+
+    // Discovery \\
+
+    // The one door every finding passes through, whatever found it — a place walked into, a room explored, a talk
+    // with an architect: a path such as layout/Castle/plans, counted toward every path above it; false when found
+    public boolean discover(EntityInstance entity, String name) {
+        return discoveryBranch.discover(entity, name);
+    }
+
+    // The construct a being stands in, and the construct within the layout that laid it when one did
+    public void discoverSite(EntityInstance entity, LayoutHandle layoutHandle, ConstructHandle constructHandle) {
+        discoveryBranch.discoverSite(entity, layoutHandle, constructHandle);
+    }
+
+    // Forgets every discovery, as a save is restored over a being
+    public void clearDiscoveries(EntityInstance entity) {
+        discoveryBranch.clear(entity);
+    }
+
+    public boolean hasDiscovered(EntityInstance entity, String name) {
+        return entity.getDiscoveryHandle().hasDiscovered(name);
+    }
+
+    // How many discoveries lie at or under a path
+    public int getDiscoveryCount(EntityInstance entity, String path) {
+        return discoveryBranch.countUnder(entity, path);
+    }
+
+    // A discovery asked for, in words
+    public String describeDiscovery(String path) {
+        return discoveryBranch.describe(path, EngineSetting.DISCOVERY_DEFAULT_COUNT);
     }
 
     // Vitality \\

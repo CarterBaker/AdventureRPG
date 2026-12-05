@@ -389,24 +389,22 @@ public class EditorSetting {
             .with(FileMenuAction.DUPLICATE, "duplicateStyle")
             .with(FileMenuAction.SAVE, "save")
             .with(FileMenuAction.REVERT, "revert");
-    public static final FileMenuTableStruct FILE_MENU_STRUCTURES = new FileMenuTableStruct(
-            "editor.runtime.menueventsmanager.menus.StructureEditorBranch")
-            .with(FileMenuAction.NEW, "newStructure")
-            .with(FileMenuAction.DUPLICATE, "duplicateStructure")
+    public static final FileMenuTableStruct FILE_MENU_CONSTRUCTS = new FileMenuTableStruct(
+            "editor.runtime.menueventsmanager.menus.ConstructEditorBranch")
+            .with(FileMenuAction.NEW, "newConstruct")
+            .with(FileMenuAction.DUPLICATE, "duplicateConstruct")
             .with(FileMenuAction.SAVE, "save")
             .with(FileMenuAction.REVERT, "revert")
             .with(FileMenuAction.UNDO, "undo")
             .with(FileMenuAction.REDO, "redo");
+    public static final FileMenuTableStruct FILE_MENU_CONNECTIONS = new FileMenuTableStruct(
+            "editor.runtime.menueventsmanager.menus.ConstructEditorBranch")
+            .with(FileMenuAction.SAVE, "saveConnections")
+            .with(FileMenuAction.REVERT, "revertConnections");
     public static final FileMenuTableStruct FILE_MENU_LAYOUTS = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.LayoutPlannerBranch")
-            .with(FileMenuAction.NEW, "newSettlement")
-            .with(FileMenuAction.DUPLICATE, "duplicateSettlement")
-            .with(FileMenuAction.SAVE, "save")
-            .with(FileMenuAction.REVERT, "revert");
-    public static final FileMenuTableStruct FILE_MENU_ROADS = new FileMenuTableStruct(
-            "editor.runtime.menueventsmanager.menus.RoadPlannerBranch")
-            .with(FileMenuAction.NEW, "newRoad")
-            .with(FileMenuAction.DUPLICATE, "duplicateRoad")
+            .with(FileMenuAction.NEW, "newLayout")
+            .with(FileMenuAction.DUPLICATE, "duplicateLayout")
             .with(FileMenuAction.SAVE, "save")
             .with(FileMenuAction.REVERT, "revert");
     public static final FileMenuTableStruct FILE_MENU_BIOME_PLANNER = new FileMenuTableStruct(
@@ -418,6 +416,13 @@ public class EditorSetting {
             "application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch")
             .with(FileMenuAction.NEW, "newShip")
             .with(FileMenuAction.SAVE, "saveShip")
+            .with(FileMenuAction.UNDO, "undo")
+            .with(FileMenuAction.REDO, "redo");
+    public static final FileMenuTableStruct FILE_MENU_STRUCTURE_TABLE = new FileMenuTableStruct(
+            "application.runtime.menueventsmanager.menus.structuretable.StructureTableBranch")
+            .with(FileMenuAction.NEW, "newStructure")
+            .with(FileMenuAction.OPEN, "openStructureList")
+            .with(FileMenuAction.SAVE, "saveStructure")
             .with(FileMenuAction.UNDO, "undo")
             .with(FileMenuAction.REDO, "redo");
     public static final FileMenuTableStruct FILE_MENU_SHIP_DESIGNS = new FileMenuTableStruct(
@@ -630,9 +635,11 @@ public class EditorSetting {
     public static final String TAB_TITLE_FILTERS = "Filters";
     public static final String TAB_TITLE_TREE_PLANNER = "Tree Planner";
     public static final String TAB_TITLE_ARCHITECTURE_BUILDER = "Architecture Builder";
-    public static final String TAB_TITLE_STRUCTURE_EDITOR = "Structure Editor";
+    public static final String TAB_TITLE_CONSTRUCT_EDITOR = "Construct Editor";
+    public static final String TAB_TITLE_CONNECTIONS = "Connections";
+    public static final String TAB_TITLE_STRUCTURE_TABLE = "Structure Table";
+    public static final String STRUCTURE_TABLE_LAYER_TITLE = "Storeys";
     public static final String TAB_TITLE_LAYOUT_PLANNER = "Layout Planner";
-    public static final String TAB_TITLE_ROAD_PLANNER = "Road Planner";
     public static final String TAB_TITLE_TREE_VIEWER = "Tree Viewer";
     public static final String TAB_TITLE_WORLD_EDITOR = "World Editor";
     public static final String TAB_TITLE_WORLD_MAP = "World Map";
@@ -814,16 +821,18 @@ public class EditorSetting {
     public static final float NODE_GRAPH_PICKED_ALPHA = 0.45f;
     public static final float NODE_GRAPH_NODE_ALPHA = 1f;
 
-    // View Camera — the one camera of every 3D viewport: the orbit button turns it and the pan button slides it, a
-    // drag begun on a press no tool claimed; each notch of the wheel zooms by a factor; distances are in the bounding
-    // radius of what is framed; a view snapped straight up or down leans this far so the camera keeps its heading
+    // View Camera — the one camera of every 3D viewport: the orbit button turns it so many degrees a pixel dragged and
+    // the pan button slides it, a drag begun on a press no tool claimed; each notch of the wheel zooms by a factor;
+    // distances are in the bounding radius of what is framed; a view snapped straight up or down leans this far so the
+    // camera keeps its heading
     public static final int VIEW_CAMERA_BUTTON_ORBIT = Buttons.LEFT;
     public static final int VIEW_CAMERA_BUTTON_PAN = Buttons.RIGHT;
     public static final float VIEW_CAMERA_DISTANCE_DEFAULT = 2.2f;
     public static final float VIEW_CAMERA_DISTANCE_MIN = 0.15f;
     public static final float VIEW_CAMERA_SURFACE_DISTANCE_MIN = 0.0005f;
     public static final float VIEW_CAMERA_DISTANCE_MAX = 8f;
-    public static final float VIEW_CAMERA_ZOOM_FACTOR = 1.12f;
+    public static final float VIEW_CAMERA_ORBIT_DEGREES_PER_PIXEL = 0.4f;
+    public static final float VIEW_CAMERA_ZOOM_FACTOR = 1.08f;
     public static final float VIEW_CAMERA_NEAR_SHARE = 0.02f;
     public static final float VIEW_CAMERA_NEAR_MIN = 0.001f;
     public static final float VIEW_CAMERA_INITIAL_YAW_DEGREES = 35f;
@@ -1827,23 +1836,20 @@ public class EditorSetting {
     public static final String CHARACTER_PAINT_KEY_MAP_SETTING = "paint_map_setting";
     public static final String CHARACTER_PAINT_KEY_MAP_GENERATE = "paint_map_generate";
     public static final String CHARACTER_PAINT_KEY_MAP_CLEAR = "paint_map_clear";
-    public static final String CHARACTER_PAINT_KEY_LAYER_ADD = "paint_layer_add";
-    public static final String CHARACTER_PAINT_KEY_LAYER_REMOVE = "paint_layer_remove";
     public static final String CHARACTER_PAINT_HEADER_PAINT = "Paint ";
     public static final String CHARACTER_PAINT_HEADER_COLOR = "Colour";
     public static final String CHARACTER_PAINT_HEADER_HSB = "Hue, Saturation, Brightness";
     public static final String CHARACTER_PAINT_HEADER_RGB = "Red, Green, Blue";
     public static final String CHARACTER_PAINT_HEADER_MAPS = "Maps of ";
-    public static final String CHARACTER_PAINT_HEADER_LAYERS = "Layers";
     public static final String CHARACTER_PAINT_HEADER_NO_TEXTURE = "The part worn here has no texture to paint";
     public static final String CHARACTER_PAINT_LABEL_OPACITY = "Opacity";
-    public static final String CHARACTER_PAINT_LABEL_LAYER_ADD = "Add Layer";
-    public static final String CHARACTER_PAINT_LABEL_LAYER_REMOVE = "Remove Layer";
     public static final String CHARACTER_PAINT_LAYER_BASE = "Base";
     public static final String CHARACTER_PAINT_LAYER_NAME = "Layer ";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_ADDED = "Layer added: ";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_REMOVED = "Layer removed: ";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_BASE = "The base layer is the image itself and stays";
+    public static final String CHARACTER_PAINT_MESSAGE_LAYER_MOVED = "Layer moved: ";
+    public static final String CHARACTER_PAINT_MESSAGE_LAYER_END = "The layer already stands at that end of the stack";
     public static final String CHARACTER_PAINT_MESSAGE_LAYER_FULL = "A map holds at most "
             + CHARACTER_PAINT_MAX_LAYERS + " layers";
     public static final String CHARACTER_PAINT_MESSAGE_NOT_SAVED = "A painted map could not be written";
@@ -2467,7 +2473,7 @@ public class EditorSetting {
     public static final String SETTLEMENT_PLANNER_MESSAGE_MOVED = "Moved";
     public static final String SETTLEMENT_PLANNER_MESSAGE_REMOVED = "Removed ";
     public static final String SETTLEMENT_PLANNER_MESSAGE_UNBUILDABLE = "No architecture builds ";
-    public static final String SETTLEMENT_PLANNER_MESSAGE_NO_ARCHITECTURE = "A structure has no architecture to choose";
+    public static final String SETTLEMENT_PLANNER_MESSAGE_NO_ARCHITECTURE = "A construct has no architecture to choose";
     public static final String SETTLEMENT_PLANNER_MESSAGE_NO_LAYOUT = "Only a settlement has layouts";
     public static final String SETTLEMENT_PLANNER_MESSAGE_NO_TURN = "A settlement is not turned; choose another layout";
     public static final String SETTLEMENT_PLANNER_MESSAGE_UNKNOWN = "The planner has nothing named ";
@@ -2518,7 +2524,7 @@ public class EditorSetting {
             "Nothing selected: place a camera on the World Editor, or pick one from the list";
 
     // Placement Icons — one icon per hand placement on every map, a house for a settlement, a banner turned the way
-    // a structure faces and a camera turned the way it looks, the placement a planner edits in its highlight
+    // a construct faces and a camera turned the way it looks, the placement a planner edits in its highlight
     public static final String PLACEMENT_ICON_MESH = "editor/EditorViewportQuad";
     public static final String PLACEMENT_ICON_MATERIAL = "editor/PlacementIconMaterial";
     public static final String PLACEMENT_ICON_UNIFORM_SHAPE = "u_iconShape";
@@ -2527,12 +2533,12 @@ public class EditorSetting {
     public static final String PLACEMENT_ICON_UNIFORM_DIRECTION = "u_markerDirection";
     public static final String PLACEMENT_ICON_UNIFORM_SCALE = "u_markerScale";
     public static final float PLACEMENT_ICON_SHAPE_SETTLEMENT = 0f;
-    public static final float PLACEMENT_ICON_SHAPE_STRUCTURE = 1f;
+    public static final float PLACEMENT_ICON_SHAPE_CONSTRUCT = 1f;
     public static final float PLACEMENT_ICON_SHAPE_CAMERA = 2f;
     public static final float PLACEMENT_ICON_SIZE_PIXELS = 12f;
     public static final float PLACEMENT_ICON_EDITED_SIZE_PIXELS = 16f;
     public static final float[] PLACEMENT_ICON_COLOR_SETTLEMENT = { 0.95f, 0.78f, 0.32f, 1f };
-    public static final float[] PLACEMENT_ICON_COLOR_STRUCTURE = { 0.45f, 0.72f, 0.95f, 1f };
+    public static final float[] PLACEMENT_ICON_COLOR_CONSTRUCT = { 0.45f, 0.72f, 0.95f, 1f };
     public static final float[] PLACEMENT_ICON_COLOR_CAMERA = { 0.58f, 0.9f, 0.52f, 1f };
     public static final float[] PLACEMENT_ICON_COLOR_EDITED = { 1f, 0.42f, 0.32f, 1f };
 
@@ -2669,20 +2675,15 @@ public class EditorSetting {
     public static final String IMAGE_EDITOR_KEY_MAP_SETTING = "image_editor_map_setting";
     public static final String IMAGE_EDITOR_KEY_MAP_GENERATE = "image_editor_map_generate";
     public static final String IMAGE_EDITOR_KEY_MAP_CLEAR = "image_editor_map_clear";
-    public static final String IMAGE_EDITOR_KEY_LAYER_ADD = "image_editor_layer_add";
-    public static final String IMAGE_EDITOR_KEY_LAYER_REMOVE = "image_editor_layer_remove";
     public static final String IMAGE_EDITOR_LABEL_IMAGE = "Image";
     public static final String IMAGE_EDITOR_LABEL_LAYER_NAME = "Name";
     public static final String IMAGE_EDITOR_LABEL_OPACITY = "Opacity";
-    public static final String IMAGE_EDITOR_LABEL_LAYER_ADD = "New Layer";
-    public static final String IMAGE_EDITOR_LABEL_LAYER_REMOVE = "Delete Layer";
     public static final String IMAGE_EDITOR_VALUE_NO_IMAGE = "None";
     public static final String IMAGE_EDITOR_HEADER_NO_IMAGE = "No image open: File, New makes one";
     public static final String IMAGE_EDITOR_HEADER_SIZE = "Size ";
     public static final String IMAGE_EDITOR_SIZE_SEPARATOR = " x ";
     public static final String IMAGE_EDITOR_UNSAVED_SUFFIX = " (unsaved)";
     public static final String IMAGE_EDITOR_HEADER_LAYER = "Layer";
-    public static final String IMAGE_EDITOR_HEADER_LAYERS = "Layers";
     public static final String IMAGE_EDITOR_HEADER_MAPS = "Maps of ";
     public static final String IMAGE_EDITOR_MESSAGE_NONE = "File, New makes an image; the Image row steps through those"
             + " saved";
@@ -2696,6 +2697,8 @@ public class EditorSetting {
     public static final String IMAGE_EDITOR_MESSAGE_NOT_DELETED = "Image could not be deleted: ";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_ADDED = "Layer added: ";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_REMOVED = "Layer deleted: ";
+    public static final String IMAGE_EDITOR_MESSAGE_LAYER_MOVED = "Layer moved: ";
+    public static final String IMAGE_EDITOR_MESSAGE_LAYER_END = "The layer already stands at that end of the stack";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_LAST = "An image keeps at least one layer";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_FULL = "An image holds at most " + EngineSetting.IMAGE_MAX_LAYERS
             + " layers";
@@ -2955,9 +2958,9 @@ public class EditorSetting {
     public static final String TOOL_CANVAS_TREE = "Tree";
     public static final String TOOL_CANVAS_ANIMATION_POSE = "Animation Pose";
     public static final String TOOL_CANVAS_ITEM = "Item";
-    public static final String TOOL_CANVAS_STRUCTURE = "Structure";
+    public static final String TOOL_CANVAS_CONSTRUCT = "Construct";
     public static final String TOOL_CANVAS_LAYOUT = "Layout";
-    public static final String TOOL_CANVAS_ROAD = "Road";
+    public static final String TOOL_CANVAS_CONNECTIONS = "Connections";
     public static final String TOOL_CANVAS_RECORDER = "Timeline";
     public static final String TOOL_ACTION_HEADER_NESTING = "Nesting";
     public static final String TOOL_ACTION_LABEL_NEST_SELECTION = "Nest Selection";
@@ -3024,8 +3027,15 @@ public class EditorSetting {
     public static final String TOOL_OPTION_SHAPE = "Shape";
     public static final String TOOL_OPTION_DEPTH = "Depth";
     public static final String TOOL_OPTION_SPACING = "Spacing";
+    public static final String TOOL_OPTION_PIECE = "Piece";
     public static final String[] TOOL_SHAPE_NAMES = { "Sphere", "Cube", "Cylinder", "Plane" };
     public static final int TOOL_SHAPE_DEFAULT = 0;
+
+    // Piece — whether the Construct Editor's Brush and Fill lay whole blocks or their sub-block octants, one choice
+    // index each, in the order the Tools tab steps through them
+    public static final String[] TOOL_PIECE_NAMES = { "Full Block", "Partial Block" };
+    public static final int TOOL_PIECE_FULL = 0;
+    public static final int TOOL_PIECE_PARTIAL = 1;
     public static final String[] TOOL_OPTION_SWITCH_NAMES = { "Off", "On" };
     public static final int TOOL_OPTION_SWITCH_OFF = 0;
     public static final int TOOL_OPTION_SWITCH_ON = 1;
@@ -3038,10 +3048,14 @@ public class EditorSetting {
     public static final float TOOL_ITEM_SIZE_MAX = 32f;
     public static final float TOOL_ITEM_SIZE_STEP = 1f;
     public static final float TOOL_ITEM_SIZE_DEFAULT = 0f;
-    public static final float TOOL_STRUCTURE_SIZE_MIN = 1f;
-    public static final float TOOL_STRUCTURE_SIZE_MAX = 8f;
-    public static final float TOOL_STRUCTURE_SIZE_STEP = 1f;
-    public static final float TOOL_STRUCTURE_SIZE_DEFAULT = 1f;
+    public static final float TOOL_CONSTRUCT_SIZE_MIN = 1f;
+    public static final float TOOL_CONSTRUCT_SIZE_MAX = 8f;
+    public static final float TOOL_CONSTRUCT_SIZE_STEP = 1f;
+    public static final float TOOL_CONSTRUCT_SIZE_DEFAULT = 1f;
+
+    // Construct Drag — the pixels the pointer travels from a press before the Construct Editor's stroke follows it, so
+    // a click lays one piece however the hand shakes
+    public static final float TOOL_CONSTRUCT_DRAG_THRESHOLD_PIXELS = 6f;
     public static final float TOOL_ITEM_DEPTH_MIN = 1f;
     public static final float TOOL_ITEM_DEPTH_MAX = 32f;
     public static final float TOOL_ITEM_DEPTH_STEP = 1f;
@@ -3191,9 +3205,18 @@ public class EditorSetting {
     public static final String BIOME_GRID_ELEMENT_CELL_SWATCH = "biome_planner_cell_swatch";
     public static final String BIOME_GRID_ELEMENT_CELL_LABEL = "biome_planner_cell_label";
 
-    // Voxel Preview — the least an editor's voxel preview frames, in blocks, and its render order
+    // Voxel Preview — the least an editor's voxel preview frames, in blocks, its render order, and its overlays, each
+    // drawn see-through in its material's color over what is laid: a highlight, a connector's entrance and its exit
     public static final float VOXEL_PREVIEW_MIN_RADIUS_BLOCKS = 1f;
     public static final int VOXEL_PREVIEW_DEPTH = 0;
+    public static final int VOXEL_PREVIEW_OVERLAY_DEPTH = 1;
+    public static final int VOXEL_PREVIEW_OVERLAY_HIGHLIGHT = 0;
+    public static final int VOXEL_PREVIEW_OVERLAY_ENTRANCE = 1;
+    public static final int VOXEL_PREVIEW_OVERLAY_EXIT = 2;
+    public static final String[] VOXEL_PREVIEW_OVERLAY_MATERIALS = {
+            "editor/VoxelPreviewHighlightMaterial",
+            "editor/VoxelPreviewEntranceMaterial",
+            "editor/VoxelPreviewExitMaterial" };
 
     // Item Viewer Material — the material the Ship Viewer and the Architecture Builder draw meshes and items with as
     // the game's G-buffer receives them, its painted twin, and the cutaway height above which it clips, every model
@@ -3202,6 +3225,46 @@ public class EditorSetting {
     public static final String ITEM_VIEWER_PAINTED_MATERIAL = "editor/ShipViewerPaintedMaterial";
     public static final String ITEM_VIEWER_UNIFORM_CUTAWAY_HEIGHT = "u_cutawayHeight";
     public static final float ITEM_VIEWER_CUTAWAY_NONE = 100000f;
+
+    // Connections — the keys its layers and Palette rows carry, the fields of a construct's connectors it writes, its
+    // tool actions, the text of its labels and the messages of its actions
+    public static final String CONNECTIONS_LAYER_PIECE = "piece:";
+    public static final String CONNECTIONS_LAYER_CONNECTOR = "connector:";
+    public static final char CONNECTIONS_LAYER_SEPARATOR = ':';
+    public static final String CONNECTIONS_NAME_SEPARATOR = "_";
+    public static final String CONNECTIONS_ROW_PIECE = "piece:";
+    public static final String CONNECTIONS_FIELD_CONNECTORS = "connectors";
+    public static final String CONNECTIONS_FIELD_NAME = "name";
+    public static final String CONNECTIONS_FIELD_ROLE = "role";
+    public static final String CONNECTIONS_FIELD_SOCKET = "socket";
+    public static final String CONNECTIONS_FIELD_OFFSET = "offset";
+    public static final String CONNECTIONS_FIELD_FACING = "facing";
+    public static final String CONNECTIONS_HEADER_CONNECTORS = "Connectors";
+    public static final String CONNECTIONS_KEY_ADD_ENTRANCE = "connections_add_entrance";
+    public static final String CONNECTIONS_KEY_ADD_EXIT = "connections_add_exit";
+    public static final String CONNECTIONS_KEY_NEXT_JOIN = "connections_next_join";
+    public static final String CONNECTIONS_LABEL_ADD_ENTRANCE = "Add Entrance";
+    public static final String CONNECTIONS_LABEL_ADD_EXIT = "Add Exit";
+    public static final String CONNECTIONS_LABEL_NEXT_JOIN = "Next Join";
+    public static final String CONNECTIONS_PALETTE_PIECES = "Pieces";
+    public static final String CONNECTIONS_LABEL_CONNECTS = "  ·  connects";
+    public static final String CONNECTIONS_LABEL_SEPARATOR = "  ·  ";
+    public static final String CONNECTIONS_LABEL_ENTRANCE = "Entrance ";
+    public static final String CONNECTIONS_LABEL_EXIT = "Exit ";
+    public static final String CONNECTIONS_LABEL_TURNS = "°";
+    public static final int CONNECTIONS_DEGREES_PER_TURN = 90;
+    public static final String CONNECTIONS_MESSAGE_ADDED = "Added ";
+    public static final String CONNECTIONS_MESSAGE_IN_USE = "That exit already holds a piece";
+    public static final String CONNECTIONS_MESSAGE_JOINED = "Joined ";
+    public static final String CONNECTIONS_MESSAGE_LOOSE = "Pieces whose connectors no longer join were taken away";
+    public static final String CONNECTIONS_MESSAGE_NO_FREE_EXIT = "No free exit takes ";
+    public static final String CONNECTIONS_MESSAGE_NO_OTHER_JOIN = "No other entrance joins there";
+    public static final String CONNECTIONS_MESSAGE_NO_PIECE = "Pick a piece in the Layers tab first";
+    public static final String CONNECTIONS_MESSAGE_NOT_EXIT = "Only an exit takes a piece";
+    public static final String CONNECTIONS_MESSAGE_REMOVED = "Removed ";
+    public static final String CONNECTIONS_MESSAGE_REVERTED = "Reverted ";
+    public static final String CONNECTIONS_MESSAGE_SAVED = "Saved ";
+    public static final String CONNECTIONS_MESSAGE_SAVE_FAILED = "Could not save ";
 
     // Architecture Builder — the roots of its layers and the separator between a layer's kind and its slot or group,
     // the prefixes its Palette rows carry, the text of its labels and the messages of its file actions
@@ -3233,21 +3296,6 @@ public class EditorSetting {
     public static final String ARCHITECTURE_BUILDER_MESSAGE_SAVE_FAILED = "Could not save ";
     public static final String ARCHITECTURE_BUILDER_MESSAGE_REVERTED = "Reverted ";
 
-    // Road Planner — the prefixes its Palette rows carry, its Road actions and its messages
-    public static final String ROAD_PLANNER_ROW_ROAD = "road:";
-    public static final String ROAD_PLANNER_ROW_BIOME = "biome:";
-    public static final String ROAD_PLANNER_PALETTE_ROADS = "Roads";
-    public static final String ROAD_PLANNER_PALETTE_BIOMES = "Biomes";
-    public static final String ROAD_PLANNER_HEADER_ROAD = "Road";
-    public static final String ROAD_PLANNER_KEY_CLEAR = "road_clear";
-    public static final String ROAD_PLANNER_LABEL_CLEAR = "Clear Road";
-    public static final String ROAD_PLANNER_MESSAGE_NONE = "Select a road first";
-    public static final String ROAD_PLANNER_MESSAGE_CLEARED = "Road cleared";
-    public static final String ROAD_PLANNER_MESSAGE_REFUSED = "Road edit not applied — ";
-    public static final String ROAD_PLANNER_MESSAGE_SAVED = "Saved ";
-    public static final String ROAD_PLANNER_MESSAGE_SAVE_FAILED = "Could not save ";
-    public static final String ROAD_PLANNER_MESSAGE_REVERTED = "Reverted ";
-
     // Layout Planner — the bounds and defaults of the numbers it edits, how they are stepped, written and shown, the
     // prefixes its Palette rows carry, its Preview actions, the text of its labels and its messages
     public static final float LAYOUT_PLANNER_MAX_WEIGHT = 20f;
@@ -3263,91 +3311,96 @@ public class EditorSetting {
     public static final float LAYOUT_PLANNER_MAX_OVERPASSES = 8f;
     public static final float LAYOUT_PLANNER_MAX_TOWER_SPACING_BLOCKS = 128f;
     public static final float LAYOUT_PLANNER_MAX_OUTPOSTS = 8f;
+    public static final float LAYOUT_PLANNER_MAX_PIECES = 64f;
+    public static final float LAYOUT_PLANNER_MAX_ROAD_WIDTH_BLOCKS = 12f;
+    public static final float LAYOUT_PLANNER_DEFAULT_ROAD_WIDTH_BLOCKS = 4f;
+    public static final float LAYOUT_PLANNER_MAX_ROAD_CLEARANCE_BLOCKS = 16f;
     public static final String LAYOUT_PLANNER_ROLE_KEY_PREFIX = "ROLE_";
     public static final String LAYOUT_PLANNER_LABEL_CENTER = "Center";
     public static final String LAYOUT_PLANNER_LABEL_FILL = "Fill";
+    public static final String LAYOUT_PLANNER_LABEL_START = "Start";
+    public static final String LAYOUT_PLANNER_LABEL_PIECES = "Pieces";
+    public static final String LAYOUT_PLANNER_LABEL_END = "End";
+    public static final String LAYOUT_PLANNER_LABEL_CAP = "Cap";
+    public static final String LAYOUT_PLANNER_LABEL_NO_ROLE = "None";
     public static final int LAYOUT_PLANNER_STEP_DOWN = -1;
     public static final int LAYOUT_PLANNER_STEP_UP = 1;
     public static final int LAYOUT_PLANNER_SUMMARY_PARAMETERS = 2;
-    public static final String LAYOUT_PLANNER_ROW_SETTLEMENT = "settlement:";
+    public static final String LAYOUT_PLANNER_KEY_ROAD_KIND = "road_kind";
+    public static final String LAYOUT_PLANNER_LABEL_ROAD_KIND = "Road";
+    public static final String LAYOUT_PLANNER_ROW_LAYOUT = "layout:";
     public static final String LAYOUT_PLANNER_ROW_ARCHITECTURE = "architecture:";
-    public static final String LAYOUT_PLANNER_PALETTE_SETTLEMENTS = "Settlements";
+    public static final String LAYOUT_PLANNER_PALETTE_LAYOUTS = "Layouts";
     public static final String LAYOUT_PLANNER_PALETTE_ARCHITECTURES = "Built In";
     public static final String LAYOUT_PLANNER_FIELDS_SUFFIX = " Fields";
     public static final String LAYOUT_PLANNER_HEADER_PREVIEW = "Preview";
     public static final String LAYOUT_PLANNER_KEY_NEXT_LAYOUT = "layout_next_layout";
     public static final String LAYOUT_PLANNER_KEY_NEXT_SITE = "layout_next_site";
-    public static final String LAYOUT_PLANNER_LABEL_NEXT_LAYOUT = "Next Layout";
+    public static final String LAYOUT_PLANNER_LABEL_NEXT_LAYOUT = "Next Variant";
     public static final String LAYOUT_PLANNER_LABEL_NEXT_SITE = "Next Site";
     public static final String LAYOUT_PLANNER_LABEL_BY_BIOME = "As The Ground Picks";
     public static final String LAYOUT_PLANNER_LABEL_SEPARATOR = "  ·  ";
     public static final String LAYOUT_PLANNER_VALUE_SEPARATOR = " / ";
-    public static final String LAYOUT_PLANNER_MESSAGE_NONE = "Select a settlement first";
+    public static final String LAYOUT_PLANNER_MESSAGE_NONE = "Select a layout first";
     public static final String LAYOUT_PLANNER_MESSAGE_SET = "Set ";
     public static final String LAYOUT_PLANNER_MESSAGE_SAVED = "Saved ";
     public static final String LAYOUT_PLANNER_MESSAGE_SAVE_FAILED = "Could not save ";
     public static final String LAYOUT_PLANNER_MESSAGE_REVERTED = "Reverted ";
+    public static final String LAYOUT_PLANNER_MESSAGE_ROAD_LIVE = "Rebuilt live: ";
+    public static final String LAYOUT_PLANNER_MESSAGE_ROAD_REFUSED = "Edit not applied live — ";
 
-    // Structure Editor — its jobs and the layers holding them, its layer actions, the marker an NPC is drawn with,
+    // Construct Editor — its jobs and the layers holding them, its layer actions, the marker an NPC is drawn with,
     // the prefixes its Palette rows carry, the characters its palette keys are drawn
     // from in order, how many strokes its history holds, the text of its labels and its messages
-    public static final String STRUCTURE_EDITOR_LAYER_BLOCKS = "Blocks";
-    public static final String STRUCTURE_EDITOR_LAYER_COVERAGE = "Coverage";
-    public static final String STRUCTURE_EDITOR_LAYER_CONTENTS = "Contents";
-    public static final String STRUCTURE_EDITOR_LAYER_FURNITURE = "Furniture";
-    public static final String STRUCTURE_EDITOR_LAYER_ENTITIES = "Entities";
-    public static final char STRUCTURE_EDITOR_LAYER_SEPARATOR = ':';
-    public static final String STRUCTURE_EDITOR_FIRST_LAYER_NAME = "Ground";
-    public static final String STRUCTURE_EDITOR_LAYER_NAME = "Layer";
-    public static final String STRUCTURE_EDITOR_HEADER_LAYERS = "Layers";
-    public static final String STRUCTURE_EDITOR_KEY_LAYER_ADD = "structure_layer_add";
-    public static final String STRUCTURE_EDITOR_KEY_LAYER_REMOVE = "structure_layer_remove";
-    public static final String STRUCTURE_EDITOR_KEY_LAYER_UP = "structure_layer_up";
-    public static final String STRUCTURE_EDITOR_KEY_LAYER_DOWN = "structure_layer_down";
-    public static final String STRUCTURE_EDITOR_KEY_LAYER_RENAME = "structure_layer_rename";
-    public static final String STRUCTURE_EDITOR_LABEL_LAYER_ADD = "New Layer";
-    public static final String STRUCTURE_EDITOR_LABEL_LAYER_REMOVE = "Delete Layer";
-    public static final String STRUCTURE_EDITOR_LABEL_LAYER_UP = "Move Layer Up";
-    public static final String STRUCTURE_EDITOR_LABEL_LAYER_DOWN = "Move Layer Down";
-    public static final String STRUCTURE_EDITOR_LABEL_LAYER_RENAME = "Rename Layer";
-    public static final String STRUCTURE_EDITOR_SPAWN_MARKER_TEXTURE = "items/standard/Crimson";
-    public static final String STRUCTURE_EDITOR_ROW_STRUCTURE = "structure:";
-    public static final String STRUCTURE_EDITOR_ROW_ARCHITECTURE = "architecture:";
-    public static final String STRUCTURE_EDITOR_ROW_SLOT = "slot:";
-    public static final String STRUCTURE_EDITOR_ROW_ENTRY = "entry:";
-    public static final String STRUCTURE_EDITOR_ROW_BLOCK = "block:";
-    public static final String STRUCTURE_EDITOR_ROW_COVERING = "covering:";
-    public static final String STRUCTURE_EDITOR_ROW_CONTENT = "content:";
-    public static final String STRUCTURE_EDITOR_ROW_FURNISHING = "furnishing:";
-    public static final String STRUCTURE_EDITOR_ROW_LOOT = "loot:";
-    public static final String STRUCTURE_EDITOR_ROW_TURN = "turn:";
-    public static final String STRUCTURE_EDITOR_ROW_NPC = "npc:";
-    public static final String STRUCTURE_EDITOR_PALETTE_LOOT = "Loot";
-    public static final String STRUCTURE_EDITOR_PALETTE_TURN = "Turn";
-    public static final String[] STRUCTURE_EDITOR_TURN_LABELS = { "As Placed", "Quarter Turn", "Half Turn",
+    public static final String CONSTRUCT_EDITOR_LAYER_BLOCKS = "Blocks";
+    public static final String CONSTRUCT_EDITOR_LAYER_COVERAGE = "Coverage";
+    public static final String CONSTRUCT_EDITOR_LAYER_CONTENTS = "Contents";
+    public static final String CONSTRUCT_EDITOR_LAYER_FURNITURE = "Furniture";
+    public static final String CONSTRUCT_EDITOR_LAYER_ENTITIES = "Entities";
+    public static final char CONSTRUCT_EDITOR_LAYER_SEPARATOR = ':';
+    public static final String CONSTRUCT_EDITOR_FIRST_LAYER_NAME = "Ground";
+    public static final String CONSTRUCT_EDITOR_LAYER_NAME = "Layer";
+    public static final String CONSTRUCT_EDITOR_SPAWN_MARKER_TEXTURE = "items/standard/Crimson";
+    public static final String CONSTRUCT_EDITOR_ROW_CONSTRUCT = "construct:";
+    public static final String CONSTRUCT_EDITOR_ROW_ARCHITECTURE = "architecture:";
+    public static final String CONSTRUCT_EDITOR_ROW_SLOT = "slot:";
+    public static final String CONSTRUCT_EDITOR_ROW_ENTRY = "entry:";
+    public static final String CONSTRUCT_EDITOR_ROW_BLOCK = "block:";
+    public static final String CONSTRUCT_EDITOR_ROW_COVERING = "covering:";
+    public static final String CONSTRUCT_EDITOR_ROW_CONTENT = "content:";
+    public static final String CONSTRUCT_EDITOR_ROW_FURNISHING = "furnishing:";
+    public static final String CONSTRUCT_EDITOR_ROW_LOOT = "loot:";
+    public static final String CONSTRUCT_EDITOR_ROW_TURN = "turn:";
+    public static final String CONSTRUCT_EDITOR_ROW_NPC = "npc:";
+    public static final String CONSTRUCT_EDITOR_PALETTE_LOOT = "Loot";
+    public static final String CONSTRUCT_EDITOR_PALETTE_TURN = "Turn";
+    public static final String[] CONSTRUCT_EDITOR_TURN_LABELS = { "As Placed", "Quarter Turn", "Half Turn",
             "Three Quarter Turn" };
-    public static final String STRUCTURE_EDITOR_PALETTE_KEYS =
+    public static final String CONSTRUCT_EDITOR_PALETTE_KEYS =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.#*+=-!?$%&@^~:;,|/<>()[]{}";
-    public static final int STRUCTURE_EDITOR_HISTORY_STEPS = 64;
-    public static final String STRUCTURE_EDITOR_PALETTE_STRUCTURES = "Structures";
-    public static final String STRUCTURE_EDITOR_PALETTE_ARCHITECTURES = "Built In";
-    public static final String STRUCTURE_EDITOR_PALETTE_SLOTS = " Slots";
-    public static final String STRUCTURE_EDITOR_PALETTE_ENTRIES = "This Structure";
-    public static final String STRUCTURE_EDITOR_PALETTE_BLOCKS = "Blocks";
-    public static final String STRUCTURE_EDITOR_LABEL_AS_AUTHORED = "As Authored";
-    public static final String STRUCTURE_EDITOR_LABEL_NONE = "None";
-    public static final String STRUCTURE_EDITOR_LABEL_SEPARATOR = "  ·  ";
-    public static final String STRUCTURE_EDITOR_MESSAGE_NONE = "Select a structure first";
-    public static final String STRUCTURE_EDITOR_MESSAGE_NO_CHOICE = "Choose what to place in the Palette tab first";
-    public static final String STRUCTURE_EDITOR_MESSAGE_LAST_LAYER = "A structure keeps at least one layer";
-    public static final String STRUCTURE_EDITOR_MESSAGE_HIDDEN = "The layer picked is hidden — show it to work on it";
-    public static final String STRUCTURE_EDITOR_MESSAGE_TOO_MANY =
+    public static final int CONSTRUCT_EDITOR_HISTORY_STEPS = 64;
+    public static final String CONSTRUCT_EDITOR_PALETTE_CONSTRUCTS = "Constructs";
+    public static final String CONSTRUCT_EDITOR_PALETTE_ARCHITECTURES = "Built In";
+    public static final String CONSTRUCT_EDITOR_PALETTE_SLOTS = " Slots";
+    public static final String CONSTRUCT_EDITOR_PALETTE_ENTRIES = "This Construct";
+    public static final String CONSTRUCT_EDITOR_PALETTE_BLOCKS = "Blocks";
+    public static final String CONSTRUCT_EDITOR_LABEL_AS_AUTHORED = "As Authored";
+    public static final String CONSTRUCT_EDITOR_LABEL_NONE = "None";
+    public static final String CONSTRUCT_EDITOR_LABEL_SEPARATOR = "  ·  ";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_NONE = "Select a construct first";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_NO_CHOICE = "Choose what to place in the Palette tab first";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_LAST_LAYER = "A construct keeps at least one layer";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_NOT_PARTIAL =
+            "Only a whole-cube block is laid as a partial block — choose another, or lay it as a Full Block";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_REFUSED = "The game would not allow that here";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_HIDDEN = "The layer picked is hidden — show it to work on it";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_TOO_MANY =
             "Too many different blocks for one palette — not written";
-    public static final String STRUCTURE_EDITOR_MESSAGE_UNDONE = "Undone";
-    public static final String STRUCTURE_EDITOR_MESSAGE_REDONE = "Redone";
-    public static final String STRUCTURE_EDITOR_MESSAGE_SAVED = "Saved ";
-    public static final String STRUCTURE_EDITOR_MESSAGE_SAVE_FAILED = "Could not save ";
-    public static final String STRUCTURE_EDITOR_MESSAGE_REVERTED = "Reverted ";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_UNDONE = "Undone";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_REDONE = "Redone";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_SAVED = "Saved ";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_SAVE_FAILED = "Could not save ";
+    public static final String CONSTRUCT_EDITOR_MESSAGE_REVERTED = "Reverted ";
 
     // Tree Impostor Bake — the materials the shared tree is drawn into the bake target with and the uniforms naming
     // each view's camera and the map it writes, its render order, every view of both maps (albedo first), how small a
@@ -3377,13 +3430,6 @@ public class EditorSetting {
     // Item Workspace — the workspace folder items are kept in until imported, and the dialog Import asks through
     public static final String ITEM_WORKSPACE_DIRECTORY = "Items";
     public static final String ITEM_IMPORT_DIALOG_DEFINITION = "Import: item file the item joins";
-
-    // Item Parts — the Layers tab's and the Tools tab's actions on the item's parts
-    public static final String ITEM_EDITOR_HEADER_PARTS = "Parts";
-    public static final String ITEM_EDITOR_KEY_PART_ADD = "item_editor_part_add";
-    public static final String ITEM_EDITOR_KEY_PART_REMOVE = "item_editor_part_remove";
-    public static final String ITEM_EDITOR_LABEL_PART_ADD = "New Part";
-    public static final String ITEM_EDITOR_LABEL_PART_REMOVE = "Delete Part";
 
     // Item Paint — the Tools tab's action that bakes the item and opens it in the Paint tab with the Material tool
     public static final String ITEM_EDITOR_HEADER_PAINT = "Texture";
@@ -3533,8 +3579,8 @@ public class EditorSetting {
     public static final String INFO_SCHEMA_SHIP_STYLES = "ShipStyles";
     public static final String INFO_SCHEMA_VEHICLES = "Vehicles";
     public static final String INFO_SCHEMA_SHORTCUTS = "Shortcuts";
-    public static final String INFO_SCHEMA_SETTLEMENTS = "Settlements";
-    public static final String INFO_SCHEMA_STRUCTURES = "Structures";
+    public static final String INFO_SCHEMA_LAYOUTS = "Layouts";
+    public static final String INFO_SCHEMA_CONSTRUCTS = "Constructs";
     public static final String INFO_SCHEMA_BRUSHES = "Brushes";
     public static final String INFO_SCHEMA_STAMPS = "Stamps";
     public static final String INFO_SCHEMA_TRANSITIONS = "Transitions";
@@ -3544,7 +3590,6 @@ public class EditorSetting {
     public static final String INFO_SCHEMA_BLOCKS = "Blocks";
     public static final String INFO_SCHEMA_SHADERS = "Shaders";
     public static final String INFO_SCHEMA_ARCHITECTURES = "Architectures";
-    public static final String INFO_SCHEMA_ROADS = "Roads";
     public static final String INFO_SCHEMA_COVERINGS = "Coverings";
     public static final String INFO_SCHEMA_CONTENTS = "Contents";
     public static final String INFO_SCHEMA_FURNISHINGS = "Furnishings";

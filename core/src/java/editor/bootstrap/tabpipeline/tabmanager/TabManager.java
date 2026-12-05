@@ -3,6 +3,16 @@ package editor.bootstrap.tabpipeline.tabmanager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
+import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
+import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
+import editor.bootstrap.tabpipeline.layoutmanager.LayoutManager;
+import editor.bootstrap.tabpipeline.tab.TabContext;
+import editor.bootstrap.tabpipeline.tab.TabData;
+import editor.bootstrap.tabpipeline.tab.TabHandle;
+import editor.bootstrap.tabpipeline.util.DropZone;
+import editor.runtime.EditorSecondaryWindowContext;
+import editor.runtime.EditorSetting;
 import editor.runtime.animationeditor.AnimationEditorContext;
 import editor.runtime.animationtreeeditor.AnimationTreeEditorContext;
 import editor.runtime.animationtreegraph.AnimationTreeGraphContext;
@@ -12,26 +22,20 @@ import editor.runtime.biomeplanner.BiomePlannerContext;
 import editor.runtime.biomeviewer.BiomeViewerContext;
 import editor.runtime.brushes.BrushesContext;
 import editor.runtime.cameraplanner.CameraPlannerContext;
-import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
-import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
-import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
-import editor.bootstrap.tabpipeline.layoutmanager.LayoutManager;
-import editor.bootstrap.tabpipeline.tab.TabContext;
-import editor.bootstrap.tabpipeline.tab.TabData;
-import editor.bootstrap.tabpipeline.tab.TabHandle;
-import editor.bootstrap.tabpipeline.util.DropZone;
 import editor.runtime.charactereditor.CharacterAppearanceContext;
 import editor.runtime.charactereditor.CharacterEquipmentContext;
-import editor.runtime.charactereditor.CharacterMeshContext;
 import editor.runtime.charactereditor.CharacterHairContext;
-import editor.runtime.charactereditor.CharacterTopologyContext;
+import editor.runtime.charactereditor.CharacterMeshContext;
 import editor.runtime.charactereditor.CharacterPaintContext;
 import editor.runtime.charactereditor.CharacterRigContext;
 import editor.runtime.charactereditor.CharacterSculptContext;
+import editor.runtime.charactereditor.CharacterTopologyContext;
 import editor.runtime.charactereditor.CharacterUVContext;
 import editor.runtime.charactereditor.CharacterWeightsContext;
 import editor.runtime.commandconsole.CommandConsoleContext;
 import editor.runtime.console.ConsoleContext;
+import editor.runtime.constructeditor.ConnectionsContext;
+import editor.runtime.constructeditor.ConstructEditorContext;
 import editor.runtime.dev.DevContext;
 import editor.runtime.filters.FiltersContext;
 import editor.runtime.hierarchy.HierarchyContext;
@@ -48,17 +52,14 @@ import editor.runtime.properties.PropertiesContext;
 import editor.runtime.recorder.RecorderContext;
 import editor.runtime.recorderkeygraph.RecorderKeyGraphContext;
 import editor.runtime.recorderkeys.RecorderKeysContext;
-import editor.runtime.roadplanner.RoadPlannerContext;
 import editor.runtime.sceneassets.SceneAssetsContext;
-import editor.runtime.EditorSecondaryWindowContext;
-import editor.runtime.EditorSetting;
 import editor.runtime.settlementplanner.SettlementPlannerContext;
 import editor.runtime.shipdesign.ShipDesignContext;
 import editor.runtime.shipviewer.ShipViewerContext;
 import editor.runtime.shipwright.ShipwrightContext;
 import editor.runtime.soundlibrary.SoundLibraryContext;
 import editor.runtime.stamps.StampsContext;
-import editor.runtime.structureeditor.StructureEditorContext;
+import editor.runtime.structuretable.StructureTableContext;
 import editor.runtime.stylebuilder.StyleBuilderContext;
 import editor.runtime.timeline.TimelineContext;
 import editor.runtime.tools.ToolsContext;
@@ -170,9 +171,10 @@ public class TabManager extends ManagerPackage {
         registerTitle(BiomeViewerContext.class, EditorSetting.TAB_TITLE_BIOME_VIEWER);
         registerTitle(TreePlannerContext.class, EditorSetting.TAB_TITLE_TREE_PLANNER);
         registerTitle(ArchitectureBuilderContext.class, EditorSetting.TAB_TITLE_ARCHITECTURE_BUILDER);
-        registerTitle(StructureEditorContext.class, EditorSetting.TAB_TITLE_STRUCTURE_EDITOR);
+        registerTitle(ConstructEditorContext.class, EditorSetting.TAB_TITLE_CONSTRUCT_EDITOR);
+        registerTitle(ConnectionsContext.class, EditorSetting.TAB_TITLE_CONNECTIONS);
+        registerTitle(StructureTableContext.class, EditorSetting.TAB_TITLE_STRUCTURE_TABLE);
         registerTitle(LayoutPlannerContext.class, EditorSetting.TAB_TITLE_LAYOUT_PLANNER);
-        registerTitle(RoadPlannerContext.class, EditorSetting.TAB_TITLE_ROAD_PLANNER);
         registerTitle(TreeViewerContext.class, EditorSetting.TAB_TITLE_TREE_VIEWER);
         registerTitle(ConsoleContext.class, EditorSetting.TAB_TITLE_CONSOLE);
         registerTitle(CommandConsoleContext.class, EditorSetting.TAB_TITLE_COMMAND_CONSOLE);
@@ -374,16 +376,20 @@ public class TabManager extends ManagerPackage {
         return openTab(ArchitectureBuilderContext.class, osWindow);
     }
 
-    public TabHandle openStructureEditor(WindowInstance osWindow) {
-        return openTab(StructureEditorContext.class, osWindow);
+    public TabHandle openConstructEditor(WindowInstance osWindow) {
+        return openTab(ConstructEditorContext.class, osWindow);
+    }
+
+    public TabHandle openConnections(WindowInstance osWindow) {
+        return openTab(ConnectionsContext.class, osWindow);
+    }
+
+    public TabHandle openStructureTable(WindowInstance osWindow) {
+        return openTab(StructureTableContext.class, osWindow);
     }
 
     public TabHandle openLayoutPlanner(WindowInstance osWindow) {
         return openTab(LayoutPlannerContext.class, osWindow);
-    }
-
-    public TabHandle openRoadPlanner(WindowInstance osWindow) {
-        return openTab(RoadPlannerContext.class, osWindow);
     }
 
     public TabHandle openTreeViewer(WindowInstance osWindow) {

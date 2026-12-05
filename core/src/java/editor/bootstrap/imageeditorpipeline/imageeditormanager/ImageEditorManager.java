@@ -22,6 +22,7 @@ import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.graphics.color.Color;
@@ -695,6 +696,26 @@ public class ImageEditorManager extends ManagerPackage {
     public void act(String key) {
         endStroke();
         imageEditorRowBranch.act(activeProject, key);
+    }
+
+    // A New, Delete, Move Up or Move Down run from the Layers tab on the image open; its stack lists bottom first
+    public void editLayers(LayerEdit edit) {
+
+        endStroke();
+
+        if (activeProject == null) {
+            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
+            return;
+        }
+
+        switch (edit) {
+            case ADD -> imageEditorLayerBranch.addLayer(activeProject);
+            case REMOVE -> imageEditorLayerBranch.removeLayer(activeProject);
+            case MOVE_UP -> imageEditorLayerBranch.moveLayer(activeProject, 1);
+            case MOVE_DOWN -> imageEditorLayerBranch.moveLayer(activeProject, -1);
+            default -> {
+            }
+        }
     }
 
     public String getValueText(String key) {

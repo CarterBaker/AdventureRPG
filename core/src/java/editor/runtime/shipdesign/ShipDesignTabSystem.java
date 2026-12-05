@@ -1,9 +1,9 @@
 package editor.runtime.shipdesign;
 
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.shipdesign.ShipDesignDialogSystem;
@@ -53,6 +53,6 @@ public class ShipDesignTabSystem extends SystemPackage {
                 WorkspaceUtility.resolveFolder(internal.path, EditorSetting.SHIP_DESIGN_USER_DIRECTORY));
         shipDesignDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));
         tabManager.setCloseGuard(window, shipDesignDialogSystem::allowClose);
-        shipDesignSystem.open(ShipwrightStorage.ASSETS);
+        shipDesignSystem.open(DraftStorage.ASSETS);
     }
 }

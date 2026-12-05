@@ -7,8 +7,10 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemActionTrigger;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -56,7 +58,9 @@ public class PlacementManager extends ManagerPackage {
      * vehicle stands in front. Nothing happens here while the entity is caught
      * up in a fight — attacking, reeling, aiming or guarding all belong to
      * CombatManager. findTargetItem() is the one place that decides which
-     * world item an entity is aiming at, and where on it.
+     * world item an entity is aiming at, and where on it. previewPlacement()
+     * resolves what the actions would do without doing it, through the very
+     * rules they run, for the green, red and black preview over the world.
      */
 
     // Internal
@@ -92,6 +96,7 @@ public class PlacementManager extends ManagerPackage {
         this.coverageBranch = create(CoverageBranch.class);
         this.itemBranch = create(ItemBranch.class);
         this.itemActionBranch = create(ItemActionBranch.class);
+        create(PlacementPreviewRenderSystem.class);
 
         // Settings
         this.placementInterval = EngineSetting.BLOCK_PLACEMENT_INTERVAL;
@@ -217,6 +222,56 @@ public class PlacementManager extends ManagerPackage {
             return false;
 
         return blockBranch.tryPlaceSubBlock(castStruct, blockID);
+    }
+
+    // Preview \\
+
+    // What the entity's actions would do where it aims, by the rules those actions run, for the preview drawn over
+    // the world: the cell a held block piece is built into, the ghost of a held item set down (gear aside) or, with
+    // a tool in hand, the block its blow breaks; nothing while it fights or aims at a vehicle
+    public void previewPlacement(
+            EntityInstance entity,
+            Vector3 origin,
+            Vector3 direction,
+            PlacementPreviewStruct out) {
+
+        out.clear();
+
+        ItemInstance held = entity.getInventoryHandle().getMainHand();
+
+        if (held == null || combatManager.isEngaged(entity))
+            return;
+
+        ItemDefinitionHandle definition = held.getItemDefinitionHandle();
+        WorldItemInstance targetItem = findTargetItem(entity, origin, direction);
+
+        if (castVehicleBefore(entity, origin, direction, targetItem))
+            return;
+
+        if (targetItem != null) {
+
+            if (isSetDown(definition) && !worldItemPlacementSystem.opensInRuntime(targetItem))
+                itemBranch.previewOnItem(entity, direction, itemCastStruct, out);
+
+            return;
+        }
+
+        if (!castStruct.isHit())
+            return;
+
+        if (definition.isBlockPiece())
+            blockBranch.previewPiece(definition, castStruct, out);
+        else if (definition.isTool())
+            blockBranch.previewBreak(held, castStruct, out);
+        else if (isSetDown(definition))
+            itemBranch.previewOnBlock(entity, direction, castStruct, out);
+    }
+
+    // Whether the activate action sets an item down as a world item worth a ghost: never a piece, seed, sower or
+    // nurturer, which build, plant or tend, nor gear, which is carried and worn rather than furnished with
+    private boolean isSetDown(ItemDefinitionHandle definition) {
+        return !definition.isBlockPiece() && !definition.isSeed() && !definition.isSower()
+                && !definition.isNurturer() && !definition.isGear() && !definition.isTool();
     }
 
     // Raycast \\

@@ -1,8 +1,11 @@
 package editor.runtime.itemeditor;
 
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.itemeditorpipeline.itemeditormanager.ItemEditorManager;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
+import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
@@ -19,6 +22,7 @@ import editor.runtime.itemeditor.menu.ItemEditorMenuSystem;
 import editor.runtime.itemeditor.render.ItemEditorRenderSystem;
 import editor.runtime.itemeditor.tool.ItemEditorToolSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
+import editor.runtime.menueventsmanager.menus.ItemEditorBranch;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
@@ -30,7 +34,7 @@ import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ItemEditorContext extends ContextPackage
-        implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider, LayersProvider,
+        implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider, LayersProvider, LayerEditProvider,
         PropertiesProvider, FileMenuProvider, MaterialDropProvider {
 
     /*
@@ -38,14 +42,15 @@ public class ItemEditorContext extends ContextPackage
      * the camera, casts the pointer, draws the active item and the stamp the
      * tools would lay, and shows the status bar — all state and cube logic
      * live in the editor and engine. The item's parts are its layers in the
-     * Layers tab, each one material, added and deleted by the tab's icons or
-     * the Tools tab's actions, the one picked laid by the tools; a material
+     * Layers tab, each one material, added, deleted and renamed by the tab's
+     * own icons, the one picked laid by the tools; a material
      * dropped here from the Materials tab colours the part under the pointer.
      * The tab is a tool canvas, the item, for as long as it is open.
      */
 
     // Internal
     private ItemEditorManager itemEditorManager;
+    private ItemEditorBranch itemEditorBranch;
     private EditorInputSystem editorInputSystem;
     private ItemEditorFrameSystem itemEditorFrameSystem;
     private ViewCameraSystem viewCameraSystem;
@@ -77,6 +82,7 @@ public class ItemEditorContext extends ContextPackage
     @Override
     protected void get() {
         this.itemEditorManager = get(ItemEditorManager.class);
+        this.itemEditorBranch = get(ItemEditorBranch.class);
     }
 
     @Override
@@ -91,7 +97,7 @@ public class ItemEditorContext extends ContextPackage
         return ToolCanvas.ITEM;
     }
 
-    // The tab's actions run exactly as the Layers tab's icons run them
+    // The tab's actions run exactly as their keys run them
     @Override
     public void runToolAction(String actionKey) {
         itemEditorManager.act(actionKey, getWindow().getGLWindow());
@@ -142,14 +148,21 @@ public class ItemEditorContext extends ContextPackage
     public void toggleLayerVisible(String layerKey) {
     }
 
+    // Parts are added, deleted and renamed; their order means nothing, as each is a material of its own
     @Override
-    public String getAddLayerKey() {
-        return EditorSetting.ITEM_EDITOR_KEY_PART_ADD;
+    public boolean takesLayerEdit(LayerEdit edit) {
+        return edit != LayerEdit.MOVE_UP && edit != LayerEdit.MOVE_DOWN;
     }
 
     @Override
-    public String getRemoveLayerKey() {
-        return EditorSetting.ITEM_EDITOR_KEY_PART_REMOVE;
+    public void editLayers(LayerEdit edit, WindowInstance window) {
+        switch (edit) {
+            case ADD -> itemEditorManager.addPart();
+            case REMOVE -> itemEditorManager.removeSelectedPart();
+            case RENAME -> itemEditorBranch.renamePart(window);
+            default -> {
+            }
+        }
     }
 
     // Materials \\

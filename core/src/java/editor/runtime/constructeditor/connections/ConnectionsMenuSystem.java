@@ -1,0 +1,104 @@
+package editor.runtime.constructeditor.connections;
+
+import application.bootstrap.menupipeline.element.ElementInstance;
+import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.kernel.windowpipeline.window.WindowInstance;
+import application.runtime.RuntimeSetting;
+import editor.bootstrap.constructeditorpipeline.connectionsmanager.ConnectionsManager;
+import editor.runtime.constructeditor.ConstructEditorSetting;
+import engine.root.EngineSetting;
+import engine.root.SystemPackage;
+
+public class ConnectionsMenuSystem extends SystemPackage {
+
+    /*
+     * Opens the Connections tab's menu over the viewport: the status line
+     * counts the pieces joined and names the one picked, where it stands
+     * and how far it is turned, then the last action's message, or how to
+     * begin while nothing is joined, rewritten only when the tab's revision
+     * moves. The axis gizmo is every viewport's own (ViewGizmoSystem).
+     */
+
+    // Internal
+    private MenuManager menuManager;
+    private FBOManager fboManager;
+    private ConnectionsManager connectionsManager;
+
+    // Menus
+    private MenuInstance connectionsMenu;
+
+    // Status
+    private int shownRevision;
+    private StringBuilder text;
+
+    // Base \\
+
+    @Override
+    protected void create() {
+
+        // Status
+        this.shownRevision = EngineSetting.INDEX_NOT_FOUND;
+        this.text = new StringBuilder();
+    }
+
+    @Override
+    protected void get() {
+        this.menuManager = get(MenuManager.class);
+        this.fboManager = get(FBOManager.class);
+        this.connectionsManager = get(ConnectionsManager.class);
+    }
+
+    @Override
+    protected void awake() {
+
+        WindowInstance window = context.getWindow();
+
+        menuManager.setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
+        this.connectionsMenu = menuManager.openMenu(ConstructEditorSetting.MENU_CONNECTIONS, window);
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+
+        int revision = connectionsManager.getRevision();
+
+        if (revision == shownRevision)
+            return;
+
+        this.shownRevision = revision;
+
+        ElementInstance label = connectionsMenu.getEntryPoint(ConstructEditorSetting.ENTRY_STATUS);
+
+        if (label != null)
+            label.setFontText(describe());
+    }
+
+    // The pieces joined and the one picked, then the last message, or how to begin
+    private String describe() {
+
+        text.setLength(0);
+        text.append(ConstructEditorSetting.CONNECTIONS_STATUS_PREFIX);
+
+        int pieces = connectionsManager.getPieces().size();
+        String message = connectionsManager.getStatusMessage();
+
+        if (pieces == 0)
+            text.append(ConstructEditorSetting.CONNECTIONS_STATUS_NONE);
+        else
+            text.append(pieces).append(ConstructEditorSetting.CONNECTIONS_STATUS_PIECES);
+
+        String picked = connectionsManager.describePicked();
+
+        if (!picked.isEmpty())
+            text.append(ConstructEditorSetting.STATUS_SEPARATOR).append(picked);
+
+        if (!message.isEmpty())
+            text.append(ConstructEditorSetting.STATUS_SEPARATOR).append(message);
+
+        return text.toString();
+    }
+}

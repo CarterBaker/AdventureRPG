@@ -195,6 +195,9 @@ public class EngineSetting {
     public static final String TEMPORARY_FILE_SUFFIX = ".tmp";
     public static final int LOADER_BATCH_SIZE = 32;
     public static final String SAVE_DIRECTORY = "Saves";
+    public static final String WORLD_SAVE_DIRECTORY = "Worlds";
+    public static final String WORLD_SAVE_PLACEMENTS_FILE = "Placements";
+    public static final String WORLD_SAVE_EDITS_DIRECTORY = "Edits";
     public static final String SCREENSHOT_DIRECTORY = "Screenshots";
     public static final String USER_ASSETS_DIRECTORY = BIN_DIRECTORY + "/Assets";
     public static final String MEDIA_USER_DIRECTORY = USER_ASSETS_DIRECTORY + "/Media";
@@ -207,6 +210,18 @@ public class EngineSetting {
     public static final String SETTINGS_UBO = "SettingsData";
     public static final String POST_PROCESS_UBO = "PostProcessData";
     public static final String VERSION = "0.0.0.1a";
+
+    // Chunk Edits — every cell changed after generation, kept per world in region files of square chunks
+    public static final int CHUNK_EDIT_REGION_CHUNKS = 16;
+    public static final String CHUNK_EDIT_REGION_SEPARATOR = "_";
+    public static final String CHUNK_EDIT_KEY_BLOCKS = "blocks";
+    public static final String CHUNK_EDIT_KEY_COVERINGS = "coverings";
+    public static final String CHUNK_EDIT_KEY_CHUNKS = "chunks";
+    public static final String CHUNK_EDIT_KEY_X = "x";
+    public static final String CHUNK_EDIT_KEY_Z = "z";
+    public static final String CHUNK_EDIT_KEY_CELLS = "cells";
+    public static final String CHUNK_EDIT_KEY_MASKS = "masks";
+    public static final String CHUNK_EDIT_KEY_LEVELS = "levels";
 
     // Logging
     public static final String LOG_DIRECTORY = BIN_DIRECTORY + "/Logs";
@@ -259,6 +274,7 @@ public class EngineSetting {
     public static final String GENDER_PATH = "genders";
     public static final String INTENT_PATH = "intents";
     public static final String ITEM_PATH = "items";
+    public static final String LAYOUT_PATH = "layouts";
     public static final String LESSON_PATH = "lessons";
     public static final String LOOT_TABLE_PATH = "loottables";
     public static final String MATERIAL_PATH = "materials";
@@ -274,10 +290,8 @@ public class EngineSetting {
     public static final String RELATION_PATH = "relations";
     public static final String REPLY_PATH = "replies";
     public static final String RIG_PATH = "rigs";
-    public static final String ROAD_PATH = "roads";
     public static final String SCENARIO_PATH = "scenarios";
     public static final String SEASON_PATH = "seasons";
-    public static final String SETTLEMENT_PATH = "settlements";
     public static final String SHADER_PATH = "shaders";
     public static final String SKILL_PATH = "skills";
     public static final String SOUND_FILE_EXTENSION = "ogg";
@@ -285,8 +299,7 @@ public class EngineSetting {
     public static final String SOUND_PATH = "sounds";
     public static final String SPRITE_PATH = "sprites";
     public static final String STAT_PATH = "stats";
-    public static final String STRUCTURE_LIST_PATH = "structurelists";
-    public static final String STRUCTURE_PATH = "structures";
+    public static final String CONSTRUCT_PATH = "constructs";
     public static final String TIER_PATH = "tiers";
     public static final String TRADE_PATH = "trades";
     public static final String TREE_PATH = "trees";
@@ -1313,10 +1326,10 @@ public class EngineSetting {
     public static final int MAP_OVERLAY_WEATHER_TEXELS = 256;
 
     // World — live edits restream what they reach of every loaded grid once edits have been quiet this long, and an
-    // edited world pixel reaches terrain this far past itself, through the biome field and the structures it places
+    // edited world pixel reaches terrain this far past itself, through the biome field and the constructs it places
     public static final float WORLD_LIVE_REBUILD_DELAY_SECONDS = 0.4f;
     public static final int WORLD_LIVE_REBUILD_MARGIN_CHUNKS = MAP_EDIT_MARGIN_PIXELS * CHUNKS_PER_PIXEL
-            + EngineSetting.STRUCTURE_MAX_EXTENT_BLOCKS / CHUNK_SIZE;
+            + EngineSetting.CONSTRUCT_MAX_EXTENT_BLOCKS / CHUNK_SIZE;
 
     // Sub-Block
     public static final int CHUNK_VERTEX_FLOAT_COUNT = 16;
@@ -1330,6 +1343,7 @@ public class EngineSetting {
     public static final int SUB_BLOCK_OCTANT_COUNT = SUB_BLOCK_DIVISIONS * SUB_BLOCK_DIVISIONS
             * SUB_BLOCK_DIVISIONS;
     public static final int SUB_BLOCK_MASK_FULL = (1 << SUB_BLOCK_OCTANT_COUNT) - 1;
+    public static final int SUB_BLOCK_MASK_REFUSED = -1;
     public static final float SUB_BLOCK_SIZE = BLOCK_SIZE / SUB_BLOCK_DIVISIONS;
     public static final float SUB_BLOCK_SMOOTHING_THRESHOLD_BLOCKS = 0.5f;
 
@@ -2057,30 +2071,225 @@ public class EngineSetting {
     public static final String UNIFORM_WATER_SCENE_DEPTH = "u_waterSceneDepth";
     public static final String UNIFORM_WATER_SKY_COLOR = "u_waterSkyColor";
 
-    // Structure Generation
-    public static final int DEFAULT_STRUCTURE_SEPARATION_BLOCKS = 0;
-    public static final int DEFAULT_STRUCTURE_Y_OFFSET_BLOCKS = 0;
-    public static final String STRUCTURE_CONTENT_NONE = "";
-    public static final String STRUCTURE_COVERING_NONE = "";
-    public static final int STRUCTURE_CAVE_FOUNDATION_MAX_BLOCKS = 16;
-    public static final long STRUCTURE_CHANCE_SALT = 0x3E9A71C45B0D82F6L;
-    public static final long STRUCTURE_NAME_SEED_MULTIPLIER = 0xD6E8FEB86659FD93L;
-    public static final int STRUCTURE_MAX_BLOCK_COUNT = 262144;
-    public static final int STRUCTURE_MAX_EXTENT_BLOCKS = 1024;
-    public static final long STRUCTURE_OFFSET_X_SALT = 0x5C1F8B2A7E94D063L;
-    public static final long STRUCTURE_OFFSET_Z_SALT = 0x8D47E0B3169AC52FL;
-    public static final int STRUCTURE_ORIENTATION_SPIN_COUNT = 4;
-    public static final long STRUCTURE_PLACEMENT_SEED = 0x1B7F3D95C28E46A0L;
-    public static final int STRUCTURE_QUARTER_TURN_COUNT = 4;
-    public static final long STRUCTURE_ROTATION_SALT = 0xA60C9E4F2D7B1853L;
+    // Construct Generation
+    public static final String DEFAULT_CONSTRUCT_CONNECTOR_SOCKET = "door";
+    public static final int DEFAULT_CONSTRUCT_SEPARATION_BLOCKS = 0;
+    public static final float DEFAULT_CONSTRUCT_WEIGHT = 1f;
+    public static final int DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS = 0;
+    public static final String CONSTRUCT_CONTENT_NONE = "";
+    public static final String CONSTRUCT_COVERING_NONE = "";
+    public static final int CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS = 16;
+    public static final long CONSTRUCT_CHANCE_SALT = 0x3E9A71C45B0D82F6L;
+    public static final long CONSTRUCT_NAME_SEED_MULTIPLIER = 0xD6E8FEB86659FD93L;
+    public static final int CONSTRUCT_MAX_BLOCK_COUNT = 262144;
+    public static final int CONSTRUCT_MAX_EXTENT_BLOCKS = 1024;
+    public static final long CONSTRUCT_OFFSET_X_SALT = 0x5C1F8B2A7E94D063L;
+    public static final long CONSTRUCT_OFFSET_Z_SALT = 0x8D47E0B3169AC52FL;
+    public static final int CONSTRUCT_ORIENTATION_SPIN_COUNT = 4;
+    public static final long CONSTRUCT_PLACEMENT_SEED = 0x1B7F3D95C28E46A0L;
+    public static final int CONSTRUCT_QUARTER_TURN_COUNT = 4;
+    public static final long CONSTRUCT_ROTATION_SALT = 0xA60C9E4F2D7B1853L;
 
-    // Structure Content — the space a layer row leaves untouched, a footprint column with no solid block, and the
-    // salts a placed structure's furnishing and spawn rolls are drawn with
-    public static final long STRUCTURE_FURNISHING_ITEM_SALT = 0x4F1C8A6E39D2B705L;
-    public static final long STRUCTURE_FURNISHING_SALT = 0x93B6D0E47A215C8FL;
-    public static final long STRUCTURE_SPAWN_SALT = 0x6A3E91D75C08B24FL;
-    public static final int STRUCTURE_FOOTPRINT_EMPTY = Integer.MIN_VALUE;
-    public static final char STRUCTURE_LAYER_SKIP_CHARACTER = ' ';
+    // Construct Drawing — a construct drawn at a land drafting table, in octants: each storey's height, how high its
+    // half walls, railings, doorways and windows reach above its floor, how a cell is packed (across, along, then a
+    // byte of its own: a stair's turn or a cell's wear), how steep a roof may be, and how wear crumbles a storey, the
+    // floor least and the top most; a turn steps east, south, west then north
+    public static final int CONSTRUCT_DRAWING_STOREY_OCTANTS = 8;
+    public static final int CONSTRUCT_DRAWING_HALF_WALL_OCTANTS = 3;
+    public static final int CONSTRUCT_DRAWING_RAILING_OCTANTS = 2;
+    public static final int CONSTRUCT_DRAWING_DOORWAY_OCTANTS = 5;
+    public static final int CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT = 2;
+    public static final int CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT = 5;
+    public static final int CONSTRUCT_DRAWING_STAIR_WIDTH_OCTANTS = 2;
+    public static final int CONSTRUCT_DRAWING_STAIR_HEADROOM_OCTANTS = 2;
+    public static final int CONSTRUCT_DRAWING_CELL_BITS = 12;
+    public static final int CONSTRUCT_DRAWING_CELL_MASK = (1 << CONSTRUCT_DRAWING_CELL_BITS) - 1;
+    public static final int CONSTRUCT_DRAWING_DATA_SHIFT = 24;
+    public static final int CONSTRUCT_DRAWING_DATA_MASK = 0xFF;
+    public static final int CONSTRUCT_DRAWING_POSITION_MASK = (1 << CONSTRUCT_DRAWING_DATA_SHIFT) - 1;
+    public static final int CONSTRUCT_DRAWING_ROLE_BITS = 4;
+    public static final int CONSTRUCT_DRAWING_ROLE_MASK = (1 << CONSTRUCT_DRAWING_ROLE_BITS) - 1;
+    public static final float CONSTRUCT_DRAWING_DEFAULT_PITCH = 1f;
+    public static final float CONSTRUCT_DRAWING_MIN_PITCH = 0.25f;
+    public static final float CONSTRUCT_DRAWING_MAX_PITCH = 4f;
+    public static final int CONSTRUCT_DRAWING_WEAR_MAX = 255;
+    public static final float CONSTRUCT_DRAWING_WEAR_FLOOR_SHARE = 0.35f;
+    public static final float CONSTRUCT_DRAWING_WEAR_HEIGHT_SHARE = 0.65f;
+    public static final long CONSTRUCT_DRAWING_WEAR_SALT = 0x62B9D04E7A1F3C85L;
+    public static final int[] CONSTRUCT_DRAWING_TURN_STEP_X = { 1, 0, -1, 0 };
+    public static final int[] CONSTRUCT_DRAWING_TURN_STEP_Z = { 0, 1, 0, -1 };
+
+    // Construct Draft — the structure drafting table: its sheet of octant cells, the border always kept clear
+    // around what is drawn, its zoom, the options it steps through and the materials and slots a new drawing starts
+    // with, by ConstructDrawingRole
+    public static final int CONSTRUCT_DRAFT_BORDER_CELLS = 5;
+    public static final int CONSTRUCT_DRAFT_MIN_SHEET_CELLS = 32;
+    public static final int CONSTRUCT_DRAFT_MAX_CELL = CONSTRUCT_DRAWING_CELL_MASK - CONSTRUCT_DRAFT_BORDER_CELLS;
+    public static final int CONSTRUCT_DRAFT_MIN_VIEW_CELLS = 8;
+    public static final int CONSTRUCT_DRAFT_MAX_STOREYS = 16;
+    public static final int CONSTRUCT_DRAFT_NAME_MAX_LENGTH = 24;
+    public static final int CONSTRUCT_DRAFT_SHEET_TEXELS = 512;
+    public static final int CONSTRUCT_DRAFT_GRID_MIN_TEXELS = 4;
+    public static final float CONSTRUCT_DRAFT_PITCH_STEP = 0.25f;
+    public static final int CONSTRUCT_DRAFT_WEAR_STEP = 32;
+    public static final int CONSTRUCT_DRAFT_DEFAULT_WEAR = 128;
+    public static final float CONSTRUCT_DRAFT_DEFAULT_CHANCE = 1f;
+    public static final String CONSTRUCT_DRAFT_TYPE = "simple";
+    public static final String CONSTRUCT_DRAFT_ASSET_FOLDER = "drawn";
+    public static final String CONSTRUCT_DRAFT_SAVE_DIRECTORY = "Structures";
+    public static final String CONSTRUCT_DRAFT_FURNITURE_FOLDER = "";
+    public static final String CONSTRUCT_DRAFT_UNLOCK_PREFIX = "structure/";
+    public static final String CONSTRUCT_DRAFT_UNLOCK_FURNITURE = "structure/furniture/";
+    public static final String[] CONSTRUCT_DRAFT_DEFAULT_BLOCKS = {
+            "TerraArcanaBlocks/White Plaster", "TerraArcanaBlocks/Leaded Window", "TerraArcanaBlocks/Dark Timber",
+            "TerraArcanaBlocks/Oak Planks", "TerraArcanaBlocks/Thatch", "TerraArcanaBlocks/Oak Planks" };
+    public static final String[] CONSTRUCT_DRAFT_DEFAULT_SLOTS = {
+            "siding/wall", "siding/window", "siding/beam", "floor/boards", "roof/cover", "floor/boards" };
+
+    // Construct Draft Sheet — RGBA colors of the sheet, the storey drawn's layers by ConstructDraftLayer
+    public static final int CONSTRUCT_DRAFT_COLOR_PAPER = 0xE8DCC0FF;
+    public static final int CONSTRUCT_DRAFT_COLOR_GRID = 0xD4C6A6FF;
+    public static final int CONSTRUCT_DRAFT_COLOR_BORDER = 0xC9B994FF;
+    public static final int CONSTRUCT_DRAFT_COLOR_BELOW = 0xBFB49AFF;
+    public static final int CONSTRUCT_DRAFT_COLOR_ROOF = 0x9C4A3AFF;
+    public static final int CONSTRUCT_DRAFT_COLOR_FURNITURE = 0x2F6B3AFF;
+    public static final int CONSTRUCT_DRAFT_COLOR_STAIR_STEP = 0x3A2A1AFF;
+    public static final int[] CONSTRUCT_DRAFT_LAYER_COLORS = {
+            0xA88B5EFF, 0x3B3F4AFF, 0x5D6474FF, 0x7E8696FF, 0x6FA8D6FF, 0xE8DCC0FF, 0x6B4A2BFF, 0x00000000 };
+    public static final float CONSTRUCT_DRAFT_WEAR_DARKEN = 0.6f;
+
+    // Construct Draft Status
+    public static final String CONSTRUCT_DRAFT_STATUS_NEW = "New structure";
+    public static final String CONSTRUCT_DRAFT_STATUS_NOT_SAVED = "Not saved: ";
+    public static final String CONSTRUCT_DRAFT_STATUS_OPENED = "Opened ";
+    public static final String CONSTRUCT_DRAFT_STATUS_SAVED = "Saved to ";
+    public static final String CONSTRUCT_DRAFT_STATUS_SAVE_FAILED = "The structure could not be written";
+    public static final String CONSTRUCT_DRAFT_STATUS_UNREADABLE = "Could not read ";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_EMPTY = "Draw something before saving";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_NAME = "Name the structure before saving";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_NAME_TAKEN = "A structure of that name is already kept";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY = "A structure keeps at least one storey";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_STOREYS = "No more storeys fit";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_EDGE = "The sheet ends here";
+    public static final String CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY = "Only the editor's table lays wear";
+    public static final String CONSTRUCT_DRAFT_PROBLEM_LOCKED = "Locked: needs ";
+    public static final String CONSTRUCT_DRAFT_PROBLEM_OCCUPIED = "Something already stands here";
+    public static final String CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE = "No furniture to set down";
+
+    // Construct Site — the builder's bench: a square of blocks about the player surveyed into a map at a texel a
+    // block, the most the ground under a construct's corners and anchor may climb where its rules set no limit, the
+    // tint every anchor takes by whether the construct chosen fits there and every block a structure the player
+    // placed stands on, the resource folder a kept structure registers under, the unlock a construct is built by,
+    // how far past a placed construct's reach the world is streamed again, in world image pixels, and the blocks a
+    // storey of a drawn structure rises
+    public static final int CONSTRUCT_SITE_BLOCKS = 128;
+    public static final int CONSTRUCT_SITE_MAX_SLOPE_BLOCKS = 3;
+    public static final float CONSTRUCT_SITE_TINT = 0.3f;
+    public static final int CONSTRUCT_SITE_COLOR_FITS = 0x3FAF4F;
+    public static final int CONSTRUCT_SITE_COLOR_REFUSED = 0xC8443A;
+    public static final int CONSTRUCT_SITE_COLOR_OWNED = 0x3F7FD8;
+    public static final String CONSTRUCT_SAVED_FOLDER = "saved/";
+    public static final String CONSTRUCT_SITE_UNLOCK_PREFIX = "structure/build/";
+    public static final int CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS = 1;
+    public static final int CONSTRUCT_SITE_STOREY_BLOCKS = CONSTRUCT_DRAWING_STOREY_OCTANTS / SUB_BLOCK_DIVISIONS;
+
+    // Construct Site Status
+    public static final String CONSTRUCT_SITE_STATUS_SURVEYING = "Surveying the land about you";
+    public static final String CONSTRUCT_SITE_STATUS_NOTHING = "No structure is unlocked to build yet";
+    public static final String CONSTRUCT_SITE_STATUS_PLACED = "Placed ";
+    public static final String CONSTRUCT_SITE_STATUS_PICKED_UP = "Picked up ";
+    public static final String CONSTRUCT_SITE_STATUS_PLACE_AGAIN = ": place it anywhere it fits";
+    public static final String CONSTRUCT_SITE_STATUS_TAKEN_DOWN = "Took down ";
+    public static final String CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN = "Taken down, but your saves could not be changed";
+    public static final String CONSTRUCT_SITE_REFUSAL_NOT_YOURS = "Only a structure you placed can be taken down";
+    public static final String CONSTRUCT_SITE_REFUSAL_NOTHING_HERE = "Nothing you placed stands here";
+    public static final String CONSTRUCT_SITE_REFUSAL_HOLDS = "Take down what stands inside it first";
+    public static final String CONSTRUCT_SITE_STATUS_NOT_KEPT = "Placed, but it could not be kept in your saves";
+    public static final String CONSTRUCT_SITE_REFUSAL_GROUND =
+            "It needs level, open ground clear of other buildings, or room on a storey inside one of yours";
+    public static final String CONSTRUCT_SITE_REFUSAL_UNCHOSEN = "Choose a structure to place";
+
+    // Structure Bench — the screen of the builder's bench: its menu, the entries it holds (the map, the list of
+    // structures offered, the labels), the template a structure's row is made from, and the words it shows; its
+    // paper, cursor and colours are the ship table's
+    public static final String STRUCTURE_BENCH_MENU = "StructureBench/Bench";
+    public static final String STRUCTURE_BENCH_TEMPLATE_ROW = "StructureBench/structure_bench_row";
+    public static final String STRUCTURE_BENCH_ELEMENT_ROW_LABEL = "structure_bench_row_label";
+    public static final int STRUCTURE_BENCH_ENTRY_MAP = 0;
+    public static final int STRUCTURE_BENCH_ENTRY_LIST = 1;
+    public static final int STRUCTURE_BENCH_ENTRY_CHOSEN = 2;
+    public static final int STRUCTURE_BENCH_ENTRY_STATUS = 3;
+    public static final int STRUCTURE_BENCH_ENTRY_INSPECT = 4;
+    public static final String STRUCTURE_BENCH_TEXT_BLOCK = "Block ";
+    public static final String STRUCTURE_BENCH_TEXT_PLACES = " places it here";
+    public static final String STRUCTURE_BENCH_TEXT_JOINS = " joins it to your piece here";
+    public static final String STRUCTURE_BENCH_TEXT_PICKS_UP = " picks it up to move";
+    public static final String STRUCTURE_BENCH_TEXT_NONE = "Nothing to build";
+
+    // Structure Table — the screen of the structure drafting table: its menus, the entries they hold (the sheet,
+    // its labels, then a button for each tool the table offers in ConstructDraftTool order, an authoring tool's in
+    // the menu the editor's table alone opens), the template a kept structure's row is made from, and the words it
+    // shows; its paper, cursor and colours are the ship table's
+    public static final String STRUCTURE_TABLE_MENU_TABLE = "StructureTable/Table";
+    public static final String STRUCTURE_TABLE_MENU_AUTHORING = "StructureTable/Authoring";
+    public static final String STRUCTURE_TABLE_MENU_LEAVE = "StructureTable/Leave";
+    public static final String STRUCTURE_TABLE_MENU_STRUCTURES = "StructureTable/Structures";
+    public static final String STRUCTURE_TABLE_MENU_CONFIRM = "StructureTable/Confirm";
+    public static final String STRUCTURE_TABLE_MENU_NOTICE = "StructureTable/Notice";
+    public static final String STRUCTURE_TABLE_TEMPLATE_ROW = "StructureTable/structure_table_row";
+    public static final String STRUCTURE_TABLE_ELEMENT_ROW_LABEL = "structure_table_row_label";
+    public static final int STRUCTURE_TABLE_ENTRY_SHEET = 0;
+    public static final int STRUCTURE_TABLE_ENTRY_NAME = 1;
+    public static final int STRUCTURE_TABLE_ENTRY_STATUS = 2;
+    public static final int STRUCTURE_TABLE_ENTRY_TOOL = 3;
+    public static final int STRUCTURE_TABLE_ENTRY_STOREY = 4;
+    public static final int STRUCTURE_TABLE_ENTRY_INSPECT = 5;
+    public static final int STRUCTURE_TABLE_ENTRY_HAND = 6;
+    public static final int STRUCTURE_TABLE_ENTRY_TOOLS = 7;
+    public static final int STRUCTURE_TABLE_ENTRY_AUTHORING_TOOLS = 0;
+    public static final int STRUCTURE_TABLE_ENTRY_DIALOG_MESSAGE = 0;
+    public static final int STRUCTURE_TABLE_ENTRY_LIST = 0;
+    public static final String[] STRUCTURE_TABLE_TOOL_NAMES = { "Floor", "Wall", "Half wall", "Railing", "Window",
+            "Doorway", "Stair", "Roof", "Furniture", "Wear" };
+    public static final String[] STRUCTURE_TABLE_TOOL_HINTS = {
+            "lays floor, a cell a click, every cell along a drag",
+            "raises walls a whole storey high",
+            "raises walls half a storey high",
+            "sets railings along an edge",
+            "sets windows into walls",
+            "cuts doorways through walls",
+            "sets a stair climbing the way it is turned",
+            "paints a roof of the kind, pitch and turn in hand",
+            "sets the furniture in hand down",
+            "crumbles cells by the wear in hand" };
+    public static final String[] STRUCTURE_TABLE_ROOF_NAMES = { "Flat roof", "Shed roof", "Gable roof", "Hip roof" };
+    public static final String[] STRUCTURE_TABLE_FACINGS = { "facing east", "facing north", "facing west",
+            "facing south" };
+    public static final String STRUCTURE_TABLE_FORMAT_PITCH = "pitch %.2f";
+    public static final String STRUCTURE_TABLE_FORMAT_WEAR = "Wear %d of %d";
+    public static final String STRUCTURE_TABLE_TEXT_CELL = "Cell ";
+    public static final String STRUCTURE_TABLE_TEXT_STOREY = "Storey ";
+    public static final String STRUCTURE_TABLE_TEXT_LAYS = " lays";
+    public static final String STRUCTURE_TABLE_TEXT_TAKES_AWAY = " takes away";
+    public static final String STRUCTURE_TABLE_TEXT_NOTHING_TO_CHOOSE = "Nothing to choose";
+    public static final String STRUCTURE_TABLE_NAME_UNNAMED = "Unnamed structure - click to name";
+    public static final String STRUCTURE_TABLE_NAME_UNNAMED_STRUCTURE = "This structure";
+    public static final String STRUCTURE_TABLE_STATUS_NONE_KEPT = "No structures are kept here yet";
+
+    // Construct Content — the space a layer row leaves untouched, a footprint column with no solid block, and the
+    // salts a placed construct's furnishing and spawn rolls are drawn with
+    public static final long CONSTRUCT_FURNISHING_ITEM_SALT = 0x4F1C8A6E39D2B705L;
+    public static final long CONSTRUCT_FURNISHING_SALT = 0x93B6D0E47A215C8FL;
+    public static final long CONSTRUCT_SPAWN_SALT = 0x6A3E91D75C08B24FL;
+    public static final int CONSTRUCT_FOOTPRINT_EMPTY = Integer.MIN_VALUE;
+    public static final char CONSTRUCT_LAYER_SKIP_CHARACTER = ' ';
+
+    // Construct Tags — the tag a road construct carries for each kind of road a layout lays, and the salt the road
+    // an architecture's settlements lay for a kind is drawn with
+    public static final String CONSTRUCT_TAG_STREET = "street";
+    public static final String CONSTRUCT_TAG_ROAD = "road";
+    public static final String CONSTRUCT_TAG_PATH = "path";
+    public static final long CONSTRUCT_ROAD_DRAW_SALT = 0x71B4E29C0D5A86F3L;
 
     // Architecture Slots — a slot is named as its group and its place ("siding/wall"); a furniture slot is a
     // furnishing table, its group the table's folder
@@ -2123,6 +2332,11 @@ public class EngineSetting {
     public static final long LAYOUT_RANDOM_STEP_SALT = 0x9E3779B97F4A7C15L;
     public static final double LAYOUT_WALL_CRENEL_DEPTH_BLOCKS = 1.0;
     public static final float LAYOUT_WALL_CRENEL_SPACING_BLOCKS = 2f;
+
+    // Dungeons — the share of a piece's further exits a dungeon follows unless its layout names one, and how many
+    // pieces it draws for an open exit before it gives up on it
+    public static final float DEFAULT_DUNGEON_BRANCH_CHANCE = 0.35f;
+    public static final int DUNGEON_PIECE_ATTEMPTS = 8;
 
     // Settlements — one settlement cell per this many blocks each way, each holding at most one settlement a margin
     // inside it, and how a settlement's ring, streets, lanes, wall, lots and trails are drawn
@@ -2197,9 +2411,11 @@ public class EngineSetting {
     public static final long SETTLEMENT_TYPE_SALT = 0xA98D3C6F207E51B4L;
     public static final long SETTLEMENT_LAYOUT_SALT = 0x2C7E5A93D1F04B68L;
 
-    // World Placements — a hand placement's numbered layout, 0 growing the one its settlement cell would
+    // World Placements — a hand placement's numbered layout, 0 growing the one its settlement cell would, and the
+    // anchor height of a construct standing on the ground of its column rather than at a block of its own
     public static final int WORLD_PLACEMENT_LAYOUT_CELL = 0;
     public static final int WORLD_PLACEMENT_LAYOUT_MAX = 9999;
+    public static final int WORLD_PLACEMENT_ANCHOR_Y_GROUND = Integer.MIN_VALUE;
 
     // Menu Cameras — how far above the ground of its column a camera placement may look out from and the one turn
     // its yaw is held to; the view the main menu takes above the column its player stands on in a world without one
@@ -3214,6 +3430,8 @@ public class EngineSetting {
 
     // Requirements — a requirement in words, shared by the character page, crafting tables and the drafting table
     public static final String REQUIREMENT_FORMAT_DEED = "%s  x%d";
+    public static final String REQUIREMENT_FORMAT_DISCOVERED = "Discovered %s";
+    public static final String REQUIREMENT_FORMAT_DISCOVERED_COUNT = "Discovered %s  x%d";
     public static final String REQUIREMENT_FORMAT_LEVEL = "Level %d";
     public static final String REQUIREMENT_FORMAT_MORALITY_MAX = "Morality %d or less";
     public static final String REQUIREMENT_FORMAT_MORALITY_MIN = "Morality %d or more";
@@ -3224,6 +3442,13 @@ public class EngineSetting {
     public static final String REQUIREMENT_TEXT_GRANTED = "Granted in the world";
     public static final String REQUIREMENT_TEXT_OR = " or ";
     public static final float NPC_TRADE_GROWTH_PER_LEVEL = 0.05f;
+
+    // Discovery — what a being finds is named as a path, so a requirement counts everything found under a name: a
+    // construct walked into, a layout and each of its constructs, or anything else the world records
+    public static final int DISCOVERY_DEFAULT_COUNT = 1;
+    public static final String DISCOVERY_PREFIX_CONSTRUCT = "construct/";
+    public static final String DISCOVERY_PREFIX_LAYOUT = "layout/";
+    public static final char DISCOVERY_SEPARATOR = '/';
 
     // Gear Tiers — tiers multiply nothing until gear is forged, and luck tilts every draw toward the rarer ranks
     public static final int TIER_COLOR_CHANNEL_COUNT = 3;
@@ -3278,6 +3503,18 @@ public class EngineSetting {
     public static final float FALL_LETHAL_BLOCKS = 32f;
     public static final float FALL_SAFE_BLOCKS = 7f;
 
+    // Placement Preview — the frame drawn round the cell or octant a piece is laid in or a blow breaks, and the ghost
+    // of an item set down, glowing green where the game takes it, red where it refuses and black on what breaks; the
+    // frame's bars are sub-voxels thick and it stands a share of its size proud of the cell, never on a face's plane
+    public static final String PLACEMENT_PREVIEW_VALID_MATERIAL = "placement/PlacementValidMaterial";
+    public static final String PLACEMENT_PREVIEW_REFUSED_MATERIAL = "placement/PlacementRefusedMaterial";
+    public static final String PLACEMENT_PREVIEW_BREAK_MATERIAL = "placement/PlacementBreakMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL = "placement/PlacementGhostValidMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL = "placement/PlacementGhostRefusedMaterial";
+    public static final int PLACEMENT_PREVIEW_FRAME_THICKNESS = 1;
+    public static final float PLACEMENT_PREVIEW_FRAME_GROWTH = 0.02f;
+    public static final int PLACEMENT_PREVIEW_RENDER_DEPTH = 0;
+
     // Equipment
     public static final String EQUIPMENT_ITEM_MATERIAL = "items/EquipmentItemMaterial";
     public static final int EQUIPMENT_RENDER_DEPTH = 0;
@@ -3313,6 +3550,14 @@ public class EngineSetting {
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
     public static final float NPC_WALK_MAX_SECONDS = 10f;
+
+    // Resident Repair — how often a calm resident of a village looks for damage to its buildings, how far from home
+    // it looks, how near it stands to mend a cell, how long the mending takes and how long the walk there may last
+    public static final float NPC_REPAIR_SEEK_SECONDS = 6f;
+    public static final float NPC_REPAIR_REACH_BLOCKS = 32f;
+    public static final float NPC_REPAIR_ARRIVE_BLOCKS = 2f;
+    public static final float NPC_REPAIR_WORK_SECONDS = 2f;
+    public static final float NPC_REPAIR_WALK_MAX_SECONDS = 30f;
 
     // Resident Minds — what an NPC's temper defaults to, how often and how far it looks about and how long a blow
     // provokes it, how near a defender must stand to take a side and how far that sours it, how long a way home may
@@ -3694,12 +3939,10 @@ public class EngineSetting {
     public static final float DEFAULT_VEHICLE_SAIL_FORCE = 20f;
     public static final float DEFAULT_VEHICLE_SWAY_DRAG = 0.1f;
 
-    // Ships — ship names, the characters that start a new word of one, problems and the triangle limit
+    // Ships — ship names, problems and the triangle limit
     public static final String SHIP_LINK_NONE = "";
     public static final int SHIP_NAME_MAX_LENGTH = 24;
     public static final String SHIP_NAME_NONE = "";
-    public static final char SHIP_NAME_WORD_JOINER = '-';
-    public static final char SHIP_NAME_WORD_SEPARATOR = ' ';
     public static final String SHIP_PROBLEM_NONE = "";
     public static final int SHIP_TRIANGLE_LIMIT = 24000;
 
@@ -4079,7 +4322,6 @@ public class EngineSetting {
     public static final float SHIPWRIGHT_STABILITY_STEP_DEGREES = 5f;
     public static final float SHIPWRIGHT_SURVEY_DELAY = 0.35f;
     public static final float SHIPWRIGHT_TENDER_DEGREES = 30f;
-    public static final int SHIPWRIGHT_UNDO_DEPTH = 64;
 
     // Shipwright Unlocks — the names recipes unlock the table's options by: shipwright/<tool>/<option>
     public static final String SHIPWRIGHT_UNLOCK_AS_BUILT = "as_built";
@@ -4280,21 +4522,28 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_REFUSAL_NAME_TAKEN = "A ship of that name is already kept";
     public static final String SHIPWRIGHT_REFUSAL_TRIANGLES = "Too detailed: over the triangle limit of ";
 
+    // Drafting — the core every drafting table shares
+    public static final char DRAFTING_NAME_WORD_JOINER = '-';
+    public static final char DRAFTING_NAME_WORD_SEPARATOR = ' ';
+    public static final String DRAFTING_NAME_NONE = "";
+    public static final String DRAFTING_PROBLEM_NONE = "";
+    public static final String DRAFTING_STATUS_NONE = "";
+    public static final String DRAFTING_STATUS_REDONE = "Redone";
+    public static final String DRAFTING_STATUS_UNDONE = "Undone";
+    public static final int DRAFTING_UNDO_DEPTH = 64;
+
     // Shipwright Status
     public static final String SHIPWRIGHT_STATUS_LAUNCHED = "Launched ";
     public static final String SHIPWRIGHT_STATUS_NEW = "New ship";
-    public static final String SHIPWRIGHT_STATUS_NONE = "";
     public static final String SHIPWRIGHT_STATUS_NONE_KEPT = "No ships are kept here yet";
     public static final String SHIPWRIGHT_STATUS_NOT_SAVED = "Not saved: ";
     public static final String SHIPWRIGHT_STATUS_OPENED = "Opened ";
     public static final String SHIPWRIGHT_STATUS_PICKED_UP = "Picked up, set it down anywhere: ";
-    public static final String SHIPWRIGHT_STATUS_REDONE = "Redone";
     public static final String SHIPWRIGHT_STATUS_REMOVED = "Took away ";
     public static final String SHIPWRIGHT_STATUS_SAVED = "Saved to ";
     public static final String SHIPWRIGHT_STATUS_STYLED = "Dressed in ";
     public static final String SHIPWRIGHT_STATUS_DESIGNED = "Laid ";
     public static final String SHIPWRIGHT_STATUS_SAVE_FAILED = "The ship could not be written";
-    public static final String SHIPWRIGHT_STATUS_UNDONE = "Undone";
     public static final String SHIPWRIGHT_STATUS_UNREADABLE = "Could not read ";
 
     // Shipwright Screen — drawn between the vitality overlay and the menus, the views on cards inside a margin

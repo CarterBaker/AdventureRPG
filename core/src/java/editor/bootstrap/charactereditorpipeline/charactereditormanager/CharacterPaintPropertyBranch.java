@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
 import engine.graphics.color.Color;
@@ -53,9 +54,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
                     EditorSetting.CHARACTER_PAINT_KEY_MAP_ITEM,
                     EditorSetting.CHARACTER_PAINT_KEY_MAP_SETTING,
                     EditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE,
-                    EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR,
-                    EditorSetting.CHARACTER_PAINT_KEY_LAYER_ADD,
-                    EditorSetting.CHARACTER_PAINT_KEY_LAYER_REMOVE -> true;
+                    EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR -> true;
             default -> false;
         };
     }
@@ -190,6 +189,55 @@ class CharacterPaintPropertyBranch extends BranchPackage {
             characterPaintBranch.toggleLayerVisible(canvas, layerIndex);
     }
 
+    // A New, Delete, Move Up or Move Down run from the Layers tab on the map painted; its stack lists bottom first
+    void editLayers(LayerEdit edit) {
+
+        CharacterPaintCanvasStruct canvas = getCanvas();
+
+        if (!isIdle() || canvas == null)
+            return;
+
+        switch (edit) {
+            case ADD -> characterPaintBranch.addLayer(canvas);
+            case REMOVE -> characterPaintBranch.removeLayer(canvas);
+            case MOVE_UP -> characterPaintBranch.moveLayer(canvas, 1);
+            case MOVE_DOWN -> characterPaintBranch.moveLayer(canvas, -1);
+            default -> {
+            }
+        }
+    }
+
+    void renameLayer(String layerName) {
+
+        CharacterPaintCanvasStruct canvas = getCanvas();
+
+        if (isIdle() && canvas != null)
+            characterPaintBranch.renameLayer(canvas, layerName);
+    }
+
+    // The name of the layer painted, empty with none open
+    String getLayerName() {
+
+        CharacterPaintCanvasStruct canvas = getCanvas();
+
+        return canvas != null ? canvas.getLayerName(canvas.getActiveLayer()) : "";
+    }
+
+    // Whether the layer painted takes a new name: any but the base, which is the image itself, the status line
+    // saying so
+    boolean canRenameLayer() {
+
+        CharacterPaintCanvasStruct canvas = getCanvas();
+
+        if (canvas == null)
+            return false;
+
+        if (canvas.getActiveLayer() == 0)
+            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_BASE);
+
+        return canvas.getActiveLayer() > 0;
+    }
+
     // Actions \\
 
     void act(String key) {
@@ -200,8 +248,6 @@ class CharacterPaintPropertyBranch extends BranchPackage {
             return;
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.CHARACTER_PAINT_KEY_LAYER_ADD -> characterPaintBranch.addLayer(canvas);
-            case EditorSetting.CHARACTER_PAINT_KEY_LAYER_REMOVE -> characterPaintBranch.removeLayer(canvas);
             case EditorSetting.CHARACTER_PAINT_KEY_MAP_GENERATE -> characterMapBranch.generate(canvas.getTextureName());
             case EditorSetting.CHARACTER_PAINT_KEY_MAP_CLEAR -> characterMapBranch.clear(canvas.getTextureName());
             default -> {

@@ -17,7 +17,7 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
 
     /*
      * Opens the Layout Planner's menu over the viewport: the status line
-     * names the settlement designed, the layout planned, how many buildings
+     * names the layout designed, the variant planned, how many buildings
      * and roads the plan lays, then the last message, or why nothing is
      * shown, rewritten only when the design or its plan moves. The axis gizmo
      * is every viewport's own (ViewGizmoSystem).
@@ -85,12 +85,12 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
             label.setFontText(LayoutPlannerSetting.STATUS_PREFIX + describe());
     }
 
-    // The settlement, its layout and what the plan lays, then the last message, or why nothing is shown
+    // The layout, its variant and what the plan lays, then the last message, or why nothing is shown
     private String describe() {
 
-        String settlementName = layoutPlannerManager.getSettlementName();
+        String layoutName = layoutPlannerManager.getLayoutName();
 
-        if (settlementName == null)
+        if (layoutName == null)
             return LayoutPlannerSetting.STATUS_NONE;
 
         if (worldManager.getActiveWorld() == null)
@@ -98,8 +98,8 @@ public class LayoutPlannerMenuSystem extends SystemPackage {
 
         String message = layoutPlannerManager.getStatusMessage();
 
-        return settlementName + LayoutPlannerSetting.STATUS_SEPARATOR
-                + LayoutPlannerSetting.STATUS_LAYOUT + layoutPlannerManager.getLayout()
+        return layoutName + LayoutPlannerSetting.STATUS_SEPARATOR
+                + LayoutPlannerSetting.STATUS_VARIANT + layoutPlannerManager.getLayout()
                 + LayoutPlannerSetting.STATUS_SEPARATOR
                 + layoutPlannerViewSystem.getLotCount() + LayoutPlannerSetting.STATUS_BUILDINGS
                 + LayoutPlannerSetting.STATUS_SEPARATOR

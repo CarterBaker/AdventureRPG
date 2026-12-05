@@ -7,7 +7,7 @@ public class SettlementPlannerEntryStruct extends StructPackage {
 
     /*
      * One thing the settlement planner can design and the World Editor place:
-     * whether it is a settlement or a single structure, its registry name,
+     * whether it is a settlement or a single construct, its registry name,
      * and the name shown for it.
      */
 

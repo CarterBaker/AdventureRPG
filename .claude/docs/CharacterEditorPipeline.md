@@ -454,8 +454,8 @@ mesh view skins the part in any pose and the sculpt system stays out of it.
   Green and Blue, `CHARACTER_PAINT_KEY_COLOR`, which work with no character open, since the Image Editor paints with
   the same colour) and the map painted is picked in the Palette tab
   (`CHARACTER_PAINT_KEY_MAP_ITEM`, `CharacterPaintBranch.setMapIndex`), every key read and written through
-  `CharacterPaintPropertyBranch` and listed by `CharacterPaintRowBranch`; Add Layer and Remove Layer are the canvas's
-  tool actions. Save (File) writes every
+  `CharacterPaintPropertyBranch` and listed by `CharacterPaintRowBranch`; its paint layers are made, deleted, moved and
+  renamed by the Layers tab's icons and keys (`CharacterPaintPropertyBranch.editLayers`). Save (File) writes every
   changed map flat into its image, Revert puts the atlas back as the images hold it, Undo and Redo (Edit) step the
   paint history in the Paint tab. Painted maps are the owner's art: never catalogue them.
 - **Maps** (the Palette tab, as Materialize or Bitmap2Material generate maps; the same tab and generators as the Image

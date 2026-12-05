@@ -16,7 +16,7 @@ public final class PlannerFieldUtility extends EngineUtility {
     /*
      * The one path every planner's Properties rows read, step, set and show
      * the numbers and choices of the content they design through, the Tree
-     * Planner's species and the Layout Planner's settlement types alike,
+     * Planner's species and the Layout Planner's layouts and roads alike,
      * straight in the content's Info entry. An edit is the Info Panel's own
      * kind of edit, made through InfoManager.editEntry(), so the file is
      * marked changed, the Info Panel shows the new value and the content is

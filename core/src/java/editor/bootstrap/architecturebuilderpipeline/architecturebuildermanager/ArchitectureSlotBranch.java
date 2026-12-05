@@ -112,7 +112,7 @@ class ArchitectureSlotBranch extends BranchPackage {
         return true;
     }
 
-    // A slot emptied, so every structure keeps what it was authored with there — false when nothing fills it
+    // A slot emptied, so every construct keeps what it was authored with there — false when nothing fills it
     boolean empty(String architectureName, ArchitectureSlotKind kind, String slotName) {
 
         if (read(architectureName, kind, slotName) == null)

@@ -1,18 +1,20 @@
 package editor.runtime.layoutplanner.view;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
+import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.structure.StructureHandle;
-import application.bootstrap.worldpipeline.util.StructurePlacementUtility;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -29,13 +31,14 @@ import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 public class LayoutPlannerViewSystem extends SystemPackage {
 
     /*
-     * Plans the settlement the Layout Planner designs and lays out what the
+     * Plans the layout the Layout Planner designs and lays out what the
      * preview shows of it. Once the design has rested a moment after any
-     * change to it, its type or the world, a type and architecture the game
-     * has registered are planned through
+     * change to it, its layout, its road constructs or the world, a layout
+     * and architecture the game has registered are planned through
      * SettlementManager.planPlacement(), the same path generation takes, at
-     * the site and numbered layout the planner names, in its architecture;
-     * then every structure it stands on its lots, built in that architecture
+     * the site and numbered variant the planner names, in its architecture,
+     * which the planner is told so its Roads node edits the roads it drew;
+     * then every construct it stands on its lots, built in that architecture
      * and turned as it will stand, every road along its centreline at its
      * width and every curtain wall at its height and thickness, gates left
      * open, is laid into the window's VoxelPreviewSystem. A stage whose eye
@@ -46,6 +49,8 @@ public class LayoutPlannerViewSystem extends SystemPackage {
     // Internal
     private LayoutPlannerManager layoutPlannerManager;
     private SettlementManager settlementManager;
+    private LayoutManager layoutManager;
+    private ConstructManager constructManager;
     private ArchitectureManager architectureManager;
     private WorldManager worldManager;
     private BlockManager blockManager;
@@ -58,6 +63,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
     // Plan — what was asked for last, and how long it has rested
     private int askedRevision;
     private int askedSettlementRevision;
+    private int askedConstructRevision;
     private WorldHandle askedWorld;
     private int restFrames;
 
@@ -82,6 +88,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         // Plan
         this.askedRevision = EngineSetting.INDEX_NOT_FOUND;
         this.askedSettlementRevision = EngineSetting.INDEX_NOT_FOUND;
+        this.askedConstructRevision = EngineSetting.INDEX_NOT_FOUND;
         this.restFrames = EngineSetting.INDEX_NOT_FOUND;
     }
 
@@ -89,6 +96,8 @@ public class LayoutPlannerViewSystem extends SystemPackage {
     protected void get() {
         this.layoutPlannerManager = get(LayoutPlannerManager.class);
         this.settlementManager = get(SettlementManager.class);
+        this.layoutManager = get(LayoutManager.class);
+        this.constructManager = get(ConstructManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.worldManager = get(WorldManager.class);
         this.blockManager = get(BlockManager.class);
@@ -104,10 +113,13 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         WorldHandle world = worldManager.getActiveWorld();
         int asked = layoutPlannerManager.getRevision();
         int settlements = settlementManager.getRevision();
+        int constructs = constructManager.getRevision();
 
-        if (asked != askedRevision || settlements != askedSettlementRevision || world != askedWorld) {
+        if (asked != askedRevision || settlements != askedSettlementRevision || constructs != askedConstructRevision
+                || world != askedWorld) {
             this.askedRevision = asked;
             this.askedSettlementRevision = settlements;
+            this.askedConstructRevision = constructs;
             this.askedWorld = world;
             this.restFrames = LayoutPlannerSetting.PLAN_REST_FRAMES;
             return;
@@ -129,22 +141,25 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         this.roadCount = 0;
         this.revision++;
 
-        String settlementName = layoutPlannerManager.getSettlementName();
+        String layoutName = layoutPlannerManager.getLayoutName();
         String architectureName = layoutPlannerManager.getArchitectureName();
 
-        if (world == null || settlementName == null || !settlementManager.hasSettlement(settlementName)
+        if (world == null || layoutName == null || !layoutManager.hasLayout(layoutName)
                 || (!architectureName.isEmpty() && !architectureManager.hasArchitecture(architectureName)))
             return;
 
         WorldPlacementStruct placement = layoutPlannerManager.resolvePlacement(world.getPlacements());
         LayoutPlanStruct plan = settlementManager.planPlacement(world, placement).getLayout();
 
+        layoutPlannerManager.setPlannedArchitecture(plan.getArchitectureHandle());
         layOut(plan);
         voxelPreviewSystem.finish();
         this.planned = true;
         this.lotCount = plan.getLots().length;
         this.roadCount = plan.getPaths().length;
-    }    private void layOut(LayoutPlanStruct plan) {
+    }
+
+    private void layOut(LayoutPlanStruct plan) {
 
         int margin = LayoutPlannerSetting.MARGIN_BLOCKS;
 
@@ -172,7 +187,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
 
         for (int i = 0; i < plan.getLots().length; i++) {
             LayoutLotStruct lot = plan.getLots()[i];
-            lowest = Math.min(lowest, lot.getAnchorY() + lot.getStructureHandle().getMinOffsetY());
+            lowest = Math.min(lowest, lot.getAnchorY() + lot.getConstructHandle().getMinOffsetY());
         }
 
         for (int i = 0; i < plan.getPaths().length; i++)
@@ -186,16 +201,16 @@ public class LayoutPlannerViewSystem extends SystemPackage {
         return lowest == Integer.MAX_VALUE ? 0 : lowest;
     }
 
-    // Every block a lot's structure lays, built in the plan's architecture and turned as it stands
+    // Every block a lot's construct lays, built in the plan's architecture and turned as it stands
     private void layLot(LayoutLotStruct lot, ArchitectureHandle architectureHandle) {
 
-        StructureHandle structure = lot.getStructureHandle();
-        int[] offsetX = structure.getBlockOffsetX();
-        int[] offsetY = structure.getBlockOffsetY();
-        int[] offsetZ = structure.getBlockOffsetZ();
-        short[] blockIDs = structure.getBlockIDs();
-        short[] blockSlotIDs = structure.getBlockSlotIDs();
-        byte[] blockMasks = structure.getBlockMasks();
+        ConstructHandle construct = lot.getConstructHandle();
+        int[] offsetX = construct.getBlockOffsetX();
+        int[] offsetY = construct.getBlockOffsetY();
+        int[] offsetZ = construct.getBlockOffsetZ();
+        short[] blockIDs = construct.getBlockIDs();
+        short[] blockSlotIDs = construct.getBlockSlotIDs();
+        byte[] blockMasks = construct.getBlockMasks();
         int turns = lot.getQuarterTurns();
         long baseX = (long) Math.floor(lot.getPlanX() - originX);
         long baseZ = (long) Math.floor(lot.getPlanZ() - originZ);
@@ -207,19 +222,21 @@ public class LayoutPlannerViewSystem extends SystemPackage {
                     : blockIDs[i];
 
             layBlock(
-                    (int) (baseX + StructurePlacementUtility.rotateX(offsetX[i], offsetZ[i], turns)),
+                    (int) (baseX + ConstructPlacementUtility.rotateX(offsetX[i], offsetZ[i], turns)),
                     lot.getAnchorY() + offsetY[i] - originY,
-                    (int) (baseZ + StructurePlacementUtility.rotateZ(offsetX[i], offsetZ[i], turns)),
+                    (int) (baseZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], turns)),
                     blockID,
-                    StructurePlacementUtility.rotateMask(blockMasks[i] & EngineSetting.SUB_BLOCK_MASK_FULL, turns));
+                    ConstructPlacementUtility.rotateMask(blockMasks[i] & EngineSetting.SUB_BLOCK_MASK_FULL, turns));
         }
     }
 
-    // A road's surface laid a block thick along its centreline, as wide as the road
+    // A road's surface laid a block thick along its centreline, as wide as the road, in the architecture building it
     private void layRoad(RoadPathStruct path) {
 
-        short surface = path.getRoadHandle().getSurfaceBlockIDs()[0];
-        int half = (int) Math.floor(path.getRoadHandle().getHalfWidthBlocks());
+        ConstructRoadStruct road = path.getRoad();
+        short surface = ConstructPlacementUtility.resolveBlockID(
+                path.getArchitectureHandle(), road.getSurfaceSlotIDs()[0], road.getSurfaceBlockIDs()[0]);
+        int half = (int) Math.floor(road.getHalfWidthBlocks());
 
         walk(path, half, 1, surface, null);
     }
@@ -279,9 +296,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
 
         BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(blockID);
 
-        tile = blockHandle.getGeometry() == DynamicGeometryType.NONE
-                ? EngineSetting.INDEX_NOT_FOUND
-                : VoxelPreviewUtility.resolveBlockTile(subVoxelManager, blockHandle);
+        tile = VoxelPreviewUtility.resolveLaidTile(subVoxelManager, blockHandle);
         blockID2Tile.put(blockID, tile);
 
         return tile;
@@ -289,7 +304,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
 
     // Accessible \\
 
-    // Whether the last plan stood up a settlement, and what it holds
+    // Whether the last plan stood the layout up, and what it holds
     public boolean isPlanned() {
         return planned;
     }

@@ -61,10 +61,10 @@ public class LayoutPlannerSetting {
 
     // Text
     public static final String STATUS_PREFIX = "Layout Planner  |  ";
-    public static final String STATUS_NONE = "No settlement chosen — pick one in the Palette tab or the Hierarchy";
+    public static final String STATUS_NONE = "No layout chosen — pick one in the Palette tab or the Hierarchy";
     public static final String STATUS_NO_WORLD = "No world is open to plan the preview on";
     public static final String STATUS_SEPARATOR = "  ·  ";
-    public static final String STATUS_LAYOUT = "Layout ";
+    public static final String STATUS_VARIANT = "Variant ";
     public static final String STATUS_BUILDINGS = " buildings";
     public static final String STATUS_ROADS = " roads";
 }

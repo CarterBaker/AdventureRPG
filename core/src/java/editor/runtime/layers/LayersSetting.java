@@ -4,8 +4,8 @@ public class LayersSetting {
 
     /*
      * Constants used only by LayersContext — its menu, the layer row and
-     * view button templates with the element ids they are filled through, its entry
-     * points, how rows are indented, how a hidden layer's eye and a folded
+     * view button templates with the element ids they are filled through,
+     * the icon of each edit at its foot, its entry points, how rows are indented, how a hidden layer's eye and a folded
      * group holding the active layer are drawn, and the title shown while no
      * window works on layers.
      */
@@ -32,12 +32,20 @@ public class LayersSetting {
     public static final String ELEMENT_LABEL = "layer_label";
     public static final String ELEMENT_VIEW_LABEL = "layer_view_label";
 
+    // Edits — the icon of each edit at the tab's foot, in LayerEdit's order
+    public static final String[] ELEMENT_EDIT_ICONS = {
+            "layers_panel_new_layer_icon",
+            "layers_panel_delete_layer_icon",
+            "layers_panel_move_layer_up_icon",
+            "layers_panel_move_layer_down_icon",
+            "layers_panel_rename_layer_icon" };
+
     // Layout
     public static final float INDENT_PIXELS = 14f;
     public static final float TOGGLE_WIDTH_PIXELS = 16f;
     public static final float EYE_WIDTH_PIXELS = 20f;
 
-    // Colors — a hidden layer's eye is drawn this faint
+    // Colors — a hidden layer's eye, and the icon of an edit the stack does not take, are drawn this faint
     public static final float EYE_HIDDEN_ALPHA = 0.25f;
 
     // Text

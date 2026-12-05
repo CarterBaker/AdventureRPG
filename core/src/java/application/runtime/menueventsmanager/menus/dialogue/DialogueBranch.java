@@ -6,7 +6,6 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
-import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -141,14 +140,14 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         EntityInstance faced = playerManager.findFacedEntityForWindow(windowID, RuntimeSetting.DIALOGUE_REACH_BLOCKS);
         NpcInstance resident = faced != null ? npcManager.findResident(faced) : null;
 
-        return resident != null && !resident.isFallen() && resident.getMind() == NpcMind.CALM ? resident : null;
+        return resident != null && !resident.isFallen() && resident.getMind().isPeaceful() ? resident : null;
     }
 
-    // True while the resident is still in the world and, until the talk has ended, still calm
+    // True while the resident is still in the world and, until the talk has ended, still at peace
     private boolean isPartnerPresent() {
         return npcManager.findResident(partner.getEntityInstance()) == partner
                 && !partner.isFallen()
-                && (ended || partner.getMind() == NpcMind.CALM);
+                && (ended || partner.getMind().isPeaceful());
     }
 
     // Open / Close \\

@@ -28,14 +28,14 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     /*
      * Owns the Architecture Builder's shared state: the architecture worked
      * on, the one the Hierarchy and the Palette tab pick, and the slot picked
-     * in the Layers tab, every block slot grouped as its structures name it
+     * in the Layers tab, every block slot grouped as its constructs name it
      * (Siding, Roof, Floor...) and every furnishing table grouped by its
      * folder (Beds: Large, Small, Parents, Kids Bunk...). A slot is a layer;
      * its group and its kind are layers holding it. The Palette tab lists
      * every architecture, then what the picked slot may be filled with: every
      * whole block that breaks into a piece for a block slot, every piece of
      * furniture for a furniture slot, each after the choice to leave the slot
-     * as structures were authored. Choosing one fills the slot in the
+     * as constructs were authored. Choosing one fills the slot in the
      * architecture's entry through ArchitectureSlotBranch, so the file is
      * changed, saved and reverted as any content and every builder tab shows
      * the new look at once. The catalogue of slots is gathered again whenever
@@ -334,7 +334,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // Catalogue \\
 
-    // Every slot of each kind, those structures name and those the architecture fills, sorted so groups lie together
+    // Every slot of each kind, those constructs name and those the architecture fills, sorted so groups lie together
     private void gatherSlots() {
 
         scratchNames.clear();

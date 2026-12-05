@@ -1,13 +1,13 @@
 package application.runtime.shipdesign;
 
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
+import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
-import application.bootstrap.shipwrightpipeline.util.ShipNameUtility;
 import application.kernel.inputpipeline.inputmanager.InputManager;
-import application.runtime.shipwright.ShipwrightLeave;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.settings.KeyBindings;
@@ -38,7 +38,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
     private MenuInstance dialogMenu;
 
     // Leave — what the open question would go on to do
-    private ShipwrightLeave pendingLeave;
+    private DraftLeave pendingLeave;
     private String pendingDesignName;
 
     // Close — what walking away from the easel does
@@ -84,7 +84,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
     // Leave \\
 
     // Starts a new design, opens a kept one or walks away, asking first over unsaved work
-    public void requestLeave(ShipwrightLeave leave, String designName) {
+    public void requestLeave(DraftLeave leave, String designName) {
 
         if (!shipDesignSystem.isOpen())
             return;
@@ -105,12 +105,12 @@ public class ShipDesignDialogSystem extends SystemPackage {
         if (!shipDesignSystem.isOpen() || !shipDesignSystem.getSession().isDirty())
             return true;
 
-        requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
 
         return false;
     }
 
-    private void leave(ShipwrightLeave leave, String designName) {
+    private void leave(DraftLeave leave, String designName) {
 
         ShipDesignSessionInstance session = shipDesignSystem.getSession();
 
@@ -168,7 +168,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
         }
 
         for (int i = 0; i < designNames.size(); i++)
-            injectDesignRow(ShipNameUtility.toWords(designNames.get(i)), designNames.get(i));
+            injectDesignRow(DraftNameUtility.toWords(designNames.get(i)), designNames.get(i));
     }
 
     private void injectDesignRow(String label, String designName) {
@@ -185,7 +185,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
         closeDialog();
 
         if (!designName.isEmpty())
-            requestLeave(ShipwrightLeave.OPEN, designName);
+            requestLeave(DraftLeave.OPEN, designName);
     }
 
     // Dialogs \\
@@ -199,7 +199,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
 
         setMessage((designName.isEmpty()
                 ? EngineSetting.SHIP_DESIGN_NAME_UNNAMED
-                : ShipNameUtility.toWords(designName)) + EngineSetting.SHIP_DESIGN_TEXT_UNSAVED_CHANGES);
+                : DraftNameUtility.toWords(designName)) + EngineSetting.SHIP_DESIGN_TEXT_UNSAVED_CHANGES);
     }
 
     private void openNotice(String message) {

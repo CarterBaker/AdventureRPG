@@ -26,7 +26,7 @@ public class MacroMeshBranch extends BranchPackage {
      * one sinks below the ground, and only a cell with a canopy corner is
      * drawn, so a forest's edge breaks off in jagged slopes into the land.
      * Settlements are a grid laid the same way after the land, their
-     * structures, walls and bridges rising out of the land in their own
+     * constructs, walls and bridges rising out of the land in their own
      * colors. Nearer tiles lay their trees as faceted shapes in the tree
      * buffers instead of a canopy, whole shapes only and every crown before any trunk, so a tile
      * crowded past what one mesh can index gives up trunks before crowns.
@@ -141,10 +141,10 @@ public class MacroMeshBranch extends BranchPackage {
                 scratch.canopyCount, EngineSetting.TREE_CANOPY_SINK_BLOCKS, vertices, indices);
     }
 
-    void assembleStructures(MacroBuildAsyncContainer scratch, FloatArrayList vertices, ShortArrayList indices) {
+    void assembleConstructs(MacroBuildAsyncContainer scratch, FloatArrayList vertices, ShortArrayList indices) {
         assembleRaised(
-                scratch, scratch.structureHeights, scratch.structureTopColors, scratch.structureSideColors,
-                scratch.structureCount, EngineSetting.SETTLEMENT_MACRO_SINK_BLOCKS, vertices, indices);
+                scratch, scratch.constructHeights, scratch.constructTopColors, scratch.constructSideColors,
+                scratch.constructCount, EngineSetting.SETTLEMENT_MACRO_SINK_BLOCKS, vertices, indices);
     }
 
     // A grid over the land where every raised lattice point stands its height above the ground in its own colors

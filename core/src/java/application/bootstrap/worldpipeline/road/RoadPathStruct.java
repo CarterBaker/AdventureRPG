@@ -1,11 +1,15 @@
 package application.bootstrap.worldpipeline.road;
 
+import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
 import engine.root.StructPackage;
 
 public class RoadPathStruct extends StructPackage {
 
     /*
-     * One planned run of road, immutable once planned: its road type and its
+     * One planned run of road, immutable once planned: the road construct it
+     * lays, the architecture building it (null to lay it as authored), and its
      * centreline as points a few blocks apart, in the unwrapped blocks of the
      * plan that laid it, each with the height of the road's surface there,
      * how the road meets the land there and how far along the road it lies.
@@ -13,11 +17,13 @@ public class RoadPathStruct extends StructPackage {
      * the block the surface is laid in and its fraction the half step a
      * smoothed slope lays above it. The bounds take in the road's half width
      * and shoulder, so a chunk tells whether the road can reach it at a
-     * glance.
+     * glance. The colors are those of the blocks its architecture lays, which
+     * distant terrain and the map draw it in.
      */
 
     // Road
-    private final RoadHandle roadHandle;
+    private final ConstructHandle constructHandle;
+    private final ArchitectureHandle architectureHandle;
 
     // Points
     private final double[] pointX;
@@ -32,10 +38,16 @@ public class RoadPathStruct extends StructPackage {
     private final double minZ;
     private final double maxZ;
 
+    // Colors
+    private final int surfaceColor;
+    private final int sideColor;
+    private final int deckColor;
+
     // Constructor \\
 
     public RoadPathStruct(
-            RoadHandle roadHandle,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
             double[] pointX,
             double[] pointZ,
             float[] pointY,
@@ -44,10 +56,14 @@ public class RoadPathStruct extends StructPackage {
             double minX,
             double maxX,
             double minZ,
-            double maxZ) {
+            double maxZ,
+            int surfaceColor,
+            int sideColor,
+            int deckColor) {
 
         // Road
-        this.roadHandle = roadHandle;
+        this.constructHandle = constructHandle;
+        this.architectureHandle = architectureHandle;
 
         // Points
         this.pointX = pointX;
@@ -61,12 +77,26 @@ public class RoadPathStruct extends StructPackage {
         this.maxX = maxX;
         this.minZ = minZ;
         this.maxZ = maxZ;
+
+        // Colors
+        this.surfaceColor = surfaceColor;
+        this.sideColor = sideColor;
+        this.deckColor = deckColor;
     }
 
     // Accessible \\
 
-    public RoadHandle getRoadHandle() {
-        return roadHandle;
+    public ConstructHandle getConstructHandle() {
+        return constructHandle;
+    }
+
+    public ArchitectureHandle getArchitectureHandle() {
+        return architectureHandle;
+    }
+
+    // The road its construct lays
+    public ConstructRoadStruct getRoad() {
+        return constructHandle.getRoad();
     }
 
     public int getPointCount() {
@@ -111,5 +141,17 @@ public class RoadPathStruct extends StructPackage {
 
     public double getMaxZ() {
         return maxZ;
+    }
+
+    public int getSurfaceColor() {
+        return surfaceColor;
+    }
+
+    public int getSideColor() {
+        return sideColor;
+    }
+
+    public int getDeckColor() {
+        return deckColor;
     }
 }

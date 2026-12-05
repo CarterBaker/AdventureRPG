@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
@@ -30,6 +31,7 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class PlayerSaveBranch extends BranchPackage {
 
@@ -41,12 +43,12 @@ class PlayerSaveBranch extends BranchPackage {
      * filled slot. The location records the world, the chunk coordinate, and
      * the chunk-local position the player stands at, on a globe as the face
      * cell its grid's chart lays it on, so a save never depends on the path
-     * the chart followed. The inventory records
-     * the item in every filled equipment slot, how many a stack holds, the
-     * slots left hidden, and — for any container item — everything packed
-     * inside it with where it rests, however deeply nested. The look is the
-     * character and the inventory alone, without a place, for copying how
-     * any being appears.
+     * the chart followed. The inventory records the item in every filled
+     * equipment slot, how many a stack holds, the slots left hidden, and —
+     * for any container item — everything packed inside it with where it
+     * rests, however deeply nested. The discoveries record every name the
+     * player has found, in the order found. The look is the character and the
+     * inventory alone, without a place, for copying how any being appears.
      */
 
     // Internal
@@ -81,6 +83,7 @@ class PlayerSaveBranch extends BranchPackage {
         playerArpg.add("character", buildCharacter(player));
         playerArpg.add("location", buildLocation(player));
         playerArpg.add("inventory", buildInventory(player.getInventoryHandle()));
+        playerArpg.add("discoveries", buildDiscoveries(player.getDiscoveryHandle()));
 
         ArpgUtility.writeObject(characterFile, playerArpg);
     }
@@ -111,6 +114,18 @@ class PlayerSaveBranch extends BranchPackage {
                     player.getRaceGender()));
 
         return characterArpg;
+    }
+
+    // Every discovery by name, in the order found
+    private ArpgArrayStruct buildDiscoveries(DiscoveryHandle discoveryHandle) {
+
+        ArpgArrayStruct discoveriesArpg = new ArpgArrayStruct();
+        ObjectArrayList<String> discoveries = discoveryHandle.getDiscoveries();
+
+        for (int i = 0; i < discoveries.size(); i++)
+            discoveriesArpg.add(discoveries.get(i));
+
+        return discoveriesArpg;
     }
 
     private ArpgObjectStruct buildAppearance(

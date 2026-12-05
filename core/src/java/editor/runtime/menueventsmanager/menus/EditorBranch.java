@@ -252,16 +252,20 @@ public class EditorBranch extends BranchPackage {
         tabManager.openArchitectureBuilder(window.getGLWindow());
     }
 
-    public void openStructureEditor(WindowInstance window) {
-        tabManager.openStructureEditor(window.getGLWindow());
+    public void openConstructEditor(WindowInstance window) {
+        tabManager.openConstructEditor(window.getGLWindow());
+    }
+
+    public void openConnections(WindowInstance window) {
+        tabManager.openConnections(window.getGLWindow());
+    }
+
+    public void openStructureTable(WindowInstance window) {
+        tabManager.openStructureTable(window.getGLWindow());
     }
 
     public void openLayoutPlanner(WindowInstance window) {
         tabManager.openLayoutPlanner(window.getGLWindow());
-    }
-
-    public void openRoadPlanner(WindowInstance window) {
-        tabManager.openRoadPlanner(window.getGLWindow());
     }
 
     public void openTreeViewer(WindowInstance window) {

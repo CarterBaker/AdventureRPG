@@ -121,14 +121,4 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
         worldMapLayerSystem.toggleShown(layerKey);
     }
 
-    // The map's layers are fixed: none is added or deleted
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
 }

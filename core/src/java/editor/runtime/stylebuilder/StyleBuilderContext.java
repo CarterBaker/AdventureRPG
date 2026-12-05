@@ -131,17 +131,6 @@ public class StyleBuilderContext extends ContextPackage
     public void toggleLayerVisible(String layerKey) {
     }
 
-    // A style's slots are fixed, so the stack takes no new layers
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Palette \\
 
     // Every style, then the slot picked left as built

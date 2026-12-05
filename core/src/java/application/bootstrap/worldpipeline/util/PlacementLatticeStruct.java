@@ -9,7 +9,7 @@ public class PlacementLatticeStruct extends StructPackage {
 
     /*
      * The placement cells a planner rolls its sites in, around one home chunk.
-     * On a torus they are the cells StructurePlacementUtility lays, a spacing
+     * On a torus they are the cells ConstructPlacementUtility lays, a spacing
      * wide and wrapping with the world, and positions are the world's own. On
      * a globe each cube face holds a whole number of square cells, as near the
      * spacing as fits, laid on the home face's plane and run on past its
@@ -70,9 +70,9 @@ public class PlacementLatticeStruct extends StructPackage {
             IntArrayList outCellsZ) {
 
         if (!globe) {
-            StructurePlacementUtility.collectCells(
+            ConstructPlacementUtility.collectCells(
                     minX, maxX, worldHandle.getWorldScale().x, spacingBlocks, outCellsX);
-            StructurePlacementUtility.collectCells(
+            ConstructPlacementUtility.collectCells(
                     minZ, maxZ, worldHandle.getWorldScale().y, spacingBlocks, outCellsZ);
             return;
         }
@@ -134,7 +134,7 @@ public class PlacementLatticeStruct extends StructPackage {
     public long anchorX(float rollX, float rollZ, int separationBlocks) {
 
         if (!globe)
-            return StructurePlacementUtility.computeCellAnchor(cellX, spacingBlocks, separationBlocks, rollX);
+            return ConstructPlacementUtility.computeCellAnchor(cellX, spacingBlocks, separationBlocks, rollX);
 
         return (long) Math.floor(home.toChartX(anchorU(rollX, rollZ, separationBlocks),
                 anchorV(rollX, rollZ, separationBlocks)));
@@ -143,7 +143,7 @@ public class PlacementLatticeStruct extends StructPackage {
     public long anchorZ(float rollX, float rollZ, int separationBlocks) {
 
         if (!globe)
-            return StructurePlacementUtility.computeCellAnchor(cellZ, spacingBlocks, separationBlocks, rollZ);
+            return ConstructPlacementUtility.computeCellAnchor(cellZ, spacingBlocks, separationBlocks, rollZ);
 
         return (long) Math.floor(home.toChartZ(anchorU(rollX, rollZ, separationBlocks),
                 anchorV(rollX, rollZ, separationBlocks)));

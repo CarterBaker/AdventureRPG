@@ -638,6 +638,13 @@ public class ItemEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
+    // A new part of the material chosen in the Materials tab, picked
+    public void addPart() {
+
+        if (activeDocument != null)
+            itemEditBranch.addPart(activeDocument, materialsManager.getSelectedMaterial());
+    }
+
     public void removeSelectedPart() {
 
         if (activeDocument != null)
@@ -692,17 +699,9 @@ public class ItemEditorManager extends ManagerPackage {
             }
     }
 
-    // The tab's actions, run exactly as the Layers tab's icons and the Tools tab run them
+    // The tab's actions, run exactly as the Tools tab runs them
     public void act(String actionKey, WindowInstance osWindow) {
-
-        if (activeDocument == null)
-            return;
-
-        if (actionKey.equals(EditorSetting.ITEM_EDITOR_KEY_PART_ADD))
-            itemEditBranch.addPart(activeDocument, materialsManager.getSelectedMaterial());
-        else if (actionKey.equals(EditorSetting.ITEM_EDITOR_KEY_PART_REMOVE))
-            itemEditBranch.removeSelectedPart(activeDocument);
-        else if (actionKey.equals(EditorSetting.ITEM_EDITOR_KEY_PAINT))
+        if (activeDocument != null && actionKey.equals(EditorSetting.ITEM_EDITOR_KEY_PAINT))
             paintActiveItem(osWindow);
     }
 

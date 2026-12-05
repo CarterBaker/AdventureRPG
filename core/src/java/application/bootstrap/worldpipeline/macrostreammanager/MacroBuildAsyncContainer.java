@@ -66,11 +66,11 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
     float[] impostor;
     TreeModelStruct model;
 
-    // Settlements — blocks structures, walls and bridges stand above the ground, zero where none do
-    float[] structureHeights;
-    float[] structureTopColors;
-    float[] structureSideColors;
-    int structureCount;
+    // Settlements — blocks constructs, walls and bridges stand above the ground, zero where none do
+    float[] constructHeights;
+    float[] constructTopColors;
+    float[] constructSideColors;
+    int constructCount;
 
     // Layouts
     ObjectArrayList<LayoutPlanStruct> layouts;
@@ -100,9 +100,9 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
         this.modelImpostors = new FloatArrayList();
         this.impostor = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
         this.model = new TreeModelStruct();
-        this.structureHeights = new float[MAX_SAMPLE_COUNT];
-        this.structureTopColors = new float[MAX_SAMPLE_COUNT];
-        this.structureSideColors = new float[MAX_SAMPLE_COUNT];
+        this.constructHeights = new float[MAX_SAMPLE_COUNT];
+        this.constructTopColors = new float[MAX_SAMPLE_COUNT];
+        this.constructSideColors = new float[MAX_SAMPLE_COUNT];
         this.layouts = new ObjectArrayList<>();
         this.layoutSurface = new LayoutSurfaceStruct();
         this.sample = new TerrainSurfaceSampleStruct();
@@ -114,7 +114,7 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
         sample.getBlend().reset();
         this.openWaterCount = 0;
         this.canopyCount = 0;
-        this.structureCount = 0;
+        this.constructCount = 0;
         this.layouts.clear();
         standInCrowns.clear();
         standInTrunks.clear();

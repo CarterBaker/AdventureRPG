@@ -9,7 +9,7 @@ public enum WorldEditorMode {
     /*
      * What the World Editor's canvas is working on: Paint, the biome image,
      * painted with the biome palette's biome, Settlements, the
-     * settlements and structures placed by hand on the world, chosen in the
+     * settlements and constructs placed by hand on the world, chosen in the
      * Settlement Planner, or Cameras, the views the main menu looks out
      * from, designed in the Camera Planner. A placing mode is its own tool
      * canvas and holds only its own kinds of placement, so its tools never
@@ -22,7 +22,7 @@ public enum WorldEditorMode {
             EditorSetting.WORLD_EDITOR_MODE_SETTLEMENTS,
             ToolCanvas.SETTLEMENTS,
             WorldPlacementKind.SETTLEMENT,
-            WorldPlacementKind.STRUCTURE),
+            WorldPlacementKind.CONSTRUCT),
     CAMERAS(EditorSetting.WORLD_EDITOR_MODE_CAMERAS, ToolCanvas.CAMERAS, WorldPlacementKind.CAMERA);
 
     // Internal

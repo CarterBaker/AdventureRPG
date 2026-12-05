@@ -43,6 +43,21 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   index by ID afterwards. Names are the only uniqueness requirement; a duplicate name is an error. IDs differ between
   runs, so never persist an ID (saves store names) and never seed anything with one: world generation salts its
   noise with `RegistryUtility.toNameSeed(name)`. Items keep their index in the upper 16 bits (`ItemRegistryUtility`).
+- **One world, many players.** The game has one world to a computer (perhaps a second for multiplayer, kept apart);
+  a save is a player within that world. What belongs to the world (cells changed after generation, structures players
+  stood) is kept once per world under `Saves/Worlds/<World>/`, shared by every character, never in a character's save.
+- **Every save goes through the save pipeline.** `SaveManager` (`application.bootstrap.savepipeline`) owns what is
+  written to and read from `Saves/`, a branch to each kind (`PlayerSaveBranch`, `ChunkEditBranch`,
+  `PlacementSaveBranch`, `LibrarySaveBranch`); other systems call it, never a file of their own under `Saves/`. The
+  libraries a player keeps (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through
+  `SaveManager.listLibrary` and its `*LibraryEntry` methods; files of other kinds a library keeps beside its entries
+  (a design's picture and bake) go into the folder `resolveLibraryDirectory` names. Cells changed after
+  generation are recorded through `SaveManager.recordCell` by `BlockPlacementSystem`, kept by name in canonical chunk
+  axes in region files of `CHUNK_EDIT_REGION_CHUNKS` square, laid back over every chunk generated
+  (`SaveManager.applyEdits`, `GenerationBranch`) and written whenever a character is saved. What generation stood in
+  each changed cell is kept as it is overwritten, so `BlockPlacementSystem.restoreCell` gives a cell back as it was
+  built and the saves forget it; villagers mend their own village's buildings that way (`NpcRepairBranch`, the
+  `REPAIR` mind), never a structure a player stood or the world's own placements.
 - **No raw `Thread` usage.** Async work goes through the thread pipeline.
 - **Errors use `throwException(...)`** with a clear, specific message. Logging uses the `UtilityPackage` helpers.
 - **Collections** use fastutil (`Object2ObjectOpenHashMap`, `ObjectArrayList`, `Int2ObjectOpenHashMap`, etc.),

@@ -2,22 +2,22 @@ package application.bootstrap.shipwrightpipeline.shipwright;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import engine.root.EngineSetting;
-import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class ShipBlueprintStruct extends StructPackage {
+public class ShipBlueprintStruct extends DraftBlueprintStruct<ShipBlueprintStruct> {
 
     /*
      * A vehicle as it is drawn at the drafting table, everything its file
-     * keeps, the category it is drawn and built as, the style it is
-     * dressed in and the designs laid on its sails and its flag. A ship is a stack of
-     * decks from the bottom up, each drawn as its outline: how many octants it
-     * reaches out from the centre line at every octant along the sheet, on
+     * keeps, the category it is drawn and built as, the style it is dressed
+     * in and the designs laid on its sails and its flag. A ship is a stack of
+     * decks from the bottom up, each drawn as its outline: how many octants
+     * it reaches out from the centre line at every octant along the sheet, on
      * each side, drawn mirrored to both sides or, as a porch, to one. The
      * waist is cut through a deck's floor octant by octant and a roof laid
      * over its open floor the same way, each kept sorted, every octant with
@@ -29,10 +29,9 @@ public class ShipBlueprintStruct extends StructPackage {
      * and lips are kept sorted and a place holds at most one of them. Every
      * drive (inboard and outboard motors, fans and the envelope) stands on a
      * deck the same way, kept sorted by kind. The helm, the console and the
-     * capstan are one placement each, and masts stand on the centre
-     * line kept from the stern forward. Copied whole for undo; every list
-     * writes in a fixed order, so saving an unchanged blueprint writes the
-     * same bytes.
+     * capstan are one placement each, and masts stand on the centre line kept
+     * from the stern forward. Copied whole for undo; every list writes in a
+     * fixed order, so saving an unchanged blueprint writes the same bytes.
      */
 
     // Identity
@@ -145,6 +144,7 @@ public class ShipBlueprintStruct extends StructPackage {
         this.masts = new ObjectArrayList<>();
     }
 
+    @Override
     public ShipBlueprintStruct copy() {
 
         ShipBlueprintStruct copy = new ShipBlueprintStruct();
@@ -154,6 +154,7 @@ public class ShipBlueprintStruct extends StructPackage {
     }
 
     // Takes on everything another blueprint holds
+    @Override
     public void set(ShipBlueprintStruct other) {
 
         // Identity
@@ -659,6 +660,7 @@ public class ShipBlueprintStruct extends StructPackage {
         this.shipName = shipName;
     }
 
+    @Override
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
     }
@@ -703,6 +705,7 @@ public class ShipBlueprintStruct extends StructPackage {
         return !shipName.isEmpty();
     }
 
+    @Override
     public String getDisplayName() {
         return displayName;
     }

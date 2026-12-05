@@ -31,7 +31,7 @@ class WorldBuilder extends BuilderPackage {
      * companion file is also the durable home for the world's generation
      * seed: once assigned, it is written back to disk immediately so every
      * future load reproduces the same terrain. Its hand-picked settlement
-     * and structure placements, whether settlements also grow on their own,
+     * and construct placements, whether settlements also grow on their own,
      * and whether its time ticks, are read from it too.
      * The height layer beside the world image is read with it and must match
      * its size; a world without one gets a neutral layer, written to disk only

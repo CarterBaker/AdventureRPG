@@ -178,16 +178,6 @@ public class TimelineContext extends ContextPackage
     public void toggleLayerVisible(String layerKey) {
     }
 
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Palette \\
 
     @Override

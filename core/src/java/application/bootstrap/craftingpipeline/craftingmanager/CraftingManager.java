@@ -1,5 +1,7 @@
 package application.bootstrap.craftingpipeline.craftingmanager;
 
+import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
+import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import application.bootstrap.craftingpipeline.recipe.RecipeHandle;
 import application.bootstrap.craftingpipeline.recipemanager.RecipeManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -18,12 +20,19 @@ public class CraftingManager extends ManagerPackage {
      * when it has none. A station's option, such as a fitting at the drafting
      * table, is locked when recipes unlock it and the being has unlocked none
      * of them; an option no recipe names is open to all, so the game is whole
-     * before any recipe is written. Nothing is locked for no being, as at the
-     * editor's table. How recipes are crafted is not decided yet.
+     * before any recipe is written, unless it names a discovery to fall back
+     * on, as a structure does: then it opens once the being has found
+     * anything at or under that path. Recipes always decide where they exist,
+     * so a great castle can ask for many of its rooms, a talk with an
+     * architect or anything else a requirement reads. Nothing is locked for
+     * no being, as at the editor's table. How recipes are crafted is not
+     * decided yet. It also holds the core every drafting table shares
+     * (DraftingBranch), the ship's and the structure's alike.
      */
 
     // Internal
     private RecipeManager recipeManager;
+    private DraftingBranch draftingBranch;
     private ProgressionManager progressionManager;
 
     // Scratch
@@ -36,6 +45,9 @@ public class CraftingManager extends ManagerPackage {
 
         // Scratch
         this.lockText = new StringBuilder();
+
+        // Branches
+        this.draftingBranch = create(DraftingBranch.class);
     }
 
     @Override
@@ -53,25 +65,42 @@ public class CraftingManager extends ManagerPackage {
     // True when a station option is locked for a being: recipes unlock it and it has unlocked none; never for no
     // being
     public boolean isLocked(EntityInstance entity, String unlockName) {
+        return isLocked(entity, unlockName, null);
+    }
+
+    // As isLocked, an option no recipe names staying locked until the being has found anything at or under the
+    // discovery path given, null for none
+    public boolean isLocked(EntityInstance entity, String unlockName, String discoveryName) {
 
         if (entity == null)
             return false;
 
         IntArrayList recipeIDs = recipeManager.getUnlockRecipeIDs(unlockName);
 
+        if (recipeIDs.isEmpty())
+            return discoveryName != null && progressionManager.getDiscoveryCount(entity, discoveryName) == 0;
+
         for (int i = 0; i < recipeIDs.size(); i++)
             if (isUnlocked(entity, recipeManager.getRecipeHandleFromRecipeID(recipeIDs.getInt(i))))
                 return false;
 
-        return !recipeIDs.isEmpty();
+        return true;
     }
 
     // What unlocks a station option, in words: every unlocking recipe's requirements offered as choices
     public String describeLock(String unlockName) {
+        return describeLock(unlockName, null);
+    }
+
+    // As describeLock, the discovery path given standing for the recipes when none names the option
+    public String describeLock(String unlockName, String discoveryName) {
 
         IntArrayList recipeIDs = recipeManager.getUnlockRecipeIDs(unlockName);
 
         lockText.setLength(0);
+
+        if (recipeIDs.isEmpty() && discoveryName != null)
+            lockText.append(progressionManager.describeDiscovery(discoveryName));
 
         for (int i = 0; i < recipeIDs.size(); i++) {
 
@@ -83,6 +112,21 @@ public class CraftingManager extends ManagerPackage {
         }
 
         return lockText.toString();
+    }
+
+    // Drafting \\
+
+    public <B extends DraftBlueprintStruct<B>> boolean undoDraft(DraftSessionInstance<B> session) {
+        return draftingBranch.undo(session);
+    }
+
+    public <B extends DraftBlueprintStruct<B>> boolean redoDraft(DraftSessionInstance<B> session) {
+        return draftingBranch.redo(session);
+    }
+
+    // The blueprint as it stood before the name typed was put on it, null when the name did not change it
+    public <B extends DraftBlueprintStruct<B>> B renameDraft(DraftSessionInstance<B> session, String displayName) {
+        return draftingBranch.rename(session, displayName);
     }
 
     // Accessible \\

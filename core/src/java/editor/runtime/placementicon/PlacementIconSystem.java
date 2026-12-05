@@ -8,7 +8,7 @@ import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
-import application.bootstrap.worldpipeline.util.StructurePlacementUtility;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -26,7 +26,7 @@ public class PlacementIconSystem extends SystemPackage {
      * Draws one simple icon per hand placement for whichever view of the
      * world its context shows, at the window position the view works out: a
      * house, upright, for a settlement, a banner turned the way it faces for
-     * a structure and a camera turned the way it looks for a camera, each
+     * a construct and a camera turned the way it looks for a camera, each
      * kind in its own shape and color, and the placement a planner is
      * editing, and every placement the World Editor's Select tool holds,
      * larger and in its highlight. Icon quads are pooled with their own
@@ -74,13 +74,13 @@ public class PlacementIconSystem extends SystemPackage {
         // Kinds
         this.kind2Shape = new float[WorldPlacementKind.VALUES.length];
         this.kind2Shape[WorldPlacementKind.SETTLEMENT.ordinal()] = EditorSetting.PLACEMENT_ICON_SHAPE_SETTLEMENT;
-        this.kind2Shape[WorldPlacementKind.STRUCTURE.ordinal()] = EditorSetting.PLACEMENT_ICON_SHAPE_STRUCTURE;
+        this.kind2Shape[WorldPlacementKind.CONSTRUCT.ordinal()] = EditorSetting.PLACEMENT_ICON_SHAPE_CONSTRUCT;
         this.kind2Shape[WorldPlacementKind.CAMERA.ordinal()] = EditorSetting.PLACEMENT_ICON_SHAPE_CAMERA;
         this.kind2Color = new Vector4[WorldPlacementKind.VALUES.length];
         this.kind2Color[WorldPlacementKind.SETTLEMENT.ordinal()] = toColor(
                 EditorSetting.PLACEMENT_ICON_COLOR_SETTLEMENT);
-        this.kind2Color[WorldPlacementKind.STRUCTURE.ordinal()] = toColor(
-                EditorSetting.PLACEMENT_ICON_COLOR_STRUCTURE);
+        this.kind2Color[WorldPlacementKind.CONSTRUCT.ordinal()] = toColor(
+                EditorSetting.PLACEMENT_ICON_COLOR_CONSTRUCT);
         this.kind2Color[WorldPlacementKind.CAMERA.ordinal()] = toColor(EditorSetting.PLACEMENT_ICON_COLOR_CAMERA);
     }
 
@@ -143,7 +143,7 @@ public class PlacementIconSystem extends SystemPackage {
         drawn++;
     }
 
-    // A house stands upright, a banner faces its structure's front and a camera looks along its yaw, world z
+    // A house stands upright, a banner faces its construct's front and a camera looks along its yaw, world z
     // running down the window
     private void resolveFacing(WorldPlacementStruct placement) {
 
@@ -151,8 +151,8 @@ public class PlacementIconSystem extends SystemPackage {
 
             case SETTLEMENT -> iconDirection.set(Direction3Vector.SOUTH.x, -Direction3Vector.SOUTH.z);
 
-            case STRUCTURE -> {
-                Direction3Vector facing = StructurePlacementUtility.rotateDirection(
+            case CONSTRUCT -> {
+                Direction3Vector facing = ConstructPlacementUtility.rotateDirection(
                         Direction3Vector.NORTH, placement.getQuarterTurns());
                 iconDirection.set(facing.x, -facing.z);
             }

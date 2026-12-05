@@ -4,6 +4,8 @@ import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManag
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.cavebiomemanager.CaveBiomeManager;
+import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.gridmanager.GridManager;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
@@ -11,8 +13,6 @@ import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
 import application.bootstrap.worldpipeline.rivermanager.RiverManager;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.structurelistmanager.StructureListManager;
-import application.bootstrap.worldpipeline.structuremanager.StructureManager;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemManager;
@@ -32,19 +32,20 @@ public class WorldPipeline extends PipelinePackage {
      * cave biome lines its caves with blocks and coverings, ahead of the
      * biomes that hold cave biomes beneath them. WorldStreamManager must
      * update before WorldRenderManager each frame so the render queue is
-     * current when rendering runs. WorldTickManager
-     * is registered immediately after WorldStreamManager so its update() runs
-     * later in the same frame, after that frame's wrap state is known.
-     * RiverManager follows WorldGenerationManager, whose bare land it plans
-     * rivers against and which carves them into every column, and its update
-     * restreams whatever a background drainage rebuild changed.
-     * StructureManager follows WorldGenerationManager, whose terrain probe it
-     * anchors structures against, and the settlement managers follow it in
-     * the order they resolve one another: roads, the structure lists that
-     * draw from structures, the architectures that name both, the layouts
-     * they are laid as, and the settlements built from them all. TreeManager
-     * follows in turn, so the game day it publishes each frame is current
-     * before the world streams.
+     * current when rendering runs. WorldTickManager is registered immediately
+     * after WorldStreamManager so its update() runs later in the same frame,
+     * after that frame's wrap state is known. RiverManager follows
+     * WorldGenerationManager, whose bare land it plans rivers against and
+     * which carves them into every column, and its update restreams whatever
+     * a background drainage rebuild changed. ConstructManager follows
+     * WorldGenerationManager, whose terrain probe it anchors constructs
+     * against, and ConstructDraftManager, the structure drafting table that
+     * draws constructs, follows it; the settlement managers follow it in the
+     * order they resolve one another: roads, laid by road constructs, the
+     * architectures that fill every construct's block slots, the layouts
+     * constructs are laid as, and the settlements built from them all.
+     * TreeManager follows in turn, so the game day it publishes each frame is
+     * current before the world streams.
      */
 
     @Override
@@ -57,9 +58,9 @@ public class WorldPipeline extends PipelinePackage {
         create(LiquidManager.class);
         create(WorldGenerationManager.class);
         create(RiverManager.class);
-        create(StructureManager.class);
+        create(ConstructManager.class);
+        create(ConstructDraftManager.class);
         create(RoadManager.class);
-        create(StructureListManager.class);
         create(ArchitectureManager.class);
         create(LayoutManager.class);
         create(SettlementManager.class);

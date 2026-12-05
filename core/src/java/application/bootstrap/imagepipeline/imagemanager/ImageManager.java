@@ -324,6 +324,10 @@ public class ImageManager extends ManagerPackage {
         return imageLayeredBranch.removeLayer(layered);
     }
 
+    public boolean moveLayer(ImageLayeredInstance layered, int direction) {
+        return imageLayeredBranch.moveLayer(layered, direction);
+    }
+
     public boolean selectLayer(ImageLayeredInstance layered, int layerIndex) {
         return imageLayeredBranch.selectLayer(layered, layerIndex);
     }

@@ -1,6 +1,7 @@
 package application.runtime.menueventsmanager.menus.shipdesign;
 
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
@@ -11,7 +12,6 @@ import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.shipdesign.ShipDesignDialogSystem;
 import application.runtime.shipdesign.ShipDesignSystem;
-import application.runtime.shipwright.ShipwrightLeave;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
@@ -69,13 +69,13 @@ public class ShipDesignBranch extends BranchPackage {
                 || useTarget.getItemDefinitionHandle().getStation() != ItemStation.PAINTER)
             return;
 
-        shipDesignSystem.open(ShipwrightStorage.SAVES);
+        shipDesignSystem.open(DraftStorage.SAVES);
     }
 
     // Easel \\
 
     public void closeEasel() {
-        shipDesignDialogSystem.requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        shipDesignDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
     }
 
     // File \\
@@ -85,7 +85,7 @@ public class ShipDesignBranch extends BranchPackage {
     }
 
     public void newDesign() {
-        shipDesignDialogSystem.requestLeave(ShipwrightLeave.NEW, EngineSetting.SHIP_NAME_NONE);
+        shipDesignDialogSystem.requestLeave(DraftLeave.NEW, EngineSetting.SHIP_NAME_NONE);
     }
 
     public void openDesignList() {

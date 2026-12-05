@@ -8,13 +8,20 @@ public class RoadBridgeStruct extends StructPackage {
      * How a road crosses water or a deep fall: the deck it is carried on, the
      * rail along each edge, the pillars that stand down to the ground every
      * so many blocks along it, and how far above the ground the road must
-     * run before it takes to a bridge at all.
+     * run before it takes to a bridge at all. Each block may be laid in an
+     * architecture's block slot, RESERVED for none, so the architecture
+     * building the road chooses what it is made of.
      */
 
     // Blocks
     private final short deckBlockID;
     private final short railBlockID;
     private final short pillarBlockID;
+
+    // Slots
+    private final short deckSlotID;
+    private final short railSlotID;
+    private final short pillarSlotID;
 
     // Shape
     private final int pillarSpacingBlocks;
@@ -26,6 +33,9 @@ public class RoadBridgeStruct extends StructPackage {
             short deckBlockID,
             short railBlockID,
             short pillarBlockID,
+            short deckSlotID,
+            short railSlotID,
+            short pillarSlotID,
             int pillarSpacingBlocks,
             int minHeightBlocks) {
 
@@ -33,6 +43,11 @@ public class RoadBridgeStruct extends StructPackage {
         this.deckBlockID = deckBlockID;
         this.railBlockID = railBlockID;
         this.pillarBlockID = pillarBlockID;
+
+        // Slots
+        this.deckSlotID = deckSlotID;
+        this.railSlotID = railSlotID;
+        this.pillarSlotID = pillarSlotID;
 
         // Shape
         this.pillarSpacingBlocks = pillarSpacingBlocks;
@@ -51,6 +66,18 @@ public class RoadBridgeStruct extends StructPackage {
 
     public short getPillarBlockID() {
         return pillarBlockID;
+    }
+
+    public short getDeckSlotID() {
+        return deckSlotID;
+    }
+
+    public short getRailSlotID() {
+        return railSlotID;
+    }
+
+    public short getPillarSlotID() {
+        return pillarSlotID;
     }
 
     public int getPillarSpacingBlocks() {

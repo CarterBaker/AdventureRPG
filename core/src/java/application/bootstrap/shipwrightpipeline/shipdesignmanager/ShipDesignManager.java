@@ -3,14 +3,14 @@ package application.bootstrap.shipwrightpipeline.shipdesignmanager;
 import java.io.File;
 
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignTool;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
-import application.bootstrap.shipwrightpipeline.util.ShipNameUtility;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -134,7 +134,7 @@ public class ShipDesignManager extends ManagerPackage {
 
     // A design's name below its pack read as words: NordicCross shows as Nordic Cross
     private static String toDisplayName(String designName) {
-        return ShipNameUtility.toWords(
+        return DraftNameUtility.toWords(
                 designName.substring(designName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1));
     }
 
@@ -146,7 +146,7 @@ public class ShipDesignManager extends ManagerPackage {
     }
 
     // An easel's session keeping its designs in a storage, a new design on it
-    public ShipDesignSessionInstance openSession(ShipwrightStorage storage) {
+    public ShipDesignSessionInstance openSession(DraftStorage storage) {
 
         ShipDesignSessionInstance session = create(ShipDesignSessionInstance.class);
 
@@ -207,7 +207,7 @@ public class ShipDesignManager extends ManagerPackage {
         imageManager.recompositeAll(layered);
         imageManager.markLayeredSaved(layered);
         session.load(layered, savedName);
-        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_OPENED + ShipNameUtility.toWords(savedName));
+        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_OPENED + DraftNameUtility.toWords(savedName));
 
         return true;
     }
@@ -259,7 +259,7 @@ public class ShipDesignManager extends ManagerPackage {
         listDesign(shipDesignLibraryBranch.toDesignName(session.getStorage(), savedName));
         imageManager.markLayeredSaved(session.getLayered());
         session.markSaved(savedName);
-        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_SAVED + ShipNameUtility.toWords(savedName));
+        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_SAVED + DraftNameUtility.toWords(savedName));
 
         return true;
     }
@@ -278,12 +278,12 @@ public class ShipDesignManager extends ManagerPackage {
         }
 
         session.markSaved(EngineSetting.SHIP_NAME_NONE);
-        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_DELETED + ShipNameUtility.toWords(savedName));
+        session.setStatus(EngineSetting.SHIP_DESIGN_STATUS_DELETED + DraftNameUtility.toWords(savedName));
 
         return true;
     }
 
-    private boolean removeDesign(ShipwrightStorage storage, String savedName) {
+    private boolean removeDesign(DraftStorage storage, String savedName) {
         unlistDesign(shipDesignLibraryBranch.toDesignName(storage, savedName));
         return shipDesignLibraryBranch.delete(storage, savedName);
     }
@@ -295,7 +295,7 @@ public class ShipDesignManager extends ManagerPackage {
 
     // The name typed kept as the name the design saves under, run together as every resource name is
     public void confirmName(ShipDesignSessionInstance session, String typedName) {
-        session.setDesignName(ShipNameUtility.toResourceName(typedName));
+        session.setDesignName(DraftNameUtility.toResourceName(typedName));
     }
 
     // Painting \\

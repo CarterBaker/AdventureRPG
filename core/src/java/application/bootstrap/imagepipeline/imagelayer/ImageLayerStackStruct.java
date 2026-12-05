@@ -81,6 +81,17 @@ public class ImageLayerStackStruct extends StructPackage {
         return layers.remove(layerIndex);
     }
 
+    // A layer taken from its place and set at another, the layer painted following it
+    public void moveLayer(int layerIndex, int targetIndex) {
+
+        layers.add(targetIndex, layers.remove(layerIndex));
+        layerNames.add(targetIndex, layerNames.remove(layerIndex));
+        opacities.add(targetIndex, opacities.removeFloat(layerIndex));
+        visibilities.add(targetIndex, visibilities.removeBoolean(layerIndex));
+        this.activeLayer = targetIndex;
+        layerRevision++;
+    }
+
     public void setOpacity(int layerIndex, float opacity) {
         opacities.set(layerIndex, opacity);
     }

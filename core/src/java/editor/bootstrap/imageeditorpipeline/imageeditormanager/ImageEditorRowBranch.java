@@ -141,8 +141,6 @@ class ImageEditorRowBranch extends BranchPackage {
         }
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.IMAGE_EDITOR_KEY_LAYER_ADD -> imageEditorLayerBranch.addLayer(project);
-            case EditorSetting.IMAGE_EDITOR_KEY_LAYER_REMOVE -> imageEditorLayerBranch.removeLayer(project);
             case EditorSetting.IMAGE_EDITOR_KEY_MAP_GENERATE -> imageEditorMapBranch.generate(project);
             case EditorSetting.IMAGE_EDITOR_KEY_MAP_CLEAR -> imageEditorMapBranch.clear(project);
             default -> {

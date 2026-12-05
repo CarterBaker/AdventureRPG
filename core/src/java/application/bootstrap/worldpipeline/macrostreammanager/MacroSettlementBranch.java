@@ -17,7 +17,7 @@ public class MacroSettlementBranch extends BranchPackage {
      * show a building; every point then asks them what stands there, every
      * road, wall and lot widened by half a cell so the lattice still catches
      * them. A road on the land recolors the ground in its surface; a
-     * structure, a wall or a bridge rises over it as its own layer in its
+     * construct, a wall or a bridge rises over it as its own layer in its
      * own colors, and clears any canopy the point carried, so woods never
      * grow through a village seen from afar.
      */
@@ -71,7 +71,7 @@ public class MacroSettlementBranch extends BranchPackage {
             double z,
             float cellSizeBlocks) {
 
-        scratch.structureHeights[index] = 0f;
+        scratch.constructHeights[index] = 0f;
 
         if (scratch.layouts.isEmpty())
             return;
@@ -99,9 +99,9 @@ public class MacroSettlementBranch extends BranchPackage {
         if (raised <= 0f)
             return;
 
-        scratch.structureHeights[index] = raised;
-        scratch.structureTopColors[index] = surface.getTopColor();
-        scratch.structureSideColors[index] = surface.getSideColor();
-        scratch.structureCount++;
+        scratch.constructHeights[index] = raised;
+        scratch.constructTopColors[index] = surface.getTopColor();
+        scratch.constructSideColors[index] = surface.getSideColor();
+        scratch.constructCount++;
     }
 }

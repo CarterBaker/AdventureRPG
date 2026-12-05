@@ -5,6 +5,7 @@ import java.io.File;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 
@@ -161,5 +162,16 @@ public class ImageEditorBranch extends BranchPackage {
 
     public void actRow(String key) {
         imageEditorManager.act(key);
+    }
+
+    // Layers \\
+
+    // An edit the Layers tab runs on the image open, a rename typed in the name dialog over its window
+    public void editLayers(LayerEdit edit, WindowInstance window) {
+
+        if (edit == LayerEdit.RENAME)
+            editRow(EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME, window);
+        else
+            imageEditorManager.editLayers(edit);
     }
 }

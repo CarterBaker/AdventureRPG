@@ -1,5 +1,7 @@
 package application.runtime.shipwright;
 
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -13,7 +15,6 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPickStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipSurveyStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
@@ -129,7 +130,7 @@ public class ShipwrightSystem extends SystemPackage {
 
     // The table opened for a being working it, whose unlocked recipes decide what it may set down; none at the
     // editor's table
-    public void open(ShipwrightStorage storage, EntityInstance crafter) {
+    public void open(DraftStorage storage, EntityInstance crafter) {
 
         if (isOpen())
             return;
@@ -143,7 +144,7 @@ public class ShipwrightSystem extends SystemPackage {
 
         this.tableMenu = menuManager.openMenu(EngineSetting.SHIPWRIGHT_MENU_TABLE, window);
 
-        if (storage == ShipwrightStorage.SAVES)
+        if (storage == DraftStorage.SAVES)
             this.leaveMenu = menuManager.openMenu(EngineSetting.SHIPWRIGHT_MENU_LEAVE, window);
 
         this.shownRevision = EngineSetting.INDEX_NOT_FOUND;
@@ -228,7 +229,7 @@ public class ShipwrightSystem extends SystemPackage {
     private boolean updateBindings(WindowInstance window) {
 
         if (isClosable() && inputManager.bindingClicked(KeyBindings.PAUSE, window)) {
-            shipwrightDialogSystem.requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+            shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
             return true;
         }
 
@@ -616,8 +617,8 @@ public class ShipwrightSystem extends SystemPackage {
             setLabel(EngineSetting.SHIPWRIGHT_ENTRY_WATER, EngineSetting.SHIPWRIGHT_TEXT_NOT_AFLOAT);
             setLabel(EngineSetting.SHIPWRIGHT_ENTRY_BUOYANCY, String.format(EngineSetting.SHIPWRIGHT_FORMAT_WEIGHT,
                     survey.getMass()));
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_STABILITY, EngineSetting.SHIPWRIGHT_STATUS_NONE);
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_SPEED, EngineSetting.SHIPWRIGHT_STATUS_NONE);
+            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_STABILITY, EngineSetting.DRAFTING_STATUS_NONE);
+            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_SPEED, EngineSetting.DRAFTING_STATUS_NONE);
         } else {
             setLabel(EngineSetting.SHIPWRIGHT_ENTRY_WATER, String.format(EngineSetting.SHIPWRIGHT_FORMAT_WATER,
                     survey.getDraft(), survey.getFreeboard()));
@@ -665,7 +666,7 @@ public class ShipwrightSystem extends SystemPackage {
 
     // True for a table in the game, which the player walks away from; the editor's stays as its tab
     public boolean isClosable() {
-        return isOpen() && session.getStorage() == ShipwrightStorage.SAVES;
+        return isOpen() && session.getStorage() == DraftStorage.SAVES;
     }
 
     public ShipwrightSessionInstance getSession() {

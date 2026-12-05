@@ -1,10 +1,13 @@
 package application.bootstrap.worldpipeline.blockmanager;
 
 import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.DynamicGeometryAsyncContainer;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.liquidmanager.LiquidManager;
@@ -29,12 +32,17 @@ public class BlockPlacementSystem extends SystemPackage {
      * block or sub-block is never built into space a world item claims.
      * editCell() writes the cell, wakes nearby liquid, and rebuilds every
      * subchunk the edit touched, diagonals included, each under its chunk's
-     * lock. A cell whose eighth sub-block is filled in becomes a whole block
-     * again, so a cell built up from pieces stores like any other block.
-     * editCoverage() changes only the coverage grown over a cell, which
-     * touches no surface but the cell's own, so it rebuilds the cell's
-     * subchunk alone. A cell's content is never edited here: it is set by
-     * generation and goes the moment its block is edited.
+     * lock. What a cell takes follows SubBlockUtility's one building rule,
+     * and previewAgainstFace() answers by it without building. A cell whose
+     * eighth sub-block is filled in becomes a whole block again, so a cell
+     * built up from pieces stores like any other block. editCoverage()
+     * changes only the coverage grown over a cell, which touches no surface
+     * but the cell's own, so it rebuilds the cell's subchunk alone. A cell's
+     * content is never edited here: it is set by generation and goes the
+     * moment its block is edited. Every edit is recorded through SaveManager,
+     * with what stood there before, so it is laid back whenever the chunk is
+     * generated again, and restoreCell() gives a changed cell back as
+     * generation stood it.
      */
 
     // Internal
@@ -45,12 +53,19 @@ public class BlockPlacementSystem extends SystemPackage {
     private DynamicGeometryAsyncContainer dynamicGeometryAsyncContainer;
     private WorldRenderManager worldRenderManager;
     private WorldItemSpaceSystem worldItemSpaceSystem;
+    private SaveManager saveManager;
 
     // Settings
     private int worldHeight;
     private int chunkSize;
     private int subVoxelResolution;
     private int subVoxelsPerSubBlock;
+
+    // Target — the cell and octant resolveTarget() last found a piece goes into
+    private ChunkInstance targetChunk;
+    private int targetSubChunkY;
+    private int targetPackedXYZ;
+    private int targetOctant;
 
     // Base \\
 
@@ -75,6 +90,7 @@ public class BlockPlacementSystem extends SystemPackage {
         this.dynamicGeometryAsyncContainer = dynamicGeometryManager.getDynamicGeometryAsyncInstance();
         this.worldRenderManager = get(WorldRenderManager.class);
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // Placement \\
@@ -100,7 +116,7 @@ public class BlockPlacementSystem extends SystemPackage {
 
         int packedXYZ = toHitXYZ(castStruct);
         SubChunkInstance subChunk = chunk.getSubChunk(castStruct.getSubChunkY());
-        int mask = subChunk.getSubBlockMask(packedXYZ) & ~SubBlockUtility.getOctantBit(castStruct.getHitOctant());
+        int mask = SubBlockUtility.resolveBrokenMask(subChunk.getSubBlockMask(packedXYZ), castStruct.getHitOctant());
 
         editCell(chunk, castStruct.getSubChunkY(), packedXYZ, subChunk.getBlock(packedXYZ), mask);
 
@@ -122,6 +138,47 @@ public class BlockPlacementSystem extends SystemPackage {
 
     private boolean placeAgainstFace(BlockCastStruct castStruct, short blockID, boolean subBlock) {
 
+        if (!resolveTarget(castStruct))
+            return false;
+
+        return placeInCell(targetChunk, targetSubChunkY, targetPackedXYZ, targetOctant, blockID, subBlock);
+    }
+
+    // Whether a block, or a sub-block, laid against the face a cast struck would be taken, by the very rule laying it
+    // follows; the cell it would go into, and the octant for a sub-block, written to the preview either way, which
+    // is left clear where that cell lies off the loaded world
+    public boolean previewAgainstFace(
+            BlockCastStruct castStruct,
+            short blockID,
+            boolean subBlock,
+            PlacementPreviewStruct out) {
+
+        out.clear();
+
+        if (!resolveTarget(castStruct))
+            return false;
+
+        boolean valid = resolveCellMask(
+                targetChunk, targetSubChunkY, targetPackedXYZ, targetOctant, blockID, subBlock)
+                != SubBlockUtility.MASK_REFUSED;
+
+        out.setCell(
+                PlacementPreviewKind.PLACE,
+                valid,
+                targetChunk.getCoordinate(),
+                Coordinate3Int.unpackX(targetPackedXYZ),
+                targetSubChunkY * chunkSize + Coordinate3Int.unpackY(targetPackedXYZ),
+                Coordinate3Int.unpackZ(targetPackedXYZ),
+                subBlock ? targetOctant : EngineSetting.INDEX_NOT_FOUND);
+
+        return valid;
+    }
+
+    // The cell and octant a piece laid against the face a cast struck goes into, one sub-block across the face and
+    // into the next cell, subchunk or chunk where that steps out of the one struck — false where it lies off the
+    // loaded world
+    private boolean resolveTarget(BlockCastStruct castStruct) {
+
         ChunkInstance chunk = worldStreamManager.getChunkInstance(castStruct.getChunkCoordinate());
 
         if (chunk == null)
@@ -129,34 +186,31 @@ public class BlockPlacementSystem extends SystemPackage {
 
         Direction3Vector hitFace = castStruct.getHitFace();
         int hitOctant = castStruct.getHitOctant();
-        int targetOctant = SubBlockUtility.stepOctant(hitOctant, hitFace);
-        int subChunkY = castStruct.getSubChunkY();
         int hitPackedXYZ = toHitXYZ(castStruct);
 
-        if (!SubBlockUtility.leavesCell(hitOctant, hitFace))
-            return placeInCell(chunk, subChunkY, hitPackedXYZ, targetOctant, blockID, subBlock);
+        this.targetChunk = chunk;
+        this.targetSubChunkY = castStruct.getSubChunkY();
+        this.targetPackedXYZ = hitPackedXYZ;
+        this.targetOctant = SubBlockUtility.stepOctant(hitOctant, hitFace);
 
-        int packedXYZ = ChunkCoordinateUtility.getNeighborAndWrap(hitPackedXYZ, hitFace);
+        if (!SubBlockUtility.leavesCell(hitOctant, hitFace))
+            return true;
+
+        this.targetPackedXYZ = ChunkCoordinateUtility.getNeighborAndWrap(hitPackedXYZ, hitFace);
 
         if (!ChunkCoordinateUtility.isAtEdge(hitPackedXYZ, hitFace))
-            return placeInCell(chunk, subChunkY, packedXYZ, targetOctant, blockID, subBlock);
+            return true;
 
         if (hitFace == Direction3Vector.UP || hitFace == Direction3Vector.DOWN) {
 
-            int targetSubChunkY = subChunkY + hitFace.y;
+            this.targetSubChunkY += hitFace.y;
 
-            if (targetSubChunkY < 0 || targetSubChunkY >= worldHeight)
-                return false;
-
-            return placeInCell(chunk, targetSubChunkY, packedXYZ, targetOctant, blockID, subBlock);
+            return targetSubChunkY >= 0 && targetSubChunkY < worldHeight;
         }
 
-        ChunkInstance targetChunk = chunk.getChunkNeighbors().getNeighborChunk(hitFace.to2D().index);
+        this.targetChunk = chunk.getChunkNeighbors().getNeighborChunk(hitFace.to2D().index);
 
-        if (targetChunk == null)
-            return false;
-
-        return placeInCell(targetChunk, subChunkY, packedXYZ, targetOctant, blockID, subBlock);
+        return targetChunk != null;
     }
 
     private boolean placeInCell(
@@ -167,50 +221,51 @@ public class BlockPlacementSystem extends SystemPackage {
             short blockID,
             boolean subBlock) {
 
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
-        short currentBlockID = subChunk.getBlock(packedXYZ);
-        int currentMask = subChunk.getSubBlockMask(packedXYZ);
+        int mask = resolveCellMask(chunk, subChunkY, packedXYZ, octant, blockID, subBlock);
 
-        if (!subBlock) {
-
-            if (SubBlockUtility.isSubdivided(currentMask) && currentBlockID != blockID)
-                return false;
-
-            if (isClaimedByItems(chunk, subChunkY, packedXYZ, blockID, 0, 0, 0, subVoxelResolution))
-                return false;
-
-            editCell(chunk, subChunkY, packedXYZ, blockID, SubBlockUtility.MASK_FULL);
-            return true;
-        }
-
-        if (blockManager.getGeometryFromBlockID(blockID) != DynamicGeometryType.FULL)
-            return false;
-
-        int mask;
-
-        if (blockManager.getGeometryFromBlockID(currentBlockID) == DynamicGeometryType.NONE)
-            mask = SubBlockUtility.getOctantBit(octant);
-        else if (currentBlockID == blockID)
-            mask = currentMask | SubBlockUtility.getOctantBit(octant);
-        else
-            return false;
-
-        if (mask == currentMask)
-            return false;
-
-        if (isClaimedByItems(
-                chunk,
-                subChunkY,
-                packedXYZ,
-                blockID,
-                SubBlockUtility.getOctantX(octant) * subVoxelsPerSubBlock,
-                SubBlockUtility.getOctantY(octant) * subVoxelsPerSubBlock,
-                SubBlockUtility.getOctantZ(octant) * subVoxelsPerSubBlock,
-                subVoxelsPerSubBlock))
+        if (mask == SubBlockUtility.MASK_REFUSED)
             return false;
 
         editCell(chunk, subChunkY, packedXYZ, blockID, mask);
         return true;
+    }
+
+    // The mask the cell takes with the block laid in it, whole or one octant, by the one rule building follows,
+    // refused besides where a solid piece would fill space world items claim
+    private int resolveCellMask(
+            ChunkInstance chunk,
+            int subChunkY,
+            int packedXYZ,
+            int octant,
+            short blockID,
+            boolean subBlock) {
+
+        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
+        short currentBlockID = subChunk.getBlock(packedXYZ);
+        int mask = SubBlockUtility.resolvePlacedMask(
+                blockManager.getGeometryFromBlockID(currentBlockID),
+                currentBlockID == blockID,
+                subChunk.getSubBlockMask(packedXYZ),
+                blockManager.getGeometryFromBlockID(blockID),
+                octant,
+                subBlock);
+
+        if (mask == SubBlockUtility.MASK_REFUSED)
+            return mask;
+
+        boolean claimed = subBlock
+                ? isClaimedByItems(
+                        chunk,
+                        subChunkY,
+                        packedXYZ,
+                        blockID,
+                        SubBlockUtility.getOctantX(octant) * subVoxelsPerSubBlock,
+                        SubBlockUtility.getOctantY(octant) * subVoxelsPerSubBlock,
+                        SubBlockUtility.getOctantZ(octant) * subVoxelsPerSubBlock,
+                        subVoxelsPerSubBlock)
+                : isClaimedByItems(chunk, subChunkY, packedXYZ, blockID, 0, 0, 0, subVoxelResolution);
+
+        return claimed ? SubBlockUtility.MASK_REFUSED : mask;
     }
 
     // True when a solid block would fill a cube of the cell, offset and sized in sub-voxels, that items claim
@@ -252,18 +307,57 @@ public class BlockPlacementSystem extends SystemPackage {
 
     private void editCell(ChunkInstance chunk, int subChunkY, int packedXYZ, short blockID, int mask) {
 
+        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
         ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
         syncContainer.acquire();
 
         try {
-            writeCell(chunk.getSubChunk(subChunkY), packedXYZ, blockID, mask);
-            liquidManager.wakeLiquid(chunk, subChunkY, packedXYZ);
+            short priorBlockID = subChunk.getBlock(packedXYZ);
+            int priorMask = subChunk.getSubBlockMask(packedXYZ);
+            short priorCoverage = subChunk.getCoverage(packedXYZ);
 
-            rebuildColumn(chunk, subChunkY, packedXYZ);
-            mergeAndRender(chunk);
+            writeCell(subChunk, packedXYZ, blockID, mask);
+            saveManager.recordCell(chunk, subChunkY, packedXYZ, priorBlockID, priorMask, priorCoverage);
+            settleCell(chunk, subChunkY, packedXYZ);
         } finally {
             syncContainer.release();
         }
+
+        settleNeighbours(chunk, subChunkY, packedXYZ);
+    }
+
+    // A cell changed after generation given back as generation stood it, as a builder mends what was broken; false
+    // when it is not changed or its chunk has not generated this session
+    public boolean restoreCell(ChunkInstance chunk, int subChunkY, int packedXYZ) {
+
+        boolean restored;
+        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
+        syncContainer.acquire();
+
+        try {
+            restored = saveManager.restoreCell(chunk, subChunkY, packedXYZ);
+
+            if (restored)
+                settleCell(chunk, subChunkY, packedXYZ);
+        } finally {
+            syncContainer.release();
+        }
+
+        if (restored)
+            settleNeighbours(chunk, subChunkY, packedXYZ);
+
+        return restored;
+    }
+
+    // Under the chunk's lock — the liquid about a written cell woken and every subchunk it touches built again
+    private void settleCell(ChunkInstance chunk, int subChunkY, int packedXYZ) {
+        liquidManager.wakeLiquid(chunk, subChunkY, packedXYZ);
+        rebuildColumn(chunk, subChunkY, packedXYZ);
+        mergeAndRender(chunk);
+    }
+
+    // The chunk's batches and every neighbour a written cell borders built again, each under its own lock
+    private void settleNeighbours(ChunkInstance chunk, int subChunkY, int packedXYZ) {
 
         invalidateChunk(chunk.getCoordinate());
 
@@ -272,7 +366,8 @@ public class BlockPlacementSystem extends SystemPackage {
                 rebuildNeighbourChunk(chunk, subChunkY, packedXYZ, direction);
     }
 
-    private void writeCell(SubChunkInstance subChunk, int packedXYZ, short blockID, int mask) {
+    // The one way an edit writes a cell, made live or laid back from the world's saves as a chunk generates
+    public void writeCell(SubChunkInstance subChunk, int packedXYZ, short blockID, int mask) {
 
         subChunk.setSubBlocks(packedXYZ, blockID, mask);
 
@@ -358,7 +453,14 @@ public class BlockPlacementSystem extends SystemPackage {
         syncContainer.acquire();
 
         try {
-            chunk.getSubChunk(subChunkY).setCoverage(toHitXYZ(castStruct), coverage);
+            SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
+            int packedXYZ = toHitXYZ(castStruct);
+            short priorCoverage = subChunk.getCoverage(packedXYZ);
+
+            subChunk.setCoverage(packedXYZ, coverage);
+            saveManager.recordCell(
+                    chunk, subChunkY, packedXYZ,
+                    subChunk.getBlock(packedXYZ), subChunk.getSubBlockMask(packedXYZ), priorCoverage);
 
             rebuildSubChunk(chunk, subChunkY);
             mergeAndRender(chunk);

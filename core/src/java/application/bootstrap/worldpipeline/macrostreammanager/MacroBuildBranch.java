@@ -105,7 +105,7 @@ public class MacroBuildBranch extends BranchPackage {
                 sync.acquire();
                 try {
                     macroMeshBranch.assembleLand(scratch, sync.getVertices(), sync.getIndices());
-                    macroMeshBranch.assembleStructures(scratch, sync.getVertices(), sync.getIndices());
+                    macroMeshBranch.assembleConstructs(scratch, sync.getVertices(), sync.getIndices());
                     sync.getTreeVertices().clear();
                     sync.getTreeIndices().clear();
                     macroMeshBranch.assembleCanopy(scratch, sync.getTreeVertices(), sync.getTreeIndices());
@@ -142,7 +142,7 @@ public class MacroBuildBranch extends BranchPackage {
         scratch.minHeightBlocks = Float.MAX_VALUE;
         scratch.openWaterCount = 0;
         scratch.canopyCount = 0;
-        scratch.structureCount = 0;
+        scratch.constructCount = 0;
 
         home.resolve(originX + tileSizeBlocks * 0.5, originZ + tileSizeBlocks * 0.5);
         macroSettlementBranch.gatherLayouts(

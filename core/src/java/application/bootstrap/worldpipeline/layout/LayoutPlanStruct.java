@@ -7,8 +7,9 @@ import engine.root.StructPackage;
 public class LayoutPlanStruct extends StructPackage {
 
     /*
-     * A planned layout, immutable once sealed: the roads it lays, the walls
-     * it raises and the structures it stands on its lots, built in its
+     * A planned layout, immutable once sealed: the layout it follows, null
+     * for the roads between settlements, the roads it lays, the walls
+     * it raises and the constructs it stands on its lots, built in its
      * architecture or, where it has none, as authored: a settlement, the
      * roads between settlements, or any other pathed arrangement. Every
      * position is in the layout's own unwrapped blocks, measured around its
@@ -22,6 +23,7 @@ public class LayoutPlanStruct extends StructPackage {
     private final double referenceZ;
 
     // Style
+    private final LayoutHandle layoutHandle;
     private final ArchitectureHandle architectureHandle;
 
     // Contents
@@ -40,6 +42,7 @@ public class LayoutPlanStruct extends StructPackage {
     public LayoutPlanStruct(
             double referenceX,
             double referenceZ,
+            LayoutHandle layoutHandle,
             ArchitectureHandle architectureHandle,
             RoadPathStruct[] paths,
             LayoutWallStruct[] walls,
@@ -54,6 +57,7 @@ public class LayoutPlanStruct extends StructPackage {
         this.referenceZ = referenceZ;
 
         // Style
+        this.layoutHandle = layoutHandle;
         this.architectureHandle = architectureHandle;
 
         // Contents
@@ -78,7 +82,12 @@ public class LayoutPlanStruct extends StructPackage {
         return referenceZ;
     }
 
-    // The architecture its structures are built in, null to build each as authored
+    // The layout it follows, null for the roads between settlements
+    public LayoutHandle getLayoutHandle() {
+        return layoutHandle;
+    }
+
+    // The architecture its constructs are built in, null to build each as authored
     public ArchitectureHandle getArchitectureHandle() {
         return architectureHandle;
     }

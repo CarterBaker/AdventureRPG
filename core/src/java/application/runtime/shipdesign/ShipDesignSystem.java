@@ -1,6 +1,8 @@
 package application.runtime.shipdesign;
 
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -10,12 +12,10 @@ import application.bootstrap.menupipeline.util.MenuColorStruct;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignTool;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
-import application.bootstrap.shipwrightpipeline.util.ShipNameUtility;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import application.runtime.menueventsmanager.util.NameInputUtility;
-import application.runtime.shipwright.ShipwrightLeave;
 import engine.graphics.color.Color;
 import engine.input.Buttons;
 import engine.input.Input;
@@ -129,7 +129,7 @@ public class ShipDesignSystem extends SystemPackage {
 
     // The easel opened keeping its designs in a storage: the game's own at the editor's, the player's saves in the
     // game
-    public void open(ShipwrightStorage storage) {
+    public void open(DraftStorage storage) {
 
         if (isOpen())
             return;
@@ -234,7 +234,7 @@ public class ShipDesignSystem extends SystemPackage {
     private boolean updateBindings(WindowInstance window) {
 
         if (isClosable() && inputManager.bindingClicked(KeyBindings.PAUSE, window)) {
-            shipDesignDialogSystem.requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+            shipDesignDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
             return true;
         }
 
@@ -445,7 +445,7 @@ public class ShipDesignSystem extends SystemPackage {
         if (session.getDesignName().isEmpty())
             text.append(EngineSetting.SHIP_DESIGN_NAME_UNNAMED);
         else
-            text.append(ShipNameUtility.toWords(session.getDesignName()));
+            text.append(DraftNameUtility.toWords(session.getDesignName()));
 
         if (session.isDirty())
             text.append(EngineSetting.SHIPWRIGHT_NAME_DIRTY);
@@ -530,7 +530,7 @@ public class ShipDesignSystem extends SystemPackage {
 
     // Whether the pause binding walks away from the easel: only from one in the game, never the editor's
     public boolean isClosable() {
-        return isOpen() && session.getStorage() == ShipwrightStorage.SAVES;
+        return isOpen() && session.getStorage() == DraftStorage.SAVES;
     }
 
     public ShipDesignSessionInstance getSession() {

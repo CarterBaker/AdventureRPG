@@ -23,8 +23,10 @@ public class NpcInstance extends InstancePackage {
      * the fight in progress in its combat struct; a new mind or a new foe
      * starts both afresh. While a being talks with it, it stands and attends
      * to that talker, and a foe it has been frightened of is fled rather than
-     * fought for as long as it stays its foe. A fallen NPC remembers what
-     * felled it, whose luck its loot is drawn by.
+     * fought for as long as it stays its foe. A resident set on mending its
+     * village keeps the cell it mends, by its chunk and place, and how long it
+     * has worked at it, and counts down to when it next looks for damage. A
+     * fallen NPC remembers what felled it, whose luck its loot is drawn by.
      */
 
     // Internal
@@ -53,6 +55,12 @@ public class NpcInstance extends InstancePackage {
 
     // Talk
     private EntityInstance talker;
+
+    // Repair — the cell it mends, packed through ChunkEditCellUtility in its chunk's axes, and the time worked
+    private long repairChunkCoordinate;
+    private int repairCell;
+    private float repairSeconds;
+    private float seekSeconds;
 
     // Way
     private PathStruct pathStruct;
@@ -117,6 +125,12 @@ public class NpcInstance extends InstancePackage {
         // Talk
         this.talker = null;
 
+        // Repair
+        this.repairChunkCoordinate = 0L;
+        this.repairCell = 0;
+        this.repairSeconds = 0f;
+        this.seekSeconds = 0f;
+
         // Way
         this.pathStruct.clear();
         this.npcCombatStruct.reset();
@@ -149,6 +163,27 @@ public class NpcInstance extends InstancePackage {
 
     public void advanceIdle(float deltaTime) {
         idleSeconds -= deltaTime;
+    }
+
+    // Repair \\
+
+    // A cell to mend, walked to afresh and not yet worked at — set once the mind is REPAIR, which starts the walk
+    public void beginRepair(long chunkCoordinate, int cell) {
+        this.repairChunkCoordinate = chunkCoordinate;
+        this.repairCell = cell;
+        this.repairSeconds = 0f;
+    }
+
+    public void advanceRepair(float deltaTime) {
+        repairSeconds += deltaTime;
+    }
+
+    public void advanceSeek(float deltaTime) {
+        seekSeconds -= deltaTime;
+    }
+
+    public void setSeekSeconds(float seekSeconds) {
+        this.seekSeconds = seekSeconds;
     }
 
     // Mind \\
@@ -287,6 +322,22 @@ public class NpcInstance extends InstancePackage {
 
     public boolean isTalking() {
         return talker != null;
+    }
+
+    public long getRepairChunkCoordinate() {
+        return repairChunkCoordinate;
+    }
+
+    public int getRepairCell() {
+        return repairCell;
+    }
+
+    public float getRepairSeconds() {
+        return repairSeconds;
+    }
+
+    public float getSeekSeconds() {
+        return seekSeconds;
     }
 
     public PathStruct getPathStruct() {

@@ -127,17 +127,6 @@ public class ShipwrightContext extends ContextPackage
     public void toggleLayerVisible(String layerKey) {
     }
 
-    // Decks are added and taken away by the table's own buttons
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Palette \\
 
     // The options of the catalogue's tab open

@@ -1,8 +1,12 @@
 package application.bootstrap.worldpipeline.roadmanager;
 
-import application.bootstrap.worldpipeline.road.RoadHandle;
+import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadSpanType;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -10,6 +14,7 @@ import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurface
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 
 class RoadPlanBranch extends BranchPackage {
@@ -27,6 +32,7 @@ class RoadPlanBranch extends BranchPackage {
 
     // Internal
     private WorldGenerationManager worldGenerationManager;
+    private BlockManager blockManager;
     private RoadPlanAsyncContainer planContainer;
 
     // Base \\
@@ -39,19 +45,22 @@ class RoadPlanBranch extends BranchPackage {
     @Override
     protected void get() {
         this.worldGenerationManager = get(WorldGenerationManager.class);
+        this.blockManager = get(BlockManager.class);
     }
 
     // Plan \\
 
     RoadPathStruct plan(
             WorldHandle worldHandle,
-            RoadHandle roadHandle,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
             DoubleArrayList pointX,
             DoubleArrayList pointZ,
             float startY,
             float endY) {
 
         RoadPlanAsyncContainer scratch = planContainer.getInstance();
+        ConstructRoadStruct road = constructHandle.getRoad();
 
         try {
 
@@ -63,19 +72,23 @@ class RoadPlanBranch extends BranchPackage {
 
             float[] heights = scratch.smoothed.toFloatArray();
 
-            holdGrade(heights, distances, roadHandle.getMaxGrade(), startY, endY);
+            holdGrade(heights, distances, road.getMaxGrade(), startY, endY);
 
             return new RoadPathStruct(
-                    roadHandle,
+                    constructHandle,
+                    architectureHandle,
                     pointX.toDoubleArray(),
                     pointZ.toDoubleArray(),
                     heights,
-                    classifySpans(scratch, roadHandle, heights),
+                    classifySpans(scratch, road, heights),
                     distances,
-                    min(pointX) - resolveReach(roadHandle),
-                    max(pointX) + resolveReach(roadHandle),
-                    min(pointZ) - resolveReach(roadHandle),
-                    max(pointZ) + resolveReach(roadHandle));
+                    min(pointX) - resolveReach(road),
+                    max(pointX) + resolveReach(road),
+                    min(pointZ) - resolveReach(road),
+                    max(pointZ) + resolveReach(road),
+                    resolveColor(architectureHandle, road, false, Direction3Vector.UP),
+                    resolveColor(architectureHandle, road, false, Direction3Vector.NORTH),
+                    resolveColor(architectureHandle, road, road.hasBridge(), Direction3Vector.UP));
         } finally {
             scratch.reset();
         }
@@ -159,7 +172,7 @@ class RoadPlanBranch extends BranchPackage {
 
     // Spans \\
 
-    private RoadSpanType[] classifySpans(RoadPlanAsyncContainer scratch, RoadHandle roadHandle, float[] heights) {
+    private RoadSpanType[] classifySpans(RoadPlanAsyncContainer scratch, ConstructRoadStruct road, float[] heights) {
 
         RoadSpanType[] spans = new RoadSpanType[heights.length];
 
@@ -167,10 +180,10 @@ class RoadPlanBranch extends BranchPackage {
 
             float rise = heights[i] - scratch.ground.getFloat(i);
 
-            if (roadHandle.hasBridge()
-                    && (scratch.wet.getBoolean(i) || rise >= roadHandle.getBridge().getMinHeightBlocks()))
+            if (road.hasBridge()
+                    && (scratch.wet.getBoolean(i) || rise >= road.getBridge().getMinHeightBlocks()))
                 spans[i] = RoadSpanType.BRIDGE;
-            else if (roadHandle.hasTunnel() && -rise >= roadHandle.getTunnel().getMinDepthBlocks())
+            else if (road.hasTunnel() && -rise >= road.getTunnel().getMinDepthBlocks())
                 spans[i] = RoadSpanType.TUNNEL;
             else
                 spans[i] = RoadSpanType.GROUND;
@@ -229,8 +242,8 @@ class RoadPlanBranch extends BranchPackage {
         return distances;
     }
 
-    private double resolveReach(RoadHandle roadHandle) {
-        return roadHandle.getHalfWidthBlocks() + roadHandle.getShoulderWidthBlocks() + 1.0;
+    private double resolveReach(ConstructRoadStruct road) {
+        return road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + 1.0;
     }
 
     private double min(DoubleArrayList values) {
@@ -251,5 +264,23 @@ class RoadPlanBranch extends BranchPackage {
             result = Math.max(result, values.getDouble(i));
 
         return result;
+    }
+
+    // Colors \\
+
+    // The map color of a face of the block the road's surface, or its bridge deck, is laid in by its architecture
+    private int resolveColor(
+            ArchitectureHandle architectureHandle,
+            ConstructRoadStruct road,
+            boolean deck,
+            Direction3Vector face) {
+
+        short blockID = deck
+                ? ConstructPlacementUtility.resolveBlockID(
+                        architectureHandle, road.getBridge().getDeckSlotID(), road.getBridge().getDeckBlockID())
+                : ConstructPlacementUtility.resolveBlockID(
+                        architectureHandle, road.getSurfaceSlotIDs()[0], road.getSurfaceBlockIDs()[0]);
+
+        return blockManager.getBlockHandleFromBlockID(blockID).getMapColorForFace(face);
     }
 }

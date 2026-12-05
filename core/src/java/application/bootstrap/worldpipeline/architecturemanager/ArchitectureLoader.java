@@ -44,7 +44,7 @@ class ArchitectureLoader extends LoaderPackage {
         this.root = new File(EngineSetting.ARCHITECTURE_PATH);
         this.architectureName2File = new Object2ObjectOpenHashMap<>();
 
-        FileUtility.verifyDirectory(root, "Structure list root directory not found: " + root.getAbsolutePath());
+        FileUtility.verifyDirectory(root, "Architecture root directory not found: " + root.getAbsolutePath());
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String architectureName = FileUtility.getPathWithFileNameWithoutExtension(root, file);

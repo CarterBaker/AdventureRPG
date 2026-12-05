@@ -12,13 +12,13 @@ import engine.root.UtilityPackage.InternalException;
 class SettlementLiveBranch extends BranchPackage {
 
     /*
-     * Carries settlement type edits from the Info Panel into the engine as
-     * they are made, saved or not: an edited or reverted type is rebuilt live,
-     * every settlement of the world is settled and planned again, the maps
-     * and preview terrain restream, and the planner shows its design anew.
-     * An edit the engine refuses leaves the type as it was and reports why,
-     * in the planner's status and the log. The planner's Edit Type opens the
-     * designed settlement or structure in the hierarchy, where it is edited,
+     * Carries layout edits from the Info Panel into the engine as they are
+     * made, saved or not: an edited or reverted layout is rebuilt live, every
+     * settlement of the world is settled and planned again, the maps and
+     * preview terrain restream, and the planner shows its design anew. An
+     * edit the engine refuses leaves the layout as it was and reports why, in
+     * the planner's status and the log. The planner's Edit Type opens the
+     * designed settlement or construct in the hierarchy, where it is edited,
      * and one selected there becomes the planner's design.
      */
 
@@ -41,15 +41,15 @@ class SettlementLiveBranch extends BranchPackage {
     @Override
     protected void awake() {
 
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_SETTLEMENTS, this::rebuildSettlement);
+        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_LAYOUTS, this::rebuildLayout);
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_SETTLEMENTS,
+                EditorSetting.INFO_SCHEMA_LAYOUTS,
                 entry -> settlementPlannerManager.selectEntryByName(
                         WorldPlacementKind.SETTLEMENT, entry.getEntryName()));
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_STRUCTURES,
+                EditorSetting.INFO_SCHEMA_CONSTRUCTS,
                 entry -> settlementPlannerManager.selectEntryByName(
-                        WorldPlacementKind.STRUCTURE, entry.getEntryName()));
+                        WorldPlacementKind.CONSTRUCT, entry.getEntryName()));
     }
 
     // Selection \\
@@ -60,10 +60,10 @@ class SettlementLiveBranch extends BranchPackage {
 
     // Live Edit \\
 
-    private void rebuildSettlement(InfoEntryStruct entry) {
+    private void rebuildLayout(InfoEntryStruct entry) {
 
         try {
-            settlementManager.rebuildSettlement(entry.getEntryName(), entry.getArpg());
+            settlementManager.rebuildLayout(entry.getEntryName(), entry.getArpg());
         } catch (InternalException e) {
             errorLog(e.getMessage());
             settlementPlannerManager.setStatusMessage(

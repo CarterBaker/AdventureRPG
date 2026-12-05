@@ -116,17 +116,6 @@ public class AnimationTreeGraphContext extends ContextPackage
     public void toggleLayerVisible(String layerKey) {
     }
 
-    // Layers are added and removed from the Output card's rows in the Properties tab
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Rows \\
 
     @Override

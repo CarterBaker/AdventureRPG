@@ -2,10 +2,10 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
+import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;
-import application.bootstrap.progressionpipeline.deedmanager.DeedManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
 import application.bootstrap.progressionpipeline.trademanager.TradeManager;
@@ -37,6 +37,7 @@ class CareerBranch extends BranchPackage {
     private SkillManager skillManager;
     private DeedManager deedManager;
     private ProficiencyBranch proficiencyBranch;
+    private DiscoveryBranch discoveryBranch;
     private ProgressionSoundBranch progressionSoundBranch;
 
     // Base \\
@@ -50,6 +51,7 @@ class CareerBranch extends BranchPackage {
         this.skillManager = get(SkillManager.class);
         this.deedManager = get(DeedManager.class);
         this.proficiencyBranch = get(ProficiencyBranch.class);
+        this.discoveryBranch = get(DiscoveryBranch.class);
         this.progressionSoundBranch = get(ProgressionSoundBranch.class);
     }
 
@@ -117,7 +119,8 @@ class CareerBranch extends BranchPackage {
         };
     }
 
-    // The value a requirement compares — a level, a morality, a trade or skill, a tally, or 1 for a profession held
+    // The value a requirement compares — a level, a morality, a trade or skill, a tally, 1 for a profession held, or
+    // how many discoveries lie under a path
     float resolveRequirementValue(EntityInstance entity, RequirementStruct requirement) {
         return switch (requirement.getKind()) {
             case LEVEL -> entity.getLevel();
@@ -127,6 +130,7 @@ class CareerBranch extends BranchPackage {
             case DEED -> entity.getConductHandle().getDeedCount(requirement.getTargetID());
             case PROFESSION -> entity.getCareerHandle().isUnlocked(requirement.getTargetID()) ? 1f : 0f;
             case GRANTED -> 0f;
+            case DISCOVERED -> discoveryBranch.countUnder(entity, requirement.getTargetName());
         };
     }
 
@@ -154,6 +158,7 @@ class CareerBranch extends BranchPackage {
                     professionManager.getProfessionHandleFromProfessionID(requirement.getTargetID())
                             .getDisplayName());
             case GRANTED -> EngineSetting.REQUIREMENT_TEXT_GRANTED;
+            case DISCOVERED -> discoveryBranch.describe(requirement);
         };
     }
 

@@ -1,8 +1,8 @@
 package application.bootstrap.shipwrightpipeline.shipdesign;
 
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 
@@ -21,7 +21,7 @@ public class ShipDesignSessionInstance extends InstancePackage {
      */
 
     // Storage
-    private ShipwrightStorage storage;
+    private DraftStorage storage;
 
     // Design
     private ImageLayeredInstance layered;
@@ -71,7 +71,7 @@ public class ShipDesignSessionInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(ShipwrightStorage storage) {
+    public void constructor(DraftStorage storage) {
 
         // Storage
         this.storage = storage;
@@ -173,7 +173,7 @@ public class ShipDesignSessionInstance extends InstancePackage {
 
     // Accessible \\
 
-    public ShipwrightStorage getStorage() {
+    public DraftStorage getStorage() {
         return storage;
     }
 

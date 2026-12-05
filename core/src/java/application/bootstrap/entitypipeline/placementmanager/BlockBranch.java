@@ -9,6 +9,8 @@ import application.bootstrap.contentpipeline.util.ContentUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -45,13 +47,15 @@ class BlockBranch extends BranchPackage {
      * content's durability on top of its own, and yields a piece of the
      * content for each it held beside its own pieces; a whole block broken
      * under a fully grown covering also yields the covering's drop through
-     * CoverageBranch. A blow struck by hand hands what it yields
-     * to its striker, and whatever does not fit, or anything a thrown blow
-     * breaks loose, is let fall from where it stood through
-     * ProjectileManager, carrying a share of the blow's speed. A blow that
-     * breaks through spends the share of its work the break took. A held
-     * piece is placed back as a sub-block of its block. Every world edit it
-     * makes goes through BlockPlacementSystem.
+     * CoverageBranch. A blow struck by hand hands what it yields to its
+     * striker, and whatever does not fit, or anything a thrown blow breaks
+     * loose, is let fall from where it stood through ProjectileManager,
+     * carrying a share of the blow's speed. A blow that breaks through spends
+     * the share of its work the break took. A held piece is placed back as a
+     * sub-block of its block. Every world edit it makes goes through
+     * BlockPlacementSystem. Its previews answer by the same rules: a held
+     * tool frames what its blow would break or turn, a held piece the cell it
+     * would be built into.
      */
 
     // Internal
@@ -135,16 +139,12 @@ class BlockBranch extends BranchPackage {
 
         WorldHandle worldHandle = blow.getSource().getWorldHandle();
 
-        if (block.isUnbreakable()) {
+        if (!canBreak(blow.getItem(), block, content)) {
             playAt(turnedCueID, worldHandle, castStruct);
             return BlowOutcome.TURNED;
         }
 
         boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(castStruct));
-        if (!canWork(blow.getItem(), block, content)) {
-            playAt(turnedCueID, worldHandle, castStruct);
-            return BlowOutcome.TURNED;
-        }
 
         float durability = resolveDurability(block, content);
         float work = blow.getWork();
@@ -293,6 +293,37 @@ class BlockBranch extends BranchPackage {
         return (float) (Math.random() * 2.0 - 1.0) * scatter;
     }
 
+    // Preview \\
+
+    // The block a cast met framed as a blow of the held item would meet it: black where the blow breaks it, red
+    // where it is turned, the octant struck alone where the cell is subdivided, as a blow breaks it
+    void previewBreak(ItemInstance itemInstance, BlockCastStruct castStruct, PlacementPreviewStruct out) {
+
+        BlockHandle block = castStruct.getBlock();
+
+        if (block == null) {
+            out.clear();
+            return;
+        }
+
+        ContentHandle content = contentManager.getContentHandleFromContent(blockPlacementSystem.getContent(castStruct));
+        boolean subdivided = SubBlockUtility.isSubdivided(blockPlacementSystem.getSubBlockMask(castStruct));
+
+        out.setCell(
+                PlacementPreviewKind.BREAK,
+                canBreak(itemInstance, block, content),
+                castStruct.getChunkCoordinate(),
+                castStruct.getBlockX(),
+                castStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + castStruct.getBlockY(),
+                castStruct.getBlockZ(),
+                subdivided ? castStruct.getHitOctant() : EngineSetting.INDEX_NOT_FOUND);
+    }
+
+    // The cell the held block piece would be built into against the face a cast met, by the rule building follows
+    void previewPiece(ItemDefinitionHandle piece, BlockCastStruct castStruct, PlacementPreviewStruct out) {
+        blockPlacementSystem.previewAgainstFace(castStruct, piece.getBlockID(), true, out);
+    }
+
     // Place \\
 
     boolean tryPlace(BlockCastStruct castStruct, short blockID) {
@@ -361,6 +392,11 @@ class BlockBranch extends BranchPackage {
     // Work a block takes, more for the content it holds
     private float resolveDurability(BlockHandle block, ContentHandle content) {
         return block.getDurability() + (content != null ? content.getDurability() : 0);
+    }
+
+    // True when a blow struck with an item breaks the block in time: never an unbreakable one, otherwise as it works
+    private boolean canBreak(ItemInstance itemInstance, BlockHandle block, ContentHandle content) {
+        return !block.isUnbreakable() && canWork(itemInstance, block, content);
     }
 
     // True when a blow struck with an item works the block at all — any blow on a block that names no tool, otherwise

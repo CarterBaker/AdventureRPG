@@ -22,7 +22,7 @@ public class WorldData extends DataPackage {
      * edit and save it, and the height layer the grey image beside it that
      * raises and lowers the ground the biomes shape, read from its own file
      * or neutral everywhere until one is painted. The placements are the
-     * settlements and structures picked by hand for this world as it was
+     * settlements and constructs picked by hand for this world as it was
      * loaded, and naturalSettlements whether settlements also grow on their
      * own wherever its biomes allow. warpedBorders lets the borders between
      * its biomes wander off the map's pixel edges, as a real world's do; a

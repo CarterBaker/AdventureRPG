@@ -1,5 +1,6 @@
 package application.runtime.shipwright;
 
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -38,7 +39,7 @@ public class ShipwrightDialogSystem extends SystemPackage {
     private MenuInstance dialogMenu;
 
     // Leave — what the open question would go on to do
-    private ShipwrightLeave pendingLeave;
+    private DraftLeave pendingLeave;
     private String pendingShipName;
 
     // Close — what closing the table does
@@ -88,7 +89,7 @@ public class ShipwrightDialogSystem extends SystemPackage {
     // Leave \\
 
     // Starts a new ship, opens a kept one or closes the table, asking first over unsaved work
-    public void requestLeave(ShipwrightLeave leave, String shipName) {
+    public void requestLeave(DraftLeave leave, String shipName) {
 
         if (!shipwrightSystem.isOpen())
             return;
@@ -109,12 +110,12 @@ public class ShipwrightDialogSystem extends SystemPackage {
         if (!shipwrightSystem.isOpen() || !shipwrightSystem.getSession().isDirty())
             return true;
 
-        requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
 
         return false;
     }
 
-    private void leave(ShipwrightLeave leave, String shipName) {
+    private void leave(DraftLeave leave, String shipName) {
 
         ShipwrightSessionInstance session = shipwrightSystem.getSession();
 
@@ -189,7 +190,7 @@ public class ShipwrightDialogSystem extends SystemPackage {
         closeDialog();
 
         if (!shipName.isEmpty())
-            requestLeave(ShipwrightLeave.OPEN, shipName);
+            requestLeave(DraftLeave.OPEN, shipName);
     }
 
     // Designs \\

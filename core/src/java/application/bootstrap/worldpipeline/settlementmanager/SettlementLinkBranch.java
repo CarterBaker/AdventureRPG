@@ -1,6 +1,8 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRandomStruct;
@@ -31,6 +33,7 @@ class SettlementLinkBranch extends BranchPackage {
 
     // Internal
     private RoadManager roadManager;
+    private ConstructManager constructManager;
     private LayoutManager layoutManager;
     private SettlementTrailBranch settlementTrailBranch;
     private SettlementPlanAsyncContainer planContainer;
@@ -45,6 +48,7 @@ class SettlementLinkBranch extends BranchPackage {
     @Override
     protected void get() {
         this.roadManager = get(RoadManager.class);
+        this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.settlementTrailBranch = get(SettlementTrailBranch.class);
     }
@@ -76,8 +80,8 @@ class SettlementLinkBranch extends BranchPackage {
             int toExit = findExit(to, toFrame, fromX, fromZ);
 
             ArchitectureHandle architectureHandle = from.getSite().getArchitectureHandle();
-            boolean byRoad = from.getSite().getSettlementHandle().getLink() == LayoutRoadKind.ROAD
-                    && to.getSite().getSettlementHandle().getLink() == LayoutRoadKind.ROAD;
+            boolean byRoad = from.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD
+                    && to.getSite().getLayoutHandle().getLink() == LayoutRoadKind.ROAD;
 
             RoadPathUtility.buildCurve(
                     from.getExitX(fromExit), from.getExitZ(fromExit),
@@ -85,11 +89,13 @@ class SettlementLinkBranch extends BranchPackage {
                     toFrame.mapZ(to.getExitX(toExit), to.getExitZ(toExit)),
                     EngineSetting.SETTLEMENT_LINK_BEND, random.nextSeed(), scratch.pointX, scratch.pointZ);
 
+            ConstructHandle roadConstruct = constructManager.resolveRoad(
+                    byRoad ? LayoutRoadKind.ROAD : LayoutRoadKind.PATH, architectureHandle);
             RoadPathStruct road = roadManager.planPath(
-                    worldHandle, architectureHandle.getRoad(byRoad ? LayoutRoadKind.ROAD : LayoutRoadKind.PATH),
-                    scratch.pointX, scratch.pointZ, from.getExitY(fromExit), to.getExitY(toExit));
+                    worldHandle, roadConstruct,
+                    architectureHandle, scratch.pointX, scratch.pointZ, from.getExitY(fromExit), to.getExitY(toExit));
 
-            LayoutDraftStruct draft = new LayoutDraftStruct(worldHandle, fromX, fromZ, architectureHandle);
+            LayoutDraftStruct draft = new LayoutDraftStruct(worldHandle, fromX, fromZ, null, architectureHandle);
 
             settlementTrailBranch.addRoad(draft, road);
             laySideTrails(draft, scratch, architectureHandle, random, road);

@@ -23,7 +23,7 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
 
     /*
      * Opens the Settlement Planner toolbar and its three columns. The
-     * catalogue lists every settlement type and then every structure, one
+     * catalogue lists every village layout and then every construct, one
      * row each with a swatch in its icon's color and its name, every row
      * taken hold of to drag onto a World Editor; the design column lists the
      * architectures the chosen settlement can be built in, led by the
@@ -48,7 +48,7 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
     private ObjectArrayList<ElementInstance> architectureElements;
     private ObjectArrayList<ElementInstance> placedElements;
     private MenuColorStruct settlementSwatch;
-    private MenuColorStruct structureSwatch;
+    private MenuColorStruct constructSwatch;
     private int shownRowRevision;
 
     // Status
@@ -64,7 +64,7 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
         this.architectureElements = new ObjectArrayList<>();
         this.placedElements = new ObjectArrayList<>();
         this.settlementSwatch = toSwatchColor(EditorSetting.PLACEMENT_ICON_COLOR_SETTLEMENT);
-        this.structureSwatch = toSwatchColor(EditorSetting.PLACEMENT_ICON_COLOR_STRUCTURE);
+        this.constructSwatch = toSwatchColor(EditorSetting.PLACEMENT_ICON_COLOR_CONSTRUCT);
         this.shownRowRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Status
@@ -171,7 +171,7 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
         String template = index == settlementPlannerManager.getEntryIndex()
                 ? SettlementPlannerSetting.TEMPLATE_ENTRY_ROW_SELECTED
                 : SettlementPlannerSetting.TEMPLATE_ENTRY_ROW;
-        MenuColorStruct swatchColor = entry.isSettlement() ? settlementSwatch : structureSwatch;
+        MenuColorStruct swatchColor = entry.isSettlement() ? settlementSwatch : constructSwatch;
 
         return menuManager.inject(
                 toolbarMenu, SettlementPlannerSetting.ENTRY_ENTRIES, template,
@@ -215,7 +215,7 @@ public class SettlementPlannerMenuSystem extends SystemPackage {
                 : SettlementPlannerSetting.TEMPLATE_PLACED_ROW;
         MenuColorStruct swatchColor = placement.getKind() == WorldPlacementKind.SETTLEMENT
                 ? settlementSwatch
-                : structureSwatch;
+                : constructSwatch;
         String text = settlementPlannerManager.describePlacement(placement);
 
         return menuManager.inject(

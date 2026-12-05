@@ -1,5 +1,8 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
@@ -18,16 +21,13 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipOpening;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
-import application.bootstrap.shipwrightpipeline.util.ShipNameUtility;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
-import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -61,11 +61,6 @@ public class ShipwrightManager extends ManagerPackage {
      * asset writer set on it, so the editor checks and records the write as it
      * does every content file; with none set the file is written directly.
      */
-
-    @FunctionalInterface
-    public interface ShipwrightAssetWriter {
-        String write(String shipName, ArpgObjectStruct shipArpg);
-    }
 
     // Internal
     private VehicleManager vehicleManager;
@@ -176,12 +171,12 @@ public class ShipwrightManager extends ManagerPackage {
     }
 
     // Writes every ship a table keeps in the assets through the writer given, in place of writing its file directly
-    public void setAssetWriter(ShipwrightAssetWriter assetWriter) {
+    public void setAssetWriter(DraftAssetWriter assetWriter) {
         shipwrightLibraryBranch.setAssetWriter(assetWriter);
     }
 
     // The writer given stops being used, unless another has been set since
-    public void clearAssetWriter(ShipwrightAssetWriter assetWriter) {
+    public void clearAssetWriter(DraftAssetWriter assetWriter) {
         shipwrightLibraryBranch.clearAssetWriter(assetWriter);
     }
 
@@ -195,17 +190,17 @@ public class ShipwrightManager extends ManagerPackage {
         if (!problem.isEmpty())
             throwException("Vehicle '" + blueprint.getShipName() + "' cannot be built: " + problem);
 
-        registerVehicle(ShipwrightStorage.ASSETS, blueprint, contentLayout);
+        registerVehicle(DraftStorage.ASSETS, blueprint, contentLayout);
     }
 
     // Every ship in the player's saves registered, those that cannot be read or built logged and passed over
     private void registerSavedShips() {
 
-        ObjectArrayList<String> shipNames = shipwrightLibraryBranch.listShips(ShipwrightStorage.SAVES);
+        ObjectArrayList<String> shipNames = shipwrightLibraryBranch.listShips(DraftStorage.SAVES);
 
         for (int i = 0; i < shipNames.size(); i++) {
 
-            ShipBlueprintStruct blueprint = shipwrightLibraryBranch.load(ShipwrightStorage.SAVES, shipNames.get(i));
+            ShipBlueprintStruct blueprint = shipwrightLibraryBranch.load(DraftStorage.SAVES, shipNames.get(i));
 
             if (blueprint == null)
                 continue;
@@ -217,7 +212,7 @@ public class ShipwrightManager extends ManagerPackage {
                 continue;
             }
 
-            registerVehicle(ShipwrightStorage.SAVES, blueprint, contentLayout);
+            registerVehicle(DraftStorage.SAVES, blueprint, contentLayout);
         }
     }
 
@@ -235,7 +230,7 @@ public class ShipwrightManager extends ManagerPackage {
         return EngineSetting.SHIP_PROBLEM_NONE;
     }
 
-    private void registerVehicle(ShipwrightStorage storage, ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+    private void registerVehicle(DraftStorage storage, ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
         vehicleManager.registerVehicle(shipwrightCompileBranch.toDesign(
                 blueprint,
                 layout,
@@ -244,14 +239,14 @@ public class ShipwrightManager extends ManagerPackage {
 
     // The vehicle a design kept in a storage is registered as: the game's own by its path below the vehicle
     // directory, as every resource is named, the player's apart from them
-    public String toVehicleName(ShipwrightStorage storage, String shipName) {
-        return storage == ShipwrightStorage.ASSETS ? shipName : EngineSetting.VEHICLE_SAVED_PREFIX + shipName;
+    public String toVehicleName(DraftStorage storage, String shipName) {
+        return storage == DraftStorage.ASSETS ? shipName : EngineSetting.VEHICLE_SAVED_PREFIX + shipName;
     }
 
     // Session \\
 
     // A drafting table writing to a storage, a new ship on its sheet
-    public ShipwrightSessionInstance openSession(ShipwrightStorage storage) {
+    public ShipwrightSessionInstance openSession(DraftStorage storage) {
 
         ShipwrightSessionInstance session = create(ShipwrightSessionInstance.class);
 
@@ -357,7 +352,7 @@ public class ShipwrightManager extends ManagerPackage {
     public boolean saveShip(ShipwrightSessionInstance session) {
 
         ShipBlueprintStruct blueprint = session.getBlueprint();
-        String shipName = ShipNameUtility.toResourceName(blueprint.getDisplayName());
+        String shipName = DraftNameUtility.toResourceName(blueprint.getDisplayName());
 
         if (session.isSurveyDue())
             surveySession(session);
@@ -414,7 +409,7 @@ public class ShipwrightManager extends ManagerPackage {
         if (!blueprint.hasCapstan())
             return EngineSetting.SHIPWRIGHT_REFUSAL_CAPSTAN;
 
-        return EngineSetting.SHIPWRIGHT_STATUS_NONE;
+        return EngineSetting.DRAFTING_STATUS_NONE;
     }
 
     // Launches the ship on the sheet beside an entity once it is saved as it stands, true when it was launched

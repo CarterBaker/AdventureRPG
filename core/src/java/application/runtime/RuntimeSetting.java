@@ -460,6 +460,9 @@ public class RuntimeSetting {
     public static final String PHOTO_POSE_WORD_SPLIT = "(?<=[a-z])(?=[A-Z])";
     public static final String PHOTO_POSE_WORD_SPACE = " ";
 
+    // Discovery — how often the construct a player stands in is looked up, so walking into one discovers it
+    public static final float DISCOVERY_CHECK_SECONDS = 0.5f;
+
     // HUD
     public static final String MENU_HUD_CROSSHAIR = "HUD/Crosshair";
     public static final String MENU_HUD_ACTIVATE = "HUD/Activate";

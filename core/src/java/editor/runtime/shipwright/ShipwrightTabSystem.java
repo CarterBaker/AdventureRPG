@@ -1,9 +1,10 @@
 package editor.runtime.shipwright;
 
+import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -42,7 +43,7 @@ public class ShipwrightTabSystem extends SystemPackage {
     private ShipViewerManager shipViewerManager;
 
     // Writer
-    private ShipwrightManager.ShipwrightAssetWriter assetWriter;
+    private DraftAssetWriter assetWriter;
 
     // Ship Viewer — the choice's revision when the table was last chosen, INDEX_NOT_FOUND before it ever was
     private int chosenRevision;
@@ -77,7 +78,7 @@ public class ShipwrightTabSystem extends SystemPackage {
         shipwrightManager.setAssetWriter(assetWriter);
         shipwrightDialogSystem.setCloseAction(() -> tabManager.closeTabOf(window));
         tabManager.setCloseGuard(window, shipwrightDialogSystem::allowClose);
-        shipwrightSystem.open(ShipwrightStorage.ASSETS, null);
+        shipwrightSystem.open(DraftStorage.ASSETS, null);
     }
 
     @Override
@@ -113,7 +114,7 @@ public class ShipwrightTabSystem extends SystemPackage {
         infoManager.selectEntry(EditorSetting.INFO_SCHEMA_VEHICLES, shipName, shipName);
         chooseTable();
 
-        return EngineSetting.SHIPWRIGHT_STATUS_NONE;
+        return EngineSetting.DRAFTING_STATUS_NONE;
     }
 
     private void chooseTable() {

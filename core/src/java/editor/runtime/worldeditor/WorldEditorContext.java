@@ -41,7 +41,7 @@ public class WorldEditorContext extends ContextPackage
     /*
      * Editor tab for the world's images, one image pixel per biome cell of
      * the world, worked as a stack of layers in the Layers tab: Biomes, the
-     * biome canvas, which also places settlements, structures and cameras,
+     * biome canvas, which also places settlements, constructs and cameras,
      * and Heights over it, drawn as its black and white heightmap, where the
      * Raise and Lower tools build the ground up and wear it down, Smooth
      * evens it, Flatten levels it and Erase returns it to the ground as
@@ -151,17 +151,6 @@ public class WorldEditorContext extends ContextPackage
     @Override
     public void toggleLayerVisible(String layerKey) {
         worldEditorLayerSystem.toggleShown(layerKey);
-    }
-
-    // The world's layers are fixed: none is added or deleted
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
     }
 
     // Properties \\

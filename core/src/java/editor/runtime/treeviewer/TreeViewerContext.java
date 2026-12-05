@@ -147,17 +147,6 @@ public class TreeViewerContext extends ContextPackage
         treeViewerLayerSystem.toggleShown(layerKey);
     }
 
-    // The tree's layers are fixed: none is added or deleted
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Properties \\
 
     // What this tool works on is content selected in the Hierarchy, shown in the Properties tab for editing

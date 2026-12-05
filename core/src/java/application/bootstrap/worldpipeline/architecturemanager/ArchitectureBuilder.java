@@ -11,12 +11,7 @@ import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
-import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
-import application.bootstrap.worldpipeline.road.RoadHandle;
-import application.bootstrap.worldpipeline.roadmanager.RoadManager;
-import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.structurelist.StructureListHandle;
-import application.bootstrap.worldpipeline.structurelistmanager.StructureListManager;
+import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgElementStruct;
@@ -24,7 +19,6 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.registry.RegistryUtility;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.Short2ShortOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
@@ -33,25 +27,19 @@ class ArchitectureBuilder extends BuilderPackage {
 
     /*
      * Parses one architecture ARPG file into an ArchitectureData and wraps it
-     * in an ArchitectureHandle. It names the "street" its settlements are
-     * laid with, the "road" that joins larger settlements, the street when it
-     * names none, and the "path" that joins small ones and wanders off to
-     * outposts, the road when it names none. Its "roles" map each role a
-     * layout asks for to a structure list, its optional "settlements" the
-     * settlement types it builds, and its optional "wall" the block, cap,
-     * height and thickness of the curtain wall around walled settlements.
-     * Its optional "blocks" fill block slots, each group a map of its places
-     * to whole solid blocks, and its optional "furniture" map furnishing
-     * tables to the one item standing wherever a structure furnishes from
-     * them. Every road, list, settlement, block, table and item is resolved
-     * here, so a malformed architecture fails at boot.
+     * in an ArchitectureHandle. Its optional "layouts" name the village
+     * layouts it grows, and its optional "wall" the block, cap, height and
+     * thickness of the curtain wall around walled settlements. Its optional
+     * "blocks" fill block slots, each group a map of its places to whole
+     * solid blocks, roads' slots as well as buildings', and its optional
+     * "furniture" map furnishing tables to the one item standing wherever a
+     * construct furnishes from them. Every layout, block, table and item is
+     * resolved here, so a malformed architecture fails at boot.
      */
 
     // Internal
     private ArchitectureManager architectureManager;
-    private RoadManager roadManager;
-    private StructureListManager structureListManager;
-    private SettlementManager settlementManager;
+    private LayoutManager layoutManager;
     private BlockManager blockManager;
     private FurnishingManager furnishingManager;
     private ItemDefinitionManager itemDefinitionManager;
@@ -61,9 +49,7 @@ class ArchitectureBuilder extends BuilderPackage {
     @Override
     protected void get() {
         this.architectureManager = get(ArchitectureManager.class);
-        this.roadManager = get(RoadManager.class);
-        this.structureListManager = get(StructureListManager.class);
-        this.settlementManager = get(SettlementManager.class);
+        this.layoutManager = get(LayoutManager.class);
         this.blockManager = get(BlockManager.class);
         this.furnishingManager = get(FurnishingManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
@@ -76,27 +62,12 @@ class ArchitectureBuilder extends BuilderPackage {
         short architectureID = architectureManager.registerArchitectureName(architectureName);
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        RoadHandle street = roadManager.getRoadHandleFromRoadName(ArpgUtility.validateString(arpg, "street"));
-        RoadHandle road = arpg.has("road")
-                ? roadManager.getRoadHandleFromRoadName(arpg.get("road").getAsString())
-                : street;
-        RoadHandle path = arpg.has("path")
-                ? roadManager.getRoadHandleFromRoadName(arpg.get("path").getAsString())
-                : road;
-
-        RoadHandle[] roads = new RoadHandle[LayoutRoadKind.values().length];
-        roads[LayoutRoadKind.STREET.ordinal()] = street;
-        roads[LayoutRoadKind.ROAD.ordinal()] = road;
-        roads[LayoutRoadKind.PATH.ordinal()] = path;
-
         ArchitectureData architectureData = new ArchitectureData(
                 architectureName,
                 architectureID,
                 RegistryUtility.toNameSeed(architectureName),
                 ArpgUtility.getString(arpg, "display_name", architectureName),
-                roads,
-                parseRoles(arpg),
-                parseSettlements(arpg),
+                parseLayouts(arpg),
                 parseWall(arpg, architectureName),
                 parseBlockSlots(arpg, architectureName),
                 parseFurniture(arpg));
@@ -107,33 +78,19 @@ class ArchitectureBuilder extends BuilderPackage {
         return architectureHandle;
     }
 
-    // Roles \\
+    // Layouts \\
 
-    private Object2ObjectOpenHashMap<String, StructureListHandle> parseRoles(ArpgObjectStruct arpg) {
+    private ShortOpenHashSet parseLayouts(ArpgObjectStruct arpg) {
 
-        Object2ObjectOpenHashMap<String, StructureListHandle> role2StructureList = new Object2ObjectOpenHashMap<>();
-        ArpgObjectStruct rolesArpg = ArpgUtility.validateObject(arpg, "roles");
+        ShortOpenHashSet layoutIDs = new ShortOpenHashSet();
 
-        for (String role : rolesArpg.keySet())
-            role2StructureList.put(role, structureListManager.getStructureListHandleFromStructureListName(
-                    rolesArpg.get(role).getAsString()));
+        if (!ArpgUtility.hasArray(arpg, "layouts"))
+            return layoutIDs;
 
-        return role2StructureList;
-    }
+        for (ArpgElementStruct element : arpg.getAsArray("layouts"))
+            layoutIDs.add(layoutManager.getLayoutIDFromLayoutName(element.getAsString()));
 
-    // Settlements \\
-
-    private ShortOpenHashSet parseSettlements(ArpgObjectStruct arpg) {
-
-        ShortOpenHashSet settlementIDs = new ShortOpenHashSet();
-
-        if (!ArpgUtility.hasArray(arpg, "settlements"))
-            return settlementIDs;
-
-        for (ArpgElementStruct element : arpg.getAsArray("settlements"))
-            settlementIDs.add(settlementManager.getSettlementIDFromSettlementName(element.getAsString()));
-
-        return settlementIDs;
+        return layoutIDs;
     }
 
     // Wall \\
@@ -194,7 +151,7 @@ class ArchitectureBuilder extends BuilderPackage {
                     throwException("Architecture \"" + architectureName + "\" fills block slot \"" + group
                             + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR + place + "\" with \""
                             + blockHandle.getBlockName() + "\" — a block slot takes a whole block, so the "
-                            + "shapes a structure lays it in still hold.");
+                            + "shapes a construct lays it in still hold.");
 
                 blockSlotID2BlockID.put(blockSlotID, blockHandle.getBlockID());
             }

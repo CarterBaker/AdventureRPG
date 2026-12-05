@@ -150,13 +150,4 @@ public class DevContext extends RuntimeContext implements LayersProvider {
             recorderManager.togglePreviewChannel(channel);
     }
 
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
 }

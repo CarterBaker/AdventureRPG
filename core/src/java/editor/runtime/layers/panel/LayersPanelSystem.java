@@ -10,6 +10,7 @@ import application.bootstrap.menupipeline.util.ThemeColor;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayerViewsProvider;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
@@ -25,17 +26,19 @@ public class LayersPanelSystem extends SystemPackage {
     /*
      * Binds the Layers tab to a UI render target and opens its menu, then
      * lists the layer stack of the window worked in last, named in
-     * parentheses after the title: one row per layer
-     * and group shown, top first, indented by depth, a group's marker folding
-     * or opening it, an eye on every layer that can be hidden, drawn faint
-     * while it is, and the layer the window's tools work on highlighted. A
-     * folded group holding that layer has its name drawn in the accent
-     * color, so the active layer is always found. Every row, marker and eye
-     * carries its layer's key; a draggable layer's row is picked up on a
-     * press rather than clicked. A window that lists its stack more than one
-     * way gets a button for each view at the tab's foot, the one shown marked.
-     * The rows are laid out again only when the window, its stack's revision
-     * or the groups folded change.
+     * parentheses after the title: one row per layer and group shown, top
+     * first, indented by depth, a group's marker folding or opening it, an
+     * eye on every layer that can be hidden, drawn faint while it is, and the
+     * layer the window's tools work on highlighted. A folded group holding
+     * that layer has its name drawn in the accent color, so the active layer
+     * is always found. Every row, marker and eye carries its layer's key; a
+     * draggable layer's row is picked up on a press rather than clicked. A
+     * window that lists its stack more than one way gets a button for each
+     * view at the tab's foot, the one shown marked, and an edit icon there is
+     * drawn faint while its stack does not take it. The rows are laid out
+     * again only when the window, its stack's revision or the groups folded
+     * change. The row under a point is found by its layer's key, so a window
+     * can take what is let go over it.
      */
 
     // Internal
@@ -54,6 +57,7 @@ public class LayersPanelSystem extends SystemPackage {
     // Rows
     private ObjectArrayList<LayerNodeStruct> roots;
     private ObjectArrayList<ElementInstance> rowElements;
+    private ObjectArrayList<String> rowKeys;
     private ObjectArrayList<ElementInstance> viewElements;
 
     // Shown
@@ -73,6 +77,7 @@ public class LayersPanelSystem extends SystemPackage {
         // Rows
         this.roots = new ObjectArrayList<>();
         this.rowElements = new ObjectArrayList<>();
+        this.rowKeys = new ObjectArrayList<>();
         this.viewElements = new ObjectArrayList<>();
 
         // Shown
@@ -126,8 +131,10 @@ public class LayersPanelSystem extends SystemPackage {
             menuManager.eject(layersMenu, LayersSetting.ENTRY_VIEWS, viewElements.get(i));
 
         rowElements.clear();
+        rowKeys.clear();
         viewElements.clear();
         roots.clear();
+        muteEdits();
 
         setEntryText(LayersSetting.ENTRY_TITLE, provider != null
                 ? activeWindowManager.nameContext(provider.getLayerTitle(), layersManager.getProviderWindow())
@@ -141,6 +148,22 @@ public class LayersPanelSystem extends SystemPackage {
 
         provider.buildLayers(roots);
         injectRows(roots, 0);
+    }
+
+    // Each edit icon at the tab's foot drawn faint while the stack shown does not take its edit
+    private void muteEdits() {
+
+        LayerEdit[] edits = LayerEdit.values();
+        ObjectArrayList<ElementInstance> elements = layersMenu.getElements();
+
+        for (int i = 0; i < edits.length; i++)
+            for (int j = 0; j < elements.size(); j++) {
+
+                ElementInstance icon = elements.get(j).findChildById(LayersSetting.ELEMENT_EDIT_ICONS[i]);
+
+                if (icon != null)
+                    icon.setColorOverride(layersManager.takesLayerEdit(edits[i]) ? null : hiddenColor);
+            }
     }
 
     // A button for each view the window lists its stack in, the one shown marked
@@ -171,6 +194,7 @@ public class LayersPanelSystem extends SystemPackage {
             boolean expanded = node.isGroup() && layersManager.isExpanded(node);
 
             rowElements.add(injectRow(node, depth, expanded));
+            rowKeys.add(node.getLayerKey());
 
             if (expanded)
                 injectRows(node.getChildren(), depth + 1);
@@ -263,5 +287,17 @@ public class LayersPanelSystem extends SystemPackage {
 
     private DimensionVector2Struct toOffset(float x) {
         return new DimensionVector2Struct(DimensionValueStruct.ofAbsolute(x), DimensionValueStruct.ofAbsolute(0f));
+    }
+
+    // Accessible \\
+
+    // The key of the layer whose row holds a point in the tab's hover space, null over no row
+    public String findLayerAt(float x, float y) {
+
+        for (int i = 0; i < rowElements.size(); i++)
+            if (rowElements.get(i).containsPoint(x, y))
+                return rowKeys.get(i);
+
+        return null;
     }
 }

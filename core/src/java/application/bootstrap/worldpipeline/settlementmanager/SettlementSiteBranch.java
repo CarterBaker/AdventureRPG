@@ -5,7 +5,7 @@ import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManag
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
-import application.bootstrap.worldpipeline.settlement.SettlementHandle;
+import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -24,14 +24,14 @@ class SettlementSiteBranch extends BranchPackage {
     /*
      * Async — settles whether a settlement stands in one settlement cell, and
      * what it is. A settlement placed by hand in the cell always stands, of
-     * the type it names, in the architecture it names or else the one its
+     * the layout it names, in the architecture it names or else the one its
      * biome builds it in, planned from the numbered layout it names or else
      * the one its cell grows, ignoring every rule. Otherwise, where the world
      * grows settlements on its own, the cell rolls once whether one stands,
      * its centre falls a margin inside the cell, its biome picks one of the
-     * architectures it allows, the architecture picks one of the settlement
-     * types it builds by their weights, and the ground must be dry, within the
-     * type's heights and level enough across its streets. Every roll is a
+     * architectures it allows, the architecture picks one of the village
+     * layouts it grows by their weights, and the ground must be dry, within
+     * the layout's heights and level enough across its streets. Every roll is a
      * pure function of the world's seed and the cell.
      */
 
@@ -114,31 +114,30 @@ class SettlementSiteBranch extends BranchPackage {
             int cellX,
             int cellZ) {
 
-        if (!settlementManager.hasSettlement(placement.getName()))
+        if (!layoutManager.hasLayout(placement.getName()))
             throwException("World \"" + worldHandle.getWorldName() + "\" places settlement \"" + placement.getName()
-                    + "\", which no settlement file defines.");
+                    + "\", which no layout file defines.");
 
-        SettlementHandle settlementHandle = settlementManager.getSettlementHandleFromSettlementName(
-                placement.getName());
+        LayoutHandle layoutHandle = layoutManager.getLayoutHandleFromLayoutName(placement.getName());
         long centerX = WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX());
         long centerZ = WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ());
 
         ArchitectureHandle architectureHandle = placement.hasArchitecture()
                 ? resolveArchitecture(placement.getArchitectureName(), worldHandle.getWorldName())
-                : resolvePlacedArchitecture(worldHandle, settlementHandle, centerX, centerZ);
+                : resolvePlacedArchitecture(worldHandle, layoutHandle, centerX, centerZ);
 
         long seed = placement.hasLayout()
                 ? resolveLayoutSeed(placement.getLayout())
                 : resolveSeed(worldHandle, cellX, cellZ);
 
         return new SettlementSiteStruct(
-                settlementHandle, architectureHandle, cellX, cellZ, centerX, centerZ, seed, true);
+                layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ, seed, true);
     }
 
-    // The first architecture the biome allows that builds the type, else the first of all that does
+    // The first architecture the biome allows that builds the layout, else the first of all that does
     private ArchitectureHandle resolvePlacedArchitecture(
             WorldHandle worldHandle,
-            SettlementHandle settlementHandle,
+            LayoutHandle layoutHandle,
             long centerX,
             long centerZ) {
 
@@ -148,17 +147,17 @@ class SettlementSiteBranch extends BranchPackage {
 
             ArchitectureHandle candidate = resolveArchitecture(allowed.get(i), worldHandle.getWorldName());
 
-            if (candidate.buildsSettlement(settlementHandle.getSettlementID()))
+            if (candidate.buildsLayout(layoutHandle.getLayoutID()))
                 return candidate;
         }
 
         ObjectArrayList<ArchitectureHandle> architectures = architectureManager.getArchitectureHandles();
 
         for (int i = 0; i < architectures.size(); i++)
-            if (architectures.get(i).buildsSettlement(settlementHandle.getSettlementID()))
+            if (architectures.get(i).buildsLayout(layoutHandle.getLayoutID()))
                 return architectures.get(i);
 
-        return throwException("Settlement \"" + settlementHandle.getSettlementName()
+        return throwException("Layout \"" + layoutHandle.getLayoutName()
                 + "\" was placed by hand, but no architecture builds it.");
     }
 
@@ -187,32 +186,32 @@ class SettlementSiteBranch extends BranchPackage {
         int pick = Math.min(allowed.size() - 1,
                 (int) (roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_ARCHITECTURE_SALT) * allowed.size()));
         ArchitectureHandle architectureHandle = resolveArchitecture(allowed.get(pick), worldHandle.getWorldName());
-        SettlementHandle settlementHandle = settlementManager.drawSettlement(
+        LayoutHandle layoutHandle = settlementManager.drawLayout(
                 architectureHandle, roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_TYPE_SALT));
 
-        if (settlementHandle == null || !standsOnGround(worldHandle, settlementHandle, centerX, centerZ))
+        if (layoutHandle == null || !standsOnGround(worldHandle, layoutHandle, centerX, centerZ))
             return null;
 
         return new SettlementSiteStruct(
-                settlementHandle, architectureHandle, cellX, cellZ, centerX, centerZ,
+                layoutHandle, architectureHandle, cellX, cellZ, centerX, centerZ,
                 resolveSeed(worldHandle, cellX, cellZ), false);
     }
 
-    // True when the centre is dry within the type's heights and the ground across its radius level enough
+    // True when the centre is dry within the layout's heights and the ground across its radius level enough
     private boolean standsOnGround(
             WorldHandle worldHandle,
-            SettlementHandle settlementHandle,
+            LayoutHandle layoutHandle,
             long centerX,
             long centerZ) {
 
         int center = layoutManager.probeGround(worldHandle, centerX, centerZ);
 
         if (center == EngineSetting.LAYOUT_GROUND_FLOODED
-                || center < settlementHandle.getMinGroundHeightBlocks()
-                || center > settlementHandle.getMaxGroundHeightBlocks())
+                || center < layoutHandle.getMinGroundHeightBlocks()
+                || center > layoutHandle.getMaxGroundHeightBlocks())
             return false;
 
-        double reach = settlementHandle.getRadiusBlocks() * EngineSetting.SETTLEMENT_SLOPE_PROBE_FRACTION;
+        double reach = layoutHandle.getRadiusBlocks() * EngineSetting.SETTLEMENT_SLOPE_PROBE_FRACTION;
         int lowest = center;
         int highest = center;
 
@@ -229,7 +228,7 @@ class SettlementSiteBranch extends BranchPackage {
             highest = Math.max(highest, ground);
         }
 
-        return highest - lowest <= settlementHandle.getMaxSlopeBlocks();
+        return highest - lowest <= layoutHandle.getMaxSlopeBlocks();
     }
 
     // Utility \\

@@ -6,6 +6,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterModelBranch;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.io.FileUtility;
@@ -35,6 +36,27 @@ public class CharacterEditorBranch extends BranchPackage {
         this.characterEditorManager = get(CharacterEditorManager.class);
         this.nameDialogBranch = get(NameDialogBranch.class);
         this.characterModelBranch = get(CharacterModelBranch.class);
+    }
+
+    // Layers \\
+
+    // An edit the Layers tab runs on the map the Paint tab paints, a rename typed in the name dialog over its window
+    public void editPaintLayers(LayerEdit edit, WindowInstance window) {
+
+        if (edit != LayerEdit.RENAME) {
+            characterEditorManager.editPaintLayers(edit);
+            return;
+        }
+
+        if (!characterEditorManager.canRenamePaintLayer())
+            return;
+
+        nameDialogBranch.openText(
+                window,
+                EditorSetting.DIALOG_TITLE_RENAME_LAYER,
+                characterEditorManager.getPaintLayerName(),
+                layerName -> !layerName.isBlank(),
+                characterEditorManager::renamePaintLayer);
     }
 
     // Characters \\

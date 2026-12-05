@@ -10,7 +10,7 @@ public final class WeightedTableUtility extends EngineUtility {
      * scaled to end at one, so a single roll from 0 up to 1 picks an entry with
      * a chance in proportion to its weight, the same entry for the same roll
      * on every thread. Every weighted list the engine draws from, furniture,
-     * structures and settlements alike, is built and drawn through here.
+     * constructs and settlements alike, is built and drawn through here.
      */
 
     // Build \\

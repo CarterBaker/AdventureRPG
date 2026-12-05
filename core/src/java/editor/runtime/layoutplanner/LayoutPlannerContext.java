@@ -38,19 +38,20 @@ public class LayoutPlannerContext extends ContextPackage
         CharacterViewRowSource, PaletteRowSource, FileMenuProvider {
 
     /*
-     * Editor tab for designing how a settlement type lays itself out, the
-     * way the Tree Planner is for trees: its layout as nodes in the Layers
-     * tab, Settlement the root and its stages under it (Ground, Streets,
-     * Lots, Overpasses, Wall, Outposts), each labelled with what its fields
-     * say; a node picked opens its numbers and ranges in the Properties tab,
-     * each with a slider and a typed value, and the eyes of Streets, Lots and
-     * Wall hide what they lay in the preview. The viewport shows the
-     * settlement as generation plans it, at a place the world names, in the
-     * architecture the Palette tab picks below every settlement type; the
-     * Tools tab's Preview actions plan the next layout or site, and the File
-     * menu makes, saves and reverts types. Roles and the names a type builds
-     * with stay the Info Panel's. All state lives in LayoutPlannerManager;
-     * this tab only shows it.
+     * Editor tab for designing how a layout lays itself out, the way the Tree
+     * Planner is for trees: the layout as nodes in the Layers tab, Layout the
+     * root and its stages under it (Ground, Streets, Roads, Lots, Overpasses,
+     * Wall, Outposts), each labelled with what its fields say; a node picked
+     * opens its numbers and ranges in the Properties tab, each with a slider
+     * and a typed value, the Roads node those of the road construct the
+     * preview draws for the kind of road picked, and the eyes of Streets,
+     * Lots and Wall hide what they lay in the preview. The viewport shows the
+     * layout as generation plans it, at a place the world names, in the
+     * architecture the Palette tab picks below every layout; the Tools tab's
+     * Preview actions plan the next variant or site, and the File menu makes
+     * layouts and saves and reverts what the node picked edits. Roles and the
+     * names a layout builds with stay the Info Panel's. All state lives in
+     * LayoutPlannerManager; this tab only shows it.
      */
 
     // Internal
@@ -126,9 +127,10 @@ public class LayoutPlannerContext extends ContextPackage
 
     // Layers \\
 
+    // The planner's choices and the plan it shows, whose architecture names the roads the Roads node edits
     @Override
     public int getLayerRevision() {
-        return layoutPlannerManager.getRevision();
+        return layoutPlannerManager.getRevision() + layoutPlannerViewSystem.getRevision();
     }
 
     @Override
@@ -151,17 +153,6 @@ public class LayoutPlannerContext extends ContextPackage
         layoutPlannerManager.toggleLayerShown(layerKey);
     }
 
-    // A layout's stages are fixed, so the stack takes no new layers
-    @Override
-    public String getAddLayerKey() {
-        return "";
-    }
-
-    @Override
-    public String getRemoveLayerKey() {
-        return "";
-    }
-
     // Properties \\
 
     // The fields of the node picked in the Layers tab
@@ -172,7 +163,7 @@ public class LayoutPlannerContext extends ContextPackage
 
     @Override
     public int getRowRevision() {
-        return layoutPlannerManager.getRevision();
+        return layoutPlannerManager.getRevision() + layoutPlannerViewSystem.getRevision();
     }
 
     @Override
@@ -197,7 +188,7 @@ public class LayoutPlannerContext extends ContextPackage
 
     // Palette \\
 
-    // Every settlement type, then every architecture its preview may be built in
+    // Every layout, then every architecture its preview may be built in
     @Override
     public PaletteContent getPaletteContent() {
         return PaletteContent.ROWS;

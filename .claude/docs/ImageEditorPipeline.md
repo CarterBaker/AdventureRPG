@@ -9,8 +9,8 @@ applies in full.
 ## What it is
 
 The Image Editor (Textures menu) paints layered images the way Krita and Photoshop do: File, New names an image and
-sets its size and background; its layers are listed in the Layers tab (New Layer and Delete Layer icons at its foot,
-the same keys as the Tools tab's actions); the Tools tab's tools (Brush, Erase, Smooth, Swirl, Scatter, Fill, Pick),
+sets its size and background; its layers are listed in the Layers tab (the New, Move Up, Move Down, Rename and Delete
+icons at its foot); the Tools tab's tools (Brush, Erase, Smooth, Swirl, Scatter, Fill, Pick),
 the Brushes tab's brush and the Palette's colour paint the layer picked; the Palette tab lists every map the image may
 carry, and Generate and Clear under the picked map's settings make and erase it. An image is one `.arpg` file in
 the workspace, `Documents/My Games/AdventureRPG/bin/Assets/Images/`: New names it, sets its size and writes it at once,

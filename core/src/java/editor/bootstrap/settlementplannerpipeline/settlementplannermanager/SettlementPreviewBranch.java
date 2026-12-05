@@ -6,7 +6,7 @@ import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.structuremanager.StructureManager;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
@@ -21,7 +21,7 @@ class SettlementPreviewBranch extends BranchPackage {
      * Shows a design that does not stand yet on every map, exactly as it
      * would stand where it is carried over the World Editor. A request plans
      * it on the WorldMap pool, a settlement through the same path generation
-     * plans a hand placement by and a structure as a layout of its one lot,
+     * plans a hand placement by and a construct as a layout of its one lot,
      * and once the plan is back on the main thread it is handed to MapManager
      * as the preview layout, which redraws only the tiles it reaches. Only
      * one plan runs at a time and a newer request supersedes it, so a burst
@@ -35,7 +35,7 @@ class SettlementPreviewBranch extends BranchPackage {
     private ThreadHandle threadHandle;
     private MapManager mapManager;
     private SettlementManager settlementManager;
-    private StructureManager structureManager;
+    private ConstructManager constructManager;
     private LayoutManager layoutManager;
     private ArchitectureManager architectureManager;
     private SettlementPlannerManager settlementPlannerManager;
@@ -68,7 +68,7 @@ class SettlementPreviewBranch extends BranchPackage {
         this.threadHandle = getThreadHandleFromThreadName(EngineSetting.MAP_THREAD_NAME);
         this.mapManager = get(MapManager.class);
         this.settlementManager = get(SettlementManager.class);
-        this.structureManager = get(StructureManager.class);
+        this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.architectureManager = get(ArchitectureManager.class);
         this.settlementPlannerManager = get(SettlementPlannerManager.class);
@@ -157,11 +157,11 @@ class SettlementPreviewBranch extends BranchPackage {
     private LayoutPlanStruct plan(WorldHandle worldHandle, WorldPlacementStruct placement) {
         return placement.getKind() == WorldPlacementKind.SETTLEMENT
                 ? settlementManager.planPlacement(worldHandle, placement).getLayout()
-                : planStructure(worldHandle, placement);
+                : planConstruct(worldHandle, placement);
     }
 
-    // One structure on its own lot at the placement's column, turned as it will stand
-    private LayoutPlanStruct planStructure(WorldHandle worldHandle, WorldPlacementStruct placement) {
+    // One construct on its own lot at the placement's column, turned as it will stand
+    private LayoutPlanStruct planConstruct(WorldHandle worldHandle, WorldPlacementStruct placement) {
 
         long anchorX = WorldWrapUtility.wrapBlockX(worldHandle, placement.getWorldX());
         long anchorZ = WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ());
@@ -169,6 +169,7 @@ class SettlementPreviewBranch extends BranchPackage {
                 worldHandle,
                 anchorX + EngineSetting.BLOCK_CENTER_OFFSET,
                 anchorZ + EngineSetting.BLOCK_CENTER_OFFSET,
+                null,
                 placement.hasArchitecture()
                         ? architectureManager.getArchitectureHandleFromArchitectureName(
                                 placement.getArchitectureName())
@@ -177,7 +178,7 @@ class SettlementPreviewBranch extends BranchPackage {
 
         layoutManager.placeLotAt(
                 draft,
-                structureManager.getStructureHandleFromStructureName(placement.getName()),
+                constructManager.getConstructHandleFromConstructName(placement.getName()),
                 placement.getQuarterTurns(),
                 anchorX,
                 anchorZ,

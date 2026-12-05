@@ -776,6 +776,40 @@ class CharacterPaintBranch extends BranchPackage {
         characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_REMOVED + layerName);
     }
 
+    // The layer painted moved a place up the stack, or down for a negative step, never past the base it lies over
+    void moveLayer(CharacterPaintCanvasStruct canvas, int direction) {
+
+        int layerIndex = canvas.getActiveLayer();
+        int targetIndex = layerIndex + direction;
+
+        if (layerIndex == 0) {
+            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_BASE);
+            return;
+        }
+
+        if (targetIndex < 1 || targetIndex >= canvas.getLayerCount()) {
+            characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_END);
+            return;
+        }
+
+        canvas.moveLayer(layerIndex, targetIndex);
+        canvas.markLayersChanged(true);
+        recomposite(canvas, 0, 0, canvas.getWidth() - 1, canvas.getHeight() - 1);
+        characterEditorManager.setStatusMessage(
+                EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_MOVED + canvas.getLayerName(targetIndex));
+    }
+
+    // The layer painted given a new name; the base is the image itself and keeps its own
+    void renameLayer(CharacterPaintCanvasStruct canvas, String layerName) {
+
+        if (canvas.getActiveLayer() == 0 || layerName.isBlank())
+            return;
+
+        canvas.setLayerName(canvas.getActiveLayer(), layerName.strip());
+        canvas.markLayersChanged(true);
+        characterEditorManager.notifyChanged();
+    }
+
     // A layer picked in the Layers tab becomes the one painted
     void selectLayer(CharacterPaintCanvasStruct canvas, int layerIndex) {
 

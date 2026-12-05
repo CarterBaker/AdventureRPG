@@ -1,0 +1,1291 @@
+package application.bootstrap.worldpipeline.constructmanager;
+
+import java.io.File;
+import java.util.Arrays;
+
+import application.bootstrap.contentpipeline.contentmanager.ContentManager;
+import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
+import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.block.BlockHandle;
+import application.bootstrap.worldpipeline.block.BlockRotationType;
+import application.bootstrap.worldpipeline.block.SubBlockShape;
+import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.construct.ConstructConnectorRole;
+import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
+import application.bootstrap.worldpipeline.construct.ConstructData;
+import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
+import application.bootstrap.worldpipeline.construct.ConstructFixedPlacementStruct;
+import application.bootstrap.worldpipeline.construct.ConstructFrequencyStruct;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.construct.ConstructPaletteEntryStruct;
+import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
+import application.bootstrap.worldpipeline.construct.ConstructRulesStruct;
+import application.bootstrap.worldpipeline.construct.ConstructSpawnStruct;
+import application.bootstrap.worldpipeline.construct.ConstructSurfaceType;
+import application.bootstrap.worldpipeline.construct.ConstructType;
+import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
+import application.bootstrap.worldpipeline.road.RoadBridgeStruct;
+import application.bootstrap.worldpipeline.road.RoadTunnelStruct;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.CoverageUtility;
+import application.bootstrap.worldpipeline.util.SubBlockUtility;
+import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
+import engine.util.arpg.ArpgArrayStruct;
+import engine.util.arpg.ArpgElementStruct;
+import engine.util.arpg.ArpgObjectStruct;
+import engine.util.arpg.ArpgUtility;
+import engine.util.mathematics.extras.Coordinate3Long;
+import engine.util.mathematics.extras.Direction3Vector;
+import engine.util.mathematics.extras.WeightedTableUtility;
+import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.bytes.ByteArrayList;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortArrayList;
+import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
+
+class ConstructBuilder extends BuilderPackage {
+
+    /*
+     * Parses construct ARPG into a ConstructData and wraps it in a
+     * ConstructHandle. A construct may keep its own "palette" of blocks keyed
+     * by single characters, each a block with its facing, spin and an
+     * optional sub-block "shape" or raw "mask" for a partial block, an
+     * optional "covering" grown over it to its "coverage" level, and an
+     * optional "content" a whole block holds, and an optional architecture
+     * block "slot" ("siding/wall") it is laid in, so the architecture
+     * building it lays its own block there, the block named being the one
+     * laid where none does. Its
+     * "layers" lay those keys row by row, a row running along x and each row
+     * one step along z, over one or more heights, with a space leaving a cell
+     * untouched; its "blocks" then lay single "position"s or inclusive
+     * "from"/"to" boxes, each naming a block or a palette key. Everything is
+     * applied in order, so a later entry overwrites an earlier one at the
+     * same cell. The "front" names the side its entrance faces, "furnishings"
+     * the places it comes furnished at, "spawns" the spots NPCs live at, each
+     * naming its "npc", the block it stands in as an "offset" from the origin
+     * and the "chance" it is lived in, and "clear_terrain" whether the ground
+     * inside its footprint is carved away before it is laid. Every block,
+     * biome, table, NPC and value is resolved and validated here, so a
+     * malformed construct fails at boot. Its optional "parts", as an editor
+     * stacks its layers, each lay "layers", "blocks", "furnishings" and
+     * "spawns" of their own over the construct's, the first listed lowest and
+     * a later part winning a cell an earlier one lays; the palette is shared.
+     * Its "type" (simple unless named) says how it is placed, its "tags" the
+     * roles a layout may draw it for and its "weight" how often among the
+     * constructs sharing one. A road construct lays no blocks and holds its
+     * "road" instead: the width, weighted surface, shoulder, base, clearance,
+     * grade, bridge and tunnel, each block optionally in a block slot. Its
+     * "connectors" are the doorways a partial construct is joined to others
+     * through, each named once, an entrance or an exit, cut for a "socket",
+     * its block an "offset" from the origin and opening out of its "facing".
+     * Its "drawing", when it was drawn at the land drafting table, is built
+     * into blocks after its own, each octant in its role's material, and its
+     * drawn furniture joins its furnishings.
+     */
+
+    // Internal
+    private ConstructManager constructManager;
+    private BlockManager blockManager;
+    private CoveringManager coveringManager;
+    private ContentManager contentManager;
+    private BiomeManager biomeManager;
+    private FurnishingManager furnishingManager;
+    private LootTableManager lootTableManager;
+    private NpcManager npcManager;
+    private ArchitectureManager architectureManager;
+    private ConstructDrawingBranch constructDrawingBranch;
+
+    // Palette
+    private Object2ObjectOpenHashMap<String, ConstructPaletteEntryStruct> key2PaletteEntry;
+
+    // Block Accumulation
+    private IntArrayList offsetX;
+    private IntArrayList offsetY;
+    private IntArrayList offsetZ;
+    private ShortArrayList blockIDs;
+    private ShortArrayList blockOrientations;
+    private ByteArrayList blockMasks;
+    private ShortArrayList blockCoverages;
+    private ShortArrayList blockContents;
+    private ObjectArrayList<DynamicGeometryType> blockGeometry;
+    private ShortArrayList blockSlotIDs;
+    private Long2IntOpenHashMap position2BlockIndex;
+
+    // Drawing — the material of each role by its code, and the entry laid for each role and octant mask as needed
+    private ConstructPaletteEntryStruct[] drawingMaterials;
+    private ConstructPaletteEntryStruct[][] drawingEntries;
+
+    // Base \\
+
+    @Override
+    protected void create() {
+
+        // Palette
+        this.key2PaletteEntry = new Object2ObjectOpenHashMap<>();
+
+        // Block Accumulation
+        this.offsetX = new IntArrayList();
+        this.offsetY = new IntArrayList();
+        this.offsetZ = new IntArrayList();
+        this.blockIDs = new ShortArrayList();
+        this.blockOrientations = new ShortArrayList();
+        this.blockMasks = new ByteArrayList();
+        this.blockCoverages = new ShortArrayList();
+        this.blockContents = new ShortArrayList();
+        this.blockGeometry = new ObjectArrayList<>();
+        this.blockSlotIDs = new ShortArrayList();
+        this.position2BlockIndex = new Long2IntOpenHashMap();
+        this.position2BlockIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+
+        // Drawing
+        this.drawingMaterials = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1];
+        this.drawingEntries = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1]
+                [SubBlockUtility.MASK_FULL + 1];
+    }
+
+    @Override
+    protected void get() {
+        this.constructManager = get(ConstructManager.class);
+        this.blockManager = get(BlockManager.class);
+        this.coveringManager = get(CoveringManager.class);
+        this.contentManager = get(ContentManager.class);
+        this.biomeManager = get(BiomeManager.class);
+        this.furnishingManager = get(FurnishingManager.class);
+        this.lootTableManager = get(LootTableManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.architectureManager = get(ArchitectureManager.class);
+        this.constructDrawingBranch = get(ConstructDrawingBranch.class);
+    }
+
+    // Build \\
+
+    ConstructHandle build(File file, String constructName) {
+
+        short constructID = constructManager.registerConstructName(constructName);
+        ConstructHandle constructHandle = create(ConstructHandle.class);
+        constructHandle.constructor(parse(ArpgUtility.loadObject(file), constructName, constructID));
+
+        return constructHandle;
+    }
+
+    // A construct's data from its ARPG, every name resolved; the one parse a file loaded and a live edit share
+    ConstructData parse(ArpgObjectStruct arpg, String constructName, short constructID) {
+
+        ConstructType type = ConstructType.read(arpg);
+        String[] tags = parseTags(arpg);
+        float weight = ArpgUtility.getFloat(arpg, "weight", EngineSetting.DEFAULT_CONSTRUCT_WEIGHT);
+
+        if (weight <= 0f)
+            throwException("Construct \"" + constructName + "\" \"weight\" " + weight
+                    + " — a construct is drawn for its tags at a weight above 0.");
+
+        ConstructRoadStruct road = type == ConstructType.ROAD ? parseRoad(arpg, constructName) : null;
+        int[] origin = parseOrigin(arpg);
+
+        clearBlocks();
+        parsePalette(arpg, constructName);
+        parseLayers(arpg, constructName, origin);
+        parseBlocks(arpg, constructName, origin);
+        parseParts(arpg, constructName, origin);
+        layDrawing(arpg, constructName, origin);
+
+        if (blockIDs.isEmpty() != (type == ConstructType.ROAD))
+            throwException("Construct \"" + constructName + "\" is " + type.name().toLowerCase()
+                    + " — a road construct lays no blocks of its own and every other construct lays at least "
+                    + "one through its \"layers\" or \"blocks\".");
+
+        int minOffsetX = min(offsetX);
+        int maxOffsetX = max(offsetX);
+        int minOffsetZ = min(offsetZ);
+        int maxOffsetZ = max(offsetZ);
+        int horizontalReachBlocks = Math.max(
+                Math.max(-minOffsetX, maxOffsetX),
+                Math.max(-minOffsetZ, maxOffsetZ));
+
+        int width = maxOffsetX - minOffsetX + 1;
+        int depth = maxOffsetZ - minOffsetZ + 1;
+        boolean[] footprint = new boolean[width * depth];
+        int[] footprintTopOffsetY = new int[width * depth];
+        int[] footprintTopColors = new int[width * depth];
+        int[] footprintSideColors = new int[width * depth];
+
+        buildFootprint(
+                minOffsetX, minOffsetZ, width,
+                footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors);
+
+        int yOffsetBlocks = ArpgUtility.getInt(
+                arpg, "y_offset_blocks", EngineSetting.DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS);
+
+        boolean foundation = arpg.has("foundation_block");
+        short foundationBlockID = foundation
+                ? parseFoundationBlockID(arpg, constructName)
+                : EngineSetting.REGISTRY_RESERVED_ID;
+        boolean clearTerrain = ArpgUtility.getBoolean(arpg, "clear_terrain", false);
+
+        Direction3Vector front = parseFront(arpg, constructName);
+        ObjectArrayList<FurnishingSlotStruct> furnishings = FurnishingArpgUtility.parseSlots(
+                arpg, "furnishings", constructName, furnishingManager, lootTableManager);
+        ObjectArrayList<ConstructSpawnStruct> spawns = parseSpawns(arpg, constructName);
+
+        if (ArpgUtility.hasObject(arpg, "drawing"))
+            constructDrawingBranch.collectFurniture(arpg.getAsObject("drawing"), constructName, origin, furnishings);
+
+        if (ArpgUtility.hasArray(arpg, "parts"))
+            for (ArpgElementStruct part : arpg.getAsArray("parts")) {
+                furnishings.addAll(FurnishingArpgUtility.parseSlots(
+                        part.getAsObject(), "furnishings", constructName, furnishingManager, lootTableManager));
+                spawns.addAll(parseSpawns(part.getAsObject(), constructName));
+            }
+
+        ConstructConnectorStruct[] connectors = parseConnectors(arpg, constructName);
+        ConstructRulesStruct rules = parseRules(arpg, constructName);
+        ConstructFrequencyStruct frequency = parseFrequency(arpg, constructName);
+        ObjectArrayList<ConstructFixedPlacementStruct> fixedPlacements = parseFixedPlacements(arpg, constructName);
+
+        if (type != ConstructType.SIMPLE && (frequency != null || !fixedPlacements.isEmpty()))
+            throwException("Construct \"" + constructName + "\" is " + type.name().toLowerCase()
+                    + " — only a simple construct places itself through a \"frequency\" or \"fixed_placements\".");
+
+        if (type == ConstructType.ROAD && (!furnishings.isEmpty() || !spawns.isEmpty()))
+            throwException("Construct \"" + constructName
+                    + "\" is a road — a road construct is furnished and lived in by nothing.");
+
+        return new ConstructData(
+                constructName, constructID, RegistryUtility.toNameSeed(constructName),
+                type, tags, weight, road,
+                offsetX.toIntArray(), offsetY.toIntArray(), offsetZ.toIntArray(),
+                blockIDs.toShortArray(), blockOrientations.toShortArray(), blockMasks.toByteArray(),
+                blockCoverages.toShortArray(),
+                blockContents.toShortArray(),
+                blockGeometry.toArray(new DynamicGeometryType[0]),
+                blockSlotIDs.toShortArray(),
+                minOffsetX, maxOffsetX, min(offsetY), max(offsetY), minOffsetZ, maxOffsetZ, horizontalReachBlocks,
+                footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
+                yOffsetBlocks, foundationBlockID, foundation, clearTerrain,
+                front, furnishings, spawns, connectors,
+                rules, frequency, fixedPlacements);
+    }
+
+    // Tag Parsing \\
+
+    // The roles a layout may draw the construct for, each named once
+    private String[] parseTags(ArpgObjectStruct arpg) {
+
+        if (!ArpgUtility.hasArray(arpg, "tags"))
+            return new String[0];
+
+        ArpgArrayStruct tagsArpg = arpg.getAsArray("tags");
+        ObjectArrayList<String> tags = new ObjectArrayList<>(tagsArpg.size());
+
+        for (ArpgElementStruct element : tagsArpg)
+            if (!tags.contains(element.getAsString()))
+                tags.add(element.getAsString());
+
+        return tags.toArray(new String[0]);
+    }
+
+    // Road Parsing \\
+
+    // The road a road construct lays: its width and weighted surface, the shoulder edging it into the land, the base
+    // filled under it, the height kept clear over it, how steeply it climbs and the bridge and tunnel carrying it over
+    // what it cannot climb, every block optionally in an architecture block slot
+    private ConstructRoadStruct parseRoad(ArpgObjectStruct arpg, String constructName) {
+
+        ArpgObjectStruct roadArpg = ArpgUtility.validateObject(arpg, "road");
+        float widthBlocks = ArpgUtility.validateFloat(roadArpg, "width_blocks");
+
+        if (widthBlocks <= 0f || widthBlocks > EngineSetting.ROAD_MAX_WIDTH_BLOCKS)
+            throwException("Construct \"" + constructName + "\" road \"width_blocks\" " + widthBlocks
+                    + " — a road is wider than 0 and no wider than " + EngineSetting.ROAD_MAX_WIDTH_BLOCKS
+                    + " blocks.");
+
+        ArpgArrayStruct surfaceArpg = ArpgUtility.validateArray(roadArpg, "surface");
+        short[] surfaceBlockIDs = new short[surfaceArpg.size()];
+        short[] surfaceSlotIDs = new short[surfaceArpg.size()];
+        FloatArrayList surfaceWeights = new FloatArrayList(surfaceArpg.size());
+        boolean smoothSlopes = ArpgUtility.getBoolean(roadArpg, "smooth_slopes", true);
+
+        for (int i = 0; i < surfaceArpg.size(); i++) {
+
+            ArpgObjectStruct entry = surfaceArpg.get(i).getAsObject();
+            BlockHandle blockHandle = resolveRoadBlock(entry, "block", constructName);
+
+            if (smoothSlopes && blockHandle.getGeometry() != DynamicGeometryType.FULL)
+                throwException("Construct \"" + constructName + "\" road surface block \""
+                        + blockHandle.getBlockName() + "\" must be a FULL-geometry block to lay smooth slopes in half "
+                        + "steps.");
+
+            surfaceBlockIDs[i] = blockHandle.getBlockID();
+            surfaceSlotIDs[i] = parseRoadSlot(entry, "slot", blockHandle, constructName);
+            surfaceWeights.add(ArpgUtility.getFloat(entry, "weight", 1f));
+        }
+
+        float[] surfaceCumulativeWeights = WeightedTableUtility.buildCumulative(surfaceWeights, constructName);
+        BlockHandle surfaceBlock = blockManager.getBlockHandleFromBlockID(surfaceBlockIDs[0]);
+
+        boolean hasShoulder = ArpgUtility.hasObject(roadArpg, "shoulder");
+        ArpgObjectStruct shoulderArpg = hasShoulder ? roadArpg.getAsObject("shoulder") : new ArpgObjectStruct();
+        BlockHandle shoulderBlock = hasShoulder ? resolveRoadBlock(shoulderArpg, "block", constructName) : surfaceBlock;
+        short shoulderSlotID = hasShoulder
+                ? parseRoadSlot(shoulderArpg, "slot", shoulderBlock, constructName)
+                : surfaceSlotIDs[0];
+        float shoulderWidthBlocks = hasShoulder ? ArpgUtility.validateFloat(shoulderArpg, "width_blocks") : 0f;
+
+        boolean hasBase = roadArpg.has("base_block");
+        BlockHandle baseBlock = hasBase ? resolveRoadBlock(roadArpg, "base_block", constructName) : surfaceBlock;
+        short baseSlotID = hasBase
+                ? parseRoadSlot(roadArpg, "base_slot", baseBlock, constructName)
+                : surfaceSlotIDs[0];
+
+        int clearanceBlocks = ArpgUtility.getInt(
+                roadArpg, "clearance_blocks", EngineSetting.DEFAULT_ROAD_CLEARANCE_BLOCKS);
+        float maxGrade = ArpgUtility.getFloat(roadArpg, "max_grade", EngineSetting.DEFAULT_ROAD_MAX_GRADE);
+
+        if (shoulderWidthBlocks < 0f || clearanceBlocks < 1)
+            throwException("Construct \"" + constructName + "\" road needs a shoulder of at least 0 blocks and a "
+                    + "clearance of at least 1 block.");
+
+        if (maxGrade <= 0f || maxGrade > 1f)
+            throwException("Construct \"" + constructName + "\" road \"max_grade\" " + maxGrade
+                    + " — a road climbs more than 0 and at most 1 block per block.");
+
+        RoadBridgeStruct bridge = parseBridge(roadArpg, constructName);
+        RoadTunnelStruct tunnel = parseTunnel(roadArpg, constructName);
+
+        return new ConstructRoadStruct(
+                widthBlocks,
+                surfaceBlockIDs,
+                surfaceSlotIDs,
+                surfaceCumulativeWeights,
+                smoothSlopes,
+                shoulderBlock.getBlockID(),
+                shoulderSlotID,
+                shoulderWidthBlocks,
+                baseBlock.getBlockID(),
+                baseSlotID,
+                clearanceBlocks,
+                maxGrade,
+                bridge,
+                tunnel);
+    }
+
+    private RoadBridgeStruct parseBridge(ArpgObjectStruct roadArpg, String constructName) {
+
+        if (!ArpgUtility.hasObject(roadArpg, "bridge"))
+            return null;
+
+        ArpgObjectStruct bridgeArpg = roadArpg.getAsObject("bridge");
+        int pillarSpacingBlocks = ArpgUtility.getInt(
+                bridgeArpg, "pillar_spacing_blocks", EngineSetting.DEFAULT_ROAD_PILLAR_SPACING_BLOCKS);
+        int minHeightBlocks = ArpgUtility.getInt(
+                bridgeArpg, "min_height_blocks", EngineSetting.DEFAULT_ROAD_BRIDGE_MIN_HEIGHT_BLOCKS);
+
+        if (pillarSpacingBlocks < 1 || minHeightBlocks < 1)
+            throwException("Construct \"" + constructName + "\" road bridge needs a pillar spacing and a minimum "
+                    + "height of at least 1 block.");
+
+        BlockHandle deckBlock = resolveRoadBlock(bridgeArpg, "deck_block", constructName);
+        BlockHandle railBlock = resolveRoadBlock(bridgeArpg, "rail_block", constructName);
+        BlockHandle pillarBlock = resolveRoadBlock(bridgeArpg, "pillar_block", constructName);
+
+        return new RoadBridgeStruct(
+                deckBlock.getBlockID(),
+                railBlock.getBlockID(),
+                pillarBlock.getBlockID(),
+                parseRoadSlot(bridgeArpg, "deck_slot", deckBlock, constructName),
+                parseRoadSlot(bridgeArpg, "rail_slot", railBlock, constructName),
+                parseRoadSlot(bridgeArpg, "pillar_slot", pillarBlock, constructName),
+                pillarSpacingBlocks,
+                minHeightBlocks);
+    }
+
+    private RoadTunnelStruct parseTunnel(ArpgObjectStruct roadArpg, String constructName) {
+
+        if (!ArpgUtility.hasObject(roadArpg, "tunnel"))
+            return null;
+
+        ArpgObjectStruct tunnelArpg = roadArpg.getAsObject("tunnel");
+        int heightBlocks = ArpgUtility.getInt(
+                tunnelArpg, "height_blocks", EngineSetting.DEFAULT_ROAD_TUNNEL_HEIGHT_BLOCKS);
+        int minDepthBlocks = ArpgUtility.getInt(
+                tunnelArpg, "min_depth_blocks", EngineSetting.DEFAULT_ROAD_TUNNEL_MIN_DEPTH_BLOCKS);
+
+        if (heightBlocks < EngineSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS || minDepthBlocks <= heightBlocks)
+            throwException("Construct \"" + constructName + "\" road tunnel must be at least "
+                    + EngineSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS
+                    + " blocks high and need more ground over the road than its height before it bores.");
+
+        BlockHandle liningBlock = resolveRoadBlock(tunnelArpg, "lining_block", constructName);
+
+        return new RoadTunnelStruct(
+                liningBlock.getBlockID(),
+                parseRoadSlot(tunnelArpg, "lining_slot", liningBlock, constructName),
+                heightBlocks,
+                minDepthBlocks);
+    }
+
+    private BlockHandle resolveRoadBlock(ArpgObjectStruct arpg, String key, String constructName) {
+        return blockManager.getSolidBlockHandleFromBlockName(ArpgUtility.validateString(arpg, key), constructName);
+    }
+
+    // The architecture block slot a road block is laid in, RESERVED when it names none; only a whole block takes one
+    private short parseRoadSlot(ArpgObjectStruct arpg, String key, BlockHandle blockHandle, String constructName) {
+
+        if (!arpg.has(key))
+            return EngineSetting.REGISTRY_RESERVED_ID;
+
+        if (blockHandle.getGeometry() != DynamicGeometryType.FULL)
+            throwException("Construct \"" + constructName + "\" lays \"" + blockHandle.getBlockName()
+                    + "\" in a block slot — only a whole block takes a slot, so every block an architecture lays "
+                    + "there fits.");
+
+        return architectureManager.registerBlockSlotName(arpg.get(key).getAsString(), constructName);
+    }
+
+    // Origin Parsing \\
+
+    private int[] parseOrigin(ArpgObjectStruct arpg) {
+
+        if (!arpg.has("origin"))
+            return new int[3];
+
+        return parseVector(arpg, "origin");
+    }
+
+    // Palette Parsing \\
+
+    private void parsePalette(ArpgObjectStruct arpg, String constructName) {
+
+        key2PaletteEntry.clear();
+
+        if (!ArpgUtility.hasObject(arpg, "palette"))
+            return;
+
+        ArpgObjectStruct paletteArpg = arpg.getAsObject("palette");
+
+        for (String key : paletteArpg.keySet()) {
+
+            if (key.length() != 1 || key.charAt(0) == EngineSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
+                throwException("Construct \"" + constructName + "\" palette key \"" + key
+                        + "\" must be a single character other than a space.");
+
+            key2PaletteEntry.put(key, parseEntry(paletteArpg.getAsObject(key), constructName));
+        }
+    }
+
+    // A block with its orientation and mask, named inline or by palette key
+    private ConstructPaletteEntryStruct parseEntry(ArpgObjectStruct entry, String constructName) {
+
+        boolean hasKey = entry.has("palette");
+
+        if (hasKey == entry.has("block"))
+            throwException("Construct \"" + constructName
+                    + "\" entry must name exactly one of \"block\" or \"palette\".");
+
+        if (hasKey) {
+
+            String key = entry.get("palette").getAsString();
+            ConstructPaletteEntryStruct paletteEntry = key2PaletteEntry.get(key);
+
+            if (paletteEntry == null)
+                throwException("Construct \"" + constructName + "\" names palette key \"" + key
+                        + "\", which its \"palette\" does not list.");
+
+            return paletteEntry;
+        }
+
+        BlockHandle blockHandle = blockManager.getBlockHandleFromBlockName(ArpgUtility.validateString(entry, "block"));
+        int mask = parseMask(entry, blockHandle, constructName);
+        short coverage = parseCoverage(entry, blockHandle, constructName);
+        short content = parseContent(entry, blockHandle, mask, constructName);
+
+        return new ConstructPaletteEntryStruct(
+                blockHandle,
+                parseOrientation(entry, blockHandle, constructName),
+                mask,
+                coverage,
+                content,
+                parseBlockSlot(entry, blockHandle, coverage, content, constructName));
+    }
+
+    // Block Slot Parsing \\
+
+    // The architecture block slot a whole bare block is laid in, RESERVED when it names none
+    private short parseBlockSlot(
+            ArpgObjectStruct entry,
+            BlockHandle blockHandle,
+            short coverage,
+            short content,
+            String constructName) {
+
+        if (!entry.has("slot"))
+            return EngineSetting.REGISTRY_RESERVED_ID;
+
+        if (blockHandle.getGeometry() != DynamicGeometryType.FULL || coverage != CoverageUtility.NONE
+                || content != ContentUtility.NONE)
+            throwException("Construct \"" + constructName + "\" lays \"" + blockHandle.getBlockName()
+                    + "\" in a block slot — only a whole bare block, with no covering or content, takes a slot, "
+                    + "so the block an architecture lays there fits every shape it is laid in.");
+
+        return architectureManager.registerBlockSlotName(entry.get("slot").getAsString(), constructName);
+    }
+
+    // Layer Parsing \\
+
+    private void parseLayers(ArpgObjectStruct arpg, String constructName, int[] origin) {
+
+        if (!ArpgUtility.hasArray(arpg, "layers"))
+            return;
+
+        for (ArpgElementStruct element : arpg.getAsArray("layers"))
+            parseLayer(element.getAsObject(), constructName, origin);
+    }
+
+    private void parseLayer(ArpgObjectStruct layer, String constructName, int[] origin) {
+
+        int baseY = ArpgUtility.validateInt(layer, "y");
+        int height = ArpgUtility.getInt(layer, "height", 1);
+        ArpgArrayStruct rows = ArpgUtility.validateArray(layer, "rows");
+
+        if (height < 1)
+            throwException("Construct \"" + constructName + "\" layer at y " + baseY + " has height " + height
+                    + " — a layer covers at least one height.");
+
+        for (int y = baseY; y < baseY + height; y++)
+            for (int z = 0; z < rows.size(); z++)
+                parseRow(rows.get(z).getAsString(), y, z, constructName, origin);
+    }
+
+    private void parseRow(String row, int y, int z, String constructName, int[] origin) {
+
+        for (int x = 0; x < row.length(); x++) {
+
+            char key = row.charAt(x);
+
+            if (key == EngineSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
+                continue;
+
+            ConstructPaletteEntryStruct entry = key2PaletteEntry.get(String.valueOf(key));
+
+            if (entry == null)
+                throwException("Construct \"" + constructName + "\" layer at y " + y + " uses key '" + key
+                        + "', which its \"palette\" does not list.");
+
+            putBlock(x - origin[0], y - origin[1], z - origin[2], entry, constructName);
+        }
+    }
+
+    // Part Parsing \\
+
+    // Every part's layers and blocks laid after the construct's own, bottom part first, so a part listed later wins
+    // a cell both lay
+    private void parseParts(ArpgObjectStruct arpg, String constructName, int[] origin) {
+
+        if (!ArpgUtility.hasArray(arpg, "parts"))
+            return;
+
+        for (ArpgElementStruct part : arpg.getAsArray("parts")) {
+            parseLayers(part.getAsObject(), constructName, origin);
+            parseBlocks(part.getAsObject(), constructName, origin);
+        }
+    }
+
+    // Drawing Parsing \\
+
+    // Every block a construct's drawing builds, laid after its own, each in the material of the first role among its
+    // octants and holding every octant drawn in it
+    private void layDrawing(ArpgObjectStruct arpg, String constructName, int[] origin) {
+
+        if (!ArpgUtility.hasObject(arpg, "drawing"))
+            return;
+
+        ArpgObjectStruct drawingArpg = arpg.getAsObject("drawing");
+
+        parseDrawingMaterials(ArpgUtility.validateObject(drawingArpg, "materials"), constructName);
+
+        Long2IntOpenHashMap block2Octants = constructDrawingBranch.lay(
+                drawingArpg, constructName, RegistryUtility.toNameSeed(constructName));
+        LongIterator blocks = block2Octants.keySet().iterator();
+
+        while (blocks.hasNext()) {
+
+            long block = blocks.nextLong();
+            int octants = block2Octants.get(block);
+            int code = ConstructDrawingRole.VALUES.length + 1;
+            int mask = SubBlockUtility.MASK_EMPTY;
+
+            for (int octant = 0; octant < EngineSetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
+
+                int octantCode = (octants >>> (octant * EngineSetting.CONSTRUCT_DRAWING_ROLE_BITS))
+                        & EngineSetting.CONSTRUCT_DRAWING_ROLE_MASK;
+
+                if (octantCode == 0)
+                    continue;
+
+                mask |= SubBlockUtility.getOctantBit(octant);
+                code = Math.min(code, octantCode);
+            }
+
+            putBlock(
+                    Coordinate3Long.unpackX(block) - origin[0],
+                    Coordinate3Long.unpackY(block) - origin[1],
+                    Coordinate3Long.unpackZ(block) - origin[2],
+                    resolveDrawingEntry(code, mask, constructName),
+                    constructName);
+        }
+    }
+
+    // Each role's material, a whole bare block of full geometry so any octants of it can be laid
+    private void parseDrawingMaterials(ArpgObjectStruct materialsArpg, String constructName) {
+
+        Arrays.fill(drawingMaterials, null);
+
+        for (int code = 0; code < drawingEntries.length; code++)
+            Arrays.fill(drawingEntries[code], null);
+
+        for (ConstructDrawingRole role : ConstructDrawingRole.VALUES) {
+
+            if (!ArpgUtility.hasObject(materialsArpg, role.getKey()))
+                continue;
+
+            ConstructPaletteEntryStruct material = parseEntry(materialsArpg.getAsObject(role.getKey()), constructName);
+
+            if (material.getBlockHandle().getGeometry() != DynamicGeometryType.FULL
+                    || material.getCoverage() != CoverageUtility.NONE
+                    || material.getContent() != ContentUtility.NONE)
+                throwException("Construct \"" + constructName + "\" draws its " + role.getKey() + " in \""
+                        + material.getBlockHandle().getBlockName() + "\" — a drawing's material is a whole bare "
+                        + "block of full geometry.");
+
+            drawingMaterials[role.getCode()] = material;
+        }
+    }
+
+    private ConstructPaletteEntryStruct resolveDrawingEntry(int code, int mask, String constructName) {
+
+        ConstructPaletteEntryStruct entry = drawingEntries[code][mask];
+
+        if (entry != null)
+            return entry;
+
+        ConstructPaletteEntryStruct material = drawingMaterials[code];
+
+        if (material == null)
+            throwException("Construct \"" + constructName + "\" draws a "
+                    + ConstructDrawingRole.fromCode(code).getKey() + " but its drawing's \"materials\" name none.");
+
+        entry = new ConstructPaletteEntryStruct(
+                material.getBlockHandle(),
+                material.getOrientation(),
+                mask,
+                material.getCoverage(),
+                material.getContent(),
+                material.getBlockSlotID());
+        drawingEntries[code][mask] = entry;
+
+        return entry;
+    }
+
+    // Block Parsing \\
+
+    private void clearBlocks() {
+
+        offsetX.clear();
+        offsetY.clear();
+        offsetZ.clear();
+        blockIDs.clear();
+        blockOrientations.clear();
+        blockMasks.clear();
+        blockCoverages.clear();
+        blockContents.clear();
+        blockGeometry.clear();
+        blockSlotIDs.clear();
+        position2BlockIndex.clear();
+    }
+
+    private void parseBlocks(ArpgObjectStruct arpg, String constructName, int[] origin) {
+
+        if (!ArpgUtility.hasArray(arpg, "blocks"))
+            return;
+
+        for (ArpgElementStruct element : arpg.getAsArray("blocks"))
+            parseBlockEntry(element.getAsObject(), constructName, origin);
+    }
+
+    private void parseBlockEntry(ArpgObjectStruct entry, String constructName, int[] origin) {
+
+        ConstructPaletteEntryStruct paletteEntry = parseEntry(entry, constructName);
+
+        boolean hasPosition = entry.has("position");
+        boolean hasBox = entry.has("from") || entry.has("to");
+
+        if (hasPosition == hasBox)
+            throwException("Construct \"" + constructName + "\" block entry \""
+                    + paletteEntry.getBlockHandle().getBlockName()
+                    + "\" must declare either \"position\" or both \"from\" and \"to\" — not both, not neither.");
+
+        if (hasPosition) {
+            int[] position = parseVector(entry, "position");
+            putBlock(position[0] - origin[0], position[1] - origin[1], position[2] - origin[2],
+                    paletteEntry, constructName);
+            return;
+        }
+
+        int[] from = parseVector(entry, "from");
+        int[] to = parseVector(entry, "to");
+
+        parseBlockBox(from, to, origin, paletteEntry, constructName);
+    }
+
+    private void parseBlockBox(
+            int[] from,
+            int[] to,
+            int[] origin,
+            ConstructPaletteEntryStruct entry,
+            String constructName) {
+
+        int minX = Math.min(from[0], to[0]) - origin[0];
+        int maxX = Math.max(from[0], to[0]) - origin[0];
+        int minY = Math.min(from[1], to[1]) - origin[1];
+        int maxY = Math.max(from[1], to[1]) - origin[1];
+        int minZ = Math.min(from[2], to[2]) - origin[2];
+        int maxZ = Math.max(from[2], to[2]) - origin[2];
+
+        long volume = ((long) maxX - minX + 1) * ((long) maxY - minY + 1) * ((long) maxZ - minZ + 1);
+
+        if (volume > EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT)
+            throwException("Construct \"" + constructName + "\" box of \""
+                    + entry.getBlockHandle().getBlockName()
+                    + "\" covers " + volume + " blocks, which exceeds the construct limit of "
+                    + EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT + ".");
+
+        for (int y = minY; y <= maxY; y++)
+            for (int z = minZ; z <= maxZ; z++)
+                for (int x = minX; x <= maxX; x++)
+                    putBlock(x, y, z, entry, constructName);
+    }
+
+    private void putBlock(
+            int x,
+            int y,
+            int z,
+            ConstructPaletteEntryStruct entry,
+            String constructName) {
+
+        validateExtent(x, constructName);
+        validateExtent(y, constructName);
+        validateExtent(z, constructName);
+
+        BlockHandle blockHandle = entry.getBlockHandle();
+        long position = Coordinate3Long.pack(x, y, z);
+        int index = position2BlockIndex.get(position);
+
+        if (index != EngineSetting.INDEX_NOT_FOUND) {
+            blockIDs.set(index, blockHandle.getBlockID());
+            blockOrientations.set(index, entry.getOrientation());
+            blockMasks.set(index, (byte) entry.getMask());
+            blockCoverages.set(index, entry.getCoverage());
+            blockContents.set(index, entry.getContent());
+            blockGeometry.set(index, blockHandle.getGeometry());
+            blockSlotIDs.set(index, entry.getBlockSlotID());
+            return;
+        }
+
+        if (blockIDs.size() >= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT)
+            throwException("Construct \"" + constructName + "\" declares more than "
+                    + EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT + " blocks.");
+
+        position2BlockIndex.put(position, blockIDs.size());
+
+        offsetX.add(x);
+        offsetY.add(y);
+        offsetZ.add(z);
+        blockIDs.add(blockHandle.getBlockID());
+        blockOrientations.add(entry.getOrientation());
+        blockMasks.add((byte) entry.getMask());
+        blockCoverages.add(entry.getCoverage());
+        blockContents.add(entry.getContent());
+        blockGeometry.add(blockHandle.getGeometry());
+        blockSlotIDs.add(entry.getBlockSlotID());
+    }
+
+    private void validateExtent(int offset, String constructName) {
+
+        if (Math.abs(offset) > EngineSetting.CONSTRUCT_MAX_EXTENT_BLOCKS)
+            throwException("Construct \"" + constructName + "\" places a block " + offset
+                    + " blocks from its origin — every block must lie within "
+                    + EngineSetting.CONSTRUCT_MAX_EXTENT_BLOCKS + " blocks of the origin on each axis.");
+    }
+
+    // Orientation Parsing \\
+
+    private short parseOrientation(ArpgObjectStruct entry, BlockHandle blockHandle, String constructName) {
+
+        int spinCount = EngineSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
+
+        if (blockHandle.getRotationType() == BlockRotationType.NONE)
+            return EngineSetting.DEFAULT_BLOCK_ORIENTATION;
+
+        Direction3Vector facing = entry.has("facing")
+                ? parseFacing(entry.get("facing").getAsString(), constructName)
+                : Direction3Vector.VALUES[EngineSetting.DEFAULT_BLOCK_ORIENTATION / spinCount];
+
+        int spin = ArpgUtility.getInt(entry, "spin", EngineSetting.DEFAULT_BLOCK_ORIENTATION % spinCount);
+
+        if (spin < 0 || spin >= spinCount)
+            throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                    + "\" has spin " + spin + " — spin must be between 0 and " + (spinCount - 1) + ".");
+
+        return ConstructPlacementUtility.encodeOrientation(facing, spin);
+    }
+
+    private Direction3Vector parseFacing(String raw, String constructName) {
+
+        try {
+            return Direction3Vector.valueOf(raw.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return throwException("Construct \"" + constructName + "\" has invalid facing \"" + raw
+                    + "\" — expected NORTH, EAST, SOUTH, WEST, UP, or DOWN.", e);
+        }
+    }
+
+    // Coverage Parsing \\
+
+    // The covering grown over a block at its level, the full level unless it names one, NONE when it names none
+    private short parseCoverage(ArpgObjectStruct entry, BlockHandle blockHandle, String constructName) {
+
+        String coveringName = ArpgUtility.getString(entry, "covering", EngineSetting.CONSTRUCT_COVERING_NONE);
+
+        if (coveringName.equals(EngineSetting.CONSTRUCT_COVERING_NONE)) {
+
+            if (entry.has("coverage"))
+                throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                        + "\" declares a \"coverage\" level but names no \"covering\".");
+
+            return CoverageUtility.NONE;
+        }
+
+        return coveringManager.resolveCoverage(
+                coveringName,
+                ArpgUtility.getInt(entry, "coverage", CoverageUtility.LEVEL_MAX),
+                blockHandle.getBlockID(),
+                constructName);
+    }
+
+    // Content Parsing \\
+
+    // The content a whole block holds at its most, NONE when it names none
+    private short parseContent(ArpgObjectStruct entry, BlockHandle blockHandle, int mask, String constructName) {
+
+        String contentName = ArpgUtility.getString(entry, "content", EngineSetting.CONSTRUCT_CONTENT_NONE);
+
+        if (contentName.equals(EngineSetting.CONSTRUCT_CONTENT_NONE))
+            return ContentUtility.NONE;
+
+        if (mask != SubBlockUtility.MASK_FULL)
+            throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                    + "\" holds content \"" + contentName + "\" but is laid as sub-blocks — only a whole block "
+                    + "holds a content.");
+
+        return contentManager.resolveContent(contentName, blockHandle.getBlockID(), constructName);
+    }
+
+    // Mask Parsing \\
+
+    // The octants a block fills: a named "shape", a raw "mask", or the whole cell
+    private int parseMask(ArpgObjectStruct entry, BlockHandle blockHandle, String constructName) {
+
+        boolean hasShape = entry.has("shape");
+        boolean hasMask = entry.has("mask");
+
+        if (hasShape && hasMask)
+            throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                    + "\" declares both \"shape\" and \"mask\" — name one.");
+
+        int mask = hasShape
+                ? ArpgUtility.getEnum(entry, "shape", SubBlockShape.class, SubBlockShape.FULL).getMask()
+                : ArpgUtility.getInt(entry, "mask", SubBlockUtility.MASK_FULL);
+
+        if (mask <= SubBlockUtility.MASK_EMPTY || mask > SubBlockUtility.MASK_FULL)
+            throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                    + "\" has mask " + mask + " — a mask fills from 1 to " + SubBlockUtility.MASK_FULL
+                    + " octants' bits; lay air to empty a cell.");
+
+        if (SubBlockUtility.isSubdivided(mask) && blockHandle.getGeometry() != DynamicGeometryType.FULL)
+            throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
+                    + "\" is partial, but only a FULL-geometry block can be laid as sub-blocks.");
+
+        return mask;
+    }
+
+    // Front Parsing \\
+
+    private Direction3Vector parseFront(ArpgObjectStruct arpg, String constructName) {
+
+        Direction3Vector front = ArpgUtility.getEnum(arpg, "front", Direction3Vector.class, Direction3Vector.NORTH);
+
+        if (front.y != 0)
+            throwException("Construct \"" + constructName + "\" \"front\" must be NORTH, EAST, SOUTH, or WEST.");
+
+        return front;
+    }
+
+    // Footprint \\
+
+    // Per column: whether any block is listed, and the top solid block with the colors it is seen in from afar
+    private void buildFootprint(
+            int minOffsetX,
+            int minOffsetZ,
+            int width,
+            boolean[] footprint,
+            int[] topOffsetY,
+            int[] topColors,
+            int[] sideColors) {
+
+        Arrays.fill(topOffsetY, EngineSetting.CONSTRUCT_FOOTPRINT_EMPTY);
+
+        int[] lowOffsetY = new int[topOffsetY.length];
+        Arrays.fill(lowOffsetY, Integer.MAX_VALUE);
+
+        for (int i = 0; i < blockIDs.size(); i++) {
+
+            int column = (offsetZ.getInt(i) - minOffsetZ) * width + offsetX.getInt(i) - minOffsetX;
+            footprint[column] = true;
+
+            BlockHandle blockHandle = resolveVisibleBlock(i);
+
+            if (blockHandle == null)
+                continue;
+
+            int y = offsetY.getInt(i);
+            lowOffsetY[column] = Math.min(lowOffsetY[column], y);
+
+            if (y <= topOffsetY[column])
+                continue;
+
+            topOffsetY[column] = y;
+            topColors[column] = coveringManager.resolveCoveredColor(
+                    contentManager.resolveContentColor(
+                            blockHandle.getMapColorForFace(Direction3Vector.UP), blockContents.getShort(i)),
+                    blockCoverages.getShort(i),
+                    EngineSetting.PACKED_COLOR_WHITE,
+                    false);
+        }
+
+        for (int column = 0; column < topOffsetY.length; column++)
+            if (topOffsetY[column] != EngineSetting.CONSTRUCT_FOOTPRINT_EMPTY)
+                sideColors[column] = resolveSideColor(
+                        minOffsetX + column % width, minOffsetZ + column / width,
+                        lowOffsetY[column], topOffsetY[column], topColors[column]);
+    }
+
+    // The wall a column shows from the side: the first visible block at or below its middle height
+    private int resolveSideColor(int x, int z, int lowY, int topY, int topColor) {
+
+        for (int y = (lowY + topY) / 2; y >= lowY; y--) {
+
+            int index = position2BlockIndex.get(Coordinate3Long.pack(x, y, z));
+
+            if (index == EngineSetting.INDEX_NOT_FOUND)
+                continue;
+
+            BlockHandle blockHandle = resolveVisibleBlock(index);
+
+            if (blockHandle != null)
+                return blockHandle.getMapColorForFace(Direction3Vector.NORTH);
+        }
+
+        return topColor;
+    }
+
+    // The block laid at an index when it is solid and has colors to be seen in, otherwise null
+    private BlockHandle resolveVisibleBlock(int index) {
+
+        DynamicGeometryType geometry = blockGeometry.get(index);
+
+        if (geometry == DynamicGeometryType.NONE || geometry == DynamicGeometryType.LIQUID)
+            return null;
+
+        BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(blockIDs.getShort(index));
+
+        return blockHandle.hasMapColor() ? blockHandle : null;
+    }
+
+    // Foundation Parsing \\
+
+    private short parseFoundationBlockID(ArpgObjectStruct arpg, String constructName) {
+        return blockManager.getSolidBlockHandleFromBlockName(
+                arpg.get("foundation_block").getAsString(), constructName).getBlockID();
+    }
+
+    // Rules Parsing \\
+
+    private ConstructRulesStruct parseRules(ArpgObjectStruct arpg, String constructName) {
+
+        ArpgObjectStruct rulesArpg = arpg.has("rules") ? arpg.getAsObject("rules") : new ArpgObjectStruct();
+
+        ShortOpenHashSet biomeIDs = parseBiomes(rulesArpg);
+        ConstructSurfaceType surfaceType = parseSurfaceType(rulesArpg, constructName);
+
+        int minGroundHeightBlocks = ArpgUtility.getInt(
+                rulesArpg, "min_ground_height_blocks", EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS);
+        int maxGroundHeightBlocks = ArpgUtility.getInt(
+                rulesArpg, "max_ground_height_blocks", EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
+
+        if (minGroundHeightBlocks > maxGroundHeightBlocks)
+            throwException("Construct \"" + constructName + "\" \"min_ground_height_blocks\" ("
+                    + minGroundHeightBlocks + ") exceeds \"max_ground_height_blocks\" ("
+                    + maxGroundHeightBlocks + ").");
+
+        boolean slopeLimited = rulesArpg.has("max_slope_blocks");
+        int maxSlopeBlocks = slopeLimited
+                ? rulesArpg.get("max_slope_blocks").getAsInt()
+                : EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS - EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS;
+
+        if (maxSlopeBlocks < 0)
+            throwException("Construct \"" + constructName + "\" \"max_slope_blocks\" must not be negative.");
+
+        return new ConstructRulesStruct(
+                biomeIDs, surfaceType,
+                minGroundHeightBlocks, maxGroundHeightBlocks,
+                maxSlopeBlocks, slopeLimited);
+    }
+
+    private ShortOpenHashSet parseBiomes(ArpgObjectStruct rulesArpg) {
+
+        ShortOpenHashSet biomeIDs = new ShortOpenHashSet();
+
+        if (!rulesArpg.has("biomes"))
+            return biomeIDs;
+
+        for (ArpgElementStruct element : rulesArpg.getAsArray("biomes"))
+            biomeIDs.add(biomeManager.getBiomeIDFromBiomeName(element.getAsString()));
+
+        return biomeIDs;
+    }
+
+    private ConstructSurfaceType parseSurfaceType(ArpgObjectStruct rulesArpg, String constructName) {
+
+        if (!rulesArpg.has("surface"))
+            return ConstructSurfaceType.ANY;
+
+        String raw = rulesArpg.get("surface").getAsString();
+
+        try {
+            return ConstructSurfaceType.valueOf(raw.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return throwException("Construct \"" + constructName + "\" has invalid surface \"" + raw
+                    + "\" — expected LAND, UNDERWATER, ANY, or CAVE.", e);
+        }
+    }
+
+    // Frequency Parsing \\
+
+    private ConstructFrequencyStruct parseFrequency(ArpgObjectStruct arpg, String constructName) {
+
+        if (!arpg.has("frequency"))
+            return null;
+
+        ArpgObjectStruct frequencyArpg = arpg.getAsObject("frequency");
+
+        float chance = ArpgUtility.validateFloat(frequencyArpg, "chance");
+        int spacingBlocks = ArpgUtility.validateInt(frequencyArpg, "spacing_blocks");
+        int separationBlocks = ArpgUtility.getInt(
+                frequencyArpg, "separation_blocks", EngineSetting.DEFAULT_CONSTRUCT_SEPARATION_BLOCKS);
+        boolean randomRotation = ArpgUtility.getBoolean(frequencyArpg, "random_rotation", false);
+
+        if (chance <= 0f || chance > 1f)
+            throwException("Construct \"" + constructName + "\" frequency \"chance\" " + chance
+                    + " — chance must be greater than 0 and no more than 1.");
+
+        if (spacingBlocks <= 0)
+            throwException("Construct \"" + constructName + "\" frequency \"spacing_blocks\" must be greater than 0.");
+
+        if (separationBlocks < 0 || separationBlocks >= spacingBlocks)
+            throwException("Construct \"" + constructName + "\" frequency \"separation_blocks\" " + separationBlocks
+                    + " — separation must be at least 0 and less than spacing_blocks (" + spacingBlocks + ").");
+
+        return new ConstructFrequencyStruct(chance, spacingBlocks, separationBlocks, randomRotation);
+    }
+
+    // Fixed Placement Parsing \\
+
+    private ObjectArrayList<ConstructFixedPlacementStruct> parseFixedPlacements(
+            ArpgObjectStruct arpg,
+            String constructName) {
+
+        ObjectArrayList<ConstructFixedPlacementStruct> fixedPlacements = new ObjectArrayList<>();
+
+        if (!arpg.has("fixed_placements"))
+            return fixedPlacements;
+
+        for (ArpgElementStruct element : arpg.getAsArray("fixed_placements"))
+            fixedPlacements.add(parseFixedPlacement(element.getAsObject(), constructName));
+
+        return fixedPlacements;
+    }
+
+    private ConstructFixedPlacementStruct parseFixedPlacement(ArpgObjectStruct entry, String constructName) {
+
+        int worldX = ArpgUtility.validateInt(entry, "x");
+        int worldZ = ArpgUtility.validateInt(entry, "z");
+        boolean hasWorldY = entry.has("y");
+        int worldY = hasWorldY ? entry.get("y").getAsInt() : 0;
+        int quarterTurns = ArpgUtility.getInt(entry, "rotation", 0);
+        boolean enforceRules = ArpgUtility.getBoolean(entry, "enforce_rules", false);
+
+        int worldHeightBlocks = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE;
+
+        if (hasWorldY && (worldY < 0 || worldY >= worldHeightBlocks))
+            throwException("Construct \"" + constructName + "\" fixed placement at (" + worldX + ", " + worldZ
+                    + ") has y " + worldY + " — y must be between 0 and " + (worldHeightBlocks - 1) + ".");
+
+        if (quarterTurns < 0 || quarterTurns >= EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)
+            throwException("Construct \"" + constructName + "\" fixed placement at (" + worldX + ", " + worldZ
+                    + ") has rotation " + quarterTurns + " — rotation must be between 0 and "
+                    + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + " clockwise quarter turns.");
+
+        return new ConstructFixedPlacementStruct(worldX, worldZ, worldY, hasWorldY, quarterTurns, enforceRules);
+    }
+
+    // Spawn Parsing \\
+
+    private ObjectArrayList<ConstructSpawnStruct> parseSpawns(ArpgObjectStruct arpg, String constructName) {
+
+        ObjectArrayList<ConstructSpawnStruct> spawns = new ObjectArrayList<>();
+
+        if (!ArpgUtility.hasArray(arpg, "spawns"))
+            return spawns;
+
+        for (ArpgElementStruct element : arpg.getAsArray("spawns"))
+            spawns.add(parseSpawn(element.getAsObject(), constructName));
+
+        return spawns;
+    }
+
+    private ConstructSpawnStruct parseSpawn(ArpgObjectStruct entry, String constructName) {
+
+        String npcName = ArpgUtility.validateString(entry, "npc");
+        int[] offset = parseVector(entry, "offset");
+        float chance = ArpgUtility.getFloat(entry, "chance", 1f);
+
+        validateExtent(offset[0], constructName);
+        validateExtent(offset[1], constructName);
+        validateExtent(offset[2], constructName);
+
+        if (chance < 0f || chance > 1f)
+            throwException("Construct \"" + constructName + "\" spawns '" + npcName
+                    + "' with a chance outside 0 to 1.");
+
+        return new ConstructSpawnStruct(
+                npcName,
+                npcManager.getNpcIDFromNpcName(npcName),
+                RegistryUtility.toNameSeed(npcName),
+                offset[0],
+                offset[1],
+                offset[2],
+                chance);
+    }
+
+    // Connector Parsing \\
+
+    private ConstructConnectorStruct[] parseConnectors(ArpgObjectStruct arpg, String constructName) {
+
+        if (!ArpgUtility.hasArray(arpg, "connectors"))
+            return new ConstructConnectorStruct[0];
+
+        ArpgArrayStruct connectorsArpg = arpg.getAsArray("connectors");
+        ConstructConnectorStruct[] connectors = new ConstructConnectorStruct[connectorsArpg.size()];
+
+        for (int i = 0; i < connectors.length; i++) {
+
+            connectors[i] = parseConnector(connectorsArpg.get(i).getAsObject(), constructName);
+
+            for (int j = 0; j < i; j++)
+                if (connectors[j].getName().equals(connectors[i].getName()))
+                    throwException("Construct \"" + constructName + "\" names connector '"
+                            + connectors[i].getName() + "' more than once.");
+        }
+
+        return connectors;
+    }
+
+    private ConstructConnectorStruct parseConnector(ArpgObjectStruct entry, String constructName) {
+
+        String name = ArpgUtility.validateString(entry, "name");
+        String socket = ArpgUtility.getString(entry, "socket", EngineSetting.DEFAULT_CONSTRUCT_CONNECTOR_SOCKET);
+        int[] offset = parseVector(entry, "offset");
+        Direction3Vector facing = ArpgUtility.getEnum(entry, "facing", Direction3Vector.class, Direction3Vector.NORTH);
+
+        validateExtent(offset[0], constructName);
+        validateExtent(offset[1], constructName);
+        validateExtent(offset[2], constructName);
+
+        if (name.isEmpty() || socket.isEmpty())
+            throwException("Construct \"" + constructName + "\" has a connector without a name or a socket.");
+
+        if (facing.y != 0)
+            throwException("Construct \"" + constructName + "\" connector '" + name
+                    + "' \"facing\" must be NORTH, EAST, SOUTH, or WEST.");
+
+        return new ConstructConnectorStruct(
+                name,
+                ArpgUtility.getEnum(entry, "role", ConstructConnectorRole.class, ConstructConnectorRole.EXIT),
+                socket,
+                offset[0],
+                offset[1],
+                offset[2],
+                facing);
+    }
+
+    // Vector Parsing \\
+
+    private int[] parseVector(ArpgObjectStruct arpg, String field) {
+
+        ArpgArrayStruct array = ArpgUtility.validateArray(arpg, field, 3);
+        return new int[] { array.get(0).getAsInt(), array.get(1).getAsInt(), array.get(2).getAsInt() };
+    }
+
+    // Bounds \\
+
+    // The least value, 0 for a construct that lays none
+    private int min(IntArrayList values) {
+
+        if (values.isEmpty())
+            return 0;
+
+        int result = Integer.MAX_VALUE;
+
+        for (int i = 0; i < values.size(); i++)
+            result = Math.min(result, values.getInt(i));
+
+        return result;
+    }
+
+    // The greatest value, 0 for a construct that lays none
+    private int max(IntArrayList values) {
+
+        if (values.isEmpty())
+            return 0;
+
+        int result = Integer.MIN_VALUE;
+
+        for (int i = 0; i < values.size(); i++)
+            result = Math.max(result, values.getInt(i));
+
+        return result;
+    }
+}

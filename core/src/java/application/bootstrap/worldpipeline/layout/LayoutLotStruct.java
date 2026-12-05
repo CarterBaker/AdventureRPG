@@ -1,20 +1,22 @@
 package application.bootstrap.worldpipeline.layout;
 
-import application.bootstrap.worldpipeline.structure.StructureHandle;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import engine.root.StructPackage;
 
 public class LayoutLotStruct extends StructPackage {
 
     /*
-     * One structure a layout stands up: the structure and its clockwise
+     * One construct a layout stands up: the construct and its clockwise
      * quarter turns, its anchor as a wrapped world block column and height
      * for stamping, its anchor in the layout's own unwrapped blocks, and the
      * box its turned footprint covers there, minimum inclusive and maximum
-     * exclusive, for fitting, sampling and claims.
+     * exclusive, for fitting, sampling and claims, and whether it lies buried
+     * under the ground, as a dungeon's deeper pieces do, so distant terrain
+     * draws the ground over it rather than its roof.
      */
 
-    // Structure
-    private final StructureHandle structureHandle;
+    // Construct
+    private final ConstructHandle constructHandle;
     private final int quarterTurns;
 
     // Anchor — wrapped world blocks
@@ -30,10 +32,13 @@ public class LayoutLotStruct extends StructPackage {
     private final double minZ;
     private final double maxZ;
 
+    // Ground
+    private final boolean buried;
+
     // Constructor \\
 
     public LayoutLotStruct(
-            StructureHandle structureHandle,
+            ConstructHandle constructHandle,
             int quarterTurns,
             long anchorX,
             long anchorZ,
@@ -43,10 +48,11 @@ public class LayoutLotStruct extends StructPackage {
             double minX,
             double maxX,
             double minZ,
-            double maxZ) {
+            double maxZ,
+            boolean buried) {
 
-        // Structure
-        this.structureHandle = structureHandle;
+        // Construct
+        this.constructHandle = constructHandle;
         this.quarterTurns = quarterTurns;
 
         // Anchor
@@ -61,12 +67,15 @@ public class LayoutLotStruct extends StructPackage {
         this.maxX = maxX;
         this.minZ = minZ;
         this.maxZ = maxZ;
+
+        // Ground
+        this.buried = buried;
     }
 
     // Accessible \\
 
-    public StructureHandle getStructureHandle() {
-        return structureHandle;
+    public ConstructHandle getConstructHandle() {
+        return constructHandle;
     }
 
     public int getQuarterTurns() {
@@ -109,8 +118,19 @@ public class LayoutLotStruct extends StructPackage {
         return maxZ;
     }
 
+    public boolean isBuried() {
+        return buried;
+    }
+
     // True when a point of the layout lies within a margin of the lot's box
     public boolean covers(double x, double z, double margin) {
         return x >= minX - margin && x < maxX + margin && z >= minZ - margin && z < maxZ + margin;
+    }
+
+    // True when a point of the layout's blocks, at a world height, stands within the construct's box
+    public boolean holds(double x, double y, double z) {
+        return covers(x, z, 0.0)
+                && y >= anchorY + constructHandle.getMinOffsetY()
+                && y < anchorY + constructHandle.getMaxOffsetY() + 1;
     }
 }

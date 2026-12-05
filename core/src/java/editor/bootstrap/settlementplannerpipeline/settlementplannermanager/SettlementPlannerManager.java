@@ -20,9 +20,9 @@ public class SettlementPlannerManager extends ManagerPackage {
 
     /*
      * Owns the settlement planner's shared design, chosen the way a brush is:
-     * which settlement type or structure it stands up, the architecture a
+     * which village layout or construct it stands up, the architecture a
      * settlement is built in, the numbered layout it is planned from and the
-     * quarter turns a structure takes. The World Editor stands the design
+     * quarter turns a construct takes. The World Editor stands the design
      * wherever its Place tool clicks or the design is dragged from the
      * planner and dropped, previewed on every map through
      * SettlementPreviewBranch while it is carried over the canvas. A placed,
@@ -31,8 +31,8 @@ public class SettlementPlannerManager extends ManagerPackage {
      * is applied to it live through the World Editor, so the world, its maps
      * and its preview terrain follow at once. Every placement in the world
      * image pixel last selected, or in the edited placement's own, is listed
-     * to pick from. Choosing another settlement or structure, or Deselect,
-     * lets the placement go. Settlement type edits from the Info Panel go live
+     * to pick from. Choosing another settlement or construct, or Deselect,
+     * lets the placement go. Layout edits from the Info Panel go live
      * through SettlementLiveBranch, and the catalogue of what can be designed
      * is kept by SettlementCatalogueBranch.
      */
@@ -176,7 +176,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         requestSummary();
     }
 
-    // A settlement type or structure selected in the Hierarchy: the World Editor places, and a new one is designed
+    // A village layout or construct selected in the Hierarchy: the World Editor places, and a new one is designed
     void selectEntryByName(WorldPlacementKind kind, String name) {
 
         int index = settlementCatalogueBranch.indexOfEntry(kind, name);
@@ -264,7 +264,7 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
         }
 
-        this.quarterTurns = (quarterTurns + 1) % EngineSetting.STRUCTURE_QUARTER_TURN_COUNT;
+        this.quarterTurns = (quarterTurns + 1) % EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
         applyDesign();
     }
 
@@ -276,7 +276,7 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
 
         settlementLiveBranch.selectInHierarchy(
-                entry.isSettlement() ? EditorSetting.INFO_SCHEMA_SETTLEMENTS : EditorSetting.INFO_SCHEMA_STRUCTURES,
+                entry.isSettlement() ? EditorSetting.INFO_SCHEMA_LAYOUTS : EditorSetting.INFO_SCHEMA_CONSTRUCTS,
                 entry.getName());
     }
 
@@ -592,7 +592,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         return entry.getDisplayName() + EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR + describeValues();
     }
 
-    // The design's own values: a settlement's architecture and layout, a structure's turns
+    // The design's own values: a settlement's architecture and layout, a construct's turns
     public String describeValues() {
 
         SettlementPlannerEntryStruct entry = getSelectedEntry();

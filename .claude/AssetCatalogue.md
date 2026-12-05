@@ -778,8 +778,59 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-04: Style Builder and the Shipwright in the shared tabs. Added the menus `menus/editor/StyleBuilder.arpg` (its
   status line and Palette row templates) and `menus/editor/ShipwrightPalette.arpg` (the Shipwright's Palette row
   templates); regenerated `menus/editor/EditorWindow.arpg` (Style Builder under Vehicles in the Assets menu).
+- 2026-12-04: Layer edits and the Structure Editor's brush. Added the sprites `menus/MoveLayerUpIcon`,
+  `menus/MoveLayerDownIcon` and `menus/RenameLayerIcon` (the Layers tab's new footer icons) and
+  `shortcuts/StructureEditor.arpg` (layer keys, Ctrl erases); regenerated `menus/editor/Layers.arpg` (five footer
+  icons), `shortcuts/Layers.arpg` (new, delete, move and rename layer keys) and `shortcuts/ImageEditor.arpg` (New
+  Layer through the Layers tab).
+- 2026-12-04: Constructs. Moved every structure under `structures/` to `constructs/` (same paths), each regenerated
+  with its `type`, `tags` (the roles it was listed for) and `weight` (its weight in those lists); replaced the road
+  types `roads/CobbleStreet`, `FlagstoneStreet`, `CobbleRoad` and `DirtPath` with the road constructs
+  `constructs/roads/Street`, `Road` and `Path` (surface, bridge and tunnel in block slots); removed every construct
+  list under `structurelists/`; regenerated `architectures/Tudor.arpg` and `Fachwerk.arpg` (no roads or roles,
+  Fachwerk's `street` slots), `schemas/Architectures.arpg` and `schemas/Worlds.arpg` (construct placements); replaced
+  `schemas/Structures.arpg` with `schemas/Constructs.arpg` (`type`, `tags`, `weight`, `road`) and removed
+  `schemas/StructureLists.arpg` and `schemas/Roads.arpg`; moved `menus/editor/StructureEditor.arpg` and
+  `shortcuts/StructureEditor.arpg` to `ConstructEditor.arpg`; regenerated `menus/editor/EditorWindow.arpg` (Construct
+  Editor in the World menu). Structures and road types became constructs, every one buildable in every architecture.
+- 2026-12-04: Layouts. Moved `settlements/Hamlet.arpg`, `Town.arpg` and `Village.arpg` to `layouts/` (same names),
+  each regenerated with `kind: village`; replaced `schemas/Settlements.arpg` with `schemas/Layouts.arpg` (`kind`);
+  regenerated `schemas/Architectures.arpg` and `architectures/Tudor.arpg` and `Fachwerk.arpg` (`settlements` renamed
+  `layouts`) and `schemas/Worlds.arpg` (settlement placements name layouts); removed `menus/editor/RoadPlanner.arpg`
+  and regenerated `menus/editor/EditorWindow.arpg` (no Road Planner). Settlement types became layouts, and the Road
+  Planner folded into the Layout Planner's Roads layer.
+- 2026-12-04: Dungeons. Added the partial constructs `constructs/dungeons/Entrance`, `Corridor`, `Corner`, `Junction`,
+  `Hall`, `Stairs`, `Vault` and `Cap` (joined by `corridor` connectors), the layout `layouts/Crypt.arpg` (kind
+  `dungeon`) and the overlay materials `materials/editor/VoxelPreviewHighlightMaterial.arpg`,
+  `VoxelPreviewEntranceMaterial.arpg` and `VoxelPreviewExitMaterial.arpg`; regenerated `schemas/Constructs.arpg`
+  (`connectors`), `schemas/Layouts.arpg` (the `dungeon` kind and object), `architectures/Tudor.arpg` and
+  `Fachwerk.arpg` (Crypt among their layouts), `menus/editor/ConstructEditor.arpg` (the Connections tab's rows and
+  status line) and `menus/editor/EditorWindow.arpg` (Connections under Planners). Dungeons snap pieces together by
+  their connectors, and the Connections tab joins them by hand.
+- 2026-12-05: Placement. Added the shader `shaders/placement/PlacementShader` (`.vsh`, `.fsh`, `.arpg`) and the
+  materials `materials/placement/PlacementValidMaterial.arpg`, `PlacementRefusedMaterial.arpg`,
+  `PlacementBreakMaterial.arpg`, `PlacementGhostValidMaterial.arpg` and `PlacementGhostRefusedMaterial.arpg`;
+  regenerated `shortcuts/ConstructEditor.arpg` (the Ctrl hint covers Place). The game and the Construct Editor's Place
+  tool frame what a click would build or break, and ghost furniture, green, red or black.
+- 2026-12-05: Discovery. Regenerated the schemas `schemas/Recipes.arpg` and `schemas/Professions.arpg` (the
+  `discovered` requirement kind, and `name` required for the kinds that read one). Requirements can ask for what a
+  being has discovered, and walking into a construct discovers it.
+- 2026-12-05: Construct drawings. Regenerated the schema `schemas/Constructs.arpg` (the `drawing` a construct drawn
+  at the land drafting table keeps: materials by role and storeys of floors, walls, windows, doorways, stairs, roofs,
+  wear and furniture). A drawn construct is built into blocks as it loads.
+- 2026-12-05: Structure drafting table. Regenerated the schema `schemas/Constructs.arpg` (`display_name` in a
+  construct's `drawing`, the name the table shows).
+- 2026-12-05: Structure table screen. Added the menu `menus/StructureTable.arpg` (the structure drafting table's
+  sheet, tools, storeys and dialogs, on the Shipwright's buttons); regenerated `items/furniture/Furniture.arpg` (the
+  Architect's Table, station `architect`), `schemas/Items.arpg` (the `architect` station) and
+  `menus/editor/EditorWindow.arpg` (Structure Table under Planners).
+- 2026-12-05: Builder's bench. Added the menu `menus/StructureBench.arpg` (the map, the structures offered and the
+  Place, Turn and Close buttons, on the Shipwright's buttons); regenerated `items/furniture/Furniture.arpg` (the
+  Builder's Bench, station `builder`) and `schemas/Items.arpg` (the `builder` station).
+- 2026-12-05: Placed structures. Regenerated the menu `menus/StructureBench.arpg` (Pick Up and Take Down).
+- 2026-12-05: Structures inside structures. Regenerated the menu `menus/StructureBench.arpg` (Storey buttons).
 
-## Textures and Sprites (2610 files)
+## Textures and Sprites (2613 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -804,6 +855,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `LoopIcon`
 - `MaximizeIcon`
 - `MinimizeIcon`
+- `MoveLayerDownIcon`
+- `MoveLayerUpIcon`
 - `NewLayerIcon`
 - `Panel`
 - `PanelHeader`
@@ -811,6 +864,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `PauseIcon`
 - `PlayIcon`
 - `RecordIcon`
+- `RenameLayerIcon`
 - `RewindIcon`
 - `SearchIcon`
 - `Shadow`
@@ -1928,7 +1982,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (208 files)
+## Shaders (210 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2074,6 +2128,10 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 ### `assets/shaders/particles/windline/`
 
 `WindLineShader.fsh`, `WindLineShader.vsh`
+
+### `assets/shaders/placement/`
+
+`PlacementShader.fsh`, `PlacementShader.vsh`
 
 ### `assets/shaders/postprocessing/effects/`
 
@@ -2294,7 +2352,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3902 files)
+## Data Files (3905 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2879,6 +2937,35 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Camera.arpg`, `Entity.arpg`, `Items.arpg`, `Recorder.arpg`, `Teleport.arpg`, `Time.arpg`, `Vehicles.arpg`
 
+### `assets/constructs/`
+
+`LavaWatchtower.arpg`, `OreShrine.arpg`, `StoneCottage.arpg`
+
+### `assets/constructs/caves/`
+
+`MinersCamp.arpg`, `SmugglersCove.arpg`
+
+### `assets/constructs/dungeons/`
+
+`Cap.arpg`, `Corner.arpg`, `Corridor.arpg`, `Entrance.arpg`, `Hall.arpg`, `Junction.arpg`, `Stairs.arpg`, `Vault.arpg`
+
+### `assets/constructs/fachwerk/`
+
+`Buergerhaus.arpg`, `Gasthaus.arpg`, `Haus.arpg`, `Overpass.arpg`
+
+### `assets/constructs/roads/`
+
+`Path.arpg`, `Road.arpg`, `Street.arpg`
+
+### `assets/constructs/shared/`
+
+`Castle.arpg`, `Gatehouse.arpg`, `Keep.arpg`, `WallTower.arpg`
+
+### `assets/constructs/tudor/`
+
+`Cottage.arpg`, `Farm.arpg`, `Longhouse.arpg`, `Overpass.arpg`, `Tavern.arpg`, `Townhouse.arpg`, `Watchtower.arpg`,
+`Well.arpg`, `Windmill.arpg`
+
 ### `assets/contents/ores/`
 
 `AgateOre.arpg`, `AlexandriteOre.arpg`, `AmazoniteOre.arpg`, `AmberOre.arpg`, `AmethystOre.arpg`, `AquamarineOre.arpg`,
@@ -3049,6 +3136,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Cannons.arpg`, `Weapons.arpg`
 
+### `assets/layouts/`
+
+`Crypt.arpg`, `Hamlet.arpg`, `Town.arpg`, `Village.arpg`
+
 ### `assets/lessons/`
 
 `Lessons.arpg`
@@ -3085,7 +3176,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `RecorderTransitionMaterial.arpg`, `ShipViewerMaterial.arpg`, `ShipViewerPaintedMaterial.arpg`,
 `TreeImpostorBakeBarkMaterial.arpg`, `TreeImpostorBakeLeafMaterial.arpg`, `TreeViewerBarkMaterial.arpg`,
 `TreeViewerImpostorMaterial.arpg`, `TreeViewerLeafMaterial.arpg`, `UVEditorBackgroundMaterial.arpg`,
-`UVEditorOverlayMaterial.arpg`,
+`UVEditorOverlayMaterial.arpg`, `VoxelPreviewEntranceMaterial.arpg`, `VoxelPreviewExitMaterial.arpg`,
+`VoxelPreviewHighlightMaterial.arpg`,
 `WorldEditorBrushMaterial.arpg`, `WorldEditorGlobeMaterial.arpg`, `WorldEditorHeightMaterial.arpg`,
 `WorldEditorImageMaterial.arpg`, `WorldMapGlobeTileMaterial.arpg`, `WorldMapMarkerMaterial.arpg`, `WorldMapTileMaterial.arpg`
 
@@ -3106,6 +3198,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/materials/particles/`
 
 `BubbleMaterial.arpg`, `LeafMaterial.arpg`, `WaterfallSprayMaterial.arpg`, `WindLineMaterial.arpg`
+
+### `assets/materials/placement/`
+
+`PlacementBreakMaterial.arpg`, `PlacementGhostRefusedMaterial.arpg`, `PlacementGhostValidMaterial.arpg`,
+`PlacementRefusedMaterial.arpg`, `PlacementValidMaterial.arpg`
 
 ### `assets/materials/postprocessing/`
 
@@ -3149,11 +3246,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Character.arpg`, `CharacterCreator.arpg`, `Dialogue.arpg`, `Easel.arpg`, `HUD.arpg`, `Inventory.arpg`,
 `Launcher.arpg`, `MainMenu.arpg`, `PauseMenu.arpg`, `PhotoMode.arpg`, `Settings.arpg`, `Shipwright.arpg`,
-`SongbookMenu.arpg`
+`SongbookMenu.arpg`, `StructureBench.arpg`, `StructureTable.arpg`
 
 ### `assets/menus/editor/`
 
-`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `RoadPlanner.arpg`, `StructureEditor.arpg`,
+`AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `ConstructEditor.arpg`,
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterDock.arpg`, `CharacterEditor.arpg`,
 `CommandConsole.arpg`, `Console.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
@@ -3348,10 +3445,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `FemaleLongHairRig.arpg`, `FemaleMediumHairRig.arpg`
 
-### `assets/roads/`
-
-`CobbleRoad.arpg`, `CobbleStreet.arpg`, `DirtPath.arpg`, `FlagstoneStreet.arpg`
-
 ### `assets/scenarios/`
 
 `Scenarios.arpg`
@@ -3359,25 +3452,20 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/schemas/`
 
 `Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Attributes.arpg`, `Behaviors.arpg`, `Biomes.arpg`,
-`Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Contents.arpg`, `Coverings.arpg`,
+`Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
-`Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
+`Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
 `Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
-`Recipes.arpg`, `Rigs.arpg`, `Roads.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Settlements.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
+`Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
 `Shortcuts.arpg`,
 `Skills.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
-`StructureLists.arpg`,
-`Structures.arpg`, `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
+`TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,
 `Traits.arpg`, `Transitions.arpg`, `Trees.arpg`, `UBOs.arpg`, `Vehicles.arpg`, `Verdicts.arpg`, `Weapons.arpg`,
 `Weathers.arpg`, `Words.arpg`, `Worlds.arpg`
 
 ### `assets/seasons/`
 
 `Autumn.arpg`, `Spring.arpg`, `Summer.arpg`, `Winter.arpg`
-
-### `assets/settlements/`
-
-`Hamlet.arpg`, `Town.arpg`, `Village.arpg`
 
 ### `assets/shaders/characters/standard/`
 
@@ -3485,6 +3573,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `WindLineShader.arpg`
 
+### `assets/shaders/placement/`
+
+`PlacementShader.arpg`
+
 ### `assets/shaders/postprocessing/effects/`
 
 `PostBlurShader.arpg`, `PostCompositeShader.arpg`, `PostPrefilterShader.arpg`
@@ -3557,7 +3649,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `CharacterEditor.arpg`, `Hierarchy.arpg`, `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `RecorderKeyGraph.arpg`,
-`RecorderKeys.arpg`, `SettlementPlanner.arpg`, `Timeline.arpg`, `Tools.arpg`, `UVEditor.arpg`, `WorldEditor.arpg`
+`RecorderKeys.arpg`, `SettlementPlanner.arpg`, `ConstructEditor.arpg`, `Timeline.arpg`, `Tools.arpg`, `UVEditor.arpg`,
+`WorldEditor.arpg`
 
 ### `assets/skills/`
 
@@ -3846,39 +3939,6 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/stats/`
 
 `Stats.arpg`
-
-### `assets/structurelists/fachwerk/`
-
-`Houses.arpg`, `Outposts.arpg`, `Overpasses.arpg`, `Taverns.arpg`
-
-### `assets/structurelists/shared/`
-
-`Castles.arpg`, `Gatehouses.arpg`, `Keeps.arpg`, `WallTowers.arpg`
-
-### `assets/structurelists/tudor/`
-
-`Houses.arpg`, `Outposts.arpg`, `Overpasses.arpg`, `Taverns.arpg`, `Wells.arpg`
-
-### `assets/structures/`
-
-`LavaWatchtower.arpg`, `OreShrine.arpg`, `StoneCottage.arpg`
-
-### `assets/structures/caves/`
-
-`MinersCamp.arpg`, `SmugglersCove.arpg`
-
-### `assets/structures/fachwerk/`
-
-`Buergerhaus.arpg`, `Gasthaus.arpg`, `Haus.arpg`, `Overpass.arpg`
-
-### `assets/structures/shared/`
-
-`Castle.arpg`, `Gatehouse.arpg`, `Keep.arpg`, `WallTower.arpg`
-
-### `assets/structures/tudor/`
-
-`Cottage.arpg`, `Farm.arpg`, `Longhouse.arpg`, `Overpass.arpg`, `Tavern.arpg`, `Townhouse.arpg`, `Watchtower.arpg`,
-`Well.arpg`, `Windmill.arpg`
 
 ### `assets/texturealiases/`
 

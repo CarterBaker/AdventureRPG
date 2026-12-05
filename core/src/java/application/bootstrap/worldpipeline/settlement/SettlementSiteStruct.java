@@ -1,19 +1,20 @@
 package application.bootstrap.worldpipeline.settlement;
 
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
+import application.bootstrap.worldpipeline.layout.LayoutHandle;
 import engine.root.StructPackage;
 
 public class SettlementSiteStruct extends StructPackage {
 
     /*
      * Where one settlement stands and what it is, settled before it is
-     * planned: its type and the architecture building it, the settlement
+     * planned: its layout and the architecture building it, the settlement
      * cell it belongs to, its centre column in wrapped world blocks, the
      * seed its layout is planned from, and whether it was placed by hand.
      */
 
     // Identity
-    private final SettlementHandle settlementHandle;
+    private final LayoutHandle layoutHandle;
     private final ArchitectureHandle architectureHandle;
 
     // Cell
@@ -31,7 +32,7 @@ public class SettlementSiteStruct extends StructPackage {
     // Constructor \\
 
     public SettlementSiteStruct(
-            SettlementHandle settlementHandle,
+            LayoutHandle layoutHandle,
             ArchitectureHandle architectureHandle,
             int cellX,
             int cellZ,
@@ -41,7 +42,7 @@ public class SettlementSiteStruct extends StructPackage {
             boolean handPlaced) {
 
         // Identity
-        this.settlementHandle = settlementHandle;
+        this.layoutHandle = layoutHandle;
         this.architectureHandle = architectureHandle;
 
         // Cell
@@ -59,8 +60,8 @@ public class SettlementSiteStruct extends StructPackage {
 
     // Accessible \\
 
-    public SettlementHandle getSettlementHandle() {
-        return settlementHandle;
+    public LayoutHandle getLayoutHandle() {
+        return layoutHandle;
     }
 
     public ArchitectureHandle getArchitectureHandle() {

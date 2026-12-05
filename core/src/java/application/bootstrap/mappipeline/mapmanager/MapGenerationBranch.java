@@ -28,7 +28,7 @@ public class MapGenerationBranch extends BranchPackage {
      * each texel is shaded as land or water, the sea and still water alike
      * deepening below their own surfaces. Once the lattice is fine enough to
      * show a building, the settlements and roads reaching the tile, and the
-     * layout the editor previews, are gathered and laid over it: roads recolor the ground and structures,
+     * layout the editor previews, are gathered and laid over it: roads recolor the ground and constructs,
      * walls and bridges stand at their own heights in their own colors, so
      * the map shades them like the land. The tile raises its generated flag
      * only once its pixels are whole.

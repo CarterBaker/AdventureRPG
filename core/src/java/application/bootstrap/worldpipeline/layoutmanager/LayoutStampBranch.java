@@ -7,7 +7,7 @@ import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
-import application.bootstrap.worldpipeline.structuremanager.StructureManager;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkWriteUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
@@ -22,7 +22,7 @@ class LayoutStampBranch extends BranchPackage {
 
     /*
      * Async — lays a planned layout's share of one chunk: its roads first,
-     * so its walls and structures stand over them, then its walls, then
+     * so its walls and constructs stand over them, then its walls, then
      * every lot whose box reaches the chunk. A wall rises from the ground to
      * its height over its rolling foot, left open at its gates, its top
      * capped and both its faces crenellated every other few blocks along it.
@@ -30,7 +30,7 @@ class LayoutStampBranch extends BranchPackage {
 
     // Internal
     private RoadManager roadManager;
-    private StructureManager structureManager;
+    private ConstructManager constructManager;
     private WorldGenerationManager worldGenerationManager;
     private LayoutQueryAsyncContainer queryContainer;
 
@@ -52,7 +52,7 @@ class LayoutStampBranch extends BranchPackage {
     @Override
     protected void get() {
         this.roadManager = get(RoadManager.class);
-        this.structureManager = get(StructureManager.class);
+        this.constructManager = get(ConstructManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
     }
 
@@ -102,8 +102,8 @@ class LayoutStampBranch extends BranchPackage {
             double anchorX = lot.getAnchorX() + EngineSetting.BLOCK_CENTER_OFFSET;
             double anchorZ = lot.getAnchorZ() + EngineSetting.BLOCK_CENTER_OFFSET;
 
-            structureManager.stampStructure(
-                    worldHandle, chunkCoordinate, subChunks, lot.getStructureHandle(), plan.getArchitectureHandle(),
+            constructManager.stampConstruct(
+                    worldHandle, chunkCoordinate, subChunks, lot.getConstructHandle(), plan.getArchitectureHandle(),
                     (long) Math.floor(chunkToLayout.unmapX(anchorX, anchorZ)),
                     (long) Math.floor(chunkToLayout.unmapZ(anchorX, anchorZ)),
                     lot.getAnchorY(), lot.getQuarterTurns() + chunkToLayout.getTurns());

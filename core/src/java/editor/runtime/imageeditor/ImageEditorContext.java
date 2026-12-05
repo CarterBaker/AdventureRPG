@@ -1,26 +1,29 @@
 package editor.runtime.imageeditor;
 
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
+import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
-import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowSource;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.filemenusource.FileMenuSourceSystem;
 import editor.runtime.imageeditor.render.ImageEditorRenderSystem;
 import editor.runtime.imageeditor.tool.ImageEditorToolSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
+import editor.runtime.menueventsmanager.menus.ImageEditorBranch;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.uveditor.view.UVEditorViewSystem;
@@ -28,14 +31,14 @@ import engine.root.ContextPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ImageEditorContext extends ContextPackage
-        implements ToolCanvasProvider, ToolActionProvider, LayersProvider, PropertiesProvider, PaletteRowSource,
+        implements ToolCanvasProvider, LayersProvider, LayerEditProvider, PropertiesProvider, PaletteRowSource,
         CharacterViewRowSource, FileMenuProvider {
 
     /*
      * The Image Editor, under Textures, worked the way a painting tool such
      * as Krita is: File, New names an image and sets its size and
-     * background; its layers are listed in the Layers tab, added and deleted
-     * by the tab's icons or the Tools tab's actions, the one picked painted
+     * background; its layers are listed in the Layers tab, added, deleted,
+     * reordered and renamed by the tab's own icons, the one picked painted
      * with the Tools tab's tools, the Brushes tab's brush and the Palette's
      * colour; its maps are listed in the Palette tab, each a special
      * layer the Layers tab never shows, made by Generate from the map's own
@@ -49,6 +52,7 @@ public class ImageEditorContext extends ContextPackage
 
     // Internal
     private ImageEditorManager imageEditorManager;
+    private ImageEditorBranch imageEditorBranch;
     private EditorInputSystem editorInputSystem;
     private UVEditorViewSystem uvEditorViewSystem;
     private ImageEditorToolSystem imageEditorToolSystem;
@@ -75,6 +79,7 @@ public class ImageEditorContext extends ContextPackage
     @Override
     protected void get() {
         this.imageEditorManager = get(ImageEditorManager.class);
+        this.imageEditorBranch = get(ImageEditorBranch.class);
     }
 
     @Override
@@ -87,12 +92,6 @@ public class ImageEditorContext extends ContextPackage
     @Override
     public ToolCanvas getToolCanvas() {
         return ToolCanvas.IMAGE_EDITOR;
-    }
-
-    // The tab's actions run exactly as their keys and the Layers tab's icons run them
-    @Override
-    public void runToolAction(String actionKey) {
-        imageEditorManager.act(actionKey);
     }
 
     // Layers \\
@@ -122,14 +121,15 @@ public class ImageEditorContext extends ContextPackage
         imageEditorManager.toggleLayerVisible(layerKey);
     }
 
+    // Every edit of the Layers tab: an image's layers are added, deleted, reordered and renamed as Photoshop's are
     @Override
-    public String getAddLayerKey() {
-        return EditorSetting.IMAGE_EDITOR_KEY_LAYER_ADD;
+    public boolean takesLayerEdit(LayerEdit edit) {
+        return true;
     }
 
     @Override
-    public String getRemoveLayerKey() {
-        return EditorSetting.IMAGE_EDITOR_KEY_LAYER_REMOVE;
+    public void editLayers(LayerEdit edit, WindowInstance window) {
+        imageEditorBranch.editLayers(edit, window);
     }
 
     // Properties \\

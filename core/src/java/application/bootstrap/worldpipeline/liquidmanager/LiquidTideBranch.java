@@ -16,7 +16,7 @@ class LiquidTideBranch extends BranchPackage {
      * the tide reaches within the tide band, from the sea floor or the lowest
      * cell of a sea cave that opens on it, filling or draining tidal cells
      * while open water connects them to that floor, so the tide rises around
-     * structures and into coves. Above an ocean column's ground the water is
+     * constructs and into coves. Above an ocean column's ground the water is
      * always open to the sea. Flow-owned water is untouched and nothing is
      * woken.
      */

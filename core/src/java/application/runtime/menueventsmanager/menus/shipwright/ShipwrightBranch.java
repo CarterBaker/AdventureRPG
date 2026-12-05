@@ -1,17 +1,17 @@
 package application.runtime.menueventsmanager.menus.shipwright;
 
+import application.bootstrap.craftingpipeline.drafting.DraftLeave;
+import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
-import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightStorage;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.shipwright.ShipwrightDialogSystem;
-import application.runtime.shipwright.ShipwrightLeave;
 import application.runtime.shipwright.ShipwrightSystem;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -72,13 +72,13 @@ public class ShipwrightBranch extends BranchPackage {
                 || useTarget.getItemDefinitionHandle().getStation() != ItemStation.SHIPWRIGHT)
             return;
 
-        shipwrightSystem.open(ShipwrightStorage.SAVES, playerManager.getPlayerForWindow(windowID));
+        shipwrightSystem.open(DraftStorage.SAVES, playerManager.getPlayerForWindow(windowID));
     }
 
     // Table \\
 
     public void closeTable() {
-        shipwrightDialogSystem.requestLeave(ShipwrightLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
     }
 
     public void launchShip(WindowInstance window) {
@@ -104,7 +104,7 @@ public class ShipwrightBranch extends BranchPackage {
     }
 
     public void newShip() {
-        shipwrightDialogSystem.requestLeave(ShipwrightLeave.NEW, EngineSetting.SHIP_NAME_NONE);
+        shipwrightDialogSystem.requestLeave(DraftLeave.NEW, EngineSetting.SHIP_NAME_NONE);
     }
 
     public void openShipList() {

@@ -119,7 +119,7 @@ Every tool that selects many things follows one gesture set, each modifier a hel
   Shift adding and Ctrl taking away, and a press where it covers nothing clears or boxes as above.
 
 The Keys and Keys Graph tabs (keys on a curve's row or graph) and the World Editor's Select tool (hand-placed
-settlements and structures) follow it. The character tabs that select vertices (Mesh, Topology, Weights, UV;
+settlements and constructs) follow it. The character tabs that select vertices (Mesh, Topology, Weights, UV;
 `CharacterEditorSculptSystem`) follow Blender's circle select instead, at the owner's request: every gesture (a Select
 stroke, a box, a click, an Alt loop) adds to the selection and Ctrl takes away; Shift toggles a clicked vertex; a click
 picks the nearest vertex within Blender's select distance (`CHARACTER_VIEW_CLICK_PICK_RADIUS_PIXELS`), and a click on

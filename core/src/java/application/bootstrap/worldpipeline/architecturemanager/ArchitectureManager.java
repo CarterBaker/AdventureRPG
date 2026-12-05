@@ -15,9 +15,9 @@ public class ArchitectureManager extends ManagerPackage {
      * them are built in. Every architecture is resolved in awake(), before
      * any chunk generates, so worker threads only ever read the palette.
      * Architecture IDs are assigned in registration order. It also owns the
-     * block slots, the named places a structure lays a building material at
+     * block slots, the named places a construct lays a building material at
      * ("siding/wall") that an architecture fills with a block of its own,
-     * registered by whichever structure or architecture names one first.
+     * registered by whichever construct or architecture names one first.
      */
 
     // Palette
@@ -135,7 +135,7 @@ public class ArchitectureManager extends ManagerPackage {
         return architectureHandles;
     }
 
-    // Every block slot any structure or architecture names by ID, the reserved slot 0 null
+    // Every block slot any construct or architecture names by ID, the reserved slot 0 null
     public ObjectArrayList<String> getBlockSlotNames() {
         return blockSlotID2BlockSlotName;
     }

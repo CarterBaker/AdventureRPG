@@ -41,6 +41,7 @@ says where things live, which method owns each operation, and the traps. `.claud
 | `ProficiencyBranch` | Practice, learning, decay settlement, effective skill, step deeds |
 | `ConductBranch` | Deeds, morality, affinity, opinion, kill morality |
 | `CareerBranch` | Choose, switch, grant, unlock checks, requirement values, NPC attribute weights |
+| `DiscoveryBranch` | Discoveries by path, counts under each path, site names, discovery wording |
 | `VitalityBranch` | Wounds, bleeding, regeneration, restore |
 | `GearBranch` | Forging (level, tier, bonuses), item stats, condition, wield check, wear |
 
@@ -53,6 +54,7 @@ Per-being state lives in `entitypipeline/progression/`:
 | `ConductHandle` | Identity, morality, affinity list, deed counts |
 | `CareerHandle` | Unlocked and granted professions, the active profession, revision |
 | `DispositionHandle` | Name, traits, moods and relations; only `DialogueManager` changes it (`.claude/docs/DialoguePipeline.md`) |
+| `DiscoveryHandle` | Every name found in order, how many lie at or under every path, revision |
 
 `StatisticsHandle` holds the cached stat totals and the revisions they were built at, plus health, bleed, the
 regeneration delay and the defeated flag.
@@ -76,6 +78,7 @@ handle's fields from outside.
 | Use an item's skill | `practiceHeldSkill` (or `practiceSkill` for a named one); trades through `practiceTrade` |
 | Any notable act | `performDeed(entity, deedID, magnitude)` |
 | Profession | `chooseProfession` (creation), `switchProfession`, `grantProfession` (events) |
+| Something found | `discover(entity, path)`; a lot walked into `discoverSite`; a save restored `clearDiscoveries` |
 | Damage to health | `wound(entity, share, bleeding)`, only from `DamageBranch`; full heal `restore` |
 | New gear | `forgeGear` (loot draws, NPC dress); stack splits copy gear through `ItemInstance.copyGear` |
 | Gear wear | `wearGear` (weapons, tools), `wearArmor` (wounds) |
@@ -134,9 +137,18 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   `DeedManager`. Then call `progressionManager.performDeed` from the single method that owns the act.
 - **New requirement kind.** Do all four:
   1. add it to `RequirementKind`;
-  2. parse it in `ProfessionBuilder`;
-  3. answer it in `CareerBranch.resolveRequirementValue`;
-  4. add it to the `Professions` schema's enum values.
+  2. parse it in `ProgressionArpgUtility.parseRequirement` (an ID target through a resolver, a free path as
+     `targetName`);
+  3. answer and word it in `CareerBranch.resolveRequirementValue` and `describeRequirement`;
+  4. add it to the `Professions` and `Recipes` schemas' enum values.
+- **New way to discover something.** Call `progressionManager.discover(entity, path)` from the single method that
+  owns the act (a room entered, a talk with an architect, a map read). A path names what was found from general to
+  particular (`construct/Tower`, `layout/Castle/Hall`, `layout/Castle/plans`), and each new one counts toward every
+  path above it, so a `discovered` requirement (`name` a path, `count` how many under it, default 1) asks for one
+  thing or for several of a place. The player's walk-in check is `PlayerDiscoverySystem` (`runtime/player`), which asks
+  `SettlementManager.findVisit` for the lot the player stands in and records it through `discoverSite`: the
+  construct, and the construct within the layout that laid it. Lone constructs scattered by frequency stand in no
+  layout and are not found by walking in yet. Discoveries are saved by name with the player.
 - **New progression registry.** Mirror `trade/` and `trademanager/` exactly. Create it in `ProgressionPipeline`
   ahead of anything that reads it, and give it a schema under `assets/schemas/` with the next free order.
 - **New damage source.** Call `CombatManager.damage(source, target, amount, damageTypeID, direction)` with the type

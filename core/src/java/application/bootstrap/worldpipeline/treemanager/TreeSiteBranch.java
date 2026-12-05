@@ -9,7 +9,7 @@ import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
-import application.bootstrap.worldpipeline.util.StructurePlacementUtility;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TreeDistributionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -345,7 +345,7 @@ class TreeSiteBranch extends BranchPackage {
     private long resolveWildSeed(WorldHandle worldHandle, TreeHandle treeHandle, long anchorX, long anchorZ) {
         return BiomeFieldUtility.hashCell(
                 worldHandle.getSeed() ^ EngineSetting.TREE_SEED_SALT
-                        ^ (treeHandle.getNameSeed() * EngineSetting.STRUCTURE_NAME_SEED_MULTIPLIER),
+                        ^ (treeHandle.getNameSeed() * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
                 (int) anchorX, (int) anchorZ);
     }
 
@@ -362,7 +362,7 @@ class TreeSiteBranch extends BranchPackage {
     // Utility \\
 
     private float roll(TreeSiteAsyncContainer scratch, BiomeTreeStruct kind, int cellX, int cellZ, long salt) {
-        return StructurePlacementUtility.rollCell(
+        return ConstructPlacementUtility.rollCell(
                 scratch.worldHandle.getSeed() ^ EngineSetting.TREE_PLACEMENT_SALT, kind.getNameSeed(),
                 cellX, cellZ, salt);
     }

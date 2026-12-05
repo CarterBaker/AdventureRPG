@@ -36,7 +36,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Viewer, Designs, Style Builder); Mesh, the general modelling tools any rigged model takes (Mesh: Mesh, Topology, Sculpt, Paint, UV, UV
   Editor; Rigging: Rig, Weights); Animations (Pose Editor, Blend Tree, Blend Preview); Materials (Textures: Image Editor; Materials:
   the Materials tab, the editor's one list of materials, and the Material Viewer, see Materials below); World (Map:
-  World Map, World Editor; Planners: Settlement, Architecture, Structure, Layout, Camera and Road; Biomes: Biome
+  World Map, World Editor; Planners: Settlement, Architecture, Construct, Connections, Structure Table, Layout
+  and Camera; Biomes: Biome
   Planner, Biome Viewer; Trees: Tree Planner, Tree Viewer); Media (Recording: Recorder, Timeline, Keys, Keys Graph;
   Library: Sound Library, Note Library, Transitions, Filters); Debug (Play, Output, Performance). A new tab joins the
   section for what it works on, never a menu of its own. A tab's title lives once, in `TabManager`'s title table
@@ -100,61 +101,169 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Tools tab's Preview actions (New Seed, Younger, Older) and the File menu's New, Duplicate, Save and Revert
   (`TreeViewerManager` holds what they share).
 - **Architecture Builder** (`editor.bootstrap.architecturebuilderpipeline`, under Planners in the World menu). An
-  architecture is a style blueprint: its `blocks` fill the block slots structures name in their palettes (`"slot":
-  "siding/wall"`, the block named being the one laid where no architecture fills the slot), and its `furniture` fills
-  furnishing tables (`beds/Parents`) with one item of its own, so every structure a settlement stands up takes its
-  look (`StructureStampBranch`, the architecture carried on `LayoutPlanStruct`). The slots are the tab's layers in the
+  architecture is a style blueprint: its `blocks` fill the block slots constructs name in their palettes (`"slot":
+  "siding/wall"`, the block named being the one laid where no architecture fills the slot) and road constructs name
+  for their surface, shoulder, base, bridge and tunnel (`street/surface`, `road/bridge_deck`), and its `furniture` fills
+  furnishing tables (`beds/Parents`) with one item of its own, so every construct and road a settlement stands up takes
+  its look (`ConstructStampBranch`, `RoadStampBranch`, through `ConstructPlacementUtility.resolveBlockID`, the
+  architecture carried on `LayoutPlanStruct` and `RoadPathStruct`). Every construct can be built in every
+  architecture: an architecture names no constructs, roads or roles of its own. The slots are the tab's layers in the
   Layers tab, Blocks over Furniture, each grouped (Siding, Roof...; Beds, House...); the slot picked shows in the
   viewport, a block as a wall of its pieces and furniture as its piece, a group or kind every slot it holds. The
   Palette tab lists every architecture, then what the slot picked may take (As Built first), a row chosen filling
   it through `InfoManager.editEntry`; the Properties tab holds the whole entry; the File menu makes, saves and reverts
   (`ArchitectureBuilderManager` holds what is shared). Only a whole bare block takes a slot.
-- **Structure Editor** (`editor.bootstrap.structureeditorpipeline`, under Planners in the World menu). Builds a
-  structure as a voxel modeller builds a model, drawn through the sub-voxel grid mesher (one part to each tile, partial
+- **Constructs.** Everything a world stands up from authored blocks is a construct (`assets/constructs/`, the
+  Constructs schema, `ConstructManager`), each of a `type`: `simple` stands whole, scattered by its frequency or set on
+  a layout's lot; `partial` is one piece of a larger whole, placed only by a layout, its `connectors` (each named, an `entrance` or an
+  `exit`, a `socket`, an `offset` from its origin and a horizontal `facing` out of it) saying what it joins: an exit
+  joins an entrance of the same socket, the piece joined turned to face back through it and stood one block past it
+  (`ConstructPlacementUtility.resolveJoin`); `road` lays no blocks and holds a
+  `road` (width, weighted surface, shoulder, base, clearance, grade, bridge and tunnel) run along a planned centreline.
+  A construct's `tags` are the roles a layout draws it for (`house`, `tavern`, `outpost`, `street`, `road`, `path`...),
+  at its `weight` among the constructs of its type sharing the tag (`ConstructManager.drawConstruct`); a settlement's
+  roads are the road constructs tagged for each kind, one drawn per architecture (`ConstructManager.resolveRoad`, a
+  path falling back to a road and a road to a street). There are no construct lists and no road types.
+- **Drawn constructs.** A construct drawn at the land drafting table keeps its `drawing` and is built from it as it
+  loads (`ConstructDrawingBranch`, through `ConstructBuilder`), like any construct after: storeys of
+  `CONSTRUCT_DRAWING_STOREY_OCTANTS` octants, each listing packed octant cells (across in the low 12 bits, along in
+  the next 12, a byte of the cell's own above: a stair's turn or a cell's wear) for `floors`, `walls`, `half_walls`,
+  `railings`, `windows`, `doorways`, `stairs` and `wear`, its `roofs` (each `flat`, `shed`, `gable` or `hip`, a
+  `pitch` in octants risen per octant run, a `turn` and its `cells`, raised from the storey's top, gable ends walled)
+  and its `furniture` (a furnishing on a cell of its floor), every octant built in the material its role names in
+  `materials` (`wall`, `window`, `beam`, `stair`, `roof`, `floor`: a whole bare block, slotted so any architecture
+  dresses it). Nothing in a drawing is required or mirrored, so ruins, wings and towers are drawn as they are; wear
+  crumbles a storey from its name seed, the same way every build.
+- **The structure drafting table** (`ConstructDraftManager`, `worldpipeline.constructdraftmanager`, on the shared
+  drafting core of `.claude/docs/Crafting.md`) is the engine side the game's table and the editor's tab both work
+  through: storey by storey, its tools (`ConstructDraftTool`) paint floors, walls, half walls, railings, windows,
+  doorways, roofs (kind, pitch and turn in hand) and wear, and set down stairs and furniture; a click lays one cell, a
+  drag every cell between, never a line from a click. Nothing is mirrored and nothing but the shared unlocks
+  (`structure/<tool>`, `structure/furniture/<furnishing>`) is checked. The sheet always keeps
+  `CONSTRUCT_DRAFT_BORDER_CELLS` clear around what is drawn, so drawing in the border grows it, and zooms in toward
+  the cursor down to a single room. Structures save as drawn constructs (`display_name` in the drawing) to
+  `assets/constructs/drawn/` for the editor (written through `InfoManager.writeDocument`, the tab's
+  `DraftAssetWriter`) and the player's `Saves/Structures/` in the game. The runtime only shows the sheet and hands on
+  input (`application.runtime.structuretable`: `StructureTableSystem`, its dialogs and its render on the ship table's
+  paper, `menus/StructureTable.arpg`), opened in the game by an item whose `station` is `architect` (the Architect's
+  Table) and in the editor by the Structure Table tab (under Planners in the World menu). **The player is in charge in
+  the game:** nothing the game's table lays is random. An authoring tool (`ConstructDraftTool.isAuthoring`, Wear so
+  far) is the editor's alone, its button in the `Authoring` menu only the editor's table opens, and the game's table
+  refuses it; furniture always stands. Randomness belongs only to what generation stands up (ruins, castles).
+- **The builder's bench** (`ConstructSiteBranch`, through `ConstructDraftManager`'s Site methods and a
+  `ConstructSiteInstance`) is where the player places structures, opened by an item whose `station` is `builder` (the
+  Builder's Bench; `application.runtime.structurebench`, `menus/StructureBench.arpg`, the map on the ship table's
+  paper as an easel's canvas). It surveys the `CONSTRUCT_SITE_BLOCKS` square about the player on the map thread, a
+  texel a block, homed on the player's chunk so a globe answers as a torus does: the ground sampled and shaded as the
+  World Map's, water, and every block a settlement, a road or a placed construct takes. It lists the player's kept
+  structures (registered as constructs under `saved/` as the game starts and on every save,
+  `ConstructManager.addSavedConstruct`) and every simple construct or partial piece on land whose
+  `structure/build/<construct>` unlock the player holds (open once the construct is discovered, `isLocked` with
+  `construct/<construct>`), sorted by name; the map is tinted green wherever the one chosen, at its turn, fits
+  (inside the square, on nothing taken, dry for a land construct, its corners and anchor within its slope rule or
+  `CONSTRUCT_SITE_MAX_SLOPE_BLOCKS`) and red elsewhere. Placing adds a player's placement
+  (`WorldManager.addStructurePlacement`, kept apart from the world's own and written through `SaveManager` to the
+  world's `Saves/Worlds/<World>/Placements.arpg`, never to the world's companion file), which generation stands up as it stands hand placements, and streams the world and map about it again. The player's own structures
+  show blue: Pick Up (sprint or the right button) takes the one under the cursor down and chooses it at its turn to
+  be placed again, which is how a structure is moved, and Take Down only takes it down
+  (`WorldManager.removeStructurePlacement`). A settlement's buildings and the world's own placements are never the
+  player's to take. A structure may also be set inside one of the player's own (a room, a hall, a tower's floor): its
+  footprint kept within that one's on a storey it holds (the level bindings or Storey buttons,
+  `CONSTRUCT_SITE_STOREY_BLOCKS` a storey), standing on that floor, the anchor's block kept in the placement (`y`,
+  `WorldPlacementStruct.hasAnchorY`) so generation stands it there rather than on the ground; a structure holding
+  another is taken down only once what stands inside it is. A piece found in a castle or a dungeon is built as its
+  formula builds it: every open exit of the player's own pieces the piece chosen joins by an entrance of the same
+  socket (`ConstructPlacementUtility.resolveJoin`, the first entrance taking each exit) is tinted green across the
+  blocks the joined piece would cover, clear of everything taken and of the player's other structures; placing there
+  stands it turned and raised as the join puts it, so a modular house or a castle grows piece by piece. Nothing is
+  random.
+- **Layouts.** The shape of every place a world stands up from constructs is a layout (`assets/layouts/`, the Layouts
+  schema, `LayoutManager`), its `kind` naming the formula that plans it: `village` grows round a centre role ringed by
+  a round street, its spokes, lanes, lots, overpasses, wall and outposts laid with simple constructs drawn by tag and
+  road constructs drawn by kind; `dungeon` (its `dungeon` object) stands a partial construct drawn by its start role at
+  the site and joins pieces drawn by its fill role exit to entrance, growing outward at random from open exits up to its
+  piece count, a second exit followed at its branch chance, each piece kept out of the others' volumes and within the
+  layout's radius, then lays its end role's piece at the deepest exit left and caps every other
+  (`SettlementDungeonBranch`); a piece standing below the ground is buried and never drawn from afar. A settlement is a
+  village layout stood up in a world (`SettlementManager`, the free
+  site's architecture drawing from the village layouts its `layouts` names, every one when it names none); a world's
+  hand placement of kind `settlement` names a layout, a dungeon's included, so the Settlement Planner lists every layout.
+  There are no settlement types.
+- **Construct Editor** (`editor.bootstrap.constructeditorpipeline`, under Planners in the World menu). Builds a
+  construct as a voxel modeller builds a model, drawn through the sub-voxel grid mesher (one part to each tile, partial
   blocks by their octants). Its layers are a stack, as a painting tool's: each (a floor, a roof, any alteration) is a
-  part of the structure (`parts`, lowest first, a higher one winning a cell both lay; the palette shared), added,
-  deleted, moved up and down and renamed by the Tools tab's Layers actions (`ToolCanvas.STRUCTURE`, the Layers tab's
-  icons running the same keys), its eye hiding all it lays in the editor only. Every layer holds five fixed jobs,
-  never deleted: Blocks, Coverage, Contents, Furniture and Entities, each worked with Hand, Brush (Size in blocks;
-  Strength gives a covering's level), Erase, Fill (every cell of the layer joined to the one struck and laid alike)
-  and Pick. The Palette tab lists every structure, then for Blocks the architecture it is shown built in (As Authored
-  first), that architecture's slots, the structure's own block entries and every block; for Coverage and Contents every
-  covering or content after None, painted only where the game takes it (`StructurePaintBranch`); for Furniture every
-  furnishing table, the loot its containers are filled with and its turn (stood against the face struck, drawn as the
-  architecture's piece where it fills the table); for Entities every NPC (a marker post in its cell). Cells are keyed
-  from the structure's corner and never lie below zero: building past the low edge shifts every layer and the origin
-  up together, furniture and NPCs, placed from the origin, holding. Every stroke and layer change is one step of the
-  editor's own Undo and Redo and is written through `InfoManager.editEntry` (`StructureDocumentBranch`, the
-  structure's own layers, blocks, furnishings and spawns folded into its parts); the Properties tab holds the whole
-  entry (placement rules, terrain, biomes, each furnishing's chance).
-- **Voxel previews.** The Architecture Builder, Structure Editor and Layout Planner each lay what they show into
+  part of the construct (`parts`, lowest first, a higher one winning a cell both lay; the palette shared), added,
+  deleted, moved up and down and renamed by the Layers tab's icons and keys, its eye hiding all it lays in the editor
+  only. Every layer holds five fixed jobs, never deleted: Blocks, Coverage, Contents, Furniture and Entities, each
+  worked with Hand, Brush (Size in blocks; Strength gives a covering's level), Place, Fill (every cell of the layer
+  joined to the one struck and laid alike) and Pick; Brush, Place and Fill take away while Ctrl is held
+  (`ConstructEditor/InvertStroke`), as the Item Editor's Brush digs, and there is no Erase tool. The Brush paints
+  freely; Place builds as a player would, by the game's own rules: a click lays one block or octant
+  (`SubBlockUtility.resolvePlacedMask`, never into space furniture claims), stands furniture only where its turned shape
+  meets no solid octant or other furniture, stands an NPC in an open cell or paints what the block may take, and with
+  Ctrl takes away only what a blow breaks (a subdivided cell octant by octant, never an unbreakable block;
+  `ConstructRuleBranch`). While Place is the tool the cell, octant or furniture ghost a click works is shown as the game
+  shows its placement preview, through the game's own `PlacementPreviewRenderSystem`
+  (`VoxelPreviewSystem.getPlacement`): green where the game takes it, red where it refuses, black on what breaks. On Blocks the Tools tab's Piece option lays whole blocks
+  or their sub-block octants (`SubBlockUtility`, the ray walked at that resolution and the octant struck laid), an
+  octant joining only a cell of the same block and only a block of full geometry taking octants. A press becomes a drag
+  only once the pointer has gone `TOOL_CONSTRUCT_DRAG_THRESHOLD_PIXELS`, so a click lays one piece, and a drag stays on
+  the plane its first stamp lay on (Coverage and Contents follow the ground instead), so it never stacks pieces toward
+  the camera. The Palette tab lists every construct but the roads (the Layout Planner's Roads), then for Blocks the
+  architecture it is shown built in (As Authored first), that architecture's slots, the construct's own block entries
+  and every block; for Coverage and Contents every covering or content after None, painted only where the game takes it
+  (`ConstructPaintBranch`); for Furniture every furnishing table, the loot its containers are filled with and its turn
+  (stood against the face struck, drawn as the architecture's piece where it fills the table); for Entities every NPC (a
+  marker post in its cell). Cells are keyed from the construct's corner and never lie below zero: building past the low
+  edge shifts every layer and the origin up together, furniture and NPCs, placed from the origin, holding. Every stroke
+  and layer change is one step of the editor's own Undo and Redo and is written through `InfoManager.editEntry`
+  (`ConstructDocumentBranch`, the construct's own layers, blocks, furnishings and spawns folded into its parts); the
+  Properties tab holds the whole entry (placement rules, terrain, biomes, each furnishing's chance).
+- **Connections** (`ConnectionsContext` and `ConnectionsManager`, in the Construct Editor's pipeline and runtime folder,
+  under Planners in the World menu). Joins partial constructs by their connectors, as the dungeon formula joins them,
+  to see how pieces meet. The Palette tab lists every partial construct, those that join the piece picked either way
+  marked; a row clicked joins at the layer picked, and a row carried out and let go over the tab, or over a row of the
+  Layers tab (`ConnectionsDropProvider`, `LayersManager.findDropLayer`), joins there: at an exit by an entrance whose
+  socket matches, at a piece by its first free exit that takes it; the first piece stands alone at the origin. The
+  Layers tab lists the assembly, each piece (with where it stands and its turn) holding its connectors and each exit
+  the piece joined at it; Delete there takes a piece away with all beyond it, or a connector off its construct. The
+  Tools tab's Add Entrance and Add Exit add a connector to the piece picked's construct and Next Join steps which of
+  its entrances it joins by; the piece picked is the Hierarchy's selection, so the Properties tab holds its construct's
+  whole entry, its connectors' offsets, facings and sockets among it. Every connector edit is written through
+  `InfoManager.editEntry` and rebuilt live, the assembly settling again (a piece whose connectors no longer join taken
+  away); Save and Revert act on the piece picked's file. The viewport shows every piece as it stands, its entrances
+  green and exits orange, and the pieces that join the one picked blue.
+- **Voxel previews.** The Architecture Builder, Construct Editor, Connections tab and Layout Planner each lay what they show into
   their window's `VoxelPreviewSystem` (`editor.runtime.voxelpreview`; blocks by tile and octants, boxes of sub-voxels,
   items at their corner), which meshes it and is the view camera's subject, and draw it through
-  `VoxelPreviewRenderSystem`; a block's tile comes from `VoxelPreviewUtility.resolveBlockTile`. Content listed in a
-  Palette goes through `PaletteRowUtility.addEntryRows`. A new voxel tab reuses them, never a viewer of its own.
+  `VoxelPreviewRenderSystem`; a block's tile comes from `VoxelPreviewUtility.resolveBlockTile` (`resolveLaidTile`, none
+  for air). A tab may also lay blocks into the preview's overlays (`EditorSetting.VOXEL_PREVIEW_OVERLAY_*`: highlight,
+  entrance, exit), each meshed alike and drawn see-through in its own material over what is laid. Content listed in a
+  Palette goes through `PaletteRowUtility.addEntryRows`. A new voxel tab reuses them, never a viewer of its own. A tab
+  that edits what it shows holds the frame while the same content is edited (`VoxelPreviewSystem.setFrameHeld`, the
+  Construct Editor's), so the camera never reframes, and seems to zoom, as the content grows.
 - **Layout Planner** (`editor.bootstrap.layoutplannerpipeline`, under Planners in the World menu). Designs how a
-  settlement type lays itself out, as the Tree Planner designs trees: the layout's nodes are its layers in the Layers
-  tab, Settlement the root and Ground, Streets, Lots, Overpasses, Wall and Outposts under it, each labelled with what
-  its fields say, the eyes of Streets, Lots and Wall hiding what they lay in the preview. The node picked opens its
-  numbers and ranges in the Properties tab (`LayoutPlannerParameter`) and its Center and Fill roles, each stepped
-  round every role an architecture fills (`LayoutPlannerRole`); the extra roles list stays the Info Panel's. Every
-  planner's numbers and choices share one path: a field enum implements `PlannerParameter` and is read, stepped, set
-  and shown through `PlannerFieldUtility`, in the content's entry, so it is rebuilt live. The viewport shows the settlement as generation plans it (`SettlementManager.planPlacement`, once the design
-  has rested `PLAN_REST_FRAMES`), at a place the world names and a numbered layout (the Tools tab's Next Site and Next
-  Layout), in the architecture the Palette tab picks below every type (As The Ground Picks first): every lot's
-  structure built in that architecture and turned as it stands, roads at their width and walls at their height, all
-  rasterized into one sub-voxel grid and greedily meshed. Only types and architectures the game has registered are
-  planned.
-- **Road Planner** (`editor.bootstrap.roadplannerpipeline`, under Planners in the World menu). Makes roads on the
-  Biome Planner's own grid (`BiomePlannerManager`, the cells shown through `BiomeGridUtility` as the Biome Planner
-  shows them): its Brush paints the biome the Palette tab picks into a cell, so the rivers, mountains and lakes the
-  road meets are the biomes'; Place lays the road through a cell (in order) and Erase takes it off
-  (`ToolCanvas.ROAD`, Clear Road under the Tools tab's Road actions). The road runs cell centre to cell centre, each
-  leg bent as settlement links bend, settled through `RoadManager.planPath` and handed to the planner's world with
-  `SettlementManager.setPlannedLayouts`, which `SettlementCollectBranch` lays before anything the world grows, so the
-  Biome Viewer (the toolbar's button) shows it as the game builds it, bridges and tunnels included. The Properties
-  tab holds the road type's entry, rebuilt live (`RoadManager.rebuildRoad`, its revision settling every settlement
-  cell again); the Palette lists road types over the biomes.
+  layout lays itself out, as the Tree Planner designs trees: the layout's nodes are its layers in the Layers tab, Layout
+  the root and, for a village, Ground, Streets, Roads, Lots, Overpasses, Wall and Outposts under it, for a dungeon
+  Ground, Roads and Dungeon (its piece count and branch chance, and its Start, Fill, End and Cap roles, each stepped
+  round every tag a partial construct carries, End and Cap after None), each labelled with what its fields
+  say, the eyes of Streets, Lots and Wall hiding what they lay in the preview. The node picked opens its numbers and
+  ranges in the Properties tab (`LayoutPlannerParameter`) and its Center and Fill roles, each stepped round every tag a
+  simple construct carries (`LayoutPlannerRole`); the extra roles list stays the Info Panel's. The Roads node holds the
+  road constructs instead (`LayoutPlannerNode.editsRoad`): its Road row steps street, road and path, and its numbers
+  (width, clearance, grade) are those of the road construct the preview's architecture draws for that kind
+  (`ConstructManager.resolveRoad`); a road's blocks, bridge and tunnel stay the Info Panel's. Every road construct
+  and partial construct edited, there, in the Connections tab or in the Info Panel, is rebuilt live
+  (`ConstructManager.rebuildConstruct`, its revision settling every
+  settlement cell again), the active world restreaming; Save and Revert act on the file the node picked edits. There
+  is no Road Planner. Every planner's numbers and choices share one path: a field enum implements `PlannerParameter`
+  and is read, stepped, set and shown through `PlannerFieldUtility`, in the content's entry, so it is rebuilt live. The
+  viewport shows the layout as generation plans it (`SettlementManager.planPlacement`, once the design, its road
+  constructs or the world have rested `PLAN_REST_FRAMES`), at a place the world names and a numbered variant (the
+  Tools tab's Next Site and Next Variant), in the architecture the Palette tab picks below every layout (As The Ground
+  Picks first): every lot's construct built in that architecture and turned as it stands, roads at their width and
+  walls at their height, all rasterized into one sub-voxel grid and greedily meshed. Only layouts and architectures the
+  game has registered are planned.
 - **Style Builder** (`editor.bootstrap.stylebuilderpipeline`, under Vehicles in the Assets menu). Builds ship styles
   as the Architecture Builder builds architectures: the style's slots are its layers in the Layers tab (the Hull holding
   its four bands from the keel up, then Decks, Walls, Rails, Roofs, Spars, Sails, Flag, Rigging, Glass and Iron, each
@@ -269,9 +378,10 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   Recorder plays it, Undo and Redo step one history for every edit of it, a pose drag one step, and the bone picked in
   the Layers tab is the Animation Editor's and the other way round (see `.claude/docs/CharacterEditorPipeline.md`,
   Animation). Its clip is never moved, cut or recorded into, and it saves, reverts and deletes as content.
-- **The one exception** is what the editor shares with the game: the Shipwright (the drafting table) and the Designs
-  tab (the painter's easel, painting the game's own ship designs into the `designs` texture pack) keep their own tools
-  and layout, as the game's table and easel are the very same. The shared tabs drive the Shipwright as well, without
+- **The one exception** is what the editor shares with the game: the Shipwright (the drafting table), the Structure
+  Table (the architect's table) and the Designs tab (the painter's easel, painting the game's own ship designs into the
+  `designs` texture pack) keep their own tools and layout, as the game's tables and easel are the very same. The
+  Structure Table's storeys are layers in the Layers tab and the Properties tab holds the construct's entry. The shared tabs drive the Shipwright as well, without
   changing the game's table: its decks are layers in the Layers tab (top first, the one drawn picked), the options of
   the catalogue's tab open are the Palette tab's rows under their sections (a row picked taken into the hand as its tile
   is, `ShipwrightPaletteBranch`), and the Properties tab holds the vehicle's entry.
@@ -288,8 +398,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   last that has layers. This is the standard for putting several tools in one window, and the base the editor's
   image editing is built on.
 - **A window that has layers** implements `LayersProvider` (its revision, title, the stack as `LayerNodeStruct`s top
-  first, `selectLayer`, `toggleLayerVisible`, and the tool action keys the tab's New Layer and Delete Layer icons run,
-  `getAddLayerKey` / `getRemoveLayerKey`, empty where the stack takes none) and creates a `LayersSourceSystem`. Layer
+  first, `selectLayer`, `toggleLayerVisible`) and creates a `LayersSourceSystem`; one whose stack the owner edits also
+  implements `LayerEditProvider` (`takesLayerEdit`, `editLayers`, per `LayerEdit`). Layer
   keys are stable names (an enum's name, `region/mode`, a layer document's name), never IDs. The window keeps the layer
   picked itself and every system reads it there; a layer picked hands its tool canvas, Properties rows and File and Edit
   table to the shared tabs through the window's own providers, which answer for the layer picked.
@@ -300,7 +410,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   has an eye hiding its vertices on the part edited, `CharacterEditorManager.toggleRegionShown`), the character
   Paint tab (the paint layers of the map painted, each above the base with an eye), the Image Editor (every layer of
   the image, each with an eye; its maps are listed in the Palette tab, never here), the Shipwright (its decks), the
-  Style Builder (a ship style's slots), the Item Editor (every part of the
+  Style Builder (a ship style's slots), the Connections tab (its pieces, each holding its connectors and each exit the
+  piece joined at it; no eyes), the Item Editor (every part of the
   item, each one material, the part picked being the one its tools lay; no eyes), the Blend Tree (the tree's layers,
   each holding its nodes; no eyes) and the Tree Viewer (every mesh level
   a tree is drawn at before the Shared Tree LOD setting's impostor stage, as a mesh viewer lists its levels of detail,
@@ -309,9 +420,13 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   (the channels the next take records) and the Preview (the channels it shows).
 - **Up and Down** pick the layer listed above or below the one picked while the Layers tab is worked in
   (`LayersManager.stepLayer`, `assets/shortcuts/Layers.arpg`).
-- **New Layer and Delete Layer** are the icons at the foot of the Layers tab, as Photoshop's and Krita's Layers
-  dockers have them; each runs the window's own tool action through `LayersManager.addLayer` / `removeLayer`, so the
-  icon, the Tools tab's action and its shortcut do one thing.
+- **New, Move Up, Move Down, Rename and Delete** are the icons at the foot of the Layers tab, as Photoshop's and
+  Krita's Layers dockers have them, and never Tools tab actions. Each icon, and its key (Ctrl+Shift+N, Ctrl+], Ctrl+[,
+  F2, Delete in `assets/shortcuts/Layers.arpg`, the same keys in a window's own file), runs one `LayerEdit` through
+  `LayersManager.editLayers` on the window's `LayerEditProvider`; an icon the stack shown does not take is drawn muted
+  (`LayersPanelSystem.muteEdits`). So far the Construct Editor and Image Editor take every edit, the Connections tab only Delete, the Paint tab every
+  edit of its paint layers (the base stays the lowest and keeps its name), and the Item Editor every edit but moving,
+  its parts having no order.
 
 ## Search
 
@@ -440,8 +555,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
 
 ## Item Editor
 
-- **Sub-voxel items, worked as a voxel modeller's.** Every part is one material and a layer in the Layers tab, added
-  and deleted by its icons or the Tools tab's Parts actions (`ITEM_EDITOR_KEY_PART_ADD`, `_REMOVE`), renamed by F2.
+- **Sub-voxel items, worked as a voxel modeller's.** Every part is one material and a layer in the Layers tab, added,
+  deleted and renamed by the Layers tab's icons and keys.
   The tools (`ToolCanvas.ITEM`) are Hand, Brush, Wall, Fill and Pick; Brush stamps the Brushes tab's tip on the face
   struck, building, or digging while Ctrl is held (`ItemEditor/InvertStroke`), Size in sub-voxels (none is one
   sub-voxel, the usual way to work), each column of the tip as deep as its coverage times Strength of the Depth (one
@@ -507,9 +622,9 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   already run) and creates a `FileMenuSourceSystem`. Every item runs through `ElementHitSystem.executeAction` on the
   tool's window, the route its shortcuts take, so a menu item and its key always do the same thing. A new tool adds a
   table; it never adds a Save, New, Revert, Undo or Redo button.
-- **The Shipwright and the Designs tab keep their own buttons** because the game shares its table and its easel; the
-  File and Edit menus reach them all the same through `EditorSetting.FILE_MENU_SHIPWRIGHT` and
-  `FILE_MENU_SHIP_DESIGNS`.
+- **The Shipwright, the Structure Table and the Designs tab keep their own buttons** because the game shares its
+  tables and its easel; the File and Edit menus reach them all the same through `EditorSetting.FILE_MENU_SHIPWRIGHT`,
+  `FILE_MENU_STRUCTURE_TABLE` and `FILE_MENU_SHIP_DESIGNS`.
 
 ## The workspace
 

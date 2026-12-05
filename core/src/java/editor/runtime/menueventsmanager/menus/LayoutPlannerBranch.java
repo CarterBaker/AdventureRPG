@@ -9,12 +9,12 @@ public class LayoutPlannerBranch extends BranchPackage {
 
     /*
      * Menu event handlers for the Layout Planner. Palette rows carry a
-     * settlement type's or an architecture's name and Properties rows the
-     * field's; a value is typed through the name dialog into the same setter
-     * the slider and step buttons use. New and Duplicate first open the type
-     * designed in the Hierarchy, so the Info Panel's own New and Duplicate
-     * make the type, named through the same dialogs; Save and Revert act on
-     * its file.
+     * layout's or an architecture's name and Properties rows the field's; a
+     * value is typed through the name dialog into the same setter the slider
+     * and step buttons use. New and Duplicate first open the layout designed
+     * in the Hierarchy, so the Info Panel's own New and Duplicate make the
+     * layout, named through the same dialogs; Save and Revert act on the file
+     * the node picked edits.
      */
 
     // Internal
@@ -74,13 +74,13 @@ public class LayoutPlannerBranch extends BranchPackage {
         layoutPlannerManager.revert();
     }
 
-    public void newSettlement(WindowInstance window) {
-        if (layoutPlannerManager.focusSettlement())
+    public void newLayout(WindowInstance window) {
+        if (layoutPlannerManager.focusLayout())
             infoPanelBranch.newEntry(window);
     }
 
-    public void duplicateSettlement(WindowInstance window) {
-        if (layoutPlannerManager.focusSettlement())
+    public void duplicateLayout(WindowInstance window) {
+        if (layoutPlannerManager.focusLayout())
             infoPanelBranch.copySelection(window);
     }
 }

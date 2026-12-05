@@ -316,13 +316,14 @@ public class ViewCameraSystem extends SystemPackage {
         return viewCameraState.getDistance() * viewCameraSubject.getBoundingRadius();
     }
 
-    // The share of a full orbit step a drag turns: all of it with no surface, and as the camera's height over its
+    // The degrees a pixel dragged turns: the full orbit speed with no surface, and as the camera's height over its
     // distance from the middle above one, so the ground under the pointer moves with it
     private float resolveOrbitPace() {
 
         float height = resolveHeight();
 
-        return height / (viewCameraSubject.getSurfaceRadius() + height);
+        return EditorSetting.VIEW_CAMERA_ORBIT_DEGREES_PER_PIXEL * height
+                / (viewCameraSubject.getSurfaceRadius() + height);
     }
 
     // right = view × world up, up = right × view

@@ -2,24 +2,25 @@ package application.bootstrap.worldpipeline.settlementmanager;
 
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
+import application.bootstrap.worldpipeline.layout.LayoutHandle;
+import application.bootstrap.worldpipeline.layout.LayoutKind;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRandomStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
+import application.bootstrap.worldpipeline.layout.LayoutRoleStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
-import application.bootstrap.worldpipeline.road.RoadHandle;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.road.RoadSpanType;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
-import application.bootstrap.worldpipeline.settlement.SettlementHandle;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
-import application.bootstrap.worldpipeline.settlement.SettlementRoleStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
-import application.bootstrap.worldpipeline.structure.StructureHandle;
+import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
-import application.bootstrap.worldpipeline.util.StructurePlacementUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -34,20 +35,22 @@ class SettlementPlanBranch extends BranchPackage {
      * outward, bending as they go, and lanes branch off them to either side;
      * every street is planned against the land, so it rolls with the ground
      * and bridges or bores where it must. A walled settlement raises its
-     * curtain wall around its heart, gated wherever a street passes out,
-     * with a gatehouse over each main street and towers along it. A few
-     * buildings are bridged over its streets. Its lots then line the ring,
-     * the streets and the lanes, each facing the street across its setback,
-     * its leading roles first and its fill role after, and trails wander out
-     * from the far ends of its streets to outposts or dead ends. Every draw
-     * comes from the site's seed, so the same site always plans the same
-     * settlement.
+     * curtain wall around its heart, gated wherever a street passes out, with
+     * a gatehouse over each main street and towers along it. A few buildings
+     * are bridged over its streets. Its lots then line the ring, the streets
+     * and the lanes, each facing the street across its setback, its leading
+     * roles first and its fill role after, and trails wander out from the far
+     * ends of its streets to outposts or dead ends. Every draw comes from the
+     * site's seed, so the same site always plans the same settlement. A
+     * dungeon layout is planned by SettlementDungeonBranch instead.
      */
 
     // Internal
     private RoadManager roadManager;
+    private ConstructManager constructManager;
     private LayoutManager layoutManager;
     private SettlementTrailBranch settlementTrailBranch;
+    private SettlementDungeonBranch settlementDungeonBranch;
     private SettlementPlanAsyncContainer planContainer;
 
     // Base \\
@@ -60,13 +63,22 @@ class SettlementPlanBranch extends BranchPackage {
     @Override
     protected void get() {
         this.roadManager = get(RoadManager.class);
+        this.constructManager = get(ConstructManager.class);
         this.layoutManager = get(LayoutManager.class);
         this.settlementTrailBranch = get(SettlementTrailBranch.class);
+        this.settlementDungeonBranch = get(SettlementDungeonBranch.class);
     }
 
     // Plan \\
 
+    // The plan of the formula the site's layout names
     SettlementPlanStruct plan(WorldHandle worldHandle, SettlementSiteStruct site) {
+        return site.getLayoutHandle().getKind() == LayoutKind.DUNGEON
+                ? settlementDungeonBranch.plan(worldHandle, site)
+                : planVillage(worldHandle, site);
+    }
+
+    private SettlementPlanStruct planVillage(WorldHandle worldHandle, SettlementSiteStruct site) {
 
         SettlementPlanAsyncContainer scratch = planContainer.getInstance();
 
@@ -76,7 +88,8 @@ class SettlementPlanBranch extends BranchPackage {
             LayoutRandomStruct random = new LayoutRandomStruct(site.getSeed());
             double centerX = site.getCenterX() + EngineSetting.BLOCK_CENTER_OFFSET;
             double centerZ = site.getCenterZ() + EngineSetting.BLOCK_CENTER_OFFSET;
-            LayoutDraftStruct draft = new LayoutDraftStruct(worldHandle, centerX, centerZ, architectureHandle);
+            LayoutDraftStruct draft = new LayoutDraftStruct(
+                    worldHandle, centerX, centerZ, site.getLayoutHandle(), architectureHandle);
             float centerY = resolveCenterY(worldHandle, centerX, centerZ);
 
             double ringRadius = placeCenter(draft, site, random, centerX, centerZ, centerY);
@@ -85,7 +98,7 @@ class SettlementPlanBranch extends BranchPackage {
 
             laySpokes(draft, scratch, site, random, ring, centerX, centerZ);
 
-            if (site.getSettlementHandle().hasWall() && architectureHandle.hasWall())
+            if (site.getLayoutHandle().hasWall() && architectureHandle.hasWall())
                 raiseWall(draft, scratch, site, random, centerX, centerZ);
 
             placeOverpasses(draft, scratch, site, random);
@@ -125,16 +138,15 @@ class SettlementPlanBranch extends BranchPackage {
             float centerY) {
 
         ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-        RoadHandle street = architectureHandle.getRoad(LayoutRoadKind.STREET);
-        StructureHandle center = settlementTrailBranch.drawRole(
-                architectureHandle, site.getSettlementHandle().getCenterRole(), random);
+        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
+        ConstructHandle center = settlementTrailBranch.drawRole(site.getLayoutHandle().getCenterRole(), random);
         double radius = EngineSetting.SETTLEMENT_RING_MIN_RADIUS_BLOCKS;
 
         if (center == null)
             return radius;
 
         LayoutLotStruct lot = layoutManager.placeLotAt(
-                draft, center, random.nextInt(0, EngineSetting.STRUCTURE_QUARTER_TURN_COUNT - 1),
+                draft, center, random.nextInt(0, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
                 (long) Math.floor(centerX), (long) Math.floor(centerZ), centerY);
 
         if (lot == null)
@@ -162,8 +174,8 @@ class SettlementPlanBranch extends BranchPackage {
                 scratch.pointX, scratch.pointZ);
 
         RoadPathStruct ring = roadManager.planPath(
-                draft.getWorldHandle(), architectureHandle.getRoad(LayoutRoadKind.STREET),
-                scratch.pointX, scratch.pointZ, centerY, centerY);
+                draft.getWorldHandle(), constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
+                architectureHandle, scratch.pointX, scratch.pointZ, centerY, centerY);
 
         settlementTrailBranch.addRoad(draft, ring);
         scratch.streets.add(ring);
@@ -182,8 +194,8 @@ class SettlementPlanBranch extends BranchPackage {
             double centerX,
             double centerZ) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
-        int count = random.nextInt(settlementHandle.getSpokes().getMin(), settlementHandle.getSpokes().getMax());
+        LayoutHandle layoutHandle = site.getLayoutHandle();
+        int count = random.nextInt(layoutHandle.getSpokes().getMin(), layoutHandle.getSpokes().getMax());
         double baseAngle = random.next() * Math.PI * 2.0;
 
         for (int spoke = 0; spoke < count; spoke++) {
@@ -206,20 +218,20 @@ class SettlementPlanBranch extends BranchPackage {
             double headingX,
             double headingZ) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
-        RoadHandle street = site.getArchitectureHandle().getRoad(LayoutRoadKind.STREET);
+        LayoutHandle layoutHandle = site.getLayoutHandle();
+        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
         int start = findRingPoint(ring, centerX, centerZ, headingX, headingZ);
         double startX = ring.getPointX(start);
         double startZ = ring.getPointZ(start);
         int length = random.nextInt(
-                settlementHandle.getSpokeLengthBlocks().getMin(), settlementHandle.getSpokeLengthBlocks().getMax());
+                layoutHandle.getSpokeLengthBlocks().getMin(), layoutHandle.getSpokeLengthBlocks().getMax());
 
         RoadPathUtility.buildCurve(
                 startX, startZ, startX + headingX * length, startZ + headingZ * length,
-                settlementHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
+                layoutHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
 
         RoadPathStruct spoke = roadManager.planPath(
-                draft.getWorldHandle(), street, scratch.pointX, scratch.pointZ,
+                draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
                 ring.getPointY(start), EngineSetting.ROAD_HEIGHT_FREE);
 
         settlementTrailBranch.addRoad(draft, spoke);
@@ -272,10 +284,10 @@ class SettlementPlanBranch extends BranchPackage {
             LayoutRandomStruct random,
             RoadPathStruct spoke) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
-        RoadHandle street = site.getArchitectureHandle().getRoad(LayoutRoadKind.STREET);
+        LayoutHandle layoutHandle = site.getLayoutHandle();
+        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
         RoadQueryStruct query = scratch.query;
-        int count = random.nextInt(settlementHandle.getBranches().getMin(), settlementHandle.getBranches().getMax());
+        int count = random.nextInt(layoutHandle.getBranches().getMin(), layoutHandle.getBranches().getMax());
 
         for (int branch = 0; branch < count; branch++) {
 
@@ -290,8 +302,8 @@ class SettlementPlanBranch extends BranchPackage {
             double headingZ = RoadPathUtility.turnHeadingZ(-query.getHeadingZ() * side, query.getHeadingX() * side,
                     tilt);
             int length = random.nextInt(
-                    settlementHandle.getBranchLengthBlocks().getMin(),
-                    settlementHandle.getBranchLengthBlocks().getMax());
+                    layoutHandle.getBranchLengthBlocks().getMin(),
+                    layoutHandle.getBranchLengthBlocks().getMax());
             double startX = query.getCenterX();
             double startZ = query.getCenterZ();
             float startY = query.getSurfaceY();
@@ -301,10 +313,10 @@ class SettlementPlanBranch extends BranchPackage {
 
             RoadPathUtility.buildCurve(
                     startX, startZ, startX + headingX * length, startZ + headingZ * length,
-                    settlementHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
+                    layoutHandle.getBend(), random.nextSeed(), scratch.pointX, scratch.pointZ);
 
             RoadPathStruct lane = roadManager.planPath(
-                    draft.getWorldHandle(), street, scratch.pointX, scratch.pointZ,
+                    draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
                     startY, EngineSetting.ROAD_HEIGHT_FREE);
 
             settlementTrailBranch.addRoad(draft, lane);
@@ -326,12 +338,13 @@ class SettlementPlanBranch extends BranchPackage {
         ArchitectureWallStruct wall = architectureHandle.getWall();
 
         RoadPathUtility.buildRing(
-                centerX, centerZ, site.getSettlementHandle().getWallRadiusBlocks(),
+                centerX, centerZ, site.getLayoutHandle().getWallRadiusBlocks(),
                 EngineSetting.SETTLEMENT_WALL_WOBBLE, random.nextSeed(), scratch.pointX, scratch.pointZ);
 
         RoadPathStruct centerline = roadManager.planPath(
-                draft.getWorldHandle(), architectureHandle.getRoad(LayoutRoadKind.STREET),
-                scratch.pointX, scratch.pointZ, EngineSetting.ROAD_HEIGHT_FREE, EngineSetting.ROAD_HEIGHT_FREE);
+                draft.getWorldHandle(), constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
+                architectureHandle, scratch.pointX, scratch.pointZ,
+                EngineSetting.ROAD_HEIGHT_FREE, EngineSetting.ROAD_HEIGHT_FREE);
 
         cutGates(draft, scratch, site, random, centerline, wall);
         raiseTowers(draft, scratch, site, random, centerline, centerX, centerZ);
@@ -350,9 +363,9 @@ class SettlementPlanBranch extends BranchPackage {
             RoadPathStruct centerline,
             ArchitectureWallStruct wall) {
 
-        RoadHandle street = site.getArchitectureHandle().getRoad(LayoutRoadKind.STREET);
+        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, site.getArchitectureHandle());
         RoadQueryStruct query = scratch.query;
-        double crossing = street.getHalfWidthBlocks() + wall.getHalfThicknessBlocks();
+        double crossing = street.getRoad().getHalfWidthBlocks() + wall.getHalfThicknessBlocks();
         float gateHalf = (float) settlementTrailBranch.resolveClearance(street)
                 + EngineSetting.SETTLEMENT_GATE_MARGIN_BLOCKS;
         float length = centerline.getLength();
@@ -373,8 +386,7 @@ class SettlementPlanBranch extends BranchPackage {
             if (!scratch.spokes.contains(candidate))
                 continue;
 
-            StructureHandle gatehouse = settlementTrailBranch.drawRole(
-                    site.getArchitectureHandle(), EngineSetting.SETTLEMENT_ROLE_GATEHOUSE, random);
+            ConstructHandle gatehouse = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_GATEHOUSE, random);
 
             if (gatehouse == null)
                 continue;
@@ -443,7 +455,7 @@ class SettlementPlanBranch extends BranchPackage {
             double centerX,
             double centerZ) {
 
-        int spacing = site.getSettlementHandle().getTowerSpacingBlocks();
+        int spacing = site.getLayoutHandle().getTowerSpacingBlocks();
         RoadQueryStruct query = scratch.query;
 
         for (float along = spacing * 0.5f; along < centerline.getLength(); along += spacing) {
@@ -451,8 +463,7 @@ class SettlementPlanBranch extends BranchPackage {
             if (nearGate(scratch, along, EngineSetting.SETTLEMENT_TOWER_GATE_CLEARANCE_BLOCKS))
                 continue;
 
-            StructureHandle tower = settlementTrailBranch.drawRole(
-                    site.getArchitectureHandle(), EngineSetting.SETTLEMENT_ROLE_WALL_TOWER, random);
+            ConstructHandle tower = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_WALL_TOWER, random);
 
             if (tower == null)
                 return;
@@ -461,7 +472,7 @@ class SettlementPlanBranch extends BranchPackage {
 
             layoutManager.placeLotAt(
                     draft, tower,
-                    StructurePlacementUtility.resolveQuarterTurns(
+                    ConstructPlacementUtility.resolveQuarterTurns(
                             tower.getFront(), query.getCenterX() - centerX, query.getCenterZ() - centerZ),
                     Math.round(query.getCenterX()), Math.round(query.getCenterZ()), query.getSurfaceY());
         }
@@ -476,16 +487,15 @@ class SettlementPlanBranch extends BranchPackage {
             SettlementSiteStruct site,
             LayoutRandomStruct random) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
+        LayoutHandle layoutHandle = site.getLayoutHandle();
         RoadQueryStruct query = scratch.query;
         int count = random.nextInt(
-                settlementHandle.getOverpasses().getMin(), settlementHandle.getOverpasses().getMax());
+                layoutHandle.getOverpasses().getMin(), layoutHandle.getOverpasses().getMax());
 
         for (int i = 0; i < count && !scratch.spokes.isEmpty(); i++) {
 
             RoadPathStruct spoke = scratch.spokes.get(random.nextInt(0, scratch.spokes.size() - 1));
-            StructureHandle overpass = settlementTrailBranch.drawRole(
-                    site.getArchitectureHandle(), EngineSetting.SETTLEMENT_ROLE_OVERPASS, random);
+            ConstructHandle overpass = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_OVERPASS, random);
 
             RoadPathUtility.sampleAlong(spoke, spoke.getLength() * random.nextRange(
                     EngineSetting.SETTLEMENT_OVERPASS_START_FRACTION, EngineSetting.SETTLEMENT_OVERPASS_END_FRACTION),
@@ -511,14 +521,14 @@ class SettlementPlanBranch extends BranchPackage {
             double centerX,
             double centerZ) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
+        LayoutHandle layoutHandle = site.getLayoutHandle();
         ArchitectureHandle architectureHandle = site.getArchitectureHandle();
-        RoadHandle street = architectureHandle.getRoad(LayoutRoadKind.STREET);
-        double frontDistance = settlementTrailBranch.resolveClearance(street) + settlementHandle.getSetbackBlocks();
-        double radiusSq = (double) settlementHandle.getRadiusBlocks() * settlementHandle.getRadiusBlocks();
+        ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
+        double frontDistance = settlementTrailBranch.resolveClearance(street) + layoutHandle.getSetbackBlocks();
+        double radiusSq = (double) layoutHandle.getRadiusBlocks() * layoutHandle.getRadiusBlocks();
         RoadQueryStruct query = scratch.query;
 
-        queueRoles(scratch, settlementHandle, random);
+        queueRoles(scratch, layoutHandle, random);
 
         int queued = 0;
         int attempts = 0;
@@ -541,14 +551,13 @@ class SettlementPlanBranch extends BranchPackage {
 
                 for (int side = -1; side <= 1 && queued < scratch.roleQueue.size(); side += 2) {
 
-                    StructureHandle structure = settlementTrailBranch.drawRole(
-                            architectureHandle, scratch.roleQueue.get(queued), random);
+                    ConstructHandle construct = settlementTrailBranch.drawRole(scratch.roleQueue.get(queued), random);
 
-                    boolean placed = structure != null && layoutManager.placeLotFacing(
-                            draft, structure, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
+                    boolean placed = construct != null && layoutManager.placeLotFacing(
+                            draft, construct, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
                             query.getHeadingX(), query.getHeadingZ(), side, frontDistance) != null;
 
-                    if (placed || structure == null || ++attempts >= EngineSetting.SETTLEMENT_ROLE_ATTEMPTS) {
+                    if (placed || construct == null || ++attempts >= EngineSetting.SETTLEMENT_ROLE_ATTEMPTS) {
                         queued++;
                         attempts = 0;
                     }
@@ -560,22 +569,22 @@ class SettlementPlanBranch extends BranchPackage {
     // The leading roles each as many times as drawn, then the fill role up to the lot limit
     private void queueRoles(
             SettlementPlanAsyncContainer scratch,
-            SettlementHandle settlementHandle,
+            LayoutHandle layoutHandle,
             LayoutRandomStruct random) {
 
-        ObjectArrayList<SettlementRoleStruct> roles = settlementHandle.getRoles();
+        ObjectArrayList<LayoutRoleStruct> roles = layoutHandle.getRoles();
 
         for (int i = 0; i < roles.size(); i++) {
 
-            SettlementRoleStruct role = roles.get(i);
+            LayoutRoleStruct role = roles.get(i);
             int count = random.nextInt(role.getCount().getMin(), role.getCount().getMax());
 
             for (int j = 0; j < count; j++)
                 scratch.roleQueue.add(role.getRole());
         }
 
-        while (scratch.roleQueue.size() < settlementHandle.getMaxLots())
-            scratch.roleQueue.add(settlementHandle.getFillRole());
+        while (scratch.roleQueue.size() < layoutHandle.getMaxLots())
+            scratch.roleQueue.add(layoutHandle.getFillRole());
     }
 
     // Trails \\
@@ -587,8 +596,8 @@ class SettlementPlanBranch extends BranchPackage {
             SettlementSiteStruct site,
             LayoutRandomStruct random) {
 
-        SettlementHandle settlementHandle = site.getSettlementHandle();
-        int count = random.nextInt(settlementHandle.getOutposts().getMin(), settlementHandle.getOutposts().getMax());
+        LayoutHandle layoutHandle = site.getLayoutHandle();
+        int count = random.nextInt(layoutHandle.getOutposts().getMin(), layoutHandle.getOutposts().getMax());
 
         for (int i = 0; i < count && !scratch.exitX.isEmpty(); i++) {
 
@@ -602,9 +611,9 @@ class SettlementPlanBranch extends BranchPackage {
                     scratch.exitX.getDouble(exit), scratch.exitZ.getDouble(exit), scratch.exitY.getFloat(exit),
                     RoadPathUtility.turnHeadingX(headingX, headingZ, turn),
                     RoadPathUtility.turnHeadingZ(headingX, headingZ, turn),
-                    random.nextInt(settlementHandle.getTrailLengthBlocks().getMin(),
-                            settlementHandle.getTrailLengthBlocks().getMax()),
-                    settlementHandle.getOutpostChance());
+                    random.nextInt(layoutHandle.getTrailLengthBlocks().getMin(),
+                            layoutHandle.getTrailLengthBlocks().getMax()),
+                    layoutHandle.getOutpostChance());
         }
     }
 }

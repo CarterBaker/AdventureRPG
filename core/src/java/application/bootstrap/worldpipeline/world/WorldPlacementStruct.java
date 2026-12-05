@@ -8,13 +8,16 @@ public class WorldPlacementStruct extends StructPackage {
     /*
      * One hand-picked thing a world stands up at an exact block column,
      * persisted by name in the world's companion file: a settlement or a
-     * structure, the architecture a settlement is built in, empty to take the
+     * construct, the architecture a settlement is built in, empty to take the
      * one its biome picks, the numbered layout a settlement is planned from,
      * 0 to take the one its cell would grow, and the clockwise quarter turns
-     * a structure takes. A camera is named only to tell it apart, and
+     * a construct takes. A camera is named only to tell it apart, and
      * carries its view instead: how many blocks above the ground of its
      * column it looks out from, and its yaw and pitch in degrees, yaw turning
-     * from +z toward +x and pitch raising the view. A hand-placed settlement
+     * from +z toward +x and pitch raising the view. A construct a player
+     * placed also keeps the block its anchor stands at, so one stood inside
+     * another rests on the floor it was set on; every other construct stands
+     * on the ground of its column. A hand-placed settlement
      * replaces whatever would have grown in its cell, and ignores every rule
      * a grown one keeps.
      */
@@ -29,6 +32,7 @@ public class WorldPlacementStruct extends StructPackage {
     private final long worldX;
     private final long worldZ;
     private final int quarterTurns;
+    private final int anchorY;
 
     // View
     private final float height;
@@ -59,6 +63,22 @@ public class WorldPlacementStruct extends StructPackage {
             float height,
             float yaw,
             float pitch) {
+        this(kind, name, architectureName, layout, worldX, worldZ, quarterTurns,
+                EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND, height, yaw, pitch);
+    }
+
+    public WorldPlacementStruct(
+            WorldPlacementKind kind,
+            String name,
+            String architectureName,
+            int layout,
+            long worldX,
+            long worldZ,
+            int quarterTurns,
+            int anchorY,
+            float height,
+            float yaw,
+            float pitch) {
 
         // Identity
         this.kind = kind;
@@ -70,6 +90,7 @@ public class WorldPlacementStruct extends StructPackage {
         this.worldX = worldX;
         this.worldZ = worldZ;
         this.quarterTurns = quarterTurns;
+        this.anchorY = anchorY;
 
         // View
         this.height = height;
@@ -82,7 +103,7 @@ public class WorldPlacementStruct extends StructPackage {
     // The same placement stood on another block column, everything else kept
     public WorldPlacementStruct moveTo(long movedX, long movedZ) {
         return new WorldPlacementStruct(
-                kind, name, architectureName, layout, movedX, movedZ, quarterTurns, height, yaw, pitch);
+                kind, name, architectureName, layout, movedX, movedZ, quarterTurns, anchorY, height, yaw, pitch);
     }
 
     // Accessible \\
@@ -121,6 +142,15 @@ public class WorldPlacementStruct extends StructPackage {
 
     public int getQuarterTurns() {
         return quarterTurns;
+    }
+
+    public int getAnchorY() {
+        return anchorY;
+    }
+
+    // True for a construct standing at a block of its own rather than on the ground of its column
+    public boolean hasAnchorY() {
+        return anchorY != EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND;
     }
 
     public float getHeight() {

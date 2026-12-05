@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.behavior.BehaviorHandle;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ConductHandle;
+import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
@@ -68,6 +69,7 @@ public class EntityInstance extends InstancePackage {
     private ConductHandle conductHandle;
     private CareerHandle careerHandle;
     private DispositionHandle dispositionHandle;
+    private DiscoveryHandle discoveryHandle;
 
     // Input
     private EntityInputHandle EntityInputHandle;
@@ -119,6 +121,7 @@ public class EntityInstance extends InstancePackage {
         this.conductHandle = create(ConductHandle.class);
         this.careerHandle = create(CareerHandle.class);
         this.dispositionHandle = create(DispositionHandle.class);
+        this.discoveryHandle = create(DiscoveryHandle.class);
 
         // Input
         this.EntityInputHandle = create(EntityInputHandle.class);
@@ -381,6 +384,10 @@ public class EntityInstance extends InstancePackage {
 
     public DispositionHandle getDispositionHandle() {
         return dispositionHandle;
+    }
+
+    public DiscoveryHandle getDiscoveryHandle() {
+        return discoveryHandle;
     }
 
     public EntityInputHandle getEntityInputHandle() {

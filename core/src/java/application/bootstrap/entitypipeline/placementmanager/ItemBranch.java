@@ -3,6 +3,7 @@ package application.bootstrap.entitypipeline.placementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -24,13 +25,15 @@ import engine.util.mathematics.vectors.Vector3;
 class ItemBranch extends BranchPackage {
 
     /*
-     * World item placement and pickup for PlacementManager. Placement sets the
-     * main-hand item against the face the ray met — a block's, a sub-block's
-     * or another item's, containers included — oriented by the camera, one at
-     * a time from a stack, and leaves it in hand when no spot by that face is
-     * free; pickup hands the world item's real item, contents included, to the
-     * entity as the item it is carried as, and removes it from the world only
-     * once it fits.
+     * World item placement and pickup for PlacementManager. Placement sets
+     * the main-hand item against the face the ray met — a block's, a
+     * sub-block's or another item's, containers included — oriented by the
+     * camera, one at a time from a stack, and leaves it in hand when no spot
+     * by that face is free; pickup hands the world item's real item, contents
+     * included, to the entity as the item it is carried as, and removes it
+     * from the world only once it fits. Its preview resolves the very spot
+     * placing would, so the ghost shown is where the item goes, or where it
+     * was refused.
      */
 
     // Internal
@@ -90,12 +93,47 @@ class ItemBranch extends BranchPackage {
     // Place \\
 
     boolean place(EntityInstance entity, Vector3 direction, BlockCastStruct castStruct) {
+        return resolveOnBlock(entity, direction, castStruct) && setDown(entity);
+    }
+
+    boolean placeOnItem(EntityInstance entity, Vector3 direction, WorldItemCastStruct itemCastStruct) {
+        return resolveOnItem(entity, direction, itemCastStruct) && setDown(entity);
+    }
+
+    // The ghost of the main-hand item where place() would set it against the face a block cast struck, green where
+    // it fits and red at the spot by that face where it does not
+    void previewOnBlock(
+            EntityInstance entity,
+            Vector3 direction,
+            BlockCastStruct castStruct,
+            PlacementPreviewStruct out) {
+        writePreview(entity, resolveOnBlock(entity, direction, castStruct), out);
+    }
+
+    // The ghost of the main-hand item where placeOnItem() would set it against the item an item cast struck
+    void previewOnItem(
+            EntityInstance entity,
+            Vector3 direction,
+            WorldItemCastStruct itemCastStruct,
+            PlacementPreviewStruct out) {
+        writePreview(entity, resolveOnItem(entity, direction, itemCastStruct), out);
+    }
+
+    private void writePreview(EntityInstance entity, boolean valid, PlacementPreviewStruct out) {
+        out.setItem(
+                valid,
+                entity.getInventoryHandle().getMainHand().getItemDefinitionHandle(),
+                placementStruct.getChunkCoordinate(),
+                placementStruct.getPackedPosition());
+    }
+
+    private boolean resolveOnBlock(EntityInstance entity, Vector3 direction, BlockCastStruct castStruct) {
 
         Direction3Vector hitFace = castStruct.getHitFace();
         int hitOctant = castStruct.getHitOctant();
         int cellY = castStruct.getSubChunkY() * chunkSize + castStruct.getBlockY();
 
-        return placeAgainst(
+        return resolveSpot(
                 entity,
                 direction,
                 castStruct.getChunkCoordinate(),
@@ -108,8 +146,8 @@ class ItemBranch extends BranchPackage {
                 hitFace);
     }
 
-    boolean placeOnItem(EntityInstance entity, Vector3 direction, WorldItemCastStruct itemCastStruct) {
-        return placeAgainst(
+    private boolean resolveOnItem(EntityInstance entity, Vector3 direction, WorldItemCastStruct itemCastStruct) {
+        return resolveSpot(
                 entity,
                 direction,
                 itemCastStruct.getChunkCoordinate(),
@@ -119,8 +157,9 @@ class ItemBranch extends BranchPackage {
                 itemCastStruct.getHitFace());
     }
 
-    // One item leaves the main hand only once the world has a spot for it
-    private boolean placeAgainst(
+    // The spot the main-hand item would take by a face, turned by the camera, written to the placement scratch —
+    // false where the world has none, the scratch then holding the spot it was refused
+    private boolean resolveSpot(
             EntityInstance entity,
             Vector3 direction,
             long frameChunk,
@@ -134,7 +173,7 @@ class ItemBranch extends BranchPackage {
         if (!inventoryHandle.hasMainHand())
             return false;
 
-        boolean resolved = worldItemSpaceSystem.resolvePlacement(
+        return worldItemSpaceSystem.resolvePlacement(
                 entity.getWorldHandle(),
                 frameChunk,
                 inventoryHandle.getMainHand().getItemDefinitionHandle(),
@@ -144,11 +183,13 @@ class ItemBranch extends BranchPackage {
                 anchorZ,
                 hitFace,
                 placementStruct);
+    }
 
-        if (!resolved)
-            return false;
+    // One item leaves the main hand for the spot resolved
+    private boolean setDown(EntityInstance entity) {
 
-        worldItemPlacementSystem.placeItem(placementStruct, inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND));
+        worldItemPlacementSystem.placeItem(
+                placementStruct, entity.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND));
         soundCueManager.playCueAt(setDownCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
 
         return true;

@@ -13,11 +13,12 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
 
     /*
      * The one reader and writer of a world's hand-picked placements in its
-     * companion file. Each entry names its "kind", settlement or structure,
+     * companion file. Each entry names its "kind", settlement or construct,
      * the "name" of what it stands up, an optional "architecture" a
      * settlement is built in, an optional numbered "layout" a settlement is
      * planned from, the block column "x" and "z" it stands at, the
-     * clockwise quarter turns "rotation" a structure takes, and a camera's
+     * clockwise quarter turns "rotation" a construct takes, the block "y" a
+     * player's construct stands at, and a camera's
      * view: the "height" above the ground it looks out from, its "yaw" and
      * its "pitch". Every optional field left at its default is not written.
      */
@@ -50,9 +51,9 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
         float yaw = ArpgUtility.getFloat(placementArpg, "yaw", 0f);
         float pitch = ArpgUtility.getFloat(placementArpg, "pitch", 0f);
 
-        if (quarterTurns < 0 || quarterTurns >= EngineSetting.STRUCTURE_QUARTER_TURN_COUNT)
+        if (quarterTurns < 0 || quarterTurns >= EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has rotation " + quarterTurns
-                    + " — rotation must be between 0 and " + (EngineSetting.STRUCTURE_QUARTER_TURN_COUNT - 1)
+                    + " — rotation must be between 0 and " + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1)
                     + " clockwise quarter turns.");
 
         if (layout < EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL || layout > EngineSetting.WORLD_PLACEMENT_LAYOUT_MAX)
@@ -82,6 +83,7 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
                 ArpgUtility.validateInt(placementArpg, "x"),
                 ArpgUtility.validateInt(placementArpg, "z"),
                 quarterTurns,
+                ArpgUtility.getInt(placementArpg, "y", EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
                 height,
                 yaw,
                 pitch);
@@ -116,6 +118,9 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
 
         placementArpg.addProperty("x", placement.getWorldX());
         placementArpg.addProperty("z", placement.getWorldZ());
+
+        if (placement.hasAnchorY())
+            placementArpg.addProperty("y", placement.getAnchorY());
 
         if (placement.getQuarterTurns() != 0)
             placementArpg.addProperty("rotation", placement.getQuarterTurns());

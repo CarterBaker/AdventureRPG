@@ -8,6 +8,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
+import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.entitypipeline.placementmanager.PlacementManager;
 import application.bootstrap.entitypipeline.player.MenuViewStruct;
 import application.bootstrap.entitypipeline.player.PlayerCameraStruct;
@@ -931,6 +932,21 @@ public class PlayerManager extends ManagerPackage {
         resolveEyePosition(player);
 
         return placementManager.placeSubBlock(player, eyePosition, camera.getDirection(), blockID);
+    }
+
+    // What the window's player's actions would do where its camera aims, for the preview drawn over the world
+    public void previewPlacementForWindow(int windowID, PlacementPreviewStruct out) {
+
+        EntityInstance player = windowID2Player.get(windowID);
+        CameraInstance camera = windowID2Camera.get(windowID);
+
+        if (player == null || camera == null) {
+            out.clear();
+            return;
+        }
+
+        resolveEyePosition(player);
+        placementManager.previewPlacement(player, eyePosition, camera.getDirection(), out);
     }
 
     // True while the window's player faces a vehicle control it can work, or holds a helm it can let go

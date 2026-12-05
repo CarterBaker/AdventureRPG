@@ -37,36 +37,34 @@ class ShipwrightEditBranch extends BranchPackage {
      * diving bay open to the sea; and walls, half walls, railings and lips
      * are painted alike on the open floor it passes over, in place of the
      * waist's rail or a bulwark standing there, and all but a full wall in
-     * place of the ship's side, opening it right through, above the
-     * waterline wherever they open the ship to the sea; erase takes any of
-     * them down and so puts the side or bulwark back.
-     * Every other tool works the
-     * octant the stroke began on once, the same way for everything: erase
-     * takes away whatever stands there, found over its whole footprint;
-     * draw over something already set down picks it up into the hand — the
-     * tool, the option and the quarter turn that set it down — so the next
-     * draw sets it down again wherever it is wanted, but a cannon in hand
-     * drawn over a gun platform with none on it is set down on it, where the
-     * platform stands and facing its way; draw anywhere else sets the thing
-     * in hand down, or refuses with the reason when it cannot stand there.
-     * Why the thing in hand could not stand at an octant is one rule per
-     * kind, asked for the ghost under the cursor and again before anything
-     * is set down, and enforced once more by the compile. Only the
-     * outline and the waist are mirrored. A mast is only stepped or taken
-     * down; its height, sails and rigging are worked out from the hull. A
-     * door or a window is set on the wall or side it is cut through and turns
-     * itself to face across it, a boarding ladder faces outboard, and taking
-     * a wall down takes every door and window in it along. The catalogue is
-     * four tabs, each listing the options of several tools, picked by index
-     * or stepped through, every option taken into the hand opening the tab it
-     * is listed in and kept as the one that tab hands back. Every
-     * stroke, and every option worked from the menu, is one change: the
-     * blueprint as it stood is kept to undo and the blueprint is compiled.
-     * Redrawing a deck takes up whatever no longer stands on it and is always
-     * kept, its shape's problems only shown; any other change that leaves
-     * something built with no room to stand when nothing was is taken back
-     * and the reason shown. Sheet octants arrive as texels, the plan's
-     * starboard drawn down.
+     * place of the ship's side, opening it right through, above the waterline
+     * wherever they open the ship to the sea; erase takes any of them down
+     * and so puts the side or bulwark back. Every other tool works the octant
+     * the stroke began on once, the same way for everything: erase takes away
+     * whatever stands there, found over its whole footprint; draw over
+     * something already set down picks it up into the hand — the tool, the
+     * option and the quarter turn that set it down — so the next draw sets it
+     * down again wherever it is wanted, but a cannon in hand drawn over a gun
+     * platform with none on it is set down on it, where the platform stands
+     * and facing its way; draw anywhere else sets the thing in hand down, or
+     * refuses with the reason when it cannot stand there. Why the thing in
+     * hand could not stand at an octant is one rule per kind, asked for the
+     * ghost under the cursor and again before anything is set down, and
+     * enforced once more by the compile. Only the outline and the waist are
+     * mirrored. A mast is only stepped or taken down; its height, sails and
+     * rigging are worked out from the hull. A door or a window is set on the
+     * wall or side it is cut through and turns itself to face across it, a
+     * boarding ladder faces outboard, and taking a wall down takes every door
+     * and window in it along. The catalogue is four tabs, each listing the
+     * options of several tools, picked by index or stepped through, every
+     * option taken into the hand opening the tab it is listed in and kept as
+     * the one that tab hands back. Every stroke, and every option worked from
+     * the menu, is one change: the blueprint as it stood is kept to undo and
+     * the blueprint is compiled. Redrawing a deck takes up whatever no longer
+     * stands on it and is always kept, its shape's problems only shown; any
+     * other change that leaves something built with no room to stand when
+     * nothing was is taken back and the reason shown. Sheet octants arrive as
+     * texels, the plan's starboard drawn down.
      */
 
     // Internal
@@ -127,7 +125,7 @@ class ShipwrightEditBranch extends BranchPackage {
             return;
 
         session.beginStroke(erasing, session.getLayout().hasBuildProblem());
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_NONE);
+        session.setStatus(EngineSetting.DRAFTING_STATUS_NONE);
 
         if (isGlazing(session))
             collectGlazed(session, session.getBlueprint());
@@ -879,7 +877,7 @@ class ShipwrightEditBranch extends BranchPackage {
         }
 
         session.setDeck(blueprint.getDeckCount() - 1);
-        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_NONE, session.getLayout().hasBuildProblem());
+        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
     }
 
     // The deck picked taken out with everything standing on it, the decks above lowered into its place
@@ -895,7 +893,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
         blueprint.prunePlacements();
         session.setDeck(Math.min(session.getDeck(), blueprint.getDeckCount() - 1));
-        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_NONE, session.getLayout().hasBuildProblem());
+        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
     }
 
     // Options \\
@@ -1120,35 +1118,24 @@ class ShipwrightEditBranch extends BranchPackage {
     // Names the ship what was typed, as one change, when it holds a letter or digit
     void confirmName(ShipwrightSessionInstance session, String displayName) {
 
-        session.endNaming();
+        ShipBlueprintStruct before = craftingManager.renameDraft(session, displayName);
 
-        if (displayName.isEmpty() || displayName.equals(session.getBlueprint().getDisplayName()))
+        if (before == null)
             return;
 
-        ShipBlueprintStruct before = session.getBlueprint().copy();
-
-        session.getBlueprint().setDisplayName(displayName);
-        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_NONE, session.getLayout().hasBuildProblem());
+        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
     }
 
     // History \\
 
     void undo(ShipwrightSessionInstance session) {
-
-        if (!session.undo())
-            return;
-
-        shipwrightManager.compileSession(session);
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_UNDONE);
+        if (craftingManager.undoDraft(session))
+            shipwrightManager.compileSession(session);
     }
 
     void redo(ShipwrightSessionInstance session) {
-
-        if (!session.redo())
-            return;
-
-        shipwrightManager.compileSession(session);
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_REDONE);
+        if (craftingManager.redoDraft(session))
+            shipwrightManager.compileSession(session);
     }
 
     // Commit \\

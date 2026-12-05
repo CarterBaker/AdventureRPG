@@ -1,9 +1,6 @@
 package application.bootstrap.worldpipeline.architecture;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
-import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
-import application.bootstrap.worldpipeline.road.RoadHandle;
-import application.bootstrap.worldpipeline.structurelist.StructureListHandle;
 import engine.root.HandlePackage;
 
 public class ArchitectureHandle extends HandlePackage {
@@ -44,20 +41,8 @@ public class ArchitectureHandle extends HandlePackage {
         return architectureData.getDisplayName();
     }
 
-    public RoadHandle getRoad(LayoutRoadKind kind) {
-        return architectureData.getRoad(kind);
-    }
-
-    public StructureListHandle getStructureList(String role) {
-        return architectureData.getStructureList(role);
-    }
-
-    public boolean hasRole(String role) {
-        return architectureData.hasRole(role);
-    }
-
-    public boolean buildsSettlement(short settlementID) {
-        return architectureData.buildsSettlement(settlementID);
+    public boolean buildsLayout(short layoutID) {
+        return architectureData.buildsLayout(layoutID);
     }
 
     public ArchitectureWallStruct getWall() {

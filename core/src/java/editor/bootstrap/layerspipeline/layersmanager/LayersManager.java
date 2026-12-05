@@ -1,12 +1,16 @@
 package editor.bootstrap.layerspipeline.layersmanager;
 
+import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.bootstrap.layerspipeline.layers.LayerDragProvider;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
+import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayerViewsProvider;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
-import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
+import editor.runtime.layers.LayersContext;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -24,15 +28,19 @@ public class LayersManager extends ManagerPackage {
      * here for as long as it lives, through openWindow() and closeWindow(),
      * the one pair that owns them, and keeps here the groups turned from how
      * they start, so every Layers tab folds alike. Picking, showing and
-     * hiding a layer go to the target window, and so do the New Layer and
-     * Delete Layer icons, run as the window's own tool actions, and the view
+     * hiding a layer go to the target window, and so do the edits of the
+     * tab's foot (New, Delete, Move Up, Move Down and Rename), and the view
      * its stack is listed in when it lists it more than one way, and the
      * arrow keys, which pick the layer listed above or below the one picked;
-     * the revision moves whenever a group is folded or opened.
+     * the revision moves whenever a group is folded or opened. What a window
+     * carries out of another tab and lets go over a Layers tab listing its
+     * stack lands on the row under the pointer (findDropLayer).
      */
 
     // Internal
     private ActiveWindowManager activeWindowManager;
+    private WindowManager windowManager;
+    private InputManager inputManager;
 
     // Windows
     private Object2ObjectOpenHashMap<WindowInstance, LayersProvider> window2Provider;
@@ -62,6 +70,8 @@ public class LayersManager extends ManagerPackage {
     @Override
     protected void get() {
         this.activeWindowManager = get(ActiveWindowManager.class);
+        this.windowManager = get(WindowManager.class);
+        this.inputManager = get(InputManager.class);
     }
 
     // Windows \\
@@ -145,32 +155,35 @@ public class LayersManager extends ManagerPackage {
             drags.dragLayer(layerKey, window);
     }
 
+    // The key of the layer under the pointer in the Layers tab hovered, when it lists a window's stack; null when the
+    // pointer is over no such tab or over none of its rows
+    public String findDropLayer(LayersProvider provider) {
+
+        WindowInstance hovered = windowManager.getHoveredWindow();
+
+        if (provider == null || getProvider() != provider || hovered == null || !hovered.hasContext()
+                || !(hovered.getContext() instanceof LayersContext layers))
+            return null;
+
+        return layers.findLayerAt(inputManager.getHoverMouseX(hovered), inputManager.getHoverMouseY(hovered));
+    }
+
     // The view the target window lists its stack in, where it lists it more than one way
     public void showLayerView(int view) {
         if (getProvider() instanceof LayerViewsProvider views)
             views.showLayerView(view);
     }
 
-    // The New Layer or Delete Layer icon, run as the target window's tool action of that name, where it has one
-    public void addLayer() {
-
-        LayersProvider provider = getProvider();
-
-        if (provider != null)
-            runLayerAction(provider, provider.getAddLayerKey());
+    // A New, Delete, Move Up, Move Down or Rename run on the target window's stack, where it takes that edit; a
+    // rename opens its dialog over the window it was run from
+    public void editLayers(LayerEdit edit, WindowInstance window) {
+        if (takesLayerEdit(edit))
+            ((LayerEditProvider) getProvider()).editLayers(edit, window);
     }
 
-    public void removeLayer() {
-
-        LayersProvider provider = getProvider();
-
-        if (provider != null)
-            runLayerAction(provider, provider.getRemoveLayerKey());
-    }
-
-    private void runLayerAction(LayersProvider provider, String actionKey) {
-        if (!actionKey.isEmpty() && provider instanceof ToolActionProvider actions)
-            actions.runToolAction(actionKey);
+    // Whether the target window's stack takes an edit, so the tab offers its icon
+    public boolean takesLayerEdit(LayerEdit edit) {
+        return getProvider() instanceof LayerEditProvider edits && edits.takesLayerEdit(edit);
     }
 
     // Groups \\

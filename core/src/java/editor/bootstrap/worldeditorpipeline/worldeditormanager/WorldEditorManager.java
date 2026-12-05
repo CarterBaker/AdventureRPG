@@ -46,7 +46,7 @@ public class WorldEditorManager extends ManagerPackage {
      * World Editor works on the layer picked in the Layers tab, and every
      * call that paints names the
      * layer it paints. The mode follows what is being worked on: selecting a
-     * biome paints, selecting a settlement or structure in the Hierarchy or
+     * biome paints, selecting a settlement or construct in the Hierarchy or
      * the Settlement Planner places those, and working in the Camera Planner
      * places cameras. Each layer's windows work on one tool canvas, its tool
      * and options kept by ToolManager for the layer or, on the biomes, for the
@@ -64,7 +64,7 @@ public class WorldEditorManager extends ManagerPackage {
      * layers together. Biome edits from the Info Panel reach the engine,
      * and biome selection stays in step with the hierarchy, through
      * WorldBiomeBranch, and tree species edits reach it through
-     * WorldTreeBranch. Settlements, structures and cameras hand-picked onto
+     * WorldTreeBranch. Settlements, constructs and cameras hand-picked onto
      * the world are kept through WorldPlacementBranch and saved and reloaded
      * with the images; what is placed, by a tool or dropped from a planner,
      * is the design of the planner the mode places for, and each placement
@@ -378,7 +378,7 @@ public class WorldEditorManager extends ManagerPackage {
 
     // Modes \\
 
-    // Placing settlements and structures, as selecting one in the Hierarchy or the Settlement Planner asks for
+    // Placing settlements and constructs, as selecting one in the Hierarchy or the Settlement Planner asks for
     public void showPlacements() {
         show(WorldEditorMode.SETTLEMENTS);
     }

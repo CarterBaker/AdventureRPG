@@ -22,7 +22,9 @@ public class ProgressionArpgUtility extends EngineUtility {
      * reads the "requirements" a profession or a recipe is unlocked by: groups
      * whose "all" list must hold at once, each requirement naming its "kind",
      * the "name" it reads when it reads one, and its "min" and "max", a deed's
-     * "count" standing for its min. Bootstrap-only.
+     * or a discovery's "count" standing for its min. A discovery's name is a
+     * path kept as written, never resolved, so anything the world may yet
+     * record can be asked for. Bootstrap-only.
      */
 
     // Parse \\
@@ -126,14 +128,19 @@ public class ProgressionArpgUtility extends EngineUtility {
             default -> EngineSetting.REGISTRY_RESERVED_ID;
         };
 
+        String targetName = kind == RequirementKind.DISCOVERED ? validateTarget(requirementArpg, owner) : null;
+
         if (kind == RequirementKind.DEED)
             min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.PROFESSION_DEFAULT_DEED_COUNT);
+
+        if (kind == RequirementKind.DISCOVERED)
+            min = ArpgUtility.getInt(requirementArpg, "count", EngineSetting.DISCOVERY_DEFAULT_COUNT);
 
         if (min > max)
             throwException(owner + " has a " + ArpgUtility.toEnumName(kind)
                     + " requirement whose \"min\" is above its \"max\".");
 
-        return new RequirementStruct(kind, targetID, min, max);
+        return new RequirementStruct(kind, targetID, targetName, min, max);
     }
 
     private static String validateTarget(ArpgObjectStruct requirementArpg, String owner) {

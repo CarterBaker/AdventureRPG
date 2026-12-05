@@ -1,9 +1,12 @@
 package editor.runtime.charactereditor;
 
+import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
+import editor.bootstrap.layerspipeline.layers.LayerEditProvider;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
@@ -39,6 +42,7 @@ import editor.runtime.characterview.render.CharacterViewRenderSystem;
 import editor.runtime.filemenusource.FileMenuSourceSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
+import editor.runtime.menueventsmanager.menus.CharacterEditorBranch;
 import editor.runtime.propertiessource.PropertiesSourceSystem;
 import editor.runtime.toolcanvas.ToolCanvasSystem;
 import editor.runtime.viewcamera.ViewCameraProvider;
@@ -52,7 +56,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public abstract class CharacterToolContext extends ContextPackage
         implements ToolCanvasProvider, ToolActionProvider, ViewCameraProvider,
         PropertiesProvider, PaletteRowSource, CharacterViewRowSource, FileMenuProvider, LayersProvider,
-        CharacterModeProvider {
+        LayerEditProvider, CharacterModeProvider {
 
     /*
      * The base of every character tool tab, each working the character in the
@@ -82,6 +86,7 @@ public abstract class CharacterToolContext extends ContextPackage
 
     // Internal
     private CharacterEditorManager characterEditorManager;
+    private CharacterEditorBranch characterEditorBranch;
     private MaterialsManager materialsManager;
     private EditorInputSystem editorInputSystem;
     private CharacterViewPoseSystem characterViewPoseSystem;
@@ -141,6 +146,7 @@ public abstract class CharacterToolContext extends ContextPackage
     @Override
     protected void get() {
         this.characterEditorManager = get(CharacterEditorManager.class);
+        this.characterEditorBranch = get(CharacterEditorBranch.class);
         this.materialsManager = get(MaterialsManager.class);
     }
 
@@ -185,15 +191,17 @@ public abstract class CharacterToolContext extends ContextPackage
         characterEditorModeSystem.toggleVisible(layerKey);
     }
 
-    // Only Paint's stack takes new layers, through its own Add Layer and Remove Layer actions
+    // Only Paint's stack is edited from the Layers tab: its layers over the base are added, deleted, reordered and
+    // renamed as Photoshop's are
     @Override
-    public String getAddLayerKey() {
-        return getMode().paintsMaps() ? EditorSetting.CHARACTER_PAINT_KEY_LAYER_ADD : "";
+    public boolean takesLayerEdit(LayerEdit edit) {
+        return getMode().paintsMaps();
     }
 
     @Override
-    public String getRemoveLayerKey() {
-        return getMode().paintsMaps() ? EditorSetting.CHARACTER_PAINT_KEY_LAYER_REMOVE : "";
+    public void editLayers(LayerEdit edit, WindowInstance window) {
+        characterEditorModeSystem.adopt();
+        characterEditorBranch.editPaintLayers(edit, window);
     }
 
     // Tools \\

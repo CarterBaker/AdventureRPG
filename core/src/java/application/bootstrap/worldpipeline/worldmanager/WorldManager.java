@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.worldmanager;
 
 import java.io.File;
 
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -28,10 +29,16 @@ public class WorldManager extends ManagerPackage {
      * revision, and a change to a placement generation stands up bumps the
      * generation revision too, so whatever was planned from the old ones is
      * planned again while a camera moving plans nothing anew. Reloading reads
-     * them back from the companion file. The editor can
+     * them back from the companion file. The structures players stand are
+     * kept apart, read by generation as the hand placements are but kept in
+     * the world's saves through SaveManager, never in its companion file, so
+     * a world's file holds only what was authored for it. The editor can
      * add a virtual world, built in memory over an image it keeps painting,
      * which streams like any other but is never saved.
      */
+
+    // Internal
+    private SaveManager saveManager;
 
     // Palette
     private Object2IntOpenHashMap<String> worldName2WorldID;
@@ -45,6 +52,9 @@ public class WorldManager extends ManagerPackage {
     private volatile int placementRevision;
     private volatile int generationRevision;
 
+    // Structures — every world's structures players stood, guarded by worldID2StructurePlacements
+    private Int2ObjectOpenHashMap<WorldPlacementStruct[]> worldID2StructurePlacements;
+
     // Internal \\
 
     @Override
@@ -57,8 +67,16 @@ public class WorldManager extends ManagerPackage {
         // Placement
         this.worldID2Placements = new Int2ObjectOpenHashMap<>();
 
+        // Structures
+        this.worldID2StructurePlacements = new Int2ObjectOpenHashMap<>();
+
         create(WorldLoader.class);
         create(WorldShapeBufferSystem.class);
+    }
+
+    @Override
+    protected void get() {
+        this.saveManager = get(SaveManager.class);
     }
 
     // Management \\
@@ -205,6 +223,67 @@ public class WorldManager extends ManagerPackage {
                         previous.getKind().isGenerated() || replacement.getKind().isGenerated());
 
                 return true;
+            }
+
+            return false;
+        }
+    }
+
+    // Structures \\
+
+    // Any thread — the structures players stood in the world, read from the world's saves on first use and never
+    // changed once handed out
+    public WorldPlacementStruct[] getStructurePlacements(WorldHandle worldHandle) {
+
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = worldID2StructurePlacements.get(worldHandle.getWorldID());
+
+            if (placements == null) {
+                placements = saveManager.readStructurePlacements(worldHandle);
+                worldID2StructurePlacements.put(worldHandle.getWorldID(), placements);
+            }
+
+            return placements;
+        }
+    }
+
+    // A structure a player stood, kept in the world's saves at once; false when they could not be written
+    public boolean addStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
+
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
+            WorldPlacementStruct[] grown = new WorldPlacementStruct[placements.length + 1];
+
+            System.arraycopy(placements, 0, grown, 0, placements.length);
+            grown[placements.length] = placement;
+            worldID2StructurePlacements.put(worldHandle.getWorldID(), grown);
+
+            return saveManager.writeStructurePlacements(worldHandle, grown);
+        }
+    }
+
+    // One exact structure a player stood taken away, the saves kept at once; false when it no longer stands or the
+    // file could not be written
+    public boolean removeStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
+
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
+
+            for (int i = 0; i < placements.length; i++) {
+
+                if (placements[i] != placement)
+                    continue;
+
+                WorldPlacementStruct[] shrunk = new WorldPlacementStruct[placements.length - 1];
+
+                System.arraycopy(placements, 0, shrunk, 0, i);
+                System.arraycopy(placements, i + 1, shrunk, i, placements.length - i - 1);
+                worldID2StructurePlacements.put(worldHandle.getWorldID(), shrunk);
+
+                return saveManager.writeStructurePlacements(worldHandle, shrunk);
             }
 
             return false;

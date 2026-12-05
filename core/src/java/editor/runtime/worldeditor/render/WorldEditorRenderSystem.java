@@ -56,7 +56,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
      * or carrying a design from the Settlement Planner, a ring as wide as its
      * design around the column it would stand on, the box the Select tool is
      * dragging and, while the layer picked places, an icon for every
-     * hand-placed settlement, structure and camera through
+     * hand-placed settlement, construct and camera through
      * PlacementIconSystem, those being moved drawn where they would stand,
      * and, while shown, an arrow for every player at their place and facing.
      * A globe world is drawn instead as one quad over the window whose shader
