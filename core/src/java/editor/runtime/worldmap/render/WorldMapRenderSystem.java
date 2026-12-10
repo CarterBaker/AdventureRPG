@@ -22,8 +22,11 @@ import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.runtime.EditorSetting;
+import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
 import editor.runtime.worldmap.WorldMapSetting;
+import editor.runtime.worldmap.layer.WorldMapLayer;
+import editor.runtime.worldmap.layer.WorldMapLayerSystem;
 import editor.runtime.worldmap.view.WorldMapViewSystem;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix3Double;
@@ -64,6 +67,8 @@ public class WorldMapRenderSystem extends SystemPackage {
     private WorldManager worldManager;
     private WorldMapViewSystem worldMapViewSystem;
     private PlacementIconSystem placementIconSystem;
+    private WorldMapLayerSystem worldMapLayerSystem;
+    private GlobeSpaceRenderSystem globeSpaceRenderSystem;
 
     // Render Target
     private FBOInstance sceneFbo;
@@ -133,6 +138,8 @@ public class WorldMapRenderSystem extends SystemPackage {
         this.worldManager = get(WorldManager.class);
         this.worldMapViewSystem = get(WorldMapViewSystem.class);
         this.placementIconSystem = get(PlacementIconSystem.class);
+        this.worldMapLayerSystem = get(WorldMapLayerSystem.class);
+        this.globeSpaceRenderSystem = get(GlobeSpaceRenderSystem.class);
     }
 
     @Override
@@ -291,6 +298,17 @@ public class WorldMapRenderSystem extends SystemPackage {
 
             renderManager.pushRenderCall(tileModel, sceneFbo, WorldMapSetting.DEPTH_TILES, window);
         }
+
+        globeSpaceRenderSystem.render(
+                window,
+                sceneFbo,
+                WorldMapSetting.DEPTH_SPACE,
+                globeView,
+                worldMapViewSystem.getWorldHandle(),
+                worldMapLayerSystem.isShown(WorldMapLayer.STARS),
+                worldMapLayerSystem.isShown(WorldMapLayer.SUN),
+                worldMapLayerSystem.isShown(WorldMapLayer.MOON),
+                worldMapLayerSystem.isShown(WorldMapLayer.ATMOSPHERE));
     }
 
     // Where a world block position shows on the globe, false on its far side

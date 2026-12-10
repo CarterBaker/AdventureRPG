@@ -6,10 +6,13 @@ import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
+import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.runtime.world.WorldSystem;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
@@ -26,8 +29,9 @@ public class DevInfoSystem extends SystemPackage {
      * Reads out where this Preview window's player stands and what the world
      * is doing around it, for testing: its world, chunk, place in the chunk
      * and whole position, the biome, latitude and north heading there, the
-     * clock, local solar time and day length, where the sun and moon stand
-     * on its sky and how far the sun is, and the weather, temperature and
+     * clock, local solar time and day length, its altitude, the air above it
+     * and how far the horizon dips, where the sun and moon stand on its sky,
+     * how far the sun is and how much the air flattens it, and the weather, temperature and
      * wind. The Properties tab lists it while the Preview was worked in last.
      * Its revision moves a few times a second, so the rows refresh in place
      * without rebuilding the panel every frame.
@@ -81,7 +85,7 @@ public class DevInfoSystem extends SystemPackage {
         addPositionRows(grid, position, rows);
         addPlaceRows(grid, rows);
         addTimeRows(grid.getClockInstance(), rows);
-        addSkyRows(grid.getClockInstance(), rows);
+        addSkyRows(grid, position, rows);
         addWeatherRows(grid, rows);
     }
 
@@ -145,14 +149,28 @@ public class DevInfoSystem extends SystemPackage {
         rows.add(text(EditorSetting.DEV_INFO_ROW_YEAR, formatPercent(clockHandle.getVisualYearProgress())));
     }
 
-    private void addSkyRows(ClockInstance clockInstance, ObjectArrayList<CharacterViewRowStruct> rows) {
+    private void addSkyRows(
+            GridInstance grid,
+            WorldPositionStruct position,
+            ObjectArrayList<CharacterViewRowStruct> rows) {
 
+        ClockInstance clockInstance = grid.getClockInstance();
         ClockHandle clockHandle = clockManager.getClockHandle();
+        WorldHandle world = grid.getWorldHandle();
+        float altitude = position.getPosition().y - EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.DEV_INFO_HEADER_SKY));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_ALTITUDE, String.format(
+                EditorSetting.DEV_INFO_FORMAT_DECIMAL,
+                altitude)));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_AIR_ABOVE, formatPercent(
+                SkyColorUtility.resolveAirAbove(altitude, world.getAtmosphereScaleHeight()))));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_HORIZON_DIP, formatDegrees(Math.asin(
+                SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(world))))));
         rows.add(text(EditorSetting.DEV_INFO_ROW_SUN_ELEVATION, formatElevation(clockInstance.getSunDirection())));
         rows.add(text(EditorSetting.DEV_INFO_ROW_SUN_DECLINATION, formatDegrees(
                 CelestialUtility.resolveDeclination(clockHandle.getSolarPlace()))));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_SUN_FLATTENING, formatPercent(1.0 - clockInstance.getSunSquash())));
         rows.add(text(EditorSetting.DEV_INFO_ROW_SUN_DISTANCE, String.format(
                 EditorSetting.DEV_INFO_FORMAT_SHARE,
                 clockHandle.getSolarDistance())));

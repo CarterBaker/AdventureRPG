@@ -782,7 +782,11 @@ public class EditorSetting {
     public static final String DEV_INFO_ROW_LOCAL_TIME = "Local Solar Time";
     public static final String DEV_INFO_ROW_DAY_LENGTH = "Day Length";
     public static final String DEV_INFO_ROW_YEAR = "Year";
+    public static final String DEV_INFO_ROW_ALTITUDE = "Altitude";
+    public static final String DEV_INFO_ROW_AIR_ABOVE = "Air Above";
+    public static final String DEV_INFO_ROW_HORIZON_DIP = "Horizon Dip";
     public static final String DEV_INFO_ROW_SUN_ELEVATION = "Sun Elevation";
+    public static final String DEV_INFO_ROW_SUN_FLATTENING = "Sun Flattening";
     public static final String DEV_INFO_ROW_SUN_DECLINATION = "Sun Declination";
     public static final String DEV_INFO_ROW_SUN_DISTANCE = "Sun Distance";
     public static final String DEV_INFO_ROW_MOON_ELEVATION = "Moon Elevation";
@@ -3172,6 +3176,38 @@ public class EditorSetting {
     public static final String TOOL_STATE_KEY_CANVASES = "canvases";
     public static final String TOOL_STATE_KEY_TOOL = "tool";
     public static final String TOOL_STATE_KEY_OPTIONS = "options";
+
+    // Globe Space — a globe world seen from space in the World Editor and the World Map: its quad, material and
+    // uniforms, the sun's angular radius at one astronomical unit, the haze's scale height as a share of the air's and
+    // how many scale heights the air's shell stands, and the names of its four layers
+    public static final String GLOBE_SPACE_MESH = "editor/EditorViewportQuad";
+    public static final String GLOBE_SPACE_MATERIAL = "editor/GlobeSpaceMaterial";
+    public static final String GLOBE_SPACE_UNIFORM_VIEW_RECT = "u_viewRect";
+    public static final String GLOBE_SPACE_UNIFORM_CAMERA = "u_globeCamera";
+    public static final String GLOBE_SPACE_UNIFORM_FORWARD = "u_globeForward";
+    public static final String GLOBE_SPACE_UNIFORM_RIGHT = "u_globeRight";
+    public static final String GLOBE_SPACE_UNIFORM_UP = "u_globeUp";
+    public static final String GLOBE_SPACE_UNIFORM_PIXEL_ANGLE = "u_pixelAngle";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_STARS = "u_showStars";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_SUN = "u_showSun";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_MOON = "u_showMoon";
+    public static final String GLOBE_SPACE_UNIFORM_SHOW_ATMOSPHERE = "u_showAtmosphere";
+    public static final String GLOBE_SPACE_UNIFORM_SIDEREAL_TURN = "u_siderealTurn";
+    public static final String GLOBE_SPACE_UNIFORM_SUN_DIRECTION = "u_sunDirection";
+    public static final String GLOBE_SPACE_UNIFORM_SUN_RADIUS = "u_sunRadius";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_CENTER = "u_moonCenter";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_RADIUS = "u_moonRadius";
+    public static final String GLOBE_SPACE_UNIFORM_MOON_TEXTURE = "u_moonTexture";
+    public static final String GLOBE_SPACE_UNIFORM_RAYLEIGH_HEIGHT = "u_rayleighHeight";
+    public static final String GLOBE_SPACE_UNIFORM_MIE_HEIGHT = "u_mieHeight";
+    public static final String GLOBE_SPACE_UNIFORM_ATMOSPHERE_HEIGHT = "u_atmosphereHeight";
+    public static final double GLOBE_SPACE_SUN_ANGULAR_RADIUS = 0.004652;
+    public static final float GLOBE_SPACE_MIE_HEIGHT_SHARE = 0.15f;
+    public static final float GLOBE_SPACE_ATMOSPHERE_SCALE_HEIGHTS = 12.5f;
+    public static final String GLOBE_SPACE_LAYER_STARS = "Stars";
+    public static final String GLOBE_SPACE_LAYER_SUN = "Sun";
+    public static final String GLOBE_SPACE_LAYER_MOON = "Moon";
+    public static final String GLOBE_SPACE_LAYER_ATMOSPHERE = "Atmosphere";
 
     // World Editor
     public static final String WORLD_EDITOR_MODE_PAINT = "Paint";

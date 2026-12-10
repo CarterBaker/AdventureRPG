@@ -11,6 +11,7 @@ layout(std140) uniform SkyColorData {
     vec3  u_skyCloudShadowColor;  // ambient tint in cloud shade
     vec3  u_skyFogColor;          // distance fog
     vec4  u_skyBlend;             // x glow strength, y belt strength, z daylight, w overcast
+    vec4  u_skyAtmosphere;        // x horizon dip (sine), y horizon band width, z sun halo spread, w air above
 };
 
 #endif

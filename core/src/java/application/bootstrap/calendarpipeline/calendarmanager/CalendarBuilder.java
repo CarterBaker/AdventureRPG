@@ -178,6 +178,8 @@ class CalendarBuilder extends BuilderPackage {
         float nodalCycleDays = ArpgUtility.validateFloat(moonObject, "nodalCycleDays");
         float distanceCycleDays = ArpgUtility.validateFloat(moonObject, "distanceCycleDays");
         float sizeVariation = ArpgUtility.validateFloat(moonObject, "sizeVariation");
+        float distance = ArpgUtility.getFloat(moonObject, "distance", EngineSetting.DEFAULT_MOON_DISTANCE);
+        float radius = ArpgUtility.getFloat(moonObject, "radius", EngineSetting.DEFAULT_MOON_RADIUS);
 
         if (phaseOffset < 0f || phaseOffset >= 1f)
             throwException("Calendar \"" + calendarName + "\" moon.phaseOffset " + phaseOffset +
@@ -199,7 +201,16 @@ class CalendarBuilder extends BuilderPackage {
             throwException("Calendar \"" + calendarName + "\" moon.sizeVariation " + sizeVariation +
                     " is out of range — must be at least 0.0 and below 1.0");
 
-        return new CalendarMoonStruct(phaseOffset, inclination, nodalCycleDays, distanceCycleDays, sizeVariation);
+        if (radius <= 0f)
+            throwException("Calendar \"" + calendarName + "\" moon.radius " + radius +
+                    " is out of range — must be greater than 0.0");
+
+        if (distance <= 1f + radius)
+            throwException("Calendar \"" + calendarName + "\" moon.distance " + distance +
+                    " is out of range — the moon must clear the world, above 1.0 plus its radius");
+
+        return new CalendarMoonStruct(
+                phaseOffset, inclination, nodalCycleDays, distanceCycleDays, sizeVariation, distance, radius);
     }
 
     private ObjectArrayList<SeasonRangeStruct> parseSeasons(

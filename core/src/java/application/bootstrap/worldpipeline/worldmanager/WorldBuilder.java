@@ -75,6 +75,7 @@ class WorldBuilder extends BuilderPackage {
         float rotationSpeed = EngineSetting.DEFAULT_WORLD_ROTATION_SPEED;
         float axialTilt = EngineSetting.DEFAULT_AXIAL_TILT_DEGREES;
         float planetaryOffset = EngineSetting.DEFAULT_PLANETARY_OFFSET;
+        float atmosphereScaleHeight = EngineSetting.DEFAULT_ATMOSPHERE_SCALE_HEIGHT_BLOCKS;
 
         File arpgFile = ArpgUtility.resolveCompanionFile(file);
         boolean arpgExisted = arpgFile.exists();
@@ -104,7 +105,14 @@ class WorldBuilder extends BuilderPackage {
 
             if (arpg.has("planetary_offset"))
                 planetaryOffset = wrapUnitFraction(arpg.get("planetary_offset").getAsFloat());
+
+            if (arpg.has("atmosphere_scale_height"))
+                atmosphereScaleHeight = arpg.get("atmosphere_scale_height").getAsFloat();
         }
+
+        if (atmosphereScaleHeight <= 0f)
+            throwException("World \"" + worldName + "\" atmosphere_scale_height " + atmosphereScaleHeight
+                    + " is out of range — must be greater than 0.0");
 
         ObjectArrayList<WorldPlacementStruct> placements = WorldPlacementArpgUtility.parsePlacements(
                 arpg, worldName);
@@ -138,6 +146,7 @@ class WorldBuilder extends BuilderPackage {
                 rotationSpeed,
                 axialTilt,
                 planetaryOffset,
+                atmosphereScaleHeight,
                 seed,
                 placements,
                 naturalSettlements,
@@ -172,6 +181,7 @@ class WorldBuilder extends BuilderPackage {
                 EngineSetting.DEFAULT_WORLD_ROTATION_SPEED,
                 EngineSetting.DEFAULT_AXIAL_TILT_DEGREES,
                 EngineSetting.DEFAULT_PLANETARY_OFFSET,
+                EngineSetting.DEFAULT_ATMOSPHERE_SCALE_HEIGHT_BLOCKS,
                 RegistryUtility.toNameSeed(worldName),
                 new ObjectArrayList<>(),
                 false,

@@ -174,6 +174,16 @@ public class CalendarHandle extends HandlePackage {
         return calendarData.getMoon().getSizeVariation();
     }
 
+    // The moon's mean distance from the world's centre, in the world's radii
+    public float getMoonDistance() {
+        return calendarData.getMoon().getDistance();
+    }
+
+    // The moon's radius, in the world's radii
+    public float getMoonRadius() {
+        return calendarData.getMoon().getRadius();
+    }
+
     // Seasons \\
 
     public ObjectArrayList<SeasonRangeStruct> getSeasons() {

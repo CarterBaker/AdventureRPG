@@ -10,10 +10,43 @@ public final class SkyColorUtility extends EngineUtility {
     /*
      * Stateless color and curve math shared by the sky palette: scalar and
      * color interpolation, eased ramps and bell curves over solar
-     * elevation, luminance-preserving saturation and haze, and how overcast a
-     * place's weather leaves its sky. Every color operation writes in place
+     * elevation, luminance-preserving saturation and haze, how overcast a
+     * place's weather leaves its sky, how hazy its air is around the sun, and
+     * how much air stands above a height and how far the horizon dips below
+     * it as the camera climbs toward space. Every color operation writes in place
      * so nothing allocates per frame.
      */
+
+    // Altitude \\
+
+    // The share of the air at sea level still standing above a height in blocks, thinning by a factor of e every
+    // scale height
+    public static float resolveAirAbove(float altitude, float scaleHeight) {
+        return (float) Math.exp(-Math.max(altitude, 0f) / scaleHeight);
+    }
+
+    // The sine of how far the horizon dips below level for an eye a height in blocks above a planet of a radius in
+    // blocks
+    public static float resolveHorizonDip(float altitude, double radius) {
+
+        double ratio = radius / (radius + Math.max(altitude, 0f));
+
+        return (float) Math.sqrt(1.0 - ratio * ratio);
+    }
+
+    // How widely the sun's halo spreads in a place's air: haze and humidity scatter more light just off the sun, and
+    // a low sun shines through more air, 1 for the reference air with the sun high
+    public static float resolveHaloSpread(WeatherInstance weather, float sunElevation) {
+
+        float haziness = EngineSetting.SKY_HAZE_HUMIDITY_SHARE * weather.getBlendedHumidity()
+                + (1f - EngineSetting.SKY_HAZE_HUMIDITY_SHARE) * (1f - weather.getBlendedVisibility());
+        float spread = Math.max(
+                EngineSetting.SKY_HAZE_MIN,
+                1f + EngineSetting.SKY_HAZE_HALO_GAIN * (haziness - EngineSetting.SKY_HAZE_REFERENCE));
+        float low = 1f - smoothstep(0f, EngineSetting.SKY_HAZE_LOW_SUN_ELEVATION, sunElevation);
+
+        return spread * (1f + EngineSetting.SKY_HAZE_LOW_SUN_GAIN * low);
+    }
 
     // Scalar \\
 

@@ -8,7 +8,11 @@
  * sky pass and the clouds read the same colors. A horizon-to-zenith gradient
  * forms the dome; the sun-side glow hugs the horizon toward the sun; the
  * anti-solar belt lays a pink band low on the opposite side at twilight; and
- * a soft halo brightens the sky around the sun. gradientShift lets a caller
+ * a soft halo brightens the sky around the sun, spreading wider in hazy or
+ * humid air and with a low sun, thinning with the air. As the camera climbs
+ * the gradient's horizon dips below level with the planet's curve and its
+ * band narrows toward a thin rim under the dark of space (u_skyAtmosphere,
+ * the dome's colors already thinned with the air). gradientShift lets a caller
  * nudge the gradient (the sky pass feeds its noise in here); pass 0.0 for
  * the plain sky.
  */
@@ -22,6 +26,7 @@ const float SKY_COLOR_BELT_PEAK        = 0.14;
 const float SKY_COLOR_BELT_HIGH        = 0.50;
 const float SKY_COLOR_HALO_FOCUS       = 48.0;
 const float SKY_COLOR_HALO_WEIGHT      = 0.22;
+const float SKY_COLOR_HALO_SPREAD_MIN  = 0.25;
 
 // ── Masks ──────────────────────────────────────────────────────────────────
 
@@ -44,14 +49,17 @@ float resolveSkyBeltMask(vec3 dir, vec3 sunDir) {
 // ── Sky ────────────────────────────────────────────────────────────────────
 
 vec3 resolveSkyColor(vec3 dir, vec3 sunDir, float gradientShift) {
-    float gradientT = clamp(pow(clamp(dir.y, 0.0, 1.0), SKY_COLOR_ZENITH_CURVE) + gradientShift, 0.0, 1.0);
+    float lifted    = clamp(dir.y + u_skyAtmosphere.x, 0.0, 1.0);
+    float gradientT = clamp(pow(lifted, SKY_COLOR_ZENITH_CURVE * u_skyAtmosphere.y) + gradientShift, 0.0, 1.0);
     vec3  sky       = mix(u_skyHorizonColor, u_skyZenithColor, gradientT);
 
     sky = mix(sky, u_skyGlowColor, clamp(resolveSkyGlowMask(dir, sunDir) * u_skyBlend.x, 0.0, 1.0));
     sky = mix(sky, u_skyBeltColor, clamp(resolveSkyBeltMask(dir, sunDir) * u_skyBlend.y, 0.0, 1.0));
 
-    float haloLight = max(u_skyBlend.z, clamp(u_skyBlend.x, 0.0, 1.0)) * (1.0 - u_skyBlend.w);
-    float halo      = pow(max(dot(dir, sunDir), 0.0), SKY_COLOR_HALO_FOCUS) * SKY_COLOR_HALO_WEIGHT * haloLight;
+    float haloLight = max(u_skyBlend.z, clamp(u_skyBlend.x, 0.0, 1.0)) * (1.0 - u_skyBlend.w) * u_skyAtmosphere.w;
+    float spread    = max(u_skyAtmosphere.z, SKY_COLOR_HALO_SPREAD_MIN);
+    float halo      = pow(max(dot(dir, sunDir), 0.0), SKY_COLOR_HALO_FOCUS / spread)
+                    * SKY_COLOR_HALO_WEIGHT * haloLight * sqrt(spread);
     vec3  haloColor = mix(vec3(1.0), u_skyGlowColor, clamp(u_skyBlend.x, 0.0, 1.0));
 
     return sky + haloColor * halo;

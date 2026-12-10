@@ -7,7 +7,10 @@ import application.bootstrap.weatherpipeline.season.SkyPhaseStruct;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
+import application.bootstrap.worldpipeline.util.GlobeUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
+import engine.assets.camera.CameraInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -20,8 +23,12 @@ class SkyColorSystem extends SystemPackage {
      * The single source of sky and cloud color. Each frame resolves the season
      * palette, then per grid places it at the grid's solar elevation, tints it
      * by temperature and local weather, and gives each day a seeded character
-     * that eases into the next. Writes the result to the grid's SkyColorData
-     * UBO.
+     * that eases into the next. As the grid's camera climbs, the air above it
+     * thins by the world's scale height: the dome darkens toward the black of
+     * space, the horizon band narrows and dips below level as the planet
+     * curves away, and the stars come out by day. How widely the sun's halo
+     * spreads follows the haze and humidity of the local weather and how low
+     * the sun shines. Writes the result to the grid's SkyColorData UBO.
      */
 
     // Temperature Accents
@@ -44,6 +51,7 @@ class SkyColorSystem extends SystemPackage {
     private SkyPhaseStruct phase;
     private final Vector3 fogColor = new Vector3();
     private final Vector4 blend = new Vector4();
+    private final Vector4 atmosphere = new Vector4();
 
     // Working Strengths
     private float glowStrength;
@@ -114,6 +122,7 @@ class SkyColorSystem extends SystemPackage {
         applyDailyCharacter();
         applyWeather(grid.getWeatherInstance());
         resolveFog();
+        applyAltitude(grid);
 
         UBOInstance skyColorUBO = grid.getSkyColorUBO();
 
@@ -127,7 +136,36 @@ class SkyColorSystem extends SystemPackage {
         skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_FOG_COLOR, fogColor);
         skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_BLEND, blend.set(
                 glowStrength, beltStrength, daylight, overcast));
+        skyColorUBO.updateUniform(EngineSetting.UNIFORM_SKY_ATMOSPHERE, atmosphere);
         uboManager.push(skyColorUBO);
+    }
+
+    // Altitude \\
+
+    // The air above the grid's camera thins the dome toward space; the horizon band, lit along the longest path
+    // through the air, fades slowest and narrows as the planet curves away below it
+    private void applyAltitude(GridInstance grid) {
+
+        WorldHandle world = grid.getWorldHandle();
+        CameraInstance camera = grid.getWindowInstance().getActiveCamera();
+        float altitude = camera == null ? 0f : camera.getPosition().y - EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float airAbove = SkyColorUtility.resolveAirAbove(altitude, world.getAtmosphereScaleHeight());
+        float horizonAir = (float) Math.pow(airAbove, EngineSetting.SKY_ALTITUDE_HORIZON_EXPONENT);
+
+        phase.getZenith().multiply(airAbove);
+        phase.getHorizon().multiply(horizonAir);
+        this.glowStrength *= horizonAir;
+        this.beltStrength *= horizonAir;
+
+        atmosphere.set(
+                SkyColorUtility.resolveHorizonDip(altitude, GlobeUtility.resolvePlanetRadiusBlocks(world)),
+                Math.max(
+                        EngineSetting.SKY_ALTITUDE_BAND_MIN,
+                        (float) Math.pow(airAbove, EngineSetting.SKY_ALTITUDE_BAND_EXPONENT)),
+                SkyColorUtility.resolveHaloSpread(
+                        grid.getWeatherInstance(),
+                        grid.getClockInstance().getSunDirection().y),
+                airAbove);
     }
 
     // Cycle \\

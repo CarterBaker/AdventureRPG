@@ -1,20 +1,28 @@
 package editor.runtime.worldmap.layer;
 
+import editor.runtime.EditorSetting;
 import editor.runtime.worldmap.WorldMapSetting;
 
 public enum WorldMapLayer {
 
     /*
      * The World Map's layers, bottom first, as the Layers tab stacks them:
+     * on a globe the Stars, the Sun and the Moon behind the world, then
      * Day And Night, the shared darkness laid over the night side, Weather,
-     * the shared cloud and rain over the land, and Player, the arrow marking
-     * the character. Each is shown or hidden by its eye, the overlays hidden
-     * and the character shown when the map opens.
+     * the shared cloud and rain over the land, on a globe its Atmosphere, and
+     * Player, the arrow marking the character. Each is shown or hidden by its
+     * eye, the overlays hidden and the character and the space layers shown
+     * when the map opens; the space layers (GlobeSpaceRenderSystem) are
+     * listed only on a globe.
      */
 
-    DAY_NIGHT(WorldMapSetting.LAYER_DAY_NIGHT, false),
-    WEATHER(WorldMapSetting.LAYER_WEATHER, false),
-    PLAYER(WorldMapSetting.LAYER_PLAYER, true);
+    STARS(EditorSetting.GLOBE_SPACE_LAYER_STARS, true, true),
+    SUN(EditorSetting.GLOBE_SPACE_LAYER_SUN, true, true),
+    MOON(EditorSetting.GLOBE_SPACE_LAYER_MOON, true, true),
+    DAY_NIGHT(WorldMapSetting.LAYER_DAY_NIGHT, false, false),
+    WEATHER(WorldMapSetting.LAYER_WEATHER, false, false),
+    ATMOSPHERE(EditorSetting.GLOBE_SPACE_LAYER_ATMOSPHERE, true, true),
+    PLAYER(WorldMapSetting.LAYER_PLAYER, true, false);
 
     // Values
     public static final WorldMapLayer[] VALUES = values();
@@ -22,12 +30,14 @@ public enum WorldMapLayer {
     // Internal
     private final String label;
     private final boolean shownByDefault;
+    private final boolean space;
 
     // Constructor \\
 
-    WorldMapLayer(String label, boolean shownByDefault) {
+    WorldMapLayer(String label, boolean shownByDefault, boolean space) {
         this.label = label;
         this.shownByDefault = shownByDefault;
+        this.space = space;
     }
 
     // Accessible \\
@@ -38,5 +48,10 @@ public enum WorldMapLayer {
 
     public boolean isShownByDefault() {
         return shownByDefault;
+    }
+
+    // True for a layer of the world in space around a globe, listed only on a globe
+    public boolean isSpace() {
+        return space;
     }
 }

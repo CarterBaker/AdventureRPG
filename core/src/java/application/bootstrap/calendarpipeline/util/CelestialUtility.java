@@ -21,7 +21,9 @@ public class CelestialUtility extends EngineUtility {
      * lengthen and shorten by the sunrise equation, and the stars, the sun
      * and the moon all turn together. All of it is worked in the sky's own
      * frame, up +Y, north +Z and east -X; a grid whose +Z is not true north
-     * turns it by its north heading.
+     * turns it by its north heading. The air lifts and flattens a body near
+     * the horizon by refraction, more in cold air. A globe seen from space
+     * reads the same places in its own frame, north +Y.
      */
 
     private static final double TWO_PI = Math.PI * 2.0;
@@ -132,6 +134,71 @@ public class CelestialUtility extends EngineUtility {
     // underfoot
     public static float resolveZenithShare(Vector3 direction) {
         return (float) (Math.acos(Math.max(-1.0, Math.min(1.0, direction.y))) / Math.PI);
+    }
+
+    // Globe \\
+
+    // Where a body at its equatorial place stands from a globe world's centre in the globe's own frame, its north pole
+    // +Y and its longitudes counted east of +Z, while the local sidereal time on its reference meridian stands at
+    // siderealTime turns; the same turn carries the star sphere, x toward the vernal equinox
+    public static void resolveGlobeDirection(Vector3Double place, double siderealTime, Vector3 out) {
+
+        double turn = siderealTime * TWO_PI;
+        double cosTurn = Math.cos(turn);
+        double sinTurn = Math.sin(turn);
+
+        out.set(
+                (float) (place.y * cosTurn - place.x * sinTurn),
+                (float) place.z,
+                (float) (place.x * cosTurn + place.y * sinTurn));
+    }
+
+    // Refraction \\
+
+    // How far the air lifts a body seen at a true altitude in radians, in radians: Saemundsson's formula, scaled by
+    // the air's temperature in degrees Celsius as Bennett's correction scales it (colder, denser air bends light
+    // more), held below the lowest altitude it is good for and fading to nothing a little below that
+    public static double resolveRefraction(double trueAltitude, double temperature) {
+
+        double degrees = Math.toDegrees(trueAltitude);
+        double held = Math.max(degrees, EngineSetting.CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES);
+        double arcMinutes = EngineSetting.CELESTIAL_REFRACTION_SCALE
+                / Math.tan(Math.toRadians(held + EngineSetting.CELESTIAL_REFRACTION_LIFT
+                / (held + EngineSetting.CELESTIAL_REFRACTION_OFFSET)));
+        double density = EngineSetting.CELESTIAL_REFRACTION_REFERENCE_KELVIN
+                / (EngineSetting.CELESTIAL_CELSIUS_TO_KELVIN + temperature);
+        double fade = Math.max(0.0, 1.0 - (held - degrees) / EngineSetting.CELESTIAL_REFRACTION_FADE_DEGREES);
+
+        return Math.toRadians(arcMinutes / 60.0) * density * fade;
+    }
+
+    // How much the air flattens a body's disc at a true altitude: its top lifted less than its bottom, so its height
+    // shrinks by how fast the lift falls with altitude, 1 overhead and near 0.85 on the horizon
+    public static float resolveRefractionSquash(double trueAltitude, double temperature) {
+
+        double step = Math.toRadians(EngineSetting.CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES);
+        double fall = (resolveRefraction(trueAltitude, temperature)
+                - resolveRefraction(trueAltitude + step, temperature)) / step;
+
+        return (float) Math.max(EngineSetting.CELESTIAL_REFRACTION_SQUASH_MIN, 1.0 - fall);
+    }
+
+    // Lifts a direction in the sky's frame, up +Y, to where the air shows it, keeping its bearing
+    public static void applyRefraction(Vector3 direction, double temperature) {
+
+        double trueAltitude = Math.asin(Math.max(-1.0, Math.min(1.0, direction.y)));
+        double seenAltitude = Math.min(Math.PI * 0.5, trueAltitude + resolveRefraction(trueAltitude, temperature));
+        double flat = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+
+        if (flat <= 0.0)
+            return;
+
+        double spread = Math.cos(seenAltitude) / flat;
+
+        direction.set(
+                (float) (direction.x * spread),
+                (float) Math.sin(seenAltitude),
+                (float) (direction.z * spread));
     }
 
     // North Heading \\

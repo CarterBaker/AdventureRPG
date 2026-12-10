@@ -3,6 +3,7 @@ package editor.runtime.worldmap;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.runtime.EditorSetting;
+import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
@@ -35,7 +36,9 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
      * arrow itself, are layers in the Layers tab, each shown or hidden by its
      * eye, and live world and biome edits sharpen into it as they land. A
      * globe world is shown on its globe, orbited and zoomed by the shared
-     * view camera with its axis gizmo.
+     * view camera with its axis gizmo, standing in space among its stars,
+     * sun and moon with its atmosphere about it, each a layer
+     * (GlobeSpaceRenderSystem).
      */
 
     // Internal
@@ -57,6 +60,7 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
         this.worldMapLayerSystem = create(WorldMapLayerSystem.class);
         this.worldMapViewSystem = create(WorldMapViewSystem.class);
         this.placementIconSystem = create(PlacementIconSystem.class);
+        create(GlobeSpaceRenderSystem.class);
         this.worldMapRenderSystem = create(WorldMapRenderSystem.class);
         this.worldMapMenuSystem = create(WorldMapMenuSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);

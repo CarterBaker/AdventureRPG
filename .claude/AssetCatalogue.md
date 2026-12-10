@@ -840,6 +840,15 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-05: Scale-model sky and Preview read-out. Added the menu `menus/editor/DevInfo.arpg` (the Preview's
   read-out rows in the Properties tab); regenerated `schemas/Calendars.arpg` (the star's `eccentricity`, `perihelion`
   and `equinox`) and `calendars/TerraArcanaCalendar.arpg` (an Earth-like orbit, closest in early winter).
+- 2026-12-10: Globe seen from space. Added the shader `shaders/editor/globespace/GlobeSpaceShader` (`.fsh` and `.arpg`),
+  the material `materials/editor/GlobeSpaceMaterial.arpg` and `shaders/sky/util/StarField.glsl` (the star catalogue,
+  moved out of `SkyStars.glsl`, which was rewritten to include it); regenerated `schemas/Calendars.arpg` and
+  `calendars/TerraArcanaCalendar.arpg` (the moon's `distance` and `radius` in the world's radii).
+- 2026-12-10: Refraction, haze and the sky from height. Regenerated `ubos/CelestialData.arpg` (`u_sunSquash`,
+  `u_moonSquash`), `ubos/SkyColorData.arpg` (`u_skyAtmosphere`), `schemas/Worlds.arpg` (`atmosphere_scale_height`)
+  and `materials/editor/GlobeSpaceMaterial.arpg` (the air's optical depths); rewrote
+  `shaders/includes/CelestialData.glsl`, `shaders/includes/SkyColorData.glsl`, `shaders/sky/util/SkyColor.glsl`,
+  `SkyBodies.glsl`, `SkySun.glsl`, `SkyMoon.glsl`, `SkyStars.glsl` and `shaders/editor/globespace/GlobeSpaceShader.fsh`.
 
 ## Textures and Sprites (2613 files)
 
@@ -1993,7 +2002,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (210 files)
+## Shaders (212 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2061,6 +2070,10 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 ### `assets/shaders/editor/worldeditor/`
 
 `WorldEditorBrushShader.fsh`, `WorldEditorGlobeShader.fsh`, `WorldEditorHeightShader.fsh`
+
+### `assets/shaders/editor/globespace/`
+
+`GlobeSpaceShader.fsh`
 
 ### `assets/shaders/editor/worldmap/`
 
@@ -2183,7 +2196,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 ### `assets/shaders/sky/util/`
 
 `SkyBodies.glsl`, `SkyColor.glsl`, `SkyMoon.glsl`, `SkyNoise.glsl`, `SkyStars.glsl`, `SkySun.glsl`,
-`SkySunVisibility.glsl`
+`SkySunVisibility.glsl`, `StarField.glsl`
 
 ### `assets/shaders/sprites/standard/`
 
@@ -2363,7 +2376,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3906 files)
+## Data Files (3908 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3180,6 +3193,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/materials/editor/`
 
 `CharacterMeshOverlayMaterial.arpg`, `CharacterViewCharacterMaterial.arpg`, `CharacterViewGridMaterial.arpg`,
+`GlobeSpaceMaterial.arpg`,
 `CharacterViewMarkerMaterial.arpg`, `CharacterViewMarkerSelectedMaterial.arpg`, `ItemEditorCursorEraseMaterial.arpg`,
 `ItemEditorCursorPaintMaterial.arpg`, `ItemEditorCursorPlaceMaterial.arpg`, `ItemEditorGridMaterial.arpg`,
 `ItemEditorModelMaterial.arpg`, `ItemEditorStampBuildMaterial.arpg`, `ItemEditorStampDigMaterial.arpg`,
@@ -3534,6 +3548,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/shaders/editor/worldeditor/`
 
 `WorldEditorBrushShader.arpg`, `WorldEditorGlobeShader.arpg`, `WorldEditorHeightShader.arpg`
+
+### `assets/shaders/editor/globespace/`
+
+`GlobeSpaceShader.arpg`
 
 ### `assets/shaders/editor/worldmap/`
 

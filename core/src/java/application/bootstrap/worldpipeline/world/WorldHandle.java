@@ -103,6 +103,11 @@ public class WorldHandle extends HandlePackage {
         return data.getPlanetaryOffset();
     }
 
+    // The height in blocks over which the world's air thins by a factor of e
+    public float getAtmosphereScaleHeight() {
+        return data.getAtmosphereScaleHeight();
+    }
+
     public long getSeed() {
         return data.getSeed();
     }

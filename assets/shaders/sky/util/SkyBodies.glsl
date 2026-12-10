@@ -2,6 +2,7 @@
 #define SKY_BODIES_GLSL
 
 #include "includes/CameraData.glsl"
+#include "includes/SkyColorData.glsl"
 
 /*
  * Shared by everything painted onto the sky. A body is a flat picture that
@@ -9,7 +10,9 @@
  * dome, while its centre follows the body's true direction. Pictures are
  * read with a small rotated-grid supersample so their outlines stay clean
  * however small they are drawn, and anything below the horizon is clipped by
- * a soft line rather than a hard one.
+ * a soft line rather than a hard one, the horizon dipping as the camera
+ * climbs. Near the horizon the air flattens a disc by refraction, squashing
+ * its picture along the vertical.
  */
 
 const float SKY_BODY_HORIZON_SOFTNESS = 0.004;
@@ -60,6 +63,27 @@ vec2 rotateSkyBodyPlane(vec2 point, float angle) {
     return vec2(c * point.x - s * point.y, s * point.x + c * point.y);
 }
 
+// Squashes a point on a body's picture plane along the world's vertical, so a
+// disc the air flattens to squash of its height reads its picture stretched
+// back over the flattened outline.
+vec2 squashSkyBodyPlane(vec2 point, vec3 bodyDir, float squash) {
+    vec3 right;
+    vec3 up;
+
+    if (squash >= 1.0 || !resolveSkyBodyBasis(bodyDir, right, up))
+        return point;
+
+    vec2  vertical = vec2(right.y, up.y);
+    float span     = length(vertical);
+
+    if (span < SKY_BODY_BASIS_EPSILON)
+        return point;
+
+    vertical /= span;
+
+    return point + vertical * dot(point, vertical) * (1.0 / squash - 1.0);
+}
+
 // ── Sampling ───────────────────────────────────────────────────────────────
 
 // Reads a picture with four rotated-grid taps spread over one screen pixel,
@@ -84,9 +108,10 @@ vec3 layerSkyBodyPicture(vec3 color, vec4 picture, vec3 tint, float visibility) 
 
 // ── Horizon ────────────────────────────────────────────────────────────────
 
-// How much of a direction still lies above the horizon.
+// How much of a direction still lies above the horizon, dipped below level as
+// the camera climbs.
 float resolveSkyBodyHorizon(vec3 dir) {
-    return smoothstep(-SKY_BODY_HORIZON_SOFTNESS, SKY_BODY_HORIZON_SOFTNESS, dir.y);
+    return smoothstep(-SKY_BODY_HORIZON_SOFTNESS, SKY_BODY_HORIZON_SOFTNESS, dir.y + u_skyAtmosphere.x);
 }
 
 #endif

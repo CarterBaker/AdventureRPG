@@ -30,6 +30,7 @@ import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.EditorSetting;
+import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.placementicon.PlacementIconSystem;
 import editor.runtime.worldeditor.WorldEditorSetting;
 import editor.runtime.worldeditor.layer.WorldEditorLayerSystem;
@@ -83,6 +84,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
     private WorldEditorToolSystem worldEditorToolSystem;
     private WorldEditorLayerSystem worldEditorLayerSystem;
     private PlacementIconSystem placementIconSystem;
+    private GlobeSpaceRenderSystem globeSpaceRenderSystem;
 
     // Render Target
     private FBOInstance sceneFbo;
@@ -151,6 +153,7 @@ public class WorldEditorRenderSystem extends SystemPackage {
         this.worldEditorToolSystem = get(WorldEditorToolSystem.class);
         this.worldEditorLayerSystem = get(WorldEditorLayerSystem.class);
         this.placementIconSystem = get(PlacementIconSystem.class);
+        this.globeSpaceRenderSystem = get(GlobeSpaceRenderSystem.class);
     }
 
     @Override
@@ -251,6 +254,16 @@ public class WorldEditorRenderSystem extends SystemPackage {
         aimGlobeCube(material);
 
         renderManager.pushRenderCall(globeModel, sceneFbo, WorldEditorSetting.DEPTH_IMAGE, window);
+        globeSpaceRenderSystem.render(
+                window,
+                sceneFbo,
+                WorldEditorSetting.DEPTH_SPACE,
+                globeView,
+                worldEditorManager.getWorldHandle(),
+                worldEditorLayerSystem.isShown(WorldEditorLayer.STARS),
+                worldEditorLayerSystem.isShown(WorldEditorLayer.SUN),
+                worldEditorLayerSystem.isShown(WorldEditorLayer.MOON),
+                worldEditorLayerSystem.isShown(WorldEditorLayer.ATMOSPHERE));
     }
 
     // The brush on the plane of the face the hovered pixel lies on, centred on that pixel, as a stroke stamps it

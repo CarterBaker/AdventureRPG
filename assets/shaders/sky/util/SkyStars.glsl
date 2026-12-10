@@ -1,7 +1,7 @@
 #ifndef SKY_STARS_GLSL
 #define SKY_STARS_GLSL
 
-#include "includes/NoiseUtility.glsl"
+#include "sky/util/StarField.glsl"
 #include "includes/TimeData.glsl"
 #include "includes/SkyColorData.glsl"
 #include "includes/MoonLightData.glsl"
@@ -18,29 +18,20 @@
  * points and a sparse field of bright ones drawn as cartoon stars — each
  * with its own brightness, color and twinkle. Twinkling grows toward the
  * horizon where the air is thickest, faint stars drown first in moonlight,
- * and all of them fade as the sky brightens or clouds over.
+ * and all of them fade as the sky brightens or clouds over. The stars
+ * themselves are dealt by StarField, which the editor's space view shares.
  */
 
 uniform sampler2D u_starTexture;
 
-const float SKY_STAR_FOUR_OVER_PI       = 1.2732395;
-const float SKY_STAR_QUARTER_PI         = 0.7853982;
 const float SKY_STAR_TAU                = 6.2831853;
-const float SKY_STAR_CELL_MARGIN        = 0.25;
-
-const float SKY_STAR_FIELD_CELLS        = 80.0;
-const float SKY_STAR_FIELD_DENSITY      = 0.34;
 const float SKY_STAR_FIELD_RADIUS       = 0.0008;
 const float SKY_STAR_FIELD_PIXEL_SHARE  = 0.6;
 const float SKY_STAR_FIELD_FALLOFF      = 4.0;
 const float SKY_STAR_FIELD_GAIN         = 1.4;
-const float SKY_STAR_FIELD_SALT         = 0.0;
 
-const float SKY_STAR_BRIGHT_CELLS       = 9.0;
-const float SKY_STAR_BRIGHT_DENSITY     = 0.40;
 const float SKY_STAR_BRIGHT_RADIUS_MIN  = 0.0075;
 const float SKY_STAR_BRIGHT_RADIUS_MAX  = 0.0130;
-const float SKY_STAR_BRIGHT_SALT        = 977.0;
 const float SKY_STAR_BRIGHT_TILT        = 0.35;
 const float SKY_STAR_BRIGHT_PULSE       = 0.12;
 const float SKY_STAR_BRIGHT_GLOW        = 0.12;
@@ -69,16 +60,13 @@ const float SKY_STAR_EXTINCTION_FLOOR   = 0.25;
 const float SKY_STAR_MOON_WASHOUT       = 3.0;
 const float SKY_STAR_OVERCAST_FADE      = 1.0;
 
-const vec3  SKY_STAR_COLOR_HOT          = vec3(0.72, 0.82, 1.00);
-const vec3  SKY_STAR_COLOR_MILD         = vec3(1.00, 0.98, 0.92);
-const vec3  SKY_STAR_COLOR_COOL         = vec3(1.00, 0.78, 0.55);
-
 // ── Visibility ─────────────────────────────────────────────────────────────
 
 // How much starlight survives along a direction: none by day or under full
-// cloud, thinned near the horizon where the light crosses the most air.
+// cloud, thinned near the horizon where the light crosses the most air, and
+// shining by day too once the camera climbs above the air that lights the sky.
 float resolveStarVisibility(vec3 dir) {
-    float dark  = 1.0 - smoothstep(SKY_STAR_DAYLIGHT_START, SKY_STAR_DAYLIGHT_END, u_skyBlend.z);
+    float dark  = 1.0 - smoothstep(SKY_STAR_DAYLIGHT_START, SKY_STAR_DAYLIGHT_END, u_skyBlend.z * u_skyAtmosphere.w);
     float clear = clamp(1.0 - u_skyBlend.w * SKY_STAR_OVERCAST_FADE, 0.0, 1.0);
     float air   = mix(SKY_STAR_EXTINCTION_FLOOR, 1.0, smoothstep(0.0, SKY_STAR_EXTINCTION_HEIGHT, dir.y));
 
@@ -102,64 +90,6 @@ float resolveStarTwinkle(float seed, float amount) {
                 + 0.4 * sin(u_time * speed * SKY_STAR_TWINKLE_OVERTONE + phase * 1.91);
 
     return max(1.0 + amount * wave, 0.0);
-}
-
-vec3 resolveStarColor(float seed) {
-    float temperature = fract(seed * 3.71);
-    vec3  color       = mix(SKY_STAR_COLOR_HOT, SKY_STAR_COLOR_MILD, smoothstep(0.0, 0.35, temperature));
-
-    return mix(color, SKY_STAR_COLOR_COOL, smoothstep(0.65, 1.0, temperature));
-}
-
-// ── Star Cube ──────────────────────────────────────────────────────────────
-
-// The face of the star cube a sphere direction falls on (z) and where on that
-// face (xy), in equal-angle coordinates from -1 to 1.
-vec3 resolveStarCubeFace(vec3 sphereDir) {
-    vec3 a = abs(sphereDir);
-    vec3 face;
-
-    if (a.x >= a.y && a.x >= a.z)
-        face = vec3(sphereDir.yz / a.x, sphereDir.x > 0.0 ? 0.0 : 1.0);
-    else if (a.y >= a.z)
-        face = vec3(sphereDir.xz / a.y, sphereDir.y > 0.0 ? 2.0 : 3.0);
-    else
-        face = vec3(sphereDir.xy / a.z, sphereDir.z > 0.0 ? 4.0 : 5.0);
-
-    return vec3(atan(face.xy) * SKY_STAR_FOUR_OVER_PI, face.z);
-}
-
-// The sphere direction at a place on a face of the star cube.
-vec3 resolveStarCubeDirection(vec2 place, float face) {
-    vec2  q    = tan(place * SKY_STAR_QUARTER_PI);
-    float side = mod(face, 2.0) < 0.5 ? 1.0 : -1.0;
-
-    if (face < 1.5)
-        return normalize(vec3(side, q.x, q.y));
-
-    if (face < 3.5)
-        return normalize(vec3(q.x, side, q.y));
-
-    return normalize(vec3(q.x, q.y, side));
-}
-
-// The star dealt to the cell of a face that a place falls in: its sphere
-// direction (xyz) and its brightness (w), or zero brightness for an empty
-// cell. The seed for its color and twinkle comes back through seed.
-vec4 dealStar(vec3 face, float cells, float density, float salt, out float seed) {
-    vec2  cell = floor((face.xy * 0.5 + 0.5) * cells);
-    vec3  key  = vec3(cell, face.z * cells + salt);
-    float roll = hash31(key);
-
-    seed = hash31(key + 41.9);
-
-    if (roll > density)
-        return vec4(0.0);
-
-    vec2 jitter = vec2(hash31(key + 11.3), hash31(key + 23.7));
-    vec2 place  = (cell + SKY_STAR_CELL_MARGIN + (1.0 - 2.0 * SKY_STAR_CELL_MARGIN) * jitter) / cells * 2.0 - 1.0;
-
-    return vec4(resolveStarCubeDirection(place, face.z), roll / density);
 }
 
 // ── Faint Field ────────────────────────────────────────────────────────────

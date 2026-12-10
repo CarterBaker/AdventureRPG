@@ -1,6 +1,7 @@
 package editor.runtime.worldmap.layer;
 
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.runtime.worldmap.view.WorldMapViewSystem;
 import engine.root.SystemPackage;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -12,8 +13,12 @@ public class WorldMapLayerSystem extends SystemPackage {
      * it opens, and whether each layer is shown. The Layers tab lists the
      * stack top first, each layer named by its enum name, and its eyes show
      * or hide the day and night, the weather and the character's arrow, the
-     * revision moving with every change so the tab lays it out again.
+     * revision moving with every change so the tab lays it out again. The
+     * space layers are listed only while the world is a globe.
      */
+
+    // Internal
+    private WorldMapViewSystem worldMapViewSystem;
 
     // Layers
     private WorldMapLayer layer;
@@ -33,6 +38,11 @@ public class WorldMapLayerSystem extends SystemPackage {
 
         for (int i = 0; i < layer2Shown.length; i++)
             layer2Shown[i] = WorldMapLayer.VALUES[i].isShownByDefault();
+    }
+
+    @Override
+    protected void get() {
+        this.worldMapViewSystem = get(WorldMapViewSystem.class);
     }
 
     // Layers \\
@@ -62,6 +72,9 @@ public class WorldMapLayerSystem extends SystemPackage {
         for (int i = WorldMapLayer.VALUES.length - 1; i >= 0; i--) {
 
             WorldMapLayer listed = WorldMapLayer.VALUES[i];
+
+            if (listed.isSpace() && !worldMapViewSystem.getWorldHandle().isGlobe())
+                continue;
 
             roots.add(new LayerNodeStruct(
                     ArpgUtility.toEnumName(listed),

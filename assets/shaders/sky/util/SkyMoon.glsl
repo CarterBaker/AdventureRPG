@@ -13,7 +13,7 @@
  * air in front of it, faintly lit at night by light thrown back from the
  * world, so the moon hides the stars it passes. A full moon that slips into
  * the world's shadow darkens and reddens. Its size follows its orbit, and it
- * pales by day.
+ * pales by day. Near the horizon the air flattens it by refraction.
  */
 
 uniform sampler2D u_moonTexture;
@@ -47,7 +47,7 @@ vec3 drawMoon(vec3 color, vec3 sky, vec3 dir, vec3 moonDir, vec3 sunDir, float p
         return color;
 
     float extent = radius / SKY_MOON_PICTURE_FILL;
-    vec2  plane  = resolveSkyBodyPlane(dir, moonDir);
+    vec2  plane  = squashSkyBodyPlane(resolveSkyBodyPlane(dir, moonDir), moonDir, u_moonSquash);
 
     if (max(abs(plane.x), abs(plane.y)) > extent)
         return color;

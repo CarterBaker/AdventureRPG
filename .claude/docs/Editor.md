@@ -67,6 +67,16 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   cube as a trackball, written to `cube_rotation` once let go (`WorldCubeBranch`, its own Undo and Redo), and the
   entry's change turns the world and restreams it, typed in the Properties tab or turned by hand alike. Blocks and
   image positions meet only through `WorldImagePointStruct`.
+- **A globe in space.** On a globe the World Editor and the World Map also list Stars, Sun and Moon under the world and
+  Atmosphere over it, each only shown or hidden by its eye, all drawn to scale by the one `GlobeSpaceRenderSystem`
+  (`editor.runtime.globespace`, `editor/globespace/GlobeSpaceShader`) after the globe with the globe's own rays: the
+  game's own stars (`sky/util/StarField.glsl`, shared with the game's sky), the sun at its true direction and apparent
+  size, the moon at its distance and radius in world radii (the calendar's moon `distance` and `radius`), tidally
+  locked, lit in its phase and eclipsed in the world's shadow, and single-scattered air (Rayleigh and Mie, each as
+  clear straight up as Earth's air, the material's defaults, its thickness the world's `atmosphere_scale_height`,
+  the same air the game's sky thins by as the camera climbs, `SkyColorSystem`). Every place comes from the game's clock through
+  `CelestialUtility.resolveGlobeDirection`, so the sun stands over the place where it is noon. A new body or a view of
+  one draws through it, never a renderer of a window's own.
 - **World Map.** Shows the active world from above, its tiles generated on the fly (`MapManager`). A globe world is
   shown on its globe, orbited and zoomed by the shared view camera, anchored in the middle as the World Editor's globe
   is (either button turns it, neither slides it), the two sharing one view: the tile pyramid stands on the block cube's faces,
@@ -365,8 +375,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   content opens it in the Properties tab.
 - **Preview read-out.** While the Preview (`DevContext`) was worked in last, the Properties tab reads out where its
   player stands and what the world does around it (`DevInfoSystem`, `menus/editor/DevInfo.arpg`): world, chunk, place
-  in the chunk and whole position, biome, latitude, clock, local solar time and day length, the sun's and moon's
-  places, and the weather, refreshed in place `DEV_INFO_REFRESH_SECONDS` apart. A new value is a new row there.
+  in the chunk and whole position, biome, latitude, clock, local solar time and day length, altitude, the air above
+  and the horizon's dip, the sun's and moon's places and how much the air flattens the sun, and the weather, refreshed in place `DEV_INFO_REFRESH_SECONDS` apart. A new value is a new row there.
 - **Animations are edited on the same timeline.** There is no animation timeline of its own: the Pose Editor
   (`AnimationEditorContext`, the one tab that poses a character; the modelling tabs' edit pose is posed on the Mesh
   and Weights tabs) is the viewport, showing the character chosen (the player at first) posed at the Timeline's playhead, its race opened in
@@ -409,9 +419,10 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   keys are stable names (an enum's name, `region/mode`, a layer document's name), never IDs. The window keeps the layer
   picked itself and every system reads it there; a layer picked hands its tool canvas, Properties rows and File and Edit
   table to the shared tabs through the window's own providers, which answer for the layer picked.
-- **So far:** the World Editor (Players over Heights over Biomes, and on a globe the Cube under Players, each with an
-  eye; Players, every player's marker, is only shown or hidden, never picked), the World Map
-  (Player, Weather and Day And Night, each with an eye), the character Mesh, Topology, Sculpt, Weights,
+- **So far:** the World Editor (Players over Heights over Biomes, and on a globe the Cube and the Atmosphere under
+  Players and the Moon, Sun and Stars under the Biomes, each with an eye; Players and the space layers are only shown
+  or hidden, never picked), the World Map (Player, Weather and Day And Night, and on a globe the Atmosphere under the
+  Player and the Moon, Sun and Stars under the rest, each with an eye), the character Mesh, Topology, Sculpt, Weights,
   Rig and UV tabs (the Body and every region within it, one region picked for all of them; every region but the Body
   has an eye hiding its vertices on the part edited, `CharacterEditorManager.toggleRegionShown`), the character
   Paint tab (the paint layers of the map painted, each above the base with an eye), the Image Editor (every layer of

@@ -22,7 +22,9 @@ public class ClockInstance extends InstancePackage {
      * component of the sun on that visual day, from -1 through 0 at the
      * horizon to 1. The north heading is the angle from the grid's +Z toward
      * its +X at which true north lies there, which turns the sky onto the
-     * grid; the sun and moon directions are given already turned.
+     * grid; the sun and moon directions are given already turned, and lifted
+     * by the air's refraction at the place's temperature, with how much the
+     * air flattens each disc there.
      */
 
     // State
@@ -37,6 +39,8 @@ public class ClockInstance extends InstancePackage {
     // Sky
     private final Vector3 sunDirection = new Vector3();
     private final Vector3 moonDirection = new Vector3();
+    private float sunSquash;
+    private float moonSquash;
 
     // Update \\
 
@@ -46,7 +50,8 @@ public class ClockInstance extends InstancePackage {
             double locationOffset,
             double latitudeFactor,
             double northHeading,
-            ClockHandle clockHandle) {
+            ClockHandle clockHandle,
+            float temperature) {
 
         this.visualTimeOfDay = visualTimeOfDay;
         this.localTimeOfDay = localTimeOfDay;
@@ -56,18 +61,27 @@ public class ClockInstance extends InstancePackage {
         this.solarElevation = CelestialUtility.resolveSolarElevation(visualTimeOfDay);
         this.siderealTime = CelestialUtility.resolveSiderealTime(localTimeOfDay, clockHandle.getSolarPlace());
 
-        resolveBodyDirection(clockHandle.getSolarPlace(), sunDirection);
-        resolveBodyDirection(clockHandle.getLunarPlace(), moonDirection);
+        this.sunSquash = resolveBodyDirection(clockHandle.getSolarPlace(), temperature, sunDirection);
+        this.moonSquash = resolveBodyDirection(clockHandle.getLunarPlace(), temperature, moonDirection);
     }
 
-    private void resolveBodyDirection(Vector3Double place, Vector3 out) {
+    // The body's direction as the air shows it, returning how much the air flattens its disc there
+    private float resolveBodyDirection(Vector3Double place, float temperature, Vector3 out) {
 
         CelestialUtility.resolveHorizonDirection(
                 place,
                 siderealTime,
                 CelestialUtility.resolveObserverLatitude(latitudeFactor),
                 out);
+
+        float squash = CelestialUtility.resolveRefractionSquash(
+                Math.asin(Math.max(-1.0, Math.min(1.0, out.y))),
+                temperature);
+
+        CelestialUtility.applyRefraction(out, temperature);
         CelestialUtility.applyNorthHeading(northHeading, out);
+
+        return squash;
     }
 
     // Accessible \\
@@ -108,5 +122,15 @@ public class ClockInstance extends InstancePackage {
     // Direction toward the moon in the grid's own frame
     public Vector3 getMoonDirection() {
         return moonDirection;
+    }
+
+    // The sun disc's height as a share of its width, flattened by the air near the horizon
+    public float getSunSquash() {
+        return sunSquash;
+    }
+
+    // The moon disc's height as a share of its width, flattened by the air near the horizon
+    public float getMoonSquash() {
+        return moonSquash;
     }
 }

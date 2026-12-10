@@ -20,8 +20,9 @@ public class NaturalLightManager extends ManagerPackage {
      * wherever its player stands, and written into the grid's Sun and Moon UBO
      * instances that LightingSystem binds. The star sphere's turn for that
      * grid, the sun's apparent size from its calendar star and the world's
-     * distance from it along its orbit, and the moon's from its orbit go
-     * into the grid's CelestialData UBO that the sky draws from.
+     * distance from it along its orbit, the moon's from its orbit, and how
+     * much the air flattens each disc near the horizon go into the grid's
+     * CelestialData UBO that the sky draws from.
      */
 
     // Internal
@@ -105,7 +106,7 @@ public class NaturalLightManager extends ManagerPackage {
                 EngineSetting.UNIFORM_MOON_INTENSITY,
                 EngineSetting.UNIFORM_MOON_COLOR);
 
-        pushCelestial(grid.getCelestialDataUBO());
+        pushCelestial(grid.getCelestialDataUBO(), clockInstance);
     }
 
     // Push \\
@@ -123,7 +124,7 @@ public class NaturalLightManager extends ManagerPackage {
         uboManager.push(ubo);
     }
 
-    private void pushCelestial(UBOInstance ubo) {
+    private void pushCelestial(UBOInstance ubo, ClockInstance clockInstance) {
 
         ClockHandle clockHandle = clockManager.getClockHandle();
 
@@ -132,6 +133,8 @@ public class NaturalLightManager extends ManagerPackage {
                 EngineSetting.UNIFORM_SUN_SCALE,
                 (float) (clockHandle.getCalendarHandle().getStarApparentScale() / clockHandle.getSolarDistance()));
         ubo.updateUniform(EngineSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
+        ubo.updateUniform(EngineSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
+        ubo.updateUniform(EngineSetting.UNIFORM_MOON_SQUASH, clockInstance.getMoonSquash());
         uboManager.push(ubo);
     }
 }

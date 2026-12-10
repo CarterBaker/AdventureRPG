@@ -15,6 +15,7 @@ import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.EditorSetting;
+import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.filemenusource.FileMenuSourceSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.layerssource.LayersSourceSystem;
@@ -58,7 +59,8 @@ public class WorldEditorContext extends ContextPackage
      * canvas for as long as it is open, working on the layer picked. A
      * globe world is shown on its globe, orbited and zoomed by the shared view
      * camera with its axis gizmo, and gains the Cube layer, the block grid's
-     * cube inside the globe, picked and turned there.
+     * cube inside the globe, picked and turned there, and the space layers,
+     * its stars, sun, moon and atmosphere (GlobeSpaceRenderSystem).
      */
 
     // Internal
@@ -87,6 +89,7 @@ public class WorldEditorContext extends ContextPackage
         this.worldEditorViewSystem = create(WorldEditorViewSystem.class);
         this.worldEditorToolSystem = create(WorldEditorToolSystem.class);
         this.placementIconSystem = create(PlacementIconSystem.class);
+        create(GlobeSpaceRenderSystem.class);
         this.worldEditorRenderSystem = create(WorldEditorRenderSystem.class);
         this.worldEditorMenuSystem = create(WorldEditorMenuSystem.class);
         this.viewCameraSystem = create(ViewCameraSystem.class);

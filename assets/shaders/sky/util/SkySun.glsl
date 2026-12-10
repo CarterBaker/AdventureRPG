@@ -17,8 +17,9 @@
  * stretching from their roots the closer the gaze comes to its centre, and
  * only as much as the scene and the clouds leave the sun's disc in view.
  * The body breathes very slightly. Its size follows the distance of the
- * calendar's star, it warms toward orange as it sinks, fades under
- * overcast, and sets behind the horizon line.
+ * calendar's star and the world's distance from it, it warms toward orange
+ * and flattens with refraction as it sinks, fades under overcast, and sets
+ * behind the horizon line.
  */
 
 uniform sampler2D u_sunTexture;
@@ -89,7 +90,7 @@ float resolveSunGaze(vec3 sunDir) {
 vec3 drawSun(vec3 color, vec3 dir, vec3 sunDir, float pixelAngle) {
     float bodyExtent  = SKY_SUN_RADIUS * u_sunScale / SKY_SUN_PICTURE_FILL;
     float flameExtent = bodyExtent * SKY_SUN_FLAME_EXTENT;
-    vec2  plane       = resolveSkyBodyPlane(dir, sunDir);
+    vec2  plane       = squashSkyBodyPlane(resolveSkyBodyPlane(dir, sunDir), sunDir, u_sunSquash);
 
     if (max(abs(plane.x), abs(plane.y)) > flameExtent * SKY_SUN_BACK_SCALE)
         return color;

@@ -15,9 +15,10 @@ public class WorldEditorLayerSystem extends SystemPackage {
      * shown when it opens. The Layers tab lists the stack top first, each
      * layer named by its enum name, picks the layer the tools work on and
      * shows or hides a layer, the revision moving with every change so the
-     * tab lays it out again. The Cube layer is listed only while the world is
-     * a globe, and a torus world's tools never work on it; the Players layer
-     * is only shown or hidden, never picked.
+     * tab lays it out again. The Cube layer and the space layers (Stars, Sun,
+     * Moon and Atmosphere) are listed only while the world is a globe, and a
+     * torus world's tools never work on the Cube; the Players layer and the
+     * space layers are only shown or hidden, never picked.
      */
 
     // Internal
@@ -76,7 +77,7 @@ public class WorldEditorLayerSystem extends SystemPackage {
 
             WorldEditorLayer listed = WorldEditorLayer.VALUES[i];
 
-            if (listed.isCube() && !isGlobe())
+            if (listed.isGlobeOnly() && !isGlobe())
                 continue;
 
             roots.add(new LayerNodeStruct(

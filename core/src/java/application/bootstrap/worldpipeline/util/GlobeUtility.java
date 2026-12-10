@@ -391,6 +391,15 @@ public final class GlobeUtility extends EngineUtility {
         return 2.0 * getFaceBlocks(worldHandle) / Math.PI;
     }
 
+    // The radius in blocks of the world as a planet: a globe's own, or a torus whose width runs once round it
+    public static double resolvePlanetRadiusBlocks(WorldHandle worldHandle) {
+
+        if (worldHandle.isGlobe())
+            return getRadiusBlocks(worldHandle);
+
+        return worldHandle.getWorldScale().x / TWO_PI;
+    }
+
     public static void resolveChunkDirection(WorldHandle worldHandle, long chunkCoordinate, Vector3Double out) {
         resolveDirection(
                 worldHandle,

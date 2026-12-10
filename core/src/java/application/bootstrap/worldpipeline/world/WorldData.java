@@ -68,6 +68,10 @@ public class WorldData extends DataPackage {
     // noon. See WorldWrapUtility.wrappedPlanetaryOffset.
     private final float planetaryOffset;
 
+    // Atmosphere — the height in blocks over which the air thins by a factor of e, which sets how high the sky
+    // darkens to space and how thick the air stands around the world seen from space
+    private final float atmosphereScaleHeight;
+
     // Generation — locked in from the companion ARPG at first load. Every
     // terrain, biome, and feature decision for this world must derive from
     // this value plus a deterministic position, never from mutable state.
@@ -100,6 +104,7 @@ public class WorldData extends DataPackage {
             float rotationSpeed,
             float axialTilt,
             float planetaryOffset,
+            float atmosphereScaleHeight,
             long seed,
             ObjectArrayList<WorldPlacementStruct> placements,
             boolean naturalSettlements,
@@ -137,6 +142,9 @@ public class WorldData extends DataPackage {
 
         // Planetary Offset
         this.planetaryOffset = planetaryOffset;
+
+        // Atmosphere
+        this.atmosphereScaleHeight = atmosphereScaleHeight;
 
         // Generation
         this.seed = seed;
@@ -217,6 +225,10 @@ public class WorldData extends DataPackage {
 
     public float getPlanetaryOffset() {
         return planetaryOffset;
+    }
+
+    public float getAtmosphereScaleHeight() {
+        return atmosphereScaleHeight;
     }
 
     public long getSeed() {

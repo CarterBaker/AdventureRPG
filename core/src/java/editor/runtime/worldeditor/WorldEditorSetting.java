@@ -57,9 +57,10 @@ public class WorldEditorSetting {
 
     // Render Order
     public static final int DEPTH_IMAGE = 0;
-    public static final int DEPTH_HEIGHTS = 1;
-    public static final int DEPTH_BRUSH = 2;
-    public static final int DEPTH_MARKERS = 3;
+    public static final int DEPTH_SPACE = 1;
+    public static final int DEPTH_HEIGHTS = 2;
+    public static final int DEPTH_BRUSH = 3;
+    public static final int DEPTH_MARKERS = 4;
 
     // Heights — the height layer is laid over the biomes as the black and white heightmap it is, this opaque
     public static final float HEIGHT_OVERLAY_ALPHA = 0.7f;

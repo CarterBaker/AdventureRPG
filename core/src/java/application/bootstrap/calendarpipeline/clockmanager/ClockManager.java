@@ -174,7 +174,8 @@ public class ClockManager extends ManagerPackage {
                     WorldWrapUtility.wrappedPlanetaryOffset(locationWorld, chunkCoordinate, locationDirection),
                     WorldWrapUtility.wrappedLatitudeFactor(locationWorld, chunkCoordinate, locationDirection),
                     WorldWrapUtility.wrappedNorthHeading(locationWorld, chunkCoordinate, locationDirection),
-                    clockHandle);
+                    clockHandle,
+                    grid.getTemperatureInstance().getTemperature());
         }
     }
 

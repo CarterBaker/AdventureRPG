@@ -1177,7 +1177,18 @@ public class EngineSetting {
 
     // Lighting
     public static final int CELESTIAL_KEPLER_ITERATIONS = 6;
+    public static final double CELESTIAL_CELSIUS_TO_KELVIN = 273.15;
+    public static final double CELESTIAL_REFRACTION_SCALE = 1.02;
+    public static final double CELESTIAL_REFRACTION_LIFT = 10.3;
+    public static final double CELESTIAL_REFRACTION_OFFSET = 5.11;
+    public static final double CELESTIAL_REFRACTION_REFERENCE_KELVIN = 283.0;
+    public static final double CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES = -1.9;
+    public static final double CELESTIAL_REFRACTION_FADE_DEGREES = 3.0;
+    public static final double CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES = 0.5;
+    public static final double CELESTIAL_REFRACTION_SQUASH_MIN = 0.5;
     public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
+    public static final float DEFAULT_MOON_DISTANCE = 60.3f;
+    public static final float DEFAULT_MOON_RADIUS = 0.2727f;
     public static final float DEFAULT_STAR_ECCENTRICITY = 0.0167f;
     public static final float DEFAULT_STAR_EQUINOX = 0.0f;
     public static final float DEFAULT_STAR_PERIHELION = 0.0f;
@@ -1196,11 +1207,13 @@ public class EngineSetting {
     public static final String UNIFORM_MOON_DIRECTION = "u_moonDirection";
     public static final String UNIFORM_MOON_INTENSITY = "u_moonIntensity";
     public static final String UNIFORM_MOON_SCALE = "u_moonScale";
+    public static final String UNIFORM_MOON_SQUASH = "u_moonSquash";
     public static final String UNIFORM_STAR_ROTATION = "u_starRotation";
     public static final String UNIFORM_SUN_COLOR = "u_sunColor";
     public static final String UNIFORM_SUN_DIRECTION = "u_sunDirection";
     public static final String UNIFORM_SUN_INTENSITY = "u_sunIntensity";
     public static final String UNIFORM_SUN_SCALE = "u_sunScale";
+    public static final String UNIFORM_SUN_SQUASH = "u_sunSquash";
 
     // Block & World
     public static final String AIR_BLOCK_NAME = "TerraArcanaBlocks/Air";
@@ -1213,6 +1226,7 @@ public class EngineSetting {
     public static final String CHUNK_VAO = "util/vao/ChunkVAO";
     public static final int COMPLEX_TICK_INTERVAL_FRAMES = 60;
     public static final int COMPLEX_TICK_PHASE_FRAMES = 30;
+    public static final float DEFAULT_ATMOSPHERE_SCALE_HEIGHT_BLOCKS = 1500f;
     public static final float DEFAULT_AXIAL_TILT_DEGREES = 23.5f;
     public static final short DEFAULT_BLOCK_ORIENTATION = (short) (DEFAULT_BLOCK_DIRECTION * 4);
     public static final String DEFAULT_CALENDAR_NAME = "standard/Default";
@@ -2875,6 +2889,16 @@ public class EngineSetting {
     public static final float SKY_TEMPERATURE_MILD_REFERENCE = 12.0f;
     public static final String UNIFORM_SKY_BELT_COLOR = "u_skyBeltColor";
     public static final String UNIFORM_SKY_BLEND = "u_skyBlend";
+    public static final String UNIFORM_SKY_ATMOSPHERE = "u_skyAtmosphere";
+    public static final float SKY_ALTITUDE_HORIZON_EXPONENT = 0.5f;
+    public static final float SKY_ALTITUDE_BAND_EXPONENT = 0.5f;
+    public static final float SKY_ALTITUDE_BAND_MIN = 0.05f;
+    public static final float SKY_HAZE_HUMIDITY_SHARE = 0.5f;
+    public static final float SKY_HAZE_REFERENCE = 0.3f;
+    public static final float SKY_HAZE_HALO_GAIN = 2.0f;
+    public static final float SKY_HAZE_MIN = 0.5f;
+    public static final float SKY_HAZE_LOW_SUN_ELEVATION = 0.35f;
+    public static final float SKY_HAZE_LOW_SUN_GAIN = 1.0f;
     public static final String UNIFORM_SKY_CLOUD_COLOR = "u_skyCloudColor";
     public static final String UNIFORM_SKY_CLOUD_LIGHT_COLOR = "u_skyCloudLightColor";
     public static final String UNIFORM_SKY_CLOUD_SHADOW_COLOR = "u_skyCloudShadowColor";

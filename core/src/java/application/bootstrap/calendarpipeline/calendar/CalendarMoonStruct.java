@@ -9,9 +9,11 @@ public class CalendarMoonStruct extends StructPackage {
      * cycle that sets its phases: the phase it shows on the calendar's very
      * first day, how far its path tilts from the sun's, how many days it takes
      * to swing above that path and back, how many days lie between one close
-     * pass and the next, and how much larger it looks at its closest. Every
-     * value follows the shape of a real moon's orbit in the calendar's own
-     * units of time.
+     * pass and the next, how much larger it looks at its closest, and its
+     * mean distance from the world's centre and its own radius, both in the
+     * world's radii, which place and size it when the world is seen from
+     * space. Every value follows the shape of a real moon's orbit in the
+     * calendar's own units of time.
      */
 
     // Internal
@@ -20,6 +22,8 @@ public class CalendarMoonStruct extends StructPackage {
     private final float nodalCycleDays;
     private final float distanceCycleDays;
     private final float sizeVariation;
+    private final float distance;
+    private final float radius;
 
     // Calculated
     private final float inclinationRadians;
@@ -31,7 +35,9 @@ public class CalendarMoonStruct extends StructPackage {
             float inclination,
             float nodalCycleDays,
             float distanceCycleDays,
-            float sizeVariation) {
+            float sizeVariation,
+            float distance,
+            float radius) {
 
         // Internal
         this.phaseOffset = phaseOffset;
@@ -39,6 +45,8 @@ public class CalendarMoonStruct extends StructPackage {
         this.nodalCycleDays = nodalCycleDays;
         this.distanceCycleDays = distanceCycleDays;
         this.sizeVariation = sizeVariation;
+        this.distance = distance;
+        this.radius = radius;
 
         // Calculated
         this.inclinationRadians = (float) Math.toRadians(inclination);
@@ -68,5 +76,13 @@ public class CalendarMoonStruct extends StructPackage {
 
     public float getSizeVariation() {
         return sizeVariation;
+    }
+
+    public float getDistance() {
+        return distance;
+    }
+
+    public float getRadius() {
+        return radius;
     }
 }
