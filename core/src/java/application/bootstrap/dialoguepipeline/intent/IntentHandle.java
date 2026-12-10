@@ -43,6 +43,10 @@ public class IntentHandle extends HandlePackage {
         return intentData.getDescription();
     }
 
+    public boolean isEvent() {
+        return intentData.isEvent();
+    }
+
     public String[] getExamples() {
         return intentData.getExamples();
     }

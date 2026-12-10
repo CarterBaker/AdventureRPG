@@ -133,6 +133,29 @@ class DialogueRespondBranch extends BranchPackage {
         shareCandidates(exchange);
     }
 
+    // A topic the exchange's being knows, drawn evenly by its rolls, none when it knows none
+    short drawTopic(DialogueExchangeStruct exchange) {
+
+        int known = 0;
+
+        for (short topicID = 1; topicID < topicManager.getTopicIDCount(); topicID++)
+            if (isKnown(exchange, topicID))
+                known++;
+
+        int drawn = (int) (exchange.roll() * known);
+
+        for (short topicID = 1; topicID < topicManager.getTopicIDCount(); topicID++)
+            if (isKnown(exchange, topicID) && drawn-- == 0)
+                return topicID;
+
+        return EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    private boolean isKnown(DialogueExchangeStruct exchange, short topicID) {
+        return topicManager.getTopicHandleFromTopicID(topicID).getCondition()
+                .permits(exchange.getProfile(), DialogueTopicState.KNOWN);
+    }
+
     private void resolveTopicState(DialogueExchangeStruct exchange) {
 
         if (exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID) {

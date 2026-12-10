@@ -8,8 +8,9 @@ public class TopicData extends DataPackage {
 
     /*
      * Immutable topic loaded from ARPG: a subject a being can be asked about, the
-     * dictionary words that raise it, who knows enough to speak of it, and what
-     * they can say. The seed is the stable number of its name the dialogue models
+     * dictionary words that raise it, who knows enough to speak of it, what
+     * they can say, and whether it is private — shady dealings, courting, coarse
+     * talk — so beings who speak of it mind being listened in on. The seed is the stable number of its name the dialogue models
      * weigh it by. Owned by TopicHandle for the engine lifetime.
      */
 
@@ -20,6 +21,9 @@ public class TopicData extends DataPackage {
 
     // Display
     private final String displayName;
+
+    // Privacy
+    private final boolean secret;
 
     // Speech
     private final int[] wordIDs;
@@ -33,6 +37,7 @@ public class TopicData extends DataPackage {
             short topicID,
             int seed,
             String displayName,
+            boolean secret,
             int[] wordIDs,
             DialogueConditionStruct condition,
             DialogueLineStruct[] lines) {
@@ -44,6 +49,9 @@ public class TopicData extends DataPackage {
 
         // Display
         this.displayName = displayName;
+
+        // Privacy
+        this.secret = secret;
 
         // Speech
         this.wordIDs = wordIDs;
@@ -67,6 +75,10 @@ public class TopicData extends DataPackage {
 
     public String getDisplayName() {
         return displayName;
+    }
+
+    public boolean isPrivate() {
+        return secret;
     }
 
     public int[] getWordIDs() {

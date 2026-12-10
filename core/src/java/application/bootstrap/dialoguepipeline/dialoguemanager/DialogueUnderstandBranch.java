@@ -24,7 +24,8 @@ class DialogueUnderstandBranch extends BranchPackage {
      * intent with the understanding model and turns the scores into shares.
      * hear() does both and settles on the intent with the largest share, or
      * on the confused intent when no word was known or no intent is sure
-     * enough.
+     * enough. Event intents are never heard from words: sense() hands a turn
+     * one directly, with the topic it bears on.
      */
 
     // Internal
@@ -77,6 +78,16 @@ class DialogueUnderstandBranch extends BranchPackage {
         exchange.setUnderstanding(
                 sure ? (short) likeliest : intentManager.getConfusedIntentID(),
                 shares[likeliest]);
+    }
+
+    // The turn takes an event as surely meant, on a topic when one is given, its subject the first word raising it
+    void sense(DialogueExchangeStruct exchange, short intentID, short topicID) {
+
+        exchange.getHeard().setLength(0);
+        exchange.setUnderstanding(intentID, 1f);
+
+        if (topicID != EngineSetting.REGISTRY_RESERVED_ID)
+            exchange.setTopic(topicID, topicManager.getTopicHandleFromTopicID(topicID).getWordIDs()[0]);
     }
 
     // Read \\
@@ -194,6 +205,12 @@ class DialogueUnderstandBranch extends BranchPackage {
 
         shareScratch[EngineSetting.REGISTRY_RESERVED_ID] = Float.NEGATIVE_INFINITY;
         shareScratch[intentManager.getConfusedIntentID()] = Float.NEGATIVE_INFINITY;
+
+        short[] eventIntentIDs = intentManager.getEventIntentIDs();
+
+        for (int i = 0; i < eventIntentIDs.length; i++)
+            shareScratch[eventIntentIDs[i]] = Float.NEGATIVE_INFINITY;
+
         DialogueMathUtility.softmax(shareScratch, shareScratch.length, 1f);
 
         return shareScratch;

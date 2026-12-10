@@ -24,9 +24,10 @@ class IntentBuilder extends BuilderPackage {
      * field: its "description", the "examples" of how it is said that the
      * understanding model first learns it from, the "affinity" being told it
      * moves the listener's regard for the speaker by, the "moods" it shifts
-     * in the listener, and the "replies" it can be answered with. Every
-     * intent needs a reply, and every one but the intent the engine falls
-     * back on when it cannot tell what was meant needs an example.
+     * in the listener, and the "replies" it can be answered with. An "event"
+     * intent is never heard from words, so it takes no examples. Every intent
+     * needs a reply, and every one but an event and the intent the engine
+     * falls back on when it cannot tell what was meant needs an example.
      * Bootstrap-only.
      */
 
@@ -68,9 +69,13 @@ class IntentBuilder extends BuilderPackage {
         short[] replyIDs = ProgressionArpgUtility.parseNames(
                 intentArpg, "replies", replyManager::getReplyIDFromReplyName);
         float affinity = ArpgUtility.getFloat(intentArpg, "affinity", 0f);
+        boolean event = ArpgUtility.getBoolean(intentArpg, "event", false);
 
-        if (examples.length == 0 && !intentName.equals(EngineSetting.DIALOGUE_INTENT_CONFUSED))
+        if (examples.length == 0 && !event && !intentName.equals(EngineSetting.DIALOGUE_INTENT_CONFUSED))
             throwException(owner + " needs at least one example under \"examples\" to be learned from.");
+
+        if (examples.length > 0 && event)
+            throwException(owner + " is an event, never heard from words, and takes no \"examples\".");
 
         if (replyIDs.length == 0)
             throwException(owner + " needs at least one reply under \"replies\".");
@@ -84,6 +89,7 @@ class IntentBuilder extends BuilderPackage {
                 intentManager.registerIntentName(intentName),
                 DialogueFeatureUtility.hashName(intentName),
                 ArpgUtility.getString(intentArpg, "description", EngineSetting.DIALOGUE_TEXT_NONE),
+                event,
                 examples,
                 affinity,
                 ProgressionArpgUtility.parseValueMap(intentArpg, "moods", moodManager::getMoodIDFromMoodName, owner),

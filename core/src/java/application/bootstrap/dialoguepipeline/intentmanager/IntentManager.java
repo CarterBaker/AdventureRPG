@@ -13,8 +13,11 @@ public class IntentManager extends ManagerPackage {
      * Owns the intent palette: everything a speaker can mean. IDs are assigned in
      * registration order, and a name declared twice is rejected. Every intent is
      * resolved in awake(), so the understanding model holds one weight per intent
-     * ID, and the intent the engine falls back on when it cannot tell what was
-     * meant is cached by ID there.
+     * ID, and the intents the engine names itself are cached by ID there: the
+     * one it falls back on when it cannot tell what was meant, and the events
+     * it hands a turn when a being is seen, struck, opens a chat or is
+     * listened in on. Every event intent's ID is also kept, so understanding
+     * never settles on one from words.
      */
 
     // Palette
@@ -23,6 +26,14 @@ public class IntentManager extends ManagerPackage {
 
     // Engine Intents
     private short confusedIntentID;
+    private short noticedIntentID;
+    private short chatIntentID;
+    private short overheardIntentID;
+    private short overheardPrivateIntentID;
+    private short struckIntentID;
+
+    // Events
+    private short[] eventIntentIDs;
 
     // Base \\
 
@@ -42,6 +53,33 @@ public class IntentManager extends ManagerPackage {
 
         // Engine Intents
         this.confusedIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_CONFUSED);
+        this.noticedIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_NOTICED);
+        this.chatIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_CHAT);
+        this.overheardIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_OVERHEARD);
+        this.overheardPrivateIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_OVERHEARD_PRIVATE);
+        this.struckIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_STRUCK);
+
+        // Events
+        this.eventIntentIDs = collectEventIntentIDs();
+    }
+
+    // Every event intent's ID, sized exactly once
+    private short[] collectEventIntentIDs() {
+
+        int count = 0;
+
+        for (int intentID = 1; intentID < intentID2IntentHandle.size(); intentID++)
+            if (intentID2IntentHandle.get(intentID).isEvent())
+                count++;
+
+        short[] intentIDs = new short[count];
+        int index = 0;
+
+        for (int intentID = 1; intentID < intentID2IntentHandle.size(); intentID++)
+            if (intentID2IntentHandle.get(intentID).isEvent())
+                intentIDs[index++] = (short) intentID;
+
+        return intentIDs;
     }
 
     // Management \\
@@ -103,5 +141,26 @@ public class IntentManager extends ManagerPackage {
 
     public short getConfusedIntentID() {
         return confusedIntentID;
+    }
+
+    public short getNoticedIntentID() {
+        return noticedIntentID;
+    }
+
+    public short getChatIntentID() {
+        return chatIntentID;
+    }
+
+    // The intent a being makes of being listened in on, the harder one while what it spoke of is private
+    public short getOverheardIntentID(boolean secret) {
+        return secret ? overheardPrivateIntentID : overheardIntentID;
+    }
+
+    public short getStruckIntentID() {
+        return struckIntentID;
+    }
+
+    public short[] getEventIntentIDs() {
+        return eventIntentIDs;
     }
 }

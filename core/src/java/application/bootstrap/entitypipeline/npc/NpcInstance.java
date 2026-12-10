@@ -23,7 +23,9 @@ public class NpcInstance extends InstancePackage {
      * the fight in progress in its combat struct; a new mind or a new foe
      * starts both afresh. While a being talks with it, it stands and attends
      * to that talker, and a foe it has been frightened of is fled rather than
-     * fought for as long as it stays its foe. A resident set on mending its
+     * fought for as long as it stays its foe. A resident chatting with another
+     * points at the chat they share, and it counts down to when it may next
+     * greet a passer-by and next cry out when struck. A resident set on mending its
      * village keeps the cell it mends, by its chunk and place, and how long it
      * has worked at it, and counts down to when it next looks for damage. A
      * fallen NPC remembers what felled it, whose luck its loot is drawn by.
@@ -55,6 +57,11 @@ public class NpcInstance extends InstancePackage {
 
     // Talk
     private EntityInstance talker;
+    private NpcChatStruct chat;
+
+    // Speech
+    private float barkSeconds;
+    private float crySeconds;
 
     // Repair — the cell it mends, packed through ChunkEditCellUtility in its chunk's axes, and the time worked
     private long repairChunkCoordinate;
@@ -124,6 +131,11 @@ public class NpcInstance extends InstancePackage {
 
         // Talk
         this.talker = null;
+        this.chat = null;
+
+        // Speech
+        this.barkSeconds = 0f;
+        this.crySeconds = 0f;
 
         // Repair
         this.repairChunkCoordinate = 0L;
@@ -318,6 +330,35 @@ public class NpcInstance extends InstancePackage {
 
     public void setTalker(EntityInstance talker) {
         this.talker = talker;
+    }
+
+    public NpcChatStruct getChat() {
+        return chat;
+    }
+
+    public void setChat(NpcChatStruct chat) {
+        this.chat = chat;
+    }
+
+    public void advanceSpeech(float deltaTime) {
+        this.barkSeconds -= deltaTime;
+        this.crySeconds -= deltaTime;
+    }
+
+    public boolean isBarkDue() {
+        return barkSeconds <= 0f;
+    }
+
+    public void setBarkSeconds(float barkSeconds) {
+        this.barkSeconds = barkSeconds;
+    }
+
+    public boolean isCryDue() {
+        return crySeconds <= 0f;
+    }
+
+    public void setCrySeconds(float crySeconds) {
+        this.crySeconds = crySeconds;
     }
 
     public boolean isTalking() {

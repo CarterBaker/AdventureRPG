@@ -25,8 +25,8 @@ class TopicBuilder extends BuilderPackage {
      * Parses topic ARPG files and builds TopicHandle instances. Each file
      * lists its topics under a "topics" array, each named by its "name"
      * field: the "display_name" it is shown by, the dictionary "words" that
-     * raise it, under "when" who knows enough to speak of it, and the "lines"
-     * they can say. Every word and phrase is resolved here, so a topic naming
+     * raise it, under "when" who knows enough to speak of it, the "lines"
+     * they can say, and whether it is "private". Every word and phrase is resolved here, so a topic naming
      * an unknown one fails at boot. Bootstrap-only.
      */
 
@@ -87,6 +87,7 @@ class TopicBuilder extends BuilderPackage {
                 topicManager.registerTopicName(topicName),
                 seed,
                 ArpgUtility.getString(topicArpg, "display_name", topicName),
+                ArpgUtility.getBoolean(topicArpg, "private", false),
                 wordIDs,
                 DialogueArpgUtility.parseCondition(topicArpg, resolver, owner),
                 DialogueArpgUtility.parseLines(

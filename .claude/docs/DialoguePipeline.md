@@ -50,7 +50,15 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **NPCs:** `NpcData` carries `traitIDs`, `traitPoolIDs`, `traitDraws`, `bonds` (`NpcBondStruct`).
   `NpcManager.raise` calls `disposeBeing`; `spawnResident` bonds the newcomer with every resident through
   `NpcPerceptionBranch.bond`. `NpcInstance` holds the `talker` and `frightened`.
-- **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` and `assets/menus/Dialogue.arpg`.
+- **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
+  which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
+  `TopicData.isPrivate` (the field is `secret`: `private` is a keyword).
+- **Residents speaking:** `entitypipeline/npcmanager/NpcChatBranch` (chats, `NpcChatStruct` in `npc/`, pointed at by
+  `NpcInstance.getChat`), `NpcSpeechBranch` (barks and the speech slots, `NpcSpeechStruct`), both advanced at the end
+  of `NpcManager.update`; `NpcPerceptionBranch.findPlayer` finds the player a resident greets or catches listening.
+- **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in),
+  `runtime/npc/SpeechBubbleSystem` (bubbles), `runtime/menueventsmanager/util/SpeechLineUtility` (the one line
+  wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
 - **Trainer:** `engine/root/TrainerEngine`, `application/trainer/` (`TrainerContext`, `TrainerSetting`,
   `talk/TrainerTalkSystem`), `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in `lwjgl3/build.gradle`.
 
@@ -62,6 +70,12 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 |---|---|
 | A turn on a profile (trainer, tests) | `DialogueManager.converse(exchange)` |
 | A turn with a living being | `DialogueManager.converse(exchange, listener, speaker)` |
+| A turn on an event (bark, chat opening, overhearing) | `DialogueManager.react(exchange, listener, speaker, intentID, topicID)` |
+| A topic a being knows, drawn | `DialogueManager.drawTopic(exchange, listener, speaker)` |
+| A reply's action carried out | `NpcManager.act(resident, other, action)` (true when the talk ends) |
+| A chat broken off | `NpcManager.endChat(chat)`; a resident leaving the world ends its own |
+| A line over a being's head | `NpcSpeechBranch.say`; read through `NpcManager.getSpeeches()` |
+| Words laid over a menu's lines | `SpeechLineUtility.showLines` |
 | A talk's exchange | `DialogueManager.createExchange()`, then `exchange.begin(seed)` per talk |
 | A verdict | `DialogueManager.judge(...)`; undo `forgetLesson()`; persist `saveLessons()`; rebuild `retrain()` |
 | A being's nature | `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
@@ -78,6 +92,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   same `read`, `weigh` and `raiseFeatures` a live turn runs; never rebuild features anywhere else.
 - **The decided profile.** A reply is chosen on, and a lesson records, the profile after the intent landed and before
   the reply did (`exchange.getDecided()`). Conditions and features read that, not the live profile.
+- **Event intents carry no lessons yet.** A lesson replays its turn from the heard text, and a `react` turn has none,
+  so barks and chat openings are never judged; the editor's trainer tabs must record the event and topic first.
+- **A chat holds its residents as talkers.** Each resident's `talker` is the other while they chat; anything that
+  takes a resident up (`beginTalk`) breaks the chat, which notices on its next frame.
 - **Branch scratch is sized in `awake()`.** `DialogueManager.awake()` builds the weight tables; branch `awake()`s run
   after it, and `DialogueLearnBranch` is created last because its `awake()` trains.
 - **Phrases may call each other.** `PhraseBuilder` resolves a called phrase with `registerPhraseName` (no load), and
@@ -105,6 +123,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **New context the response model should weigh** (a crime witnessed, the hour). A value on `DialogueProfileStruct`
   (and on `LessonStruct`, by name), a salt in `EngineSetting`, one `raise` in `DialogueRespondBranch.raiseFeatures`,
   filled in `DialogueBeingBranch.read`.
-- **New action.** `DialogueAction`, the `action` enum of the Replies schema, a case in `DialogueBranch.act`, and the
+- **New action.** `DialogueAction`, the `action` enum of the Replies schema, a case in `NpcManager.act`, and the
   one `NpcManager` (or other manager) method that performs it.
+- **New event** (something a being reacts to aloud). An intent with `event: true` and its replies, its name in
+  `EngineSetting`, the Intents schema's `required_names`, an ID cached in `IntentManager`, and one
+  `DialogueManager.react` call where it happens (through `NpcSpeechBranch.bark` for a line over the head).
 - **Changing content from text.** `.claude/docs/ARPG.md`: decode, edit, encode, verify.

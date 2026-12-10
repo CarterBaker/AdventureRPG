@@ -24,6 +24,8 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
   (§7), so they always match the dictionary and replies as they stand. This departs from shipping a trained model
   file: training takes tens of milliseconds, and a stored model would go stale with every content edit.
 - **No history.** A talk keeps only the last line heard and the last line said (§9).
+- **Branchless.** Residents talk to each other, greet passers-by and cry out through the very same turns as the
+  player's talk; nothing in a turn cares whether a player or a resident speaks (§9).
 - **No kernel.** A turn is one short sentence against a few thousand weights: about 6 microseconds in Java. It is not
   a large batch and does not meet `.claude/docs/Kernel.md` §2, so it stays in Java. The weight tables are flat float
   arrays read row by row, so a kernel could take the scoring loop if a later, heavier model is ever measured to need it.
@@ -49,6 +51,19 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
    and is polished (spaces, `a`/`an`, capitals, closing stop). The wording model scores each on its lines, its drawn
    words and its neighbouring word pairs; one that repeats the last thing said is marked down; one is drawn.
 
+**Events.** `DialogueManager.react(exchange, listener, speaker, intentID, topicID)` holds a turn on an *event
+intent* instead of words: step 1 is replaced by taking the intent as surely meant (on the topic given, its subject the
+topic's first word), and steps 2 and 3 run unchanged. An event intent (`event: true`) has no examples and is never
+heard from words (understanding gives it no share). The engine names five, all required:
+
+| Intent | Fired when |
+|---|---|
+| `noticed` | A calm resident sees a player near and greets it (a bark) |
+| `chat` | A resident opens a chat with another, on a topic `drawTopic` chose from those it knows |
+| `overheard` | A chatting resident catches a player listening in |
+| `overheard_private` | The same, while the chat's topic is `private` |
+| `struck` | A resident is struck (a cry) |
+
 ---
 
 ## 3. Content
@@ -56,10 +71,10 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
 | Type | Directory | What it is |
 |---|---|---|
 | Words | `words/` | The dictionary: `name` (the word as said), `forms` heard as it, `tags`, `tone` (-1..1), `when` |
-| Intents | `intents/` | What a speaker can mean: `examples`, the `affinity` and `moods` it lands with, its `replies` |
+| Intents | `intents/` | What a speaker can mean: `examples` (none for an `event`), the `affinity` and `moods` it lands with, its `replies` |
 | Replies | `replies/` | What a being can answer: `when`, `leans`, `lines`, `affinity`, `moods`, `action` |
 | Phrases | `phrases/` | Named pieces of speech lines call for |
-| Topics | `topics/` | Subjects: the `words` that raise one, `when` (who knows it), `lines` |
+| Topics | `topics/` | Subjects: the `words` that raise one, `when` (who knows it), `lines`, `private` |
 | Traits | `traits/` | Lasting nature and speech: `opposite`, `wordless`, resting `moods`, `affinity_gain`/`_loss` |
 | Moods | `moods/` | Passing feelings: `half_life_seconds` |
 | Relations | `relations/` | What one being is to another: `bond`, `inverse` |
@@ -67,7 +82,9 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
 | Scenarios | `scenarios/` | Trainer beings: `listener`, `profession`, `traits`, `moods`, `affinity`, `morality`, `relation` |
 | Lessons | `lessons/` | Judged turns, written only by the trainer (no schema) |
 
-All but lessons are array-layout files with a schema, named by `name`. The intent `confused` is required.
+All but lessons are array-layout files with a schema, named by `name`. The intent `confused` and the five event
+intents (§2) are required. A `private` topic (shady dealings, courting, coarse talk) is one beings mind being
+listened in on: overhearing a chat on it fires `overheard_private`, which lands harder and opens angrier replies.
 
 ### Lines
 
@@ -129,8 +146,9 @@ All of this is on `DispositionHandle` (per being) and read into a `DialogueProfi
 ## 6. Actions
 
 A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker) and `flee` (it runs
-from them for as long as they stay its foe). `DialogueAction` holds them; the runtime `DialogueBranch` performs them
-through `NpcManager`.
+from them for as long as they stay its foe). `DialogueAction` holds them; `NpcManager.act(resident, other, action)` is
+the one place they are carried out, for the player's talk, a chat between residents and a resident catching a
+listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 
 ---
 
@@ -164,11 +182,29 @@ through `NpcManager`.
 
 ## 9. In game
 
-Facing a calm resident within `DIALOGUE_REACH_BLOCKS`, the activate binding opens the talk menu (`menus/Dialogue.arpg`).
-The resident stands and attends. The player types and Enter says it; the answer is shown with the line it answers,
-and nothing earlier. The pause binding closes the talk; a reply that ends it lingers `DIALOGUE_END_SECONDS`.
-
----
+- **The talk board.** Facing a calm resident within `DIALOGUE_REACH_BLOCKS`, the activate binding opens the talk menu
+  (`menus/Dialogue.arpg`, `Talk`): a wooden board holding two papers. The upper paper holds what the resident says
+  under its name, the lower what the player types (and, until it types again, what it last said) under "You". Nothing
+  earlier is shown. The resident stands and attends. Enter says what was typed; the pause binding closes the talk; a
+  reply that ends it lingers `DIALOGUE_END_SECONDS`.
+- **Listening in.** Faced while it chats with another resident, the board shows the chat instead: the line last said
+  on the upper paper and the line it answered on the lower, each under its speaker's name, rewritten as the chat goes
+  on. Typing and Enter breaks in: the chat ends and the resident faced turns to the player's talk. A chat ending on its
+  own lingers and closes the board.
+- **Chats between residents** (`NpcChatBranch`). Every `NPC_CHAT_START_SECONDS`, at `NPC_CHAT_START_CHANCE`, a calm,
+  free resident falls into a chat with the nearest free one within `NPC_CHAT_REACH_BLOCKS` (at most `NPC_CHAT_MAX` at
+  once). The first opens with `chat` on a topic it knows; each then answers the other's last line every
+  `NPC_CHAT_LINE_SECONDS` through `converse`, as the player's talk is held, until a reply ends it or it has run
+  `NPC_CHAT_TURNS_MAX` lines. After a line the speaker may catch the nearest player it sees within `NPC_EARSHOT_BLOCKS`
+  (once a chat, `NPC_CHAT_NOTICE_CHANCE`) and answers `overheard` or `overheard_private`, its regard for the player
+  falling as the intent and its traits say, its reply acted on toward the player.
+- **Barks** (`NpcSpeechBranch`). A calm resident free of talk may greet the nearest player it sees within
+  `NPC_BARK_REACH_BLOCKS` (`noticed`, checked every `NPC_BARK_CHECK_SECONDS` at `NPC_BARK_CHANCE`, then not again for
+  `NPC_BARK_COOLDOWN_SECONDS`); a struck one cries out (`struck`, at most every `NPC_STRUCK_BARK_COOLDOWN_SECONDS`).
+- **Speech bubbles** (`SpeechBubbleSystem`, `Bubble` in `menus/Dialogue.arpg`). Every bark and chat line hangs over its
+  speaker's head for `NPC_SPEECH_SECONDS` in one of `NPC_SPEECH_MAX` slots, shown as a comic bubble while the speaker
+  is within `SPEECH_BUBBLE_RANGE_BLOCKS` of the camera and in front of it. The player's own talk shows on the board,
+  never in bubbles.
 
 ## 10. Numbers
 
@@ -185,5 +221,7 @@ Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replie
 
 ## 11. Not yet built
 
-See the handoff list delivered with delivery 77: the editor's trainer tab, saving dispositions, world knowledge in
-answers, trade, gifts and romance actions, crimes, breeding, console text entry and more content.
+See `.claude/Handoff.md`: quick replies and their settings page, the editor's trainer tabs (conversation log and live
+trainer with tags), NPC identity and lifetimes, nicknames, quests, crime, affinity, factions, territories and the
+economy. Older items from delivery 77: saving dispositions, world knowledge in answers, trade, gifts and romance
+actions, breeding and more content.

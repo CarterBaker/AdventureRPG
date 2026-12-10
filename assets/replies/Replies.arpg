@@ -1,4 +1,4 @@
-ARPGaOîyÆrepliesnamegreet_warmdescription A glad greeting.whenaffinity_min
+ARPGß9ÛÏÆrepliesnamegreet_warmdescription A glad greeting.whenaffinity_min
 leansaffinitytonetraitscheerfulkindtalkativegrumpytaciturn
 moods
 happy
@@ -20,7 +20,7 @@ Good.<Then we understand each other.shrug_off(Disagreement let be.Suit yoursel
 argue*Disagreement pressed.&I know what I know.JYou are wrong, and time will show it.VThen you are a fool, and I cannot help you. small_talk_reply$Idle talk kept up.<{agreement}. {weather_remark}."{weather_remark}.
 grunt6Idle talk met with a grunt.impressed&Taken with a boast.bTruly? You must tell me the whole of it sometime.VI would not have guessed it to look at you.HThen we are lucky to have you about.unimpressed&Unmoved by a boast.$Of course you did.@And I am the queen's own sister."Deeds, not words.leave_talk"Leaving as asked.As you wish.2Then I will leave you be.offended_leave$Leaving in a huff.Gladly.0{scoff}. You came to me.>With pleasure, {insult_phrase}.refuse_order"An order refused.<I do not take orders from you.2Who do you think you are?obey_order An order obeyed.
 liegeAt once.As you say.Yes. Of course.calm_downSoothed.JAll right. All right. I am listening.*Fine. Say your piece.hVery well. But keep your hands where I can see them.stay_angryNot soothed.4Do not tell me to be calm!(Easy for you to say.BI will be calm when you are gone.confused_reply8Not following what was said.(I do not follow you.Come again?
-What?8You have lost me, {address}. 
+What?8You have lost me, {address}.notice_waryFA wary look at someone coming near.>I have my eye on you, <player>.Keep walking.chat_topic8Bringing up the topic known.0Have you heard? {topic}. Listen. {topic}.>About the <subject>... {topic}.chat_rumor(Passing on a rumour.,Did you hear? {rumor}.,{rumor}, or so I hear.chat_weather2Remarking on the weather.:{greeting}. {weather_remark}.*{weather_remark}, eh?chat_work&Talking about work.diligentD{work_line}, and it is hard going.@Long day. {work_line}, you know.overheard_shrug2Shrugging off a listener.<We are only talking, <player>.6Nothing worth hearing here.(Join us if you like."overheard_annoyed,Annoyed at a listener.Do you mind?FThis is not your concern, <player>."Ears to yourself."overheard_move_on4Taking the talk elsewhere.8Come, let us talk elsewhere.6Too many ears about. Later.private_hushRHushing when caught at something private.6Hush! Someone is listening.<Not here. Not with ears about.private_denyHPretending nothing private was said.deceitful`Talking? We were only talking about the weather.XYou heard nothing worth repeating, <player>.private_angryRAngry at a listener to something private.jWere you listening to that? Keep your nose out of it!BSpying on us, <player>? Get lost.6Clear off, {insult_phrase}.private_threatXThreatening a listener to something private.NYou heard nothing, understand? Nothing!2Should have kept walking.struck_cry.Crying out when struck.Help! Guards!,Ow! What was that for? Someone help me!struck_curse.Cursing whoever struck.,You will pay for that!<{scoff}! Is that all you have?,Big mistake, <player>. ¬
 
 
 
@@ -157,4 +157,19 @@ What?8You have lost me, {address}. 
 ŠD(*ª*¬*®
  &´ $´°²6ŠF
 D
- $(*´*¶*¸º¼6(*¾*À*Â*Ä
+ $(*´*¶*¸º¼6(*¾*À*Â*Ä
+ÆÈ
+BDÈ &$(*H*Ê*Ì
+ÎĞ
+æè6¨
+	(*Ò*Ô*ÖØÚ¨Ş(*Ü*Şàâ6
+(*ä*æèêìÌ	(*î*ğòô6
+ˆÈD(*ö*ø*ú
+üşFDˆ $
+(*€*‚*„
+†ˆD²(*Š*ŒZ\
+6
+°Dî(*’*”Z\–˜š$Ş(*œ* ¢ŠF¬ˆ $ $(*¤*¦*¨
+¬ª¬
+Bî°6 Šš
+ $(*®*°Zö²´°® ´(*¶*¸*º¼¾®Š° $(*À*Â*Ä

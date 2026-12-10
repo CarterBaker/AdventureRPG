@@ -9,9 +9,11 @@ public class IntentData extends DataPackage {
      * Immutable intent loaded from ARPG: one thing a speaker can mean. It carries
      * the example sentences the understanding model first learns it from, how
      * being told it moves the listener's regard for the speaker and its moods, and
-     * the replies it can be answered with. The seed is the stable number of its
-     * name the dialogue models weigh it by. Owned by IntentHandle for the engine
-     * lifetime.
+     * the replies it can be answered with. An event intent is never heard from
+     * words: it is what a being makes of something that happens to it — being
+     * seen, struck or listened in on — and is handed to a turn directly. The
+     * seed is the stable number of its name the dialogue models weigh it by.
+     * Owned by IntentHandle for the engine lifetime.
      */
 
     // Identity
@@ -21,6 +23,9 @@ public class IntentData extends DataPackage {
 
     // Display
     private final String description;
+
+    // Kind
+    private final boolean event;
 
     // Training
     private final String[] examples;
@@ -39,6 +44,7 @@ public class IntentData extends DataPackage {
             short intentID,
             int seed,
             String description,
+            boolean event,
             String[] examples,
             float affinity,
             ValueMapStruct moodShifts,
@@ -51,6 +57,9 @@ public class IntentData extends DataPackage {
 
         // Display
         this.description = description;
+
+        // Kind
+        this.event = event;
 
         // Training
         this.examples = examples;
@@ -79,6 +88,10 @@ public class IntentData extends DataPackage {
 
     public String getDescription() {
         return description;
+    }
+
+    public boolean isEvent() {
+        return event;
     }
 
     public String[] getExamples() {

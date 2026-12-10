@@ -3578,6 +3578,26 @@ public class EngineSetting {
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
     public static final float NPC_WALK_MAX_SECONDS = 10f;
 
+    // Resident Speech — how many lines may hang over residents' heads at once and how long each hangs; how often a
+    // resident looks for a player to greet, how near one must be, the chance it greets on a look and how long before
+    // it greets again, and how soon a struck resident cries out again; how many chats run at once, how often two
+    // idle residents may fall into one and the chance they do, how near they must stand, how long apart their lines
+    // fall and how many a chat runs to, and the chance a speaker notices a player listening in on each line
+    public static final int NPC_SPEECH_MAX = 12;
+    public static final float NPC_SPEECH_SECONDS = 4f;
+    public static final float NPC_BARK_CHECK_SECONDS = 1f;
+    public static final float NPC_BARK_REACH_BLOCKS = 6f;
+    public static final float NPC_BARK_CHANCE = 0.25f;
+    public static final float NPC_BARK_COOLDOWN_SECONDS = 90f;
+    public static final float NPC_STRUCK_BARK_COOLDOWN_SECONDS = 4f;
+    public static final int NPC_CHAT_MAX = 8;
+    public static final float NPC_CHAT_START_SECONDS = 6f;
+    public static final float NPC_CHAT_START_CHANCE = 0.5f;
+    public static final float NPC_CHAT_REACH_BLOCKS = 4f;
+    public static final float NPC_CHAT_LINE_SECONDS = 3.5f;
+    public static final int NPC_CHAT_TURNS_MAX = 6;
+    public static final float NPC_CHAT_NOTICE_CHANCE = 0.35f;
+
     // Resident Repair — how often a calm resident of a village looks for damage to its buildings, how far from home
     // it looks, how near it stands to mend a cell, how long the mending takes and how long the walk there may last
     public static final float NPC_REPAIR_SEEK_SECONDS = 6f;
@@ -3646,7 +3666,12 @@ public class EngineSetting {
     public static final int DIALOGUE_FUZZY_MIN_LENGTH = 4;
     public static final int DIALOGUE_HEARD_FEATURE_CAPACITY = 512;
     public static final int DIALOGUE_HEARD_MAX_LENGTH = 160;
+    public static final String DIALOGUE_INTENT_CHAT = "chat";
     public static final String DIALOGUE_INTENT_CONFUSED = "confused";
+    public static final String DIALOGUE_INTENT_NOTICED = "noticed";
+    public static final String DIALOGUE_INTENT_OVERHEARD = "overheard";
+    public static final String DIALOGUE_INTENT_OVERHEARD_PRIVATE = "overheard_private";
+    public static final String DIALOGUE_INTENT_STRUCK = "struck";
     public static final String DIALOGUE_LESSON_FILE = "Lessons";
     public static final String DIALOGUE_LINE_CLOSINGS = "}]>";
     public static final String DIALOGUE_LINE_OPENINGS = "{[<";

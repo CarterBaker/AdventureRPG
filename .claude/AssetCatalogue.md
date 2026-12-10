@@ -849,8 +849,14 @@ One line per session that changed this file: the date, what was added or removed
   and `materials/editor/GlobeSpaceMaterial.arpg` (the air's optical depths); rewrote
   `shaders/includes/CelestialData.glsl`, `shaders/includes/SkyColorData.glsl`, `shaders/sky/util/SkyColor.glsl`,
   `SkyBodies.glsl`, `SkySun.glsl`, `SkyMoon.glsl`, `SkyStars.glsl` and `shaders/editor/globespace/GlobeSpaceShader.fsh`.
+- 2026-12-10: Talk board and speech bubbles. Added the placeholder sprites `sprites/menus/dialogue/Board`
+  (`.png` and `.arpg`), `Paper` (`.png` and `.arpg`) and `Bubble` (`.png`) for the talk menu's wooden board, its two
+  papers and the comic bubbles over speakers' heads; rewrote `menus/Dialogue.arpg` (the board and its papers, the
+  bubble menu), added the event intents and their replies to `intents/Intents.arpg` and `replies/Replies.arpg`, marked
+  `smuggling` private and added the private `romance` topic in `topics/Topics.arpg`, and added the `event` and
+  `private` fields to `schemas/Intents.arpg` and `schemas/Topics.arpg`.
 
-## Textures and Sprites (2613 files)
+## Textures and Sprites (2616 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -929,6 +935,12 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 - `Swatch`
 - `SwatchGlow`
 - `SwatchRing`
+
+### `assets/sprites/menus/dialogue/`
+
+- `Board`
+- `Bubble`
+- `Paper`
 
 ### `assets/sprites/menus/hud/`
 
@@ -2376,7 +2388,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3908 files)
+## Data Files (3910 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3926,6 +3938,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `AttributeRow.arpg`, `Back.arpg`, `Create.arpg`, `CreatorPanel.arpg`, `CreatorTab.arpg`, `DetailsPanel.arpg`,
 `FeatureRow.arpg`, `GenderRow.arpg`, `NameField.arpg`, `ProfessionRow.arpg`, `Randomize.arpg`, `SliderKnob.arpg`,
 `SliderTrack.arpg`
+
+### `assets/sprites/menus/dialogue/`
+
+`Board.arpg`, `Paper.arpg`
 
 ### `assets/sprites/menus/hud/`
 

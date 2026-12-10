@@ -34,7 +34,10 @@ public class DialogueManager extends ManagerPackage {
      * from everything. A talk with a living being goes through the
      * converse() that names it and whoever speaks: DialogueBeingBranch copies
      * the being into the exchange, and what the turn moved in it is written
-     * back. disposeBeing() gives a being its traits, name and resting moods
+     * back. react() holds a turn on an event intent rather than on words —
+     * a being seen, struck or listened in on, or one opening a chat on a topic
+     * drawTopic() chose from those it knows — so barks and chatter between
+     * beings are answered and worded exactly as talk is. disposeBeing() gives a being its traits, name and resting moods
      * as it enters the world, and relateBeings() binds two of them. Turns are
      * answered on the main thread; a turn costs microseconds and allocates
      * only the words it reads.
@@ -128,6 +131,30 @@ public class DialogueManager extends ManagerPackage {
         dialogueBeingBranch.read(exchange, listener, speaker);
         converse(exchange);
         dialogueBeingBranch.write(exchange, listener, speaker);
+    }
+
+    // One turn on an event: the listener takes the event intent as surely meant, on the topic when one is given, and
+    // answers it as it would anything said, the regard and moods it moved written back
+    public void react(
+            DialogueExchangeStruct exchange,
+            EntityInstance listener,
+            EntityInstance speaker,
+            short intentID,
+            short topicID) {
+
+        dialogueBeingBranch.read(exchange, listener, speaker);
+        exchange.beginTurn();
+        dialogueUnderstandBranch.sense(exchange, intentID, topicID);
+        dialogueRespondBranch.respond(exchange);
+        dialogueWordingBranch.word(exchange);
+        dialogueBeingBranch.write(exchange, listener, speaker);
+    }
+
+    // A topic the listener knows enough to speak of to the speaker, drawn evenly by the exchange's rolls, none when
+    // it knows none
+    public short drawTopic(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
+        dialogueBeingBranch.read(exchange, listener, speaker);
+        return dialogueRespondBranch.drawTopic(exchange);
     }
 
     // Beings \\

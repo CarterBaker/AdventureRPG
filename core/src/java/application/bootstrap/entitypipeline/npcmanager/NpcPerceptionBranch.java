@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.npc.NpcBondStruct;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
+import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
@@ -41,6 +42,8 @@ class NpcPerceptionBranch extends BranchPackage {
      * binds the other's
      * kind, through DialogueManager, and overhear() moves a resident's regard
      * for a speaker by what it heard said to one it thinks well of.
+     * findPlayer() finds the nearest player a resident sees within a reach,
+     * whom it greets or catches listening in.
      */
 
     // Internal
@@ -49,6 +52,7 @@ class NpcPerceptionBranch extends BranchPackage {
     private RaycastManager raycastManager;
     private NpcSteerBranch npcSteerBranch;
     private DialogueManager dialogueManager;
+    private PlayerManager playerManager;
 
     // Scratch
     private Vector3 offsetScratch;
@@ -79,6 +83,7 @@ class NpcPerceptionBranch extends BranchPackage {
         this.raycastManager = get(RaycastManager.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
         this.dialogueManager = get(DialogueManager.class);
+        this.playerManager = get(PlayerManager.class);
     }
 
     // Perceive \\
@@ -149,6 +154,34 @@ class NpcPerceptionBranch extends BranchPackage {
         return nearest;
     }
 
+    // The nearest player in the resident's world, still standing, within the reach and seen, none when there is none
+    EntityInstance findPlayer(NpcInstance resident, float reach) {
+
+        EntityInstance entity = resident.getEntityInstance();
+        ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
+        EntityInstance nearest = null;
+        float nearestDistance = reach * reach;
+
+        for (int i = 0; i < combatants.size(); i++) {
+
+            EntityInstance other = combatants.get(i);
+
+            if (!playerManager.isPlayer(other) || other.getWorldHandle() != entity.getWorldHandle()
+                    || isDefeated(other))
+                continue;
+
+            float distance = resolveDistanceSquared(resident, other);
+
+            if (distance > nearestDistance || !isSeen(entity, other))
+                continue;
+
+            nearest = other;
+            nearestDistance = distance;
+        }
+
+        return nearest;
+    }
+
     // True while the resident is provoked by the other, or thinks no better of it than its hostility
     private boolean isHostile(NpcInstance resident, EntityInstance other) {
         return resident.isProvokedBy(other)
@@ -157,7 +190,7 @@ class NpcPerceptionBranch extends BranchPackage {
     }
 
     // True when a ray from the resident's eye to the other's meets no solid block on the way
-    private boolean isSeen(EntityInstance entity, EntityInstance other) {
+    boolean isSeen(EntityInstance entity, EntityInstance other) {
 
         Vector3 eye = entity.getEyePosition(eyeScratch);
         Vector3 otherEye = other.getEyePosition(otherEyeScratch);
@@ -353,7 +386,7 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Utility \\
 
-    private float resolveDistanceSquared(NpcInstance resident, EntityInstance other) {
+    float resolveDistanceSquared(NpcInstance resident, EntityInstance other) {
 
         Vector3 position = other.getWorldPositionStruct().getPosition();
         Vector3 size = other.getSize();

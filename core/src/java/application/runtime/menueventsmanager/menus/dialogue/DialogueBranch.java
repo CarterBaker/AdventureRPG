@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
@@ -13,6 +14,7 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import application.runtime.menueventsmanager.util.SpeechLineUtility;
 import engine.input.Input;
 import engine.input.InputListener;
 import engine.input.Keys;
@@ -23,19 +25,26 @@ import engine.settings.KeyBindings;
 public class DialogueBranch extends BranchPackage implements InputListener {
 
     /*
-     * Holds this context's talk between its player and a resident. The
+     * Holds this context's talk between its player and a resident, shown on a
+     * wooden board holding two papers: the upper one what the resident says,
+     * the lower one what the player says, each under its speaker's name and
+     * nothing earlier — what was said before must be remembered. The
      * activate binding opens it on a calm resident the player faces within
-     * reach, which then stands and attends to the player. The player types
-     * what it says — every character the font can draw, Backspace taking the
-     * last one back — and Enter says it: DialogueManager holds the turn, the
-     * resident's answer is shown with the line it answers, and residents in
-     * earshot hear how it moved the resident's regard. Nothing earlier is
-     * kept or shown; what was said before must be remembered. A reply that
-     * ends the talk — the resident leaving, turning on the player or running
-     * — is acted on at once and its words linger a moment before the menu
-     * closes; the pause binding closes it sooner, and it closes by itself if
-     * the resident falls, leaves the world or stops being calm. Typed
-     * characters are read from whichever OS window this context lives in.
+     * reach, which then stands and attends to the player. Faced while it
+     * chats with another resident, the player listens in instead: the upper
+     * paper holds the line last said and the lower the line it answered,
+     * each under its speaker's name, and the resident may catch the player at
+     * it. The player types what it says — every character the font can draw,
+     * Backspace taking the last one back — on the lower paper, and Enter says
+     * it, breaking into any chat it listened to: DialogueManager holds the
+     * turn, the resident's answer is shown on the upper paper, and residents
+     * in earshot hear how it moved the resident's regard. A reply that ends
+     * the talk — the resident leaving, turning on the player or running — is
+     * acted on at once through NpcManager.act() and its words linger a moment
+     * before the menu closes, as they do when a chat listened to ends; the
+     * pause binding closes it sooner, and it closes by itself if the resident
+     * falls, leaves the world or stops being calm. Typed characters are read
+     * from whichever OS window this context lives in.
      */
 
     // Internal
@@ -52,6 +61,10 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private boolean closeArmed;
     private boolean ended;
     private float endSeconds;
+
+    // Listening — the chat listened in on and the line of it last shown
+    private NpcChatStruct listened;
+    private int listenedRevision;
 
     // Typing
     private Input textInput;
@@ -110,6 +123,9 @@ public class DialogueBranch extends BranchPackage implements InputListener {
             return;
         }
 
+        if (listened != null)
+            followChat();
+
         if (!ended)
             updateTyping();
 
@@ -121,7 +137,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         releaseTextInput();
 
-        if (partner != null)
+        if (partner != null && listened == null)
             npcManager.endTalk(partner);
     }
 
@@ -152,12 +168,15 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     // Open / Close \\
 
+    // A resident chatting with another is listened in on; any other is talked to
     private void openMenu(WindowInstance window, NpcInstance resident) {
 
         if (resident == null)
             return;
 
         this.partner = resident;
+        this.listened = resident.getChat();
+        this.listenedRevision = EngineSetting.INDEX_NOT_FOUND;
         this.talkMenu = menuManager.openMenu(RuntimeSetting.MENU_DIALOGUE, window);
         this.closeArmed = false;
         this.ended = false;
@@ -166,11 +185,15 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         typed.setLength(0);
         exchange.begin(ThreadLocalRandom.current().nextLong());
-        npcManager.beginTalk(resident, playerManager.getPlayerForWindow(window.getWindowID()));
 
-        setText(RuntimeSetting.ENTRY_DIALOGUE_HEARD, EngineSetting.DIALOGUE_TEXT_NONE);
-        showSaid(EngineSetting.DIALOGUE_TEXT_NONE);
-        refreshTyped();
+        if (listened == null) {
+            npcManager.beginTalk(resident, playerManager.getPlayerForWindow(window.getWindowID()));
+            showSaid(resident, EngineSetting.DIALOGUE_TEXT_NONE);
+            refreshHeard();
+            return;
+        }
+
+        followChat();
     }
 
     public void closeMenu() {
@@ -178,13 +201,51 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (talkMenu == null)
             return;
 
-        npcManager.endTalk(partner);
+        if (listened == null)
+            npcManager.endTalk(partner);
+
         this.partner = null;
+        this.listened = null;
         this.talkMenu = menuManager.closeMenu(talkMenu);
     }
 
     public boolean isOpen() {
         return talkMenu != null;
+    }
+
+    // Listening \\
+
+    // The chat's newest line on the upper paper and the line it answered on the lower, until the player types; a
+    // chat that has ended lingers like a talk that has
+    private void followChat() {
+
+        if (partner.getChat() != listened) {
+
+            if (!ended)
+                end();
+
+            return;
+        }
+
+        if (listened.getRevision() == listenedRevision)
+            return;
+
+        this.listenedRevision = listened.getRevision();
+        showSaid(listened.getSaidBy(), listened.getSaid());
+        refreshHeard();
+    }
+
+    // The player breaks into the chat it listened to, and the resident it faces turns to the player
+    private void breakIn(EntityInstance player) {
+
+        if (listened == null)
+            return;
+
+        if (partner.getChat() == listened)
+            npcManager.endChat(listened);
+
+        this.listened = null;
+        npcManager.beginTalk(partner, player);
     }
 
     // Typing \\
@@ -200,7 +261,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         if (rawInput.isKeyClicked(Keys.BACKSPACE) && typed.length() > 0) {
             typed.deleteCharAt(typed.length() - 1);
-            refreshTyped();
+            refreshHeard();
         }
 
         this.caretElapsed += internal.getDeltaTime();
@@ -210,7 +271,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
             return;
 
         this.caretShown = shown;
-        refreshTyped();
+        refreshHeard();
     }
 
     @Override
@@ -223,7 +284,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         typed.append(character);
         this.caretElapsed = 0f;
         this.caretShown = true;
-        refreshTyped();
+        refreshHeard();
     }
 
     private void bindTextInput(WindowInstance window) {
@@ -260,41 +321,26 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         EntityInstance player = playerManager.getPlayerForWindow(talkMenu.getWindowID());
         EntityInstance listener = partner.getEntityInstance();
 
+        breakIn(player);
         exchange.getHeard().setLength(0);
         exchange.getHeard().append(typed);
         dialogueManager.converse(exchange, listener, player);
         npcManager.overhear(player, listener, exchange.getAffinityShift());
 
-        lineScratch.setLength(0);
-        lineScratch.append(RuntimeSetting.DIALOGUE_HEARD_PREFIX).append(typed);
-        setText(RuntimeSetting.ENTRY_DIALOGUE_HEARD, lineScratch.toString());
-        showSaid(exchange.getSaid());
-
         typed.setLength(0);
-        refreshTyped();
-        act(player);
-    }
+        showSaid(partner, exchange.getSaid());
+        refreshHeard();
 
-    // What the reply does besides being said
-    private void act(EntityInstance player) {
-        switch (exchange.getAction()) {
-            case NONE -> {
-            }
-            case LEAVE -> end();
-            case ATTACK -> {
-                npcManager.confront(partner, player);
-                end();
-            }
-            case FLEE -> {
-                npcManager.frighten(partner, player);
-                end();
-            }
-        }
+        if (npcManager.act(partner, player, exchange.getAction()))
+            end();
     }
 
     // The talk is over: the resident stops attending, and its last words linger before the menu closes
     private void end() {
-        npcManager.endTalk(partner);
+
+        if (listened == null)
+            npcManager.endTalk(partner);
+
         this.ended = true;
         this.endSeconds = RuntimeSetting.DIALOGUE_END_SECONDS;
     }
@@ -309,44 +355,45 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         return endSeconds <= 0f;
     }
 
-    // Text \\
+    // Papers \\
 
-    // The answer broken at spaces over the menu's lines, whatever is left over kept on the last
-    private void showSaid(CharSequence said) {
-
-        int start = 0;
-
-        for (int line = 0; line < RuntimeSetting.DIALOGUE_SAID_LINES; line++) {
-
-            int end = line == RuntimeSetting.DIALOGUE_SAID_LINES - 1 ? said.length() : findBreak(said, start);
-
-            setText(RuntimeSetting.ENTRY_DIALOGUE_SAID + line, said.subSequence(start, end).toString());
-            start = Math.min(said.length(), end + 1);
-        }
+    // The upper paper: what a resident says, under its name
+    private void showSaid(NpcInstance speaker, CharSequence said) {
+        setText(RuntimeSetting.ENTRY_DIALOGUE_SAID_NAME, resolveName(speaker));
+        SpeechLineUtility.showLines(
+                talkMenu,
+                RuntimeSetting.ENTRY_DIALOGUE_SAID,
+                RuntimeSetting.DIALOGUE_SAID_LINES,
+                RuntimeSetting.DIALOGUE_LINE_LENGTH,
+                said);
     }
 
-    // Where the line starting at an index ends: the last space within the line's length, or the text's end
-    private int findBreak(CharSequence text, int start) {
+    // The lower paper: what the player is typing under its own name, or before it types while listening in, the
+    // line the newest answered under its speaker's name, or else what the player last said
+    private void refreshHeard() {
 
-        if (text.length() - start <= RuntimeSetting.DIALOGUE_LINE_LENGTH)
-            return text.length();
-
-        for (int i = start + RuntimeSetting.DIALOGUE_LINE_LENGTH; i > start; i--)
-            if (text.charAt(i) == ' ')
-                return i;
-
-        return start + RuntimeSetting.DIALOGUE_LINE_LENGTH;
-    }
-
-    private void refreshTyped() {
+        boolean answered = listened != null && typed.length() == 0;
 
         lineScratch.setLength(0);
-        lineScratch.append(RuntimeSetting.DIALOGUE_TYPED_PREFIX).append(typed);
+        lineScratch.append(answered ? listened.getAnswered() : typed.length() > 0 ? typed : exchange.getHeard());
 
-        if (caretShown && !ended)
+        if (caretShown && !ended && !answered)
             lineScratch.append(RuntimeSetting.DIALOGUE_CARET);
 
-        setText(RuntimeSetting.ENTRY_DIALOGUE_TYPED, lineScratch.toString());
+        setText(RuntimeSetting.ENTRY_DIALOGUE_HEARD_NAME,
+                answered ? resolveName(listened.getAnsweredBy()) : RuntimeSetting.DIALOGUE_PLAYER_NAME);
+        SpeechLineUtility.showLines(
+                talkMenu,
+                RuntimeSetting.ENTRY_DIALOGUE_HEARD,
+                RuntimeSetting.DIALOGUE_HEARD_LINES,
+                RuntimeSetting.DIALOGUE_LINE_LENGTH,
+                lineScratch);
+    }
+
+    private String resolveName(NpcInstance speaker) {
+        return speaker != null
+                ? speaker.getEntityInstance().getDispositionHandle().getName()
+                : EngineSetting.DIALOGUE_TEXT_NONE;
     }
 
     private void setText(int entryPoint, String text) {

@@ -44,6 +44,10 @@ public class TopicHandle extends HandlePackage {
         return topicData.getDisplayName();
     }
 
+    public boolean isPrivate() {
+        return topicData.isPrivate();
+    }
+
     public int[] getWordIDs() {
         return topicData.getWordIDs();
     }

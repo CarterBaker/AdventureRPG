@@ -6,6 +6,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
+import application.bootstrap.dialoguepipeline.util.DialogueAction;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
@@ -13,8 +14,10 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.itempipeline.item.ItemInstance;
@@ -71,7 +74,12 @@ public class NpcManager extends ManagerPackage {
      * moving the regard of those in earshot who think well of that resident.
      * A resident a being talks with, between beginTalk() and endTalk(),
      * stands and attends to it while calm; confront() turns it on that being
-     * and frighten() sets it running from it, as its own reply decides.
+     * and frighten() sets it running from it, as its own reply decides;
+     * act() is the one way any reply's action is carried out, whoever spoke.
+     * Residents also talk among themselves through NpcChatBranch, each line
+     * held as the player's talk is, and call out through NpcSpeechBranch —
+     * greeting a player they see, crying out when struck — every such line
+     * hung over the speaker's head for a while, read through getSpeeches().
      * A resident brought
      * to no health falls through defeat(): at the end of the frame it scatters
      * everything it carried and one draw of its loot table at its level and by
@@ -102,6 +110,8 @@ public class NpcManager extends ManagerPackage {
     private NpcWanderBranch npcWanderBranch;
     private NpcCombatBranch npcCombatBranch;
     private NpcRepairBranch npcRepairBranch;
+    private NpcSpeechBranch npcSpeechBranch;
+    private NpcChatBranch npcChatBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -134,6 +144,8 @@ public class NpcManager extends ManagerPackage {
         this.npcWanderBranch = create(NpcWanderBranch.class);
         this.npcCombatBranch = create(NpcCombatBranch.class);
         this.npcRepairBranch = create(NpcRepairBranch.class);
+        this.npcSpeechBranch = create(NpcSpeechBranch.class);
+        this.npcChatBranch = create(NpcChatBranch.class);
 
         // Systems
         create(NpcRenderSystem.class);
@@ -193,6 +205,9 @@ public class NpcManager extends ManagerPackage {
             if (isGenerated(resident.getEntityInstance()))
                 step(resident, deltaTime);
         }
+
+        npcSpeechBranch.advance(deltaTime);
+        npcChatBranch.advance(deltaTime);
     }
 
     // The resident's mind writes its input, and its body moves, animates and fights by it exactly as the player's does
@@ -302,6 +317,7 @@ public class NpcManager extends ManagerPackage {
             if (resident.isFallen())
                 resident.getWorldSpawnPaletteHandle().removeSpawn(resident.getWorldSpawnStruct());
 
+            leave(resident);
             entityManager.despawnEntity(resident.getEntityInstance());
             residents.remove(i);
         }
@@ -453,7 +469,17 @@ public class NpcManager extends ManagerPackage {
         itemScratch.clear();
 
         resident.getWorldSpawnPaletteHandle().removeSpawn(resident.getWorldSpawnStruct());
+        leave(resident);
         entityManager.despawnEntity(entity);
+    }
+
+    // A resident leaving the world ends any chat it was in and stops saying whatever it was saying
+    private void leave(NpcInstance resident) {
+
+        if (resident.getChat() != null)
+            npcChatBranch.end(resident.getChat());
+
+        npcSpeechBranch.silence(resident.getEntityInstance());
     }
 
     // The luck of whatever felled the resident, none when nothing did or it has since left the world
@@ -513,8 +539,10 @@ public class NpcManager extends ManagerPackage {
 
         NpcInstance struck = findResident(target);
 
-        if (struck != null && !struck.isFallen())
+        if (struck != null && !struck.isFallen()) {
             npcPerceptionBranch.provoke(struck, source, findResident(source));
+            npcSpeechBranch.cry(struck, source);
+        }
 
         for (int i = 0; i < residents.size(); i++) {
 
@@ -533,6 +561,32 @@ public class NpcManager extends ManagerPackage {
 
     public void endTalk(NpcInstance resident) {
         resident.setTalker(null);
+    }
+
+    // What a resident's reply does besides being said, toward the being it answered — true when it ends the talk
+    public boolean act(NpcInstance resident, EntityInstance other, DialogueAction action) {
+        return switch (action) {
+            case NONE -> false;
+            case LEAVE -> true;
+            case ATTACK -> {
+                confront(resident, other);
+                yield true;
+            }
+            case FLEE -> {
+                frighten(resident, other);
+                yield true;
+            }
+        };
+    }
+
+    // A chat between residents broken off, as when a player butts in
+    public void endChat(NpcChatStruct chat) {
+        npcChatBranch.end(chat);
+    }
+
+    // Every line hanging over a being's head, free slots among them
+    public NpcSpeechStruct[] getSpeeches() {
+        return npcSpeechBranch.getSpeeches();
     }
 
     // The resident turns on the being it was talking with

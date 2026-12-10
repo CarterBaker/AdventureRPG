@@ -468,21 +468,36 @@ public class RuntimeSetting {
     public static final String MENU_HUD_ACTIVATE = "HUD/Activate";
     public static final int ENTRY_HUD_ACTIVATE_KEY = 0;
 
-    // Dialogue — the talk menu and its entry points, how near a resident must be faced to be spoken to, how the
-    // lines are written and how long they may run, how the caret blinks, and how long a talk's last words linger
+    // Dialogue — the talk menu and its entry points, how near a resident must be faced to be spoken to, how many
+    // lines each paper holds and how long a line may run, what the player is named on its paper, how the caret
+    // blinks, and how long a talk's last words linger
     public static final String MENU_DIALOGUE = "Dialogue/Talk";
-    public static final int ENTRY_DIALOGUE_SAID = 0;
-    public static final int ENTRY_DIALOGUE_HEARD = 3;
-    public static final int ENTRY_DIALOGUE_TYPED = 4;
+    public static final int ENTRY_DIALOGUE_SAID_NAME = 0;
+    public static final int ENTRY_DIALOGUE_SAID = 1;
+    public static final int ENTRY_DIALOGUE_HEARD_NAME = 4;
+    public static final int ENTRY_DIALOGUE_HEARD = 5;
     public static final String DIALOGUE_CARET = "_";
     public static final float DIALOGUE_CARET_BLINK_SECONDS = 0.5f;
     public static final float DIALOGUE_END_SECONDS = 2f;
-    public static final String DIALOGUE_HEARD_PREFIX = "You: ";
+    public static final int DIALOGUE_HEARD_LINES = 2;
     public static final int DIALOGUE_LINE_LENGTH = 58;
+    public static final String DIALOGUE_PLAYER_NAME = "You";
     public static final float DIALOGUE_REACH_BLOCKS = 3.5f;
     public static final int DIALOGUE_SAID_LINES = 3;
     public static final int DIALOGUE_TYPED_MAX_LENGTH = 96;
-    public static final String DIALOGUE_TYPED_PREFIX = "> ";
+
+    // Speech Bubbles — the bubble menu and its entry points, how many lines a bubble holds and how long each may
+    // run, how finely a bubble is placed across the screen, how far off a speaker's bubble still shows, and how far
+    // over its head it hangs
+    public static final String MENU_SPEECH_BUBBLE = "Dialogue/Bubble";
+    public static final int ENTRY_SPEECH_BUBBLE_ACROSS = 0;
+    public static final int ENTRY_SPEECH_BUBBLE_UP = 1;
+    public static final int ENTRY_SPEECH_BUBBLE_LINE = 2;
+    public static final int SPEECH_BUBBLE_LINES = 2;
+    public static final int SPEECH_BUBBLE_LINE_LENGTH = 30;
+    public static final int SPEECH_BUBBLE_POSITION_STEPS = 1000;
+    public static final float SPEECH_BUBBLE_RANGE_BLOCKS = 24f;
+    public static final float SPEECH_BUBBLE_HEAD_LIFT_BLOCKS = 0.3f;
 
     // Character Creator Menus
     public static final String MENU_CREATOR = "CharacterCreator/Creator";

@@ -7,6 +7,7 @@ import application.runtime.menu.MenuSystem;
 import application.runtime.menueventsmanager.MenuEventsManager;
 import application.runtime.music.InstrumentSystem;
 import application.runtime.npc.NpcSystem;
+import application.runtime.npc.SpeechBubbleSystem;
 import application.runtime.photo.ScreenshotSystem;
 import application.runtime.placement.PlacementPreviewSystem;
 import application.runtime.player.PlayerDiscoverySystem;
@@ -79,6 +80,7 @@ public class RuntimeContext extends ContextPackage {
     private ProjectileSystem projectileSystem;
     private VehicleSystem vehicleSystem;
     private NpcSystem npcSystem;
+    private SpeechBubbleSystem speechBubbleSystem;
     private TreeSystem treeSystem;
     private PlacementPreviewSystem placementPreviewSystem;
     private PlayerDiscoverySystem playerDiscoverySystem;
@@ -128,6 +130,7 @@ public class RuntimeContext extends ContextPackage {
         this.projectileSystem = create(ProjectileSystem.class);
         this.vehicleSystem = create(VehicleSystem.class);
         this.npcSystem = create(NpcSystem.class);
+        this.speechBubbleSystem = create(SpeechBubbleSystem.class);
         this.treeSystem = create(TreeSystem.class);
         this.placementPreviewSystem = create(PlacementPreviewSystem.class);
         this.playerDiscoverySystem = create(PlayerDiscoverySystem.class);
