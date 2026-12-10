@@ -53,6 +53,13 @@ public final class KeyBindings {
     public static Binding LEVEL_UP = new Binding(InputCode.key(Keys.PAGE_UP));
     public static Binding LEVEL_DOWN = new Binding(InputCode.key(Keys.PAGE_DOWN));
 
+    // Talk — moving through the quick replies a talk offers, and saying the one marked
+    public static Binding TALK_UP = new Binding(InputCode.key(Keys.UP));
+    public static Binding TALK_DOWN = new Binding(InputCode.key(Keys.DOWN));
+    public static Binding TALK_LEFT = new Binding(InputCode.key(Keys.LEFT));
+    public static Binding TALK_RIGHT = new Binding(InputCode.key(Keys.RIGHT));
+    public static Binding TALK_SAY = new Binding(InputCode.key(Keys.ENTER));
+
     // Music — play mode, opened with an instrument held: the Songbook, and leaving
     public static Binding PLAY_INSTRUMENT = new Binding(InputCode.key(Keys.B));
     public static Binding SONGBOOK = new Binding(InputCode.key(Keys.N));

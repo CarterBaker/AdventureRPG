@@ -14,10 +14,12 @@ public enum SettingsBinding {
      * down whatever is held. The cycle and level bindings step through a
      * list of choices and up and down a stack of levels wherever a menu
      * offers them, and the turn bindings turn what is about to be set down
-     * either way, so a table can be worked without a pointer. Each binding
-     * names the scopes it is read in: the world's while walking about, the
-     * music's while an instrument is played, Play Instrument both, as it
-     * enters play mode and leaves it. Only bindings sharing a scope swap keys
+     * either way, so a table can be worked without a pointer. The talk
+     * bindings move through the quick replies a talk offers and say one, so a
+     * talk can be held without typing. Each binding names the scopes it is
+     * read in: the world's while walking about, the talk's while the talk
+     * board is open, the music's while an instrument is played, Play
+     * Instrument both, as it enters play mode and leaves it. Only bindings sharing a scope swap keys
      * when rebound, so a note key may be a movement key.
      * Editor bindings are not listed; they stay with the editor.
      */
@@ -60,6 +62,16 @@ public enum SettingsBinding {
             KeyBindings.LEVEL_UP, RuntimeSetting.SETTINGS_SCOPE_WORLD),
     LEVEL_DOWN(RuntimeSetting.SETTINGS_SECTION_ACTIONS, RuntimeSetting.SETTINGS_BINDING_LEVEL_DOWN,
             KeyBindings.LEVEL_DOWN, RuntimeSetting.SETTINGS_SCOPE_WORLD),
+    TALK_UP(RuntimeSetting.SETTINGS_SECTION_TALK, RuntimeSetting.SETTINGS_BINDING_TALK_UP,
+            KeyBindings.TALK_UP, RuntimeSetting.SETTINGS_SCOPE_TALK),
+    TALK_DOWN(RuntimeSetting.SETTINGS_SECTION_TALK, RuntimeSetting.SETTINGS_BINDING_TALK_DOWN,
+            KeyBindings.TALK_DOWN, RuntimeSetting.SETTINGS_SCOPE_TALK),
+    TALK_LEFT(RuntimeSetting.SETTINGS_SECTION_TALK, RuntimeSetting.SETTINGS_BINDING_TALK_LEFT,
+            KeyBindings.TALK_LEFT, RuntimeSetting.SETTINGS_SCOPE_TALK),
+    TALK_RIGHT(RuntimeSetting.SETTINGS_SECTION_TALK, RuntimeSetting.SETTINGS_BINDING_TALK_RIGHT,
+            KeyBindings.TALK_RIGHT, RuntimeSetting.SETTINGS_SCOPE_TALK),
+    TALK_SAY(RuntimeSetting.SETTINGS_SECTION_TALK, RuntimeSetting.SETTINGS_BINDING_TALK_SAY,
+            KeyBindings.TALK_SAY, RuntimeSetting.SETTINGS_SCOPE_TALK),
     PLAY_INSTRUMENT(RuntimeSetting.SETTINGS_SECTION_MUSIC, RuntimeSetting.SETTINGS_BINDING_PLAY_INSTRUMENT,
             KeyBindings.PLAY_INSTRUMENT, RuntimeSetting.SETTINGS_SCOPE_WORLD | RuntimeSetting.SETTINGS_SCOPE_MUSIC),
     SONGBOOK(RuntimeSetting.SETTINGS_SECTION_MUSIC, RuntimeSetting.SETTINGS_BINDING_SONGBOOK,

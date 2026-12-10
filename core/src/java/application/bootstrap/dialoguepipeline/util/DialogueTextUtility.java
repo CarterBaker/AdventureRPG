@@ -14,6 +14,8 @@ public class DialogueTextUtility extends EngineUtility {
      * last one closed. An action written between asterisks keeps its small
      * letters. hashWords() walks finished text word by word, handing back the
      * stable number of each in lower case, which the wording model pairs.
+     * readValue() reads a value written in angle brackets, as a quick reply
+     * names one, and namesValue() tells whether a text names one at all.
      */
 
     // Polish \\
@@ -155,6 +157,32 @@ public class DialogueTextUtility extends EngineUtility {
 
     public static boolean isWordCharacter(char character) {
         return DialogueArpgUtility.isWordCharacter(character);
+    }
+
+    // Values \\
+
+    // The value the angle brackets opening at the index name, none when they never close or name no value
+    public static DialogueValue readValue(String text, int open) {
+
+        int close = text.indexOf(EngineSetting.DIALOGUE_LINE_VALUE_CLOSE, open);
+
+        return close == EngineSetting.INDEX_NOT_FOUND ? null : DialogueValue.find(text, open + 1, close);
+    }
+
+    // True when the text names the value in angle brackets
+    public static boolean namesValue(String text, DialogueValue value) {
+
+        int open = text.indexOf(EngineSetting.DIALOGUE_LINE_VALUE_OPEN);
+
+        while (open != EngineSetting.INDEX_NOT_FOUND) {
+
+            if (readValue(text, open) == value)
+                return true;
+
+            open = text.indexOf(EngineSetting.DIALOGUE_LINE_VALUE_OPEN, open + 1);
+        }
+
+        return false;
     }
 
     private static boolean isMark(char character) {

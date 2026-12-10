@@ -479,12 +479,24 @@ public class RuntimeSetting {
     public static final String DIALOGUE_CARET = "_";
     public static final float DIALOGUE_CARET_BLINK_SECONDS = 0.5f;
     public static final float DIALOGUE_END_SECONDS = 2f;
-    public static final int DIALOGUE_HEARD_LINES = 2;
+    public static final int DIALOGUE_HEARD_LINES = 3;
     public static final int DIALOGUE_LINE_LENGTH = 58;
     public static final String DIALOGUE_PLAYER_NAME = "You";
     public static final float DIALOGUE_REACH_BLOCKS = 3.5f;
     public static final int DIALOGUE_SAID_LINES = 3;
     public static final int DIALOGUE_TYPED_MAX_LENGTH = 96;
+
+    // Dialogue Quick Replies — the lower paper's two columns of quick replies, the first column's entry point and
+    // the next column's after it, the row injected for each line and its label, how many rows a column holds, the
+    // flip tab's label and what it reads while the paper types and while it lists, and the colour of the line marked
+    public static final int ENTRY_DIALOGUE_REPLIES = 8;
+    public static final int ENTRY_DIALOGUE_FLIP_LABEL = 10;
+    public static final String MENU_DIALOGUE_REPLY_ROW = "Dialogue/reply_row";
+    public static final String ELEMENT_DIALOGUE_REPLY_LABEL = "reply_label";
+    public static final int DIALOGUE_REPLY_ROWS = 3;
+    public static final String DIALOGUE_FLIP_TO_REPLIES = "Replies";
+    public static final String DIALOGUE_FLIP_TO_TYPING = "Type";
+    public static final Color DIALOGUE_REPLY_MARKED_COLOR = new Color(0.463f, 0.086f, 0.071f, 1f);
 
     // Speech Bubbles — the bubble menu and its entry points, how many lines a bubble holds and how long each may
     // run, how finely a bubble is placed across the screen, how far off a speaker's bubble still shows, and how far
@@ -616,6 +628,10 @@ public class RuntimeSetting {
     public static final String MENU_SETTINGS_ACTION_ROW = "Settings/action_row";
     public static final String MENU_SETTINGS_NOTE = "Settings/settings_note";
     public static final String MENU_SETTINGS_PLACEHOLDER = "Settings/placeholder_note";
+    public static final String MENU_SETTINGS_REPLY_HEADER = "Settings/reply_header";
+    public static final String MENU_SETTINGS_REPLY_ROW = "Settings/reply_row";
+    public static final String MENU_SETTINGS_REPLY_ADD = "Settings/reply_add";
+    public static final String MENU_SETTINGS_REPLY_RESTORE = "Settings/reply_restore";
 
     // Settings Entry Points
     public static final int ENTRY_SETTINGS_TABS = 0;
@@ -637,6 +653,12 @@ public class RuntimeSetting {
     public static final String ELEMENT_SETTINGS_PLACEHOLDER_TITLE = "placeholder_title";
     public static final String ELEMENT_SETTINGS_PLACEHOLDER_SUBTITLE = "placeholder_subtitle";
     public static final String ELEMENT_SETTINGS_PLACEHOLDER_TEXT = "placeholder_text";
+    public static final String ELEMENT_SETTINGS_REPLY_HEADER_LABEL = "reply_header_label";
+    public static final String ELEMENT_SETTINGS_REPLY_WORDS = "reply_words";
+    public static final String ELEMENT_SETTINGS_REPLY_WORDS_LABEL = "reply_words_label";
+    public static final String ELEMENT_SETTINGS_REPLY_TURN = "reply_turn";
+    public static final String ELEMENT_SETTINGS_REPLY_TURN_LABEL = "reply_turn_label";
+    public static final String ELEMENT_SETTINGS_REPLY_ACTION_LABEL = "reply_action_label";
 
     // Settings Tabs
     public static final String SETTINGS_TAB_DISPLAY = "Display";
@@ -645,11 +667,14 @@ public class RuntimeSetting {
     public static final String SETTINGS_TAB_CONTROLS = "Controls";
     public static final String SETTINGS_TAB_AUDIO = "Audio";
     public static final String SETTINGS_TAB_GAMEPLAY = "Gameplay";
+    public static final String SETTINGS_TAB_TALK = "Talk";
     public static final String SETTINGS_TAB_ACCESSIBILITY = "Accessibility";
     public static final String SETTINGS_PLACEHOLDER_ACCESSIBILITY = "Text size and color options will be set here.";
     public static final String SETTINGS_PLACEHOLDER_COMING_SOON = "Coming soon";
     public static final String SETTINGS_PLACEHOLDER_GAME_WINDOW_ONLY = "Game window only";
     public static final String SETTINGS_PLACEHOLDER_DISPLAY_UNAVAILABLE = "Display settings change in the game window.";
+    public static final String SETTINGS_PLACEHOLDER_GAME_ONLY = "In the game";
+    public static final String SETTINGS_PLACEHOLDER_TALK_UNAVAILABLE = "Quick replies are set in the game's Settings.";
 
     // Settings Sections
     public static final String SETTINGS_SECTION_WINDOW = "Window";
@@ -668,12 +693,16 @@ public class RuntimeSetting {
     public static final String SETTINGS_SECTION_COLOR = "Color";
     public static final String SETTINGS_SECTION_LENS = "Lens";
     public static final String SETTINGS_SECTION_CAMERA = "Camera";
+    public static final String SETTINGS_SECTION_TALK = "Talk";
+    public static final String SETTINGS_SECTION_QUICK_REPLIES = "Quick Replies";
     public static final String SETTINGS_NOTE_WORLD_APPLY = "World changes apply when you leave Settings";
     public static final String SETTINGS_NOTE_MACRO_TERRAIN = "Distant terrain fills the view beyond Distance";
     public static final String SETTINGS_NOTE_MENU_WORLD = "Only the main menu's world, never play's";
     public static final String SETTINGS_NOTE_AUTO_FOCUS = "Focus follows whatever you look at";
     public static final String SETTINGS_NOTE_THIRD_PERSON_FOCUS = "Your character always stays sharp in third person";
     public static final String SETTINGS_NOTE_HEAD_BOB = "Head bob follows your stride in first person";
+    public static final String SETTINGS_NOTE_QUICK_REPLIES = "Lines the talk board offers in place of typing";
+    public static final String SETTINGS_NOTE_QUICK_REPLY_WORDS = "Click a line to rewrite it; clear it to restore it";
 
     // Settings Options
     public static final String SETTINGS_OPTION_FULLSCREEN = "Fullscreen";
@@ -782,10 +811,31 @@ public class RuntimeSetting {
     public static final String SETTINGS_BINDING_LOUDER = "Louder";
     public static final String SETTINGS_BINDING_CAPTURE_PROMPT = "Press a key";
     public static final String SETTINGS_ACTION_RESET_BINDINGS = "Reset Controls";
+    public static final String SETTINGS_BINDING_TALK_UP = "Reply Up";
+    public static final String SETTINGS_BINDING_TALK_DOWN = "Reply Down";
+    public static final String SETTINGS_BINDING_TALK_LEFT = "Reply Left";
+    public static final String SETTINGS_BINDING_TALK_RIGHT = "Reply Right";
+    public static final String SETTINGS_BINDING_TALK_SAY = "Say Reply";
+
+    // Settings Quick Replies — the Talk tab's actions, how a section's header reads and the marks of a section
+    // folded open or shut, what the opening and any turn are called and how an intent's occasion is, the stop an
+    // intent's description ends with, and the colours of a line turned off and of one being written
+    public static final String SETTINGS_ACTION_ADD_REPLY = "Add a Line";
+    public static final String SETTINGS_ACTION_RESTORE_REPLIES = "Restore Every Line";
+    public static final String SETTINGS_FORMAT_REPLY_HEADER = "%s  %s (%d)";
+    public static final String SETTINGS_REPLY_FOLD_OPEN = "-";
+    public static final String SETTINGS_REPLY_FOLD_SHUT = "+";
+    public static final String SETTINGS_REPLY_OPENING = "Opening a Talk";
+    public static final String SETTINGS_REPLY_ANY = "Any Time";
+    public static final String SETTINGS_FORMAT_REPLY_AFTER = "After: %s";
+    public static final String SETTINGS_REPLY_DESCRIPTION_STOP = ".";
+    public static final Color SETTINGS_REPLY_OFF_COLOR = new Color(0.24f, 0.15f, 0.08f, 0.4f);
+    public static final Color SETTINGS_REPLY_WRITING_COLOR = new Color(0.463f, 0.086f, 0.071f, 1f);
 
     // Settings Binding Scopes — where a binding is read; bindings sharing one never share a key
     public static final int SETTINGS_SCOPE_WORLD = 1;
     public static final int SETTINGS_SCOPE_MUSIC = 1 << 1;
+    public static final int SETTINGS_SCOPE_TALK = 1 << 2;
 
     // Settings Colors
     public static final Color SETTINGS_TAB_ACTIVE_COLOR = new Color(1f, 1f, 1f, 1f);

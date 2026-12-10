@@ -10,7 +10,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **`DialoguePipeline`** (`application/bootstrap/dialoguepipeline/`) is registered in `ApplicationBootstrapAssembly`
   after `ProgressionPipeline` (conditions name professions) and before `EntityPipeline` (NPCs name traits). It
   creates, in order: `MoodManager`, `TraitManager`, `RelationManager`, `WordManager`, `PhraseManager`, `TopicManager`,
-  `ReplyManager`, `IntentManager`, `DialogueManager`, `VerdictManager`, `ScenarioManager`.
+  `ReplyManager`, `IntentManager`, `QuickReplyManager`, `DialogueManager`, `VerdictManager`, `ScenarioManager`.
 - **Registries.** Each is a standard Manager/Loader/Builder plus Handle/Data (`x/` and `xmanager/`), array layout,
   loaded in `awake()` with `requestAll()`. Every Data carries `seed`, the 32-bit hash of its name.
   - `WordManager` also owns the form index (`findWordID`: exact, then one letter off), the tag index
@@ -18,6 +18,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   - `TopicManager` maps a word to the topic it raises (`getTopicIDFromWordID`).
   - `IntentManager` caches `getConfusedIntentID()`.
   - `TraitManager.areOpposed`.
+  - `QuickReplyManager` also owns the lines as the settings leave them (`getLines`, `QuickReplyLineStruct` in
+    `quickreply/`, rebuilt by `applySettings`), the occasions in page order (`getOccasions`) and the only edits
+    (`turnLine`, `rewordLine`, `addLine`, `restoreLines`).
 - **`util/`:**
 
 | Class | Owns |
@@ -32,7 +35,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | `DialogueResolverStruct` | The managers names resolve against, for the parsers |
 | `DialogueFeatureUtility` | `hashName`, `mix` (the one way a feature is named) |
 | `DialogueMathUtility` | `softmax`, `pick`, `findHighest` |
-| `DialogueTextUtility` | `polish`, word walking and hashing |
+| `DialogueTextUtility` | `polish`, word walking and hashing, `readValue` / `namesValue` (a value in angle brackets) |
+| `DialogueOfferStruct` | The quick replies offered, best first, their words filled in; `consider` keeps the best |
 
 - **`dialoguemanager/`:** `DialogueManager` is the only public entry point; its branches are package-private.
 
@@ -43,6 +47,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | `DialogueWordingBranch` | `word`, line and word draws, `raiseFeatures` |
 | `DialogueLearnBranch` | `train` (all three from nothing), `learn` (one lesson), `record` |
 | `DialogueBeingBranch` | `dispose`, `relate`, `read` (entity to profile, moods settled), `write` (profile back) |
+| `DialogueOfferBranch` | `offer`: the quick replies weighed against the exchange, values filled through `DialogueWordingBranch.appendValue` |
 
   `DialogueLoader`/`DialogueBuilder` load the lessons; `LessonStruct` (`lesson/`) writes itself with `toArpg()`.
 - **Per being:** `entitypipeline/progression/DispositionHandle` (name, traits, moods and their settle time,
@@ -56,7 +61,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **Residents speaking:** `entitypipeline/npcmanager/NpcChatBranch` (chats, `NpcChatStruct` in `npc/`, pointed at by
   `NpcInstance.getChat`), `NpcSpeechBranch` (barks and the speech slots, `NpcSpeechStruct`), both advanced at the end
   of `NpcManager.update`; `NpcPerceptionBranch.findPlayer` finds the player a resident greets or catches listening.
-- **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in),
+- **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in, the
+  quick reply columns and their flip), `menus/settings/SettingsQuickReplyBranch` (the Talk tab, which hands itself to
+  `SettingsMenuBranch` as it wakes),
   `runtime/npc/SpeechBubbleSystem` (bubbles), `runtime/menueventsmanager/util/SpeechLineUtility` (the one line
   wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
 - **Trainer:** `engine/root/TrainerEngine`, `application/trainer/` (`TrainerContext`, `TrainerSetting`,
@@ -72,6 +79,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A turn with a living being | `DialogueManager.converse(exchange, listener, speaker)` |
 | A turn on an event (bark, chat opening, overhearing) | `DialogueManager.react(exchange, listener, speaker, intentID, topicID)` |
 | A topic a being knows, drawn | `DialogueManager.drawTopic(exchange, listener, speaker)` |
+| The quick replies a speaker may say next | `DialogueManager.offer(exchange, listener, speaker, offer)` |
+| A quick reply edited (settings) | `QuickReplyManager.turnLine` / `rewordLine` / `addLine` / `restoreLines` |
 | A reply's action carried out | `NpcManager.act(resident, other, action)` (true when the talk ends) |
 | A chat broken off | `NpcManager.endChat(chat)`; a resident leaving the world ends its own |
 | A line over a being's head | `NpcSpeechBranch.say`; read through `NpcManager.getSpeeches()` |
@@ -103,6 +112,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   Expansion stops at `DIALOGUE_EXPANSION_DEPTH_MAX`.
 - **A form belongs to one word, a word raises one topic.** Both are load errors.
 - **Wordless content needs a wordless trait in its `when`** at the reply or topic; lines inside need none.
+- **Quick replies are offered on the live profile.** `offer` reads the being first, so `exchange.getProfile()` is the
+  being as it stands (before any turn as well), never the decided profile a reply was chosen on.
+- **The launcher holds no dialogue pipeline.** Nothing the settings menu runs may `get` a dialogue manager directly;
+  the Talk tab goes through `SettingsQuickReplyBranch`, created only by the game's `MenuEventsManager`.
 - **Every directory must hold a file.** A loader fails on a missing directory, and git keeps no empty one.
   `lessons/Lessons.arpg` ships empty; never ship it again, it is the owner's training.
 - **Lessons from other files are read-only.** Only lessons recorded this session or loaded from
@@ -128,4 +141,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **New event** (something a being reacts to aloud). An intent with `event: true` and its replies, its name in
   `EngineSetting`, the Intents schema's `required_names`, an ID cached in `IntentManager`, and one
   `DialogueManager.react` call where it happens (through `NpcSpeechBranch.bark` for a line over the head).
+- **New quick reply.** An entry in `quickreplies/` (or in the editor): at most `QUICK_REPLY_LENGTH_MAX` characters,
+  only values in angle brackets, `after` naming `opening` or intents (never an event). Its `name` is the key players'
+  settings know it by: never rename one that shipped, or every player's change to it is lost.
 - **Changing content from text.** `.claude/docs/ARPG.md`: decode, edit, encode, verify.

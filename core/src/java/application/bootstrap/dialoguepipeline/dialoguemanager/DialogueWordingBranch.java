@@ -178,7 +178,9 @@ class DialogueWordingBranch extends BranchPackage {
                         candidate,
                         depth);
                 case WORD -> appendWord(exchange, line.getTagIDs(i), candidate);
-                case VALUE -> appendValue(exchange, DialogueValue.VALUES[line.getReference(i)], text);
+                case VALUE -> appendValue(
+                        exchange.getDecided(), exchange.getSubjectWordID(),
+                        DialogueValue.VALUES[line.getReference(i)], text);
             }
     }
 
@@ -287,16 +289,14 @@ class DialogueWordingBranch extends BranchPackage {
         return weightScratch.size() - 1;
     }
 
-    private void appendValue(DialogueExchangeStruct exchange, DialogueValue value, StringBuilder text) {
-
-        DialogueProfileStruct profile = exchange.getDecided();
-
+    // A value of the talk written into the text, taken from the being as the profile holds it; the quick replies a
+    // talk offers fill theirs here too
+    void appendValue(DialogueProfileStruct profile, int subjectWordID, DialogueValue value, StringBuilder text) {
         switch (value) {
             case PLAYER -> DialogueTextUtility.appendCapitalised(text, profile.getSpeakerName());
             case NAME -> DialogueTextUtility.appendCapitalised(text, profile.getName());
             case TITLE -> text.append(profile.getTitle());
-            case SUBJECT -> text.append(
-                    wordManager.getWordHandleFromWordID(exchange.getSubjectWordID()).getWordName());
+            case SUBJECT -> text.append(wordManager.getWordHandleFromWordID(subjectWordID).getWordName());
         }
     }
 

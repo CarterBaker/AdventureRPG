@@ -1,0 +1,238 @@
+ARPG!:ºquick_repliesnameopen_hellotextHello there.
+afteropeningopen_good_day Good day to you.open_greetingsGreetings.weightopen_excuse_me(Excuse me, a moment?(open_sorry_interrupt&Sorry to interrupt.open_name"What's your name? open_how_are_you$How are you today?open_what_do(What do you do here?open_news*Any news around here?open_help$Could you help me?open_work2Have you any work for me?"open_where_tavern&Where's the tavern?open_friend0Good to see you, friend.whenaffinity_minopen_well_met"Well met, <name>.open_dear,Hello, my dear <name>.open_loveHello, my love.relationsmateopen_you_againYou again.affinity_max"open_about_before4About before... I'm sorry.open_no_trouble$I want no trouble.(open_hello_beautiful"Hello, beautiful.open_out_of_wayOut of my way."open_coin_or_life.Your coin or your life.open_for_sale.What have you for sale?professionsmerchantpeddlerblacksmithopen_report&Anything to report?
+guardcaptainknightopen_bless$Bless you, father.priestopen_majestyYour Majesty.kingopen_my_lordMy lord.
+baronlordopen_fine_crop,A fine crop this year?farmer"open_good_hunting(Good hunting lately?hunteropen_mine_deep0Deep in the mines today?
+mineropen_angryYou look angry.
+moods
+angryopen_sadWhy so sad?sadopen_afraid Don't be afraid.afraidopen_cheerful2You seem in good spirits!
+happyamusedopen_beast_easyEasy there...traits
+beastopen_beast_here Here, come here.open_beast_good&Who's a good beast?open_beast_shooShoo! Go on! open_beast_hello$Hello, little one."greet_how_are_youHow are you?
+greetgreet_namegreet_trade&What is your trade?greet_newsAny news?greet_weather&Fine weather today."greet_good_to_see0Good to see you, <name>.greet_help"I need your help.greet_work*I'm looking for work.greet_cold(Not happy to see me?greet_family$How's your family?farewell_wait*Wait, one more thing.farewellfarewell_until Until next time.farewell_safe*Safe travels, <name>.farewell_gods,May the gods keep you.thank_one_more"One more thing...
+thankthank_kind,You've been very kind.thank_farewellFarewell, then.thank_repay.I'll repay you someday.apologize_truly"I truly am sorry.apologize(apologize_start_over$Can we start over? apologize_thanks8Thank you for understanding. apologize_forget Fine, forget it.(apologize_wont_again,It won't happen again. insult_take_back"I take that back.insultinsult_rash,Sorry, I spoke rashly.insult_heard_meYou heard me.insult_what_do4What will you do about it?insult_joking0Calm down, I was joking.insult_cowardCoward.threaten_joking,Easy, I'm only joking.threatenthreaten_meant&I meant every word.threaten_coin(Hand over your coin. threaten_no_harm2Calm down. No harm meant.threaten_leave2Then get out of my sight.$compliment_mean_itI mean it.complimentcompliment_name&compliment_yourself.Tell me about yourself.compliment_eyes*You have lovely eyes. compliment_again"Truly, well done.flatter_truth.I only speak the truth.flatterflatter_finest4Truly, you are the finest.flatter_favour*Might I ask a favour?flirt_eyes
+flirtflirt_walk.Would you walk with me?flirt_kissKiss me.flirt_forward&Sorry, too forward?flirt_someone2Is there someone special?flirt_smile,What a smile you have. proposition_mean"I mean it, truly.proposition proposition_soon*Forgive me, too soon."proposition_marry"Marry me, <name>.&proposition_friends,Then let's be friends. proposition_love&I love you, <name>.name_fineA fine name.ask_namename_pleased8Pleased to meet you, <name>.name_mine(My name is <player>.name_work.What do you do, <name>?name_secret"Why so secretive?profession_good"Is the work good?ask_profession,profession_work_for_me*Have you work for me?profession_long4How long have you done it?profession_likeDo you like it?profession_sell"What do you sell?"profession_honest"An honest living.wellbeing_glad Glad to hear it.ask_wellbeingwellbeing_sorry&Sorry to hear that.$wellbeing_troubles$What troubles you?wellbeing_me*I'm well too, thanks.wellbeing_help&Can I help somehow?about_more:Tell me more about <subject>.ask_aboutabout_else,What else do you know?about_who8Who else knows of <subject>?"about_interestingInteresting.about_seeI see.about_where,Where would I find it?where_thanksThank you.ask_wherewhere_farHow far is it?where_safe"Is the road safe?where_again"Which way, again?rumor_moreTell me more.ask_rumorrumor_trueIs that true?rumor_elseAnything else?rumor_who$Who told you that?"rumor_interesting"Interesting news.trade_wares&Show me your wares.ask_tradetrade_dear Too dear for me.trade_weapons(Do you sell weapons?trade_laterMaybe later.trade_haggleCan we haggle?work_coin*I could use the coin.ask_workwork_hiring,Is anyone else hiring?work_pity(Pity. Thanks anyway.work_hard$I'm a hard worker.help_thanks"Thank you kindly.ask_helphelp_beg$Please, I beg you.help_never"Never mind, then.help_who(Who else could help?demand_now$Now! Hand it over!demanddemand_keepFine. Keep it.demand_twice0Don't make me ask twice.demand_joking$I was only joking.beg_blessBless you.begbeg_please(Please, just a coin.beg_starvingI'm starving.beg_anyway"Thank you anyway.joke_another*Want to hear another?jokejoke_toughTough crowd.joke_good"Ha! Good one, eh?agree_gladGlad we agree.
+agreeagree_settled$Then it's settled.agree_indeedIndeed.disagree_fairFair enough.disagreedisagree_wrongYou're wrong.disagree_agree0Let's agree to disagree.small_quiteQuite so.small_talksmall_fine_day"It is a fine day.small_newssmall_workHow's the work?brag_best(Truly, I'm the best.bragbrag_believe"Don't believe me?brag_show"I could show you.family_proud$You must be proud.ask_familyfamily_sorry.I'm sorry to hear that.family_married Are you married?family_mine*I miss my own family.opinion_friends*I hope we're friends.ask_opinionopinion_why,Why don't you like me?opinion_better*What can I do better?opinion_glad(I'm glad to hear it.follow_please&Please, I need you.ask_followfollow_neverNever mind.follow_fun&Come, it'll be fun.dismiss_going Fine, I'm going.dismissdismiss_sorry(Sorry to bother you.dismiss_staying.I'm not going anywhere.command_nowDo it now!commandcommand_pleasePlease?command_good
+Good.calm_no_harm*Truly, no harm meant.calmcalm_good_now Are we good now?calm_breathe*Breathe. All is well.confused_neverconfused confused_plainly,Let me say it plainly."confused_misspoke$Sorry, I misspoke.confused_nameconfused_newsany_farewellFarewell.any_goodbye Goodbye, <name>.any_thanksany_sorryI'm sorry. any_tell_subject0Tell me about <subject>. any_know_subject<What do you know of <subject>?any_newsany_calmCalm down.any_leave_beLeave me be.any_foolYou're a fool.any_like_meDo you like me?any_followCome with me.any_friend*You're a good friend.any_beast_easyEasy, easy.any_beast_goodGood beast.any_beast_stay
+Stay.any_beast_comeCome here.any_beast_shoo
+Shoo!any_beast_sitSit.topic_king_12Is the king a just ruler?topicstopic_king_20Where does the king sit?topic_king_3&Long live the king.topic_guards_1,Are the guards honest?guardstopic_guards_22Is there much crime here?topic_weather_10Will it rain, you think?weathertopic_weather_20Fine weather for travel.topic_village_1:How long have you lived here?villagetopic_village_20Is it good to live here?topic_mine_12Is the mine still worked?minetopic_mine_2*What ore do they dig?topic_sea_1*Do ships put in here?seatopic_sea_20Is the sea rough lately?topic_beasts_10Are the woods dangerous?beaststopic_beasts_2,Have wolves been seen?topic_war_1Is war coming?wartopic_war_2*Who is fighting whom?topic_gods_14Which gods do you pray to?godstopic_gods_2(Where is the temple?topic_road_1roadtopic_road_22Where does the road lead?topic_tavern_1.Where can I get a meal?taverntopic_tavern_2*Is the ale good here?topic_money_1*Are taxes heavy here?
+moneytopic_money_20Where's coin to be made?"topic_smuggling_10Got anything... special?smuggling"topic_smuggling_2(I won't tell a soul.topic_arms_14Who sells the best blades?armstopic_arms_2$Where's the smith?topic_romance_14Is there someone you love?romancetopic_romance_2.Do you believe in love? Ö
+
+
+
+
+ "
+$&
+(*
+,.
+02
+46
+8:
+
+<>
+@B
+DF
+@B
+HJ
+@Bd
+LN
+ @PR
+TV
+ @X
+Z\
+@X
+^`
+@Xbd
+fh
+jl
+
+np
+@rtvx
+z|
+@r~€‚
+„†
+ @rˆ
+ŠŒ
+$@r
+’
+ @r”–
+˜š
+ @rœ
+ 
+ @r¢
+¤¦
+ @r¨
+ª¬
+ @®°
+²´
+ @®¶
+¸º
+@®¼
+¾À
+ @®ÂÄ
+ÆÈ
+@ÊÌÎĞ
+@ÊÌÒÔ
+@ÊÌ
+ÖØ
+@ÊÌ
+ÚÜ
+@ÊÌŞà
+âä"
+âæè
+âêì
+âîğ
+â
+òô
+â@Böø
+âúü
+â
+ş€
+â@X
+‚„
+â @B†ˆ
+ŠŒ
+Š’
+Š”–
+Š˜š
+œ 
+œ¢¤
+œ¦¨
+œª¬
+®°²
+®´¶
+®@B¸º
+®¼¾
+®ÀÂ
+ÄÆÈ
+ÄÊÌ
+ÄÎĞ
+ÄÒÔ
+ÄÖØ
+ÄÚÜ
+Şàâ
+Şäæ
+Ş
+èê
+Şìî
+Şğò
+ôö"
+ôøú
+ôüş
+ô€‚
+ô„†
+ˆŠŒ
+ˆ
+ˆ’ş
+”–˜
+”
+šœ
+”@B 
+”¢¤
+”¦¨
+”ª¬
+®°²
+®
+´¶
+®@Bd¸º
+®
+¼¾
+® @BdÀÂ
+ÄÆÈ
+ÄÊÌ
+ÄÎĞ
+Ä
+ÒÔ
+Ä@XÖØ
+ÚÜŞ
+Úàâ
+Úäæ
+Ú
+èê
+Ú@rtvxìî
+Úğò
+ôöø
+ôúü
+ôş€
+ô‚„
+ô†ˆ
+ŠŒ
+Š’
+Š”–
+Š˜š
+Šœ
+Š ¢
+¤¦¨
+¤ª¬
+¤®°
+¤²´
+¶¸º
+¶¼¾
+¶ÀÂ
+¶ÄÆ
+¶ÈÊ
+ÌÎĞ
+ÌÒÔ
+ÌÖØ
+ÌÚÜ
+ÌŞà
+âäæ
+âèê
+âìî
+âğò
+ôöø
+ôúü
+ôş€
+ô‚„
+†ˆŠ
+†Œ
+†’
+†”–
+˜šœ
+˜ 
+˜¢¤
+˜¦¨
+ª¬®
+ª°²
+ª´¶
+¸º¼
+¸¾À
+¸ÂÄ
+ÆÈÊ
+ÆÌÎ
+ÆĞÒ
+ÔÖØ
+ÔÚì
+ÔÜŞ
+Ôàâ
+äæè
+äêì
+äîğ
+òôö
+òøú
+òüş
+ò€‚
+„
+†ˆ
+„@XŠŒ
+„
+
+„@B’”
+–˜š
+–œ
+– ¢
+¤¦¨
+¤ª¬
+¤®°
+²´¶
+²¸º
+²¼¾
+ÀÂÄ
+ÀÆÈ
+ÀÊš
+ÌÎĞ
+ÌÒÔ
+ÌÖ"
+ÌØì
+ÌÚÜŞàâ¢äæ
+èêìîğì
+òô@®°¼öøúüş€‚„@B†ˆ@BdŠŒ@ÊÌ @ÊÌ’”@ÊÌ–˜@ÊÌšœ@ÊÌ 
+@ÊÌ¢¤¦ ¨ª¦¬®¦°²¦´ ¶¸¦´ º¼¦¾ ÀÂ¦¾ÄÆ¦È ÊÌ¦ÈÎĞ¦Ò ÔÖ¦ÒØÚ¦Ü Şà¦Üâä¦æ èê¦æìî¦ğ òô¦ğöø¦ú üş¦ú€¬¦‚ „†¦‚ˆŠ¦Œ ¦Œ’”¦– ˜š¦–œ¦  ¢¤¦ ¦¨¦ª ¬®¦ª°²¦´ ¶¸¦´

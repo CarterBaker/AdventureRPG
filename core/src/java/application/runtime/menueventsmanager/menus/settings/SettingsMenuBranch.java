@@ -25,7 +25,10 @@ public class SettingsMenuBranch extends BranchPackage {
      * SettingsTab at a time — this branch owns the tabs and clears the list,
      * and the section branches fill it. Display settings move the game's own
      * window, so an editor preview shows a note instead; the launcher's
-     * window keeps its frame, so there they wait for the game.
+     * window keeps its frame, so there they wait for the game. The Talk tab
+     * belongs to SettingsQuickReplyBranch, which hands itself over as it
+     * wakes wherever the game's talk exists; the launcher, which has none,
+     * shows a note there.
      */
 
     // Internal
@@ -35,6 +38,7 @@ public class SettingsMenuBranch extends BranchPackage {
     private SettingsSystem settingsSystem;
     private SettingsOptionBranch settingsOptionBranch;
     private SettingsBindingBranch settingsBindingBranch;
+    private SettingsQuickReplyBranch settingsQuickReplyBranch;
 
     // Colors
     private MenuColorStruct activeTabColor;
@@ -114,6 +118,9 @@ public class SettingsMenuBranch extends BranchPackage {
         if (session == null)
             return;
 
+        if (settingsQuickReplyBranch != null)
+            settingsQuickReplyBranch.endWriting();
+
         if (session.isRenderSettingsChanged())
             settingsSystem.onRenderSettingsChanged();
 
@@ -140,6 +147,9 @@ public class SettingsMenuBranch extends BranchPackage {
 
         session.setActiveTab(tab);
         session.setCapturingBinding(null);
+
+        if (settingsQuickReplyBranch != null)
+            settingsQuickReplyBranch.endWriting();
 
         populateTabs(session);
         refreshOptions(session);
@@ -184,6 +194,7 @@ public class SettingsMenuBranch extends BranchPackage {
                 settingsBindingBranch.populateBindings(session);
             }
             case GAMEPLAY -> settingsOptionBranch.populateGameplay(session);
+            case TALK -> populateTalk(session);
             case AUDIO -> settingsOptionBranch.populateAudio(session);
             case ACCESSIBILITY -> injectPlaceholder(
                     session,
@@ -205,6 +216,20 @@ public class SettingsMenuBranch extends BranchPackage {
         }
 
         settingsOptionBranch.populateDisplay(session);
+    }
+
+    private void populateTalk(SettingsSessionStruct session) {
+
+        if (settingsQuickReplyBranch == null) {
+            injectPlaceholder(
+                    session,
+                    SettingsTab.TALK.getTitle(),
+                    RuntimeSetting.SETTINGS_PLACEHOLDER_GAME_ONLY,
+                    RuntimeSetting.SETTINGS_PLACEHOLDER_TALK_UNAVAILABLE);
+            return;
+        }
+
+        settingsQuickReplyBranch.populateQuickReplies(session);
     }
 
     void injectSectionHeader(SettingsSessionStruct session, String title) {
@@ -250,8 +275,20 @@ public class SettingsMenuBranch extends BranchPackage {
             return;
         }
 
+        if (settingsQuickReplyBranch != null && settingsQuickReplyBranch.isWriting(session)) {
+            settingsQuickReplyBranch.updateWriting(session, rawInput);
+            return;
+        }
+
         if (rawInput.isKeyClicked(Keys.ESCAPE))
             pendingCloses.add(session);
+    }
+
+    // Talk \\
+
+    // The branch filling the Talk tab, handed over as it wakes where the game's talk exists
+    void setQuickReplyBranch(SettingsQuickReplyBranch settingsQuickReplyBranch) {
+        this.settingsQuickReplyBranch = settingsQuickReplyBranch;
     }
 
     // Accessible \\

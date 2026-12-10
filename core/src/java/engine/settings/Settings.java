@@ -11,7 +11,8 @@ public class Settings {
      * User-configurable runtime values. Serialized to and from disk via
      * SettingsUtility. Fields are public and mutable — patched at runtime and
      * flushed on close or settings change. Bindings hold stored input codes,
-     * so a binding may be a key or a mouse button. The main menu streams the
+     * so a binding may be a key or a mouse button. The talk lists hold what a
+     * player changed of the quick replies. The main menu streams the
      * world behind it on its own distances apart from play, and either can
      * leave out its chunks or its distant terrain.
      */
@@ -90,6 +91,14 @@ public class Settings {
     // Interface
     public int minTextSize = EngineSetting.FONT_MIN_SIZE_DEFAULT;
 
+    // Talk — the quick replies the player changed, by key: the lines turned off, and every line the player wrote or
+    // reworded, its words and, for a line of the player's own, the occasion it is offered on, one entry to each
+    // line in all three lists
+    public String[] quickRepliesOff = {};
+    public String[] quickReplyKeys = {};
+    public String[] quickReplyTexts = {};
+    public String[] quickReplyOccasions = {};
+
     // Editor — Interface Colors
     public float[] uiColorBackground = { 0.075f, 0.082f, 0.098f, 1.0f };
     public float[] uiColorPanel = { 0.118f, 0.129f, 0.153f, 1.0f };
@@ -131,6 +140,13 @@ public class Settings {
     public int[] bindCycleNext = { Keys.F };
     public int[] bindLevelUp = { Keys.PAGE_UP };
     public int[] bindLevelDown = { Keys.PAGE_DOWN };
+
+    // Bindings — Talk
+    public int[] bindTalkUp = { Keys.UP };
+    public int[] bindTalkDown = { Keys.DOWN };
+    public int[] bindTalkLeft = { Keys.LEFT };
+    public int[] bindTalkRight = { Keys.RIGHT };
+    public int[] bindTalkSay = { Keys.ENTER };
 
     // Bindings — Music
     public int[] bindPlayInstrument = { Keys.B };

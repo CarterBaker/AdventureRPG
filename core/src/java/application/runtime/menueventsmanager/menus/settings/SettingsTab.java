@@ -16,6 +16,7 @@ public enum SettingsTab {
     CONTROLS(RuntimeSetting.SETTINGS_TAB_CONTROLS, null),
     AUDIO(RuntimeSetting.SETTINGS_TAB_AUDIO, null),
     GAMEPLAY(RuntimeSetting.SETTINGS_TAB_GAMEPLAY, null),
+    TALK(RuntimeSetting.SETTINGS_TAB_TALK, null),
     ACCESSIBILITY(RuntimeSetting.SETTINGS_TAB_ACCESSIBILITY, RuntimeSetting.SETTINGS_PLACEHOLDER_ACCESSIBILITY);
 
     // Values

@@ -7,6 +7,7 @@ import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueWeightStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import engine.root.EngineSetting;
@@ -37,7 +38,9 @@ public class DialogueManager extends ManagerPackage {
      * back. react() holds a turn on an event intent rather than on words —
      * a being seen, struck or listened in on, or one opening a chat on a topic
      * drawTopic() chose from those it knows — so barks and chatter between
-     * beings are answered and worded exactly as talk is. disposeBeing() gives a being its traits, name and resting moods
+     * beings are answered and worded exactly as talk is. offer() lists the
+     * quick replies a speaker may say next instead of typing.
+     * disposeBeing() gives a being its traits, name and resting moods
      * as it enters the world, and relateBeings() binds two of them. Turns are
      * answered on the main thread; a turn costs microseconds and allocates
      * only the words it reads.
@@ -54,6 +57,7 @@ public class DialogueManager extends ManagerPackage {
     private DialogueWordingBranch dialogueWordingBranch;
     private DialogueLearnBranch dialogueLearnBranch;
     private DialogueBeingBranch dialogueBeingBranch;
+    private DialogueOfferBranch dialogueOfferBranch;
 
     // Models
     private DialogueWeightStruct understandingWeights;
@@ -78,6 +82,7 @@ public class DialogueManager extends ManagerPackage {
         this.dialogueWordingBranch = create(DialogueWordingBranch.class);
         this.dialogueLearnBranch = create(DialogueLearnBranch.class);
         this.dialogueBeingBranch = create(DialogueBeingBranch.class);
+        this.dialogueOfferBranch = create(DialogueOfferBranch.class);
     }
 
     @Override
@@ -155,6 +160,17 @@ public class DialogueManager extends ManagerPackage {
     public short drawTopic(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
         dialogueBeingBranch.read(exchange, listener, speaker);
         return dialogueRespondBranch.drawTopic(exchange);
+    }
+
+    // The quick replies the speaker may say to the listener next, as the talk now stands, the best first: the
+    // listener is read as it stands toward the speaker and every line the settings leave on is weighed
+    public void offer(
+            DialogueExchangeStruct exchange,
+            EntityInstance listener,
+            EntityInstance speaker,
+            DialogueOfferStruct offer) {
+        dialogueBeingBranch.read(exchange, listener, speaker);
+        dialogueOfferBranch.offer(exchange, offer);
     }
 
     // Beings \\

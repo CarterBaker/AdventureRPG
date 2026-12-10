@@ -4,13 +4,16 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.menupipeline.util.MenuColorStruct;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -44,7 +47,13 @@ public class DialogueBranch extends BranchPackage implements InputListener {
      * before the menu closes, as they do when a chat listened to ends; the
      * pause binding closes it sooner, and it closes by itself if the resident
      * falls, leaves the world or stops being calm. Typed characters are read
-     * from whichever OS window this context lives in.
+     * from whichever OS window this context lives in. Instead of typing, the
+     * player may flip the lower paper — by its tab or the talk bindings — to
+     * the quick replies DialogueManager offers for the talk as it stands, two
+     * columns of the best lines, move among them with the talk bindings and
+     * say one with the say binding or a click: saying a line is typing it,
+     * and the paper flips back to show the answer. Typing anything flips it
+     * back as well.
      */
 
     // Internal
@@ -66,6 +75,12 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private NpcChatStruct listened;
     private int listenedRevision;
 
+    // Quick Replies — the lines offered, whether the lower paper lists them, and the one marked
+    private DialogueOfferStruct offer;
+    private boolean listing;
+    private int marked;
+    private MenuColorStruct markedColor;
+
     // Typing
     private Input textInput;
     private StringBuilder typed;
@@ -77,6 +92,10 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     @Override
     protected void create() {
+
+        // Quick Replies
+        this.offer = new DialogueOfferStruct();
+        this.markedColor = new MenuColorStruct(RuntimeSetting.DIALOGUE_REPLY_MARKED_COLOR);
 
         // Typing
         this.typed = new StringBuilder();
@@ -126,8 +145,10 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (listened != null)
             followChat();
 
-        if (!ended)
-            updateTyping();
+        if (!ended && listing)
+            updateListing(window);
+        else if (!ended)
+            updateTyping(window);
 
         this.closeArmed = talkMenu.isVisible();
     }
@@ -180,14 +201,19 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         this.talkMenu = menuManager.openMenu(RuntimeSetting.MENU_DIALOGUE, window);
         this.closeArmed = false;
         this.ended = false;
+        this.listing = false;
         this.caretElapsed = 0f;
         this.caretShown = true;
 
         typed.setLength(0);
         exchange.begin(ThreadLocalRandom.current().nextLong());
 
-        if (listened == null) {
+        if (listened == null)
             npcManager.beginTalk(resident, playerManager.getPlayerForWindow(window.getWindowID()));
+
+        refreshOffer();
+
+        if (listened == null) {
             showSaid(resident, EngineSetting.DIALOGUE_TEXT_NONE);
             refreshHeard();
             return;
@@ -250,12 +276,17 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     // Typing \\
 
-    private void updateTyping() {
+    private void updateTyping(WindowInstance window) {
 
         Input rawInput = textInput;
 
         if (rawInput.isKeyClicked(Keys.ENTER) || rawInput.isKeyClicked(Keys.NUMPAD_ENTER)) {
             say();
+            return;
+        }
+
+        if (inputManager.bindingClicked(KeyBindings.TALK_DOWN, window)) {
+            showReplies();
             return;
         }
 
@@ -281,6 +312,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
                 || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
+        this.listing = false;
         typed.append(character);
         this.caretElapsed = 0f;
         this.caretShown = true;
@@ -310,6 +342,129 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         this.textInput = null;
     }
 
+    // Quick Replies \\
+
+    // The lines the player may say next, offered for the talk as it now stands
+    private void refreshOffer() {
+        dialogueManager.offer(
+                exchange,
+                partner.getEntityInstance(),
+                playerManager.getPlayerForWindow(talkMenu.getWindowID()),
+                offer);
+    }
+
+    // The tab flips the lower paper between typing and the quick replies
+    public void flipReplies(WindowInstance window) {
+
+        if (talkMenu == null || talkMenu.getWindow() != window || ended)
+            return;
+
+        if (listing)
+            showTyping();
+        else
+            showReplies();
+    }
+
+    // A line clicked is said
+    public void pickReply(String place, WindowInstance window) {
+
+        if (talkMenu == null || talkMenu.getWindow() != window || ended)
+            return;
+
+        sayReply(Integer.parseInt(place));
+    }
+
+    private void showReplies() {
+
+        if (offer.getCount() == 0)
+            return;
+
+        this.listing = true;
+        this.marked = 0;
+        refreshHeard();
+    }
+
+    private void showTyping() {
+        this.listing = false;
+        refreshHeard();
+    }
+
+    // The talk bindings move the mark over the columns, up past the first row back to typing; the say binding says
+    // the line marked, and Backspace goes back to typing
+    private void updateListing(WindowInstance window) {
+
+        if (inputManager.bindingClicked(KeyBindings.TALK_SAY, window))
+            sayReply(marked);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_UP, window))
+            moveMark(-1, 0);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_DOWN, window))
+            moveMark(1, 0);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_LEFT, window))
+            moveMark(0, -1);
+        else if (inputManager.bindingClicked(KeyBindings.TALK_RIGHT, window))
+            moveMark(0, 1);
+        else if (textInput.isKeyClicked(Keys.BACKSPACE))
+            showTyping();
+    }
+
+    // The mark moved by rows and columns, held where no line lies; a column fills from the top before the next
+    private void moveMark(int rowStep, int columnStep) {
+
+        int row = marked % RuntimeSetting.DIALOGUE_REPLY_ROWS + rowStep;
+        int place = marked + rowStep + columnStep * RuntimeSetting.DIALOGUE_REPLY_ROWS;
+
+        if (row < 0) {
+            showTyping();
+            return;
+        }
+
+        if (row >= RuntimeSetting.DIALOGUE_REPLY_ROWS || place < 0 || place >= offer.getCount())
+            return;
+
+        this.marked = place;
+        refreshReplies();
+    }
+
+    // Saying a line is typing it: its words are said, and the paper flips back to show the answer
+    private void sayReply(int place) {
+
+        if (place >= offer.getCount())
+            return;
+
+        this.listing = false;
+        typed.setLength(0);
+        typed.append(offer.getText(place));
+        say();
+    }
+
+    // Each line offered on a row of its column, the one marked in the marked colour
+    private void refreshReplies() {
+
+        menuManager.ejectAll(talkMenu, RuntimeSetting.ENTRY_DIALOGUE_REPLIES);
+        menuManager.ejectAll(talkMenu, RuntimeSetting.ENTRY_DIALOGUE_REPLIES + 1);
+
+        if (!listing)
+            return;
+
+        for (int place = 0; place < offer.getCount(); place++)
+            injectReply(place);
+    }
+
+    private void injectReply(int place) {
+        menuManager.inject(
+                talkMenu,
+                RuntimeSetting.ENTRY_DIALOGUE_REPLIES + place / RuntimeSetting.DIALOGUE_REPLY_ROWS,
+                RuntimeSetting.MENU_DIALOGUE_REPLY_ROW,
+                row -> {
+                    ElementInstance label = row.findChildById(RuntimeSetting.ELEMENT_DIALOGUE_REPLY_LABEL);
+                    row.setActionArgOverride(Integer.toString(place));
+                    label.setFontText(offer.getText(place).toString());
+
+                    if (place == marked)
+                        label.setColorOverride(markedColor);
+                });
+    }
+
     // Say \\
 
     // What was typed is said to the resident, its answer is shown and acted on, and those in earshot hear it
@@ -328,6 +483,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         npcManager.overhear(player, listener, exchange.getAffinityShift());
 
         typed.setLength(0);
+        refreshOffer();
         showSaid(partner, exchange.getSaid());
         refreshHeard();
 
@@ -343,6 +499,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         this.ended = true;
         this.endSeconds = RuntimeSetting.DIALOGUE_END_SECONDS;
+        showTyping();
     }
 
     private boolean isEndOver() {
@@ -368,20 +525,26 @@ public class DialogueBranch extends BranchPackage implements InputListener {
                 said);
     }
 
-    // The lower paper: what the player is typing under its own name, or before it types while listening in, the
-    // line the newest answered under its speaker's name, or else what the player last said
+    // The lower paper: the quick replies while it lists them, under the player's name; else what the player is
+    // typing under its own name, or before it types while listening in, the line the newest answered under its
+    // speaker's name, or else what the player last said
     private void refreshHeard() {
 
-        boolean answered = listened != null && typed.length() == 0;
+        boolean answered = listened != null && typed.length() == 0 && !listing;
 
         lineScratch.setLength(0);
-        lineScratch.append(answered ? listened.getAnswered() : typed.length() > 0 ? typed : exchange.getHeard());
 
-        if (caretShown && !ended && !answered)
+        if (!listing)
+            lineScratch.append(answered ? listened.getAnswered() : typed.length() > 0 ? typed : exchange.getHeard());
+
+        if (caretShown && !ended && !answered && !listing)
             lineScratch.append(RuntimeSetting.DIALOGUE_CARET);
 
+        setText(RuntimeSetting.ENTRY_DIALOGUE_FLIP_LABEL,
+                listing ? RuntimeSetting.DIALOGUE_FLIP_TO_TYPING : RuntimeSetting.DIALOGUE_FLIP_TO_REPLIES);
         setText(RuntimeSetting.ENTRY_DIALOGUE_HEARD_NAME,
                 answered ? resolveName(listened.getAnsweredBy()) : RuntimeSetting.DIALOGUE_PLAYER_NAME);
+        refreshReplies();
         SpeechLineUtility.showLines(
                 talkMenu,
                 RuntimeSetting.ENTRY_DIALOGUE_HEARD,

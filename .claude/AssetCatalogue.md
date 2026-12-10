@@ -855,8 +855,15 @@ One line per session that changed this file: the date, what was added or removed
   bubble menu), added the event intents and their replies to `intents/Intents.arpg` and `replies/Replies.arpg`, marked
   `smuggling` private and added the private `romance` topic in `topics/Topics.arpg`, and added the `event` and
   `private` fields to `schemas/Intents.arpg` and `schemas/Topics.arpg`.
+- 2026-12-10: Quick replies and the talk board in the game's art. Added `quickreplies/QuickReplies.arpg` (235 lines
+  the talk board offers in place of typing) and `schemas/QuickReplies.arpg`; regenerated
+  `sprites/menus/dialogue/Board.png` (the inventory board's planks restacked to the talk board's shape) and
+  `sprites/menus/dialogue/Bubble.png` (redrawn in the notes' paper and ink); deleted `sprites/menus/dialogue/Paper`
+  (`.png` and `.arpg`), the papers now being the settings menu's own note; rewrote `menus/Dialogue.arpg` (the lower
+  paper's quick reply columns and flip tab) and `menus/Settings.arpg` (the Talk tab's rows), and reworded the
+  `confused` intent's description in `intents/Intents.arpg`.
 
-## Textures and Sprites (2616 files)
+## Textures and Sprites (2615 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -940,7 +947,6 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `Board`
 - `Bubble`
-- `Paper`
 
 ### `assets/sprites/menus/hud/`
 
@@ -2388,7 +2394,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3910 files)
+## Data Files (3911 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -3454,6 +3460,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Professions.arpg`
 
+### `assets/quickreplies/`
+
+`QuickReplies.arpg`
+
 ### `assets/races/`
 
 `Human.arpg`
@@ -3492,7 +3502,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
 `Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
-`Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
+`Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
 `Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
 `Shortcuts.arpg`,
 `Skills.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
@@ -3941,7 +3951,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/sprites/menus/dialogue/`
 
-`Board.arpg`, `Paper.arpg`
+`Board.arpg`
 
 ### `assets/sprites/menus/hud/`
 

@@ -285,6 +285,7 @@ public class EngineSetting {
     public static final String PASS_PATH = "processingpasses";
     public static final String PHRASE_PATH = "phrases";
     public static final String PROFESSION_PATH = "professions";
+    public static final String QUICK_REPLY_PATH = "quickreplies";
     public static final String RACE_PATH = "races";
     public static final String BONE_CONTROL_PATH = "bonecontrols";
     public static final String RELATION_PATH = "relations";
@@ -3676,6 +3677,8 @@ public class EngineSetting {
     public static final String DIALOGUE_LINE_CLOSINGS = "}]>";
     public static final String DIALOGUE_LINE_OPENINGS = "{[<";
     public static final char DIALOGUE_LINE_PHRASE_OPEN = '{';
+    public static final char DIALOGUE_LINE_VALUE_CLOSE = '>';
+    public static final char DIALOGUE_LINE_VALUE_OPEN = '<';
     public static final float DIALOGUE_LINE_WEIGHT_DEFAULT = 1f;
     public static final char DIALOGUE_LINE_WORD_OPEN = '[';
     public static final String DIALOGUE_MARKS = ",.!?;:";
@@ -3705,6 +3708,22 @@ public class EngineSetting {
     public static final int DIALOGUE_WORDING_CANDIDATES = 4;
     public static final int DIALOGUE_WORDING_FEATURE_CAPACITY = 256;
     public static final String DIALOGUE_WORD_JOINERS = "'-";
+
+    // Quick Replies — the lines a talk offers its speaker to say instead of typing: how many are offered at once and
+    // the longest one may run, what a line suited to the occasion and to the topic is worth beside its weight, how
+    // far the offer is shuffled from one turn to the next, the occasions a line may name besides the intents it
+    // follows, the prefix of the keys a player's own lines are given, and the salt and shift the shuffle is drawn
+    // with
+    public static final int QUICK_REPLY_OFFERED = 6;
+    public static final int QUICK_REPLY_LENGTH_MAX = 32;
+    public static final float QUICK_REPLY_OCCASION_FIT = 2f;
+    public static final float QUICK_REPLY_TOPIC_FIT = 2f;
+    public static final float QUICK_REPLY_SHUFFLE = 0.6f;
+    public static final int QUICK_REPLY_SHUFFLE_SHIFT = 8;
+    public static final String QUICK_REPLY_OCCASION_ANY = "any";
+    public static final String QUICK_REPLY_OCCASION_OPENING = "opening";
+    public static final String QUICK_REPLY_OWN_PREFIX = "own_";
+    public static final int QUICK_REPLY_SALT = 0x6C44198C;
 
     // Dialogue Models — the three weight tables built at every boot from the content and the lessons: how many
     // feature buckets each holds, how fast each learns and how sharply it chooses, how many times the examples are

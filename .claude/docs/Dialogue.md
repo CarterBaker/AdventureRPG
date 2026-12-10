@@ -80,6 +80,7 @@ heard from words (understanding gives it no share). The engine names five, all r
 | Relations | `relations/` | What one being is to another: `bond`, `inverse` |
 | Verdicts | `verdicts/` | Trainer judgements: worth to `understanding`, `response`, `wording` |
 | Scenarios | `scenarios/` | Trainer beings: `listener`, `profession`, `traits`, `moods`, `affinity`, `morality`, `relation` |
+| Quick Replies | `quickreplies/` | Lines offered in place of typing: `text`, `after`, `topics`, `weight`, `when` (§9) |
 | Lessons | `lessons/` | Judged turns, written only by the trainer (no schema) |
 
 All but lessons are array-layout files with a schema, named by `name`. The intent `confused` and the five event
@@ -183,9 +184,9 @@ listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 ## 9. In game
 
 - **The talk board.** Facing a calm resident within `DIALOGUE_REACH_BLOCKS`, the activate binding opens the talk menu
-  (`menus/Dialogue.arpg`, `Talk`): a wooden board holding two papers. The upper paper holds what the resident says
-  under its name, the lower what the player types (and, until it types again, what it last said) under "You". Nothing
-  earlier is shown. The resident stands and attends. Enter says what was typed; the pause binding closes the talk; a
+  (`menus/Dialogue.arpg`, `Talk`): a wooden board in the game's planks holding two papers, the game's own note paper.
+  The upper paper holds what the resident says under its name, the lower what the player types (and, until it types
+  again, what it last said) under "You". Nothing earlier is shown. The resident stands and attends. Enter says what was typed; the pause binding closes the talk; a
   reply that ends it lingers `DIALOGUE_END_SECONDS`.
 - **Listening in.** Faced while it chats with another resident, the board shows the chat instead: the line last said
   on the upper paper and the line it answered on the lower, each under its speaker's name, rewritten as the chat goes
@@ -201,6 +202,24 @@ listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 - **Barks** (`NpcSpeechBranch`). A calm resident free of talk may greet the nearest player it sees within
   `NPC_BARK_REACH_BLOCKS` (`noticed`, checked every `NPC_BARK_CHECK_SECONDS` at `NPC_BARK_CHANCE`, then not again for
   `NPC_BARK_COOLDOWN_SECONDS`); a struck one cries out (`struck`, at most every `NPC_STRUCK_BARK_COOLDOWN_SECONDS`).
+- **Quick replies** (`quickreplies/`, `QuickReplyManager`, `DialogueManager.offer`). Instead of typing, the player
+  flips the lower paper, by its tab or Reply Down, to the best `QUICK_REPLY_OFFERED` lines for the talk as it stands,
+  two columns of three. The Reply bindings move the mark (up past the first row flips back), Say Reply or a click says
+  the line marked, exactly as if it had been typed, and the paper flips back to show the answer; typing flips back too.
+  A quick reply is at most `QUICK_REPLY_LENGTH_MAX` characters and may name `<player>`, `<name>`, `<title>` and
+  `<subject>`, filled in as the being's reply fills them. It comes `after` the `opening` (nothing said yet) or the
+  intents it follows, any turn when it names none; it suits its `topics` when it names any; and its `when` must permit
+  the being (its regard, relation, nature, mood and trade; a beast only ever gets lines naming a wordless trait). A
+  line is worth its `weight`, plus `QUICK_REPLY_OCCASION_FIT` for meeting the occasion and `QUICK_REPLY_TOPIC_FIT` for
+  the topic, plus up to `QUICK_REPLY_SHUFFLE` drawn from the being's name and its last words, so the offer changes
+  from being to being and turn to turn; a line naming `<subject>` waits for a topic.
+- **The Talk tab** of the game's Settings (`SettingsQuickReplyBranch`). One folding section to each occasion (the
+  opening, after each intent a speaker may mean, any time), starting folded: each line's switch turns it off, a click
+  on its words rewrites it (Enter keeps, Escape leaves, words cleared give a line back its own or remove a player's
+  line), and Add a Line writes a line of the player's own for the section's occasion. The settings file keeps only
+  what changed, by key (`quickRepliesOff`, and `quickReplyKeys` / `quickReplyTexts` / `quickReplyOccasions`, one
+  entry to each line written or reworded), so content added later reaches every player. The launcher, which holds no
+  talk, shows a note there. The talk bindings are listed under Talk in the Controls tab, for a pad to be mapped to.
 - **Speech bubbles** (`SpeechBubbleSystem`, `Bubble` in `menus/Dialogue.arpg`). Every bark and chat line hangs over its
   speaker's head for `NPC_SPEECH_SECONDS` in one of `NPC_SPEECH_MAX` slots, shown as a comic bubble while the speaker
   is within `SPEECH_BUBBLE_RANGE_BLOCKS` of the camera and in front of it. The player's own talk shows on the board,
@@ -221,7 +240,7 @@ Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replie
 
 ## 11. Not yet built
 
-See `.claude/Handoff.md`: quick replies and their settings page, the editor's trainer tabs (conversation log and live
+See `.claude/Handoff.md`: the editor's trainer tabs (conversation log and live
 trainer with tags), NPC identity and lifetimes, nicknames, quests, crime, affinity, factions, territories and the
 economy. Older items from delivery 77: saving dispositions, world knowledge in answers, trade, gifts and romance
 actions, breeding and more content.

@@ -4,6 +4,7 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.phrasemanager.PhraseManager;
+import application.bootstrap.dialoguepipeline.quickreplymanager.QuickReplyManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.scenariomanager.ScenarioManager;
@@ -20,8 +21,8 @@ public class DialoguePipeline extends PipelinePackage {
      * lean toward, the traits and relations every condition names, the
      * dictionary whose words carry conditions, the phrases, topics and
      * replies whose lines draw on all of those, the intents that name their
-     * replies, DialogueManager, which builds the three models from them and
-     * holds every talk, and last the verdicts and scenarios the trainer
+     * replies, the quick replies a talk offers after them, DialogueManager,
+     * which builds the three models from them and holds every talk, and last the verdicts and scenarios the trainer
      * judges and practises with. The pipeline is created after the
      * progression pipeline, whose professions conditions name, and ahead of
      * the entity pipeline, whose NPC definitions name traits.
@@ -37,6 +38,7 @@ public class DialoguePipeline extends PipelinePackage {
         create(TopicManager.class);
         create(ReplyManager.class);
         create(IntentManager.class);
+        create(QuickReplyManager.class);
         create(DialogueManager.class);
         create(VerdictManager.class);
         create(ScenarioManager.class);

@@ -3,6 +3,7 @@ package engine.settings;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Arrays;
 
 import engine.input.Binding;
 import engine.input.InputCode;
@@ -116,6 +117,7 @@ public class SettingsUtility extends EngineUtility {
         sanitizePostProcessing(settings);
         sanitizeAudio(settings);
         sanitizeColors(settings);
+        sanitizeQuickReplies(settings);
         settings.minTextSize = Math.clamp(
                 settings.minTextSize,
                 EngineSetting.FONT_MIN_SIZE_MIN,
@@ -208,6 +210,19 @@ public class SettingsUtility extends EngineUtility {
         settings.uiColorWindowHover = sanitizeColor(settings.uiColorWindowHover, defaults.uiColorWindowHover);
     }
 
+    // The three lists of lines the player wrote or reworded hold one entry to each line, so a longer one is cut to
+    // the shortest
+    private static void sanitizeQuickReplies(Settings settings) {
+
+        int count = Math.min(
+                settings.quickReplyKeys.length,
+                Math.min(settings.quickReplyTexts.length, settings.quickReplyOccasions.length));
+
+        settings.quickReplyKeys = Arrays.copyOf(settings.quickReplyKeys, count);
+        settings.quickReplyTexts = Arrays.copyOf(settings.quickReplyTexts, count);
+        settings.quickReplyOccasions = Arrays.copyOf(settings.quickReplyOccasions, count);
+    }
+
     private static float[] sanitizeColor(float[] color, float[] fallback) {
 
         if (color == null || color.length != EngineSetting.COLOR_CHANNEL_COUNT)
@@ -275,6 +290,9 @@ public class SettingsUtility extends EngineUtility {
         if (type == float[].class)
             return readFloatArray(element.getAsArray());
 
+        if (type == String[].class)
+            return readStringArray(element.getAsArray());
+
         return throwException("Settings field type is not supported: " + type.getSimpleName());
     }
 
@@ -294,6 +312,9 @@ public class SettingsUtility extends EngineUtility {
 
         if (value instanceof float[] floatArray)
             return writeFloatArray(floatArray);
+
+        if (value instanceof String[] stringArray)
+            return writeStringArray(stringArray);
 
         return throwException("Settings field type is not supported: " + value.getClass().getSimpleName());
     }
@@ -318,6 +339,16 @@ public class SettingsUtility extends EngineUtility {
         return values;
     }
 
+    private static String[] readStringArray(ArpgArrayStruct array) {
+
+        String[] values = new String[array.size()];
+
+        for (int i = 0; i < values.length; i++)
+            values[i] = array.get(i).getAsString();
+
+        return values;
+    }
+
     private static ArpgArrayStruct writeIntArray(int[] values) {
 
         ArpgArrayStruct array = new ArpgArrayStruct();
@@ -333,6 +364,16 @@ public class SettingsUtility extends EngineUtility {
         ArpgArrayStruct array = new ArpgArrayStruct();
 
         for (float value : values)
+            array.add(value);
+
+        return array;
+    }
+
+    private static ArpgArrayStruct writeStringArray(String[] values) {
+
+        ArpgArrayStruct array = new ArpgArrayStruct();
+
+        for (String value : values)
             array.add(value);
 
         return array;
@@ -361,6 +402,11 @@ public class SettingsUtility extends EngineUtility {
         KeyBindings.CYCLE_NEXT.set(toInputCodes(settings.bindCycleNext));
         KeyBindings.LEVEL_UP.set(toInputCodes(settings.bindLevelUp));
         KeyBindings.LEVEL_DOWN.set(toInputCodes(settings.bindLevelDown));
+        KeyBindings.TALK_UP.set(toInputCodes(settings.bindTalkUp));
+        KeyBindings.TALK_DOWN.set(toInputCodes(settings.bindTalkDown));
+        KeyBindings.TALK_LEFT.set(toInputCodes(settings.bindTalkLeft));
+        KeyBindings.TALK_RIGHT.set(toInputCodes(settings.bindTalkRight));
+        KeyBindings.TALK_SAY.set(toInputCodes(settings.bindTalkSay));
         KeyBindings.PLAY_INSTRUMENT.set(toInputCodes(settings.bindPlayInstrument));
         KeyBindings.SONGBOOK.set(toInputCodes(settings.bindSongbook));
         KeyBindings.LEAVE_INSTRUMENT.set(toInputCodes(settings.bindLeaveInstrument));
@@ -412,6 +458,11 @@ public class SettingsUtility extends EngineUtility {
         settings.bindCycleNext = toCodes(KeyBindings.CYCLE_NEXT);
         settings.bindLevelUp = toCodes(KeyBindings.LEVEL_UP);
         settings.bindLevelDown = toCodes(KeyBindings.LEVEL_DOWN);
+        settings.bindTalkUp = toCodes(KeyBindings.TALK_UP);
+        settings.bindTalkDown = toCodes(KeyBindings.TALK_DOWN);
+        settings.bindTalkLeft = toCodes(KeyBindings.TALK_LEFT);
+        settings.bindTalkRight = toCodes(KeyBindings.TALK_RIGHT);
+        settings.bindTalkSay = toCodes(KeyBindings.TALK_SAY);
         settings.bindPlayInstrument = toCodes(KeyBindings.PLAY_INSTRUMENT);
         settings.bindSongbook = toCodes(KeyBindings.SONGBOOK);
         settings.bindLeaveInstrument = toCodes(KeyBindings.LEAVE_INSTRUMENT);

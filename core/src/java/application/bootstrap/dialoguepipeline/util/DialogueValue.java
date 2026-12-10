@@ -16,4 +16,20 @@ public enum DialogueValue {
 
     // Values
     public static final DialogueValue[] VALUES = values();
+
+    // Utility \\
+
+    // The value the text between the indices names, case ignored, none when it names none
+    public static DialogueValue find(String text, int start, int end) {
+
+        for (int i = 0; i < VALUES.length; i++) {
+
+            String name = VALUES[i].name();
+
+            if (name.length() == end - start && text.regionMatches(true, start, name, 0, name.length()))
+                return VALUES[i];
+        }
+
+        return null;
+    }
 }
