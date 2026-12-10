@@ -3388,6 +3388,7 @@ public class EngineSetting {
     public static final String DEED_SKILL_ADVANCE = "skill_advance";
     public static final String DEED_TRADE_ADVANCE = "trade_advance";
     public static final String DEED_TRADE_PRACTICE = "trade_practice";
+    public static final long IDENTITY_LINEAGE_SALT = 0x3956C25BF348B538L;
     public static final long IDENTITY_NAME_SALT = 0x3C6EF372FE94F82BL;
     public static final long IDENTITY_NONE = 0L;
     public static final long IDENTITY_SPAWN_SALT = 0xA54FF53A5F1D36F1L;
@@ -3558,15 +3559,19 @@ public class EngineSetting {
 
     // Residents — how far an NPC wanders from its spot and how near counts as arrived, how long it idles and how
     // long it walks before giving up, how far off it is drawn, how what it drops is thrown clear of it, the profession
-    // it holds unless it names one, the salts its level and gender are drawn from its spawn with, how many traits it
-    // draws and how far apart it is bound to another unless it says, and how far off it overhears what is said and
-    // how much of it moves it
+    // it holds unless it names one, the salts its level, gender, gear, loot and bonds are drawn from its identity
+    // with, how many traits it draws, how far apart its home may be from another's and the chance the two are bound
+    // unless it says, and how far off it overhears what is said and how much of it moves it
     public static final float DEFAULT_NPC_BOND_BLOCKS = 32f;
+    public static final float DEFAULT_NPC_BOND_CHANCE = 1f;
     public static final int DEFAULT_NPC_TRAIT_DRAWS = 0;
     public static final float DEFAULT_NPC_WANDER_BLOCKS = 4f;
     public static final String NPC_DEFAULT_PROFESSION = "villager";
     public static final long NPC_GENDER_SALT = 0x5BE0CD19137E2179L;
     public static final long NPC_LEVEL_SALT = 0x428A2F98D728AE22L;
+    public static final long NPC_GEAR_SALT = 0x72BE5D74F27B896FL;
+    public static final long NPC_LOOT_SALT = 0x80DEB1FE3B1696B1L;
+    public static final long NPC_BOND_SALT = 0x9BDC06A725C71235L;
     public static final float NPC_ARRIVE_DISTANCE_BLOCKS = 0.5f;
     public static final float NPC_DROP_LIFT_BLOCKS = 0.5f;
     public static final float NPC_DROP_LIFT_SPEED = 3f;
@@ -3653,13 +3658,41 @@ public class EngineSetting {
     public static final float NPC_THREAT_REACH_SCALE = 1.15f;
     public static final float NPC_TRADE_MARGIN_SECONDS = 0.08f;
 
+    // Resident Lives — how long a being of a race lives, how far one life strays either way and the age it comes of
+    // age at, unless its race says; the chance a spot passes to its last holder's child rather than to a newcomer,
+    // the years past coming of age a parent has that child within and a newcomer arrives within, the fewest years a
+    // life is left to run once it takes a spot, the most generations a spot is traced through, the share of a
+    // parent's shape and the chance of each of its colors a child takes after, how often residents are looked over
+    // for having outlived their years, how far from every player one must be to pass away, and the salts a life is
+    // drawn from its identity with
+    public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
+    public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
+    public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
+    public static final float NPC_LINEAGE_CHILD_CHANCE = 0.65f;
+    public static final float NPC_PARENT_AGE_SPAN_YEARS = 24f;
+    public static final float NPC_NEWCOMER_AGE_SPAN_YEARS = 30f;
+    public static final float NPC_LIFE_LEFT_MIN_YEARS = 2f;
+    public static final int NPC_GENERATION_MAX = 4096;
+    public static final float NPC_SHAPE_INHERIT_SHARE = 0.6f;
+    public static final float NPC_COLOR_INHERIT_CHANCE = 0.5f;
+    public static final float NPC_LIFE_CHECK_SECONDS = 5f;
+    public static final float NPC_LIFE_UNSEEN_BLOCKS = 48f;
+    public static final long NPC_LIFESPAN_SALT = 0x59F111F1B605D019L;
+    public static final long NPC_AGE_SALT = 0x923F82A4AF194F9BL;
+    public static final long NPC_LINEAGE_SALT = 0xAB1C5ED5DA6D8118L;
+    public static final long NPC_LOOKS_SALT = 0xD807AA98A3030242L;
+    public static final long NPC_INHERIT_SALT = 0x12835B0145706FBEL;
+
     // Dialogue — how a talk is read, answered and worded: the affinity a being's regard is banded at and how far
     // its morality and a sentence's tone must lean to count, how sure an intent must be before it is acted on, how
     // deep phrases expand, how short a word may be and still be matched one letter off, how long a sentence may be
     // and how many features it and a turn may raise, the names the engine reserves, the brackets and marks of a
     // line, what a mood and a trait default to, how hard kind or harsh words land, how much a repeated wording is
-    // marked down, how many wordings a reply is tried in, and the salts and tries a being's name and traits are
-    // drawn from its identity with
+    // marked down, how many wordings a reply is tried in, the salts and tries a being's name and traits are drawn
+    // from its identity with and the chance a child keeps each trait of its parent's, the phrase whose lines are the
+    // names a being calls another by and the salt one is drawn with, and the tag of the words a name given in talk
+    // is taken from when it gives no name the dictionary keeps or does not know, once a word that only joins others
+    // (the tag of such words) has come before it
     public static final float[] DIALOGUE_AFFINITY_BANDS = { -50f, -15f, 15f, 50f };
     public static final float DIALOGUE_CONFIDENCE_MIN = 0.3f;
     public static final int DIALOGUE_EXPANSION_DEPTH_MAX = 8;
@@ -3689,6 +3722,8 @@ public class EngineSetting {
     public static final float DIALOGUE_MOOD_THRESHOLD = 0.25f;
     public static final float DIALOGUE_MORALITY_BAND = 0.3f;
     public static final long DIALOGUE_NAME_SALT = 0xBB67AE8584CAA73BL;
+    public static final long DIALOGUE_NICKNAME_SALT = 0x243185BE4EE4B28CL;
+    public static final String DIALOGUE_PHRASE_NICKNAME = "nickname";
     public static final String DIALOGUE_PHRASE_TOPIC = "topic";
     public static final String DIALOGUE_RELATION_STRANGER = "stranger";
     public static final float DIALOGUE_REPEAT_PENALTY = 4f;
@@ -3697,12 +3732,16 @@ public class EngineSetting {
     public static final String DIALOGUE_SENTENCE_ENDS = ".!?";
     public static final String DIALOGUE_SENTENCE_MARKS = "?!";
     public static final String DIALOGUE_SPEAKER_NAME_DEFAULT = "traveller";
+    public static final String DIALOGUE_TAG_FUNCTION = "function";
     public static final String DIALOGUE_TAG_NAME = "name";
+    public static final String DIALOGUE_TAG_NOUN = "noun";
     public static final String DIALOGUE_TAG_SEPARATOR = " +";
     public static final String DIALOGUE_TEXT_NONE = "";
     public static final float DIALOGUE_TONE_AFFINITY = 1f;
     public static final float DIALOGUE_TONE_BAND = 0.2f;
     public static final int DIALOGUE_TRAIT_DRAW_TRIES = 4;
+    public static final float DIALOGUE_TRAIT_INHERIT_CHANCE = 0.5f;
+    public static final long DIALOGUE_TRAIT_INHERIT_SALT = 0x550C7DC3D5FFB4E2L;
     public static final int DIALOGUE_TRAIT_MAX = 8;
     public static final long DIALOGUE_TRAIT_SALT = 0x6A09E667F3BCC908L;
     public static final float DIALOGUE_TRAIT_SCALE_DEFAULT = 1f;

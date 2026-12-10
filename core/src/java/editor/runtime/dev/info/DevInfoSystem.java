@@ -5,7 +5,9 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
@@ -31,8 +33,11 @@ public class DevInfoSystem extends SystemPackage {
      * and whole position, the biome, latitude and north heading there, the
      * clock, local solar time and day length, its altitude, the air above it
      * and how far the horizon dips, where the sun and moon stand on its sky,
-     * how far the sun is and how much the air flattens it, and the weather, temperature and
-     * wind. The Properties tab lists it while the Preview was worked in last.
+     * how far the sun is and how much the air flattens it, the weather,
+     * temperature and wind, and the life of the resident its player faces:
+     * its name, age, the days it was born and dies on and where it stands in
+     * its spot's line. The Properties tab lists it while the Preview was
+     * worked in last.
      * Its revision moves a few times a second, so the rows refresh in place
      * without rebuilding the panel every frame.
      */
@@ -87,6 +92,7 @@ public class DevInfoSystem extends SystemPackage {
         addTimeRows(grid.getClockInstance(), rows);
         addSkyRows(grid, position, rows);
         addWeatherRows(grid, rows);
+        addResidentRows(rows);
     }
 
     private void addPositionRows(
@@ -201,7 +207,56 @@ public class DevInfoSystem extends SystemPackage {
                 weather.getBlendedPrecipitationIntensity())));
     }
 
+    private void addResidentRows(ObjectArrayList<CharacterViewRowStruct> rows) {
+
+        EntityInstance faced = playerManager.findFacedEntityForWindow(
+                context.getWindow().getWindowID(), EditorSetting.DEV_INFO_FACED_REACH_BLOCKS);
+
+        rows.add(CharacterViewRowStruct.header(EditorSetting.DEV_INFO_HEADER_RESIDENT));
+
+        if (faced == null || !faced.getLifeHandle().isKnown()) {
+            rows.add(text(EditorSetting.DEV_INFO_ROW_RESIDENT, EditorSetting.DEV_INFO_NONE));
+            return;
+        }
+
+        LifeHandle lifeHandle = faced.getLifeHandle();
+
+        rows.add(text(EditorSetting.DEV_INFO_ROW_NAME, faced.getDispositionHandle().getName()));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_AGE, String.format(
+                EditorSetting.DEV_INFO_FORMAT_YEARS,
+                lifeHandle.resolveAgeYears(clockManager.getCalendarDay(), clockManager.getDaysPerYear()))));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_BORN, formatCalendarDay(lifeHandle.getBirthDay())));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_DIES, formatCalendarDay(lifeHandle.getDeathDay())));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_LINE, String.format(
+                EditorSetting.DEV_INFO_FORMAT_LINE,
+                lifeHandle.getGeneration(),
+                resolveLineName(lifeHandle))));
+    }
+
+    // How the resident came to hold its spot
+    private String resolveLineName(LifeHandle lifeHandle) {
+
+        if (lifeHandle.isBornToSpot())
+            return EditorSetting.DEV_INFO_LINE_CHILD;
+
+        return lifeHandle.getGeneration() == 0
+                ? EditorSetting.DEV_INFO_LINE_FIRST
+                : EditorSetting.DEV_INFO_LINE_NEWCOMER;
+    }
+
     // Format \\
+
+    private String formatCalendarDay(double calendarDay) {
+
+        long day = (long) Math.floor(calendarDay);
+
+        return DevTimeUtility.describeDate(
+                clockManager.getDayOfMonthOfDay(day),
+                clockManager.getMonthOfDay(day),
+                clockManager.getYearOfDay(day),
+                clockManager.getAgeOfDay(day),
+                clockManager.getCalendarHandle());
+    }
 
     private CharacterViewRowStruct text(String label, String value) {
         return CharacterViewRowStruct.text(label, label, value);

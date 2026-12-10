@@ -1,12 +1,10 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
-import application.bootstrap.dialoguepipeline.util.DialogueAction;
+import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
@@ -17,6 +15,7 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
@@ -50,16 +49,21 @@ public class NpcManager extends ManagerPackage {
      * and despawnResidents() are the one way residents enter and leave it, as
      * the items of the chunk they live in come into and go out of the world. A
      * resident comes in standing in the block its spot names, as an entity of
-     * its template, known by an identity drawn from its spot, its level drawn
-     * from its definition's range and its gender from its race's, both by that
-     * identity so it is the same each time it returns; it is raised to that
-     * level in its profession through ProgressionManager, given its traits,
-     * name and resting moods through DialogueManager, bound to every resident
-     * already in the world that its definition or theirs binds it to, its
-     * skin and hair drawn from its race's palettes, and dressed and armed from its gear
-     * tables at its own level and luck, anything drawn that no free slot is
-     * made for left behind. Each frame every resident whose chunk has
-     * generated takes stock of the beings about it through
+     * its template: whoever holds the spot now, traced through NpcLifeBranch
+     * from the spot's first holder by noise and the calendar, so the same
+     * being returns each time until it dies and its child or a newcomer takes
+     * its place. It is known by that holder's identity, lives that holder's
+     * life, takes its gender, looks and traits, and its level is drawn from
+     * its definition's range by that identity; it is raised to that level in
+     * its profession through ProgressionManager, given its traits, name and
+     * resting moods through DialogueManager, bound to every resident already
+     * in the world that its definition or theirs binds it to, its colors and
+     * shapes set as its line drew them, and dressed and armed from its gear
+     * tables by its identity at its own level and luck, anything drawn that no free slot is
+     * made for left behind. Every NPC_LIFE_CHECK_SECONDS a resident that has
+     * outlived its years and may pass unseen leaves the world, and the spot's
+     * next holder comes into it in its stead. Each frame every resident whose
+     * chunk has generated takes stock of the beings about it through
      * NpcPerceptionBranch, which settles its mind, and that mind writes what
      * it wants into its input exactly as the player's keys and mouse would: a
      * calm one wanders through NpcWanderBranch, or mends its village through
@@ -75,16 +79,17 @@ public class NpcManager extends ManagerPackage {
      * A resident a being talks with, between beginTalk() and endTalk(),
      * stands and attends to it while calm; confront() turns it on that being
      * and frighten() sets it running from it, as its own reply decides;
-     * act() is the one way any reply's action is carried out, whoever spoke.
+     * act() is the one way any reply's action is carried out, whoever spoke,
+     * a resident agreeing to call whoever spoke by the name it gave among them.
      * Residents also talk among themselves through NpcChatBranch, each line
      * held as the player's talk is, and call out through NpcSpeechBranch —
      * greeting a player they see, crying out when struck — every such line
      * hung over the speaker's head for a while, read through getSpeeches().
-     * A resident brought
-     * to no health falls through defeat(): at the end of the frame it scatters
-     * everything it carried and one draw of its loot table at its level and by
-     * the luck of whatever felled it, and leaves the world, its spot left
-     * empty for as long as the chunk keeps its items. Every NPC is resolved in
+     * A resident brought to no health falls through defeat(): at the end of
+     * the frame it scatters everything it carried and one draw of its loot
+     * table, by its identity, at its level and by the luck of whatever felled
+     * it, and leaves the world, its spot left empty for as long as the chunk
+     * keeps its items. Every NPC is resolved in
      * awake(), before any chunk generates. NPC IDs are assigned in
      * registration order. While held — a recording plays back in their
      * stead — residents still come and go with their chunks but neither think
@@ -112,6 +117,7 @@ public class NpcManager extends ManagerPackage {
     private NpcRepairBranch npcRepairBranch;
     private NpcSpeechBranch npcSpeechBranch;
     private NpcChatBranch npcChatBranch;
+    private NpcLifeBranch npcLifeBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -146,6 +152,7 @@ public class NpcManager extends ManagerPackage {
         this.npcRepairBranch = create(NpcRepairBranch.class);
         this.npcSpeechBranch = create(NpcSpeechBranch.class);
         this.npcChatBranch = create(NpcChatBranch.class);
+        this.npcLifeBranch = create(NpcLifeBranch.class);
 
         // Systems
         create(NpcRenderSystem.class);
@@ -208,6 +215,31 @@ public class NpcManager extends ManagerPackage {
 
         npcSpeechBranch.advance(deltaTime);
         npcChatBranch.advance(deltaTime);
+        renewResidents(deltaTime);
+    }
+
+    // Every resident that has outlived its years and may pass unseen leaves, and its spot's next holder comes in
+    private void renewResidents(float deltaTime) {
+
+        if (!npcLifeBranch.isCheckDue(deltaTime))
+            return;
+
+        for (int i = residents.size() - 1; i >= 0; i--) {
+
+            NpcInstance resident = residents.get(i);
+
+            if (resident.isFallen() || !npcLifeBranch.hasPassed(resident))
+                continue;
+
+            ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(resident.getHomeChunkCoordinate());
+
+            leave(resident);
+            entityManager.despawnEntity(resident.getEntityInstance());
+            residents.remove(i);
+
+            if (chunkInstance != null)
+                spawnResident(chunkInstance, resident.getWorldSpawnPaletteHandle(), resident.getWorldSpawnStruct());
+        }
     }
 
     // The resident's mind writes its input, and its body moves, animates and fights by it exactly as the player's does
@@ -323,7 +355,8 @@ public class NpcManager extends ManagerPackage {
         }
     }
 
-    // The NPC stands in the middle of its spot's block, varied in look and dressed from its gear
+    // Whoever holds the spot now stands in the middle of its block, looking as its line drew it and dressed from its
+    // gear
     private void spawnResident(ChunkInstance chunkInstance, WorldSpawnPaletteHandle palette, WorldSpawnStruct spawn) {
 
         NpcHandle npcHandle = getNpcHandleFromNpcID(spawn.getNpcID());
@@ -340,9 +373,15 @@ public class NpcManager extends ManagerPackage {
         entity.getWorldPositionStruct().getPosition().add(0.5f - size.x * 0.5f, 0f, 0.5f - size.z * 0.5f);
         WorldPositionUtility.settleChunk(entity.getWorldHandle(), entity.getWorldPositionStruct());
 
-        raise(entity, npcHandle, IdentityUtility.fromSpawn(
-                chunkInstance.getCoordinate(), spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()));
-        varyAppearance(entity);
+        NpcLineageStruct lineage = npcLifeBranch.trace(
+                IdentityUtility.fromSpawn(
+                        chunkInstance.getCoordinate(), spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()),
+                chunkInstance.getWorldHandle().getSeed(),
+                npcHandle,
+                entity.getRaceData());
+
+        raise(entity, npcHandle, lineage);
+        varyAppearance(entity, lineage);
         dress(entity, npcHandle);
 
         NpcInstance resident = create(NpcInstance.class);
@@ -354,30 +393,28 @@ public class NpcManager extends ManagerPackage {
         residents.add(resident);
     }
 
-    // Known by its spawn's identity, its gender and level drawn by that identity, raised in its profession and
-    // given its nature
-    private void raise(EntityInstance entity, NpcHandle npcHandle, long identity) {
+    // Known by the holder's identity, living its life in its gender, its level drawn by that identity, raised in its
+    // profession and given the nature its line drew
+    private void raise(EntityInstance entity, NpcHandle npcHandle, NpcLineageStruct lineage) {
 
         RaceData raceData = entity.getRaceData();
+        long identity = lineage.getIdentity();
         int levelSpan = npcHandle.getLevelMax() - npcHandle.getLevelMin() + 1;
         int level = npcHandle.getLevelMin()
                 + Math.min(levelSpan - 1, (int) (BiomeFieldUtility.hash01(identity ^ EngineSetting.NPC_LEVEL_SALT)
                         * levelSpan));
-        int genderIndex = Math.min(
-                raceData.getGenderCount() - 1,
-                (int) (BiomeFieldUtility.hash01(identity ^ EngineSetting.NPC_GENDER_SALT)
-                        * raceData.getGenderCount()));
 
         progressionManager.identify(entity, identity);
-        entity.setGenderID(raceData.getGenderID(genderIndex));
+        entity.setGenderID(raceData.getGenderID(lineage.getGenderIndex()));
+        entity.getLifeHandle().live(
+                lineage.getBirthDay(), lineage.getDeathDay(), lineage.getGeneration(), lineage.getParentIdentity());
         progressionManager.raiseBeing(entity, level, npcHandle.getProfessionID());
-        dialogueManager.disposeBeing(
-                entity, npcHandle.getTraitIDs(), npcHandle.getTraitPoolIDs(), npcHandle.getTraitDraws(), identity);
+        dialogueManager.disposeBeing(entity, lineage.getTraitIDs(), lineage.getTraitCount(), identity);
     }
 
-    // Every color drawn from the race's palettes and every shape nudged off its gender's start, so no two residents look
-    // quite alike
-    private void varyAppearance(EntityInstance entity) {
+    // Every color the palette entry its line drew and every shape nudged off its gender's start as far as its line
+    // drew, so no two residents look quite alike and a child takes after its parent
+    private void varyAppearance(EntityInstance entity, NpcLineageStruct lineage) {
 
         if (!entity.hasAppearance())
             return;
@@ -385,9 +422,9 @@ public class NpcManager extends ManagerPackage {
         AppearanceData appearanceData = entity.getRaceData().getAppearanceData();
         AppearanceHandle appearanceHandle = entity.getAppearanceHandle();
 
-        for (SkinnedColor skinnedColor : SkinnedColor.VALUES) {
-            Color color = drawColor(appearanceData.getPalette(skinnedColor));
-            appearanceHandle.setColor(skinnedColor, color.r, color.g, color.b);
+        for (int i = 0; i < SkinnedColor.VALUES.length; i++) {
+            Color color = appearanceData.getPalette(SkinnedColor.VALUES[i])[lineage.getColorIndex(i)];
+            appearanceHandle.setColor(SkinnedColor.VALUES[i], color.r, color.g, color.b);
         }
 
         for (int i = 0; i < appearanceData.getShapeCount(); i++) {
@@ -398,28 +435,27 @@ public class NpcManager extends ManagerPackage {
             float min = appearanceData.getShapeMin(entity.getGenderID(), i);
             float max = appearanceData.getShapeMax(entity.getGenderID(), i);
             float spread = (max - min) * EngineSetting.NPC_SHAPE_VARIATION;
-            float offset = (ThreadLocalRandom.current().nextFloat() * 2f - 1f) * spread;
 
-            appearanceHandle.setShapeValue(i, Math.clamp(appearanceHandle.getShapeValue(i) + offset, min, max));
+            appearanceHandle.setShapeValue(i, Math.clamp(
+                    appearanceHandle.getShapeValue(i) + lineage.getShapeOffset(i) * spread, min, max));
         }
     }
 
-    private Color drawColor(Color[] palette) {
-        return palette[ThreadLocalRandom.current().nextInt(palette.length)];
-    }
-
-    // Every gear table drawn once at the resident's level and luck, and every item drawn put on where it is worn
+    // Every gear table drawn once by the resident's identity at its level and luck, so it wears the same each time it
+    // comes into the world, and every item drawn put on where it is worn
     private void dress(EntityInstance entity, NpcHandle npcHandle) {
 
         short[] gearTableIDs = npcHandle.getGearTableIDs();
         InventoryHandle inventoryHandle = entity.getInventoryHandle();
         float luck = entity.getStat(statManager.getLuckStatID());
+        long identity = entity.getConductHandle().getIdentity();
 
         for (int i = 0; i < gearTableIDs.length; i++) {
 
             itemScratch.clear();
             lootTableManager.drawLoot(
-                    gearTableIDs[i], ThreadLocalRandom.current().nextLong(), entity.getLevel(), luck, itemScratch);
+                    gearTableIDs[i], identity ^ (EngineSetting.NPC_GEAR_SALT + i), entity.getLevel(), luck,
+                    itemScratch);
 
             for (int j = 0; j < itemScratch.size(); j++)
                 inventoryHandle.wear(itemScratch.get(j));
@@ -458,7 +494,7 @@ public class NpcManager extends ManagerPackage {
         if (npcHandle.hasLoot())
             lootTableManager.drawLoot(
                     npcHandle.getLootTableID(),
-                    ThreadLocalRandom.current().nextLong(),
+                    entity.getConductHandle().getIdentity() ^ EngineSetting.NPC_LOOT_SALT,
                     entity.getLevel(),
                     resolveKillerLuck(resident),
                     itemScratch);
@@ -563,11 +599,16 @@ public class NpcManager extends ManagerPackage {
         resident.setTalker(null);
     }
 
-    // What a resident's reply does besides being said, toward the being it answered — true when it ends the talk
-    public boolean act(NpcInstance resident, EntityInstance other, DialogueAction action) {
-        return switch (action) {
+    // What a resident's reply in an exchange does besides being said, toward the being it answered — true when it
+    // ends the talk
+    public boolean act(NpcInstance resident, EntityInstance other, DialogueExchangeStruct exchange) {
+        return switch (exchange.getAction()) {
             case NONE -> false;
             case LEAVE -> true;
+            case RENAME -> {
+                dialogueManager.callBeing(resident.getEntityInstance(), other, exchange.getGiven());
+                yield false;
+            }
             case ATTACK -> {
                 confront(resident, other);
                 yield true;

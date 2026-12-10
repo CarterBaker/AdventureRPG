@@ -866,6 +866,11 @@ One line per session that changed this file: the date, what was added or removed
   verdict, `Verdict` for a verdict naming none, and `DetectTags`) and `menus/editor/DialogueTrainer.arpg` (the tab and
   its rows); added the `icon` and `rejects` fields to `schemas/Verdicts.arpg` and set them on every verdict in
   `verdicts/Verdicts.arpg`; regenerated `menus/editor/EditorWindow.arpg` (the Dialogue menu).
+- 2026-12-10: NPC lifetimes and nicknames. Added the `life` object to `schemas/Races.arpg` and `races/Human.arpg`
+  (lifespan 70, spread 10, adult 16), `naming` to `schemas/Intents.arpg` and the `rename_me` intent to
+  `intents/Intents.arpg`, the `rename` action to `schemas/Replies.arpg` and the `rename_accept` and `rename_refuse`
+  replies to `replies/Replies.arpg`, the `nickname` phrase to `phrases/Phrases.arpg`, the word `honey` to
+  `words/Nouns.arpg` and a bond's `chance` to `schemas/Npcs.arpg`.
 
 ## Textures and Sprites (2626 files)
 

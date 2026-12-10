@@ -129,7 +129,7 @@ class DialogueOfferBranch extends BranchPackage {
                 continue;
             }
 
-            dialogueWordingBranch.appendValue(exchange.getProfile(), exchange.getSubjectWordID(), value, filled);
+            dialogueWordingBranch.appendValue(exchange, exchange.getProfile(), value, filled);
             i = text.indexOf(EngineSetting.DIALOGUE_LINE_VALUE_CLOSE, i);
         }
     }

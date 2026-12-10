@@ -4,6 +4,7 @@ import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ShortOpenHashMap;
 
 public class DispositionHandle extends HandlePackage {
@@ -13,7 +14,10 @@ public class DispositionHandle extends HandlePackage {
      * name it goes by, the traits it was made with, how strongly it feels
      * each mood and the game time those levels were last settled at, and
      * what each other being it is bound to is to it, by identity, with the
-     * regard that bond starts from. Mood levels are indexed by mood ID. Only
+     * regard that bond starts from, and the name it calls each other being
+     * that asked to be called by one, by identity; any other it calls by a
+     * nickname its regard and bond draw, or by name. Mood levels are indexed
+     * by mood ID. Only
      * DialogueManager changes it. Lives on EntityInstance.
      */
 
@@ -35,6 +39,9 @@ public class DispositionHandle extends HandlePackage {
     private Long2ShortOpenHashMap identity2RelationID;
     private Long2FloatOpenHashMap identity2Bond;
 
+    // Called
+    private Long2ObjectOpenHashMap<String> identity2CalledName;
+
     // Internal \\
 
     @Override
@@ -49,6 +56,9 @@ public class DispositionHandle extends HandlePackage {
         // Relations
         this.identity2RelationID = new Long2ShortOpenHashMap();
         this.identity2Bond = new Long2FloatOpenHashMap();
+
+        // Called
+        this.identity2CalledName = new Long2ObjectOpenHashMap<>();
     }
 
     @Override
@@ -84,6 +94,9 @@ public class DispositionHandle extends HandlePackage {
         // Relations
         identity2RelationID.clear();
         identity2Bond.clear();
+
+        // Called
+        identity2CalledName.clear();
     }
 
     // A trait past the most a being may hold is left off, as is one it already has
@@ -107,6 +120,11 @@ public class DispositionHandle extends HandlePackage {
     public void setRelation(long otherIdentity, short relationID, float bond) {
         identity2RelationID.put(otherIdentity, relationID);
         identity2Bond.put(otherIdentity, bond);
+    }
+
+    // Another being called by the name it asked for from now on
+    public void call(long otherIdentity, String name) {
+        identity2CalledName.put(otherIdentity, name);
     }
 
     // Accessible \\
@@ -155,5 +173,10 @@ public class DispositionHandle extends HandlePackage {
     // The regard this being starts from for another it is bound to, none for a stranger
     public float getBond(long otherIdentity) {
         return identity2Bond.get(otherIdentity);
+    }
+
+    // The name another being asked this one to call it by, none when it never asked
+    public String getCalledName(long otherIdentity) {
+        return identity2CalledName.get(otherIdentity);
     }
 }

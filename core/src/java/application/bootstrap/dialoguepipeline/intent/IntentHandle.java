@@ -47,6 +47,10 @@ public class IntentHandle extends HandlePackage {
         return intentData.isEvent();
     }
 
+    public boolean isNaming() {
+        return intentData.isNaming();
+    }
+
     public String[] getExamples() {
         return intentData.getExamples();
     }

@@ -16,7 +16,9 @@ public class RaceData extends DataPackage {
      * features and the starting look of each gender — and every clip it plays
      * are laid out by one set of bones. The model height is the default
      * gender's mesh's, the height every gender is scaled against. A
-     * playable race is one the game's creator offers the player.
+     * playable race is one the game's creator offers the player. A being of
+     * the race lives about its lifespan in calendar years, a life straying
+     * as far as its spread either way, and comes of age at its adult age.
      */
 
     // Identity
@@ -36,6 +38,11 @@ public class RaceData extends DataPackage {
     // Equipment
     private final ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors;
 
+    // Life — in calendar years
+    private final float lifespanYears;
+    private final float lifespanSpreadYears;
+    private final float adultYears;
+
     // Constructor \\
 
     public RaceData(
@@ -44,7 +51,10 @@ public class RaceData extends DataPackage {
             RigHandle rigHandle,
             RaceGenderStruct[] genders,
             AppearanceData appearanceData,
-            ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors) {
+            ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors,
+            float lifespanYears,
+            float lifespanSpreadYears,
+            float adultYears) {
 
         // Identity
         this.raceName = raceName;
@@ -62,6 +72,11 @@ public class RaceData extends DataPackage {
 
         // Equipment
         this.equipmentAnchors = equipmentAnchors;
+
+        // Life
+        this.lifespanYears = lifespanYears;
+        this.lifespanSpreadYears = lifespanSpreadYears;
+        this.adultYears = adultYears;
     }
 
     // Genders \\
@@ -130,5 +145,17 @@ public class RaceData extends DataPackage {
 
     public ObjectArrayList<EquipmentAnchorStruct> getEquipmentAnchors() {
         return equipmentAnchors;
+    }
+
+    public float getLifespanYears() {
+        return lifespanYears;
+    }
+
+    public float getLifespanSpreadYears() {
+        return lifespanSpreadYears;
+    }
+
+    public float getAdultYears() {
+        return adultYears;
     }
 }

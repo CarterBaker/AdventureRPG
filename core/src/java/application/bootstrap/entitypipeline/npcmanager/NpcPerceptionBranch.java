@@ -4,6 +4,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
+import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcBondStruct;
 import application.bootstrap.entitypipeline.npc.NpcInstance;
@@ -13,8 +14,11 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.physicspipeline.raycastmanager.RaycastManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
+import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -39,11 +43,16 @@ class NpcPerceptionBranch extends BranchPackage {
      * confront() turns a resident on a being its own words set it against,
      * and frighten() sets it running from one instead, for as long as that
      * being stays its foe. bond() binds two residents as either's definition
-     * binds the other's
-     * kind, through DialogueManager, and overhear() moves a resident's regard
+     * binds the other's kind, through DialogueManager, when their homes stand
+     * within the bond's reach and a draw for the pair, by both identities and
+     * the world's seed, falls within its chance — never by where either has
+     * wandered or which came into the world first, so the same two are bound
+     * alike every time and a new generation makes bonds of its own — and
+     * overhear() moves a resident's regard
      * for a speaker by what it heard said to one it thinks well of.
      * findPlayer() finds the nearest player a resident sees within a reach,
-     * whom it greets or catches listening in.
+     * whom it greets or catches listening in, and isPlayerWithin() whether
+     * any player stands near enough to see it pass away.
      */
 
     // Internal
@@ -53,6 +62,7 @@ class NpcPerceptionBranch extends BranchPackage {
     private NpcSteerBranch npcSteerBranch;
     private DialogueManager dialogueManager;
     private PlayerManager playerManager;
+    private RelationManager relationManager;
 
     // Scratch
     private Vector3 offsetScratch;
@@ -84,6 +94,7 @@ class NpcPerceptionBranch extends BranchPackage {
         this.npcSteerBranch = get(NpcSteerBranch.class);
         this.dialogueManager = get(DialogueManager.class);
         this.playerManager = get(PlayerManager.class);
+        this.relationManager = get(RelationManager.class);
     }
 
     // Perceive \\
@@ -180,6 +191,24 @@ class NpcPerceptionBranch extends BranchPackage {
         }
 
         return nearest;
+    }
+
+    // True when any player in the resident's world stands within a reach of it, seen or not
+    boolean isPlayerWithin(NpcInstance resident, float reach) {
+
+        EntityInstance entity = resident.getEntityInstance();
+        ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
+
+        for (int i = 0; i < combatants.size(); i++) {
+
+            EntityInstance other = combatants.get(i);
+
+            if (playerManager.isPlayer(other) && other.getWorldHandle() == entity.getWorldHandle()
+                    && resolveDistanceSquared(resident, other) <= reach * reach)
+                return true;
+        }
+
+        return false;
     }
 
     // True while the resident is provoked by the other, or thinks no better of it than its hostility
@@ -326,8 +355,8 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Bonds \\
 
-    // Each of two residents takes the other as whatever its definition binds that kind of NPC as, when they stand
-    // within that bond's reach
+    // Each of two residents takes the other as whatever its definition binds that kind of NPC as, when their homes
+    // stand within that bond's reach and the pair's draw falls within its chance
     void bond(NpcInstance resident, NpcInstance other) {
         bind(resident, other);
         bind(other, resident);
@@ -342,13 +371,43 @@ class NpcPerceptionBranch extends BranchPackage {
             float blocks = bonds[i].getBlocks();
 
             if (bonds[i].getNpcID() != other.getNpcHandle().getNpcID()
-                    || resolveDistanceSquared(resident, other.getEntityInstance()) > blocks * blocks)
+                    || resolveHomeDistanceSquared(resident, other) > blocks * blocks
+                    || drawPair(resident, other, bonds[i].getRelationID()) >= bonds[i].getChance())
                 continue;
 
             dialogueManager.relateBeings(
                     resident.getEntityInstance(), other.getEntityInstance(), bonds[i].getRelationID());
             return;
         }
+    }
+
+    // How far apart two residents' homes stand, across the world's wrap, whatever either is doing
+    private float resolveHomeDistanceSquared(NpcInstance resident, NpcInstance other) {
+
+        long delta = WorldWrapUtility.unwrapToGridCoordinate(
+                resident.getEntityInstance().getWorldHandle(),
+                other.getHomeChunkCoordinate(),
+                resident.getHomeChunkCoordinate());
+        Vector3 home = resident.getHomePosition();
+        Vector3 otherHome = other.getHomePosition();
+        float x = otherHome.x - (Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + home.x);
+        float z = otherHome.z - (Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + home.z);
+
+        return x * x + z * z;
+    }
+
+    // One draw for a pair and a relation, the same whichever of the two asks, by both identities and the world's seed
+    private float drawPair(NpcInstance resident, NpcInstance other, short relationID) {
+
+        long identity = resident.getEntityInstance().getConductHandle().getIdentity();
+        long otherIdentity = other.getEntityInstance().getConductHandle().getIdentity();
+        long low = Math.min(identity, otherIdentity);
+        long high = Math.max(identity, otherIdentity);
+
+        return BiomeFieldUtility.hash01(((low ^ EngineSetting.NPC_BOND_SALT) * EngineSetting.FNV64_PRIME)
+                ^ high
+                ^ resident.getEntityInstance().getWorldHandle().getSeed()
+                ^ relationManager.getRelationHandleFromRelationID(relationID).getSeed());
     }
 
     // Words in earshot that moved the listener's regard for the speaker move the resident's too, by as much as it

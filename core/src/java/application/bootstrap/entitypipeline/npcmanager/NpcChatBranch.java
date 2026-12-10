@@ -179,7 +179,7 @@ class NpcChatBranch extends BranchPackage {
                 chat.getTopicID());
         record(chat, first);
 
-        if (npcManager.act(first, second.getEntityInstance(), exchange.getAction()))
+        if (npcManager.act(first, second.getEntityInstance(), exchange))
             end(chat);
     }
 
@@ -199,7 +199,7 @@ class NpcChatBranch extends BranchPackage {
         followTopic(chat);
         record(chat, speaker);
 
-        if (npcManager.act(speaker, heardFrom.getEntityInstance(), exchange.getAction())
+        if (npcManager.act(speaker, heardFrom.getEntityInstance(), exchange)
                 || chat.getTurns() >= EngineSetting.NPC_CHAT_TURNS_MAX) {
             end(chat);
             return;
@@ -230,7 +230,7 @@ class NpcChatBranch extends BranchPackage {
                 chat.getTopicID());
         record(chat, speaker);
 
-        if (npcManager.act(speaker, listener, exchange.getAction()))
+        if (npcManager.act(speaker, listener, exchange))
             end(chat);
     }
 

@@ -42,7 +42,10 @@ class RaceBuilder extends BuilderPackage {
      * since its "equipment" anchors, its optional "appearance" and every clip
      * it plays are laid out by those bones. Genders naming one material share
      * one clone. "playable" (true unless it says otherwise) offers the race
-     * in the game's creator. Bootstrap only, apart from the unregistered preview builds
+     * in the game's creator. "life" holds how long a being of the race lives:
+     * its "lifespan" and the "spread" a life strays from it either way, and
+     * the "adult" age it comes of age at, each in calendar years, the
+     * engine's defaults for any left out. Bootstrap only, apart from the unregistered preview builds
      * an editor makes of a race it is changing.
      */
 
@@ -90,6 +93,16 @@ class RaceBuilder extends BuilderPackage {
                 ? appearanceBuilder.build(arpg.getAsObject("appearance"), gendersArpg, genders, raceName)
                 : null;
 
+        ArpgObjectStruct lifeArpg = ArpgUtility.hasObject(arpg, "life")
+                ? arpg.getAsObject("life")
+                : new ArpgObjectStruct();
+        float lifespanYears = ArpgUtility.getFloat(lifeArpg, "lifespan", EngineSetting.DEFAULT_RACE_LIFESPAN_YEARS);
+        float spreadYears = ArpgUtility.getFloat(
+                lifeArpg, "spread", EngineSetting.DEFAULT_RACE_LIFESPAN_SPREAD_YEARS);
+        float adultYears = ArpgUtility.getFloat(lifeArpg, "adult", EngineSetting.DEFAULT_RACE_ADULT_YEARS);
+
+        validateLife(lifespanYears, spreadYears, adultYears, raceName);
+
         RaceHandle raceHandle = create(RaceHandle.class);
         raceHandle.constructor(new RaceData(
                 raceName,
@@ -97,9 +110,27 @@ class RaceBuilder extends BuilderPackage {
                 rigHandle,
                 genders,
                 appearanceData,
-                equipmentAnchors));
+                equipmentAnchors,
+                lifespanYears,
+                spreadYears,
+                adultYears));
 
         return raceHandle;
+    }
+
+    // Life \\
+
+    // A life must outlast coming of age even at its shortest, or no being of the race could ever hold a spot
+    private void validateLife(float lifespanYears, float spreadYears, float adultYears, String raceName) {
+
+        if (adultYears < 0f || spreadYears < 0f)
+            throwException("Race \"life\" needs an \"adult\" age and a \"spread\" of at least 0. Source: "
+                    + raceName);
+
+        if (lifespanYears - spreadYears <= adultYears)
+            throwException("Race \"life\" has a \"lifespan\" of " + lifespanYears + " years straying "
+                    + spreadYears + " either way, so a being of it may die before coming of age at " + adultYears
+                    + ". Source: " + raceName);
     }
 
     // Genders \\

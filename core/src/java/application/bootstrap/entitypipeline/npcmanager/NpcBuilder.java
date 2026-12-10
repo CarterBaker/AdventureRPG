@@ -38,8 +38,9 @@ class NpcBuilder extends BuilderPackage {
      * resident of it has, the "trait_pool" more are drawn from and the
      * "trait_draws" each resident takes from it, and the "bonds" it holds
      * residents of other NPCs by — each the "npc" it names, the "relation" a
-     * resident of that NPC is to one of this, and the "blocks" apart the two
-     * may come into the world and still be bound. Every template, table,
+     * resident of that NPC is to one of this, the "blocks" apart their homes
+     * may stand and the two still be bound, and the "chance" any two living
+     * that near are. Every template, table,
      * profession, trait and relation is resolved here, so an NPC naming an
      * unknown one fails at boot; an NPC a bond names is registered by name
      * as it is read, so two NPCs may name each other.
@@ -164,15 +165,21 @@ class NpcBuilder extends BuilderPackage {
 
             ArpgObjectStruct bondArpg = bondsArpg.get(i).getAsObject();
             float blocks = ArpgUtility.getFloat(bondArpg, "blocks", EngineSetting.DEFAULT_NPC_BOND_BLOCKS);
+            float chance = ArpgUtility.getFloat(bondArpg, "chance", EngineSetting.DEFAULT_NPC_BOND_CHANCE);
 
             if (blocks <= 0f)
                 throwException("NPC \"" + npcName + "\" must bind within more than 0 blocks. File: "
                         + file.getName());
 
+            if (chance < 0f || chance > 1f)
+                throwException("NPC \"" + npcName + "\" binds at a \"chance\" of " + chance
+                        + ", which must lie from 0 to 1. File: " + file.getName());
+
             bonds[i] = new NpcBondStruct(
                     npcManager.registerNpcName(ArpgUtility.validateString(bondArpg, "npc")),
                     relationManager.getRelationIDFromRelationName(ArpgUtility.validateString(bondArpg, "relation")),
-                    blocks);
+                    blocks,
+                    chance);
         }
 
         return bonds;

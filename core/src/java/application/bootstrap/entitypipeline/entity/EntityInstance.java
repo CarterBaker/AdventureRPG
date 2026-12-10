@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ConductHandle;
 import application.bootstrap.entitypipeline.progression.DiscoveryHandle;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
+import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
@@ -42,8 +43,8 @@ public class EntityInstance extends InstancePackage {
      * from — is placed, and getModelPoint() sets a point of its body in the
      * world just where it is drawn; before each update its springs are told
      * how it stands turned and sized and how far it travelled, across chunks
-     * as well, so its hair keeps its momentum. Its level, attributes, trades, skills, conduct
-     * and professions live in their own handles, the same for a player as for
+     * as well, so its hair keeps its momentum. Its level, attributes, trades, skills, conduct,
+     * professions, nature and life live in their own handles, the same for a player as for
      * any NPC, and it carries one of the genders its race allows, wearing the
      * model that gender requires and moving by its animation tree. Its race is
      * its template's until setRaceData() makes it another, as the creator
@@ -70,6 +71,7 @@ public class EntityInstance extends InstancePackage {
     private CareerHandle careerHandle;
     private DispositionHandle dispositionHandle;
     private DiscoveryHandle discoveryHandle;
+    private LifeHandle lifeHandle;
 
     // Input
     private EntityInputHandle EntityInputHandle;
@@ -122,6 +124,7 @@ public class EntityInstance extends InstancePackage {
         this.careerHandle = create(CareerHandle.class);
         this.dispositionHandle = create(DispositionHandle.class);
         this.discoveryHandle = create(DiscoveryHandle.class);
+        this.lifeHandle = create(LifeHandle.class);
 
         // Input
         this.EntityInputHandle = create(EntityInputHandle.class);
@@ -388,6 +391,10 @@ public class EntityInstance extends InstancePackage {
 
     public DiscoveryHandle getDiscoveryHandle() {
         return discoveryHandle;
+    }
+
+    public LifeHandle getLifeHandle() {
+        return lifeHandle;
     }
 
     public EntityInputHandle getEntityInputHandle() {

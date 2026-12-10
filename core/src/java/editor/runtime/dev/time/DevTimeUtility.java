@@ -120,6 +120,20 @@ public class DevTimeUtility extends EngineUtility {
         return EditorSetting.DEV_TIME_MOON_PHASES[phase];
     }
 
+    // A calendar day written as the clock writes its date: the day of the month, the month, the year and the age
+    public static String describeDate(int dayOfMonth, int month, int year, int age, CalendarHandle calendar) {
+        return new StringBuilder()
+                .append(dayOfMonth)
+                .append(EditorSetting.DEV_TIME_WORD_SEPARATOR)
+                .append(formatValue(DevTimeUnit.MONTH, month + 1, calendar))
+                .append(EditorSetting.DEV_TIME_DATE_SEPARATOR)
+                .append(EditorSetting.DEV_TIME_YEAR_PREFIX)
+                .append(year)
+                .append(EditorSetting.DEV_TIME_AGE_PREFIX)
+                .append(age)
+                .toString();
+    }
+
     public static String describeClock(ClockHandle clock, CalendarHandle calendar) {
 
         StringBuilder description = new StringBuilder()

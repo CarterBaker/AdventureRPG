@@ -43,8 +43,11 @@ public class DialogueManager extends ManagerPackage {
      * drawTopic() chose from those it knows — so barks and chatter between
      * beings are answered and worded exactly as talk is. offer() lists the
      * quick replies a speaker may say next instead of typing.
-     * disposeBeing() gives a being its traits, name and resting moods
-     * as it enters the world, and relateBeings() binds two of them. Turns are
+     * drawTraits() draws the traits a being of an identity is made with, a
+     * child keeping some of its parent's, disposeBeing() gives a being those
+     * traits, its name and resting moods as it enters the world,
+     * relateBeings() binds two of them, and callBeing() has one call another
+     * by the name it gave. Turns are
      * answered on the main thread; a turn costs microseconds and allocates
      * only the words it reads.
      */
@@ -201,15 +204,25 @@ public class DialogueManager extends ManagerPackage {
 
     // Beings \\
 
-    // A being given its nature as it enters the world: the traits it always has, as many more drawn from the pool
-    // by its identity, a name drawn the same way and its moods at rest
-    public void disposeBeing(
-            EntityInstance entity,
+    // The traits a being of an identity is made with written into the drawn array, answering how many: those it
+    // always has, each of its parent's its pool holds that it keeps by a draw, and as many more drawn from the pool
+    // as it draws — the parent's count 0 for a being that takes after none
+    public int drawTraits(
             short[] traitIDs,
             short[] traitPoolIDs,
             int traitDraws,
-            long identity) {
-        dialogueBeingBranch.dispose(entity, traitIDs, traitPoolIDs, traitDraws, identity);
+            long identity,
+            short[] parentTraitIDs,
+            int parentTraitCount,
+            short[] drawn) {
+        return dialogueBeingBranch.drawTraits(
+                traitIDs, traitPoolIDs, traitDraws, identity, parentTraitIDs, parentTraitCount, drawn);
+    }
+
+    // A being given its nature as it enters the world: the traits drawn for it, a name drawn by its identity and its
+    // moods at rest
+    public void disposeBeing(EntityInstance entity, short[] traitIDs, int traitCount, long identity) {
+        dialogueBeingBranch.dispose(entity, traitIDs, traitCount, identity);
     }
 
     // The name a being goes by in talk, a player's being its character's
@@ -220,6 +233,11 @@ public class DialogueManager extends ManagerPackage {
     // The other becomes the relation to the being, and the being the relation's inverse to the other
     public void relateBeings(EntityInstance entity, EntityInstance other, short relationID) {
         dialogueBeingBranch.relate(entity, other, relationID);
+    }
+
+    // The being calls the other by the name it gave from now on, whatever its regard or bond would call it
+    public void callBeing(EntityInstance entity, EntityInstance other, CharSequence name) {
+        dialogueBeingBranch.call(entity, other, name);
     }
 
     // Lessons \\

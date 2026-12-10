@@ -74,7 +74,7 @@ heard from words (understanding gives it no share). The engine names five, all r
 | Type | Directory | What it is |
 |---|---|---|
 | Words | `words/` | The dictionary: `name` (the word as said), `forms` heard as it, `tags`, `tone` (-1..1), `when` |
-| Intents | `intents/` | What a speaker can mean: `examples` (none for an `event`), the `affinity` and `moods` it lands with, its `replies` |
+| Intents | `intents/` | What a speaker can mean: `examples` (none for an `event`), `naming`, the `affinity` and `moods` it lands with, its `replies` |
 | Replies | `replies/` | What a being can answer: `when`, `leans`, `lines`, `affinity`, `moods`, `action` |
 | Phrases | `phrases/` | Named pieces of speech lines call for |
 | Topics | `topics/` | Subjects: the `words` that raise one, `when` (who knows it), `lines`, `private` |
@@ -96,8 +96,9 @@ A line is `{"text", "weight", "when"}`. Its text may hold:
 
 - `{name}`: a phrase, expanded in place. `{topic}` is reserved: the lines of the topic raised.
 - `[tag tag]`: a dictionary word carrying every tag listed that the being may say.
-- `<player>`, `<name>`, `<title>`, `<subject>`: the speaker's name, the being's name, its profession's title, and the
-  word that raised the topic.
+- `<player>`, `<name>`, `<title>`, `<subject>`, `<given>`: what the being calls the speaker (§4, Nicknames), the
+  being's name, its profession's title, the word that raised the topic, and the name the speaker gave for itself (the
+  speaker's name when it gave none).
 
 A line naming `<subject>` is only said once a topic was raised; one expanding `{topic}` only of a topic the being
 knows. Lines end without a closing stop where a reply adds one; the polish drops a doubled stop.
@@ -124,12 +125,40 @@ between two replies is strong.
 - **Traits** are fixed: an NPC definition lists `traits` every resident has, a `trait_pool` and `trait_draws` drawn
   from it by the resident's identity (never a trait it has or one opposed to one it has). A being holds at most
   `DIALOGUE_TRAIT_MAX`.
+- **Traits are inherited.** A resident that took its spot from its parent keeps each of the parent's drawn traits
+  that its pool holds by a draw of `DIALOGUE_TRAIT_INHERIT_CHANCE`, counted among its draws, before drawing the rest.
 - **A name** is drawn from the dictionary words tagged `name` and the being's gender name, by identity.
+- **Gear and loot** are drawn from a resident's tables by its identity, so it wears the same every visit and drops
+  the same when it falls (tiers still tilted by luck).
+- **Lives** (`LifeHandle`, `NpcLifeBranch`). A race's `life` gives its `lifespan`, the `spread` one life strays from it
+  either way and the `adult` age, in calendar years of the game's calendar (Human: 70, 10, 16). Ages, birthdays and
+  deaths are measured on one count of calendar days (`ClockManager.getCalendarDay`). Nothing of a life is saved: a
+  spot's whole timeline is decided by code, as the ground is. Its first holder (known by the spot's identity) is of
+  age somewhere within its drawn lifespan as the world starts; when a holder dies, the spot passes to its child (at
+  `NPC_LINEAGE_CHILD_CHANCE`, born `NPC_PARENT_AGE_SPAN_YEARS` past the parent's coming of age, and only if grown by
+  then) or else to a newcomer of age, its identity `IdentityUtility.fromLineage(spot, generation)`. Ages, lifespans
+  and handings on are drawn by identity salted with the world's seed; gender, looks and traits by identity alone. A
+  child keeps each of its parent's palette colors at `NPC_COLOR_INHERIT_CHANCE` and leans its shapes
+  `NPC_SHAPE_INHERIT_SHARE` toward its parent's. A spot is traced from its first holder to whoever holds it each time
+  it comes into the world, so a world left unvisited for years is found aged, dead and replaced as it would have
+  been. Every `NPC_LIFE_CHECK_SECONDS` a calm resident free of talk that has outlived its years, with no player within
+  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's next holder comes in. The game clock is not yet saved
+  between sessions, so in play every session starts on the calendar's start date; the console's `time` command moves
+  it to test ageing.
+- **Nicknames.** What a being calls a speaker (`<player>`) is, in order: the name the speaker asked to be called by
+  (kept per being in its disposition, by identity), else a line of the `nickname` phrase the being may say as it
+  stands (its regard, relation, nature, mood), drawn with its words by a seed the two beings share rather than the
+  talk's rolls so it holds while the same lines stay open, else the speaker's own name. A `naming` intent
+  (`rename_me`: "call me Rowan") takes the name given from what was said: the last word the dictionary does not know
+  or tags `name`, else the last noun said after a `function` word ("call me sir"); one that gives none is not
+  understood. Its `rename_accept` reply's `rename` action has the being call the speaker by it from then on.
 - **Moods** are levels from 0 to 1. Each rests at the sum of what the being's traits lean it to and fades toward rest
   by its half life, settled in closed form whenever the being is next talked to. The strongest mood past
   `DIALOGUE_MOOD_THRESHOLD` is the dominant mood; none is calm.
-- **Relations.** An NPC definition's `bonds` bind its residents to those of another NPC that come into the world
-  within `blocks`: each holds what the other is to it. A relation's `bond` is added to the holder's opinion of the
+- **Relations.** An NPC definition's `bonds` bind its residents to those of another NPC whose home stands within
+  `blocks` of theirs, each pair at the bond's `chance` (a draw by both identities, the relation and the world's seed),
+  never by where either wandered or which loaded first, so the same two are bound alike every visit and each new
+  generation draws bonds of its own: each holds what the other is to it. A relation's `bond` is added to the holder's opinion of the
   other (`ConductBranch.resolveOpinion`), so an NPC that `defends` takes the side of its young, mate or fellow.
 - **Overhearing.** What is said to a resident moves the regard of residents within `NPC_EARSHOT_BLOCKS` who think well
   of that resident, by `NPC_OVERHEAR_SHARE` of the shift times how well they think of it.
@@ -149,10 +178,10 @@ All of this is on `DispositionHandle` (per being) and read into a `DialogueProfi
 
 ## 6. Actions
 
-A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker) and `flee` (it runs
-from them for as long as they stay its foe). `DialogueAction` holds them; `NpcManager.act(resident, other, action)` is
-the one place they are carried out, for the player's talk, a chat between residents and a resident catching a
-listener alike. A bark's action (`noticed`, `struck`) is not acted on.
+A reply's `action`: `none`, `leave` (ends the talk), `attack` (the resident turns on the speaker), `flee` (it runs
+from them for as long as they stay its foe) and `rename` (it calls the speaker by the name the speaker gave).
+`DialogueAction` holds them; `NpcManager.act(resident, other, exchange)` is the one place they are carried out, for
+the player's talk, a chat between residents and a resident catching a listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 
 ---
 
@@ -261,6 +290,6 @@ Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replie
 
 ## 11. Not yet built
 
-See the owner's handoff file, kept outside the project: NPC identity and lifetimes, nicknames, quests, crime, affinity,
-factions, territories, the economy, and last a full dictionary and its tags. Older items from delivery 77: saving
+See the owner's handoff file, kept outside the project: quests, crime, affinity, factions, territories, the economy,
+and last a full dictionary and its tags. Older items from delivery 77: saving
 dispositions, world knowledge in answers, trade, gifts and romance actions, breeding and more content.

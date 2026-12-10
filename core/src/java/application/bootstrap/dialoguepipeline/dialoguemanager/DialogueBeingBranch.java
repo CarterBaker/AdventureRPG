@@ -23,19 +23,24 @@ class DialogueBeingBranch extends BranchPackage {
 
     /*
      * Joins a living being to the talks held with it, for DialogueManager.
-     * dispose() gives a being its nature as it enters the world: the traits
-     * its definition always has, as many more drawn from its pool by its
-     * identity — never one it has or one opposed to one it has — a name drawn
-     * from the dictionary's names for its gender the same way, and every mood
+     * drawTraits() draws a being's nature by its identity: the traits its
+     * definition always has, then each of its parent's that its pool holds
+     * kept by a draw of its own, then as many more drawn from its pool as it
+     * draws — never one it has or one opposed to one it has. dispose() gives
+     * a being those traits as it enters the world, a name drawn from the
+     * dictionary's names for its gender by its identity, and every mood
      * resting where its traits lean it. relate() binds two beings, each
      * holding what the other is to it. read() copies a being into an
      * exchange's profile as it stands toward a speaker, its moods first
      * faded toward rest for the game time since they were last settled, in
-     * one step however long that was. keep() has the exchange remember how
-     * the being stands toward the speaker before a turn, and restore() puts
-     * it back there, so a turn turned down is answered again from the same
-     * place. write() takes back what a turn changed: the regard it moved,
-     * through ProgressionManager, and the moods it left.
+     * one step however long that was, and the speaker named as the being
+     * calls it: by the name it asked to be called, else by a nickname the
+     * being's regard and bond draw, else by its own name. keep() has the
+     * exchange remember how the being stands toward the speaker before a
+     * turn, and restore() puts it back there, so a turn turned down is
+     * answered again from the same place. write() takes back what a turn changed: the regard it moved,
+     * through ProgressionManager, and the moods it left. call() has a being
+     * call another by the name it gave from then on.
      */
 
     // Internal
@@ -46,9 +51,11 @@ class DialogueBeingBranch extends BranchPackage {
     private MoodManager moodManager;
     private RelationManager relationManager;
     private WordManager wordManager;
+    private DialogueWordingBranch dialogueWordingBranch;
 
     // Scratch
     private IntArrayList nameScratch;
+    private StringBuilder nicknameScratch;
 
     // Base \\
 
@@ -57,6 +64,7 @@ class DialogueBeingBranch extends BranchPackage {
 
         // Scratch
         this.nameScratch = new IntArrayList();
+        this.nicknameScratch = new StringBuilder();
     }
 
     @Override
@@ -70,53 +78,95 @@ class DialogueBeingBranch extends BranchPackage {
         this.moodManager = get(MoodManager.class);
         this.relationManager = get(RelationManager.class);
         this.wordManager = get(WordManager.class);
+        this.dialogueWordingBranch = get(DialogueWordingBranch.class);
     }
 
-    // Dispose \\
+    // Traits \\
 
-    void dispose(EntityInstance entity, short[] traitIDs, short[] traitPoolIDs, int traitDraws, long identity) {
+    // The traits a being of an identity is drawn with written into the drawn array, answering how many: the ones it
+    // always has, then each of its parent's its pool holds kept by a draw, then fresh draws from the pool, each try a
+    // fresh roll, until it holds as many as it draws or the tries run out
+    int drawTraits(
+            short[] traitIDs,
+            short[] traitPoolIDs,
+            int traitDraws,
+            long identity,
+            short[] parentTraitIDs,
+            int parentTraitCount,
+            short[] drawn) {
 
-        DispositionHandle dispositionHandle = entity.getDispositionHandle();
-
-        for (int i = 0; i < traitIDs.length; i++)
-            dispositionHandle.addTrait(traitIDs[i]);
-
-        drawTraits(dispositionHandle, traitPoolIDs, traitDraws, identity);
-        dispositionHandle.setName(drawName(entity, identity));
-        dispositionHandle.setMoodTime(progressionManager.getTime());
-
-        for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1;
-                moodID < dispositionHandle.getMoodIDCount(); moodID++)
-            dispositionHandle.setMoodLevel(moodID, resolveMoodRest(dispositionHandle, moodID));
-    }
-
-    // Traits drawn from the pool by the identity, each try a fresh roll, until enough are held or the tries run out
-    private void drawTraits(DispositionHandle dispositionHandle, short[] traitPoolIDs, int traitDraws, long identity) {
-
+        int count = 0;
         int held = 0;
 
-        for (int i = 0; held < traitDraws && i < traitPoolIDs.length * EngineSetting.DIALOGUE_TRAIT_DRAW_TRIES; i++) {
+        for (int i = 0; i < traitIDs.length && count < drawn.length; i++)
+            if (!holds(drawn, count, traitIDs[i]))
+                drawn[count++] = traitIDs[i];
+
+        for (int i = 0; held < traitDraws && i < parentTraitCount && count < drawn.length; i++) {
+
+            short traitID = parentTraitIDs[i];
+
+            if (!holds(traitPoolIDs, traitPoolIDs.length, traitID)
+                    || BiomeFieldUtility.hash01(identity ^ (EngineSetting.DIALOGUE_TRAIT_INHERIT_SALT + i))
+                            >= EngineSetting.DIALOGUE_TRAIT_INHERIT_CHANCE
+                    || holds(drawn, count, traitID) || isOpposed(drawn, count, traitID))
+                continue;
+
+            drawn[count++] = traitID;
+            held++;
+        }
+
+        for (int i = 0; held < traitDraws && count < drawn.length
+                && i < traitPoolIDs.length * EngineSetting.DIALOGUE_TRAIT_DRAW_TRIES; i++) {
 
             short traitID = traitPoolIDs[Math.min(
                     traitPoolIDs.length - 1,
                     (int) (BiomeFieldUtility.hash01(identity ^ (EngineSetting.DIALOGUE_TRAIT_SALT + i))
                             * traitPoolIDs.length))];
 
-            if (dispositionHandle.hasTrait(traitID) || isOpposed(dispositionHandle, traitID))
+            if (holds(drawn, count, traitID) || isOpposed(drawn, count, traitID))
                 continue;
 
-            dispositionHandle.addTrait(traitID);
+            drawn[count++] = traitID;
             held++;
         }
+
+        return count;
     }
 
-    private boolean isOpposed(DispositionHandle dispositionHandle, short traitID) {
+    private boolean holds(short[] traitIDs, int count, short traitID) {
 
-        for (int i = 0; i < dispositionHandle.getTraitCount(); i++)
-            if (traitManager.areOpposed(dispositionHandle.getTraitID(i), traitID))
+        for (int i = 0; i < count; i++)
+            if (traitIDs[i] == traitID)
                 return true;
 
         return false;
+    }
+
+    private boolean isOpposed(short[] traitIDs, int count, short traitID) {
+
+        for (int i = 0; i < count; i++)
+            if (traitManager.areOpposed(traitIDs[i], traitID))
+                return true;
+
+        return false;
+    }
+
+    // Dispose \\
+
+    void dispose(EntityInstance entity, short[] traitIDs, int traitCount, long identity) {
+
+        DispositionHandle dispositionHandle = entity.getDispositionHandle();
+
+        for (int i = 0; i < traitCount; i++)
+            dispositionHandle.addTrait(traitIDs[i]);
+
+        dispositionHandle.setName(drawName(entity, identity));
+        dispositionHandle.setMoodTime(progressionManager.getTime());
+
+        for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1;
+                moodID < dispositionHandle.getMoodIDCount(); moodID++)
+            dispositionHandle.setMoodLevel(moodID, resolveMoodRest(dispositionHandle, moodID));
     }
 
     // A dictionary name for the being's gender, drawn by its identity — any name when none is kept for its gender,
@@ -132,14 +182,9 @@ class DialogueBeingBranch extends BranchPackage {
 
         nameScratch.clear();
 
-        if (wordManager.hasTag(genderName)) {
-
-            int genderTagID = wordManager.getTagIDFromTagName(genderName);
-
-            for (int i = 0; i < nameIDs.size(); i++)
-                if (carriesTag(nameIDs.getInt(i), genderTagID))
-                    nameScratch.add(nameIDs.getInt(i));
-        }
+        for (int i = 0; i < nameIDs.size(); i++)
+            if (wordManager.carriesTag(nameIDs.getInt(i), genderName))
+                nameScratch.add(nameIDs.getInt(i));
 
         IntArrayList pool = nameScratch.isEmpty() ? nameIDs : nameScratch;
 
@@ -150,17 +195,6 @@ class DialogueBeingBranch extends BranchPackage {
                 pool.size() - 1,
                 (int) (BiomeFieldUtility.hash01(identity ^ EngineSetting.DIALOGUE_NAME_SALT) * pool.size()))))
                 .getWordName();
-    }
-
-    private boolean carriesTag(int wordID, int tagID) {
-
-        int[] tagIDs = wordManager.getWordHandleFromWordID(wordID).getTagIDs();
-
-        for (int i = 0; i < tagIDs.length; i++)
-            if (tagIDs[i] == tagID)
-                return true;
-
-        return false;
     }
 
     // Relate \\
@@ -210,6 +244,38 @@ class DialogueBeingBranch extends BranchPackage {
         for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1;
                 moodID < dispositionHandle.getMoodIDCount(); moodID++)
             profile.setMoodLevel(moodID, dispositionHandle.getMoodLevel(moodID));
+
+        profile.setSpeakerName(resolveCalledName(listener, speaker, profile));
+    }
+
+    // What the listener calls the speaker as the profile holds it: the name the speaker asked for, else a nickname
+    // drawn from what the listener may call it by a seed the two share, else the speaker's own name
+    private String resolveCalledName(EntityInstance listener, EntityInstance speaker, DialogueProfileStruct profile) {
+
+        long listenerIdentity = listener.getConductHandle().getIdentity();
+        long speakerIdentity = speaker.getConductHandle().getIdentity();
+        String calledName = listener.getDispositionHandle().getCalledName(speakerIdentity);
+
+        if (calledName != null)
+            return calledName;
+
+        nicknameScratch.setLength(0);
+
+        if (!dialogueWordingBranch.nickname(
+                profile,
+                ((listenerIdentity ^ EngineSetting.DIALOGUE_NICKNAME_SALT) * EngineSetting.FNV64_PRIME)
+                        ^ speakerIdentity,
+                nicknameScratch))
+            return profile.getSpeakerName();
+
+        return nicknameScratch.toString();
+    }
+
+    // Call \\
+
+    // The being calls the other by the name it gave from now on
+    void call(EntityInstance entity, EntityInstance other, CharSequence name) {
+        entity.getDispositionHandle().call(other.getConductHandle().getIdentity(), name.toString());
     }
 
     // Every mood faded toward where the being's traits rest it, by the game time since it was last settled

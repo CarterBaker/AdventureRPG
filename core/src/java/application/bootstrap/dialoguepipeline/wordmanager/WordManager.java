@@ -236,6 +236,22 @@ public class WordManager extends ManagerPackage {
         return tagID2WordIDs.get(tagID);
     }
 
+    // True when the word carries the tag, never for a tag the dictionary does not hold
+    public boolean carriesTag(int wordID, String tagName) {
+
+        if (!hasTag(tagName))
+            return false;
+
+        int tagID = tagName2TagID.getInt(tagName);
+        int[] tagIDs = getWordHandleFromWordID(wordID).getTagIDs();
+
+        for (int i = 0; i < tagIDs.length; i++)
+            if (tagIDs[i] == tagID)
+                return true;
+
+        return false;
+    }
+
     // The stable number of a tag's name, which the dialogue models weigh it by
     public int getTagSeed(int tagID) {
         return tagID2Seed.getInt(tagID);

@@ -9,10 +9,12 @@ import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
+import application.bootstrap.dialoguepipeline.util.DialogueTopicState;
 import application.bootstrap.dialoguepipeline.util.DialogueValue;
 import application.bootstrap.dialoguepipeline.util.DialogueWeightStruct;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
+import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -33,7 +35,11 @@ class DialogueWordingBranch extends BranchPackage {
      * neighbouring words it ended up with; a wording that repeats what was
      * said last is marked down, and one is drawn by those scores.
      * raiseFeatures() names a wording to the model the same way for
-     * LearnBranch, from a lesson's record of it.
+     * LearnBranch, from a lesson's record of it. nickname() words what a
+     * being calls another from the nickname phrase: one of its lines the
+     * being may say and every word it draws, each drawn by a seed the two
+     * beings share rather than by the talk's rolls, so the name holds for as
+     * long as the being's regard and bond leave the same lines open.
      */
 
     // Internal
@@ -179,8 +185,7 @@ class DialogueWordingBranch extends BranchPackage {
                         depth);
                 case WORD -> appendWord(exchange, line.getTagIDs(i), candidate);
                 case VALUE -> appendValue(
-                        exchange.getDecided(), exchange.getSubjectWordID(),
-                        DialogueValue.VALUES[line.getReference(i)], text);
+                        exchange, exchange.getDecided(), DialogueValue.VALUES[line.getReference(i)], text);
             }
     }
 
@@ -268,15 +273,20 @@ class DialogueWordingBranch extends BranchPackage {
         return true;
     }
 
-    // The place in the scratch one roll lands on, each choice as wide as its weight
+    // The place in the scratch the exchange's next roll lands on, each choice as wide as its weight
     private int drawChoice(DialogueExchangeStruct exchange) {
+        return drawChoice(exchange.roll());
+    }
+
+    // The place in the scratch a roll from 0 to 1 lands on, each choice as wide as its weight
+    private int drawChoice(float draw) {
 
         float total = 0f;
 
         for (int i = 0; i < weightScratch.size(); i++)
             total += weightScratch.getFloat(i);
 
-        float roll = exchange.roll() * total;
+        float roll = draw * total;
 
         for (int i = 0; i < weightScratch.size() - 1; i++) {
 
@@ -289,15 +299,98 @@ class DialogueWordingBranch extends BranchPackage {
         return weightScratch.size() - 1;
     }
 
-    // A value of the talk written into the text, taken from the being as the profile holds it; the quick replies a
-    // talk offers fill theirs here too
-    void appendValue(DialogueProfileStruct profile, int subjectWordID, DialogueValue value, StringBuilder text) {
+    // A value of the talk written into the text, taken from the exchange and the being as the profile holds it; the
+    // quick replies a talk offers fill theirs here too
+    void appendValue(
+            DialogueExchangeStruct exchange,
+            DialogueProfileStruct profile,
+            DialogueValue value,
+            StringBuilder text) {
+        switch (value) {
+            case SUBJECT -> text.append(wordManager.getWordHandleFromWordID(exchange.getSubjectWordID()).getWordName());
+            case GIVEN -> {
+                if (exchange.hasGiven())
+                    text.append(exchange.getGiven());
+                else
+                    DialogueTextUtility.appendCapitalised(text, profile.getSpeakerName());
+            }
+            default -> appendBeingValue(profile, value, text);
+        }
+    }
+
+    // A value the being alone gives, as the profile holds it: what it calls whoever spoke, its name and its title;
+    // nothing for a value of the talk
+    private void appendBeingValue(DialogueProfileStruct profile, DialogueValue value, StringBuilder text) {
         switch (value) {
             case PLAYER -> DialogueTextUtility.appendCapitalised(text, profile.getSpeakerName());
             case NAME -> DialogueTextUtility.appendCapitalised(text, profile.getName());
             case TITLE -> text.append(profile.getTitle());
-            case SUBJECT -> text.append(wordManager.getWordHandleFromWordID(subjectWordID).getWordName());
+            default -> {
+            }
         }
+    }
+
+    // Nickname \\
+
+    // What the being calls whoever spoke, worded from a line of the nickname phrase it may say, as the profile holds
+    // it, and the words that line draws, each drawn by the seed — false when it may say none
+    boolean nickname(DialogueProfileStruct profile, long seed, StringBuilder text) {
+
+        if (!phraseManager.hasPhrase(EngineSetting.DIALOGUE_PHRASE_NICKNAME))
+            return false;
+
+        DialogueLineStruct[] lines = phraseManager.getPhraseHandleFromPhraseName(
+                EngineSetting.DIALOGUE_PHRASE_NICKNAME).getLines();
+
+        choiceScratch.clear();
+        weightScratch.clear();
+
+        for (int i = 0; i < lines.length; i++)
+            if (lines[i].matches(profile, DialogueTopicState.NONE)) {
+                choiceScratch.add(i);
+                weightScratch.add(lines[i].getWeight());
+            }
+
+        if (choiceScratch.isEmpty())
+            return false;
+
+        DialogueLineStruct line = lines[choiceScratch.getInt(drawChoice(BiomeFieldUtility.hash01(seed)))];
+
+        for (int i = 0; i < line.getSegmentCount(); i++)
+            switch (line.getKind(i)) {
+                case LITERAL -> text.append(line.getText(i));
+                case WORD -> appendSteadyWord(profile, line.getTagIDs(i), seed + 1 + i, text);
+                case VALUE -> appendBeingValue(profile, DialogueValue.VALUES[line.getReference(i)], text);
+                default -> {
+                }
+            }
+
+        DialogueTextUtility.tidy(text);
+
+        return text.length() > 0;
+    }
+
+    // One dictionary word carrying every tag that the being may say, drawn evenly by the seed
+    private void appendSteadyWord(DialogueProfileStruct profile, int[] tagIDs, long seed, StringBuilder text) {
+
+        IntArrayList wordIDs = wordManager.getWordIDsFromTagID(tagIDs[0]);
+
+        choiceScratch.clear();
+
+        for (int i = 0; i < wordIDs.size(); i++) {
+
+            WordHandle wordHandle = wordManager.getWordHandleFromWordID(wordIDs.getInt(i));
+
+            if (carriesTags(wordHandle, tagIDs) && wordHandle.getCondition().matches(profile, DialogueTopicState.NONE))
+                choiceScratch.add(wordIDs.getInt(i));
+        }
+
+        if (choiceScratch.isEmpty())
+            return;
+
+        text.append(wordManager.getWordHandleFromWordID(choiceScratch.getInt(Math.min(
+                choiceScratch.size() - 1,
+                (int) (BiomeFieldUtility.hash01(seed) * choiceScratch.size())))).getWordName());
     }
 
     // Features \\

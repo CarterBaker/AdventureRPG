@@ -12,7 +12,8 @@ public class DialogueTextUtility extends EngineUtility {
      * a sentence had already ended, "a" and "an" matched to
      * the word that follows, every sentence opened with a capital and the
      * last one closed. An action written between asterisks keeps its small
-     * letters. hashWords() walks finished text word by word, handing back the
+     * letters; tidy() only closes up the spaces, as a name is written.
+     * hashWords() walks finished text word by word, handing back the
      * stable number of each in lower case, which the wording model pairs.
      * readValue() reads a value written in angle brackets, as a quick reply
      * names one, and namesValue() tells whether a text names one at all.
@@ -25,6 +26,11 @@ public class DialogueTextUtility extends EngineUtility {
         matchArticles(text);
         capitalise(text);
         closeSentence(text);
+    }
+
+    // Spaces closed up and trimmed and nothing else touched, as a name a line words is written
+    public static void tidy(StringBuilder text) {
+        closeSpaces(text);
     }
 
     private static void closeSpaces(StringBuilder text) {

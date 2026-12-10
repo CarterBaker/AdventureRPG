@@ -12,7 +12,8 @@ public class DialogueExchangeStruct extends StructPackage {
      * in answer, and nothing earlier — a talk keeps no history. Around those
      * it carries everything the turn worked out, so the turn can be judged
      * and learned from afterwards: what was understood and how surely, the
-     * topic raised and where the being stands on it, the profile as it stood
+     * topic raised and where the being stands on it, the name the speaker
+     * gave for itself when what it meant gives one, the profile as it stood
      * when the reply was chosen, the replies that were open and the share
      * each was given, the reply chosen, what it did, and the lines and
      * dictionary words its wording was built from. Each exchange draws from
@@ -52,6 +53,7 @@ public class DialogueExchangeStruct extends StructPackage {
     private short topicID;
     private int subjectWordID;
     private DialogueTopicState topicState;
+    private final StringBuilder given;
 
     // Response
     private final DialogueProfileStruct decided;
@@ -88,6 +90,7 @@ public class DialogueExchangeStruct extends StructPackage {
         // Understanding
         this.heardFeatures = new int[EngineSetting.DIALOGUE_HEARD_FEATURE_CAPACITY];
         this.topicState = DialogueTopicState.NONE;
+        this.given = new StringBuilder();
 
         // Response
         this.decided = new DialogueProfileStruct(moodIDCount);
@@ -136,6 +139,7 @@ public class DialogueExchangeStruct extends StructPackage {
         this.topicID = EngineSetting.REGISTRY_RESERVED_ID;
         this.subjectWordID = EngineSetting.REGISTRY_RESERVED_ID;
         this.topicState = DialogueTopicState.NONE;
+        given.setLength(0);
 
         // Response
         this.responseFeatureCount = 0;
@@ -352,6 +356,15 @@ public class DialogueExchangeStruct extends StructPackage {
 
     public DialogueTopicState getTopicState() {
         return topicState;
+    }
+
+    // The name whoever spoke gave for themselves, empty when what was meant gives none
+    public StringBuilder getGiven() {
+        return given;
+    }
+
+    public boolean hasGiven() {
+        return given.length() > 0;
     }
 
     public DialogueProfileStruct getDecided() {

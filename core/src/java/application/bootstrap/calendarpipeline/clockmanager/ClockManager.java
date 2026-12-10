@@ -41,7 +41,11 @@ public class ClockManager extends ManagerPackage {
      * of — so a recording replays it smoothly. While any window holds the
      * game paused, world time stands still: the clock keeps the moment the
      * pause began, and every system that runs the world reads isPaused() and
-     * waits with it.
+     * waits with it. Every life is measured on one count of calendar days,
+     * from the first day of the calendar's starting age, with the fraction of
+     * the day gone: getCalendarDay() is now on it, getStartCalendarDay() the
+     * day the world starts on, and any day of it falls into its month, day
+     * of the month, year and age the way the clock's own date does.
      */
 
     // Internal
@@ -276,6 +280,48 @@ public class ClockManager extends ManagerPackage {
 
     public ClockInstance createClockInstance() {
         return create(ClockInstance.class);
+    }
+
+    // Calendar Days \\
+
+    // Now, in calendar days from the first day of the calendar's starting age, the day's fraction gone included
+    public double getCalendarDay() {
+        return clockHandle.getTotalDaysWithOffset() + clockHandle.getDayProgress();
+    }
+
+    // The calendar day the world starts on
+    public long getStartCalendarDay() {
+        return dayTracker.getStartDayOffset();
+    }
+
+    public int getDaysPerYear() {
+        return calendarHandle.getTotalDaysInYear();
+    }
+
+    // The month a calendar day falls in, the first month 0
+    public int getMonthOfDay(long calendarDay) {
+        return dayTracker.getMonthFromDayOfYear(resolveDayOfYear(calendarDay));
+    }
+
+    public int getDayOfMonthOfDay(long calendarDay) {
+        return dayTracker.getDayOfMonthFromDayOfYear(resolveDayOfYear(calendarDay));
+    }
+
+    // The year of its age a calendar day falls in, counted as the clock counts the current year
+    public int getYearOfDay(long calendarDay) {
+        return (int) (Math.floorMod(calendarDay, resolveDaysPerAge()) / calendarHandle.getTotalDaysInYear());
+    }
+
+    public int getAgeOfDay(long calendarDay) {
+        return (int) Math.floorDiv(calendarDay, resolveDaysPerAge()) + calendarHandle.getStartAge();
+    }
+
+    private int resolveDayOfYear(long calendarDay) {
+        return (int) Math.floorMod(calendarDay, (long) calendarHandle.getTotalDaysInYear()) + 1;
+    }
+
+    private long resolveDaysPerAge() {
+        return (long) calendarHandle.getYearsPerAge() * calendarHandle.getTotalDaysInYear();
     }
 
     // Accessible \\

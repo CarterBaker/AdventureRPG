@@ -11,7 +11,9 @@ public class IntentData extends DataPackage {
      * being told it moves the listener's regard for the speaker and its moods, and
      * the replies it can be answered with. An event intent is never heard from
      * words: it is what a being makes of something that happens to it — being
-     * seen, struck or listened in on — and is handed to a turn directly. The
+     * seen, struck or listened in on — and is handed to a turn directly. A
+     * naming intent is one whose speaker gives a name for itself, which the
+     * turn takes from what was said and its replies may call it by. The
      * seed is the stable number of its name the dialogue models weigh it by.
      * Owned by IntentHandle for the engine lifetime.
      */
@@ -26,6 +28,7 @@ public class IntentData extends DataPackage {
 
     // Kind
     private final boolean event;
+    private final boolean naming;
 
     // Training
     private final String[] examples;
@@ -45,6 +48,7 @@ public class IntentData extends DataPackage {
             int seed,
             String description,
             boolean event,
+            boolean naming,
             String[] examples,
             float affinity,
             ValueMapStruct moodShifts,
@@ -60,6 +64,7 @@ public class IntentData extends DataPackage {
 
         // Kind
         this.event = event;
+        this.naming = naming;
 
         // Training
         this.examples = examples;
@@ -92,6 +97,10 @@ public class IntentData extends DataPackage {
 
     public boolean isEvent() {
         return event;
+    }
+
+    public boolean isNaming() {
+        return naming;
     }
 
     public String[] getExamples() {

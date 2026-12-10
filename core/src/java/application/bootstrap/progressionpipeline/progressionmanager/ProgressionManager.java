@@ -146,6 +146,7 @@ public class ProgressionManager extends ManagerPackage {
         entity.getConductHandle().reset(identity, time);
         entity.getCareerHandle().reset();
         entity.getDispositionHandle().reset(time);
+        entity.getLifeHandle().reset();
         discoveryBranch.clear(entity);
         entity.getStatisticsHandle().resetVitality();
 

@@ -642,7 +642,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         npcManager.overhear(player, partner.getEntityInstance(), exchange.getAffinityShift());
 
-        if (npcManager.act(partner, player, exchange.getAction()))
+        if (npcManager.act(partner, player, exchange))
             end();
     }
 

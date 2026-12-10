@@ -28,8 +28,13 @@ class DialogueUnderstandBranch extends BranchPackage {
      * intent with the understanding model and turns the scores into shares.
      * hear() does both and settles on the intent with the largest share, or
      * on the confused intent when no word was known or no intent is sure
-     * enough. Event intents are never heard from words: sense() hands a turn
-     * one directly, with the topic it bears on.
+     * enough. When the intent settled on is a naming one, the name the
+     * speaker gave is taken from what it said: the last word the dictionary
+     * does not know or knows as a name, else the last word it knows as a
+     * thing said after a word that only joins others ("call me sir"),
+     * written as a name; one that gives none was not understood.
+     * Event intents are never heard from words: sense() hands a turn one
+     * directly, with the topic it bears on.
      */
 
     // Internal
@@ -83,6 +88,62 @@ class DialogueUnderstandBranch extends BranchPackage {
         exchange.setUnderstanding(
                 sure ? (short) likeliest : intentManager.getConfusedIntentID(),
                 shares[likeliest]);
+
+        if (intentManager.getIntentHandleFromIntentID(exchange.getIntentID()).isNaming() && !readGiven(exchange))
+            exchange.setUnderstanding(intentManager.getConfusedIntentID(), shares[likeliest]);
+    }
+
+    // The name the speaker gave written into the exchange, false when it gave none
+    private boolean readGiven(DialogueExchangeStruct exchange) {
+
+        CharSequence heard = exchange.getHeard();
+        int nameStart = EngineSetting.INDEX_NOT_FOUND;
+        int nameEnd = EngineSetting.INDEX_NOT_FOUND;
+        int wordStart = EngineSetting.INDEX_NOT_FOUND;
+        int wordEnd = EngineSetting.INDEX_NOT_FOUND;
+        boolean joined = false;
+
+        for (int start = DialogueTextUtility.findWordStart(heard, 0); start < heard.length();) {
+
+            int end = DialogueTextUtility.findWordEnd(heard, start);
+            int wordID = readTag(heard, start) == EngineSetting.INDEX_NOT_FOUND
+                    ? wordManager.findWordID(toToken(heard, start, end))
+                    : EngineSetting.INDEX_NOT_FOUND;
+
+            if (wordID == EngineSetting.REGISTRY_RESERVED_ID
+                    || (wordID != EngineSetting.INDEX_NOT_FOUND
+                            && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_NAME))) {
+                nameStart = start;
+                nameEnd = end;
+            } else if (joined && wordID != EngineSetting.INDEX_NOT_FOUND
+                    && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_NOUN)) {
+                wordStart = start;
+                wordEnd = end;
+            }
+
+            joined |= wordID != EngineSetting.INDEX_NOT_FOUND
+                    && wordID != EngineSetting.REGISTRY_RESERVED_ID
+                    && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_FUNCTION);
+
+            start = DialogueTextUtility.findWordStart(heard, end);
+        }
+
+        if (nameStart == EngineSetting.INDEX_NOT_FOUND) {
+            nameStart = wordStart;
+            nameEnd = wordEnd;
+        }
+
+        if (nameStart == EngineSetting.INDEX_NOT_FOUND)
+            return false;
+
+        StringBuilder given = exchange.getGiven();
+
+        given.append(Character.toUpperCase(heard.charAt(nameStart)));
+
+        for (int i = nameStart + 1; i < nameEnd; i++)
+            given.append(Character.toLowerCase(heard.charAt(i)));
+
+        return true;
     }
 
     // The turn takes an event as surely meant, on a topic when one is given, its subject the first word raising it

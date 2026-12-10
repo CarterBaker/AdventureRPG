@@ -51,9 +51,13 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 
   `DialogueLoader`/`DialogueBuilder` load the lessons; `LessonStruct` (`lesson/`) writes itself with `toArpg()`.
 - **Per being:** `entitypipeline/progression/DispositionHandle` (name, traits, moods and their settle time,
-  relations and bonds), reset in `ProgressionManager.resetBeing`.
-- **NPCs:** `NpcData` carries `traitIDs`, `traitPoolIDs`, `traitDraws`, `bonds` (`NpcBondStruct`).
-  `NpcManager.raise` calls `disposeBeing`; `spawnResident` bonds the newcomer with every resident through
+  relations and bonds, and the names it was asked to call others by) and `LifeHandle` (birth and death day,
+  generation, parent), both reset in `ProgressionManager.resetBeing`.
+- **NPCs:** `NpcData` carries `traitIDs`, `traitPoolIDs`, `traitDraws`, `bonds` (`NpcBondStruct`: npc, relation,
+  `blocks` between homes, `chance` per pair).
+  `NpcLifeBranch.trace` walks a spot's line to its holder now (`NpcLineageStruct`: identity, life, gender, colors,
+  shape offsets, traits drawn through `DialogueManager.drawTraits`); `NpcManager.raise` gives the entity that holder's
+  identity, gender and life and calls `disposeBeing`; `spawnResident` bonds the newcomer with every resident through
   `NpcPerceptionBranch.bond`. `NpcInstance` holds the `talker` and `frightened`.
 - **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
   which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
@@ -97,13 +101,30 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | The last turn answered again | `DialogueManager.answerAgain(exchange, listener, speaker)`; bar a reply `exchange.barReply` |
 | A trained talk on the board | `DialogueBranch.beginTrainedTalk`, then `sayPending` / `returnPending`, `acceptAnswer` / `answerAgain`, `typeText` |
 | The being a trained talk opens on | `NpcManager.findNearestResident(entity)` |
-| A being's nature | `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
+| A being's nature | `drawTraits` (from `NpcLifeBranch`), `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
+| Whoever holds a resident's spot now | `NpcLifeBranch.trace` (from `NpcManager.spawnResident` only) |
+| A resident passing away | `NpcManager.renewResidents` (through `NpcLifeBranch.hasPassed`) |
+| What a being calls a speaker | `DialogueBeingBranch.read` (`resolveCalledName`, `DialogueWordingBranch.nickname`); asked names `DialogueManager.callBeing` |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
 | A resident in talk | `NpcManager.beginTalk` / `endTalk`, `confront`, `frighten`, `overhear` |
 
 ---
 
 ## Traps
+
+- **Nothing about a resident is drawn at random.** Its gear and loot (`NpcManager.dress`, `fall`), its bonds
+  (`NpcPerceptionBranch.bond`, by home distance and `drawPair`) and its life are drawn by identity (and the world's
+  seed for the timeline and bonds); `ThreadLocalRandom` is only for passing behaviour (idle times, combat).
+- **A life is traced, never stored.** Never save or cache a resident's age, generation, looks or traits: every one
+  falls out of `NpcLifeBranch.trace` from the spot's identity, the world's seed and the calendar day. A new draw
+  keeps the split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself
+  (gender, looks) through `drawBeing`. Generation 0 is known by the spot's identity, so its name, level and gender
+  stay what they were before lifetimes existed.
+- **`<player>` is what the being calls the speaker,** resolved in `read` before every turn and offer; the speaker's
+  own name is only the last fallback. The `nickname` phrase draws by a seed of the two identities, never
+  `exchange.roll()`, so naming the speaker never moves a talk's rolls.
+- **A naming intent with no name heard falls to `confused`** in `DialogueUnderstandBranch.hear`, so its replies may
+  always name `<given>`.
 
 - **Never persist or hash an ID.** Features come from `seed`s and `DialogueFeatureUtility.mix`; lessons hold names.
   A feature built from an ID would train differently on every machine.

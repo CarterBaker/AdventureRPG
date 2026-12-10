@@ -748,7 +748,8 @@ public class EditorSetting {
             "No character is open in the character tabs, or it wears no mesh of its own for its ";
 
     // Dev Info — the Preview's read-out in the Properties tab: its title and row templates, how often it refreshes,
-    // the words its sections and rows are named by and how each value is written
+    // the words its sections and rows are named by, how near a resident must be faced to be read out, and how each
+    // value is written
     public static final String DEV_INFO_PROPERTIES_TITLE = "Preview";
     public static final CharacterViewTemplateStruct DEV_INFO_ROW_TEMPLATES = new CharacterViewTemplateStruct(
             "editor/DevInfo/dev_info_header_row",
@@ -775,6 +776,7 @@ public class EditorSetting {
     public static final String DEV_INFO_HEADER_TIME = "Time";
     public static final String DEV_INFO_HEADER_SKY = "Sky";
     public static final String DEV_INFO_HEADER_WEATHER = "Weather";
+    public static final String DEV_INFO_HEADER_RESIDENT = "Resident Faced";
     public static final String DEV_INFO_ROW_WORLD = "World";
     public static final String DEV_INFO_ROW_CHUNK = "Chunk";
     public static final String DEV_INFO_ROW_CANONICAL_CHUNK = "Canonical Chunk";
@@ -803,6 +805,16 @@ public class EditorSetting {
     public static final String DEV_INFO_ROW_HUMIDITY = "Humidity";
     public static final String DEV_INFO_ROW_CLOUDS = "Cloud Cover";
     public static final String DEV_INFO_ROW_PRECIPITATION = "Precipitation";
+    public static final String DEV_INFO_ROW_RESIDENT = "Resident";
+    public static final String DEV_INFO_ROW_NAME = "Name";
+    public static final String DEV_INFO_ROW_AGE = "Age";
+    public static final String DEV_INFO_ROW_BORN = "Born";
+    public static final String DEV_INFO_ROW_DIES = "Dies";
+    public static final String DEV_INFO_ROW_LINE = "Line";
+    public static final String DEV_INFO_LINE_FIRST = "first holder of its spot";
+    public static final String DEV_INFO_LINE_CHILD = "child of the holder before";
+    public static final String DEV_INFO_LINE_NEWCOMER = "newcomer";
+    public static final float DEV_INFO_FACED_REACH_BLOCKS = 8f;
     public static final String DEV_INFO_NO_PLAYER = "No player in this window";
     public static final String DEV_INFO_NONE = "None";
     public static final String DEV_INFO_FORMAT_PAIR = "%d, %d";
@@ -814,6 +826,8 @@ public class EditorSetting {
     public static final String DEV_INFO_FORMAT_HOURS = "%.2f h";
     public static final String DEV_INFO_FORMAT_TEMPERATURE = "%.1f°";
     public static final String DEV_INFO_FORMAT_CLOCK = "%02d:%02d";
+    public static final String DEV_INFO_FORMAT_YEARS = "%d years";
+    public static final String DEV_INFO_FORMAT_LINE = "generation %d, %s";
 
     // Dev Time — units, the groups the command console's dials sit in, and how the clock is described
     public static final String DEV_TIME_UNIT_HOUR = "hour";
@@ -4207,7 +4221,7 @@ public class EditorSetting {
 
     // Dialogue Trainer — the tags never offered for a word, a sentence corrected in full, the keys its rows hand
     // back, and the words its status line, Palette, Layers and Properties rows are written with
-    public static final String[] DIALOGUE_TRAINER_UNOFFERED_TAGS = { "function" };
+    public static final String[] DIALOGUE_TRAINER_UNOFFERED_TAGS = { EngineSetting.DIALOGUE_TAG_FUNCTION };
     public static final float DIALOGUE_TRAINER_WORTH_CORRECTED = 1f;
     public static final float DIALOGUE_TRAINER_PERCENT = 100f;
     public static final String DIALOGUE_TRAINER_KEY_SEPARATOR = ":";

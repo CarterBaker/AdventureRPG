@@ -9,7 +9,9 @@ public class IdentityUtility extends EngineUtility {
      * Builds the stable identities beings remember one another by. A player's
      * comes from its character name, an NPC's from the world spawn it came
      * from — its home chunk and spot — so a resident unloaded with its chunk
-     * and loaded again is the same being to everyone who knew it. Identities
+     * and loaded again is the same being to everyone who knew it. A spot
+     * holds one being a generation: its first holder is known by the spot's
+     * identity, every later one by that identity and its generation. Identities
      * are 64-bit FNV-1a hashes, salted apart so a name and a spawn never
      * collide by kind. IDENTITY_NONE marks a being nothing remembers.
      */
@@ -36,6 +38,20 @@ public class IdentityUtility extends EngineUtility {
         hash = (hash ^ blockX) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ blockY) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ blockZ) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    // The holder of a spot in a generation, the spot's own identity for its first
+    public static long fromLineage(long spawnIdentity, int generation) {
+
+        if (generation == 0)
+            return spawnIdentity;
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ EngineSetting.IDENTITY_LINEAGE_SALT;
+
+        hash = (hash ^ spawnIdentity) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ generation) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }
