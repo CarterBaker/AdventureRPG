@@ -8,6 +8,7 @@ import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
+import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
@@ -53,6 +54,7 @@ class DialogueLearnBranch extends BranchPackage {
     private RelationManager relationManager;
     private ProfessionManager professionManager;
     private WordManager wordManager;
+    private TopicManager topicManager;
 
     // Scratch
     private DialogueExchangeStruct lessonExchange;
@@ -87,6 +89,7 @@ class DialogueLearnBranch extends BranchPackage {
         this.relationManager = get(RelationManager.class);
         this.professionManager = get(ProfessionManager.class);
         this.wordManager = get(WordManager.class);
+        this.topicManager = get(TopicManager.class);
     }
 
     @Override
@@ -369,6 +372,12 @@ class DialogueLearnBranch extends BranchPackage {
             wordNames[i] = wordManager.getWordHandleFromWordID(wordIDs.getInt(i)).getWordName();
 
         return new LessonStruct(
+                exchange.getTalkName(),
+                exchange.getTurnCount(),
+                exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
+                        ? EngineSetting.DIALOGUE_TEXT_NONE
+                        : topicManager.getTopicHandleFromTopicID(exchange.getTopicID()).getTopicName(),
+                profile.getName(),
                 exchange.getHeard().toString(),
                 intentManager.getIntentHandleFromIntentID(intentID).getIntentName(),
                 traitNames,

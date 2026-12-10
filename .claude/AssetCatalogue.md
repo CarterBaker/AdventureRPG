@@ -862,8 +862,12 @@ One line per session that changed this file: the date, what was added or removed
   (`.png` and `.arpg`), the papers now being the settings menu's own note; rewrote `menus/Dialogue.arpg` (the lower
   paper's quick reply columns and flip tab) and `menus/Settings.arpg` (the Talk tab's rows), and reworded the
   `confused` intent's description in `intents/Intents.arpg`.
+- 2026-12-10: Dialogue Trainer. Added the 16-pixel trainer icons under `sprites/menus/dialoguetrainer/` (one per
+  verdict, `Verdict` for a verdict naming none, and `DetectTags`) and `menus/editor/DialogueTrainer.arpg` (the tab and
+  its rows); added the `icon` and `rejects` fields to `schemas/Verdicts.arpg` and set them on every verdict in
+  `verdicts/Verdicts.arpg`; regenerated `menus/editor/EditorWindow.arpg` (the Dialogue menu).
 
-## Textures and Sprites (2615 files)
+## Textures and Sprites (2626 files)
 
 One line per image set: the name before the last underscore, then the suffixes present (`AbyssalOoze: a, ao, h, n, spec`
 is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bare name, such as `TerraArcana.png`.
@@ -947,6 +951,20 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `Board`
 - `Bubble`
+
+### `assets/sprites/menus/dialoguetrainer/`
+
+- `DetectTags`
+- `Dull`
+- `Good`
+- `Nonsense`
+- `OffTopic`
+- `OutOfCharacter`
+- `TooHarsh`
+- `TooSoft`
+- `Understood`
+- `Verdict`
+- `WellSaid`
 
 ### `assets/sprites/menus/hud/`
 
@@ -3295,7 +3313,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `AnimationEditor.arpg`, `AnimationTreeEditor.arpg`, `ArchitectureBuilder.arpg`, `ArpgViewer.arpg`, `LayoutPlanner.arpg`, `ConstructEditor.arpg`,
 `BiomePlanner.arpg`, `BiomeViewer.arpg`, `Brushes.arpg`, `CameraPlanner.arpg`, `CharacterDock.arpg`, `CharacterEditor.arpg`,
-`CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
+`CommandConsole.arpg`, `Console.arpg`, `DevInfo.arpg`, `DialogueTrainer.arpg`, `EditorWindow.arpg`, `Filters.arpg`,
 `ImageEditor.arpg`, `InfoDialog.arpg`, `ItemEditor.arpg`, `Layers.arpg`, `MaterialViewer.arpg`, `Materials.arpg`,
 `NewImageDialog.arpg`, `NoteLibrary.arpg`, `Palette.arpg`, `Profiler.arpg`, `Properties.arpg`, `Recorder.arpg`,
 `SceneAssets.arpg`, `SettlementPlanner.arpg`, `ShipViewer.arpg`, `ShipwrightPalette.arpg`, `SoundLibrary.arpg`,

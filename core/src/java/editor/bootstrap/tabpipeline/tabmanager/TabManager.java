@@ -37,6 +37,7 @@ import editor.runtime.console.ConsoleContext;
 import editor.runtime.constructeditor.ConnectionsContext;
 import editor.runtime.constructeditor.ConstructEditorContext;
 import editor.runtime.dev.DevContext;
+import editor.runtime.dialoguetrainer.DialogueTrainerContext;
 import editor.runtime.filters.FiltersContext;
 import editor.runtime.hierarchy.HierarchyContext;
 import editor.runtime.imageeditor.ImageEditorContext;
@@ -186,6 +187,7 @@ public class TabManager extends ManagerPackage {
         registerTitle(RecorderKeyGraphContext.class, EditorSetting.TAB_TITLE_RECORDER_KEY_GRAPH);
         registerTitle(SoundLibraryContext.class, EditorSetting.TAB_TITLE_SOUND_LIBRARY);
         registerTitle(SceneAssetsContext.class, EditorSetting.TAB_TITLE_SCENE_ASSETS);
+        registerTitle(DialogueTrainerContext.class, EditorSetting.TAB_TITLE_DIALOGUE_TRAINER);
         registerTitle(NoteLibraryContext.class, EditorSetting.TAB_TITLE_NOTE_LIBRARY);
         registerTitle(TransitionsContext.class, EditorSetting.TAB_TITLE_TRANSITIONS);
         registerTitle(FiltersContext.class, EditorSetting.TAB_TITLE_FILTERS);
@@ -434,6 +436,10 @@ public class TabManager extends ManagerPackage {
 
     public TabHandle openSceneAssets(WindowInstance osWindow) {
         return openTab(SceneAssetsContext.class, osWindow);
+    }
+
+    public TabHandle openDialogueTrainer(WindowInstance osWindow) {
+        return openTab(DialogueTrainerContext.class, osWindow);
     }
 
     public TabHandle openNoteLibrary(WindowInstance osWindow) {

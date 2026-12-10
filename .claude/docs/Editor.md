@@ -39,7 +39,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   World Map, World Editor; Planners: Settlement, Architecture, Construct, Connections, Structure Table, Layout
   and Camera; Biomes: Biome
   Planner, Biome Viewer; Trees: Tree Planner, Tree Viewer); Media (Recording: Recorder, Timeline, Keys, Keys Graph;
-  Library: Sound Library, Note Library, Transitions, Filters); Debug (Play, Output, Performance). A new tab joins the
+  Library: Sound Library, Note Library, Transitions, Filters); Dialogue (Training: Dialogue Trainer; the owner gave
+  talk with beings a menu of its own, as it grows past one tab); Debug (Play, Output, Performance). A new tab joins the
   section for what it works on, never a menu of its own. A tab's title lives once, in `TabManager`'s title table
   (`registerTitle`), so a renamed tab reads its new name wherever it opens, a saved layout included. A tab or tool
   shown to the owner says Entity, never Character; the code's `Character*` class names stay as they are. The Debug
@@ -368,6 +369,15 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   is picked in the Hierarchy, then the notes it plays, each sounded by its button and dragged onto the Timeline as a
   note clip that is stretched and cut like any clip. A library's drag, like Record, makes a media file when none is
   open.
+- **Dialogue Trainer** (`DialogueTrainerContext`, under Training in the Dialogue menu). Trains the dialogue models on
+  talks held in the Preview as the game holds them, on the game's own talk board, as the Recorder drives the Preview:
+  Play and Stop along its header with the Detect Tags switch, the status line beside them, and below either the words
+  of a line said that may be swapped for tags (a button to each tag, then Send and Edit) or, while an answer waits, a
+  button to each verdict with its icon, those that accept first. The Palette tab lists the tags, clicked or dragged
+  into the Preview to type them, then every talk trained under its topic; the Layers tab the talk picked, a group to
+  each turn holding every answer given to it; the Properties tab the answer picked, and for the one waiting its
+  `Meant` and `Better Reply` choices; File, Save writes the lessons (`DialogueTrainerManager`, see
+  `.claude/docs/Dialogue.md` §8).
 - **Scene Assets** (under Preview in the Debug menu, `editor.bootstrap.sceneassetspipeline`). What the Preview tab shows
   as it runs: the block under the crosshair in full (block, biome, face hit and every face's texture with its pack,
   material, shader, position) and every block, biome, texture, material and shader in view, from a grid of rays
@@ -434,7 +444,8 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   a tree is drawn at before the Shared Tree LOD setting's impostor stage, as a mesh viewer lists its levels of detail,
   LOD 0 (Full) on, then the impostor, each with an eye; all stand on one root and only the topmost layer whose eye is
   open is drawn; `TreeViewerLayerSystem`), the Recorder panes (the selected clip's take's tracks), the Recorder
-  (the channels the next take records) and the Preview (the channels it shows).
+  (the channels the next take records), the Preview (the channels it shows) and the Dialogue Trainer (the talk picked,
+  each turn holding its answers; no eyes).
 - **Up and Down** pick the layer listed above or below the one picked while the Layers tab is worked in
   (`LayersManager.stepLayer`, `assets/shortcuts/Layers.arpg`).
 - **New, Move Up, Move Down, Rename and Delete** are the icons at the foot of the Layers tab, as Photoshop's and

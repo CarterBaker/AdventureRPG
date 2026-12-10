@@ -621,6 +621,32 @@ public class NpcManager extends ManagerPackage {
         return null;
     }
 
+    // The resident nearest a being in its world that stands at peace, of whatever kind, none when there is none
+    public NpcInstance findNearestResident(EntityInstance entityInstance) {
+
+        NpcInstance nearest = null;
+        float nearestDistance = Float.POSITIVE_INFINITY;
+
+        for (int i = 0; i < residents.size(); i++) {
+
+            NpcInstance resident = residents.get(i);
+
+            if (resident.isFallen() || !resident.getMind().isPeaceful()
+                    || resident.getEntityInstance().getWorldHandle() != entityInstance.getWorldHandle())
+                continue;
+
+            float distance = npcPerceptionBranch.resolveDistanceSquared(resident, entityInstance);
+
+            if (distance >= nearestDistance)
+                continue;
+
+            nearest = resident;
+            nearestDistance = distance;
+        }
+
+        return nearest;
+    }
+
     // Hold \\
 
     public void setHeld(boolean held) {

@@ -27,7 +27,8 @@ class DialogueRespondBranch extends BranchPackage {
      * as its traits allow. The being as it then stands is what the choice is
      * made on. weigh() gathers the replies the intent can be answered with
      * that the being may give, falling back on the confused intent's when
-     * none is open, raises a feature for everything about the being and the
+     * none is open and never one barred on the turn unless every one is,
+     * raises a feature for everything about the being and the
      * turn — alone and paired with the intent — and gives each reply a share
      * from what its leans say of the being plus what the response model has
      * learned. One reply is drawn by those shares, and it moves the being's
@@ -124,10 +125,12 @@ class DialogueRespondBranch extends BranchPackage {
     void weigh(DialogueExchangeStruct exchange) {
 
         resolveTopicState(exchange);
-        gatherCandidates(exchange, exchange.getIntentID());
+        gatherOpen(exchange);
 
-        if (exchange.getCandidateCount() == 0)
-            gatherCandidates(exchange, intentManager.getConfusedIntentID());
+        if (exchange.getCandidateCount() == 0 && exchange.hasBarred()) {
+            exchange.unbarReplies();
+            gatherOpen(exchange);
+        }
 
         raiseFeatures(exchange);
         shareCandidates(exchange);
@@ -169,6 +172,15 @@ class DialogueRespondBranch extends BranchPackage {
         exchange.setTopicState(known ? DialogueTopicState.KNOWN : DialogueTopicState.UNKNOWN);
     }
 
+    // The intent's replies the being may give, the confused intent's when none is
+    private void gatherOpen(DialogueExchangeStruct exchange) {
+
+        gatherCandidates(exchange, exchange.getIntentID());
+
+        if (exchange.getCandidateCount() == 0)
+            gatherCandidates(exchange, intentManager.getConfusedIntentID());
+    }
+
     private void gatherCandidates(DialogueExchangeStruct exchange, short intentID) {
 
         short[] replyIDs = intentManager.getIntentHandleFromIntentID(intentID).getReplyIDs();
@@ -176,8 +188,9 @@ class DialogueRespondBranch extends BranchPackage {
         exchange.clearCandidates();
 
         for (int i = 0; i < replyIDs.length; i++)
-            if (replyManager.getReplyHandleFromReplyID(replyIDs[i]).getCondition()
-                    .permits(exchange.getDecided(), exchange.getTopicState()))
+            if (!exchange.isBarred(replyIDs[i])
+                    && replyManager.getReplyHandleFromReplyID(replyIDs[i]).getCondition()
+                            .permits(exchange.getDecided(), exchange.getTopicState()))
                 exchange.addCandidate(replyIDs[i]);
     }
 

@@ -14,7 +14,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **Registries.** Each is a standard Manager/Loader/Builder plus Handle/Data (`x/` and `xmanager/`), array layout,
   loaded in `awake()` with `requestAll()`. Every Data carries `seed`, the 32-bit hash of its name.
   - `WordManager` also owns the form index (`findWordID`: exact, then one letter off), the tag index
-    (`getTagIDFromTagName`, `getWordIDsFromTagID`, `getTagSeed`).
+    (`getTagIDFromTagName`, `getWordIDsFromTagID`, `getTagSeed`, `getTagName`, `getTagIDCount`).
   - `TopicManager` maps a word to the topic it raises (`getTopicIDFromWordID`).
   - `IntentManager` caches `getConfusedIntentID()`.
   - `TraitManager.areOpposed`.
@@ -68,6 +68,13 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
 - **Trainer:** `engine/root/TrainerEngine`, `application/trainer/` (`TrainerContext`, `TrainerSetting`,
   `talk/TrainerTalkSystem`), `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in `lwjgl3/build.gradle`.
+- **Dialogue Trainer (editor):** `editor/bootstrap/dialoguetrainerpipeline/` (`DialogueTrainerManager` with
+  `DialogueTrainerConversationBranch`, the talks gathered from the lessons, and `DialogueTrainerTagBranch`, the words
+  asked about and the line composed; `dialoguetrainer/` holds the conversation, turn, answer and question structs),
+  `editor/runtime/dialoguetrainer/` (`DialogueTrainerContext`, `DialogueTrainerSetting`,
+  `panel/DialogueTrainerPanelSystem`), `editor/runtime/dev/dialoguetrainer/DevDialogueTrainerSystem` (the go-between
+  in the Preview), `menus/DialogueTrainerBranch`, `assets/menus/editor/DialogueTrainer.arpg` and the icons under
+  `sprites/menus/dialoguetrainer/`. Its constants are `EditorSetting`'s `// Dialogue Trainer` group.
 
 ---
 
@@ -87,6 +94,9 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | Words laid over a menu's lines | `SpeechLineUtility.showLines` |
 | A talk's exchange | `DialogueManager.createExchange()`, then `exchange.begin(seed)` per talk |
 | A verdict | `DialogueManager.judge(...)`; undo `forgetLesson()`; persist `saveLessons()`; rebuild `retrain()` |
+| The last turn answered again | `DialogueManager.answerAgain(exchange, listener, speaker)`; bar a reply `exchange.barReply` |
+| A trained talk on the board | `DialogueBranch.beginTrainedTalk`, then `sayPending` / `returnPending`, `acceptAnswer` / `answerAgain`, `typeText` |
+| The being a trained talk opens on | `NpcManager.findNearestResident(entity)` |
 | A being's nature | `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
 | A resident in talk | `NpcManager.beginTalk` / `endTalk`, `confront`, `frighten`, `overhear` |
@@ -102,7 +112,16 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **The decided profile.** A reply is chosen on, and a lesson records, the profile after the intent landed and before
   the reply did (`exchange.getDecided()`). Conditions and features read that, not the live profile.
 - **Event intents carry no lessons yet.** A lesson replays its turn from the heard text, and a `react` turn has none,
-  so barks and chat openings are never judged; the editor's trainer tabs must record the event and topic first.
+  so barks and chat openings are never judged; the Dialogue Trainer judges only lines said to a being. Judging events
+  needs the event intent recorded on the lesson and replayed through `sense`.
+- **Only a turn with a living being can be answered again.** `converse(exchange, listener, speaker)` keeps the being
+  as it stood (`DialogueBeingBranch.keep`) before the turn; `converse(exchange)` keeps nothing, so `answerAgain` refuses
+  a profile-only exchange. A turn counts (`countTurn`, which lifts every bar) only in `converse` and `react`, never in
+  `answerAgain`, so every answer to one line shares its turn number.
+- **A trained talk defers the answer's consequences.** While an answer waits for its verdict nothing is overheard and
+  its action is not carried out; `acceptAnswer` does both through `DialogueBranch.settle`, the one place an answer
+  stands, trained or not. The pause binding does not close a trained talk.
+- **A tag in braces must name a tag.** `{word}` naming no tag the dictionary holds is read as the plain word.
 - **A chat holds its residents as talkers.** Each resident's `talker` is the other while they chat; anything that
   takes a resident up (`beginTalk`) breaks the chat, which notices on its next frame.
 - **Branch scratch is sized in `awake()`.** `DialogueManager.awake()` builds the weight tables; branch `awake()`s run
@@ -128,7 +147,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 ## Recipes
 
 - **New word, intent, reply, phrase, topic, trait, mood, relation, verdict or scenario.** Add the entry to its file
-  (or in the editor). An intent needs examples and at least one reply; a reply needs a line.
+  (or in the editor). An intent needs examples and at least one reply; a reply needs a line. A verdict names its
+  trainer `icon` (a 16-pixel white sprite under `sprites/menus/dialoguetrainer/`) and whether it `rejects` the answer.
 - **New line feature** (a bracket kind or a value). `DialogueSegment` or `DialogueValue`, cut in
   `DialogueArpgUtility.cutLine`, written in `DialogueWordingBranch.expand` / `appendValue`.
 - **New condition key.** `DialogueConditionStruct`, `DialogueArpgUtility.parseCondition`, the `when` object in

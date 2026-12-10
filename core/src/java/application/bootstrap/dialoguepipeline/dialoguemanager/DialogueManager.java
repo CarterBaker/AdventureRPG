@@ -35,7 +35,10 @@ public class DialogueManager extends ManagerPackage {
      * from everything. A talk with a living being goes through the
      * converse() that names it and whoever speaks: DialogueBeingBranch copies
      * the being into the exchange, and what the turn moved in it is written
-     * back. react() holds a turn on an event intent rather than on words —
+     * back. answerAgain() puts the being back as it stood before the last
+     * turn and answers what it heard once more, the replies turned down on
+     * that turn barred, for the trainer to judge each answer until one
+     * stands. react() holds a turn on an event intent rather than on words —
      * a being seen, struck or listened in on, or one opening a chat on a topic
      * drawTopic() chose from those it knows — so barks and chatter between
      * beings are answered and worded exactly as talk is. offer() lists the
@@ -123,19 +126,32 @@ public class DialogueManager extends ManagerPackage {
     // One turn: what the exchange heard is understood, answered and worded, and its profile is left as the turn
     // moved it
     public void converse(DialogueExchangeStruct exchange) {
-
-        exchange.beginTurn();
-        dialogueUnderstandBranch.hear(exchange);
-        dialogueRespondBranch.respond(exchange);
-        dialogueWordingBranch.word(exchange);
+        exchange.countTurn();
+        answer(exchange);
     }
 
     // One turn with a living being: the listener is read as it stands toward the speaker, the turn is held, and
     // the regard and moods it moved are written back to the listener
     public void converse(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
         dialogueBeingBranch.read(exchange, listener, speaker);
+        dialogueBeingBranch.keep(exchange, listener, speaker);
         converse(exchange);
         dialogueBeingBranch.write(exchange, listener, speaker);
+    }
+
+    // The last turn with a living being held again: the listener is put back as it stood before it and answers the
+    // same words once more, never with a reply barred on that turn — false when the talk has held no such turn
+    public boolean answerAgain(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
+
+        if (!exchange.isKept())
+            return false;
+
+        dialogueBeingBranch.restore(exchange, listener, speaker);
+        dialogueBeingBranch.read(exchange, listener, speaker);
+        answer(exchange);
+        dialogueBeingBranch.write(exchange, listener, speaker);
+
+        return true;
     }
 
     // One turn on an event: the listener takes the event intent as surely meant, on the topic when one is given, and
@@ -148,6 +164,7 @@ public class DialogueManager extends ManagerPackage {
             short topicID) {
 
         dialogueBeingBranch.read(exchange, listener, speaker);
+        exchange.countTurn();
         exchange.beginTurn();
         dialogueUnderstandBranch.sense(exchange, intentID, topicID);
         dialogueRespondBranch.respond(exchange);
@@ -171,6 +188,15 @@ public class DialogueManager extends ManagerPackage {
             DialogueOfferStruct offer) {
         dialogueBeingBranch.read(exchange, listener, speaker);
         dialogueOfferBranch.offer(exchange, offer);
+    }
+
+    // What the exchange heard understood, answered and worded, the turn's working begun afresh
+    private void answer(DialogueExchangeStruct exchange) {
+
+        exchange.beginTurn();
+        dialogueUnderstandBranch.hear(exchange);
+        dialogueRespondBranch.respond(exchange);
+        dialogueWordingBranch.word(exchange);
     }
 
     // Beings \\
@@ -281,5 +307,9 @@ public class DialogueManager extends ManagerPackage {
 
     public int getLessonCount() {
         return lessons.size();
+    }
+
+    public LessonStruct getLesson(int index) {
+        return lessons.get(index);
     }
 }

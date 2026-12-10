@@ -31,9 +31,11 @@ class DialogueBeingBranch extends BranchPackage {
      * holding what the other is to it. read() copies a being into an
      * exchange's profile as it stands toward a speaker, its moods first
      * faded toward rest for the game time since they were last settled, in
-     * one step however long that was. write() takes back what a turn
-     * changed: the regard it moved, through ProgressionManager, and the
-     * moods it left.
+     * one step however long that was. keep() has the exchange remember how
+     * the being stands toward the speaker before a turn, and restore() puts
+     * it back there, so a turn turned down is answered again from the same
+     * place. write() takes back what a turn changed: the regard it moved,
+     * through ProgressionManager, and the moods it left.
      */
 
     // Internal
@@ -242,6 +244,28 @@ class DialogueBeingBranch extends BranchPackage {
                     .getMoodLeans().find(moodID, 0f);
 
         return Math.min(1f, rest);
+    }
+
+    // Keep \\
+
+    // The listener's own regard for the speaker and its moods, as just read, kept by the exchange
+    void keep(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
+        exchange.keep(
+                listener.getConductHandle().getAffinity(speaker.getConductHandle().getIdentity()),
+                exchange.getProfile());
+    }
+
+    // The listener put back as the exchange kept it, its moods settled as of now
+    void restore(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
+
+        DispositionHandle dispositionHandle = listener.getDispositionHandle();
+
+        listener.getConductHandle().setAffinity(speaker.getConductHandle().getIdentity(), exchange.getKeptRegard());
+        dispositionHandle.setMoodTime(progressionManager.getTime());
+
+        for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1;
+                moodID < dispositionHandle.getMoodIDCount(); moodID++)
+            dispositionHandle.setMoodLevel(moodID, exchange.getKeptMoodLevel(moodID));
     }
 
     // Write \\

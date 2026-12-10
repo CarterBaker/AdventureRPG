@@ -46,6 +46,14 @@ public class VerdictHandle extends HandlePackage {
         return verdictData.getDescription();
     }
 
+    public String getIcon() {
+        return verdictData.getIcon();
+    }
+
+    public boolean isRejecting() {
+        return verdictData.isRejecting();
+    }
+
     public float getUnderstanding() {
         return verdictData.getUnderstanding();
     }

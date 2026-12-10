@@ -20,7 +20,11 @@ class DialogueUnderstandBranch extends BranchPackage {
      * word it does not know, the word the sentence opens with, each pair of
      * neighbouring words and each mark it ends on; it also takes the
      * sentence's tone from the words that carry one and the topic from the
-     * first word that raises one. weigh() scores those features against every
+     * first word that raises one. A tag's name written in braces, {violence},
+     * stands for any word carrying that tag: it raises only the tag's feature,
+     * the very feature each such word raises, so a lesson written with it
+     * teaches every word of the class at once. weigh() scores those features
+     * against every
      * intent with the understanding model and turns the scores into shares.
      * hear() does both and settles on the intent with the largest share, or
      * on the confused intent when no word was known or no intent is sure
@@ -37,6 +41,7 @@ class DialogueUnderstandBranch extends BranchPackage {
     // Scratch
     private StringBuilder tokenScratch;
     private float[] shareScratch;
+    private int tagEnd;
 
     // Base \\
 
@@ -106,11 +111,16 @@ class DialogueUnderstandBranch extends BranchPackage {
         for (int start = DialogueTextUtility.findWordStart(heard, 0); start < heard.length();) {
 
             int end = DialogueTextUtility.findWordEnd(heard, start);
+            int tagID = readTag(heard, start);
             String token = toToken(heard, start, end);
             int wordID = wordManager.findWordID(token);
             int seed = DialogueFeatureUtility.hashName(token);
 
-            if (wordID != EngineSetting.REGISTRY_RESERVED_ID) {
+            if (tagID != EngineSetting.INDEX_NOT_FOUND) {
+                seed = wordManager.getTagSeed(tagID);
+                end = tagEnd;
+                raiseTag(exchange, seed);
+            } else if (wordID != EngineSetting.REGISTRY_RESERVED_ID) {
 
                 WordHandle wordHandle = wordManager.getWordHandleFromWordID(wordID);
 
@@ -147,6 +157,37 @@ class DialogueUnderstandBranch extends BranchPackage {
             tokenScratch.append(Character.toLowerCase(heard.charAt(i)));
 
         return tokenScratch.toString();
+    }
+
+    // The tag the braces opening just before the start name, not found when there are none or they name no tag the
+    // dictionary holds; tagEnd is left just past the closing brace
+    private int readTag(CharSequence heard, int start) {
+
+        if (start == 0 || heard.charAt(start - 1) != EngineSetting.DIALOGUE_HEARD_TAG_OPEN)
+            return EngineSetting.INDEX_NOT_FOUND;
+
+        int close = start;
+
+        while (close < heard.length() && heard.charAt(close) != EngineSetting.DIALOGUE_HEARD_TAG_CLOSE)
+            close++;
+
+        if (close == heard.length())
+            return EngineSetting.INDEX_NOT_FOUND;
+
+        String tagName = toToken(heard, start, close);
+
+        if (!wordManager.hasTag(tagName))
+            return EngineSetting.INDEX_NOT_FOUND;
+
+        this.tagEnd = close + 1;
+
+        return wordManager.getTagIDFromTagName(tagName);
+    }
+
+    // A tag written for any word carrying it counts as a known word and raises only the tag
+    private void raiseTag(DialogueExchangeStruct exchange, int tagSeed) {
+        exchange.countKnownWord();
+        exchange.addHeardFeature(DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_TAG, tagSeed));
     }
 
     // A known word raises itself and each of its tags, and the first to raise a topic sets the talk's

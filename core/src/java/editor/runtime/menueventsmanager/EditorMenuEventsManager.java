@@ -27,6 +27,7 @@ import editor.runtime.menueventsmanager.menus.NoteLibraryBranch;
 import editor.runtime.menueventsmanager.menus.ProfilerBranch;
 import editor.runtime.menueventsmanager.menus.RecorderBranch;
 import editor.runtime.menueventsmanager.menus.SceneAssetsBranch;
+import editor.runtime.menueventsmanager.menus.DialogueTrainerBranch;
 import editor.runtime.menueventsmanager.menus.ShipwrightPaletteBranch;
 import editor.runtime.menueventsmanager.menus.StyleBuilderBranch;
 import editor.runtime.menueventsmanager.menus.TabBranch;
@@ -102,6 +103,7 @@ public class EditorMenuEventsManager extends ManagerPackage {
         create(SoundLibraryBranch.class);
         create(NoteLibraryBranch.class);
         create(SceneAssetsBranch.class);
+        create(DialogueTrainerBranch.class);
         create(TransitionsBranch.class);
         create(MaterialsBranch.class);
     }

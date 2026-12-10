@@ -37,6 +37,7 @@ public class WordManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> tagName2TagID;
     private ObjectArrayList<IntArrayList> tagID2WordIDs;
     private IntArrayList tagID2Seed;
+    private ObjectArrayList<String> tagID2TagName;
 
     // Scratch
     private StringBuilder deletionScratch;
@@ -62,6 +63,8 @@ public class WordManager extends ManagerPackage {
         this.tagID2WordIDs = RegistryUtility.createPalette();
         this.tagID2Seed = new IntArrayList();
         this.tagID2Seed.add(EngineSetting.REGISTRY_RESERVED_ID);
+        this.tagID2TagName = new ObjectArrayList<>();
+        this.tagID2TagName.add(EngineSetting.DIALOGUE_TEXT_NONE);
 
         // Scratch
         this.deletionScratch = new StringBuilder();
@@ -208,6 +211,7 @@ public class WordManager extends ManagerPackage {
 
         tagID2WordIDs.set(tagID, new IntArrayList());
         tagID2Seed.add(DialogueFeatureUtility.hashName(tagName));
+        tagID2TagName.add(tagName);
 
         return tagID;
     }
@@ -235,5 +239,14 @@ public class WordManager extends ManagerPackage {
     // The stable number of a tag's name, which the dialogue models weigh it by
     public int getTagSeed(int tagID) {
         return tagID2Seed.getInt(tagID);
+    }
+
+    public String getTagName(int tagID) {
+        return tagID2TagName.get(tagID);
+    }
+
+    // One past the highest tag ID, every tag from 1 up to it carried by some word
+    public int getTagIDCount() {
+        return tagID2TagName.size();
     }
 }

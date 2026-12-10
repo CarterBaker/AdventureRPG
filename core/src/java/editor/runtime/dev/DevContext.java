@@ -13,6 +13,7 @@ import editor.runtime.characterview.panel.CharacterViewRowSource;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 import editor.runtime.dev.command.DevCommandSystem;
+import editor.runtime.dev.dialoguetrainer.DevDialogueTrainerSystem;
 import editor.runtime.dev.freecamera.FreeCameraSystem;
 import editor.runtime.dev.info.DevInfoSystem;
 import editor.runtime.dev.item.DevItemSystem;
@@ -45,7 +46,9 @@ public class DevContext extends RuntimeContext
      * capturing and playing it back, its interface, sounds and transitions
      * included, and rendering its export — which its record, play, stop and mark commands
      * drive too. The scene assets system tells the Scene Assets tab what the
-     * window shows while that tab watches it. Its layers in the Layers tab
+     * window shows while that tab watches it. The dialogue trainer system holds
+     * the Dialogue Trainer's talk on this window's talk board while it is the
+     * Dev window worked in last. Its layers in the Layers tab
      * are the recorder's channels, each eye showing or hiding what the
      * channel draws or sounds here, live or played from the timeline
      * (DevPreviewLayerSystem); a shown channel plays from the timeline during
@@ -76,6 +79,9 @@ public class DevContext extends RuntimeContext
 
     // Scene Assets
     private DevSceneAssetsSystem devSceneAssetsSystem;
+
+    // Dialogue Trainer
+    private DevDialogueTrainerSystem devDialogueTrainerSystem;
 
     // Layers
     private LayersSourceSystem layersSourceSystem;
@@ -110,6 +116,9 @@ public class DevContext extends RuntimeContext
 
         // Scene Assets
         this.devSceneAssetsSystem = create(DevSceneAssetsSystem.class);
+
+        // Dialogue Trainer
+        this.devDialogueTrainerSystem = create(DevDialogueTrainerSystem.class);
 
         // Layers
         this.layersSourceSystem = create(LayersSourceSystem.class);

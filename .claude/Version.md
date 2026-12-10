@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 210
-Task: QuickReplies
+Delivery: 211
+Task: DialogueTrainer
 Applied: 2026-12-10
 
 ## Log
@@ -220,3 +220,4 @@ Applied: 2026-12-10
 - 208, 2026-12-10, SunlightTransmittance
 - 209, 2026-12-10, TalkBoard
 - 210, 2026-12-10, QuickReplies
+- 211, 2026-12-10, DialogueTrainer

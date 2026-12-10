@@ -3667,6 +3667,8 @@ public class EngineSetting {
     public static final int DIALOGUE_FUZZY_MIN_LENGTH = 4;
     public static final int DIALOGUE_HEARD_FEATURE_CAPACITY = 512;
     public static final int DIALOGUE_HEARD_MAX_LENGTH = 160;
+    public static final char DIALOGUE_HEARD_TAG_CLOSE = '}';
+    public static final char DIALOGUE_HEARD_TAG_OPEN = '{';
     public static final String DIALOGUE_INTENT_CHAT = "chat";
     public static final String DIALOGUE_INTENT_CONFUSED = "confused";
     public static final String DIALOGUE_INTENT_NOTICED = "noticed";

@@ -12,12 +12,20 @@ public class LessonStruct extends StructPackage {
      * that heard it as it stood when it chose its reply, the reply it gave
      * and how it worded it, the verdict passed on the turn and what that
      * verdict is worth to each model, and the reply that should have been
-     * given when the trainer named one. Everything is held by name or by a
+     * given when the trainer named one, and where it stands among the talks:
+     * the talk it was judged in, which turn of it, the topic raised and the
+     * name of the being. Everything is held by name or by a
      * line's stable key, never by ID, so a lesson outlives any change to the
      * content; a name the content no longer holds is simply not learned from.
      * A lesson the trainer recorded is saved to the trainer's file; one
      * loaded from any other file is only ever read.
      */
+
+    // Talk
+    private final String talkName;
+    private final int turn;
+    private final String topicName;
+    private final String beingName;
 
     // Heard
     private final String heard;
@@ -51,6 +59,10 @@ public class LessonStruct extends StructPackage {
     // Constructor \\
 
     public LessonStruct(
+            String talkName,
+            int turn,
+            String topicName,
+            String beingName,
             String heard,
             String intentName,
             String[] traitNames,
@@ -70,6 +82,12 @@ public class LessonStruct extends StructPackage {
             float wording,
             String betterReplyName,
             boolean recorded) {
+
+        // Talk
+        this.talkName = talkName;
+        this.turn = turn;
+        this.topicName = topicName;
+        this.beingName = beingName;
 
         // Heard
         this.heard = heard;
@@ -112,6 +130,10 @@ public class LessonStruct extends StructPackage {
         for (int i = 0; i < moodNames.length; i++)
             moodsArpg.addProperty(moodNames[i], moodLevels[i]);
 
+        lessonArpg.addProperty("talk", talkName);
+        lessonArpg.addProperty("turn", (long) turn);
+        lessonArpg.addProperty("topic", topicName);
+        lessonArpg.addProperty("being", beingName);
         lessonArpg.addProperty("heard", heard);
         lessonArpg.addProperty("intent", intentName);
         lessonArpg.add("traits", toArray(traitNames));
@@ -154,6 +176,22 @@ public class LessonStruct extends StructPackage {
     }
 
     // Accessible \\
+
+    public String getTalkName() {
+        return talkName;
+    }
+
+    public int getTurn() {
+        return turn;
+    }
+
+    public String getTopicName() {
+        return topicName;
+    }
+
+    public String getBeingName() {
+        return beingName;
+    }
 
     public String getHeard() {
         return heard;

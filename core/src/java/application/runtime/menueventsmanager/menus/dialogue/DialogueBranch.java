@@ -53,7 +53,14 @@ public class DialogueBranch extends BranchPackage implements InputListener {
      * columns of the best lines, move among them with the talk bindings and
      * say one with the say binding or a click: saying a line is typing it,
      * and the paper flips back to show the answer. Typing anything flips it
-     * back as well.
+     * back as well. The editor's Dialogue Trainer holds a trained talk here
+     * (beginTrainedTalk): opened on a resident it names, closed only by the
+     * trainer or the talk's own end, each line said waits until the trainer
+     * says it (sayPending) or hands it back for typing (returnPending), and
+     * each answer waits for its verdict — accepted, it is acted on and heard
+     * by those in earshot as any answer is (acceptAnswer); turned down, the
+     * resident answers the same line again (answerAgain). No line is said
+     * while an answer waits.
      */
 
     // Internal
@@ -80,6 +87,13 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private boolean listing;
     private int marked;
     private MenuColorStruct markedColor;
+
+    // Training — whether the talk is held for the trainer, a line said waiting to be said, an answer waiting for its
+    // verdict, and how many answers have been given
+    private boolean trained;
+    private boolean linePending;
+    private boolean awaiting;
+    private int answerRevision;
 
     // Typing
     private Input textInput;
@@ -135,7 +149,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
             return;
         }
 
-        boolean closePressed = inputManager.bindingClicked(KeyBindings.PAUSE, window) && closeArmed;
+        boolean closePressed = inputManager.bindingClicked(KeyBindings.PAUSE, window) && closeArmed && !trained;
 
         if (closePressed || !isPartnerPresent() || isEndOver()) {
             closeMenu();
@@ -232,11 +246,120 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         this.partner = null;
         this.listened = null;
+        this.trained = false;
+        this.linePending = false;
+        this.awaiting = false;
         this.talkMenu = menuManager.closeMenu(talkMenu);
     }
 
     public boolean isOpen() {
         return talkMenu != null;
+    }
+
+    // Training \\
+
+    // A trained talk opened on the resident, broken out of any chat it holds — false when a talk is already open or
+    // there is no one to talk to
+    public boolean beginTrainedTalk(WindowInstance window, NpcInstance resident) {
+
+        if (talkMenu != null || resident == null || !playerManager.isPlayingForWindow(window.getWindowID()))
+            return false;
+
+        if (resident.getChat() != null)
+            npcManager.endChat(resident.getChat());
+
+        openMenu(window, resident);
+        this.trained = true;
+
+        return true;
+    }
+
+    // The line waiting is said, as the trainer leaves it
+    public void sayPending(CharSequence line) {
+
+        if (!linePending || ended)
+            return;
+
+        this.linePending = false;
+        answer(line);
+    }
+
+    // The line waiting is handed back to be typed again
+    public void returnPending() {
+
+        if (!linePending)
+            return;
+
+        this.linePending = false;
+        typed.setLength(0);
+        typed.append(exchange.getHeard());
+        exchange.getHeard().setLength(0);
+        refreshHeard();
+    }
+
+    // The answer waiting stands: it is acted on and heard by those in earshot
+    public void acceptAnswer() {
+
+        if (!awaiting)
+            return;
+
+        this.awaiting = false;
+        settle();
+    }
+
+    // The answer waiting is turned down: the resident, put back as it stood, answers the same line again
+    public void answerAgain() {
+
+        if (!awaiting || ended)
+            return;
+
+        dialogueManager.answerAgain(
+                exchange,
+                partner.getEntityInstance(),
+                playerManager.getPlayerForWindow(talkMenu.getWindowID()));
+        this.answerRevision++;
+        refreshOffer();
+        showSaid(partner, exchange.getSaid());
+        refreshHeard();
+    }
+
+    // Words laid into the line being typed, as far as it may run and the font draws
+    public void typeText(CharSequence text) {
+
+        if (talkMenu == null || ended)
+            return;
+
+        for (int i = 0; i < text.length(); i++)
+            if (typed.length() < RuntimeSetting.DIALOGUE_TYPED_MAX_LENGTH
+                    && EngineSetting.FONT_DEFAULT_CHARSET.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
+                typed.append(text.charAt(i));
+
+        this.listing = false;
+        refreshHeard();
+    }
+
+    public boolean isTrained() {
+        return trained;
+    }
+
+    public boolean isLinePending() {
+        return linePending;
+    }
+
+    public boolean isAwaiting() {
+        return awaiting;
+    }
+
+    public int getAnswerRevision() {
+        return answerRevision;
+    }
+
+    public DialogueExchangeStruct getExchange() {
+        return exchange;
+    }
+
+    public NpcInstance getPartner() {
+        return partner;
     }
 
     // Listening \\
@@ -308,7 +431,8 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     @Override
     public void onChar(char character) {
 
-        if (talkMenu == null || ended || !closeArmed || typed.length() >= RuntimeSetting.DIALOGUE_TYPED_MAX_LENGTH
+        if (talkMenu == null || ended || !closeArmed || linePending
+                || typed.length() >= RuntimeSetting.DIALOGUE_TYPED_MAX_LENGTH
                 || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
@@ -467,25 +591,56 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     // Say \\
 
-    // What was typed is said to the resident, its answer is shown and acted on, and those in earshot hear it
+    // What was typed is said to the resident; in a trained talk it waits for the trainer, and nothing is said while
+    // an answer waits for its verdict
     private void say() {
 
-        if (typed.length() == 0)
+        if (typed.length() == 0 || linePending || awaiting)
             return;
 
-        EntityInstance player = playerManager.getPlayerForWindow(talkMenu.getWindowID());
-        EntityInstance listener = partner.getEntityInstance();
+        if (!trained) {
+            answer(typed);
+            return;
+        }
 
-        breakIn(player);
         exchange.getHeard().setLength(0);
         exchange.getHeard().append(typed);
-        dialogueManager.converse(exchange, listener, player);
-        npcManager.overhear(player, listener, exchange.getAffinityShift());
+        typed.setLength(0);
+        this.linePending = true;
+        refreshHeard();
+    }
+
+    // The line is said to the resident and its answer shown; in a trained talk it waits for its verdict, otherwise
+    // it stands at once
+    private void answer(CharSequence line) {
+
+        EntityInstance player = playerManager.getPlayerForWindow(talkMenu.getWindowID());
+
+        lineScratch.setLength(0);
+        lineScratch.append(line);
+        breakIn(player);
+        exchange.getHeard().setLength(0);
+        exchange.getHeard().append(lineScratch);
+        dialogueManager.converse(exchange, partner.getEntityInstance(), player);
+        this.answerRevision++;
 
         typed.setLength(0);
         refreshOffer();
         showSaid(partner, exchange.getSaid());
         refreshHeard();
+
+        if (trained)
+            this.awaiting = true;
+        else
+            settle();
+    }
+
+    // The answer stands: those in earshot hear how it moved the resident's regard, and it is acted on
+    private void settle() {
+
+        EntityInstance player = playerManager.getPlayerForWindow(talkMenu.getWindowID());
+
+        npcManager.overhear(player, partner.getEntityInstance(), exchange.getAffinityShift());
 
         if (npcManager.act(partner, player, exchange.getAction()))
             end();

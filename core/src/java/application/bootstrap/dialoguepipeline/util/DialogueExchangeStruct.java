@@ -16,8 +16,13 @@ public class DialogueExchangeStruct extends StructPackage {
      * when the reply was chosen, the replies that were open and the share
      * each was given, the reply chosen, what it did, and the lines and
      * dictionary words its wording was built from. Each exchange draws from
-     * its own stream of rolls, so one seeded alike answers alike. Created
-     * through DialogueManager, which sizes it from the registries.
+     * its own stream of rolls, so one seeded alike answers alike; the seed
+     * also names the talk, and the turns are counted, so a judged turn knows
+     * the talk it belongs to. It keeps how the being stood toward the speaker
+     * before the turn, so a turn turned down can be answered again from the
+     * same place, and the replies turned down on that turn are barred from
+     * the next answer. Created through DialogueManager, which sizes it from
+     * the registries.
      */
 
     // Talk
@@ -25,6 +30,17 @@ public class DialogueExchangeStruct extends StructPackage {
     private final StringBuilder heard;
     private final StringBuilder said;
     private long rollState;
+    private long talkSeed;
+    private int turnCount;
+
+    // Kept — how the being stood toward the speaker before the turn: its own regard, unswayed, and its moods
+    private final float[] keptMoodLevels;
+    private float keptRegard;
+    private boolean kept;
+
+    // Barred — the replies turned down on this turn, never drawn again until every open one has been
+    private final boolean[] barredReplies;
+    private int barredCount;
 
     // Understanding
     private final int[] heardFeatures;
@@ -63,6 +79,12 @@ public class DialogueExchangeStruct extends StructPackage {
         this.said = new StringBuilder();
         this.rollState = EngineSetting.DIALOGUE_ROLL_SEED;
 
+        // Kept
+        this.keptMoodLevels = new float[moodIDCount];
+
+        // Barred
+        this.barredReplies = new boolean[replyIDCount];
+
         // Understanding
         this.heardFeatures = new int[EngineSetting.DIALOGUE_HEARD_FEATURE_CAPACITY];
         this.topicState = DialogueTopicState.NONE;
@@ -87,9 +109,19 @@ public class DialogueExchangeStruct extends StructPackage {
         heard.setLength(0);
         said.setLength(0);
         this.rollState = seed == 0L ? EngineSetting.DIALOGUE_ROLL_SEED : seed;
+        this.talkSeed = rollState;
+        this.turnCount = 0;
+        this.kept = false;
         this.saidHash = 0;
 
+        unbarReplies();
         beginTurn();
+    }
+
+    // A turn of the talk held on something new: counted, and no reply is barred from it
+    public void countTurn() {
+        turnCount++;
+        unbarReplies();
     }
 
     // A new turn forgets everything the last one worked out but what was said, which the next wording steers off
@@ -125,6 +157,49 @@ public class DialogueExchangeStruct extends StructPackage {
         rollState ^= rollState >>> 27;
 
         return ((rollState * EngineSetting.DIALOGUE_ROLL_MULTIPLIER) >>> 40) * EngineSetting.DIALOGUE_ROLL_SCALE;
+    }
+
+    // Kept \\
+
+    // How the being stands toward the speaker before the turn: its own regard and every mood
+    public void keep(float regard, DialogueProfileStruct before) {
+
+        this.keptRegard = regard;
+        this.kept = true;
+
+        for (short moodID = 0; moodID < keptMoodLevels.length; moodID++)
+            keptMoodLevels[moodID] = before.getMoodLevel(moodID);
+    }
+
+    // Barred \\
+
+    public void barReply(short replyID) {
+
+        if (replyID == EngineSetting.REGISTRY_RESERVED_ID || barredReplies[replyID])
+            return;
+
+        barredReplies[replyID] = true;
+        barredCount++;
+    }
+
+    // Every reply open again
+    public void unbarReplies() {
+
+        if (barredCount == 0)
+            return;
+
+        for (int i = 0; i < barredReplies.length; i++)
+            barredReplies[i] = false;
+
+        this.barredCount = 0;
+    }
+
+    public boolean isBarred(short replyID) {
+        return barredReplies[replyID];
+    }
+
+    public boolean hasBarred() {
+        return barredCount > 0;
     }
 
     // Understanding \\
@@ -211,6 +286,27 @@ public class DialogueExchangeStruct extends StructPackage {
 
     public StringBuilder getSaid() {
         return said;
+    }
+
+    // The name the talk is known by in the lessons judged on it
+    public String getTalkName() {
+        return Long.toHexString(talkSeed);
+    }
+
+    public int getTurnCount() {
+        return turnCount;
+    }
+
+    public boolean isKept() {
+        return kept;
+    }
+
+    public float getKeptRegard() {
+        return keptRegard;
+    }
+
+    public float getKeptMoodLevel(short moodID) {
+        return keptMoodLevels[moodID];
     }
 
     public int[] getHeardFeatures() {

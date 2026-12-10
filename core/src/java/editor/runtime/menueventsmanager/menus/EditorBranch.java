@@ -302,6 +302,12 @@ public class EditorBranch extends BranchPackage {
         tabManager.openFilters(window.getGLWindow());
     }
 
+    // Dialogue Dropdown \\
+
+    public void openDialogueTrainer(WindowInstance window) {
+        tabManager.openDialogueTrainer(window.getGLWindow());
+    }
+
     // Debug Dropdown \\
 
     public void openPreview(WindowInstance window) {

@@ -125,6 +125,7 @@ public class EditorSetting {
             "materials_menu",
             "world_menu",
             "media_menu",
+            "dialogue_menu",
             "debug_menu" };
     public static final String MENU_BAR_END_DIVIDER_ELEMENT = "menus_divider";
     public static final float MENU_BAR_LEFT_PIXELS = 114f;
@@ -397,6 +398,9 @@ public class EditorSetting {
             .with(FileMenuAction.REVERT, "revert")
             .with(FileMenuAction.UNDO, "undo")
             .with(FileMenuAction.REDO, "redo");
+    public static final FileMenuTableStruct FILE_MENU_DIALOGUE_TRAINER = new FileMenuTableStruct(
+            "editor.runtime.menueventsmanager.menus.DialogueTrainerBranch")
+            .with(FileMenuAction.SAVE, "save");
     public static final FileMenuTableStruct FILE_MENU_CONNECTIONS = new FileMenuTableStruct(
             "editor.runtime.menueventsmanager.menus.ConstructEditorBranch")
             .with(FileMenuAction.SAVE, "saveConnections")
@@ -622,6 +626,7 @@ public class EditorSetting {
     public static final String TAB_TITLE_SOUND_LIBRARY = "Sound Library";
     public static final String TAB_TITLE_NOTE_LIBRARY = "Note Library";
     public static final String TAB_TITLE_SCENE_ASSETS = "Scene Assets";
+    public static final String TAB_TITLE_DIALOGUE_TRAINER = "Dialogue Trainer";
     public static final String TAB_TITLE_SETTLEMENT_PLANNER = "Settlement Planner";
     public static final String TAB_TITLE_SHIPWRIGHT = "Shipwright";
     public static final String TAB_TITLE_SHIP_VIEWER = "Ship Viewer";
@@ -4144,6 +4149,7 @@ public class EditorSetting {
     public static final String SOUND_LIBRARY_MENU = "editor/SoundLibrary/SoundLibrary";
     public static final String NOTE_LIBRARY_MENU = "editor/NoteLibrary/NoteLibrary";
     public static final String SCENE_ASSETS_MENU = "editor/SceneAssets/SceneAssets";
+    public static final String DIALOGUE_TRAINER_MENU = "editor/DialogueTrainer/DialogueTrainer";
     public static final String TRANSITIONS_MENU = "editor/Transitions/Transitions";
     public static final String FILTERS_MENU = "editor/Filters/Filters";
     public static final String SOUND_LIBRARY_STATUS_READY =
@@ -4198,6 +4204,72 @@ public class EditorSetting {
     public static final String SCENE_ASSETS_FORMAT_SHADER_MATERIALS = "%d materials";
     public static final String SCENE_ASSETS_STATUS_NO_DEV = "no Dev window";
     public static final String SCENE_ASSETS_STATUS_WATCHING = "watching ";
+
+    // Dialogue Trainer — the tags never offered for a word, a sentence corrected in full, the keys its rows hand
+    // back, and the words its status line, Palette, Layers and Properties rows are written with
+    public static final String[] DIALOGUE_TRAINER_UNOFFERED_TAGS = { "function" };
+    public static final float DIALOGUE_TRAINER_WORTH_CORRECTED = 1f;
+    public static final float DIALOGUE_TRAINER_PERCENT = 100f;
+    public static final String DIALOGUE_TRAINER_KEY_SEPARATOR = ":";
+    public static final String DIALOGUE_TRAINER_KEY_TAG = "tag:";
+    public static final String DIALOGUE_TRAINER_KEY_TALK = "talk:";
+    public static final String DIALOGUE_TRAINER_KEY_MEANT = "meant";
+    public static final String DIALOGUE_TRAINER_KEY_BETTER = "better";
+    public static final String DIALOGUE_TRAINER_STATUS_IDLE = "Press Play to talk to the nearest being in the Preview";
+    public static final String DIALOGUE_TRAINER_STATUS_STARTING = "Opening a talk in the Preview worked in last";
+    public static final String DIALOGUE_TRAINER_STATUS_NO_PREVIEW = "No Preview is open: open one from the Debug menu";
+    public static final String DIALOGUE_TRAINER_STATUS_NO_PLAYER = "The Preview has no player in a world yet";
+    public static final String DIALOGUE_TRAINER_STATUS_NO_ONE = "No one at peace is near the Preview's player";
+    public static final String DIALOGUE_TRAINER_STATUS_BUSY = "The Preview's player cannot talk right now";
+    public static final String DIALOGUE_TRAINER_STATUS_TALKING = "Talking to ";
+    public static final String DIALOGUE_TRAINER_STATUS_ASKING = "Keep each word or swap it for a tag, then Send";
+    public static final String DIALOGUE_TRAINER_STATUS_SAID = "Said: waiting for the answer";
+    public static final String DIALOGUE_TRAINER_STATUS_AWAITING = "Judge the answer: accept it or turn it down";
+    public static final String DIALOGUE_TRAINER_STATUS_ACCEPTED = "Accepted as ";
+    public static final String DIALOGUE_TRAINER_STATUS_REJECTED = "Turned down as ";
+    public static final String DIALOGUE_TRAINER_STATUS_ENDED = "The talk is over and its lessons are saved";
+    public static final String DIALOGUE_TRAINER_STATUS_SAVED = "Lessons saved";
+    public static final String DIALOGUE_TRAINER_STATUS_SAVE_FAILED = "The lessons could not be written";
+    public static final String DIALOGUE_TRAINER_HEADER_TAGS = "Tags";
+    public static final String DIALOGUE_TRAINER_HEADER_TOPIC = "Talks: ";
+    public static final String DIALOGUE_TRAINER_HEADER_SESSION = "Session";
+    public static final String DIALOGUE_TRAINER_HEADER_ANSWER = "Answer";
+    public static final String DIALOGUE_TRAINER_HEADER_CORRECTIONS = "Corrections";
+    public static final String DIALOGUE_TRAINER_HEADER_BEING = "Being";
+    public static final String DIALOGUE_TRAINER_ROW_STATUS = "Status";
+    public static final String DIALOGUE_TRAINER_ROW_BEING = "Talking to";
+    public static final String DIALOGUE_TRAINER_ROW_LESSONS = "Lessons";
+    public static final String DIALOGUE_TRAINER_ROW_DETECTING = "Detect Tags";
+    public static final String DIALOGUE_TRAINER_ROW_HEARD = "Heard";
+    public static final String DIALOGUE_TRAINER_ROW_SAID = "Said";
+    public static final String DIALOGUE_TRAINER_ROW_UNDERSTOOD = "Understood";
+    public static final String DIALOGUE_TRAINER_ROW_MEANT = "Meant";
+    public static final String DIALOGUE_TRAINER_ROW_REPLY = "Reply";
+    public static final String DIALOGUE_TRAINER_ROW_BETTER = "Better Reply";
+    public static final String DIALOGUE_TRAINER_ROW_TOPIC = "Topic";
+    public static final String DIALOGUE_TRAINER_ROW_VERDICT = "Verdict";
+    public static final String DIALOGUE_TRAINER_ROW_PROFESSION = "Profession";
+    public static final String DIALOGUE_TRAINER_ROW_TRAITS = "Traits";
+    public static final String DIALOGUE_TRAINER_ROW_MOODS = "Moods";
+    public static final String DIALOGUE_TRAINER_ROW_REGARD = "Regard";
+    public static final String DIALOGUE_TRAINER_ROW_RELATION = "Relation";
+    public static final String DIALOGUE_TRAINER_TEXT_NO_ONE = "no one";
+    public static final String DIALOGUE_TRAINER_TEXT_ON = "On";
+    public static final String DIALOGUE_TRAINER_TEXT_OFF = "Off";
+    public static final String DIALOGUE_TRAINER_TEXT_NONE = "None";
+    public static final String DIALOGUE_TRAINER_TEXT_AWAITING = "Waiting for a verdict";
+    public static final String DIALOGUE_TRAINER_TEXT_NO_TOPIC = "No Topic";
+    public static final String DIALOGUE_TRAINER_TEXT_UNNAMED = "Unnamed being";
+    public static final String DIALOGUE_TRAINER_LABEL_AWAITING = "Waiting: ";
+    public static final String DIALOGUE_TRAINER_LIST_SEPARATOR = ", ";
+    public static final String DIALOGUE_TRAINER_FORMAT_TALK = "%s, %d turns";
+    public static final String DIALOGUE_TRAINER_FORMAT_TURN = "%d. %s";
+    public static final String DIALOGUE_TRAINER_FORMAT_STOOD = "Stood (%s): %s";
+    public static final String DIALOGUE_TRAINER_FORMAT_REJECTED = "Turned down (%s): %s";
+    public static final String DIALOGUE_TRAINER_FORMAT_UNDERSTOOD = "%s, %.0f%% sure";
+    public static final String DIALOGUE_TRAINER_FORMAT_VERDICT_STOOD = "%s, stood";
+    public static final String DIALOGUE_TRAINER_FORMAT_VERDICT_REJECTED = "%s, turned down";
+    public static final String DIALOGUE_TRAINER_FORMAT_NUMBER = "%.2f";
     public static final int RECORDER_ENTRY_CLIP_LANES = 2;
     public static final int RECORDER_ENTRY_RULER = 3;
     public static final int RECORDER_ENTRY_KEY_ROWS = 1;

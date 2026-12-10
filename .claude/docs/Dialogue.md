@@ -40,8 +40,11 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
    any of its forms, or by a form one letter away (a letter dropped, added, mistyped or swapped; forms of five letters
    or more only). Features are raised for every known word, every tag it carries, every unknown word, the opening word,
    each pair of neighbours and each `?` or `!`. The tone is the mean tone of the words that carry one; the topic is
-   the first word that raises one. The understanding model gives every intent a share of belief; the largest wins, or
-   the `confused` intent when no word was known or the share is under `DIALOGUE_CONFIDENCE_MIN`.
+   the first word that raises one. A tag's name in braces (`{violence}`, `DIALOGUE_HEARD_TAG_OPEN` / `_CLOSE`) stands
+   for any word carrying that tag: it counts as a known word and raises only that tag's feature, the very feature every
+   such word raises, so a line written with it teaches the whole class at once. The understanding model gives every
+   intent a share of belief; the largest wins, or the `confused` intent when no word was known or the share is under
+   `DIALOGUE_CONFIDENCE_MIN`.
 2. **Respond** (`DialogueRespondBranch`). The intent lands first: it moves the being's regard for the speaker and its
    moods (§5). The being as it then stands is the *decided* profile. The intent's replies the being may give are
    gathered (the `confused` intent's when none is open), each scored by its authored leans plus what the response model
@@ -78,7 +81,7 @@ heard from words (understanding gives it no share). The engine names five, all r
 | Traits | `traits/` | Lasting nature and speech: `opposite`, `wordless`, resting `moods`, `affinity_gain`/`_loss` |
 | Moods | `moods/` | Passing feelings: `half_life_seconds` |
 | Relations | `relations/` | What one being is to another: `bond`, `inverse` |
-| Verdicts | `verdicts/` | Trainer judgements: worth to `understanding`, `response`, `wording` |
+| Verdicts | `verdicts/` | Trainer judgements: `icon`, `rejects`, worth to `understanding`, `response`, `wording` |
 | Scenarios | `scenarios/` | Trainer beings: `listener`, `profession`, `traits`, `moods`, `affinity`, `morality`, `relation` |
 | Quick Replies | `quickreplies/` | Lines offered in place of typing: `text`, `after`, `topics`, `weight`, `when` (§9) |
 | Lessons | `lessons/` | Judged turns, written only by the trainer (no schema) |
@@ -155,9 +158,15 @@ listener alike. A bark's action (`noticed`, `struck`) is not acted on.
 
 ## 7. Learning
 
-- **Lessons.** A verdict on a turn is kept as a lesson: what was heard and meant, the being as it stood when it chose,
-  the reply and its wording, the verdict and its three worths, and a better reply when named. Everything is by name or
-  by a line's stable key, so lessons outlive content edits; a name no longer held is passed over.
+- **Lessons.** A verdict on a turn is kept as a lesson: the talk it was judged in (`talk`, the exchange's seed), which
+  `turn` of it, the `topic` raised and the `being`'s name, what was heard and meant, the being as it stood when it
+  chose, the reply and its wording, the verdict and its three worths, and a better reply when named. Everything is by
+  name or by a line's stable key, so lessons outlive content edits; a name no longer held is passed over.
+- **Answering again.** A verdict that `rejects` has the being answer the same line again
+  (`DialogueManager.answerAgain`): the being is put back as it stood before the turn (its own regard and moods, kept by
+  the exchange as a turn with a living being begins) and the line is heard and answered afresh. A rejecting verdict
+  worth less than nothing to the response bars the reply it judged; barred replies are never drawn again on that turn
+  until every open one has been.
 - **Understanding** is multinomial logistic regression: every intent's examples and every lesson that says what a
   sentence meant, passed over `DIALOGUE_UNDERSTANDING_PASSES` times in a fixed shuffle.
 - **Response** is a softmax policy: a verdict moves the given reply's share up or down among those that were open; a
@@ -178,6 +187,18 @@ listener alike. A bark's action (`noticed`, `struck`) is not acted on.
   with the game's own content and models. Slash commands judge the last answer (`/good`, `/nonsense`, any verdict),
   correct it (`/meant <intent>`, `/better <reply>`), explain it (`/why`), take a lesson back (`/undo`), change being
   (`/scenario <name>`, `/reset`) and save (`/save`, `/quit`).
+- **The Dialogue Trainer** (the editor's Dialogue menu) trains on talks held in the Preview as the game holds them, on
+  the game's own talk board. Play opens a *trained talk* with the nearest being at peace, of any kind, in the Preview
+  worked in last; Stop ends it as leaving the talk would, and the board lets go of the Preview only then or when the
+  talk ends itself. Each line said waits: with Detect Tags on, every word the dictionary tags (but words tagged
+  `function`, `DIALOGUE_TRAINER_UNOFFERED_TAGS`) is listed with a button for each of its tags, and Send says the line
+  with the words swapped as chosen (Edit hands it back). Each answer waits for a verdict, one button to each verdict
+  with its icon, those that accept above those that reject: accepted, the answer is acted on and overheard as any;
+  rejected, the being answers again. Every verdict is a lesson (written when the talk ends and by File, Save). The
+  Palette tab lists the tags, clicked or dragged into the Preview to type them, then every talk under its topic; the
+  Layers tab the talk picked, each turn holding every answer given to it (stood, turned down with the verdict, or
+  waiting); the Properties tab the answer picked, and for the one waiting what the line truly `Meant` and the `Better
+  Reply`, which the next verdict teaches (a meaning corrected teaches understanding in full).
 
 ---
 
@@ -240,7 +261,6 @@ Measured on the direct build, 564 words, 32 intents with 467 examples, 80 replie
 
 ## 11. Not yet built
 
-See `.claude/Handoff.md`: the editor's trainer tabs (conversation log and live
-trainer with tags), NPC identity and lifetimes, nicknames, quests, crime, affinity, factions, territories and the
-economy. Older items from delivery 77: saving dispositions, world knowledge in answers, trade, gifts and romance
-actions, breeding and more content.
+See the owner's handoff file, kept outside the project: NPC identity and lifetimes, nicknames, quests, crime, affinity,
+factions, territories, the economy, and last a full dictionary and its tags. Older items from delivery 77: saving
+dispositions, world knowledge in answers, trade, gifts and romance actions, breeding and more content.

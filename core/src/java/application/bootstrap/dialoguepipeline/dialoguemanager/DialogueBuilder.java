@@ -16,7 +16,9 @@ class DialogueBuilder extends BuilderPackage {
     /*
      * Parses lesson ARPG files into LessonStructs. Each file lists its
      * lessons under a "lessons" array, each one judged turn exactly as
-     * LessonStruct.toArpg() writes it: what was "heard" and the "intent" it
+     * LessonStruct.toArpg() writes it: the "talk" it was judged in, its
+     * "turn", the "topic" raised and the "being" judged, what was "heard"
+     * and the "intent" it
      * meant, the listener's "traits", "moods", "affinity", "morality",
      * "relation" and "profession", the "reply" given, what was "said", the
      * "lines" and "words" it was built from, the "verdict" and what it is
@@ -54,6 +56,10 @@ class DialogueBuilder extends BuilderPackage {
             moodLevels[i] = moodsArpg.get(moodNames[i]).getAsFloat();
 
         return new LessonStruct(
+                ArpgUtility.getString(lessonArpg, "talk", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getInt(lessonArpg, "turn", 0),
+                ArpgUtility.getString(lessonArpg, "topic", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getString(lessonArpg, "being", EngineSetting.DIALOGUE_TEXT_NONE),
                 ArpgUtility.validateString(lessonArpg, "heard"),
                 ArpgUtility.getString(lessonArpg, "intent", EngineSetting.DIALOGUE_TEXT_NONE),
                 DialogueArpgUtility.parseStrings(lessonArpg, "traits"),

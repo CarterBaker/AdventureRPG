@@ -17,8 +17,9 @@ class VerdictBuilder extends BuilderPackage {
     /*
      * Parses verdict ARPG files and builds VerdictHandle instances. Each file
      * lists its verdicts under a "verdicts" array, each named by its "name"
-     * field: the "display_name" and "description" it is shown by and what it
-     * is worth to "understanding", "response" and "wording", each from -1 to
+     * field: the "display_name" and "description" it is shown by, the
+     * "icon" sprite the trainer's button shows, whether it "rejects" the
+     * answer, and what it is worth to "understanding", "response" and "wording", each from -1 to
      * 1. Bootstrap-only.
      */
 
@@ -65,6 +66,8 @@ class VerdictBuilder extends BuilderPackage {
                 DialogueFeatureUtility.hashName(verdictName),
                 ArpgUtility.getString(verdictArpg, "display_name", verdictName),
                 ArpgUtility.getString(verdictArpg, "description", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getString(verdictArpg, "icon", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getBoolean(verdictArpg, "rejects", false),
                 understanding,
                 response,
                 wording);
