@@ -22,7 +22,8 @@ public class CelestialUtility extends EngineUtility {
      * and the moon all turn together. All of it is worked in the sky's own
      * frame, up +Y, north +Z and east -X; a grid whose +Z is not true north
      * turns it by its north heading. The air lifts and flattens a body near
-     * the horizon by refraction, more in cold air. A globe seen from space
+     * the horizon by refraction, more in cold air, and dims its light by the air
+     * it crosses. A globe seen from space
      * reads the same places in its own frame, north +Y.
      */
 
@@ -130,11 +131,6 @@ public class CelestialUtility extends EngineUtility {
                 (float) (cosLatitude * place.z - sinLatitude * meridian));
     }
 
-    // How far a direction stands from the zenith as a share of a half turn, 0 overhead, 0.5 on the horizon and 1
-    // underfoot
-    public static float resolveZenithShare(Vector3 direction) {
-        return (float) (Math.acos(Math.max(-1.0, Math.min(1.0, direction.y))) / Math.PI);
-    }
 
     // Globe \\
 
@@ -151,6 +147,28 @@ public class CelestialUtility extends EngineUtility {
                 (float) (place.y * cosTurn - place.x * sinTurn),
                 (float) place.z,
                 (float) (place.x * cosTurn + place.y * sinTurn));
+    }
+
+    // Air \\
+
+    // The share of a body's light the air lets through to the ground along a unit direction in the sky's frame: 1
+    // straight overhead, falling as the light crosses more air toward the horizon (Kasten and Young's relative air
+    // mass through Meinel's clear-sky transmittance), and nothing once the body has set
+    public static float resolveAirTransmittance(Vector3 direction) {
+
+        if (direction.y <= 0f)
+            return 0f;
+
+        double sinElevation = Math.min(1.0, direction.y);
+        double elevationDegrees = Math.toDegrees(Math.asin(sinElevation));
+        double lift = Math.pow(
+                elevationDegrees + EngineSetting.CELESTIAL_AIR_MASS_OFFSET_DEGREES,
+                EngineSetting.CELESTIAL_AIR_MASS_EXPONENT);
+        double airMass = 1.0 / (sinElevation + EngineSetting.CELESTIAL_AIR_MASS_SCALE * lift);
+
+        return (float) Math.pow(
+                EngineSetting.CELESTIAL_AIR_CLEAR_TRANSMITTANCE,
+                Math.pow(airMass, EngineSetting.CELESTIAL_AIR_TRANSMITTANCE_EXPONENT) - 1.0);
     }
 
     // Refraction \\

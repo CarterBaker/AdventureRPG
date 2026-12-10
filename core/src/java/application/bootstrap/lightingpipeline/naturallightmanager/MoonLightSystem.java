@@ -17,8 +17,8 @@ public class MoonLightSystem extends SystemPackage {
      * beside it when new, opposite it when full — so it rises later every
      * day, riding above or below the sun's path by its orbital latitude, as
      * the grid's clock turned it onto its horizon. Its light grows
-     * with how much of its face is lit and with how close it passes, and a
-     * calendar with no moon gives none.
+     * with how much of its face is lit and with how close it passes, dims by
+     * the air it crosses, and a calendar with no moon gives none.
      */
 
     // Output
@@ -35,7 +35,6 @@ public class MoonLightSystem extends SystemPackage {
     private float MOON_COLOR_R;
     private float MOON_COLOR_G;
     private float MOON_COLOR_B;
-    private float MOON_HORIZON_CUTOFF;
     private float MOON_PHASE_MIN;
     private float MOON_PHASE_MAX;
     private float MOON_MAX_INTENSITY;
@@ -51,7 +50,6 @@ public class MoonLightSystem extends SystemPackage {
         this.MOON_COLOR_R = EngineSetting.MOON_COLOR_R;
         this.MOON_COLOR_G = EngineSetting.MOON_COLOR_G;
         this.MOON_COLOR_B = EngineSetting.MOON_COLOR_B;
-        this.MOON_HORIZON_CUTOFF = EngineSetting.MOON_HORIZON_CUTOFF;
         this.MOON_PHASE_MIN = EngineSetting.MOON_PHASE_MIN;
         this.MOON_PHASE_MAX = EngineSetting.MOON_PHASE_MAX;
         this.MOON_MAX_INTENSITY = EngineSetting.MOON_MAX_INTENSITY;
@@ -77,19 +75,15 @@ public class MoonLightSystem extends SystemPackage {
         float brightness = MOON_BRIGHTNESS_BASE + illumination * MOON_BRIGHTNESS_LUNAR_SCALE;
 
         color.set(brightness * MOON_COLOR_R, brightness * MOON_COLOR_G, brightness * MOON_COLOR_B);
-        intensity = computeIntensity(CelestialUtility.resolveZenithShare(direction) * 2f, illumination)
+        intensity = computeIntensity(CelestialUtility.resolveAirTransmittance(direction), illumination)
                 * sizeScale * sizeScale;
     }
 
-    private float computeIntensity(float zenithDistance, float illumination) {
+    private float computeIntensity(float transmittance, float illumination) {
 
-        if (zenithDistance > MOON_HORIZON_CUTOFF)
-            return 0f;
-
-        float blend = 1f - (zenithDistance / MOON_HORIZON_CUTOFF);
         float phaseScale = MOON_PHASE_MIN + illumination * MOON_PHASE_MAX;
 
-        return blend * blend * phaseScale * MOON_MAX_INTENSITY;
+        return transmittance * phaseScale * MOON_MAX_INTENSITY;
     }
 
     // Accessible \\

@@ -1186,6 +1186,11 @@ public class EngineSetting {
     public static final double CELESTIAL_REFRACTION_FADE_DEGREES = 3.0;
     public static final double CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES = 0.5;
     public static final double CELESTIAL_REFRACTION_SQUASH_MIN = 0.5;
+    public static final double CELESTIAL_AIR_MASS_SCALE = 0.50572;
+    public static final double CELESTIAL_AIR_MASS_OFFSET_DEGREES = 6.07995;
+    public static final double CELESTIAL_AIR_MASS_EXPONENT = -1.6364;
+    public static final double CELESTIAL_AIR_CLEAR_TRANSMITTANCE = 0.7;
+    public static final double CELESTIAL_AIR_TRANSMITTANCE_EXPONENT = 0.678;
     public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
     public static final float DEFAULT_MOON_DISTANCE = 60.3f;
     public static final float DEFAULT_MOON_RADIUS = 0.2727f;
@@ -1197,12 +1202,10 @@ public class EngineSetting {
     public static final float MOON_COLOR_B = 1.0f;
     public static final float MOON_COLOR_G = 0.85f;
     public static final float MOON_COLOR_R = 0.75f;
-    public static final float MOON_HORIZON_CUTOFF = 0.85f;
     public static final float MOON_MAX_INCLINATION_DEGREES = 90f;
     public static final float MOON_MAX_INTENSITY = 0.25f;
     public static final float MOON_PHASE_MAX = 0.95f;
     public static final float MOON_PHASE_MIN = 0.05f;
-    public static final float SUN_HORIZON_CUTOFF = 0.85f;
     public static final String UNIFORM_MOON_COLOR = "u_moonColor";
     public static final String UNIFORM_MOON_DIRECTION = "u_moonDirection";
     public static final String UNIFORM_MOON_INTENSITY = "u_moonIntensity";

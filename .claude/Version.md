@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 207
-Task: GlobeSpaceAndSkyHeight
+Delivery: 208
+Task: SunlightTransmittance
 Applied: 2026-12-10
 
 ## Log
@@ -217,3 +217,4 @@ Applied: 2026-12-10
 - 205, 2026-12-05, WorldEditorGlobeFixes
 - 206, 2026-12-05, ScaleModelSky
 - 207, 2026-12-10, GlobeSpaceAndSkyHeight
+- 208, 2026-12-10, SunlightTransmittance
