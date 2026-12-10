@@ -58,12 +58,19 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   `NpcLifeBranch.trace` walks a spot's line to its holder now (`NpcLineageStruct`: identity, life, gender, colors,
   shape offsets, traits drawn through `DialogueManager.drawTraits`); `NpcManager.raise` gives the entity that holder's
   identity, gender and life and calls `disposeBeing`; `spawnResident` bonds the newcomer with every resident through
-  `NpcPerceptionBranch.bond`. `NpcInstance` holds the `talker` and `frightened`.
+  `NpcPerceptionBranch.bond`. Residents are packed component arrays in one `NpcTableStruct` (`npc/`,
+  `NpcManager.getResidents()`), a slot to each, read and written by slot (`talker`, `frightened`, `chat`, role, ...);
+  outside the pipeline a resident is its slot, found from its body with `NpcManager.findResident` (`NONE` for none).
+  A slot is the resident's while it lives and is reused after, so hold the body beside a slot kept across frames
+  and check `findResident(body) == slot`, as `DialogueBranch` does. Homes: `NpcHouseholdBranch.trace` (from
+  `NpcManager.spawnHousehold` and `renewHome`) gives an `NpcHouseholdStruct` of `NpcLineageStruct`s through
+  `NpcLifeBranch`'s draws (`draw`, `drawBeing`, `describe` with both parents); the home's `WorldSpawnStruct` (`isHome`)
+  keeps the construct, its turns and anchor, recorded by `ConstructStampBranch.house`.
 - **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
   which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
   `TopicData.isPrivate` (the field is `secret`: `private` is a keyword).
 - **Residents speaking:** `entitypipeline/npcmanager/NpcChatBranch` (chats, `NpcChatStruct` in `npc/`, pointed at by
-  `NpcInstance.getChat`), `NpcSpeechBranch` (barks and the speech slots, `NpcSpeechStruct`), both advanced at the end
+  `NpcTableStruct.getChat`), `NpcSpeechBranch` (barks and the speech slots, `NpcSpeechStruct`), both advanced at the end
   of `NpcManager.update`; `NpcPerceptionBranch.findPlayer` finds the player a resident greets or catches listening.
 - **In game:** `runtime/menueventsmanager/menus/dialogue/DialogueBranch` (the board, listening in, breaking in, the
   quick reply columns and their flip), `menus/settings/SettingsQuickReplyBranch` (the Talk tab, which hands itself to
@@ -103,7 +110,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | The being a trained talk opens on | `NpcManager.findNearestResident(entity)` |
 | A being's nature | `drawTraits` (from `NpcLifeBranch`), `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
 | Whoever holds a resident's spot now | `NpcLifeBranch.trace` (from `NpcManager.spawnResident` only) |
-| A resident passing away | `NpcManager.renewResidents` (through `NpcLifeBranch.hasPassed`) |
+| Whoever lives in a home now | `NpcHouseholdBranch.trace` (from `NpcManager.spawnHousehold` and `renewHome` only) |
+| A resident into or out of the table | `NpcTableStruct.add` (from `NpcManager.enter`) / `NpcManager.remove` |
+| A being's size, build and growth | `NpcManager.build` and `grow` (drawn by identity, never `getRandomSize`) |
+| A resident passing away | `NpcManager.renew` (through `NpcLifeBranch.hasPassed`; a household's members through `renewHome`) |
 | What a being calls a speaker | `DialogueBeingBranch.read` (`resolveCalledName`, `DialogueWordingBranch.nickname`); asked names `DialogueManager.callBeing` |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
 | A resident in talk | `NpcManager.beginTalk` / `endTalk`, `confront`, `frighten`, `overhear` |
@@ -115,6 +125,12 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **Nothing about a resident is drawn at random.** Its gear and loot (`NpcManager.dress`, `fall`), its bonds
   (`NpcPerceptionBranch.bond`, by home distance and `drawPair`) and its life are drawn by identity (and the world's
   seed for the timeline and bonds); `ThreadLocalRandom` is only for passing behaviour (idle times, combat).
+- **A household is traced, never stored.** Every member, its mate, children, comings and goings fall out of
+  `NpcHouseholdBranch.trace` from the home's identity, the world's seed and the calendar day. Never draw a household from
+  what is loaded or from `ThreadLocalRandom`; a new fact about a family (a trade, a debt, a horse) is a draw by the
+  member's identity in the trace or beside it, so it is the same on every visit.
+- **The resident table is swept in place.** `NpcTableStruct.remove` swaps the last live slot into the place removed,
+  so loops that remove walk the live slots from the end down, as `NpcManager.update` does.
 - **A life is traced, never stored.** Never save or cache a resident's age, generation, looks or traits: every one
   falls out of `NpcLifeBranch.trace` from the spot's identity, the world's seed and the calendar day. A new draw
   keeps the split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself

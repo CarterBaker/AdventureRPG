@@ -871,6 +871,11 @@ One line per session that changed this file: the date, what was added or removed
   `intents/Intents.arpg`, the `rename` action to `schemas/Replies.arpg` and the `rename_accept` and `rename_refuse`
   replies to `replies/Replies.arpg`, the `nickname` phrase to `phrases/Phrases.arpg`, the word `honey` to
   `words/Nouns.arpg` and a bond's `chance` to `schemas/Npcs.arpg`.
+- 2026-12-10: Households. Added `household` to `schemas/Constructs.arpg`, `child_scale` and `age_shape` to a race's
+  `life` in `schemas/Races.arpg` and the required `mate`, `parent` and `sibling` to `schemas/Relations.arpg`;
+  regenerated the homes `constructs/StoneCottage.arpg`, `fachwerk/Buergerhaus.arpg`, `fachwerk/Haus.arpg`,
+  `tudor/Cottage.arpg`, `tudor/Longhouse.arpg`, `tudor/Townhouse.arpg` and `tudor/Farm.arpg` (each a home of a Villager
+  household, their Villager spots removed), so homes hold families traced by seed and time.
 
 ## Textures and Sprites (2626 files)
 

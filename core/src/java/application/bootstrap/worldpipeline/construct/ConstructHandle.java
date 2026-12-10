@@ -172,6 +172,34 @@ public class ConstructHandle extends HandlePackage {
         return constructData.getSpawns();
     }
 
+    public String getHouseholdNpcName() {
+        return constructData.getHouseholdNpcName();
+    }
+
+    public short getHouseholdNpcID() {
+        return constructData.getHouseholdNpcID();
+    }
+
+    public boolean hasHousehold() {
+        return constructData.hasHousehold();
+    }
+
+    public int getFloorCellCount() {
+        return constructData.getFloorCellCount();
+    }
+
+    public int getFloorCellX(int index) {
+        return constructData.getFloorCellX(index);
+    }
+
+    public int getFloorCellY(int index) {
+        return constructData.getFloorCellY(index);
+    }
+
+    public int getFloorCellZ(int index) {
+        return constructData.getFloorCellZ(index);
+    }
+
     public ConstructConnectorStruct[] getConnectors() {
         return constructData.getConnectors();
     }

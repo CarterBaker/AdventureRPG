@@ -2303,6 +2303,7 @@ public class EngineSetting {
     public static final long CONSTRUCT_FURNISHING_ITEM_SALT = 0x4F1C8A6E39D2B705L;
     public static final long CONSTRUCT_FURNISHING_SALT = 0x93B6D0E47A215C8FL;
     public static final long CONSTRUCT_SPAWN_SALT = 0x6A3E91D75C08B24FL;
+    public static final String CONSTRUCT_HOUSEHOLD_NONE = "";
     public static final int CONSTRUCT_FOOTPRINT_EMPTY = Integer.MIN_VALUE;
     public static final char CONSTRUCT_LAYER_SKIP_CHARACTER = ' ';
 
@@ -3392,6 +3393,8 @@ public class EngineSetting {
     public static final long IDENTITY_NAME_SALT = 0x3C6EF372FE94F82BL;
     public static final long IDENTITY_NONE = 0L;
     public static final long IDENTITY_SPAWN_SALT = 0xA54FF53A5F1D36F1L;
+    public static final long IDENTITY_HOME_SALT = 0xC6E00BF33DA88FC2L;
+    public static final long IDENTITY_MEMBER_SALT = 0xD5A79147930AA725L;
     public static final float KILL_MORALITY_SHARE = 0.05f;
     public static final float MORALITY_MAX = 1000f;
 
@@ -3582,6 +3585,7 @@ public class EngineSetting {
     public static final float NPC_IDLE_MIN_SECONDS = 2f;
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
+    public static final int NPC_TABLE_CAPACITY = 64;
     public static final float NPC_WALK_MAX_SECONDS = 10f;
 
     // Resident Speech — how many lines may hang over residents' heads at once and how long each hangs; how often a
@@ -3663,8 +3667,10 @@ public class EngineSetting {
     // the years past coming of age a parent has that child within and a newcomer arrives within, the fewest years a
     // life is left to run once it takes a spot, the most generations a spot is traced through, the share of a
     // parent's shape and the chance of each of its colors a child takes after, how often residents are looked over
-    // for having outlived their years, how far from every player one must be to pass away, and the salts a life is
-    // drawn from its identity with
+    // for having outlived their years, how far from every player one must be to pass away, the salts a life is
+    // drawn from its identity with, the salt and share a child's color is taken from one parent or the other by, how
+    // tall a newborn stands of a grown being unless its race says, a race naming no age shape, and the salts a
+    // being's size and build are drawn with
     public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
     public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
     public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
@@ -3682,6 +3688,42 @@ public class EngineSetting {
     public static final long NPC_LINEAGE_SALT = 0xAB1C5ED5DA6D8118L;
     public static final long NPC_LOOKS_SALT = 0xD807AA98A3030242L;
     public static final long NPC_INHERIT_SALT = 0x12835B0145706FBEL;
+    public static final long NPC_PARENT_PICK_SALT = 0x243185BE4EE4B28CL;
+    public static final float NPC_PARENT_PICK_SHARE = 0.5f;
+    public static final float DEFAULT_RACE_CHILD_SCALE = 0.35f;
+    public static final String RACE_AGE_SHAPE_NONE = "";
+    public static final long NPC_SIZE_SALT = 0x550C7DC3D5FFB4E2L;
+    public static final long NPC_WEIGHT_SALT = 0x72BE5D74F27B8960L;
+
+    // Households — how many live in one home at most, the places of the keeper, its mate and its first child in a
+    // walked family, the chance a keeper takes a mate, how far apart in age the two may be and how long after both
+    // come of age they join, the weight of each count of children a couple has (none first), how long after the
+    // union the first child comes, the years between children, how long past coming of age a parent may still bear
+    // and a child stays home, the names of the bonds a family makes, the salt a member's floor cell is drawn with and
+    // the salts a household is drawn from its identities with
+    public static final int NPC_HOUSEHOLD_MAX = 16;
+    public static final int NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT = 0;
+    public static final int NPC_HOUSEHOLD_FAMILY_MATE_SLOT = 1;
+    public static final int NPC_HOUSEHOLD_FAMILY_CHILD_SLOT = 2;
+    public static final float NPC_HOUSEHOLD_MATE_CHANCE = 0.85f;
+    public static final float NPC_HOUSEHOLD_AGE_GAP_YEARS = 6f;
+    public static final float NPC_HOUSEHOLD_UNION_SPAN_YEARS = 10f;
+    public static final float[] NPC_HOUSEHOLD_CHILD_WEIGHTS = {1f, 2f, 3f, 3f, 2f, 1f, 0.5f};
+    public static final float NPC_HOUSEHOLD_FIRST_CHILD_YEARS = 1f;
+    public static final float NPC_HOUSEHOLD_CHILD_SPACING_YEARS = 2f;
+    public static final float NPC_HOUSEHOLD_BEARING_YEARS = 26f;
+    public static final float NPC_HOUSEHOLD_LEAVE_SPAN_YEARS = 10f;
+    public static final String NPC_RELATION_MATE = "mate";
+    public static final String NPC_RELATION_PARENT = "parent";
+    public static final String NPC_RELATION_SIBLING = "sibling";
+    public static final long NPC_HOUSEHOLD_FLOOR_SALT = 0x2DE92C6F592B0275L;
+    public static final long NPC_HOUSEHOLD_MATE_SALT = 0x4A7484AA6EA6E483L;
+    public static final long NPC_HOUSEHOLD_AGE_GAP_SALT = 0x5CB0A9DCBD41FBD4L;
+    public static final long NPC_HOUSEHOLD_UNION_SALT = 0x76F988DA831153B5L;
+    public static final long NPC_HOUSEHOLD_CHILDREN_SALT = 0x983E5152EE66DFABL;
+    public static final long NPC_HOUSEHOLD_BIRTH_SALT = 0xA831C66D2DB43210L;
+    public static final long NPC_HOUSEHOLD_LEAVE_SALT = 0xB00327C898FB213FL;
+    public static final long NPC_HOUSEHOLD_HEIR_SALT = 0xBF597FC7BEEF0EE4L;
 
     // Dialogue — how a talk is read, answered and worded: the affinity a being's regard is banded at and how far
     // its morality and a sentence's tone must lean to count, how sure an intent must be before it is acted on, how

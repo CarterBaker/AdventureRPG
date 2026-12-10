@@ -811,9 +811,13 @@ public class EditorSetting {
     public static final String DEV_INFO_ROW_BORN = "Born";
     public static final String DEV_INFO_ROW_DIES = "Dies";
     public static final String DEV_INFO_ROW_LINE = "Line";
-    public static final String DEV_INFO_LINE_FIRST = "first holder of its spot";
-    public static final String DEV_INFO_LINE_CHILD = "child of the holder before";
-    public static final String DEV_INFO_LINE_NEWCOMER = "newcomer";
+    public static final String DEV_INFO_LINE_FIRST = "of the first generation there";
+    public static final String DEV_INFO_LINE_CHILD = "born there";
+    public static final String DEV_INFO_LINE_NEWCOMER = "came from elsewhere";
+    public static final String DEV_INFO_ROW_HOUSEHOLD = "Household";
+    public static final String[] DEV_INFO_HOUSEHOLD_ROLES = {
+            "holds a spot of its own", "head of the home", "mate of the head", "elder of the home",
+            "child of the home", "kin of the head"};
     public static final float DEV_INFO_FACED_REACH_BLOCKS = 8f;
     public static final String DEV_INFO_NO_PLAYER = "No player in this window";
     public static final String DEV_INFO_NONE = "None";

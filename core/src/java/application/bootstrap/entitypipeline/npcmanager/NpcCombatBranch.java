@@ -9,7 +9,7 @@ import application.bootstrap.entitypipeline.entity.EntityActionHandle;
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcCombatStruct;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -39,6 +39,7 @@ class NpcCombatBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private CombatManager combatManager;
     private NpcSteerBranch npcSteerBranch;
 
@@ -62,18 +63,19 @@ class NpcCombatBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.combatManager = get(CombatManager.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
     }
 
     // Fight \\
 
-    void fight(NpcInstance resident, float deltaTime) {
+    void fight(int resident, float deltaTime) {
 
-        EntityInstance entity = resident.getEntityInstance();
-        EntityInstance foe = resident.getFoe();
-        NpcCombatStruct combat = resident.getNpcCombatStruct();
-        NpcTemperamentStruct temperament = resident.getNpcHandle().getTemperament();
+        EntityInstance entity = residents.getEntityInstance(resident);
+        EntityInstance foe = residents.getFoe(resident);
+        NpcCombatStruct combat = residents.getNpcCombatStruct(resident);
+        NpcTemperamentStruct temperament = residents.getNpcHandle(resident).getTemperament();
         Vector3 offset = resolveAim(entity, foe);
         float gap = (float) Math.sqrt(offset.x * offset.x + offset.z * offset.z)
                 - Math.min(foe.getSize().x, foe.getSize().z) * 0.5f;
@@ -128,7 +130,7 @@ class NpcCombatBranch extends BranchPackage {
 
     // Chase \\
 
-    private void chase(NpcInstance resident, EntityInstance foe, float gap, float reach, float deltaTime) {
+    private void chase(int resident, EntityInstance foe, float gap, float reach, float deltaTime) {
 
         Vector3 position = foe.getWorldPositionStruct().getPosition();
         Vector3 size = foe.getSize();
@@ -141,7 +143,7 @@ class NpcCombatBranch extends BranchPackage {
                 reach * EngineSetting.NPC_STRIKE_REACH_SHARE,
                 deltaTime);
 
-        resident.getEntityInstance().getEntityInputHandle().setSprint(
+        residents.getEntityInstance(resident).getEntityInputHandle().setSprint(
                 walking && gap > EngineSetting.NPC_SPRINT_GAP_BLOCKS);
     }
 
@@ -338,13 +340,13 @@ class NpcCombatBranch extends BranchPackage {
 
     // Flight \\
 
-    void flee(NpcInstance resident, float deltaTime) {
+    void flee(int resident, float deltaTime) {
 
-        NpcCombatStruct combat = resident.getNpcCombatStruct();
+        NpcCombatStruct combat = residents.getNpcCombatStruct(resident);
 
         combat.advance(deltaTime);
 
-        if (!combat.isFleeing() || resident.getPathStruct().isStuck())
+        if (!combat.isFleeing() || residents.getPathStruct(resident).isStuck())
             beginFlight(resident);
 
         Vector3 target = combat.getFleeTarget();
@@ -362,14 +364,14 @@ class NpcCombatBranch extends BranchPackage {
             return;
         }
 
-        resident.getEntityInstance().getEntityInputHandle().setSprint(true);
+        residents.getEntityInstance(resident).getEntityInputHandle().setSprint(true);
     }
 
     // A point straight away from the foe and a little to either side, NPC_FLEE_BLOCKS off, in the NPC's own chunk
-    private void beginFlight(NpcInstance resident) {
+    private void beginFlight(int resident) {
 
-        EntityInstance entity = resident.getEntityInstance();
-        Vector3 away = resolveAim(entity, resident.getFoe());
+        EntityInstance entity = residents.getEntityInstance(resident);
+        Vector3 away = resolveAim(entity, residents.getFoe(resident));
         double angle = Math.atan2(-away.z, -away.x) + Math.toRadians(drawBetween(
                 -EngineSetting.NPC_FLEE_SPREAD_DEGREES,
                 EngineSetting.NPC_FLEE_SPREAD_DEGREES));
@@ -377,8 +379,8 @@ class NpcCombatBranch extends BranchPackage {
         Vector3 size = entity.getSize();
         float distance = EngineSetting.NPC_FLEE_BLOCKS;
 
-        resident.getPathStruct().clear();
-        resident.getNpcCombatStruct().beginFlight(
+        residents.getPathStruct(resident).clear();
+        residents.getNpcCombatStruct(resident).beginFlight(
                 entity.getWorldPositionStruct().getChunkCoordinate(),
                 position.x + size.x * 0.5f + (float) Math.cos(angle) * distance,
                 position.y,

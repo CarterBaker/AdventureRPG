@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.inventory.EquipmentAnchorStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.DataPackage;
+import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class RaceData extends DataPackage {
@@ -18,7 +19,10 @@ public class RaceData extends DataPackage {
      * gender's mesh's, the height every gender is scaled against. A
      * playable race is one the game's creator offers the player. A being of
      * the race lives about its lifespan in calendar years, a life straying
-     * as far as its spread either way, and comes of age at its adult age.
+     * as far as its spread either way, and comes of age at its adult age; a
+     * newborn stands its child scale of a grown one's height and grows to it
+     * as it comes of age, its age shape, when the race names one, weighed in
+     * full at birth and not at all once grown.
      */
 
     // Identity
@@ -42,6 +46,8 @@ public class RaceData extends DataPackage {
     private final float lifespanYears;
     private final float lifespanSpreadYears;
     private final float adultYears;
+    private final float childScale;
+    private final int ageShapeIndex;
 
     // Constructor \\
 
@@ -54,7 +60,9 @@ public class RaceData extends DataPackage {
             ObjectArrayList<EquipmentAnchorStruct> equipmentAnchors,
             float lifespanYears,
             float lifespanSpreadYears,
-            float adultYears) {
+            float adultYears,
+            float childScale,
+            int ageShapeIndex) {
 
         // Identity
         this.raceName = raceName;
@@ -77,6 +85,8 @@ public class RaceData extends DataPackage {
         this.lifespanYears = lifespanYears;
         this.lifespanSpreadYears = lifespanSpreadYears;
         this.adultYears = adultYears;
+        this.childScale = childScale;
+        this.ageShapeIndex = ageShapeIndex;
     }
 
     // Genders \\
@@ -157,5 +167,18 @@ public class RaceData extends DataPackage {
 
     public float getAdultYears() {
         return adultYears;
+    }
+
+    public float getChildScale() {
+        return childScale;
+    }
+
+    // The slider a child's youth is weighed on, INDEX_NOT_FOUND when the race names none
+    public int getAgeShapeIndex() {
+        return ageShapeIndex;
+    }
+
+    public boolean hasAgeShape() {
+        return ageShapeIndex != EngineSetting.INDEX_NOT_FOUND;
     }
 }

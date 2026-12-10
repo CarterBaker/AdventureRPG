@@ -7,7 +7,7 @@ import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
@@ -68,11 +68,13 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private InputManager inputManager;
     private PlayerManager playerManager;
     private NpcManager npcManager;
+    private NpcTableStruct residents;
     private DialogueManager dialogueManager;
 
     // Talk
     private DialogueExchangeStruct exchange;
-    private NpcInstance partner;
+    private int partner;
+    private EntityInstance partnerEntity;
     private MenuInstance talkMenu;
     private boolean closeArmed;
     private boolean ended;
@@ -124,6 +126,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         this.inputManager = get(InputManager.class);
         this.playerManager = get(PlayerManager.class);
         this.npcManager = get(NpcManager.class);
+        this.residents = npcManager.getResidents();
         this.dialogueManager = get(DialogueManager.class);
     }
 
@@ -132,6 +135,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         // Talk
         this.exchange = dialogueManager.createExchange();
+        this.partner = NpcTableStruct.NONE;
     }
 
     @Override
@@ -172,7 +176,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         releaseTextInput();
 
-        if (partner != null && listened == null)
+        if (partner != NpcTableStruct.NONE && listened == null)
             npcManager.endTalk(partner);
     }
 
@@ -180,37 +184,39 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     // The calm resident the window's player faces within reach of a word, none when it faces no such one or a
     // menu already holds its input
-    public NpcInstance findPartner(WindowInstance window) {
+    public int findPartner(WindowInstance window) {
 
         int windowID = window.getWindowID();
 
         if (talkMenu != null || !playerManager.isPlayingForWindow(windowID)
                 || window.getMenuListHandle().isInputLocked())
-            return null;
+            return NpcTableStruct.NONE;
 
         EntityInstance faced = playerManager.findFacedEntityForWindow(windowID, RuntimeSetting.DIALOGUE_REACH_BLOCKS);
-        NpcInstance resident = faced != null ? npcManager.findResident(faced) : null;
+        int resident = faced != null ? npcManager.findResident(faced) : NpcTableStruct.NONE;
 
-        return resident != null && !resident.isFallen() && resident.getMind().isPeaceful() ? resident : null;
+        return resident != NpcTableStruct.NONE && !residents.isFallen(resident)
+                && residents.getMind(resident).isPeaceful() ? resident : NpcTableStruct.NONE;
     }
 
     // True while the resident is still in the world and, until the talk has ended, still at peace
     private boolean isPartnerPresent() {
-        return npcManager.findResident(partner.getEntityInstance()) == partner
-                && !partner.isFallen()
-                && (ended || partner.getMind().isPeaceful());
+        return npcManager.findResident(partnerEntity) == partner
+                && !residents.isFallen(partner)
+                && (ended || residents.getMind(partner).isPeaceful());
     }
 
     // Open / Close \\
 
     // A resident chatting with another is listened in on; any other is talked to
-    private void openMenu(WindowInstance window, NpcInstance resident) {
+    private void openMenu(WindowInstance window, int resident) {
 
-        if (resident == null)
+        if (resident == NpcTableStruct.NONE)
             return;
 
         this.partner = resident;
-        this.listened = resident.getChat();
+        this.partnerEntity = residents.getEntityInstance(resident);
+        this.listened = residents.getChat(resident);
         this.listenedRevision = EngineSetting.INDEX_NOT_FOUND;
         this.talkMenu = menuManager.openMenu(RuntimeSetting.MENU_DIALOGUE, window);
         this.closeArmed = false;
@@ -244,7 +250,8 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (listened == null)
             npcManager.endTalk(partner);
 
-        this.partner = null;
+        this.partner = NpcTableStruct.NONE;
+        this.partnerEntity = null;
         this.listened = null;
         this.trained = false;
         this.linePending = false;
@@ -260,13 +267,13 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
     // A trained talk opened on the resident, broken out of any chat it holds — false when a talk is already open or
     // there is no one to talk to
-    public boolean beginTrainedTalk(WindowInstance window, NpcInstance resident) {
+    public boolean beginTrainedTalk(WindowInstance window, int resident) {
 
-        if (talkMenu != null || resident == null || !playerManager.isPlayingForWindow(window.getWindowID()))
+        if (talkMenu != null || resident == NpcTableStruct.NONE || !playerManager.isPlayingForWindow(window.getWindowID()))
             return false;
 
-        if (resident.getChat() != null)
-            npcManager.endChat(resident.getChat());
+        if (residents.getChat(resident) != null)
+            npcManager.endChat(residents.getChat(resident));
 
         openMenu(window, resident);
         this.trained = true;
@@ -315,7 +322,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         dialogueManager.answerAgain(
                 exchange,
-                partner.getEntityInstance(),
+                partnerEntity,
                 playerManager.getPlayerForWindow(talkMenu.getWindowID()));
         this.answerRevision++;
         refreshOffer();
@@ -358,7 +365,8 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         return exchange;
     }
 
-    public NpcInstance getPartner() {
+    // The resident talked with, by its slot, NpcTableStruct.NONE while no talk is open
+    public int getPartner() {
         return partner;
     }
 
@@ -368,7 +376,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     // chat that has ended lingers like a talk that has
     private void followChat() {
 
-        if (partner.getChat() != listened) {
+        if (residents.getChat(partner) != listened) {
 
             if (!ended)
                 end();
@@ -390,7 +398,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         if (listened == null)
             return;
 
-        if (partner.getChat() == listened)
+        if (residents.getChat(partner) == listened)
             npcManager.endChat(listened);
 
         this.listened = null;
@@ -472,7 +480,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private void refreshOffer() {
         dialogueManager.offer(
                 exchange,
-                partner.getEntityInstance(),
+                partnerEntity,
                 playerManager.getPlayerForWindow(talkMenu.getWindowID()),
                 offer);
     }
@@ -621,7 +629,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         breakIn(player);
         exchange.getHeard().setLength(0);
         exchange.getHeard().append(lineScratch);
-        dialogueManager.converse(exchange, partner.getEntityInstance(), player);
+        dialogueManager.converse(exchange, partnerEntity, player);
         this.answerRevision++;
 
         typed.setLength(0);
@@ -640,7 +648,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         EntityInstance player = playerManager.getPlayerForWindow(talkMenu.getWindowID());
 
-        npcManager.overhear(player, partner.getEntityInstance(), exchange.getAffinityShift());
+        npcManager.overhear(player, partnerEntity, exchange.getAffinityShift());
 
         if (npcManager.act(partner, player, exchange))
             end();
@@ -670,7 +678,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     // Papers \\
 
     // The upper paper: what a resident says, under its name
-    private void showSaid(NpcInstance speaker, CharSequence said) {
+    private void showSaid(int speaker, CharSequence said) {
         setText(RuntimeSetting.ENTRY_DIALOGUE_SAID_NAME, resolveName(speaker));
         SpeechLineUtility.showLines(
                 talkMenu,
@@ -708,9 +716,9 @@ public class DialogueBranch extends BranchPackage implements InputListener {
                 lineScratch);
     }
 
-    private String resolveName(NpcInstance speaker) {
-        return speaker != null
-                ? speaker.getEntityInstance().getDispositionHandle().getName()
+    private String resolveName(int speaker) {
+        return speaker != NpcTableStruct.NONE
+                ? residents.getEntityInstance(speaker).getDispositionHandle().getName()
                 : EngineSetting.DIALOGUE_TEXT_NONE;
     }
 

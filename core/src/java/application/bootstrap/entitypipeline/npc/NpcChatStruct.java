@@ -13,12 +13,14 @@ public class NpcChatStruct extends StructPackage {
      * listener has been caught at it. Only the line last said and the line it
      * answered are kept, each with who said it, and a count moves with every
      * line so a view of the talk rewrites only then. The struct is reused for
-     * every chat its slot holds; a resident points at the chat it is in.
+     * every chat its slot holds; a resident points at the chat it is in, and
+     * the chat names its two, and who said each line, by their slots in the
+     * resident table, which stay theirs while they live.
      */
 
     // Speakers
-    private NpcInstance first;
-    private NpcInstance second;
+    private int first;
+    private int second;
 
     // Talk
     private final DialogueExchangeStruct exchange;
@@ -29,14 +31,16 @@ public class NpcChatStruct extends StructPackage {
 
     // Lines
     private final StringBuilder said;
-    private NpcInstance saidBy;
+    private int saidBy;
     private final StringBuilder answered;
-    private NpcInstance answeredBy;
+    private int answeredBy;
     private int revision;
 
     // Constructor \\
 
     public NpcChatStruct(DialogueExchangeStruct exchange) {
+        this.first = NpcTableStruct.NONE;
+        this.second = NpcTableStruct.NONE;
         this.exchange = exchange;
         this.said = new StringBuilder();
         this.answered = new StringBuilder();
@@ -44,7 +48,7 @@ public class NpcChatStruct extends StructPackage {
 
     // Management \\
 
-    public void begin(NpcInstance first, NpcInstance second, long seed) {
+    public void begin(int first, int second, long seed) {
 
         this.first = first;
         this.second = second;
@@ -52,8 +56,8 @@ public class NpcChatStruct extends StructPackage {
         this.turns = 0;
         this.lineSeconds = 0f;
         this.noticed = false;
-        this.saidBy = null;
-        this.answeredBy = null;
+        this.saidBy = NpcTableStruct.NONE;
+        this.answeredBy = NpcTableStruct.NONE;
 
         said.setLength(0);
         answered.setLength(0);
@@ -61,12 +65,12 @@ public class NpcChatStruct extends StructPackage {
     }
 
     public void end() {
-        this.first = null;
-        this.second = null;
+        this.first = NpcTableStruct.NONE;
+        this.second = NpcTableStruct.NONE;
     }
 
     // A line said: what was last said becomes what it answered
-    public void record(NpcInstance speaker, CharSequence line, float seconds) {
+    public void record(int speaker, CharSequence line, float seconds) {
 
         answered.setLength(0);
         answered.append(said);
@@ -95,19 +99,19 @@ public class NpcChatStruct extends StructPackage {
     // Accessible \\
 
     public boolean isActive() {
-        return first != null;
+        return first != NpcTableStruct.NONE;
     }
 
-    public NpcInstance getFirst() {
+    public int getFirst() {
         return first;
     }
 
-    public NpcInstance getSecond() {
+    public int getSecond() {
         return second;
     }
 
     // The one of the two who did not say the last line
-    public NpcInstance getNextSpeaker() {
+    public int getNextSpeaker() {
         return saidBy == first ? second : first;
     }
 
@@ -135,7 +139,7 @@ public class NpcChatStruct extends StructPackage {
         return said;
     }
 
-    public NpcInstance getSaidBy() {
+    public int getSaidBy() {
         return saidBy;
     }
 
@@ -143,7 +147,7 @@ public class NpcChatStruct extends StructPackage {
         return answered;
     }
 
-    public NpcInstance getAnsweredBy() {
+    public int getAnsweredBy() {
         return answeredBy;
     }
 

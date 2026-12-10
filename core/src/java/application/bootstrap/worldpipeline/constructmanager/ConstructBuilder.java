@@ -50,6 +50,7 @@ import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -76,7 +77,8 @@ class ConstructBuilder extends BuilderPackage {
      * same cell. The "front" names the side its entrance faces, "furnishings"
      * the places it comes furnished at, "spawns" the spots NPCs live at, each
      * naming its "npc", the block it stands in as an "offset" from the origin
-     * and the "chance" it is lived in, and "clear_terrain" whether the ground
+     * and the "chance" it is lived in, "household" the NPC whose family makes
+     * its home there, and "clear_terrain" whether the ground
      * inside its footprint is carved away before it is laid. Every block,
      * biome, table, NPC and value is resolved and validated here, so a
      * malformed construct fails at boot. Its optional "parts", as an editor
@@ -93,7 +95,10 @@ class ConstructBuilder extends BuilderPackage {
      * its block an "offset" from the origin and opening out of its "facing".
      * Its "drawing", when it was drawn at the land drafting table, is built
      * into blocks after its own, each octant in its role's material, and its
-     * drawn furniture joins its furnishings.
+     * drawn furniture joins its furnishings. Its floor cells are found once
+     * its blocks are laid: every open cell standing on a whole block, with
+     * an open cell of headroom over it and a block somewhere above, that no
+     * furnishing's corner falls in; a home needs at least one.
      */
 
     // Internal
@@ -124,6 +129,12 @@ class ConstructBuilder extends BuilderPackage {
     private ShortArrayList blockSlotIDs;
     private Long2IntOpenHashMap position2BlockIndex;
 
+    // Floor Accumulation — the cells to stand in, and the cells furniture claims
+    private IntArrayList floorCellX;
+    private IntArrayList floorCellY;
+    private IntArrayList floorCellZ;
+    private LongOpenHashSet furnishedCells;
+
     // Drawing — the material of each role by its code, and the entry laid for each role and octant mask as needed
     private ConstructPaletteEntryStruct[] drawingMaterials;
     private ConstructPaletteEntryStruct[][] drawingEntries;
@@ -149,6 +160,12 @@ class ConstructBuilder extends BuilderPackage {
         this.blockSlotIDs = new ShortArrayList();
         this.position2BlockIndex = new Long2IntOpenHashMap();
         this.position2BlockIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+
+        // Floor Accumulation
+        this.floorCellX = new IntArrayList();
+        this.floorCellY = new IntArrayList();
+        this.floorCellZ = new IntArrayList();
+        this.furnishedCells = new LongOpenHashSet();
 
         // Drawing
         this.drawingMaterials = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1];
@@ -250,6 +267,17 @@ class ConstructBuilder extends BuilderPackage {
                 spawns.addAll(parseSpawns(part.getAsObject(), constructName));
             }
 
+        String householdNpcName = ArpgUtility.getString(arpg, "household", EngineSetting.CONSTRUCT_HOUSEHOLD_NONE);
+        short householdNpcID = householdNpcName.isEmpty()
+                ? EngineSetting.REGISTRY_RESERVED_ID
+                : npcManager.getNpcIDFromNpcName(householdNpcName);
+
+        buildFloorCells(furnishings);
+
+        if (householdNpcID != EngineSetting.REGISTRY_RESERVED_ID && floorCellX.isEmpty())
+            throwException("Construct \"" + constructName + "\" is a home for \"" + householdNpcName
+                    + "\" but has no floor cell — a home needs a whole block to stand on under a roof, with headroom.");
+
         ConstructConnectorStruct[] connectors = parseConnectors(arpg, constructName);
         ConstructRulesStruct rules = parseRules(arpg, constructName);
         ConstructFrequencyStruct frequency = parseFrequency(arpg, constructName);
@@ -259,7 +287,8 @@ class ConstructBuilder extends BuilderPackage {
             throwException("Construct \"" + constructName + "\" is " + type.name().toLowerCase()
                     + " — only a simple construct places itself through a \"frequency\" or \"fixed_placements\".");
 
-        if (type == ConstructType.ROAD && (!furnishings.isEmpty() || !spawns.isEmpty()))
+        if (type == ConstructType.ROAD
+                && (!furnishings.isEmpty() || !spawns.isEmpty() || householdNpcID != EngineSetting.REGISTRY_RESERVED_ID))
             throwException("Construct \"" + constructName
                     + "\" is a road — a road construct is furnished and lived in by nothing.");
 
@@ -275,7 +304,10 @@ class ConstructBuilder extends BuilderPackage {
                 minOffsetX, maxOffsetX, min(offsetY), max(offsetY), minOffsetZ, maxOffsetZ, horizontalReachBlocks,
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
                 yOffsetBlocks, foundationBlockID, foundation, clearTerrain,
-                front, furnishings, spawns, connectors,
+                front, furnishings, spawns,
+                householdNpcName, householdNpcID,
+                floorCellX.toIntArray(), floorCellY.toIntArray(), floorCellZ.toIntArray(),
+                connectors,
                 rules, frequency, fixedPlacements);
     }
 
@@ -1159,6 +1191,62 @@ class ConstructBuilder extends BuilderPackage {
                     + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + " clockwise quarter turns.");
 
         return new ConstructFixedPlacementStruct(worldX, worldZ, worldY, hasWorldY, quarterTurns, enforceRules);
+    }
+
+    // Floor \\
+
+    // Every open cell standing on a whole block with headroom over it and a block somewhere above, outside every
+    // furnishing's corner cell, in the order its floor blocks were laid
+    private void buildFloorCells(ObjectArrayList<FurnishingSlotStruct> furnishings) {
+
+        int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
+        int maxOffsetY = max(offsetY);
+
+        floorCellX.clear();
+        floorCellY.clear();
+        floorCellZ.clear();
+        furnishedCells.clear();
+
+        for (int i = 0; i < furnishings.size(); i++) {
+            FurnishingSlotStruct slot = furnishings.get(i);
+            furnishedCells.add(Coordinate3Long.pack(
+                    Math.floorDiv(slot.getCornerX(), resolution),
+                    Math.floorDiv(slot.getCornerY(), resolution),
+                    Math.floorDiv(slot.getCornerZ(), resolution)));
+        }
+
+        for (int i = 0; i < blockIDs.size(); i++) {
+
+            int x = offsetX.getInt(i);
+            int y = offsetY.getInt(i) + 1;
+            int z = offsetZ.getInt(i);
+
+            if (blockGeometry.get(i) != DynamicGeometryType.FULL || !isOpen(x, y, z) || !isOpen(x, y + 1, z)
+                    || furnishedCells.contains(Coordinate3Long.pack(x, y, z)) || !isRoofed(x, y + 2, z, maxOffsetY))
+                continue;
+
+            floorCellX.add(x);
+            floorCellY.add(y);
+            floorCellZ.add(z);
+        }
+    }
+
+    // True when the construct lays nothing in a cell, or lays air there
+    private boolean isOpen(int x, int y, int z) {
+
+        int index = position2BlockIndex.get(Coordinate3Long.pack(x, y, z));
+
+        return index == EngineSetting.INDEX_NOT_FOUND || blockGeometry.get(index) == DynamicGeometryType.NONE;
+    }
+
+    // True when the construct lays something other than air in a column from a height up to its top
+    private boolean isRoofed(int x, int fromY, int z, int maxOffsetY) {
+
+        for (int y = fromY; y <= maxOffsetY; y++)
+            if (!isOpen(x, y, z))
+                return true;
+
+        return false;
     }
 
     // Spawn Parsing \\

@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInputHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
@@ -32,6 +32,7 @@ class NpcSteerBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private PathfindingManager pathfindingManager;
 
     // Scratch
@@ -52,6 +53,7 @@ class NpcSteerBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.pathfindingManager = get(PathfindingManager.class);
     }
 
@@ -59,7 +61,7 @@ class NpcSteerBranch extends BranchPackage {
 
     // False once the resident stands within arrival distance of the goal, which leaves it standing
     boolean steer(
-            NpcInstance resident,
+            int resident,
             long goalChunkCoordinate,
             float goalX,
             float goalY,
@@ -67,8 +69,8 @@ class NpcSteerBranch extends BranchPackage {
             float arriveDistance,
             float deltaTime) {
 
-        EntityInstance entity = resident.getEntityInstance();
-        PathStruct path = resident.getPathStruct();
+        EntityInstance entity = residents.getEntityInstance(resident);
+        PathStruct path = residents.getPathStruct(resident);
         Vector3 goal = resolveOffset(entity, goalChunkCoordinate, goalX, goalY, goalZ, goalScratch);
 
         path.advanceClock(deltaTime);

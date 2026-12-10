@@ -8,10 +8,9 @@ import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class NpcChatBranch extends BranchPackage {
 
@@ -35,6 +34,7 @@ class NpcChatBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private DialogueManager dialogueManager;
     private IntentManager intentManager;
     private TopicManager topicManager;
@@ -52,6 +52,7 @@ class NpcChatBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.dialogueManager = get(DialogueManager.class);
         this.intentManager = get(IntentManager.class);
         this.topicManager = get(TopicManager.class);
@@ -104,41 +105,39 @@ class NpcChatBranch extends BranchPackage {
 
     private void tryStart() {
 
-        ObjectArrayList<NpcInstance> residents = npcManager.getResidents();
         ThreadLocalRandom random = ThreadLocalRandom.current();
 
-        if (residents.size() < 2 || random.nextFloat() >= EngineSetting.NPC_CHAT_START_CHANCE)
+        if (residents.getCount() < 2 || random.nextFloat() >= EngineSetting.NPC_CHAT_START_CHANCE)
             return;
 
-        NpcInstance first = residents.get(random.nextInt(residents.size()));
+        int first = residents.get(random.nextInt(residents.getCount()));
         NpcChatStruct chat = findFreeChat();
 
         if (chat == null || !isFree(first))
             return;
 
-        NpcInstance second = findCompanion(first);
+        int second = findCompanion(first);
 
-        if (second != null)
+        if (second != NpcTableStruct.NONE)
             begin(chat, first, second);
     }
 
     // The nearest other resident free to talk within chatting reach of the first
-    private NpcInstance findCompanion(NpcInstance first) {
+    private int findCompanion(int first) {
 
-        ObjectArrayList<NpcInstance> residents = npcManager.getResidents();
-        EntityInstance entity = first.getEntityInstance();
-        NpcInstance nearest = null;
+        EntityInstance entity = residents.getEntityInstance(first);
+        int nearest = NpcTableStruct.NONE;
         float nearestDistance = EngineSetting.NPC_CHAT_REACH_BLOCKS * EngineSetting.NPC_CHAT_REACH_BLOCKS;
 
-        for (int i = 0; i < residents.size(); i++) {
+        for (int i = 0; i < residents.getCount(); i++) {
 
-            NpcInstance other = residents.get(i);
+            int other = residents.get(i);
 
             if (other == first || !isFree(other)
-                    || other.getEntityInstance().getWorldHandle() != entity.getWorldHandle())
+                    || residents.getEntityInstance(other).getWorldHandle() != entity.getWorldHandle())
                 continue;
 
-            float distance = npcPerceptionBranch.resolveDistanceSquared(first, other.getEntityInstance());
+            float distance = npcPerceptionBranch.resolveDistanceSquared(first, residents.getEntityInstance(other));
 
             if (distance > nearestDistance)
                 continue;
@@ -160,26 +159,27 @@ class NpcChatBranch extends BranchPackage {
     }
 
     // The two attend to each other, and the first opens on a topic it knows
-    private void begin(NpcChatStruct chat, NpcInstance first, NpcInstance second) {
+    private void begin(NpcChatStruct chat, int first, int second) {
 
         DialogueExchangeStruct exchange = chat.getExchange();
 
         chat.begin(first, second, ThreadLocalRandom.current().nextLong());
-        first.setChat(chat);
-        second.setChat(chat);
-        npcManager.beginTalk(first, second.getEntityInstance());
-        npcManager.beginTalk(second, first.getEntityInstance());
+        residents.setChat(first, chat);
+        residents.setChat(second, chat);
+        npcManager.beginTalk(first, residents.getEntityInstance(second));
+        npcManager.beginTalk(second, residents.getEntityInstance(first));
 
-        chat.setTopicID(dialogueManager.drawTopic(exchange, first.getEntityInstance(), second.getEntityInstance()));
+        chat.setTopicID(dialogueManager.drawTopic(
+                exchange, residents.getEntityInstance(first), residents.getEntityInstance(second)));
         dialogueManager.react(
                 exchange,
-                first.getEntityInstance(),
-                second.getEntityInstance(),
+                residents.getEntityInstance(first),
+                residents.getEntityInstance(second),
                 intentManager.getChatIntentID(),
                 chat.getTopicID());
         record(chat, first);
 
-        if (npcManager.act(first, second.getEntityInstance(), exchange))
+        if (npcManager.act(first, residents.getEntityInstance(second), exchange))
             end(chat);
     }
 
@@ -188,18 +188,21 @@ class NpcChatBranch extends BranchPackage {
     // The one who did not speak last answers the line it heard, and may then catch a player listening in
     private void answer(NpcChatStruct chat) {
 
-        NpcInstance speaker = chat.getNextSpeaker();
-        NpcInstance heardFrom = chat.getSaidBy();
+        int speaker = chat.getNextSpeaker();
+        int heardFrom = chat.getSaidBy();
         DialogueExchangeStruct exchange = chat.getExchange();
+
+        EntityInstance speakerEntity = residents.getEntityInstance(speaker);
+        EntityInstance heardFromEntity = residents.getEntityInstance(heardFrom);
 
         exchange.getHeard().setLength(0);
         exchange.getHeard().append(chat.getSaid());
-        dialogueManager.converse(exchange, speaker.getEntityInstance(), heardFrom.getEntityInstance());
-        npcManager.overhear(heardFrom.getEntityInstance(), speaker.getEntityInstance(), exchange.getAffinityShift());
+        dialogueManager.converse(exchange, speakerEntity, heardFromEntity);
+        npcManager.overhear(heardFromEntity, speakerEntity, exchange.getAffinityShift());
         followTopic(chat);
         record(chat, speaker);
 
-        if (npcManager.act(speaker, heardFrom.getEntityInstance(), exchange)
+        if (npcManager.act(speaker, heardFromEntity, exchange)
                 || chat.getTurns() >= EngineSetting.NPC_CHAT_TURNS_MAX) {
             end(chat);
             return;
@@ -209,7 +212,7 @@ class NpcChatBranch extends BranchPackage {
     }
 
     // The speaker may catch a player listening in, once a chat, and answers being overheard
-    private void notice(NpcChatStruct chat, NpcInstance speaker) {
+    private void notice(NpcChatStruct chat, int speaker) {
 
         if (chat.isNoticed() || ThreadLocalRandom.current().nextFloat() >= EngineSetting.NPC_CHAT_NOTICE_CHANCE)
             return;
@@ -224,7 +227,7 @@ class NpcChatBranch extends BranchPackage {
         chat.setNoticed();
         dialogueManager.react(
                 exchange,
-                speaker.getEntityInstance(),
+                residents.getEntityInstance(speaker),
                 listener,
                 intentManager.getOverheardIntentID(isPrivate(chat)),
                 chat.getTopicID());
@@ -249,9 +252,9 @@ class NpcChatBranch extends BranchPackage {
     }
 
     // What the exchange just worded is the chat's line and hangs over the speaker's head
-    private void record(NpcChatStruct chat, NpcInstance speaker) {
+    private void record(NpcChatStruct chat, int speaker) {
         chat.record(speaker, chat.getExchange().getSaid(), EngineSetting.NPC_CHAT_LINE_SECONDS);
-        npcSpeechBranch.say(speaker.getEntityInstance(), chat.getSaid());
+        npcSpeechBranch.say(residents.getEntityInstance(speaker), chat.getSaid());
     }
 
     // End \\
@@ -264,11 +267,11 @@ class NpcChatBranch extends BranchPackage {
         chat.end();
     }
 
-    private void release(NpcInstance resident, NpcInstance other) {
+    private void release(int resident, int other) {
 
-        resident.setChat(null);
+        residents.setChat(resident, null);
 
-        if (resident.getTalker() == other.getEntityInstance())
+        if (residents.getTalker(resident) == residents.getEntityInstance(other))
             npcManager.endTalk(resident);
     }
 
@@ -279,14 +282,14 @@ class NpcChatBranch extends BranchPackage {
         return isAttending(chat.getFirst(), chat.getSecond()) && isAttending(chat.getSecond(), chat.getFirst());
     }
 
-    private boolean isAttending(NpcInstance resident, NpcInstance other) {
-        return !resident.isFallen() && resident.getMind().isPeaceful()
-                && resident.getTalker() == other.getEntityInstance();
+    private boolean isAttending(int resident, int other) {
+        return !residents.isFallen(resident) && residents.getMind(resident).isPeaceful()
+                && residents.getTalker(resident) == residents.getEntityInstance(other);
     }
 
     // True while the resident stands calm with no one to talk to
-    private boolean isFree(NpcInstance resident) {
-        return !resident.isFallen() && resident.getMind().isPeaceful() && !resident.isTalking()
-                && resident.getChat() == null;
+    private boolean isFree(int resident) {
+        return !residents.isFallen(resident) && residents.getMind(resident).isPeaceful()
+                && !residents.isTalking(resident) && residents.getChat(resident) == null;
     }
 }

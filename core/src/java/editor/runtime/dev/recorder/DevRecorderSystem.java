@@ -15,7 +15,7 @@ import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
@@ -1037,13 +1037,13 @@ public class DevRecorderSystem extends SystemPackage {
         if (!take.holds(RecorderChannel.CHARACTERS))
             return;
 
-        ObjectArrayList<NpcInstance> residents = npcManager.getResidents();
+        NpcTableStruct residents = npcManager.getResidents();
         EntityInstance viewer = playerManager.getPlayerForWindow(context.getWindow().getWindowID());
 
-        for (int i = 0; i < residents.size(); i++) {
+        for (int i = 0; i < residents.getCount(); i++) {
 
-            NpcInstance resident = residents.get(i);
-            EntityInstance entity = resident.getEntityInstance();
+            int resident = residents.get(i);
+            EntityInstance entity = residents.getEntityInstance(resident);
 
             if (!isNear(entity.getWorldHandle(), entity.getWorldPositionStruct().getChunkCoordinate(), viewer,
                     EngineSetting.NPC_RENDER_CHUNK_RADIUS))
@@ -1053,7 +1053,7 @@ public class DevRecorderSystem extends SystemPackage {
 
             if (track == null) {
 
-                track = createBodyTrack(entity, resident.getNpcHandle().getNpcName());
+                track = createBodyTrack(entity, residents.getNpcHandle(resident).getNpcName());
 
                 if (track == null)
                     continue;

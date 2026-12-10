@@ -6,6 +6,8 @@ import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
@@ -35,8 +37,9 @@ public class DevInfoSystem extends SystemPackage {
      * and how far the horizon dips, where the sun and moon stand on its sky,
      * how far the sun is and how much the air flattens it, the weather,
      * temperature and wind, and the life of the resident its player faces:
-     * its name, age, the days it was born and dies on and where it stands in
-     * its spot's line. The Properties tab lists it while the Preview was
+     * its name, age, the days it was born and dies on, where it stands in
+     * the line of its spot or home and the place it holds in its household.
+     * The Properties tab lists it while the Preview was
      * worked in last.
      * Its revision moves a few times a second, so the rows refresh in place
      * without rebuilding the panel every frame.
@@ -44,6 +47,7 @@ public class DevInfoSystem extends SystemPackage {
 
     // Internal
     private PlayerManager playerManager;
+    private NpcManager npcManager;
     private ClockManager clockManager;
     private BiomeManager biomeManager;
     private WorldSystem worldSystem;
@@ -57,6 +61,7 @@ public class DevInfoSystem extends SystemPackage {
     @Override
     protected void get() {
         this.playerManager = get(PlayerManager.class);
+        this.npcManager = get(NpcManager.class);
         this.clockManager = get(ClockManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.worldSystem = get(WorldSystem.class);
@@ -231,9 +236,15 @@ public class DevInfoSystem extends SystemPackage {
                 EditorSetting.DEV_INFO_FORMAT_LINE,
                 lifeHandle.getGeneration(),
                 resolveLineName(lifeHandle))));
+
+        int resident = npcManager.findResident(faced);
+
+        if (resident != NpcTableStruct.NONE)
+            rows.add(text(EditorSetting.DEV_INFO_ROW_HOUSEHOLD, EditorSetting.DEV_INFO_HOUSEHOLD_ROLES[
+                    npcManager.getResidents().getRole(resident).ordinal()]));
     }
 
-    // How the resident came to hold its spot
+    // How the resident came to live where it does
     private String resolveLineName(LifeHandle lifeHandle) {
 
         if (lifeHandle.isBornToSpot())

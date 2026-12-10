@@ -7,7 +7,7 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcBondStruct;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
@@ -16,6 +16,7 @@ import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -30,7 +31,8 @@ class NpcPerceptionBranch extends BranchPackage {
      * struck it, or struck one it defends and likes no less than whatever
      * struck it — or one it thinks so little of
      * that its opinion, through ProgressionManager, has fallen to its
-     * hostility. It looks about only when its perception comes due, every
+     * hostility; one still too young to fight always runs from its foe. It
+     * looks about only when its perception comes due, every
      * NPC_PERCEPTION_SECONDS jittered so residents spread across frames, for
      * the nearest such being in its world, still standing, within its sight
      * and seen, a ray from eye to eye meeting no solid block first; a
@@ -51,11 +53,13 @@ class NpcPerceptionBranch extends BranchPackage {
      * overhear() moves a resident's regard
      * for a speaker by what it heard said to one it thinks well of.
      * findPlayer() finds the nearest player a resident sees within a reach,
-     * whom it greets or catches listening in, and isPlayerWithin() whether
-     * any player stands near enough to see it pass away.
+     * whom it greets or catches listening in, isPlayerWithin() whether any
+     * player stands near enough to see it pass away, and isPlayerNear()
+     * whether one stands near enough a point to see someone come there.
      */
 
     // Internal
+    private NpcTableStruct residents;
     private CombatManager combatManager;
     private ProgressionManager progressionManager;
     private RaycastManager raycastManager;
@@ -88,6 +92,7 @@ class NpcPerceptionBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.combatManager = get(CombatManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.raycastManager = get(RaycastManager.class);
@@ -99,18 +104,18 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Perceive \\
 
-    void perceive(NpcInstance resident, float deltaTime) {
+    void perceive(int resident, float deltaTime) {
 
-        resident.advanceSenses(deltaTime);
+        residents.advanceSenses(resident, deltaTime);
 
-        if (resident.hasFoe() && !isStanding(resident, resident.getFoe()))
-            resident.setFoe(null);
+        if (residents.hasFoe(resident) && !isStanding(resident, residents.getFoe(resident)))
+            residents.setFoe(resident, null);
 
-        if (resident.hasFoe() && isBeyondLeash(resident))
+        if (residents.hasFoe(resident) && isBeyondLeash(resident))
             giveUp(resident);
 
-        if (resident.isPerceptionDue()) {
-            resident.restPerception(drawPerceptionSeconds());
+        if (residents.isPerceptionDue(resident)) {
+            residents.restPerception(resident, drawPerceptionSeconds());
             look(resident);
         }
 
@@ -118,21 +123,21 @@ class NpcPerceptionBranch extends BranchPackage {
     }
 
     // The foe kept while it stays hostile and in sight, else the nearest hostile being seen — none while walking home
-    private void look(NpcInstance resident) {
+    private void look(int resident) {
 
-        EntityInstance foe = resident.getFoe();
-        float sight = resident.getNpcHandle().getTemperament().getSightBlocks();
+        EntityInstance foe = residents.getFoe(resident);
+        float sight = residents.getNpcHandle(resident).getTemperament().getSightBlocks();
         float keep = sight * EngineSetting.NPC_SIGHT_KEEP_SCALE;
 
         if (foe != null && isHostile(resident, foe) && resolveDistanceSquared(resident, foe) <= keep * keep)
             return;
 
-        resident.setFoe(resident.getMind() == NpcMind.RETURN ? null : findFoe(resident, sight));
+        residents.setFoe(resident, residents.getMind(resident) == NpcMind.RETURN ? null : findFoe(resident, sight));
     }
 
-    private EntityInstance findFoe(NpcInstance resident, float sight) {
+    private EntityInstance findFoe(int resident, float sight) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
         ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
         EntityInstance nearest = null;
         float nearestDistance = sight * sight;
@@ -146,7 +151,7 @@ class NpcPerceptionBranch extends BranchPackage {
                 continue;
 
             float distance = resolveDistanceSquared(resident, other);
-            boolean provoker = resident.isProvokedBy(other);
+            boolean provoker = residents.isProvokedBy(resident, other);
 
             if (distance > sight * sight || (nearestProvoker && !provoker))
                 continue;
@@ -166,9 +171,9 @@ class NpcPerceptionBranch extends BranchPackage {
     }
 
     // The nearest player in the resident's world, still standing, within the reach and seen, none when there is none
-    EntityInstance findPlayer(NpcInstance resident, float reach) {
+    EntityInstance findPlayer(int resident, float reach) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
         ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
         EntityInstance nearest = null;
         float nearestDistance = reach * reach;
@@ -194,9 +199,9 @@ class NpcPerceptionBranch extends BranchPackage {
     }
 
     // True when any player in the resident's world stands within a reach of it, seen or not
-    boolean isPlayerWithin(NpcInstance resident, float reach) {
+    boolean isPlayerWithin(int resident, float reach) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
         ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
 
         for (int i = 0; i < combatants.size(); i++) {
@@ -211,11 +216,32 @@ class NpcPerceptionBranch extends BranchPackage {
         return false;
     }
 
+    // True when any player in a world stands within a reach of a point given in a chunk's frame, seen or not
+    boolean isPlayerNear(WorldHandle worldHandle, long chunkCoordinate, float x, float z, float reach) {
+
+        ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
+
+        for (int i = 0; i < combatants.size(); i++) {
+
+            EntityInstance other = combatants.get(i);
+
+            if (!playerManager.isPlayer(other) || other.getWorldHandle() != worldHandle)
+                continue;
+
+            Vector3 offset = npcSteerBranch.resolveOffset(other, chunkCoordinate, x, 0f, z, offsetScratch);
+
+            if (offset.x * offset.x + offset.z * offset.z <= reach * reach)
+                return true;
+        }
+
+        return false;
+    }
+
     // True while the resident is provoked by the other, or thinks no better of it than its hostility
-    private boolean isHostile(NpcInstance resident, EntityInstance other) {
-        return resident.isProvokedBy(other)
-                || progressionManager.getOpinion(resident.getEntityInstance(), other)
-                        <= resident.getNpcHandle().getTemperament().getHostility();
+    private boolean isHostile(int resident, EntityInstance other) {
+        return residents.isProvokedBy(resident, other)
+                || progressionManager.getOpinion(residents.getEntityInstance(resident), other)
+                        <= residents.getNpcHandle(resident).getTemperament().getHostility();
     }
 
     // True when a ray from the resident's eye to the other's meets no solid block on the way
@@ -250,8 +276,8 @@ class NpcPerceptionBranch extends BranchPackage {
     // Standing \\
 
     // True while the being is still in the world, in the resident's own, and not yet brought down
-    private boolean isStanding(NpcInstance resident, EntityInstance other) {
-        return other.getWorldHandle() == resident.getEntityInstance().getWorldHandle()
+    private boolean isStanding(int resident, EntityInstance other) {
+        return other.getWorldHandle() == residents.getEntityInstance(resident).getWorldHandle()
                 && combatManager.isCombatant(other)
                 && !isDefeated(other);
     }
@@ -262,55 +288,58 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Leash \\
 
-    private boolean isBeyondLeash(NpcInstance resident) {
+    private boolean isBeyondLeash(int resident) {
 
-        Vector3 home = resident.getHomePosition();
         Vector3 offset = npcSteerBranch.resolveOffset(
-                resident.getEntityInstance(),
-                resident.getHomeChunkCoordinate(),
-                home.x,
-                home.y,
-                home.z,
+                residents.getEntityInstance(resident),
+                residents.getHomeChunkCoordinate(resident),
+                residents.getHomeX(resident),
+                residents.getHomeY(resident),
+                residents.getHomeZ(resident),
                 offsetScratch);
-        float leash = resident.getNpcHandle().getTemperament().getLeashBlocks();
+        float leash = residents.getNpcHandle(resident).getTemperament().getLeashBlocks();
 
         return offset.x * offset.x + offset.z * offset.z > leash * leash;
     }
 
-    private void giveUp(NpcInstance resident) {
-        resident.forgetProvocation();
-        resident.setFoe(null);
-        resident.setMind(NpcMind.RETURN);
+    private void giveUp(int resident) {
+        residents.forgetProvocation(resident);
+        residents.setFoe(resident, null);
+        residents.setMind(resident, NpcMind.RETURN);
     }
 
     // Mind \\
 
-    // A foe is fought, or fled once health runs low; a fight ended walks the resident home, and home calms it
-    private void settleMind(NpcInstance resident) {
+    // A foe is fought, or fled once health runs low or by one too young to fight; a fight ended walks the resident
+    // home, and home calms it
+    private void settleMind(int resident) {
 
-        if (!resident.hasFoe()) {
+        if (!residents.hasFoe(resident)) {
 
-            if (resident.getMind() == NpcMind.FIGHT || resident.getMind() == NpcMind.FLEE)
-                resident.setMind(NpcMind.RETURN);
+            if (residents.getMind(resident) == NpcMind.FIGHT || residents.getMind(resident) == NpcMind.FLEE)
+                residents.setMind(resident, NpcMind.RETURN);
 
             return;
         }
 
-        NpcTemperamentStruct temperament = resident.getNpcHandle().getTemperament();
-        float health = resident.getEntityInstance().getStatisticsHandle().getHealth();
+        NpcTemperamentStruct temperament = residents.getNpcHandle(resident).getTemperament();
+        float health = residents.getEntityInstance(resident).getStatisticsHandle().getHealth();
 
-        resident.setMind(
-                resident.isFrightened() || health <= temperament.getFleeHealth() ? NpcMind.FLEE : NpcMind.FIGHT);
+        residents.setMind(
+                resident,
+                residents.isFrightened(resident) || residents.isYoung(resident) || health <= temperament.getFleeHealth()
+                        ? NpcMind.FLEE
+                        : NpcMind.FIGHT);
     }
 
     // Provocation \\
 
     // A blow from a source gives the struck resident cause to fight it, unless it came from a resident it still
     // thinks well of whose quarrel lies with another
-    void provoke(NpcInstance resident, EntityInstance source, NpcInstance sourceResident) {
+    void provoke(int resident, EntityInstance source, int sourceResident) {
 
-        if (sourceResident != null
-                && sourceResident.getFoe() != resident.getEntityInstance()
+        if (sourceResident != NpcTableStruct.NONE
+                && residents.getFoe(sourceResident) != residents.getEntityInstance(resident)
                 && !isHostile(resident, source))
             return;
 
@@ -319,11 +348,11 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // A blow seen struck on a being the resident likes no less than the source — whoever strikes first is to
     // blame — sours it on the source and gives it cause to fight it
-    void defend(NpcInstance resident, EntityInstance source, EntityInstance victim, float share) {
+    void defend(int resident, EntityInstance source, EntityInstance victim, float share) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
 
-        if (entity == source || entity == victim || !resident.getNpcHandle().getTemperament().isDefends())
+        if (entity == source || entity == victim || !residents.getNpcHandle(resident).getTemperament().isDefends())
             return;
 
         float alarm = EngineSetting.NPC_ALARM_BLOCKS;
@@ -342,14 +371,14 @@ class NpcPerceptionBranch extends BranchPackage {
     // Talk \\
 
     // The resident turns on a being it has cause to fight by its own word
-    void confront(NpcInstance resident, EntityInstance source) {
+    void confront(int resident, EntityInstance source) {
         take(resident, source);
     }
 
     // The resident runs from a being for as long as it stays its foe
-    void frighten(NpcInstance resident, EntityInstance source) {
+    void frighten(int resident, EntityInstance source) {
         take(resident, source);
-        resident.setFrightened(resident.getFoe() == source);
+        residents.setFrightened(resident, residents.getFoe(resident) == source);
         settleMind(resident);
     }
 
@@ -357,64 +386,66 @@ class NpcPerceptionBranch extends BranchPackage {
 
     // Each of two residents takes the other as whatever its definition binds that kind of NPC as, when their homes
     // stand within that bond's reach and the pair's draw falls within its chance
-    void bond(NpcInstance resident, NpcInstance other) {
+    void bond(int resident, int other) {
         bind(resident, other);
         bind(other, resident);
     }
 
-    private void bind(NpcInstance resident, NpcInstance other) {
+    private void bind(int resident, int other) {
 
-        NpcBondStruct[] bonds = resident.getNpcHandle().getBonds();
+        NpcBondStruct[] bonds = residents.getNpcHandle(resident).getBonds();
 
         for (int i = 0; i < bonds.length; i++) {
 
             float blocks = bonds[i].getBlocks();
 
-            if (bonds[i].getNpcID() != other.getNpcHandle().getNpcID()
+            if (bonds[i].getNpcID() != residents.getNpcHandle(other).getNpcID()
                     || resolveHomeDistanceSquared(resident, other) > blocks * blocks
                     || drawPair(resident, other, bonds[i].getRelationID()) >= bonds[i].getChance())
                 continue;
 
             dialogueManager.relateBeings(
-                    resident.getEntityInstance(), other.getEntityInstance(), bonds[i].getRelationID());
+                    residents.getEntityInstance(resident), residents.getEntityInstance(other),
+                    bonds[i].getRelationID());
             return;
         }
     }
 
     // How far apart two residents' homes stand, across the world's wrap, whatever either is doing
-    private float resolveHomeDistanceSquared(NpcInstance resident, NpcInstance other) {
+    private float resolveHomeDistanceSquared(int resident, int other) {
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                resident.getEntityInstance().getWorldHandle(),
-                other.getHomeChunkCoordinate(),
-                resident.getHomeChunkCoordinate());
-        Vector3 home = resident.getHomePosition();
-        Vector3 otherHome = other.getHomePosition();
-        float x = otherHome.x - (Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + home.x);
-        float z = otherHome.z - (Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + home.z);
+                residents.getEntityInstance(resident).getWorldHandle(),
+                residents.getHomeChunkCoordinate(other),
+                residents.getHomeChunkCoordinate(resident));
+        float x = residents.getHomeX(other)
+                - (Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + residents.getHomeX(resident));
+        float z = residents.getHomeZ(other)
+                - (Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + residents.getHomeZ(resident));
 
         return x * x + z * z;
     }
 
     // One draw for a pair and a relation, the same whichever of the two asks, by both identities and the world's seed
-    private float drawPair(NpcInstance resident, NpcInstance other, short relationID) {
+    private float drawPair(int resident, int other, short relationID) {
 
-        long identity = resident.getEntityInstance().getConductHandle().getIdentity();
-        long otherIdentity = other.getEntityInstance().getConductHandle().getIdentity();
+        EntityInstance entity = residents.getEntityInstance(resident);
+        long identity = entity.getConductHandle().getIdentity();
+        long otherIdentity = residents.getEntityInstance(other).getConductHandle().getIdentity();
         long low = Math.min(identity, otherIdentity);
         long high = Math.max(identity, otherIdentity);
 
         return BiomeFieldUtility.hash01(((low ^ EngineSetting.NPC_BOND_SALT) * EngineSetting.FNV64_PRIME)
                 ^ high
-                ^ resident.getEntityInstance().getWorldHandle().getSeed()
+                ^ entity.getWorldHandle().getSeed()
                 ^ relationManager.getRelationHandleFromRelationID(relationID).getSeed());
     }
 
     // Words in earshot that moved the listener's regard for the speaker move the resident's too, by as much as it
     // thinks of the listener
-    void overhear(NpcInstance resident, EntityInstance speaker, EntityInstance listener, float amount) {
+    void overhear(int resident, EntityInstance speaker, EntityInstance listener, float amount) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
         float earshot = EngineSetting.NPC_EARSHOT_BLOCKS;
 
         if (entity == speaker || entity == listener || resolveDistanceSquared(resident, listener) > earshot * earshot)
@@ -430,27 +461,27 @@ class NpcPerceptionBranch extends BranchPackage {
     }
 
     // The source becomes the provoker, and the foe too unless the resident already fights one that provoked it
-    private void take(NpcInstance resident, EntityInstance source) {
+    private void take(int resident, EntityInstance source) {
 
-        boolean engaged = resident.hasFoe() && resident.isProvokedBy(resident.getFoe());
+        boolean engaged = residents.hasFoe(resident) && residents.isProvokedBy(resident, residents.getFoe(resident));
 
-        resident.provoke(source, EngineSetting.NPC_PROVOKED_SECONDS);
+        residents.provoke(resident, source, EngineSetting.NPC_PROVOKED_SECONDS);
 
         if (engaged)
             return;
 
-        resident.setFoe(source);
+        residents.setFoe(resident, source);
         settleMind(resident);
     }
 
     // Utility \\
 
-    float resolveDistanceSquared(NpcInstance resident, EntityInstance other) {
+    float resolveDistanceSquared(int resident, EntityInstance other) {
 
         Vector3 position = other.getWorldPositionStruct().getPosition();
         Vector3 size = other.getSize();
         Vector3 offset = npcSteerBranch.resolveOffset(
-                resident.getEntityInstance(),
+                residents.getEntityInstance(resident),
                 other.getWorldPositionStruct().getChunkCoordinate(),
                 position.x + size.x * 0.5f,
                 position.y,

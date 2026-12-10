@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.construct;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import engine.root.DataPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -23,6 +24,10 @@ public class ConstructData extends DataPackage {
      * turn it to face a road. Its furnishings are the places it comes furnished
      * at and its spawns the spots NPCs live at, both measured from its origin,
      * as are its connectors, the doorways a partial construct joins others at.
+     * A home names the NPC whose household lives in it, and every construct
+     * keeps its floor cells, each a cell to stand in under a roof with a
+     * floor below it and headroom above, from its origin, which a household
+     * stands about and wanders from.
      * Placement rolls are salted by the name seed, so a construct lands in the
      * same cells whatever order it loads in. Its type says how it is placed,
      * its tags the roles a layout may draw it for, at its weight among the
@@ -83,6 +88,15 @@ public class ConstructData extends DataPackage {
     // Residents
     private final ObjectArrayList<ConstructSpawnStruct> spawns;
 
+    // Household — the NPC whose family lives in it, the reserved ID for none
+    private final String householdNpcName;
+    private final short householdNpcID;
+
+    // Floor — the cells to stand in under its roof, from its origin
+    private final int[] floorCellX;
+    private final int[] floorCellY;
+    private final int[] floorCellZ;
+
     // Connectors — the doorways a partial construct is joined to other pieces through
     private final ConstructConnectorStruct[] connectors;
 
@@ -129,6 +143,11 @@ public class ConstructData extends DataPackage {
             Direction3Vector front,
             ObjectArrayList<FurnishingSlotStruct> furnishings,
             ObjectArrayList<ConstructSpawnStruct> spawns,
+            String householdNpcName,
+            short householdNpcID,
+            int[] floorCellX,
+            int[] floorCellY,
+            int[] floorCellZ,
             ConstructConnectorStruct[] connectors,
             ConstructRulesStruct rules,
             ConstructFrequencyStruct frequency,
@@ -186,6 +205,15 @@ public class ConstructData extends DataPackage {
 
         // Residents
         this.spawns = spawns;
+
+        // Household
+        this.householdNpcName = householdNpcName;
+        this.householdNpcID = householdNpcID;
+
+        // Floor
+        this.floorCellX = floorCellX;
+        this.floorCellY = floorCellY;
+        this.floorCellZ = floorCellZ;
 
         // Connectors
         this.connectors = connectors;
@@ -342,6 +370,34 @@ public class ConstructData extends DataPackage {
 
     public ObjectArrayList<ConstructSpawnStruct> getSpawns() {
         return spawns;
+    }
+
+    public String getHouseholdNpcName() {
+        return householdNpcName;
+    }
+
+    public short getHouseholdNpcID() {
+        return householdNpcID;
+    }
+
+    public boolean hasHousehold() {
+        return householdNpcID != EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public int getFloorCellCount() {
+        return floorCellX.length;
+    }
+
+    public int getFloorCellX(int index) {
+        return floorCellX[index];
+    }
+
+    public int getFloorCellY(int index) {
+        return floorCellY[index];
+    }
+
+    public int getFloorCellZ(int index) {
+        return floorCellZ[index];
     }
 
     public ConstructConnectorStruct[] getConnectors() {

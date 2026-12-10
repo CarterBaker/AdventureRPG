@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -10,7 +10,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class NpcRenderSystem extends SystemPackage {
 
@@ -46,11 +45,11 @@ public class NpcRenderSystem extends SystemPackage {
         if (npcManager.isHeld())
             return;
 
-        ObjectArrayList<NpcInstance> residents = npcManager.getResidents();
+        NpcTableStruct residents = npcManager.getResidents();
 
-        for (int i = 0; i < residents.size(); i++) {
+        for (int i = 0; i < residents.getCount(); i++) {
 
-            EntityInstance entity = residents.get(i).getEntityInstance();
+            EntityInstance entity = residents.getEntityInstance(residents.get(i));
 
             if (entity.getWorldHandle() != worldHandle || !isWithinReach(entity, viewerChunkCoordinate))
                 continue;

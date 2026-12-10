@@ -11,7 +11,9 @@ public class IdentityUtility extends EngineUtility {
      * from — its home chunk and spot — so a resident unloaded with its chunk
      * and loaded again is the same being to everyone who knew it. A spot
      * holds one being a generation: its first holder is known by the spot's
-     * identity, every later one by that identity and its generation. Identities
+     * identity, every later one by that identity and its generation. A home
+     * is known by its anchor, and each member of its household by the home,
+     * the generation keeping it and its place in that family. Identities
      * are 64-bit FNV-1a hashes, salted apart so a name and a spawn never
      * collide by kind. IDENTITY_NONE marks a being nothing remembers.
      */
@@ -52,6 +54,30 @@ public class IdentityUtility extends EngineUtility {
 
         hash = (hash ^ spawnIdentity) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ generation) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    // A home, by its anchor as a wrapped world block, so it is the same home whichever chunk asks
+    public static long fromHome(long anchorX, int anchorY, long anchorZ) {
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ EngineSetting.IDENTITY_HOME_SALT;
+
+        hash = (hash ^ anchorX) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ anchorY) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ anchorZ) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    // A member of a home's household: the generation that kept it and its place in that generation's family
+    public static long fromMember(long homeIdentity, int generation, int member) {
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ EngineSetting.IDENTITY_MEMBER_SALT;
+
+        hash = (hash ^ homeIdentity) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ generation) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ member) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }

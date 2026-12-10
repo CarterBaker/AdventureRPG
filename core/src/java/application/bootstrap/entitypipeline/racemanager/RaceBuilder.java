@@ -45,7 +45,9 @@ class RaceBuilder extends BuilderPackage {
      * in the game's creator. "life" holds how long a being of the race lives:
      * its "lifespan" and the "spread" a life strays from it either way, and
      * the "adult" age it comes of age at, each in calendar years, the
-     * engine's defaults for any left out. Bootstrap only, apart from the unregistered preview builds
+     * "child_scale" a newborn stands of a grown one's height, and the
+     * "age_shape", a slider of its appearance a child's youth is weighed
+     * on, the engine's defaults for any left out. Bootstrap only, apart from the unregistered preview builds
      * an editor makes of a race it is changing.
      */
 
@@ -100,8 +102,18 @@ class RaceBuilder extends BuilderPackage {
         float spreadYears = ArpgUtility.getFloat(
                 lifeArpg, "spread", EngineSetting.DEFAULT_RACE_LIFESPAN_SPREAD_YEARS);
         float adultYears = ArpgUtility.getFloat(lifeArpg, "adult", EngineSetting.DEFAULT_RACE_ADULT_YEARS);
+        float childScale = ArpgUtility.getFloat(
+                lifeArpg, "child_scale", EngineSetting.DEFAULT_RACE_CHILD_SCALE);
+        int ageShapeIndex = resolveAgeShape(
+                ArpgUtility.getString(lifeArpg, "age_shape", EngineSetting.RACE_AGE_SHAPE_NONE),
+                appearanceData,
+                raceName);
 
         validateLife(lifespanYears, spreadYears, adultYears, raceName);
+
+        if (childScale <= 0f || childScale > 1f)
+            throwException("Race \"life\" \"child_scale\" " + childScale
+                    + " — a newborn stands above 0 and at most 1 of a grown one's height. Source: " + raceName);
 
         RaceHandle raceHandle = create(RaceHandle.class);
         raceHandle.constructor(new RaceData(
@@ -113,7 +125,9 @@ class RaceBuilder extends BuilderPackage {
                 equipmentAnchors,
                 lifespanYears,
                 spreadYears,
-                adultYears));
+                adultYears,
+                childScale,
+                ageShapeIndex));
 
         return raceHandle;
     }
@@ -131,6 +145,21 @@ class RaceBuilder extends BuilderPackage {
             throwException("Race \"life\" has a \"lifespan\" of " + lifespanYears + " years straying "
                     + spreadYears + " either way, so a being of it may die before coming of age at " + adultYears
                     + ". Source: " + raceName);
+    }
+
+    // The slider a race's young weigh their youth on, none when it names none; a name no slider has is an error
+    private int resolveAgeShape(String shapeName, AppearanceData appearanceData, String raceName) {
+
+        if (shapeName.isEmpty())
+            return EngineSetting.INDEX_NOT_FOUND;
+
+        int shapeIndex = appearanceData != null ? appearanceData.findShape(shapeName) : EngineSetting.INDEX_NOT_FOUND;
+
+        if (shapeIndex == EngineSetting.INDEX_NOT_FOUND)
+            throwException("Race \"life\" \"age_shape\" names \"" + shapeName
+                    + "\", which is no slider of the race's appearance. Source: " + raceName);
+
+        return shapeIndex;
     }
 
     // Genders \\

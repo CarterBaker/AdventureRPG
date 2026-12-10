@@ -45,7 +45,9 @@ class ConstructStampBranch extends BranchPackage {
      * chunk draws its furniture as a world item, the architecture's own
      * piece where it fills the table, carrying the loot table a
      * container found there is filled from. Every spot it is lived at whose
-     * block falls in the chunk records its NPC as a world spawn. Every roll is
+     * block falls in the chunk records its NPC as a world spawn, and a home
+     * is recorded as a world spawn of its household where its first floor
+     * cell falls. Every roll is
      * salted by the world, the construct and its anchor, so a construct
      * furnishes and is lived in alike in every chunk and every session.
      */
@@ -121,6 +123,7 @@ class ConstructStampBranch extends BranchPackage {
                 subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
         populate(subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
+        house(subChunks, constructHandle, relativeX, relativeZ, anchorX, anchorZ, anchorY, quarterTurns);
     }
 
     // Terrain \\
@@ -369,5 +372,44 @@ class ConstructStampBranch extends BranchPackage {
             subChunks[worldY / chunkSize].addWorldSpawn(
                     new WorldSpawnStruct((int) localX, worldY, (int) localZ, spawn.getNpcID()));
         }
+    }
+
+    // A home records its household as one world spawn where its first floor cell falls, knowing the construct, its
+    // turns and its anchor both in the chunk's blocks and as a wrapped world block
+    private void house(
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            long relativeX,
+            long relativeZ,
+            long anchorX,
+            long anchorZ,
+            int anchorY,
+            int quarterTurns) {
+
+        if (!constructHandle.hasHousehold())
+            return;
+
+        int cellX = constructHandle.getFloorCellX(0);
+        int cellZ = constructHandle.getFloorCellZ(0);
+        long localX = relativeX + ConstructPlacementUtility.rotateX(cellX, cellZ, quarterTurns);
+        long localZ = relativeZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, quarterTurns);
+        int worldY = anchorY + constructHandle.getFloorCellY(0);
+
+        if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize
+                || worldY < 0 || worldY >= EngineSetting.WORLD_HEIGHT * chunkSize)
+            return;
+
+        subChunks[worldY / chunkSize].addWorldSpawn(new WorldSpawnStruct(
+                (int) localX,
+                worldY,
+                (int) localZ,
+                constructHandle.getHouseholdNpcID(),
+                constructHandle,
+                quarterTurns,
+                (int) relativeX,
+                (int) relativeZ,
+                anchorX,
+                anchorZ,
+                anchorY));
     }
 }

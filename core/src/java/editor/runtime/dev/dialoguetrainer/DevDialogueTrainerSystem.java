@@ -2,7 +2,7 @@ package editor.runtime.dev.dialoguetrainer;
 
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -89,9 +89,9 @@ public class DevDialogueTrainerSystem extends SystemPackage {
             return;
         }
 
-        NpcInstance resident = npcManager.findNearestResident(player);
+        int resident = npcManager.findNearestResident(player);
 
-        if (resident == null) {
+        if (resident == NpcTableStruct.NONE) {
             dialogueTrainerManager.refusePlay(EditorSetting.DIALOGUE_TRAINER_STATUS_NO_ONE);
             return;
         }
@@ -107,7 +107,7 @@ public class DevDialogueTrainerSystem extends SystemPackage {
         dialogueTrainerManager.beginSession(
                 window.getWindowID(),
                 dialogueBranch.getExchange().getTalkName(),
-                resident.getEntityInstance().getDispositionHandle().getName());
+                npcManager.getResidents().getEntityInstance(resident).getDispositionHandle().getName());
     }
 
     // What the trainer asked of the board

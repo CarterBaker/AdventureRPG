@@ -2,11 +2,10 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npc.NpcMind;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import engine.util.mathematics.vectors.Vector3;
 
 class NpcWanderBranch extends BranchPackage {
 
@@ -24,6 +23,7 @@ class NpcWanderBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private NpcSteerBranch npcSteerBranch;
 
     // Internal \\
@@ -32,60 +32,60 @@ class NpcWanderBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.npcSteerBranch = get(NpcSteerBranch.class);
     }
 
     // Wander \\
 
-    void wander(NpcInstance resident, float deltaTime) {
+    void wander(int resident, float deltaTime) {
 
-        if (!resident.isWalking()) {
+        if (!residents.isWalking(resident)) {
 
-            resident.advanceIdle(deltaTime);
+            residents.advanceIdle(resident, deltaTime);
 
-            if (resident.getIdleSeconds() <= 0f)
+            if (residents.getIdleSeconds(resident) <= 0f)
                 beginWalk(resident);
 
             return;
         }
 
-        resident.advanceWalk(deltaTime);
+        residents.advanceWalk(resident, deltaTime);
 
-        Vector3 target = resident.getWanderTarget();
-        boolean walking = resident.getWalkSeconds() < EngineSetting.NPC_WALK_MAX_SECONDS
+        boolean walking = residents.getWalkSeconds(resident) < EngineSetting.NPC_WALK_MAX_SECONDS
                 && npcSteerBranch.steer(
                         resident,
-                        resident.getHomeChunkCoordinate(),
-                        target.x,
-                        target.y,
-                        target.z,
+                        residents.getHomeChunkCoordinate(resident),
+                        residents.getTargetX(resident),
+                        residents.getHomeY(resident),
+                        residents.getTargetZ(resident),
                         EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS,
                         deltaTime);
 
         if (!walking) {
-            resident.beginIdle(drawIdleSeconds());
+            residents.beginIdle(resident, drawIdleSeconds());
             return;
         }
 
-        resident.getEntityInstance().getEntityInputHandle().setWalk(true);
+        residents.getEntityInstance(resident).getEntityInputHandle().setWalk(true);
     }
 
     // A resident in talk stands where it is, turned to whoever talks with it
-    void attend(NpcInstance resident) {
-        npcSteerBranch.face(resident.getEntityInstance(), resident.getTalker());
+    void attend(int resident) {
+        npcSteerBranch.face(residents.getEntityInstance(resident), residents.getTalker(resident));
     }
 
     // A point drawn evenly over the disc of the resident's wander reach about home
-    private void beginWalk(NpcInstance resident) {
+    private void beginWalk(int resident) {
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Vector3 home = resident.getHomePosition();
         double angle = random.nextDouble() * Math.PI * 2.0;
-        float radius = (float) Math.sqrt(random.nextDouble()) * resident.getNpcHandle().getWanderBlocks();
+        float radius = (float) Math.sqrt(random.nextDouble()) * residents.getNpcHandle(resident).getWanderBlocks();
 
-        resident.beginWalk(
-                home.x + (float) Math.cos(angle) * radius,
-                home.z + (float) Math.sin(angle) * radius);
+        residents.beginWalk(
+                resident,
+                residents.getHomeX(resident) + (float) Math.cos(angle) * radius,
+                residents.getHomeZ(resident) + (float) Math.sin(angle) * radius);
     }
 
     private float drawIdleSeconds() {
@@ -97,23 +97,21 @@ class NpcWanderBranch extends BranchPackage {
 
     // Back to its spot at an even pace, calmed there — or wherever it stands once the way home has taken too long —
     // and left standing for a while
-    void returnHome(NpcInstance resident, float deltaTime) {
+    void returnHome(int resident, float deltaTime) {
 
-        Vector3 home = resident.getHomePosition();
+        residents.advanceWalk(resident, deltaTime);
 
-        resident.advanceWalk(deltaTime);
-
-        if (resident.getWalkSeconds() < EngineSetting.NPC_RETURN_MAX_SECONDS && npcSteerBranch.steer(
+        if (residents.getWalkSeconds(resident) < EngineSetting.NPC_RETURN_MAX_SECONDS && npcSteerBranch.steer(
                 resident,
-                resident.getHomeChunkCoordinate(),
-                home.x,
-                home.y,
-                home.z,
+                residents.getHomeChunkCoordinate(resident),
+                residents.getHomeX(resident),
+                residents.getHomeY(resident),
+                residents.getHomeZ(resident),
                 EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS,
                 deltaTime))
             return;
 
-        resident.setMind(NpcMind.CALM);
-        resident.beginIdle(drawIdleSeconds());
+        residents.setMind(resident, NpcMind.CALM);
+        residents.beginIdle(resident, drawIdleSeconds());
     }
 }

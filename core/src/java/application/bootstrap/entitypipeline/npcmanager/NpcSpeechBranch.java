@@ -6,11 +6,10 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class NpcSpeechBranch extends BranchPackage {
 
@@ -29,6 +28,7 @@ class NpcSpeechBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private DialogueManager dialogueManager;
     private IntentManager intentManager;
     private NpcManager npcManager;
@@ -55,6 +55,7 @@ class NpcSpeechBranch extends BranchPackage {
     protected void get() {
 
         // Internal
+        this.residents = get(NpcManager.class).getResidents();
         this.dialogueManager = get(DialogueManager.class);
         this.intentManager = get(IntentManager.class);
         this.npcManager = get(NpcManager.class);
@@ -72,13 +73,11 @@ class NpcSpeechBranch extends BranchPackage {
 
     void advance(float deltaTime) {
 
-        ObjectArrayList<NpcInstance> residents = npcManager.getResidents();
-
         for (int i = 0; i < speeches.length; i++)
             speeches[i].advance(deltaTime);
 
-        for (int i = 0; i < residents.size(); i++)
-            residents.get(i).advanceSpeech(deltaTime);
+        for (int i = 0; i < residents.getCount(); i++)
+            residents.advanceSpeech(residents.get(i), deltaTime);
 
         this.checkSeconds -= deltaTime;
 
@@ -87,15 +86,15 @@ class NpcSpeechBranch extends BranchPackage {
 
         this.checkSeconds = EngineSetting.NPC_BARK_CHECK_SECONDS;
 
-        for (int i = 0; i < residents.size(); i++)
+        for (int i = 0; i < residents.getCount(); i++)
             greet(residents.get(i));
     }
 
     // A calm resident free of talk whose greeting is due may greet the nearest player it sees within reach
-    private void greet(NpcInstance resident) {
+    private void greet(int resident) {
 
-        if (!resident.isBarkDue() || resident.isFallen() || resident.isTalking()
-                || !resident.getMind().isPeaceful()
+        if (!residents.isBarkDue(resident) || residents.isFallen(resident) || residents.isTalking(resident)
+                || !residents.getMind(resident).isPeaceful()
                 || ThreadLocalRandom.current().nextFloat() >= EngineSetting.NPC_BARK_CHANCE)
             return;
 
@@ -104,29 +103,29 @@ class NpcSpeechBranch extends BranchPackage {
         if (player == null)
             return;
 
-        resident.setBarkSeconds(EngineSetting.NPC_BARK_COOLDOWN_SECONDS);
+        residents.setBarkSeconds(resident, EngineSetting.NPC_BARK_COOLDOWN_SECONDS);
         bark(resident, player, intentManager.getNoticedIntentID());
     }
 
     // Speech \\
 
     // A struck resident cries out at whatever struck it, unless it cried out a moment ago
-    void cry(NpcInstance resident, EntityInstance source) {
+    void cry(int resident, EntityInstance source) {
 
-        if (!resident.isCryDue())
+        if (!residents.isCryDue(resident))
             return;
 
-        resident.setCrySeconds(EngineSetting.NPC_STRUCK_BARK_COOLDOWN_SECONDS);
+        residents.setCrySeconds(resident, EngineSetting.NPC_STRUCK_BARK_COOLDOWN_SECONDS);
         bark(resident, source, intentManager.getStruckIntentID());
     }
 
     // The resident's answer to an event worded and hung over its head; the exchange holds the turn until the next
-    DialogueExchangeStruct bark(NpcInstance resident, EntityInstance other, short intentID) {
+    DialogueExchangeStruct bark(int resident, EntityInstance other, short intentID) {
 
         exchange.begin(ThreadLocalRandom.current().nextLong());
         dialogueManager.react(
-                exchange, resident.getEntityInstance(), other, intentID, EngineSetting.REGISTRY_RESERVED_ID);
-        say(resident.getEntityInstance(), exchange.getSaid());
+                exchange, residents.getEntityInstance(resident), other, intentID, EngineSetting.REGISTRY_RESERVED_ID);
+        say(residents.getEntityInstance(resident), exchange.getSaid());
 
         return exchange;
     }

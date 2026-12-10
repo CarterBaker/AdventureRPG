@@ -145,6 +145,31 @@ between two replies is strong.
   `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's next holder comes in. The game clock is not yet saved
   between sessions, so in play every session starts on the calendar's start date; the console's `time` command moves
   it to test ageing.
+- **Households** (`NpcHouseholdBranch`). A construct whose `household` names an NPC is a home: the family living there
+  today comes into the world with it, each member in a floor cell of the home drawn by its identity (an open cell on a
+  whole block under the construct's roof, with headroom, outside any furniture's cell: `ConstructBuilder` finds them,
+  and a home needs one). The home is known by its anchor (`IdentityUtility.fromHome`), each member by the home, the
+  generation and its place in the family (`fromMember`). The whole timeline is traced from the home's identity, the
+  world's seed and the calendar, never saved: the first keeper is of age within its life as the world starts; a keeper
+  takes a mate at `NPC_HOUSEHOLD_MATE_CHANCE`, born within `NPC_HOUSEHOLD_AGE_GAP_YEARS` of it and joining it within
+  `NPC_HOUSEHOLD_UNION_SPAN_YEARS` once both are of age; the couple has children by `NPC_HOUSEHOLD_CHILD_WEIGHTS`, two
+  to four years apart, while both live and are within `NPC_HOUSEHOLD_BEARING_YEARS` of coming of age, each child taking
+  after both parents (colors from one or the other, shapes leaning toward their mean, traits inherited from either); a
+  child leaves home within `NPC_HOUSEHOLD_LEAVE_SPAN_YEARS` of coming of age, save the heir (the first child, from a
+  drawn one, to outlive both parents), who keeps the home from its own union, or its parents' deaths if sooner, its
+  parents living on as elders and its unmarried brothers and sisters as kin; a home with no heir passes to a newcomer of
+  age (who may come with a mate and their children). A member's place (`NpcHouseholdRole`: head, mate, elder, child,
+  kin; a spot set by hand is a holder) is on the resident table. Mates, parents and children, and brothers and sisters
+  are related through `relations/` (`mate`, `parent`, `sibling`, required). Every `NPC_LIFE_CHECK_SECONDS` every home in
+  the world is traced again: whoever no longer lives there leaves unseen, whoever has come (born, wed, arrived) comes
+  in where no player is near, and every member grows. A member felled leaves its home for the rest of the session.
+  A spot set by hand in a construct (`spawns`) still holds one being traced as above; it is for the owner's own
+  placements (a boss, a beast, a guard post), not for homes.
+- **Growing up.** A being's size and build are drawn by its identity across its template's range. A child stands the
+  race's `life.child_scale` of its grown height at birth and grows to it as it comes of age, and weighs the race's
+  `life.age_shape` slider (when named) fully at birth and not at all once grown (the standard age morph; none is
+  sculpted yet, so children are only scaled). A child is raised at its definition's lowest level and always runs from a
+  foe rather than fighting.
 - **Nicknames.** What a being calls a speaker (`<player>`) is, in order: the name the speaker asked to be called by
   (kept per being in its disposition, by identity), else a line of the `nickname` phrase the being may say as it
   stands (its regard, relation, nature, mood), drawn with its words by a seed the two beings share rather than the

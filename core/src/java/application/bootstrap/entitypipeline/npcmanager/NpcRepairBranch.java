@@ -3,8 +3,8 @@ package application.bootstrap.entitypipeline.npcmanager;
 import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.npc.NpcInstance;
 import application.bootstrap.entitypipeline.npc.NpcMind;
+import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.savepipeline.util.ChunkEditCellUtility;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
@@ -22,7 +22,6 @@ import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Coordinate3Int;
-import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -47,6 +46,7 @@ class NpcRepairBranch extends BranchPackage {
      */
 
     // Internal
+    private NpcTableStruct residents;
     private WorldStreamManager worldStreamManager;
     private SettlementManager settlementManager;
     private SaveManager saveManager;
@@ -73,6 +73,7 @@ class NpcRepairBranch extends BranchPackage {
 
     @Override
     protected void get() {
+        this.residents = get(NpcManager.class).getResidents();
         this.worldStreamManager = get(WorldStreamManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.saveManager = get(SaveManager.class);
@@ -84,14 +85,14 @@ class NpcRepairBranch extends BranchPackage {
 
     // A calm resident looking, once its time comes round, for a broken cell of its village to mend; true when it
     // found one and set its mind to mending it
-    boolean seek(NpcInstance resident, float deltaTime) {
+    boolean seek(int resident, float deltaTime) {
 
-        resident.advanceSeek(deltaTime);
+        residents.advanceSeek(resident, deltaTime);
 
-        if (resident.getSeekSeconds() > 0f)
+        if (residents.getSeekSeconds(resident) > 0f)
             return false;
 
-        resident.setSeekSeconds(EngineSetting.NPC_REPAIR_SEEK_SECONDS
+        residents.setSeekSeconds(resident, EngineSetting.NPC_REPAIR_SEEK_SECONDS
                 * (1f + ThreadLocalRandom.current().nextFloat()));
 
         LayoutPlanStruct village = resolveVillage(resident);
@@ -99,7 +100,7 @@ class NpcRepairBranch extends BranchPackage {
         if (village == null)
             return false;
 
-        long homeChunk = resident.getHomeChunkCoordinate();
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
         int homeChunkX = Coordinate2Long.unpackX(homeChunk);
         int homeChunkZ = Coordinate2Long.unpackY(homeChunk);
         int reachChunks = (int) Math.ceil(EngineSetting.NPC_REPAIR_REACH_BLOCKS / EngineSetting.CHUNK_SIZE);
@@ -114,35 +115,35 @@ class NpcRepairBranch extends BranchPackage {
 
     // The village whose building the resident's home stands in, its layouts about home collected for the search;
     // null when home stands in none or its chunk is not loaded
-    private LayoutPlanStruct resolveVillage(NpcInstance resident) {
+    private LayoutPlanStruct resolveVillage(int resident) {
 
-        long homeChunk = resident.getHomeChunkCoordinate();
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
         ChunkInstance chunk = worldStreamManager.getChunkInstance(homeChunk);
 
         if (chunk == null)
             return null;
 
-        WorldHandle worldHandle = resident.getEntityInstance().getWorldHandle();
+        WorldHandle worldHandle = residents.getEntityInstance(resident).getWorldHandle();
         GlobeFrameStruct frame = chunk.getFrame();
-        Vector3 homePosition = resident.getHomePosition();
         float reach = EngineSetting.NPC_REPAIR_REACH_BLOCKS;
 
         home.setHome(worldHandle, homeChunk, frame.getCanonicalCoordinate(), frame.getTurns());
-        home.resolve(toChartX(homeChunk, homePosition.x), toChartZ(homeChunk, homePosition.z));
+        home.resolve(
+                toChartX(homeChunk, residents.getHomeX(resident)), toChartZ(homeChunk, residents.getHomeZ(resident)));
 
         double homeX = home.getCanonicalX();
         double homeZ = home.getCanonicalZ();
 
         settlementManager.collectLayouts(
                 worldHandle, homeX - reach, homeZ - reach, homeX + reach, homeZ + reach, layouts);
-        settlementManager.findLot(worldHandle, layouts, homeX, homePosition.y, homeZ, visit);
+        settlementManager.findLot(worldHandle, layouts, homeX, residents.getHomeY(resident), homeZ, visit);
 
         return visit.isFound() && visit.getLayoutHandle().getKind() == LayoutKind.VILLAGE ? visit.getPlan() : null;
     }
 
     // The first restorable cell of a loaded chunk within reach of home that lies in a building of the village, taken
     // as the resident's work
-    private boolean seekChunk(NpcInstance resident, LayoutPlanStruct village, long chunkCoordinate) {
+    private boolean seekChunk(int resident, LayoutPlanStruct village, long chunkCoordinate) {
 
         ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
 
@@ -151,11 +152,10 @@ class NpcRepairBranch extends BranchPackage {
 
         saveManager.collectRestorable(chunk, cells);
 
-        WorldHandle worldHandle = resident.getEntityInstance().getWorldHandle();
-        long homeChunk = resident.getHomeChunkCoordinate();
-        Vector3 homePosition = resident.getHomePosition();
-        double homeChartX = toChartX(homeChunk, homePosition.x);
-        double homeChartZ = toChartZ(homeChunk, homePosition.z);
+        WorldHandle worldHandle = residents.getEntityInstance(resident).getWorldHandle();
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
+        double homeChartX = toChartX(homeChunk, residents.getHomeX(resident));
+        double homeChartZ = toChartZ(homeChunk, residents.getHomeZ(resident));
         float reach = EngineSetting.NPC_REPAIR_REACH_BLOCKS;
 
         for (int i = 0; i < cells.size(); i++) {
@@ -183,8 +183,8 @@ class NpcRepairBranch extends BranchPackage {
             if (!visit.isFound() || visit.getPlan() != village)
                 continue;
 
-            resident.setMind(NpcMind.REPAIR);
-            resident.beginRepair(chunkCoordinate, cell);
+            residents.setMind(resident, NpcMind.REPAIR);
+            residents.beginRepair(resident, chunkCoordinate, cell);
 
             return true;
         }
@@ -195,26 +195,26 @@ class NpcRepairBranch extends BranchPackage {
     // Repair \\
 
     // Walk to the cell, face it, work at it and give it back as it was built; a resident in talk attends instead
-    void repair(NpcInstance resident, float deltaTime) {
+    void repair(int resident, float deltaTime) {
 
-        EntityInstance entity = resident.getEntityInstance();
+        EntityInstance entity = residents.getEntityInstance(resident);
 
-        if (resident.isTalking()) {
-            npcSteerBranch.face(entity, resident.getTalker());
+        if (residents.isTalking(resident)) {
+            npcSteerBranch.face(entity, residents.getTalker(resident));
             return;
         }
 
-        long chunkCoordinate = resident.getRepairChunkCoordinate();
-        int cell = resident.getRepairCell();
+        long chunkCoordinate = residents.getRepairChunkCoordinate(resident);
+        int cell = residents.getRepairCell(resident);
         float x = (float) (ChunkEditCellUtility.getX(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
         float y = ChunkEditCellUtility.getY(cell);
         float z = (float) (ChunkEditCellUtility.getZ(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
 
-        if (resident.getRepairSeconds() == 0f) {
+        if (residents.getRepairSeconds(resident) == 0f) {
 
-            resident.advanceWalk(deltaTime);
+            residents.advanceWalk(resident, deltaTime);
 
-            if (resident.getWalkSeconds() > EngineSetting.NPC_REPAIR_WALK_MAX_SECONDS) {
+            if (residents.getWalkSeconds(resident) > EngineSetting.NPC_REPAIR_WALK_MAX_SECONDS) {
                 finish(resident, EngineSetting.NPC_REPAIR_SEEK_SECONDS);
                 return;
             }
@@ -227,9 +227,9 @@ class NpcRepairBranch extends BranchPackage {
         }
 
         npcSteerBranch.face(entity, chunkCoordinate, x, y, z);
-        resident.advanceRepair(deltaTime);
+        residents.advanceRepair(resident, deltaTime);
 
-        if (resident.getRepairSeconds() < EngineSetting.NPC_REPAIR_WORK_SECONDS)
+        if (residents.getRepairSeconds(resident) < EngineSetting.NPC_REPAIR_WORK_SECONDS)
             return;
 
         ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
@@ -247,9 +247,9 @@ class NpcRepairBranch extends BranchPackage {
     }
 
     // The work ended, calm again and looking for more once the seconds given have passed
-    private void finish(NpcInstance resident, float seekSeconds) {
-        resident.setMind(NpcMind.CALM);
-        resident.setSeekSeconds(seekSeconds);
+    private void finish(int resident, float seekSeconds) {
+        residents.setMind(resident, NpcMind.CALM);
+        residents.setSeekSeconds(resident, seekSeconds);
     }
 
     // Chart \\
