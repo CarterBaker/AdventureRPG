@@ -9,7 +9,7 @@ public class NpcHouseholdStruct extends StructPackage {
      * The family living in one home on one day, as NpcManager traces it from
      * the home's identity, the world's seed and the calendar: each member's
      * lineage, its life, looks, nature, the parents and mate it has and the
-     * place it holds in the family, in the order the generations were walked,
+     * place it holds in the family, in the order its tenures come,
      * the eldest first. At most NPC_HOUSEHOLD_MAX live in a home. Its members
      * are made once and refilled on every trace.
      */

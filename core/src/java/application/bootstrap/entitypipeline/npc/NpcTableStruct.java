@@ -18,7 +18,9 @@ public class NpcTableStruct extends StructPackage {
      * each, swept by NpcManager and its branches rather than held as one
      * object apiece: what it is and the body it walks as, its home (the chunk,
      * the world spawn it came from and the point it keeps to, and for one of a
-     * household the home's identity and its place in the family), how it
+     * household the home's identity and its place in the family, and for one
+     * who roams the living it roams, the stream of it, the point it starts
+     * from and the day its span there ends), how it
      * wanders and keeps its day and what of its household's it holds in its
      * hand, the two who bore it and its mate, its mind,
      * foe and provocation, who it talks with and the chat it shares, when it
@@ -60,6 +62,14 @@ public class NpcTableStruct extends StructPackage {
     private long[] homeIdentities;
     private byte[] roles;
     private boolean[] young;
+
+    // Roam — the living roamed, the reserved ID for none, its stream, the point of the spread it starts from and the
+    // day its span there ends
+    private short[] roamLivingIDs;
+    private byte[] roamStreams;
+    private double[] roamPointX;
+    private double[] roamPointZ;
+    private double[] roamEnds;
 
     // Family — the two who bore it and its mate, by identity, none for each it lacks, wherever each lives
     private long[] parentIdentities;
@@ -147,6 +157,13 @@ public class NpcTableStruct extends StructPackage {
         this.roles = grow(roles, newCapacity);
         this.young = grow(young, newCapacity);
 
+        // Roam
+        this.roamLivingIDs = grow(roamLivingIDs, newCapacity);
+        this.roamStreams = grow(roamStreams, newCapacity);
+        this.roamPointX = grow(roamPointX, newCapacity);
+        this.roamPointZ = grow(roamPointZ, newCapacity);
+        this.roamEnds = grow(roamEnds, newCapacity);
+
         // Family
         this.parentIdentities = grow(parentIdentities, newCapacity);
         this.otherParentIdentities = grow(otherParentIdentities, newCapacity);
@@ -223,6 +240,10 @@ public class NpcTableStruct extends StructPackage {
         return array == null ? new byte[capacity] : Arrays.copyOf(array, capacity);
     }
 
+    private static double[] grow(double[] array, int capacity) {
+        return array == null ? new double[capacity] : Arrays.copyOf(array, capacity);
+    }
+
     private static boolean[] grow(boolean[] array, int capacity) {
         return array == null ? new boolean[capacity] : Arrays.copyOf(array, capacity);
     }
@@ -274,6 +295,9 @@ public class NpcTableStruct extends StructPackage {
         homeIdentities[slot] = EngineSetting.IDENTITY_NONE;
         roles[slot] = (byte) NpcHouseholdRole.HOLDER.ordinal();
         young[slot] = false;
+
+        // Roam
+        roamLivingIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
 
         // Family
         parentIdentities[slot] = EngineSetting.IDENTITY_NONE;
@@ -370,6 +394,28 @@ public class NpcTableStruct extends StructPackage {
         homeIdentities[slot] = homeIdentity;
         roles[slot] = (byte) role.ordinal();
         young[slot] = isYoung;
+    }
+
+    // One who roams: the living roamed, its stream, the point of the spread it starts from and the day its span there
+    // ends
+    public void roam(int slot, short livingID, int stream, double pointX, double pointZ, double end) {
+        homeIdentities[slot] = EngineSetting.IDENTITY_NONE;
+        roles[slot] = (byte) NpcHouseholdRole.ROAMER.ordinal();
+        young[slot] = false;
+        roamLivingIDs[slot] = livingID;
+        roamStreams[slot] = (byte) stream;
+        roamPointX[slot] = pointX;
+        roamPointZ[slot] = pointZ;
+        roamEnds[slot] = end;
+    }
+
+    // Home taken up afresh where one who roams stands, the point it keeps to in that chunk's frame, its walk ended
+    public void rehome(int slot, long chunkCoordinate, float x, float y, float z) {
+        homeChunkCoordinates[slot] = chunkCoordinate;
+        homeX[slot] = x;
+        homeY[slot] = y;
+        homeZ[slot] = z;
+        walking[slot] = false;
     }
 
     public void setRole(int slot, NpcHouseholdRole role) {
@@ -579,6 +625,31 @@ public class NpcTableStruct extends StructPackage {
 
     public float getHomeZ(int slot) {
         return homeZ[slot];
+    }
+
+    // True for one who roams the world, keeping to no place
+    public boolean isRoaming(int slot) {
+        return roles[slot] == (byte) NpcHouseholdRole.ROAMER.ordinal();
+    }
+
+    public short getRoamLivingID(int slot) {
+        return roamLivingIDs[slot];
+    }
+
+    public int getRoamStream(int slot) {
+        return roamStreams[slot];
+    }
+
+    public double getRoamPointX(int slot) {
+        return roamPointX[slot];
+    }
+
+    public double getRoamPointZ(int slot) {
+        return roamPointZ[slot];
+    }
+
+    public double getRoamEnd(int slot) {
+        return roamEnds[slot];
     }
 
     public long getHomeIdentity(int slot) {

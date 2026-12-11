@@ -1626,6 +1626,11 @@ public class EngineSetting {
     public static final float BIOME_PROBABLE_SHAPE_WARP_STRENGTH = 0.09f;
     public static final float BIOME_SHORE_BUFFER_FULL_OCEAN_SHARE = 0.12f;
 
+    // Biome Habitability — how readily beings who roam the world are found on a biome that names none, and on an
+    // ocean that names none
+    public static final float DEFAULT_BIOME_HABITABILITY = 1f;
+    public static final float BIOME_OCEAN_HABITABILITY = 0f;
+
     // Terrain Generation
     public static final float DEFAULT_BIOME_RELIEF_CROWN = 0f;
     public static final float DEFAULT_BIOME_TERRAIN_HEIGHT_SCALE = 1.0f;
@@ -3407,6 +3412,7 @@ public class EngineSetting {
     public static final long IDENTITY_HOME_SALT = 0xC6E00BF33DA88FC2L;
     public static final long IDENTITY_MEMBER_SALT = 0xD5A79147930AA725L;
     public static final long IDENTITY_POSSESSION_SALT = 0x06CA6351E003826FL;
+    public static final long IDENTITY_ROAM_SALT = 0x14292967_0A0E6E70L;
     public static final float KILL_MORALITY_SHARE = 0.05f;
     public static final float MORALITY_MAX = 1000f;
 
@@ -3673,21 +3679,20 @@ public class EngineSetting {
 
     // Resident Lives — how long a being of a race lives, how far one life strays either way and the age it comes of
     // age at, unless its race says; the chance a spot passes to its last holder's child rather than to a newcomer,
-    // the years past coming of age a parent has that child within and a newcomer arrives within, the fewest years a
-    // life is left to run once it takes a spot, the most generations a spot is traced through, the share of a
-    // parent's shape and the chance of each of its colors a child takes after, how often residents are looked over
-    // for having outlived their years, how far from every player one must be to pass away, the salts a life is
-    // drawn from its identity with, the salt and share a child's color is taken from one parent or the other by, how
-    // tall a newborn stands of a grown being unless its race says, a race naming no age shape, and the salts a
+    // the years past coming of age a newcomer standing in for a fallen holder arrives within, the fewest years a life
+    // is left to run once it takes a spot or a home, the most stand-ins one tenure of a spot is traced through, the
+    // share of a parent's shape and the chance of each of its colors a child takes after, how often residents are
+    // looked over for having outlived their years, how far from every player one must be to pass away, the salts a
+    // life is drawn from its identity with, the salt and share a child's color is taken from one parent or the other
+    // by, how tall a newborn stands of a grown being unless its race says, a race naming no age shape, and the salts a
     // being's size and build are drawn with
     public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
     public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
     public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
     public static final float NPC_LINEAGE_CHILD_CHANCE = 0.65f;
-    public static final float NPC_PARENT_AGE_SPAN_YEARS = 24f;
     public static final float NPC_NEWCOMER_AGE_SPAN_YEARS = 30f;
     public static final float NPC_LIFE_LEFT_MIN_YEARS = 2f;
-    public static final int NPC_GENERATION_MAX = 4096;
+    public static final int NPC_STAND_IN_MAX = 64;
     public static final float NPC_SHAPE_INHERIT_SHARE = 0.6f;
     public static final float NPC_COLOR_INHERIT_CHANCE = 0.5f;
     public static final float NPC_LIFE_CHECK_SECONDS = 5f;
@@ -3695,6 +3700,7 @@ public class EngineSetting {
     public static final long NPC_LIFESPAN_SALT = 0x59F111F1B605D019L;
     public static final long NPC_AGE_SALT = 0x923F82A4AF194F9BL;
     public static final long NPC_LINEAGE_SALT = 0xAB1C5ED5DA6D8118L;
+    public static final long NPC_STAND_IN_SALT = 0x3E1D7A5C9B2F4806L;
     public static final long NPC_LOOKS_SALT = 0xD807AA98A3030242L;
     public static final long NPC_INHERIT_SALT = 0x12835B0145706FBEL;
     public static final long NPC_PARENT_PICK_SALT = 0x243185BE4EE4B28CL;
@@ -3704,12 +3710,26 @@ public class EngineSetting {
     public static final long NPC_SIZE_SALT = 0x550C7DC3D5FFB4E2L;
     public static final long NPC_WEIGHT_SALT = 0x72BE5D74F27B8960L;
 
+    // Tenures — every line of holders a spot or a home has is cut into tenures, one keeper to each, so who holds it
+    // on any day is a few draws whatever the day: how many years past its race's coming of age a tenure lasts, the
+    // share of a tenure its start strays later by, how many years past coming of age a keeper takes its tenure within,
+    // how many tenures a family's looks and nature are passed down through before a line draws them afresh, the most
+    // tenures kept worked out at once, and the salts a line's tenures are laid with
+    public static final float NPC_TENURE_PAST_ADULT_YEARS = 12f;
+    public static final float NPC_TENURE_JITTER_SHARE = 0.3f;
+    public static final float NPC_TENURE_TAKEOVER_SPAN_YEARS = 14f;
+    public static final int NPC_INHERIT_ERA_TENURES = 8;
+    public static final int NPC_TENURE_CACHE_MAX = 4096;
+    public static final long NPC_TENURE_PHASE_SALT = 0x1F83D9ABFB41BD6BL;
+    public static final long NPC_TENURE_JITTER_SALT = 0x5BE0CD19137E2179L;
+
     // Households — how many live in one home at most, the places of the keeper, its mate and its first child in a
-    // walked family, the chance a keeper takes a mate, how far apart in age the two may be and how long after both
-    // come of age they join, the weight of each count of children a couple has (none first), how long after the
-    // union the first child comes, the years between children, how long past coming of age a parent may still bear
-    // and a child stays home, the names of the bonds a family makes, the salt a member's floor cell is drawn with and
-    // the salts a household is drawn from its identities with
+    // tenure, the chance a keeper takes a mate, how far apart in age the two may be and how long after both come of
+    // age and the keeper takes the home they join, the weight of each count of children a couple has (none first),
+    // how long after the union the first child comes, the years between children, how long past coming of age a
+    // parent may still bear and a child stays home, the chance a home passes to the keeping couple's child born in
+    // time to take it, the names of the bonds a family makes, the salt a member's floor cell is drawn with and the
+    // salts a household is drawn from its identities with
     public static final int NPC_HOUSEHOLD_MAX = 16;
     public static final int NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT = 0;
     public static final int NPC_HOUSEHOLD_FAMILY_MATE_SLOT = 1;
@@ -3722,6 +3742,7 @@ public class EngineSetting {
     public static final float NPC_HOUSEHOLD_CHILD_SPACING_YEARS = 2f;
     public static final float NPC_HOUSEHOLD_BEARING_YEARS = 26f;
     public static final float NPC_HOUSEHOLD_LEAVE_SPAN_YEARS = 10f;
+    public static final float NPC_HOUSEHOLD_HEIR_CHANCE = 0.8f;
     public static final String NPC_RELATION_MATE = "mate";
     public static final String NPC_RELATION_PARENT = "parent";
     public static final String NPC_RELATION_SIBLING = "sibling";
@@ -3734,25 +3755,57 @@ public class EngineSetting {
     public static final long NPC_HOUSEHOLD_LEAVE_SALT = 0xB00327C898FB213FL;
     public static final long NPC_HOUSEHOLD_HEIR_SALT = 0xBF597FC7BEEF0EE4L;
 
-    // Places and Backstories — how far from a place the homes, inns and commons stand that its people come from and
-    // go to, the chance a home whose line ends with no heir stands empty and for how many years at least and at most,
-    // how many homes are tried for the one a newcomer or a mate was born in, the most a commons gathers and how far
-    // about it they spread, the most stays one life is walked through, and the salts each is drawn with
+    // Places, Backstories and Stays — how far from a place the homes, inns and commons stand that its people come
+    // from and go to, the chance a home no heir takes stands empty that tenure, how many homes are tried for the one
+    // a newcomer or a mate was born in, the most a commons gathers and how far about it they spread, how many years
+    // one stay of a being that left home lasts and the share it strays later by, how many places are tried for one
+    // stay, and the salts each is drawn with
     public static final double NPC_PLACE_REACH_BLOCKS = 768.0;
-    public static final float NPC_HOME_VACANCY_CHANCE = 0.45f;
-    public static final float NPC_HOME_VACANCY_MIN_YEARS = 1f;
-    public static final float NPC_HOME_VACANCY_MAX_YEARS = 12f;
+    public static final float NPC_HOME_VACANCY_CHANCE = 0.15f;
     public static final int NPC_BACKSTORY_TRIES = 12;
     public static final int NPC_COMMONS_MAX = 8;
     public static final int NPC_COMMONS_SPREAD_BLOCKS = 4;
-    public static final int NPC_STAY_MAX = 4096;
+    public static final float NPC_STAY_YEARS = 3f;
+    public static final float NPC_STAY_JITTER_SHARE = 0.6f;
+    public static final int NPC_STAY_PLACE_TRIES = 8;
     public static final long NPC_HOME_VACANCY_SALT = 0xD192E819D6EF5218L;
-    public static final long NPC_HOME_VACANCY_YEARS_SALT = 0x19A4C116B8D2D0C8L;
     public static final long NPC_BACKSTORY_SALT = 0x2748774CDF8EEB99L;
     public static final long NPC_STAY_LIVING_SALT = 0x34B0BCB5E19B48A8L;
     public static final long NPC_STAY_PLACE_SALT = 0x391C0CB3C5C95A63L;
-    public static final long NPC_STAY_LENGTH_SALT = 0x4ED8AA4AE3418ACBL;
+    public static final long NPC_STAY_JITTER_SALT = 0x4ED8AA4AE3418ACBL;
     public static final long NPC_COMMONS_SPOT_SALT = 0x5B9CCA4F7763E373L;
+
+    // Roaming — those whose lives keep them to no place: a living that names no roam, its defaults, how many found at
+    // a place a list first holds, how many streams each roaming living is spread in, how many years a stream's drift
+    // takes to turn full circle, how many years one being holds a point of a roaming living's spread before another
+    // takes it, how steep the sway may lean
+    // (blocks across per block along) and how much faster and lighter its second wave is, the share of a walker's
+    // pace the fastest roamer may move at, how near a player a roamer's way must come for it to come into the world
+    // and how far from every player it leaves, how far ahead along its way it walks toward, how far its way must move
+    // before it turns toward it again, and the salts its spread, phases, drift, age and hardiness are drawn with
+    public static final String LIVING_ROAM_NONE = "";
+    public static final float DEFAULT_ROAM_SPACING_BLOCKS = 800f;
+    public static final float DEFAULT_ROAM_DRIFT_BLOCKS = 200f;
+    public static final float DEFAULT_ROAM_SWAY_BLOCKS = 1500f;
+    public static final float DEFAULT_ROAM_SWAY_DAYS = 3f;
+    public static final int NPC_ROAM_FOUND_CAPACITY = 16;
+    public static final int NPC_ROAM_STREAMS = 2;
+    public static final float NPC_ROAM_TURN_YEARS = 40f;
+    public static final float NPC_ROAM_TENURE_YEARS = 6f;
+    public static final float NPC_ROAM_SLOPE = 0.4f;
+    public static final float NPC_ROAM_SECOND_WAVE = 1.7f;
+    public static final float NPC_ROAM_FIRST_WEIGHT = 0.6f;
+    public static final float NPC_ROAM_SECOND_WEIGHT = 0.4f;
+    public static final float NPC_ROAM_PACE_SHARE = 0.8f;
+    public static final float NPC_ROAM_SPAWN_BLOCKS = 96f;
+    public static final float NPC_ROAM_LEAVE_BLOCKS = 144f;
+    public static final float NPC_ROAM_LOOKAHEAD_SECONDS = 3f;
+    public static final float NPC_ROAM_RETARGET_BLOCKS = 2f;
+    public static final long NPC_ROAM_JITTER_SALT = 0x2E1B21385C26C926L;
+    public static final long NPC_ROAM_PHASE_SALT = 0x4D2C6DFC5AC42AEDL;
+    public static final long NPC_ROAM_DRIFT_SALT = 0x53380D139D95B3DFL;
+    public static final long NPC_ROAM_AGE_SALT = 0x650A73548BAF63DEL;
+    public static final long NPC_ROAM_HARDINESS_SALT = 0x766A0ABB3C77B2A8L;
 
     // Days — the clip an activity names for none, the NPC naming no schedule, how many hours of a schedule's block
     // keep one activity, how far apart and for how long a being keeps to a point it wanders to, how near a spot it
@@ -3809,10 +3862,16 @@ public class EngineSetting {
 
     // World Memory — what play changes laid over what code derives, kept once per world: the epoch the world's clock
     // counts from when none is kept, the day a being that never fell falls on, the day a possession never taken was
-    // taken on, and the keys a being is remembered by
+    // taken on, the years in which a being's regard for a character it barely knew fades by half and how many times
+    // longer the strongest regard lasts, the regard either way below which it is forgotten, and the years a name a
+    // being was asked to call a character by is kept once it has forgotten the character
     public static final long WORLD_EPOCH_NONE = Long.MIN_VALUE;
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
     public static final double WORLD_MEMORY_NEVER_TAKEN = Double.POSITIVE_INFINITY;
+    public static final float WORLD_MEMORY_REGARD_HALF_LIFE_YEARS = 0.5f;
+    public static final float WORLD_MEMORY_REGARD_KNOWN_SCALE = 6f;
+    public static final float WORLD_MEMORY_REGARD_FORGOTTEN = 1f;
+    public static final float WORLD_MEMORY_NAME_KEPT_YEARS = 2f;
 
     // Storms and Mending — what the weather does to settlements' buildings and how a settlement mends them and what
     // players broke: the site no lot weathers at, how many days, least and most, a block a player broke stands before

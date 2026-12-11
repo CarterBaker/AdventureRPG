@@ -7,10 +7,10 @@ import engine.root.StructPackage;
 public class NpcLineageStruct extends StructPackage {
 
     /*
-     * One holder of a resident's spot, as NpcManager traces the spot's line
-     * from its first holder to whoever holds it at a moment: its identity
-     * and generation, the calendar days it was born and dies on, the parent
-     * it took the spot from (none for a newcomer), the gender it was drawn
+     * One being, as NpcManager works out whoever holds a spot or lives in a
+     * place at a moment: its identity and the tenure of its line, the
+     * calendar days it was born and dies on, the parent it took its place
+     * from (none for a newcomer), the gender it was drawn
      * as, the palette entry of each of its colors, how far each shape strays
      * from its gender's start, from -1 to 1 of the race's variation, and the
      * traits its nature was drawn with. A member of a household also knows
@@ -19,10 +19,11 @@ public class NpcLineageStruct extends StructPackage {
      * one who dies there), and the place it holds in the family. One who came
      * from elsewhere, a newcomer taking a home or a mate marrying into one,
      * also knows the home it was born in and the two who bore it there, once
-     * its backstory is read, and every being knows the NPC it is made as.
-     * Lineages are made once and refilled as lines and households are walked,
-     * so a child takes after its parents without anything being made while
-     * they are.
+     * its backstory is read, and every being knows the NPC it is made as and,
+     * once it has left home, the last stay worked out for it.
+     * Lineages are made once and refilled as tenures and households are
+     * worked out, so a child takes after its parents without anything being
+     * made while they are.
      */
 
     // Life
@@ -55,6 +56,9 @@ public class NpcLineageStruct extends StructPackage {
     private final short[] traitIDs;
     private int traitCount;
 
+    // Stay — the last one worked out, for one that left home
+    private final NpcStayStruct stay;
+
     // Constructor \\
 
     public NpcLineageStruct() {
@@ -65,6 +69,10 @@ public class NpcLineageStruct extends StructPackage {
 
         // Nature
         this.traitIDs = new short[EngineSetting.DIALOGUE_TRAIT_MAX];
+
+        // Stay
+        this.stay = new NpcStayStruct();
+        this.stay.clear();
     }
 
     // Management \\
@@ -89,6 +97,9 @@ public class NpcLineageStruct extends StructPackage {
         this.fromElsewhere = false;
         this.backstoryRead = false;
         this.originIdentity = EngineSetting.IDENTITY_NONE;
+
+        // Stay
+        stay.clear();
     }
 
     // The other parent it was born to and the mate it has taken, none for either it lacks
@@ -129,7 +140,7 @@ public class NpcLineageStruct extends StructPackage {
         this.role = role;
     }
 
-    // Every field of another lineage taken over, so a holder walked may be kept while the walk goes on
+    // Every field of another lineage taken over, so one worked out may be kept while others are
     public void copyFrom(NpcLineageStruct other) {
 
         live(other.identity, other.generation, other.birthDay, other.deathDay, other.parentIdentity);
@@ -275,5 +286,10 @@ public class NpcLineageStruct extends StructPackage {
 
     public int getTraitCount() {
         return traitCount;
+    }
+
+    // The last stay worked out for it, to be refilled once a day past it is asked about
+    public NpcStayStruct getStay() {
+        return stay;
     }
 }

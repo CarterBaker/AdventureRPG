@@ -7,6 +7,7 @@ import application.bootstrap.entitypipeline.living.LivingData;
 import application.bootstrap.entitypipeline.living.LivingHandle;
 import application.bootstrap.entitypipeline.living.LivingPlace;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -18,9 +19,11 @@ class LivingBuilder extends BuilderPackage {
      * LivingHandle. "place" names where it takes a being, "weight" how likely
      * it is against the others open to it, "traits" those a being must hold
      * and "not_traits" those it must not, "age_min" and "age_max" the ages
-     * it is open at and "stay_years" the least and most years one stay lasts.
-     * Every trait is resolved here, so a living naming an unknown one fails
-     * at boot.
+     * it is open at, and "roam", when it roams the world, the NPC its beings
+     * are made as ("npc"), the blocks between neighbours ("spacing_blocks"),
+     * the blocks a day all drift ("drift_blocks") and how far and over how
+     * many days each sways about it ("sway_blocks", "sway_days"). Every trait
+     * is resolved here, so a living naming an unknown one fails at boot.
      */
 
     // Internal
@@ -45,7 +48,6 @@ class LivingBuilder extends BuilderPackage {
         float weight = ArpgUtility.getFloat(arpg, "weight", 1f);
         float ageMinYears = ArpgUtility.getFloat(arpg, "age_min", 0f);
         float ageMaxYears = ArpgUtility.getFloat(arpg, "age_max", Float.MAX_VALUE);
-        ArpgArrayStruct stayArpg = ArpgUtility.validateArray(arpg, "stay_years");
 
         if (weight <= 0f)
             throwException("Living \"" + livingName + "\" has weight " + weight + " — it must be above 0.");
@@ -54,15 +56,27 @@ class LivingBuilder extends BuilderPackage {
             throwException("Living \"" + livingName + "\" is open from age " + ageMinYears + " to " + ageMaxYears
                     + " — age_max must be at least age_min.");
 
-        if (stayArpg.size() != 2)
-            throwException("Living \"" + livingName + "\" stay_years must hold the least and the most years.");
+        ArpgObjectStruct roamArpg = ArpgUtility.hasObject(arpg, "roam") ? arpg.getAsObject("roam") : null;
+        String roamNpcName = roamArpg != null
+                ? ArpgUtility.validateString(roamArpg, "npc")
+                : EngineSetting.LIVING_ROAM_NONE;
+        float roamSpacingBlocks = roamArpg != null
+                ? ArpgUtility.getFloat(roamArpg, "spacing_blocks", EngineSetting.DEFAULT_ROAM_SPACING_BLOCKS)
+                : EngineSetting.DEFAULT_ROAM_SPACING_BLOCKS;
+        float roamDriftBlocks = roamArpg != null
+                ? ArpgUtility.getFloat(roamArpg, "drift_blocks", EngineSetting.DEFAULT_ROAM_DRIFT_BLOCKS)
+                : EngineSetting.DEFAULT_ROAM_DRIFT_BLOCKS;
+        float roamSwayBlocks = roamArpg != null
+                ? ArpgUtility.getFloat(roamArpg, "sway_blocks", EngineSetting.DEFAULT_ROAM_SWAY_BLOCKS)
+                : EngineSetting.DEFAULT_ROAM_SWAY_BLOCKS;
+        float roamSwayDays = roamArpg != null
+                ? ArpgUtility.getFloat(roamArpg, "sway_days", EngineSetting.DEFAULT_ROAM_SWAY_DAYS)
+                : EngineSetting.DEFAULT_ROAM_SWAY_DAYS;
 
-        float stayMinYears = stayArpg.get(0).getAsFloat();
-        float stayMaxYears = stayArpg.get(1).getAsFloat();
-
-        if (stayMinYears <= 0f || stayMaxYears < stayMinYears)
-            throwException("Living \"" + livingName + "\" stays " + stayMinYears + " to " + stayMaxYears
-                    + " years — the least must be above 0 and the most at least the least.");
+        if (roamSpacingBlocks <= 0f || roamDriftBlocks < 0f || roamSwayBlocks <= 0f || roamSwayDays <= 0f)
+            throwException("Living \"" + livingName + "\" roams with spacing " + roamSpacingBlocks + ", drift "
+                    + roamDriftBlocks + ", sway " + roamSwayBlocks + " over " + roamSwayDays
+                    + " days — spacing, sway and its days must be above 0 and the drift at least 0.");
 
         LivingData livingData = new LivingData(
                 livingName,
@@ -73,8 +87,11 @@ class LivingBuilder extends BuilderPackage {
                 parseTraits(arpg, "not_traits"),
                 ageMinYears,
                 ageMaxYears,
-                stayMinYears,
-                stayMaxYears);
+                roamNpcName,
+                roamSpacingBlocks,
+                roamDriftBlocks,
+                roamSwayBlocks,
+                roamSwayDays);
 
         LivingHandle livingHandle = create(LivingHandle.class);
         livingHandle.constructor(livingData);

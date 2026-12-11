@@ -223,4 +223,9 @@ public class BiomeHandle extends HandlePackage {
     public boolean hasAwayLife() {
         return biomeData.hasAwayLife();
     }
+
+    // How readily beings who roam the world are found on it, from 0 to 1
+    public float getHabitability() {
+        return biomeData.getHabitability();
+    }
 }

@@ -51,28 +51,36 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 
   `DialogueLoader`/`DialogueBuilder` load the lessons; `LessonStruct` (`lesson/`) writes itself with `toArpg()`.
 - **Per being:** `entitypipeline/progression/DispositionHandle` (name, traits, moods and their settle time,
-  relations and bonds, and the names it was asked to call others by) and `LifeHandle` (birth and death day,
-  generation, parent), both reset in `ProgressionManager.resetBeing`.
+  relations and bonds, and the names it was asked to call others by) and `LifeHandle` (birth and death day, the
+  tenure of its line, parent), both reset in `ProgressionManager.resetBeing`.
 - **NPCs:** `NpcData` carries `traitIDs`, `traitPoolIDs`, `traitDraws`, `bonds` (`NpcBondStruct`: npc, relation,
   `blocks` between homes, `chance` per pair).
-  `NpcLifeBranch.trace` walks a spot's line to its holder now (`NpcLineageStruct`: identity, life, gender, colors,
-  shape offsets, traits drawn through `DialogueManager.drawTraits`); `NpcManager.raise` gives the entity that holder's
-  identity, gender and life and calls `disposeBeing`; `spawnResident` bonds the newcomer with every resident through
+  `NpcLifeBranch.trace` works out a spot's holder now (`NpcLineageStruct`: identity, life, gender, colors, shape
+  offsets, traits drawn through `DialogueManager.drawTraits`) from the spot's tenure grid (`resolveTenure`,
+  `resolveTenureStart`, `resolveTenureDays`, `resolveLookback`) and `resolveHolder` the identity alone;
+  `NpcManager.raise` gives the entity that holder's identity, gender and life and calls `disposeBeing`;
+  `spawnResident` bonds the newcomer with every resident through
   `NpcPerceptionBranch.bond`. Residents are packed component arrays in one `NpcTableStruct` (`npc/`,
   `NpcManager.getResidents()`), a slot to each, read and written by slot (`talker`, `frightened`, `chat`, role, ...);
   outside the pipeline a resident is its slot, found from its body with `NpcManager.findResident` (`NONE` for none).
   A slot is the resident's while it lives and is reused after, so hold the body beside a slot kept across frames
   and check `findResident(body) == slot`, as `DialogueBranch` does. Places: `NpcPlaceBranch` knows every place
   people live at from the settlement plans (`NpcPlaceTableStruct`, packed, an index to each); `NpcHouseholdBranch`
-  walks each home's line (`NpcHomeLineStruct`, kept per place) and reads backstories; `NpcStayBranch` walks the stays
-  of those who left home (`NpcStayStruct`, kept per identity, over `LivingManager`'s livings,
-  `entitypipeline/livingmanager/`); `gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace`) gives an
+  works out each home's tenures (`NpcTenureStruct`, `resolveTenure` dates only, `resolveDescribedTenure` with every
+  lineage, kept in an LRU cache of `NPC_TENURE_CACHE_MAX`) and reads backstories; `NpcStayBranch` works out the stay
+  a day falls in for one who left home (`NpcStayStruct`, kept on its lineage until a day past it, over
+  `LivingManager`'s livings, `entitypipeline/livingmanager/`, each `LivingPlace` naming its `NpcPlaceKind`);
+  `NpcRoamBranch` answers who roams the world where and when (`collect` into an `NpcRoamStruct`, `resolvePosition`,
+  `roam`, `isGone`; a roamer's living, stream, starting point and span end on `NpcTableStruct`'s Roam arrays,
+  `isRoaming`); `gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace`) gives an
   `NpcHouseholdStruct` of `NpcLineageStruct`s, all through `NpcLifeBranch`'s draws (`draw`, `drawBeing`, `describe`
-  with both parents). The place's `WorldSpawnStruct` (`isHome`) keeps the construct, its architecture, its turns and
-  anchor, recorded by `ConstructStampBranch.house` for every construct `isLivedIn`. Possessions: `PossessionManager`
+  with both parents' identities and the parents it inherits from). The place's `WorldSpawnStruct` (`isHome`) keeps the
+  construct, its architecture, its turns and anchor, recorded by `ConstructStampBranch.house` for every construct
+  `isLivedIn`. Possessions: `PossessionManager`
   (`entitypipeline/possessionmanager/`, registered before `ActivityManager`, which resolves `uses` tags through its
   `registerTagName`; `isKept` tells `ConstructStampBranch.furnish` which tables a home leaves to its household) and
-  `NpcPossessionBranch`, each home's ledger an `NpcLedgerStruct` (`npc/`, packed, kept per place, its standing items,
+  `NpcPossessionBranch`, each home's ledger an `NpcLedgerStruct` (`npc/`, packed, kept per place for one tenure, its
+  standing items,
   holders and seats beside the derived entries); a resident's held thing is `NpcTableStruct.getHeldEntry`.
 - **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
   which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
@@ -119,7 +127,8 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A being's nature | `drawTraits` (from `NpcLifeBranch`), `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
 | Whoever holds a resident's spot now | `NpcLifeBranch.trace` (from `NpcManager.spawnResident` only) |
 | Whoever lives at a place now | `NpcHouseholdBranch.gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace` only) |
-| A home's line, a being's stays | `NpcHouseholdBranch.resolveLine`, `NpcStayBranch.resolveStays` (walked further only as asked) |
+| A home's tenure, a being's stay | `NpcHouseholdBranch.resolveTenure` / `resolveDescribedTenure`, `NpcStayBranch.resolveStay` (from the day alone) |
+| The tenure of a line a day falls in | `NpcLifeBranch.resolveTenure` (start `resolveTenureStart`) |
 | Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
 | What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `release` |
 | A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
@@ -129,7 +138,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | Furniture stood without a real item yet | `WorldItemPlacementSystem.placeFurniture` (with its loot table) |
 | A resident into or out of the table | `NpcTableStruct.add` (from `NpcManager.enter`) / `NpcManager.remove` |
 | A being's size, build and growth | `NpcManager.build` and `grow` (drawn by identity, never `getRandomSize`) |
-| A resident passing away | `NpcManager.renew` (through `NpcLifeBranch.hasPassed`; a household's members through `renewHome`) |
+| A resident passing away | `NpcManager.renew` (a spot's holder through `isSucceeded` and `NpcLifeBranch.resolveHolder`; a household's members through `renewPlace`) |
+| Who roams near a place on a day | `NpcRoamBranch.collect` (from `NpcManager.renewRoamers` only) |
+| Where one who roams stands on a day | `NpcRoamBranch.resolvePosition` (the same way for now, its past and its walk) |
+| What a being still remembers of a player | `SaveManager.recallBeing` (`resolveRemembered`, from the day kept); forgotten records dropped by `forgetFaded` as the world is saved |
 | What a being calls a speaker | `DialogueBeingBranch.read` (`resolveCalledName`, `DialogueWordingBranch.nickname`); asked names `DialogueManager.callBeing` |
 | The being the player faces | `PlayerManager.findFacedEntityForWindow` (through `CombatManager.findTarget`) |
 | A resident in talk | `NpcManager.beginTalk` / `endTalk`, `confront`, `frighten`, `overhear` |
@@ -144,16 +156,29 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   wanders, when it chats or greets and with what rolls, when it looks about and when it seeks mending are draws by its
   identity and a window of game time (`NpcLifeBranch.resolveWindow`, `drawAt`). `ThreadLocalRandom` is only for
   combat rolls (owner, 215).
+- **Nothing is walked from the world's start (owner, 216).** Every answer about a being, a home or a stay is worked
+  out from the day asked about: the tenure grid gives the tenure at once, a tenure's facts depend only on its own index
+  and the couple of the tenure before (for an heir), and a stay's on the being and its stay's number. Never add a
+  loop that steps through time from a fixed start, or a cache whose size grows with the world's age; a new fact about
+  a family (a trade, a debt, a horse) is a draw by the member's identity and its tenure or stay, so it is the same on
+  every visit and costs the same on any day. Looks and nature pass down at most `NPC_INHERIT_ERA_TENURES` tenures, so
+  describing anyone recurses a bounded way.
+- **A roamer's way must stay exactly invertible.** `NpcRoamBranch.unwind` undoes `carry` step by step: a uniform
+  drift and shears, each sway depending only on the other axis, leaning no more than `NPC_ROAM_SLOPE`. Never add a
+  step that cannot be run back in closed form, a sway that leans further (the reach run back would no longer hold
+  every point), or a wave that is not whole around the world's wrap (`fitWave`). Land only ever thins roamers
+  (`isHabitable`); it never moves them, or the way would stop being invertible.
 - **A household is derived, never simulated or stored.** Every member, its mate, children, comings and goings, and
-  every stay of one who left, fall out of the place's and the being's identities, the world's seed and the day. Lines
-  and stays are kept only as a cache of what the formulas gave, let go when the world, its settlement plans or a fall
-  change (`NpcHouseholdBranch.forget`). A link between two homes is one look into the other's own line (a backstory's
-  parents, a lodger's home), never a chain through a third: keep it so, or derivation cascades. Never draw a household
-  from what is loaded or from `ThreadLocalRandom`; a new fact about a family (a trade, a debt, a horse) is a draw by
-  the member's identity in the walk or beside it, so it is the same on every visit.
-- **A possession is derived, never stored.** A home's ledger (`NpcPossessionBranch.walk`) is walked from the line, the
-  seed and the calendar and made again only when the line is walked a generation further; never save a household's
-  things or cache them beyond the session. A new kind of thing, need or use is content (a possession, a furnishing
+  every stay of one who left, fall out of the place's and the being's identities, the world's seed and the day.
+  Tenures are kept only as a bounded cache of what the formulas gave, let go when the world, its settlement plans or a
+  fall change (`NpcHouseholdBranch.forget`). A link between two homes is one look into the other's tenures on that day
+  (a backstory's parents, a lodger's home), never a chain through a third: keep it so, or derivation cascades. Never
+  draw a household from what is loaded or from `ThreadLocalRandom`. A tenure's struct may be taken up again once it is
+  the least recently asked for: never hold one across more than a few hundred other tenures asked about.
+- **A possession is derived, never stored.** A home's ledger (`NpcPossessionBranch.walk`) is walked for the tenure a
+  day falls in over the days of only the tenures whose people may still live there, and made again once the home
+  passes into the next; never save a household's things or cache them beyond the session. A new kind of thing, need
+  or use is content (a possession, a furnishing
   table, an activity's `uses` and `use`), never a branch of code keyed to it. Things stand in ledger order, so where
   each stands depends only on what came before it; stand a home only once every chunk its footprint reaches has its
   items (`WorldItemSpaceSystem.isRegionLoaded`), or a thing would be pushed to another spot by a chunk not yet there.
@@ -164,15 +189,15 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **The resident table is swept in place.** `NpcTableStruct.remove` swaps the last live slot into the place removed,
   so loops that remove walk the live slots from the end down, as `NpcManager.update` does.
 - **Traces take the world, not its seed.** `NpcLifeBranch.prepare(worldHandle)` (through `trace` and
-  `NpcHouseholdBranch.trace`) salts the timeline with the world's seed and ends every life on the day the world's saves
-  say the being fell (`SaveManager.getFallenDay`). Only `NpcManager.forget` records a fall; only `keepBeing` /
-  `recallBeing` keep and lay back a being's regard and called names, and they keep only what concerns the characters
-  of the world. Never keep anything beings do among themselves: it is derived.
-- **A life is traced, never stored.** Never save or cache a resident's age, generation, looks or traits: every one
-  falls out of `NpcLifeBranch.trace` from the spot's identity, the world's seed and the calendar day. A new draw
-  keeps the split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself
-  (gender, looks) through `drawBeing`. Generation 0 is known by the spot's identity, so its name, level and gender
-  stay what they were before lifetimes existed.
+  `NpcHouseholdBranch.prepare`) salts the timeline with the world's seed and ends every life on the day the world's
+  saves say the being fell (`SaveManager.getFallenDay`). Only `NpcManager.forget` records a fall; only `keepBeing` /
+  `recallBeing` keep and lay back a being's regard and called names, and they keep only what concerns the characters of
+  the world, with the day kept: what is remembered on return is worked out from the time passed, never faded on a tick.
+  Never keep anything beings do among themselves: it is derived.
+- **A life is worked out, never stored.** Never save a resident's age, tenure, looks or traits: every one falls out
+  of the tenure grid from the spot's or home's identity, the world's seed and the calendar day. A new draw keeps the
+  split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself (gender, looks)
+  through `drawBeing`. A spot's holder of tenure 0 is known by the spot's identity.
 - **`<player>` is what the being calls the speaker,** resolved in `read` before every turn and offer; the speaker's
   own name is only the last fallback. The `nickname` phrase draws by a seed of the two identities, never
   `exchange.roll()`, so naming the speaker never moves a talk's rolls.

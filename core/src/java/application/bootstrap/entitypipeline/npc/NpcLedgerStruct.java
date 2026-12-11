@@ -10,26 +10,24 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 public class NpcLedgerStruct extends StructPackage {
 
     /*
-     * Everything one home's household has kept since the world began, as
-     * NpcManager derives it from the home's line, as packed component arrays
+     * Everything one home's household keeps through one tenure, as
+     * NpcManager derives it from the home's tenures, as packed component arrays
      * in the order each thing came: its possession, its unit (its place
      * among those of its kind the household has needed at once), how many
      * times that unit was got before, its identity, the day it came and the
-     * day it went (worn out, or the line that kept it ended with no heir).
+     * day it went (worn out, or the home passed to a newcomer).
      * Beside each, while the home is in the world: the world item it stands
      * as (none while it does not), the resident holding it in its hand
      * (NONE for none) and the members it serves by identity — the seats of
-     * a bed, say. The derived part is kept for the session and made again
-     * only when the line is walked a generation further; the rest is let go
-     * with the home.
+     * a bed, say. The derived part is kept while the home is in the same
+     * tenure and made again for the next; the rest is let go with the home.
      */
 
     // Sentinel
     public static final int NONE = -1;
 
-    // Built — how many generations of the line the ledger was walked from, and whether its home has been stood since
-    // it came into the world
-    private int generationCount;
+    // Built — the tenure the ledger was walked for, and whether its home has been stood since it came into the world
+    private int tenure;
     private boolean stood;
 
     // Entries
@@ -75,10 +73,10 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Build \\
 
-    // Every entry let go, to be walked again from a line of so many generations
-    public void begin(int walkedGenerations) {
+    // Every entry let go, to be walked again for a tenure
+    public void begin(int tenure) {
         Arrays.fill(items, 0, count, null);
-        this.generationCount = walkedGenerations;
+        this.tenure = tenure;
         this.count = 0;
         this.stood = false;
         seats.clear();
@@ -168,8 +166,8 @@ public class NpcLedgerStruct extends StructPackage {
 
     // Accessible \\
 
-    public int getGenerationCount() {
-        return generationCount;
+    public int getTenure() {
+        return tenure;
     }
 
     // True once its home has been stood since it came into the world

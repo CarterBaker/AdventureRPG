@@ -9,9 +9,9 @@ public class LifeHandle extends HandlePackage {
      * Per-being life. The calendar day it was born on and the day it dies on,
      * each counted in days, and fractions of a day, from the first day of the
      * calendar's starting age, which every age, birthday and death falls out
-     * of; the generation of the spot it holds, 0 for the spot's first holder;
-     * and the identity of the parent it took the spot from, none for a
-     * newcomer. A being nothing gave a life to, as a player, has none known.
+     * of; the tenure of the line it belongs to, as its spot's or home's
+     * tenures are counted; and the identity of the parent it took its place
+     * from, none for a newcomer. A being nothing gave a life to, as a player, has none known.
      * Never saved: a resident's life is traced again from its spot each time
      * it comes into the world. Only NpcManager sets it. Lives on
      * EntityInstance.
@@ -74,7 +74,7 @@ public class LifeHandle extends HandlePackage {
         return parentIdentity;
     }
 
-    // True when the being took its spot from its parent, false for a newcomer or a spot's first holder
+    // True when the being was born to the place it holds, false for a newcomer
     public boolean isBornToSpot() {
         return parentIdentity != EngineSetting.IDENTITY_NONE;
     }

@@ -90,6 +90,7 @@ public class BiomeArpgUtility extends EngineUtility {
                 biomeArpg, biomeName, oceanWater, relief, waterLevelBlocks);
         String beachBiomeName = parseBeachBiomeName(biomeArpg, biomeName, oceanWater);
         String awayLifeName = parseAwayLifeName(biomeArpg);
+        float habitability = parseHabitability(biomeArpg, biomeName, oceanWater);
 
         LinearSpline continentalnessSpline = parseSpline(
                 biomeArpg, "continentalness_spline", "x", "height_blocks",
@@ -135,7 +136,7 @@ public class BiomeArpgUtility extends EngineUtility {
                 continentalnessSpline, erosionSpline, peaksValleysSpline,
                 detailAmplitudeBlocks, detailWavelengthBlocks, terrainHeightScale, relief,
                 cliffs, ridges, coast, river, caves, caveBiomes, veins, trees, architectureNames,
-                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName, awayLifeName);
+                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName, awayLifeName, habitability);
     }
 
     // Display Name \\
@@ -455,6 +456,21 @@ public class BiomeArpgUtility extends EngineUtility {
         String awayLifeName = ArpgUtility.getString(biomeArpg, "away_life", EngineSetting.AWAY_LIFE_NONE);
 
         return awayLifeName.equals(EngineSetting.AWAY_LIFE_NONE) ? null : awayLifeName;
+    }
+
+    // Habitability \\
+
+    // How readily beings who roam the world are found on the biome, from 0 for none to 1 for wherever they may be;
+    // an ocean's default none
+    private static float parseHabitability(ArpgObjectStruct biomeArpg, String biomeName, boolean oceanWater) {
+
+        float habitability = ArpgUtility.getFloat(biomeArpg, "habitability",
+                oceanWater ? EngineSetting.BIOME_OCEAN_HABITABILITY : EngineSetting.DEFAULT_BIOME_HABITABILITY);
+
+        if (habitability < 0f || habitability > 1f)
+            throw fail(biomeName, "has \"habitability\" " + habitability + " — it must be from 0 to 1.");
+
+        return habitability;
     }
 
     // Still Water \\

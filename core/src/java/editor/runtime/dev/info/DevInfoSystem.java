@@ -262,13 +262,7 @@ public class DevInfoSystem extends SystemPackage {
 
     // How the resident came to live where it does
     private String resolveLineName(LifeHandle lifeHandle) {
-
-        if (lifeHandle.isBornToSpot())
-            return EditorSetting.DEV_INFO_LINE_CHILD;
-
-        return lifeHandle.getGeneration() == 0
-                ? EditorSetting.DEV_INFO_LINE_FIRST
-                : EditorSetting.DEV_INFO_LINE_NEWCOMER;
+        return lifeHandle.isBornToSpot() ? EditorSetting.DEV_INFO_LINE_CHILD : EditorSetting.DEV_INFO_LINE_NEWCOMER;
     }
 
     // Format \\

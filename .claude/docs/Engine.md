@@ -90,9 +90,16 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   is never saved, however long the world was left. The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
   `WorldMemoryBranch`) keeps only the perturbations: the moment of real time the world's clock counts from
   (`ClockManager` takes it as it wires the world, so time passes while no one plays), each being's regard for the
-  characters of the world and the names it calls them by, the day each being fell that no trace of its life held, and
-  each thing a household keeps that a player took, until its household has another (see `.claude/docs/Dialogue.md`
-  §4). A new kind of saved state needs a player's doing behind it.
+  characters of the world and the names it calls them by with the day they were kept (what it still remembers worked out
+  from the time passed as it comes again, never ticked down while away), the day each being fell that no trace of its
+  life held, and each thing a household keeps that a player took, until its household has another (see
+  `.claude/docs/Dialogue.md` §4). A new kind of saved state needs a player's doing behind it, and is kept with its day
+  so its consequences are worked out from the time passed rather than updated while no one looks. Nothing derived is
+  ever walked forward from the world's start: whatever a day holds is worked out from that day (tenures, stays), at the
+  same cost on any day.
+- **Every NPC is a formula of location, time and seed, like a chunk (owner's design; never redesign it).** Who is
+  where, who they are and what they do come from where, when and the world's seed, with player interactions laid over
+  as saved offsets; no simulation, regions, range limits or stored population. See `.claude/docs/Population.md`.
 - **Time away is lived, not skipped.** A character's save keeps the game day it was last seen and the life it made
   while away (`AwayLifeRecordStruct`). As it is loaded in the main window, `AwayLifeManager.resume` lives out the days
   since: the away life of the land it stands in (`assets/awaylives/`, the AwayLives schema; a biome's `away_life`, or

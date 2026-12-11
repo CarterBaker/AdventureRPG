@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.living;
 
+import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class LivingHandle extends HandlePackage {
@@ -40,12 +41,37 @@ public class LivingHandle extends HandlePackage {
         return livingData.getWeight();
     }
 
-    public float getStayMinYears() {
-        return livingData.getStayMinYears();
+    public float getAgeMinYears() {
+        return livingData.getAgeMinYears();
     }
 
-    public float getStayMaxYears() {
-        return livingData.getStayMaxYears();
+    public float getAgeMaxYears() {
+        return livingData.getAgeMaxYears();
+    }
+
+    // True when beings living it roam the world rather than staying in a place
+    public boolean isRoaming() {
+        return !livingData.getRoamNpcName().equals(EngineSetting.LIVING_ROAM_NONE);
+    }
+
+    public String getRoamNpcName() {
+        return livingData.getRoamNpcName();
+    }
+
+    public float getRoamSpacingBlocks() {
+        return livingData.getRoamSpacingBlocks();
+    }
+
+    public float getRoamDriftBlocks() {
+        return livingData.getRoamDriftBlocks();
+    }
+
+    public float getRoamSwayBlocks() {
+        return livingData.getRoamSwayBlocks();
+    }
+
+    public float getRoamSwayDays() {
+        return livingData.getRoamSwayDays();
     }
 
     // True when a being of an age, holding the traits given, may take it up: within its ages, holding every trait it

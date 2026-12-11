@@ -23,8 +23,8 @@ class WorldMemoryBranch extends BranchPackage {
      * SaveManager: kept once per world in its saves, shared by every
      * character in it, read the first time the world is asked about and held
      * from then on. The file holds the epoch of the world's clock, every
-     * being play changed with its regards and the names it calls others by,
-     * every being felled by a blow with the day it fell, every thing a
+     * being play changed with its regards and the names it calls others by
+     * and the day they were kept, every being felled by a blow with the day it fell, every thing a
      * household keeps that a player took with the day it was taken and the
      * day its household has another, and every settlement's tally of the
      * material it used mending what players broke; every identity is kept
@@ -114,6 +114,8 @@ class WorldMemoryBranch extends BranchPackage {
                 continue;
 
             BeingMemoryStruct being = memory.takeBeing(beingArpg.get("identity").getAsLong());
+
+            being.setKeptDay(ArpgUtility.hasNumber(beingArpg, "day") ? beingArpg.get("day").getAsDouble() : 0.0);
 
             if (ArpgUtility.hasArray(beingArpg, "regards"))
                 readRegards(beingArpg.getAsArray("regards"), being);
@@ -238,6 +240,7 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct beingArpg = new ArpgObjectStruct();
             beingArpg.addProperty("identity", entry.getLongKey());
+            beingArpg.addProperty("day", being.getKeptDay());
             beingArpg.add("regards", buildRegards(being));
             beingArpg.add("called", buildCalled(being));
             beingsArpg.add(beingArpg);

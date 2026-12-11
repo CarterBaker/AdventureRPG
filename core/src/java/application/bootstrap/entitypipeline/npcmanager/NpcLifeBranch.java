@@ -7,7 +7,6 @@ import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
-import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
@@ -22,27 +21,32 @@ class NpcLifeBranch extends BranchPackage {
     /*
      * The lives of residents for NpcManager, drawn from noise and the
      * calendar and never saved, so the same world always holds the same
-     * people and the whole timeline of a spot or a home is decided by code
-     * as the world's ground is: however long the world went unvisited, its
-     * people are found aged, dead and replaced as they would have been.
-     * Every age, lifespan and handing on is drawn by the being's identity
-     * salted with the world's seed (draw()), and the being itself, its
-     * gender, looks and nature, by its identity alone (drawBeing()), so a
-     * first holder is the same being in any world. describe() gives one
-     * being its life, gender, looks and traits, a child taking after its
-     * parents in each by a draw of its own: every color kept from one of
-     * them by chance, its shapes leaning toward theirs, and each of their
-     * traits its pool holds inherited by chance. trace() walks a spot set by
-     * hand from the being holding it as the world starts to whoever holds it
-     * now: the first of age somewhere within its life as the world starts,
-     * and when one dies the spot passes to its child, born when it was of age
-     * and grown by then, or to a newcomer of age. NpcHouseholdBranch walks a
-     * home's family through the same draws. Every life ends no later than the
-     * day the world's saves say the being fell by a blow, so a death in play
-     * runs through everything traced after it. isCheckDue() spaces out the looks
-     * taken over residents, and hasPassed() says whether one has outlived its
-     * years and may pass away: calm, free of any talk, and with no player
-     * near enough to see it go.
+     * people and who holds a spot or a home on any day is decided by code as
+     * the world's ground is, worked out from that day alone and never walked
+     * from the world's start: a world left unvisited for centuries is found
+     * aged, dead and replaced as it would have been at the cost of a world
+     * visited yesterday. Every line of holders is cut into tenures
+     * (resolveTenure(), resolveTenureStart()), one keeper to each, each
+     * lasting about as long as its race takes to come of age and some years
+     * more, its start strayed later by a draw. Every age, lifespan and
+     * handing on is drawn by the being's identity salted with the world's
+     * seed (draw()), and the being itself, its gender, looks and nature, by
+     * its identity alone (drawBeing()). describe() gives one being its life,
+     * gender, looks and traits, a child taking after the parents it inherits
+     * from in each by a draw of its own: every color kept from one of them by
+     * chance, its shapes leaning toward theirs, and each of their traits its
+     * pool holds inherited by chance. trace() finds whoever holds a spot set
+     * by hand now: its tenure's holder, of age as it takes the spot, the last
+     * holder's child when a draw says so and one was born in time, a
+     * newcomer otherwise, and when the holder has died before the tenure ends
+     * a newcomer standing in from that day. A family's looks and nature are
+     * passed down for at most NPC_INHERIT_ERA_TENURES tenures before a line
+     * draws them afresh, so describing anyone looks back a bounded way.
+     * NpcHouseholdBranch lays a home's tenures through the same draws. Every
+     * life ends no later than the day the world's saves say the being fell
+     * by a blow, so a death in play runs through everything traced after it.
+     * isCheckDue() spaces out the looks taken over residents, and isUnseen()
+     * says whether one may come or go without any player seeing it.
      */
 
     // Internal
@@ -52,8 +56,8 @@ class NpcLifeBranch extends BranchPackage {
     private SaveManager saveManager;
     private NpcPerceptionBranch npcPerceptionBranch;
 
-    // Lineage — the holder traced and the one before it, traded at every generation, and the world traced in with
-    // its seed
+    // Lineage — the holder traced and the one before it, traded at every tenure described, and the world traced in
+    // with its seed
     private NpcLineageStruct holder;
     private NpcLineageStruct parent;
     private WorldHandle worldHandle;
@@ -91,64 +95,197 @@ class NpcLifeBranch extends BranchPackage {
 
     // Trace \\
 
-    // Whoever holds the spot of an identity in a world now, read before the next trace
+    // Whoever holds the spot of an identity in a world now, read before the next trace: its tenure's holder, described
+    // from the first holder of its line its looks are passed down from, or the newcomer standing in once it has died
     NpcLineageStruct trace(long spawnIdentity, WorldHandle worldHandle, NpcHandle npcHandle, RaceData raceData) {
 
         prepare(worldHandle);
 
         double now = clockManager.getCalendarDay();
         int daysPerYear = clockManager.getDaysPerYear();
-        float adultYears = raceData.getAdultYears();
-        float lifespanYears = drawLifespan(spawnIdentity, raceData);
-        float ageYears = adultYears + draw(spawnIdentity, EngineSetting.NPC_AGE_SALT) * (lifespanYears - adultYears);
-        double birthDay = clockManager.getStartCalendarDay() - ageYears * daysPerYear;
+        double spanDays = resolveTenureDays(raceData, daysPerYear);
+        int tenure = resolveTenure(spawnIdentity, now, spanDays);
+        int first = tenure;
 
-        describe(
-                holder,
-                spawnIdentity,
-                0,
-                birthDay,
-                birthDay + lifespanYears * daysPerYear,
-                null,
-                null,
-                npcHandle,
-                raceData);
+        while (inheritsSpot(spawnIdentity, first, spanDays, raceData, daysPerYear))
+            first--;
 
-        while (holder.getDeathDay() <= now && holder.getGeneration() < EngineSetting.NPC_GENERATION_MAX)
-            succeed(spawnIdentity, npcHandle, raceData, daysPerYear);
+        for (int index = first; index <= tenure; index++)
+            describeHolder(spawnIdentity, index, index > first, spanDays, npcHandle, raceData, daysPerYear);
+
+        int standIn = 0;
+
+        while (holder.getDeathDay() <= now && standIn < EngineSetting.NPC_STAND_IN_MAX)
+            standIn(spawnIdentity, tenure, ++standIn, holder.getDeathDay(), npcHandle, raceData, daysPerYear);
 
         return holder;
     }
 
-    // The spot passed on at the holder's death, to its child when it had one grown by then, else to a newcomer
-    private void succeed(long spawnIdentity, NpcHandle npcHandle, RaceData raceData, int daysPerYear) {
+    // The identity of whoever holds the spot of an identity now, by dates alone, so a holder can be found replaced
+    // without describing anyone
+    long resolveHolder(long spawnIdentity, WorldHandle worldHandle, RaceData raceData) {
+
+        prepare(worldHandle);
+
+        double now = clockManager.getCalendarDay();
+        int daysPerYear = clockManager.getDaysPerYear();
+        double spanDays = resolveTenureDays(raceData, daysPerYear);
+        int tenure = resolveTenure(spawnIdentity, now, spanDays);
+        long identity = IdentityUtility.fromLineage(spawnIdentity, tenure);
+        double birthDay = resolveHolderBirthDay(spawnIdentity, tenure, raceData, daysPerYear);
+        double deathDay = resolveLifeEnd(
+                identity, birthDay, resolveTenureStart(spawnIdentity, tenure, spanDays), raceData, daysPerYear);
+
+        for (int standIn = 1; deathDay <= now && standIn <= EngineSetting.NPC_STAND_IN_MAX; standIn++) {
+
+            double arriveDay = deathDay;
+
+            identity = resolveStandInIdentity(spawnIdentity, tenure, standIn);
+            birthDay = drawNewcomerBirthDay(identity, arriveDay, raceData, daysPerYear);
+            deathDay = resolveLifeEnd(identity, birthDay, arriveDay, raceData, daysPerYear);
+        }
+
+        return identity;
+    }
+
+    // One tenure's holder described into the holder, the last one described becoming its parent when it inherits
+    private void describeHolder(
+            long spawnIdentity,
+            int tenure,
+            boolean inherits,
+            double spanDays,
+            NpcHandle npcHandle,
+            RaceData raceData,
+            int daysPerYear) {
 
         NpcLineageStruct before = holder;
 
         holder = parent;
         parent = before;
 
-        int generation = parent.getGeneration() + 1;
-        long identity = IdentityUtility.fromLineage(spawnIdentity, generation);
-        double handoverDay = parent.getDeathDay();
-        float adultYears = raceData.getAdultYears();
-        double childBirthDay = parent.getBirthDay()
-                + (adultYears + draw(identity, EngineSetting.NPC_AGE_SALT) * EngineSetting.NPC_PARENT_AGE_SPAN_YEARS)
-                        * daysPerYear;
-        boolean born = draw(identity, EngineSetting.NPC_LINEAGE_SALT) < EngineSetting.NPC_LINEAGE_CHILD_CHANCE
-                && handoverDay - childBirthDay >= adultYears * daysPerYear;
-        double birthDay = born ? childBirthDay : drawNewcomerBirthDay(identity, handoverDay, raceData, daysPerYear);
+        long identity = IdentityUtility.fromLineage(spawnIdentity, tenure);
+        double birthDay = resolveHolderBirthDay(spawnIdentity, tenure, raceData, daysPerYear);
+        boolean born = isSpotHeir(spawnIdentity, tenure, spanDays, raceData, daysPerYear);
 
         describe(
                 holder,
                 identity,
-                generation,
+                tenure,
                 birthDay,
-                resolveDeathDay(identity, birthDay, handoverDay, raceData, daysPerYear),
-                born ? parent : null,
+                resolveLifeEnd(identity, birthDay, resolveTenureStart(spawnIdentity, tenure, spanDays), raceData,
+                        daysPerYear),
+                born ? IdentityUtility.fromLineage(spawnIdentity, tenure - 1) : EngineSetting.IDENTITY_NONE,
+                EngineSetting.IDENTITY_NONE,
+                inherits ? parent : null,
                 null,
                 npcHandle,
                 raceData);
+    }
+
+    // A newcomer of age standing in for the tenure's holder from the day the one before it died
+    private void standIn(
+            long spawnIdentity,
+            int tenure,
+            int standIn,
+            double arriveDay,
+            NpcHandle npcHandle,
+            RaceData raceData,
+            int daysPerYear) {
+
+        long identity = resolveStandInIdentity(spawnIdentity, tenure, standIn);
+        double birthDay = drawNewcomerBirthDay(identity, arriveDay, raceData, daysPerYear);
+
+        describe(
+                holder,
+                identity,
+                tenure,
+                birthDay,
+                resolveLifeEnd(identity, birthDay, arriveDay, raceData, daysPerYear),
+                EngineSetting.IDENTITY_NONE,
+                EngineSetting.IDENTITY_NONE,
+                null,
+                null,
+                npcHandle,
+                raceData);
+    }
+
+    // True when a spot's tenure holder takes after the one before it: its child, born in time and while that one
+    // lived, and within the stretch of tenures a family's looks are passed down through
+    private boolean inheritsSpot(long spawnIdentity, int tenure, double spanDays, RaceData raceData, int daysPerYear) {
+        return Math.floorMod(tenure, EngineSetting.NPC_INHERIT_ERA_TENURES) != 0
+                && isSpotHeir(spawnIdentity, tenure, spanDays, raceData, daysPerYear);
+    }
+
+    // True when a spot's tenure passes to the last holder's child: by a draw, and only when that child was born once
+    // the last holder came of age, within its bearing years and before it died
+    private boolean isSpotHeir(long spawnIdentity, int tenure, double spanDays, RaceData raceData, int daysPerYear) {
+
+        long identity = IdentityUtility.fromLineage(spawnIdentity, tenure);
+
+        if (draw(identity, EngineSetting.NPC_LINEAGE_SALT) >= EngineSetting.NPC_LINEAGE_CHILD_CHANCE)
+            return false;
+
+        long parentIdentity = IdentityUtility.fromLineage(spawnIdentity, tenure - 1);
+        double parentBirthDay = resolveHolderBirthDay(spawnIdentity, tenure - 1, raceData, daysPerYear);
+        double parentDeathDay = resolveLifeEnd(parentIdentity, parentBirthDay,
+                resolveTenureStart(spawnIdentity, tenure - 1, spanDays), raceData, daysPerYear);
+        double birthDay = resolveHolderBirthDay(spawnIdentity, tenure, raceData, daysPerYear);
+        double adultDays = raceData.getAdultYears() * daysPerYear;
+
+        return birthDay >= parentBirthDay + adultDays
+                && birthDay < parentBirthDay + adultDays + EngineSetting.NPC_HOUSEHOLD_BEARING_YEARS * daysPerYear
+                && birthDay < parentDeathDay;
+    }
+
+    // The day a spot's tenure holder was born, of age by a drawn span as its tenure starts
+    private double resolveHolderBirthDay(long spawnIdentity, int tenure, RaceData raceData, int daysPerYear) {
+        return drawKeeperBirthDay(
+                IdentityUtility.fromLineage(spawnIdentity, tenure),
+                resolveTenureStart(spawnIdentity, tenure, resolveTenureDays(raceData, daysPerYear)),
+                raceData,
+                daysPerYear);
+    }
+
+    private static long resolveStandInIdentity(long spawnIdentity, int tenure, int standIn) {
+        return IdentityUtility.fromMember(spawnIdentity ^ EngineSetting.NPC_STAND_IN_SALT, tenure, standIn);
+    }
+
+    // Tenure \\
+
+    // How many days one tenure of a line of a race's beings lasts before its start strays: its coming of age and
+    // some years more
+    double resolveTenureDays(RaceData raceData, int daysPerYear) {
+        return (raceData.getAdultYears() + EngineSetting.NPC_TENURE_PAST_ADULT_YEARS) * daysPerYear;
+    }
+
+    // The tenure of a line a day falls in
+    int resolveTenure(long lineIdentity, double day, double spanDays) {
+
+        double phase = draw(lineIdentity, EngineSetting.NPC_TENURE_PHASE_SALT) * spanDays;
+        int tenure = (int) Math.floor((day - phase) / spanDays);
+
+        return day < resolveTenureStart(lineIdentity, tenure, spanDays) ? tenure - 1 : tenure;
+    }
+
+    // The day a tenure of a line starts: its place on the line's grid, strayed later by a drawn share
+    double resolveTenureStart(long lineIdentity, int tenure, double spanDays) {
+
+        double phase = draw(lineIdentity, EngineSetting.NPC_TENURE_PHASE_SALT) * spanDays;
+
+        return phase + (tenure + drawAt(lineIdentity, EngineSetting.NPC_TENURE_JITTER_SALT, tenure)
+                * EngineSetting.NPC_TENURE_JITTER_SHARE) * spanDays;
+    }
+
+    // How many tenures before a day's a being of a race who took up its place in one may still be there: the most
+    // years a life runs past coming of age, over the shortest a tenure lasts
+    int resolveLookback(RaceData raceData) {
+
+        float shortest = (raceData.getAdultYears() + EngineSetting.NPC_TENURE_PAST_ADULT_YEARS)
+                * (1f - EngineSetting.NPC_TENURE_JITTER_SHARE);
+        float longest = raceData.getLifespanYears() + raceData.getLifespanSpreadYears()
+                + EngineSetting.NPC_LIFE_LEFT_MIN_YEARS + EngineSetting.NPC_TENURE_TAKEOVER_SPAN_YEARS;
+
+        return (int) Math.ceil(longest / shortest) + 1;
     }
 
     // Draw \\
@@ -167,11 +304,13 @@ class NpcLifeBranch extends BranchPackage {
     // The window of game time a span of real seconds of play marks off now, counted from the calendar's first day, so
     // every being keeps the same time whenever it is watched
     long resolveWindow(float seconds) {
+        return (long) Math.floor(clockManager.getCalendarDay() * resolveSecondsPerDay() / seconds);
+    }
 
-        double secondsPerDay = EngineSetting.MILLIS_PER_REAL_DAY
+    // How many real seconds of play one calendar day lasts
+    double resolveSecondsPerDay() {
+        return EngineSetting.MILLIS_PER_REAL_DAY
                 / (double) clockManager.getCalendarHandle().getDaysPerDay() / EngineSetting.MILLIS_PER_SECOND;
-
-        return (long) Math.floor(clockManager.getCalendarDay() * secondsPerDay / seconds);
     }
 
     // A draw of the timeline within a window of game time, by the identity and the world's seed
@@ -193,6 +332,20 @@ class NpcLifeBranch extends BranchPackage {
         return raceData.getLifespanYears() + stray * raceData.getLifespanSpreadYears();
     }
 
+    // The day a keeper taking up its tenure on a day was born, of age by a drawn span by then
+    double drawKeeperBirthDay(long identity, double takeDay, RaceData raceData, int daysPerYear) {
+        return takeDay - (raceData.getAdultYears() + draw(identity, EngineSetting.NPC_AGE_SALT)
+                * EngineSetting.NPC_TENURE_TAKEOVER_SPAN_YEARS) * daysPerYear;
+    }
+
+    // The day a being born on a day dies, never before some years past a day it lives to see, and no later than the
+    // day the world's saves say it fell by a blow
+    double resolveLifeEnd(long identity, double birthDay, double livesToDay, RaceData raceData, int daysPerYear) {
+        return Math.min(
+                resolveDeathDay(identity, birthDay, livesToDay, raceData, daysPerYear),
+                saveManager.getFallenDay(worldHandle, identity));
+    }
+
     // The day a being drawn to come of age when it arrives on a day was born
     double drawNewcomerBirthDay(long identity, double arriveDay, RaceData raceData, int daysPerYear) {
         return arriveDay - (raceData.getAdultYears() + draw(identity, EngineSetting.NPC_AGE_SALT)
@@ -212,14 +365,16 @@ class NpcLifeBranch extends BranchPackage {
 
     // Describe \\
 
-    // A being's life, ended no later than the day it fell by a blow, its gender, looks and nature, a child's taken
-    // after its parents, either or both of which may be none
+    // A being's life, ended no later than the day it fell by a blow, its gender, looks and nature, taken after the
+    // parents it inherits from, either or both of which may be none, whoever its parents are
     void describe(
             NpcLineageStruct lineage,
             long identity,
             int generation,
             double birthDay,
             double deathDay,
+            long parentIdentity,
+            long otherParentIdentity,
             NpcLineageStruct mother,
             NpcLineageStruct father,
             NpcHandle npcHandle,
@@ -233,10 +388,8 @@ class NpcLifeBranch extends BranchPackage {
                 generation,
                 birthDay,
                 Math.min(deathDay, saveManager.getFallenDay(worldHandle, identity)),
-                first != null ? first.getIdentity() : EngineSetting.IDENTITY_NONE);
-        lineage.relate(
-                second != null ? second.getIdentity() : EngineSetting.IDENTITY_NONE,
-                EngineSetting.IDENTITY_NONE);
+                parentIdentity);
+        lineage.relate(otherParentIdentity, EngineSetting.IDENTITY_NONE);
         lineage.setNpcID(npcHandle.getNpcID());
         lineage.setGenderIndex(Math.min(
                 raceData.getGenderCount() - 1,
@@ -330,16 +483,6 @@ class NpcLifeBranch extends BranchPackage {
         checkSeconds = EngineSetting.NPC_LIFE_CHECK_SECONDS;
 
         return true;
-    }
-
-    // True when the resident has outlived its years and may pass away unseen
-    boolean hasPassed(int resident) {
-
-        LifeHandle lifeHandle = residents.getEntityInstance(resident).getLifeHandle();
-
-        return lifeHandle.isKnown()
-                && lifeHandle.getDeathDay() <= clockManager.getCalendarDay()
-                && isUnseen(resident);
     }
 
     // True when the resident may come or go unseen: calm, free of any talk, and with no player near

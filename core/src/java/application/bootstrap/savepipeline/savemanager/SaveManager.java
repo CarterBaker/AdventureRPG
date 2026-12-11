@@ -37,6 +37,7 @@ import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectIterator;
 
 public class SaveManager extends ManagerPackage {
 
@@ -412,8 +413,8 @@ public class SaveManager extends ManagerPackage {
         return worldMemoryBranch.resolve(worldHandle).getEpoch();
     }
 
-    // What play last left a being coming into its world at laid back over it: its regards and the names it calls
-    // others by
+    // What play last left a being coming into its world at laid back over it, as much as it still remembers after
+    // the time passed since: its regards and the names it calls others by
     public void recallBeing(EntityInstance entity) {
 
         BeingMemoryStruct being = worldMemoryBranch.resolve(entity.getWorldHandle())
@@ -422,15 +423,23 @@ public class SaveManager extends ManagerPackage {
         if (being == null)
             return;
 
-        for (Long2FloatMap.Entry entry : being.getRegards().long2FloatEntrySet())
-            progressionManager.recallAffinity(entity, entry.getLongKey(), entry.getFloatValue());
+        double day = clockManager.getCalendarDay();
+
+        for (Long2FloatMap.Entry entry : being.getRegards().long2FloatEntrySet()) {
+
+            float regard = resolveRemembered(being, entry.getFloatValue(), day);
+
+            if (regard != 0f)
+                progressionManager.recallAffinity(entity, entry.getLongKey(), regard);
+        }
 
         for (Long2ObjectMap.Entry<String> entry : being.getCalledNames().long2ObjectEntrySet())
-            dialogueManager.recallCalledName(entity, entry.getLongKey(), entry.getValue());
+            if (remembersName(being, entry.getLongKey(), day))
+                dialogueManager.recallCalledName(entity, entry.getLongKey(), entry.getValue());
     }
 
-    // What the players have left a being at kept as it leaves the world, in place of whatever was kept before: its
-    // regard for each character and the name it calls each that asked
+    // What the players have left a being at kept as it leaves the world, in place of whatever was kept before, with
+    // the day: its regard for each character and the name it calls each that asked
     public void keepBeing(EntityInstance entity) {
 
         WorldMemoryStruct memory = worldMemoryBranch.resolve(entity.getWorldHandle());
@@ -439,9 +448,11 @@ public class SaveManager extends ManagerPackage {
 
         being.getRegards().clear();
         being.getCalledNames().clear();
+        being.setKeptDay(clockManager.getCalendarDay());
 
         for (Long2FloatMap.Entry entry : entity.getConductHandle().getAffinities().long2FloatEntrySet())
-            if (playerIdentities.contains(entry.getLongKey()))
+            if (playerIdentities.contains(entry.getLongKey())
+                    && Math.abs(entry.getFloatValue()) >= EngineSetting.WORLD_MEMORY_REGARD_FORGOTTEN)
                 being.getRegards().put(entry.getLongKey(), entry.getFloatValue());
 
         for (Long2ObjectMap.Entry<String> entry : entity.getDispositionHandle().getCalledNames().long2ObjectEntrySet())
@@ -450,6 +461,55 @@ public class SaveManager extends ManagerPackage {
 
         if (being.isEmpty())
             memory.dropBeing(identity);
+    }
+
+    // How much of a regard kept on a day a being still holds on another, worked out from the years since: half gone
+    // every half life, which the stronger the regard the longer it is, and none once below forgetting
+    private float resolveRemembered(BeingMemoryStruct being, float kept, double day) {
+
+        double years = Math.max(0.0, (day - being.getKeptDay()) / clockManager.getDaysPerYear());
+        double halfLife = EngineSetting.WORLD_MEMORY_REGARD_HALF_LIFE_YEARS
+                * (1.0 + Math.abs(kept) / EngineSetting.AFFINITY_MAX * EngineSetting.WORLD_MEMORY_REGARD_KNOWN_SCALE);
+        float remembered = (float) (kept * Math.pow(0.5, years / halfLife));
+
+        return Math.abs(remembered) < EngineSetting.WORLD_MEMORY_REGARD_FORGOTTEN ? 0f : remembered;
+    }
+
+    // True while a being still calls another by the name it was asked to on a day: while it remembers the other at
+    // all, or for some years after
+    private boolean remembersName(BeingMemoryStruct being, long otherIdentity, double day) {
+
+        if (resolveRemembered(being, being.getRegards().get(otherIdentity), day) != 0f)
+            return true;
+
+        return day - being.getKeptDay() < EngineSetting.WORLD_MEMORY_NAME_KEPT_YEARS * clockManager.getDaysPerYear();
+    }
+
+    // Every regard and name kept that its being has forgotten by a day let go, and every being left with none
+    private void forgetFaded(WorldMemoryStruct memory, double day) {
+
+        ObjectIterator<Long2ObjectMap.Entry<BeingMemoryStruct>> beings =
+                memory.getBeings().long2ObjectEntrySet().iterator();
+
+        while (beings.hasNext()) {
+
+            BeingMemoryStruct being = beings.next().getValue();
+            ObjectIterator<Long2ObjectMap.Entry<String>> names =
+                    being.getCalledNames().long2ObjectEntrySet().iterator();
+
+            while (names.hasNext())
+                if (!remembersName(being, names.next().getLongKey(), day))
+                    names.remove();
+
+            ObjectIterator<Long2FloatMap.Entry> regards = being.getRegards().long2FloatEntrySet().iterator();
+
+            while (regards.hasNext())
+                if (resolveRemembered(being, regards.next().getFloatValue(), day) == 0f)
+                    regards.remove();
+
+            if (being.isEmpty())
+                beings.remove();
+        }
     }
 
     // A being fallen on a day no trace of its life held, every trace of its life ending it then
@@ -497,8 +557,11 @@ public class SaveManager extends ManagerPackage {
     // Every being in the world kept, and the world's memory written with the moment its clock counts from
     private void keepWorld(WorldHandle worldHandle) {
 
+        WorldMemoryStruct memory = worldMemoryBranch.resolve(worldHandle);
+
         npcManager.keepResidents();
-        worldMemoryBranch.resolve(worldHandle).setEpoch(clockManager.getClockHandle().getWorldEpochStart());
+        forgetFaded(memory, clockManager.getCalendarDay());
+        memory.setEpoch(clockManager.getClockHandle().getWorldEpochStart());
         worldMemoryBranch.write(worldHandle);
     }
 

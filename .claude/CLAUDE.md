@@ -56,6 +56,8 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
     and a typed value on every number, and the Info Panel showing whatever any window selects.
   - `.claude/docs/GLTF.md`: the glTF subset Import Model and Export Model support, the mapping both ways and the
     traps.
+  - `.claude/docs/Population.md`: how every NPC is a formula of location, time and seed, like a chunk, with player
+    interactions as saved offsets: the owner's design, never to be redesigned.
 - **On demand.** `.claude/docs/Shortcut.md`: editor keyboard shortcuts. Read it before adding, changing or reading
   a key or a modifier in any editor tool.
 - **Pipelines.** Each pipeline has a design file named after it without the suffix (`ProgressionPipeline` is
@@ -94,6 +96,8 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
 @docs/Editor.md
 
 @docs/GLTF.md
+
+@docs/Population.md
 
 ---
 

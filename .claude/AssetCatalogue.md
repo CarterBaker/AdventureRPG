@@ -914,6 +914,14 @@ One line per session that changed this file: the date, what was added or removed
   `BlizzardWeather.arpg`, `WindyWeather.arpg` and `DownpourWeather.arpg` (gust momentum), the tool types
   `tools/Standard.arpg` (where each tool's blocks are gathered) and the schemas `schemas/Weathers.arpg` and
   `schemas/Tools.arpg`, so storms break buildings by block durability and settlements dig and fell for their mending.
+- 2026-12-11: Closed-form lives. Regenerated the livings `livings/Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`,
+  `Lodger.arpg`, `RoughSleeper.arpg`, `Squatter.arpg`, `Wanderer.arpg` and the schema `schemas/Livings.arpg` without
+  `stay_years`, as every stay now lasts a fixed span worked out from the day alone.
+- 2026-12-11: Roaming lives. Added the livings `livings/Outlaw.arpg` and `Peddler.arpg` and the NPCs
+  `npcs/Adventurer.arpg`, `Bandit.arpg` and `Peddler.arpg`; regenerated `livings/Wanderer.arpg` and `Adventurer.arpg`
+  (each now roams the world), the schemas `schemas/Livings.arpg` (`roam`) and `schemas/Biomes.arpg` (`habitability`),
+  and 347 land biomes under `biomes/` with a `habitability` (harsh lands, heights and marshes lower), so beings who roam
+  are found wherever the land suits them.
 
 ## Textures and Sprites (2626 files)
 
@@ -3282,8 +3290,8 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/livings/`
 
-`Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`, `Lodger.arpg`, `RoughSleeper.arpg`, `Squatter.arpg`,
-`Wanderer.arpg`
+`Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`, `Lodger.arpg`, `Outlaw.arpg`, `Peddler.arpg`,
+`RoughSleeper.arpg`, `Squatter.arpg`, `Wanderer.arpg`
 
 ### `assets/loottables/containers/`
 
@@ -3296,7 +3304,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/loottables/npcs/`
 
-`Guard.arpg`, `Miner.arpg`, `Smuggler.arpg`, `Villager.arpg`
+`Adventurer.arpg`, `Bandit.arpg`, `Guard.arpg`, `Miner.arpg`, `Peddler.arpg`, `Smuggler.arpg`, `Villager.arpg`
 
 ### `assets/materials/characters/`
 
@@ -3543,7 +3551,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/npcs/`
 
-`Guard.arpg`, `Miner.arpg`, `Smuggler.arpg`, `Villager.arpg`
+`Adventurer.arpg`, `Bandit.arpg`, `Guard.arpg`, `Miner.arpg`, `Peddler.arpg`, `Smuggler.arpg`, `Villager.arpg`
 
 ### `assets/phrases/`
 

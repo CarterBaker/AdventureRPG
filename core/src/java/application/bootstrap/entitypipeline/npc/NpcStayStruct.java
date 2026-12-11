@@ -1,71 +1,76 @@
 package application.bootstrap.entitypipeline.npc;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
-import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
 public class NpcStayStruct extends StructPackage {
 
     /*
-     * The stays of one being that left the home it was born in, as walked so
-     * far from the day it left: each stay's first and last day, the living
-     * it took up and the place that took it to (none on the road). A stay is
-     * walked only once a later day is asked about, and the walk is done once
-     * the being's life has run out.
+     * One stay of a being that left the home it was born in, as NpcManager
+     * works out the stay a day falls in: its first and last day, the living
+     * it took up and the place that took it to (none on the road), or none
+     * at all before the being left or once its life has run out. Made once
+     * and refilled for every stay asked about; a being's lineage keeps the
+     * last one worked out, so it is drawn again only once the stay is over.
      */
 
-    private final DoubleArrayList starts;
-    private final DoubleArrayList ends;
-    private final ShortArrayList livingIDs;
-    private final IntArrayList places;
-    private boolean done;
+    // Stay
+    private boolean found;
+    private double start;
+    private double end;
+    private short livingID;
+    private int place;
 
-    public NpcStayStruct() {
-        this.starts = new DoubleArrayList();
-        this.ends = new DoubleArrayList();
-        this.livingIDs = new ShortArrayList();
-        this.places = new IntArrayList();
+    // Management \\
+
+    // No stay: the being has not left home, or no longer lives
+    public void clear() {
+        this.found = false;
+        this.livingID = EngineSetting.REGISTRY_RESERVED_ID;
+        this.place = NpcPlaceTableStruct.NONE;
     }
 
-    public void add(double start, double end, short livingID, int place) {
-        starts.add(start);
-        ends.add(end);
-        livingIDs.add(livingID);
-        places.add(place);
+    public void copyFrom(NpcStayStruct other) {
+        this.found = other.found;
+        this.start = other.start;
+        this.end = other.end;
+        this.livingID = other.livingID;
+        this.place = other.place;
     }
 
-    public void finish() {
-        this.done = true;
+    public void set(double start, double end, short livingID, int place) {
+        this.found = true;
+        this.start = start;
+        this.end = end;
+        this.livingID = livingID;
+        this.place = place;
     }
 
-    public int getCount() {
-        return starts.size();
+    // Accessible \\
+
+    public boolean isFound() {
+        return found;
     }
 
-    public boolean isDone() {
-        return done;
+    // True when a stay was found and a day falls within it
+    public boolean holds(double day) {
+        return found && start <= day && day < end;
     }
 
-    public double getStart(int index) {
-        return starts.getDouble(index);
+    public double getStart() {
+        return start;
     }
 
-    public double getEnd(int index) {
-        return ends.getDouble(index);
+    public double getEnd() {
+        return end;
     }
 
-    public short getLivingID(int index) {
-        return livingIDs.getShort(index);
+    public short getLivingID() {
+        return livingID;
     }
 
-    // The place a stay took the being to, NpcPlaceTableStruct.NONE on the road
-    public int getPlace(int index) {
-        return places.getInt(index);
-    }
-
-    // The day after which nothing is yet walked
-    public double getWalkedThrough() {
-        return starts.isEmpty() ? Double.NEGATIVE_INFINITY : ends.getDouble(ends.size() - 1);
+    // The place the stay took the being to, NpcPlaceTableStruct.NONE on the road
+    public int getPlace() {
+        return place;
     }
 }

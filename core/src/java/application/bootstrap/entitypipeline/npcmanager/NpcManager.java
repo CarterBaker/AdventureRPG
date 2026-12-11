@@ -21,6 +21,7 @@ import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
+import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
@@ -37,7 +38,9 @@ import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
+import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -47,6 +50,7 @@ import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.registry.RegistryUtility;
@@ -62,9 +66,10 @@ public class NpcManager extends ManagerPackage {
      * branches sweep; spawnResidents() and despawnResidents() are the one way
      * residents enter and leave it, as the items of the chunk they live in
      * come into and go out of the world. A spot set by hand in a construct
-     * brings in whoever holds it now, traced through NpcLifeBranch from the
-     * spot's first holder; a home brings in its household, the family living
-     * there today as NpcHouseholdBranch walks it from the home's identity,
+     * brings in whoever holds it now, worked out through NpcLifeBranch from
+     * the spot's identity and the day; a home brings in its household, the
+     * family living there today as NpcHouseholdBranch works it out from the
+     * home's identity and the day,
      * each member standing in a floor cell of the home drawn by its identity,
      * every two of them bound as the family makes them (mates, parent and
      * child, brothers and sisters), and the things its household keeps
@@ -85,14 +90,18 @@ public class NpcManager extends ManagerPackage {
      * what the players last left it at laid back over it through SaveManager
      * — its regard for them and the names it calls them by — kept again as it
      * leaves.
-     * Every NPC_LIFE_CHECK_SECONDS a spot's holder that has outlived its years
-     * and may pass unseen leaves the world and the spot's next holder comes
-     * in, and every home in the world is traced again: a member no longer
+     * Every NPC_LIFE_CHECK_SECONDS a spot's holder that no longer holds it
+     * (dead, or its tenure passed on) and may pass unseen leaves the world and
+     * the spot's holder now comes in, and every home in the world is traced
+     * again: a member no longer
      * living there (dead, grown and gone) leaves unseen, one newly come (born,
      * wed, arrived) comes in unseen, and those still there take up the place
      * they now hold and grow, its things coming and going as its ledger
-     * says. Each frame every resident whose chunk has
-     * generated takes stock of the beings about it through
+     * says. Beings who roam the world keep to no place: every check,
+     * everyone whose way NpcRoamBranch puts near a player comes in where none
+     * sees it, on dry ground, and walks after its way, leaving unseen once its
+     * span or life is over or no player is near. Each frame every resident
+     * whose chunk has generated takes stock of the beings about it through
      * NpcPerceptionBranch, which settles its mind, and that mind writes what
      * it wants into its input exactly as the player's keys and mouse would: a
      * calm one wanders through NpcWanderBranch, or mends its village through
@@ -158,6 +167,7 @@ public class NpcManager extends ManagerPackage {
     private NpcPlaceBranch npcPlaceBranch;
     private NpcRoutineBranch npcRoutineBranch;
     private NpcPossessionBranch npcPossessionBranch;
+    private NpcRoamBranch npcRoamBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -182,6 +192,11 @@ public class NpcManager extends ManagerPackage {
     private short mateRelationID;
     private short parentRelationID;
     private short siblingRelationID;
+
+    // Roamers — those found about each player, the lineage one coming in is described into, and the players
+    private NpcRoamStruct roamFound;
+    private NpcLineageStruct roamLineage;
+    private ObjectArrayList<EntityInstance> playerScratch;
 
     // Scratch
     private ObjectArrayList<ItemInstance> itemScratch;
@@ -217,6 +232,7 @@ public class NpcManager extends ManagerPackage {
         this.npcHouseholdBranch = create(NpcHouseholdBranch.class);
         this.npcPossessionBranch = create(NpcPossessionBranch.class);
         this.npcRoutineBranch = create(NpcRoutineBranch.class);
+        this.npcRoamBranch = create(NpcRoamBranch.class);
 
         // Systems
         create(NpcRenderSystem.class);
@@ -231,6 +247,11 @@ public class NpcManager extends ManagerPackage {
         this.vacancies = new ObjectArrayList<>();
         this.vacancyPalettes = new ObjectArrayList<>();
         this.vacancyChunkCoordinates = new LongArrayList();
+
+        // Roamers
+        this.roamFound = new NpcRoamStruct();
+        this.roamLineage = new NpcLineageStruct();
+        this.playerScratch = new ObjectArrayList<>();
 
         // Scratch
         this.itemScratch = new ObjectArrayList<>();
@@ -338,6 +359,11 @@ public class NpcManager extends ManagerPackage {
             return;
         }
 
+        if (residents.isRoaming(resident)) {
+            npcRoamBranch.roam(resident, deltaTime);
+            return;
+        }
+
         if (npcRepairBranch.seek(resident, deltaTime)) {
             npcRoutineBranch.release(resident);
             return;
@@ -357,9 +383,9 @@ public class NpcManager extends ManagerPackage {
 
     // Renew \\
 
-    // Every spot's holder that has outlived its years and may pass unseen leaves and its next holder comes in, every
-    // spot whose holder fell takes its next holder where none sees it come, and every home's household is traced
-    // again as time has left it
+    // Every spot whose tenure has passed to another holder, its holder no longer there and may pass unseen, takes
+    // its next holder, every spot whose holder fell takes its next holder where none sees it come, and every home's
+    // household is traced again as time has left it
     private void renew(float deltaTime) {
 
         if (!npcLifeBranch.isCheckDue(deltaTime))
@@ -369,19 +395,21 @@ public class NpcManager extends ManagerPackage {
 
             int resident = residents.get(i);
 
-            if (residents.isFallen(resident) || residents.getHomeIdentity(resident) != EngineSetting.IDENTITY_NONE
-                    || !npcLifeBranch.hasPassed(resident))
+            if (residents.isFallen(resident) || residents.isRoaming(resident)
+                    || residents.getHomeIdentity(resident) != EngineSetting.IDENTITY_NONE)
                 continue;
 
             ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
                     residents.getHomeChunkCoordinate(resident));
+
+            if (chunkInstance == null || !isSucceeded(resident, chunkInstance))
+                continue;
+
             WorldSpawnPaletteHandle palette = residents.getWorldSpawnPaletteHandle(resident);
             WorldSpawnStruct spawn = residents.getWorldSpawnStruct(resident);
 
             remove(resident);
-
-            if (chunkInstance != null)
-                spawnResident(chunkInstance, palette, spawn);
+            spawnResident(chunkInstance, palette, spawn);
         }
 
         for (int i = vacancies.size() - 1; i >= 0; i--)
@@ -389,6 +417,129 @@ public class NpcManager extends ManagerPackage {
 
         for (int i = 0; i < places.size(); i++)
             renewPlace(i);
+
+        renewRoamers();
+    }
+
+    // Roamers \\
+
+    // Every being who roams the world and may leave does, unseen; every one still about takes up its home where it
+    // stands; and every one whose way now puts it near a player, unseen, on generated dry ground, comes in
+    private void renewRoamers() {
+
+        double day = clockManager.getCalendarDay();
+
+        for (int i = residents.getCount() - 1; i >= 0; i--) {
+
+            int resident = residents.get(i);
+
+            if (!residents.isRoaming(resident) || residents.isFallen(resident))
+                continue;
+
+            if (npcRoamBranch.isGone(resident, day) && npcLifeBranch.isUnseen(resident))
+                remove(resident);
+            else
+                rehome(resident);
+        }
+
+        npcPerceptionBranch.collectPlayers(playerScratch);
+
+        for (int i = 0; i < playerScratch.size(); i++) {
+
+            EntityInstance player = playerScratch.get(i);
+            WorldHandle worldHandle = player.getWorldHandle();
+            long chunk = player.getWorldPositionStruct().getChunkCoordinate();
+            Vector3 position = player.getWorldPositionStruct().getPosition();
+
+            npcRoamBranch.collect(
+                    worldHandle,
+                    (double) Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + position.x,
+                    (double) Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + position.z,
+                    EngineSetting.NPC_ROAM_SPAWN_BLOCKS,
+                    day,
+                    roamFound);
+
+            for (int found = 0; found < roamFound.getCount(); found++)
+                if (isAbsent(roamFound.getIdentity(found)))
+                    spawnRoamer(worldHandle, found);
+        }
+    }
+
+    // A roamer's home taken up afresh in the chunk it stands in, at the point it stands on
+    private void rehome(int resident) {
+
+        EntityInstance entity = residents.getEntityInstance(resident);
+        Vector3 position = entity.getWorldPositionStruct().getPosition();
+        Vector3 size = entity.getSize();
+
+        residents.rehome(resident, entity.getWorldPositionStruct().getChunkCoordinate(),
+                position.x + size.x * 0.5f, position.y, position.z + size.z * 0.5f);
+    }
+
+    // One found roaming comes in where its way puts it, made as the NPC its living roams as, once its chunk has
+    // generated, no player stands near enough to see it come and the ground there is dry
+    private void spawnRoamer(WorldHandle worldHandle, int found) {
+
+        int worldX = (int) Math.floor(roamFound.getPositionX(found));
+        int worldZ = (int) Math.floor(roamFound.getPositionZ(found));
+        long chunkCoordinate = ColumnHeightUtility.resolveColumnChunk(worldHandle, worldX, worldZ);
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(chunkCoordinate);
+
+        if (chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
+            return;
+
+        int blockX = Math.floorMod(worldX, EngineSetting.CHUNK_SIZE);
+        int blockZ = Math.floorMod(worldZ, EngineSetting.CHUNK_SIZE);
+
+        if (npcPerceptionBranch.isPlayerNear(worldHandle, chunkCoordinate,
+                (float) (blockX + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (blockZ + EngineSetting.BLOCK_CENTER_OFFSET),
+                EngineSetting.NPC_LIFE_UNSEEN_BLOCKS))
+            return;
+
+        int blockY = WorldPositionUtility.findSafeSpawnHeight(chunkInstance, blockManager, blockX,
+                EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE, blockZ);
+
+        if (LiquidColumnUtility.isLiquid(
+                LiquidColumnUtility.getBlockAt(chunkInstance, blockManager, blockX, blockY - 1, blockZ)))
+            return;
+
+        short livingID = roamFound.getLivingID(found);
+        NpcHandle npcHandle = npcRoamBranch.resolveNpc(livingID);
+
+        npcLifeBranch.describe(
+                roamLineage,
+                roamFound.getIdentity(found),
+                roamFound.getTenure(found),
+                roamFound.getBirthDay(found),
+                roamFound.getDeathDay(found),
+                EngineSetting.IDENTITY_NONE,
+                EngineSetting.IDENTITY_NONE,
+                null,
+                null,
+                npcHandle,
+                resolveRaceData(npcHandle));
+        roamLineage.comeFromElsewhere();
+
+        int resident = enter(chunkInstance, null, null, npcHandle, roamLineage, blockX, blockY, blockZ);
+
+        residents.roam(resident, livingID, roamFound.getStream(found), roamFound.getPointX(found),
+                roamFound.getPointZ(found), roamFound.getEnd(found));
+    }
+
+    // True when a spot set by hand is held by another than the resident now, dead or its tenure passed on, and the
+    // resident may pass on unseen
+    private boolean isSucceeded(int resident, ChunkInstance chunkInstance) {
+
+        WorldSpawnStruct spawn = residents.getWorldSpawnStruct(resident);
+        long holder = npcLifeBranch.resolveHolder(
+                IdentityUtility.fromSpawn(
+                        chunkInstance.getCoordinate(), spawn.getBlockX(), spawn.getBlockY(), spawn.getBlockZ()),
+                chunkInstance.getWorldHandle(),
+                resolveRaceData(residents.getNpcHandle(resident)));
+
+        return holder != residents.getEntityInstance(resident).getConductHandle().getIdentity()
+                && npcLifeBranch.isUnseen(resident);
     }
 
     // A spot whose holder fell takes its next holder, once no player stands near enough to see it come
@@ -1015,8 +1166,8 @@ public class NpcManager extends ManagerPackage {
     }
 
     // The day a resident fell kept in the world's saves, ending every trace of its life then, every home's things
-    // stood again at once as the lines walked anew give them, and a spot set by hand it held left waiting for its next
-    // holder
+    // stood again at once as its tenures worked out anew give them, and a spot set by hand it held left waiting for
+    // its next holder
     private void forget(int resident) {
 
         EntityInstance entity = residents.getEntityInstance(resident);
@@ -1026,7 +1177,7 @@ public class NpcManager extends ManagerPackage {
         npcHouseholdBranch.forget();
         standWaiting();
 
-        if (residents.getHomeIdentity(resident) != EngineSetting.IDENTITY_NONE)
+        if (residents.getHomeIdentity(resident) != EngineSetting.IDENTITY_NONE || residents.isRoaming(resident))
             return;
 
         vacancies.add(residents.getWorldSpawnStruct(resident));

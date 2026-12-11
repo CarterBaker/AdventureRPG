@@ -15,7 +15,9 @@ public class IdentityUtility extends EngineUtility {
      * is known by its anchor, and each member of its household by the home,
      * the generation keeping it and its place in that family, and each thing
      * its household keeps by the home, the kind of thing and its place among
-     * those of its kind. Identities
+     * those of its kind. A being who roams the world is known by the point of
+     * a roaming living's spread it starts from and the span of years it holds
+     * that point. Identities
      * are 64-bit FNV-1a hashes, salted apart so a name and a spawn never
      * collide by kind. IDENTITY_NONE marks a being nothing remembers.
      */
@@ -92,6 +94,19 @@ public class IdentityUtility extends EngineUtility {
         hash = (hash ^ homeIdentity) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ possessionNameSeed) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ unit) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    // A point of a roaming living's spread: the stream of the living, by its seed, and the point's place in it; the
+    // being of each span of years it is held is known by this and the span, as a spot's holders are
+    public static long fromRoam(long streamSeed, long pointX, long pointZ) {
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ EngineSetting.IDENTITY_ROAM_SALT;
+
+        hash = (hash ^ streamSeed) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ pointX) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ pointZ) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }

@@ -6,13 +6,13 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
-import application.bootstrap.entitypipeline.npc.NpcHomeLineStruct;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLedgerStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.entitypipeline.npc.NpcTenureStruct;
 import application.bootstrap.entitypipeline.possession.PossessionHandle;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
@@ -50,17 +50,20 @@ class NpcPossessionBranch extends BranchPackage {
 
     /*
      * What every home's household keeps, for NpcManager: a ledger of needs
-     * and the things that met them, derived from the home's line, the
+     * and the things that met them, derived from the home's tenures, the
      * world's seed and the calendar and never saved, so a home holds the same
      * things on every visit and a home left for years is found as its
      * household would have left it. Its NPC names the possessions its
-     * households keep. Walking the line's days, each possession is needed by
+     * households keep. The ledger of a tenure is walked over the days of only
+     * the tenures whose people may still live there, from the first of them,
+     * things kept then got a drawn share of their years before, so it costs
+     * the same whatever the day. Walking those days, each possession is needed by
      * as many of it as the members it serves call for, one serving so many;
      * each time one more is needed than is kept, the household gets it a
      * drawn while later, or by a draw stays short of it until the household
      * changes, keeps it for as long as it lasts and needs it again once it is
-     * worn out, and loses everything when the line ends with no heir, a
-     * newcomer starting afresh. The only thing kept is what a player did: a
+     * worn out, and loses everything when the home passes to a newcomer or
+     * stands empty, a newcomer starting afresh. The only thing kept is what a player did: a
      * thing taken stays gone until its household has another a drawn while
      * later, and the taking is forgotten once it has. While a home is in the
      * world every thing kept stands as real furniture, drawn in the home's
@@ -145,7 +148,7 @@ class NpcPossessionBranch extends BranchPackage {
 
     // Ledger \\
 
-    // Every ledger walked let go with the lines it was walked from, everything standing for them taken down first
+    // Every ledger walked let go with the tenures it was walked from, everything standing for them taken down first
     void forget() {
 
         for (Int2ObjectMap.Entry<NpcLedgerStruct> entry : place2Ledger.int2ObjectEntrySet())
@@ -156,21 +159,21 @@ class NpcPossessionBranch extends BranchPackage {
         item2Place.clear();
     }
 
-    // A home's ledger walked at least as far as a day, made again once its line has been walked a generation further
+    // A home's ledger for the tenure a day falls in, walked again once the home has passed into another
     private NpcLedgerStruct resolveLedger(int place, double day) {
 
-        NpcHomeLineStruct line = npcHouseholdBranch.resolveLine(place, day);
+        int tenure = npcHouseholdBranch.resolveTenureIndex(place, day);
         NpcLedgerStruct ledger = place2Ledger.get(place);
 
         if (ledger == null) {
             ledger = new NpcLedgerStruct();
             place2Ledger.put(place, ledger);
-            walk(place, line, ledger);
+            walk(place, tenure, ledger);
         }
 
-        else if (ledger.getGenerationCount() != line.getGenerationCount()) {
+        else if (ledger.getTenure() != tenure) {
             clearStanding(ledger);
-            walk(place, line, ledger);
+            walk(place, tenure, ledger);
         }
 
         return ledger;
@@ -178,21 +181,23 @@ class NpcPossessionBranch extends BranchPackage {
 
     // Walk \\
 
-    // Every thing the household has kept from the world's start through the days its line is walked, each
-    // possession's units walked one by one over the days the family changes on
-    private void walk(int place, NpcHomeLineStruct line, NpcLedgerStruct ledger) {
+    // Every thing the household keeps through the tenure, walked over the days of every tenure whose people may still
+    // live there, each possession's units walked one by one over the days the family changes on
+    private void walk(int place, int tenure, NpcLedgerStruct ledger) {
 
-        ledger.begin(line.getGenerationCount());
+        ledger.begin(tenure);
 
         short[] possessionIDs = resolveNpc(place).getPossessionIDs();
 
         if (possessionIDs.length == 0)
             return;
 
-        double horizon = line.isEnded() ? Double.POSITIVE_INFINITY : line.getWalkedThrough();
+        int lookback = npcHouseholdBranch.resolveLookback(place);
+        double start = npcHouseholdBranch.resolveTenure(place, tenure - lookback).getStart();
+        double horizon = npcHouseholdBranch.resolveTenure(place, tenure).getEnd();
 
-        collectEvents(line, possessionIDs, horizon);
-        collectClears(line);
+        collectEvents(place, tenure, lookback, possessionIDs, start, horizon);
+        collectClears(place, tenure, lookback, start);
         collectNeeds(place, possessionIDs);
 
         long homeIdentity = npcPlaceBranch.getPlaces().getIdentity(place);
@@ -208,12 +213,12 @@ class NpcPossessionBranch extends BranchPackage {
 
             for (int unit = 0; unit < units; unit++)
                 walkUnit(ledger, possession, kind, kinds, unit,
-                        IdentityUtility.fromPossession(homeIdentity, possession.getNameSeed(), unit), horizon);
+                        IdentityUtility.fromPossession(homeIdentity, possession.getNameSeed(), unit), start, horizon);
         }
     }
 
     // One unit through the days: got a drawn while after it is first needed, or by a draw left short until the family
-    // changes, kept until it wears out or the line ends with no heir, then needed again
+    // changes, kept until it wears out or the home passes to a newcomer, then needed again
     private void walkUnit(
             NpcLedgerStruct ledger,
             PossessionHandle possession,
@@ -221,9 +226,9 @@ class NpcPossessionBranch extends BranchPackage {
             int kinds,
             int unit,
             long identity,
+            double start,
             double horizon) {
 
-        double start = clockManager.getStartCalendarDay();
         int daysPerYear = clockManager.getDaysPerYear();
         double day = start;
 
@@ -261,7 +266,7 @@ class NpcPossessionBranch extends BranchPackage {
         }
     }
 
-    // The day a thing kept as the world starts was got, a drawn share of its years before, so things kept from the
+    // The day a thing kept as the walk starts was got, a drawn share of its years before, so things kept from the
     // start wear out apart
     private double resolveFoundDay(
             PossessionHandle possession,
@@ -302,38 +307,42 @@ class NpcPossessionBranch extends BranchPackage {
 
     // Days \\
 
-    // Every day the family's needs may change on, from the world's start to the horizon, in order and each once:
-    // every member's coming, going and death, the ages each possession serves from and to, and every day the home
-    // passes on, its line ends or the next keeper comes
-    private void collectEvents(NpcHomeLineStruct line, short[] possessionIDs, double horizon) {
+    // Every day the family's needs may change on, from the walk's start to the horizon, in order and each once:
+    // every member's coming, going and death, the ages each possession serves from and to, and every day a tenure
+    // starts
+    private void collectEvents(
+            int place,
+            int tenure,
+            int lookback,
+            short[] possessionIDs,
+            double start,
+            double horizon) {
 
-        double start = clockManager.getStartCalendarDay();
         int daysPerYear = clockManager.getDaysPerYear();
 
         events.clear();
         events.add(start);
 
-        for (int i = 0; i < line.getMemberCount(); i++) {
+        for (int index = tenure - lookback * 2; index <= tenure; index++) {
 
-            NpcLineageStruct member = line.getMember(i);
+            NpcTenureStruct tenureStruct = npcHouseholdBranch.resolveTenure(place, index);
 
-            addEvent(member.getArriveDay(), start, horizon);
-            addEvent(member.getLeaveDay(), start, horizon);
-            addEvent(member.getDeathDay(), start, horizon);
+            addEvent(tenureStruct.getStart(), start, horizon);
 
-            for (int j = 0; j < possessionIDs.length; j++) {
+            if (tenureStruct.isVacant())
+                continue;
 
-                PossessionHandle possession = possessionManager.getPossessionHandleFromPossessionID(possessionIDs[j]);
+            addMember(tenureStruct.getKeeperBirthDay(), tenureStruct.getStart(), Double.POSITIVE_INFINITY,
+                    tenureStruct.getKeeperDeathDay(), possessionIDs, daysPerYear, start, horizon);
 
-                addEvent(member.getBirthDay() + possession.getAgeMinYears() * daysPerYear, start, horizon);
-                addEvent(member.getBirthDay() + possession.getAgeMaxYears() * daysPerYear, start, horizon);
-            }
-        }
+            if (tenureStruct.isWed())
+                addMember(tenureStruct.getMateBirthDay(), tenureStruct.getUnionDay(), Double.POSITIVE_INFINITY,
+                        tenureStruct.getMateDeathDay(), possessionIDs, daysPerYear, start, horizon);
 
-        for (int generation = 0; generation < line.getGenerationCount(); generation++) {
-            addEvent(line.getHandedOnDay(generation), start, horizon);
-            addEvent(line.getLineEndDay(generation), start, horizon);
-            addEvent(line.getNextArriveDay(generation), start, horizon);
+            for (int i = 0; i < tenureStruct.getChildCount(); i++)
+                addMember(tenureStruct.getChildBirthDay(i), tenureStruct.getChildBirthDay(i),
+                        tenureStruct.getChildLeaveDay(i), tenureStruct.getChildDeathDay(i), possessionIDs,
+                        daysPerYear, start, horizon);
         }
 
         events.sort(null);
@@ -347,21 +356,48 @@ class NpcPossessionBranch extends BranchPackage {
         events.size(kept);
     }
 
+    // One member's days: its coming, going and death, and the days it reaches each age a possession serves from and to
+    private void addMember(
+            double birthDay,
+            double arriveDay,
+            double leaveDay,
+            double deathDay,
+            short[] possessionIDs,
+            int daysPerYear,
+            double start,
+            double horizon) {
+
+        addEvent(arriveDay, start, horizon);
+        addEvent(leaveDay, start, horizon);
+        addEvent(deathDay, start, horizon);
+
+        for (int j = 0; j < possessionIDs.length; j++) {
+
+            PossessionHandle possession = possessionManager.getPossessionHandleFromPossessionID(possessionIDs[j]);
+
+            addEvent(birthDay + possession.getAgeMinYears() * daysPerYear, start, horizon);
+            addEvent(birthDay + possession.getAgeMaxYears() * daysPerYear, start, horizon);
+        }
+    }
+
     private void addEvent(double day, double start, double horizon) {
         if (day > start && day < horizon)
             events.add(day);
     }
 
-    // Every day a line ended with no heir, everything its household kept gone with it, in order
-    private void collectClears(NpcHomeLineStruct line) {
+    // Every day the home passed to a newcomer or came to stand empty within the walk, everything its household kept
+    // gone with it, in order
+    private void collectClears(int place, int tenure, int lookback, double start) {
 
         clears.clear();
 
-        for (int generation = 0; generation < line.getGenerationCount(); generation++)
-            if (!line.hasHeir(generation))
-                clears.add(line.getLineEndDay(generation));
+        for (int index = tenure - lookback + 1; index <= tenure; index++) {
 
-        clears.sort(null);
+            NpcTenureStruct tenureStruct = npcHouseholdBranch.resolveTenure(place, index);
+
+            if (!tenureStruct.isHeirHeld() && tenureStruct.getStart() > start)
+                clears.add(tenureStruct.getStart());
+        }
     }
 
     // How many of each possession the family needs from each day on, a row of kinds to each day
@@ -420,7 +456,7 @@ class NpcPossessionBranch extends BranchPackage {
         return next < events.size() ? events.getDouble(next) : Double.POSITIVE_INFINITY;
     }
 
-    // The first day after a day that a line ends with no heir, POSITIVE_INFINITY when none does
+    // The first day after a day that the home passes to a newcomer or stands empty, POSITIVE_INFINITY when none does
     private double findClear(double day) {
 
         for (int i = 0; i < clears.size(); i++)
@@ -675,7 +711,7 @@ class NpcPossessionBranch extends BranchPackage {
         return false;
     }
 
-    // One thing standing taken down, as it wears out, goes with its line or is taken up in a hand
+    // One thing standing taken down, as it wears out, goes with its household or is taken up in a hand
     private void takeDown(NpcLedgerStruct ledger, int entry) {
 
         WorldItemInstance item = ledger.getItem(entry);

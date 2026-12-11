@@ -52,8 +52,9 @@ class NpcPerceptionBranch extends BranchPackage {
      * for a speaker by what it heard said to one it thinks well of.
      * findPlayer() finds the nearest player a resident sees within a reach,
      * whom it greets or catches listening in, isPlayerWithin() whether any
-     * player stands near enough to see it pass away, and isPlayerNear()
-     * whether one stands near enough a point to see someone come there.
+     * player stands near enough to see it pass away, isPlayerNear()
+     * whether one stands near enough a point to see someone come there, and
+     * collectPlayers() every player there is, for whatever looks about them.
      */
 
     // Internal
@@ -212,6 +213,18 @@ class NpcPerceptionBranch extends BranchPackage {
         }
 
         return false;
+    }
+
+    // Every player in the world, into a list the caller holds
+    void collectPlayers(ObjectArrayList<EntityInstance> out) {
+
+        ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
+
+        out.clear();
+
+        for (int i = 0; i < combatants.size(); i++)
+            if (playerManager.isPlayer(combatants.get(i)))
+                out.add(combatants.get(i));
     }
 
     // True when any player in a world stands within a reach of a point given in a chunk's frame, seen or not

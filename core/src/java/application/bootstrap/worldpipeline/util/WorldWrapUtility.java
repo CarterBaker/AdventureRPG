@@ -177,11 +177,13 @@ public class WorldWrapUtility extends EngineUtility {
     // Span \\
 
     // The blocks a torus wraps after along each axis, none for a globe's chart
-    private static int spanX(WorldHandle worldHandle) {
+    // The blocks across a torus world's X wrap, none for a globe
+    public static int spanX(WorldHandle worldHandle) {
         return worldHandle.isGlobe() ? 0 : worldHandle.getWorldScale().x;
     }
 
-    private static int spanZ(WorldHandle worldHandle) {
+    // The blocks across a torus world's Z wrap, none for a globe
+    public static int spanZ(WorldHandle worldHandle) {
         return worldHandle.isGlobe() ? 0 : worldHandle.getWorldScale().y;
     }
 

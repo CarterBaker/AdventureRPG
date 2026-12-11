@@ -11,7 +11,8 @@ public enum NpcHouseholdRole {
      * has not yet left home. One who left the home it was born in lives
      * where its living takes it: a LODGER with another family, a GUEST in an
      * inn's room, a VAGRANT at a commons without a roof of its own, or a
-     * SQUATTER in a home standing empty.
+     * SQUATTER in a home standing empty. A ROAMER keeps to no place at all:
+     * it is wherever the living it roams has its way take it.
      */
 
     HOLDER,
@@ -23,7 +24,8 @@ public enum NpcHouseholdRole {
     LODGER,
     GUEST,
     VAGRANT,
-    SQUATTER;
+    SQUATTER,
+    ROAMER;
 
     // Values
     public static final NpcHouseholdRole[] VALUES = values();

@@ -8,9 +8,11 @@ public class LivingData extends DataPackage {
      * Immutable living built from ARPG by LivingBuilder: one way a being that
      * has left the home it was born in may live for a while — the place it
      * takes it to, how likely it is against the others open to it, the
-     * traits a being must hold and must not hold to take it up, the ages it
-     * is open at, in calendar years, and how many years one stay of it lasts
-     * at least and at most before the being takes stock again.
+     * traits a being must hold and must not hold to take it up, and the ages it
+     * is open at, in calendar years. A living that roams also names the NPC
+     * those roaming it are made as and how they spread and move across the
+     * world: the blocks between neighbours, the blocks a day all of them
+     * drift, and how far and how slowly each sways about that drift.
      */
 
     // Identity
@@ -27,9 +29,12 @@ public class LivingData extends DataPackage {
     private final float ageMinYears;
     private final float ageMaxYears;
 
-    // Stay
-    private final float stayMinYears;
-    private final float stayMaxYears;
+    // Roam — the NPC roaming it makes a being, none when it does not roam
+    private final String roamNpcName;
+    private final float roamSpacingBlocks;
+    private final float roamDriftBlocks;
+    private final float roamSwayBlocks;
+    private final float roamSwayDays;
 
     // Constructor \\
 
@@ -42,8 +47,11 @@ public class LivingData extends DataPackage {
             short[] notTraitIDs,
             float ageMinYears,
             float ageMaxYears,
-            float stayMinYears,
-            float stayMaxYears) {
+            String roamNpcName,
+            float roamSpacingBlocks,
+            float roamDriftBlocks,
+            float roamSwayBlocks,
+            float roamSwayDays) {
 
         // Identity
         this.livingName = livingName;
@@ -59,9 +67,12 @@ public class LivingData extends DataPackage {
         this.ageMinYears = ageMinYears;
         this.ageMaxYears = ageMaxYears;
 
-        // Stay
-        this.stayMinYears = stayMinYears;
-        this.stayMaxYears = stayMaxYears;
+        // Roam
+        this.roamNpcName = roamNpcName;
+        this.roamSpacingBlocks = roamSpacingBlocks;
+        this.roamDriftBlocks = roamDriftBlocks;
+        this.roamSwayBlocks = roamSwayBlocks;
+        this.roamSwayDays = roamSwayDays;
     }
 
     // Accessible \\
@@ -98,11 +109,23 @@ public class LivingData extends DataPackage {
         return ageMaxYears;
     }
 
-    public float getStayMinYears() {
-        return stayMinYears;
+    public String getRoamNpcName() {
+        return roamNpcName;
     }
 
-    public float getStayMaxYears() {
-        return stayMaxYears;
+    public float getRoamSpacingBlocks() {
+        return roamSpacingBlocks;
+    }
+
+    public float getRoamDriftBlocks() {
+        return roamDriftBlocks;
+    }
+
+    public float getRoamSwayBlocks() {
+        return roamSwayBlocks;
+    }
+
+    public float getRoamSwayDays() {
+        return roamSwayDays;
     }
 }

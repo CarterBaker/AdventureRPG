@@ -811,7 +811,6 @@ public class EditorSetting {
     public static final String DEV_INFO_ROW_BORN = "Born";
     public static final String DEV_INFO_ROW_DIES = "Dies";
     public static final String DEV_INFO_ROW_LINE = "Line";
-    public static final String DEV_INFO_LINE_FIRST = "of the first generation there";
     public static final String DEV_INFO_LINE_CHILD = "born there";
     public static final String DEV_INFO_LINE_NEWCOMER = "came from elsewhere";
     public static final String DEV_INFO_ROW_HOUSEHOLD = "Household";
@@ -820,7 +819,7 @@ public class EditorSetting {
     public static final String[] DEV_INFO_HOUSEHOLD_ROLES = {
             "holds a spot of its own", "head of the home", "mate of the head", "elder of the home",
             "child of the home", "kin of the head", "lodges with the family", "has a room at the inn",
-            "sleeps rough at the commons", "squats in an empty home"};
+            "sleeps rough at the commons", "squats in an empty home", "roams the land"};
     public static final float DEV_INFO_FACED_REACH_BLOCKS = 8f;
     public static final String DEV_INFO_NO_PLAYER = "No player in this window";
     public static final String DEV_INFO_NONE = "None";
@@ -834,7 +833,7 @@ public class EditorSetting {
     public static final String DEV_INFO_FORMAT_TEMPERATURE = "%.1f°";
     public static final String DEV_INFO_FORMAT_CLOCK = "%02d:%02d";
     public static final String DEV_INFO_FORMAT_YEARS = "%d years";
-    public static final String DEV_INFO_FORMAT_LINE = "generation %d, %s";
+    public static final String DEV_INFO_FORMAT_LINE = "tenure %d, %s";
     public static final String DEV_INFO_FORMAT_POSSESSIONS = "%d things, short of %d";
 
     // Dev Time — units, the groups the command console's dials sit in, and how the clock is described

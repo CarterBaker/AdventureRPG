@@ -132,18 +132,24 @@ between two replies is strong.
   the same when it falls (tiers still tilted by luck).
 - **Lives** (`LifeHandle`, `NpcLifeBranch`). A race's `life` gives its `lifespan`, the `spread` one life strays from it
   either way and the `adult` age, in calendar years of the game's calendar (Human: 70, 10, 16). Ages, birthdays and
-  deaths are measured on one count of calendar days (`ClockManager.getCalendarDay`). Nothing of a life is saved: a
-  spot's whole timeline is decided by code, as the ground is. Its first holder (known by the spot's identity) is of
-  age somewhere within its drawn lifespan as the world starts; when a holder dies, the spot passes to its child (at
-  `NPC_LINEAGE_CHILD_CHANCE`, born `NPC_PARENT_AGE_SPAN_YEARS` past the parent's coming of age, and only if grown by
-  then) or else to a newcomer of age, its identity `IdentityUtility.fromLineage(spot, generation)`. Ages, lifespans
-  and handings on are drawn by identity salted with the world's seed; gender, looks and traits by identity alone. A
-  child keeps each of its parent's palette colors at `NPC_COLOR_INHERIT_CHANCE` and leans its shapes
-  `NPC_SHAPE_INHERIT_SHARE` toward its parent's. A spot is traced from its first holder to whoever holds it each time
-  it comes into the world, so a world left unvisited for years is found aged, dead and replaced as it would have
-  been. Every `NPC_LIFE_CHECK_SECONDS` a calm resident free of talk that has outlived its years, with no player within
-  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's next holder comes in. The game clock counts from a moment
-  of real time kept in the world's saves, so time passes while no one plays and a world left alone is found aged; the
+  deaths are measured on one count of calendar days (`ClockManager.getCalendarDay`). Nothing of a life is saved, and
+  nothing is walked from the world's start (owner, 216: a long-lasting world never gets slower; everything is worked out
+  from the day asked about, the seed and the players' doings alone, as a chunk is). **Tenures:** every line of holders,
+  a spot's or a home's, is cut into tenures on a grid of its own (`resolveTenure`, `resolveTenureStart`), each lasting
+  its race's `adult` years plus `NPC_TENURE_PAST_ADULT_YEARS`, its start strayed later by a drawn share up to
+  `NPC_TENURE_JITTER_SHARE`, the grid's phase drawn by the line's identity; the tenure a day falls in is found at once,
+  and tenure indices run back before the world's start as far as asked. Each tenure's keeper takes its place of age by a
+  drawn `NPC_TENURE_TAKEOVER_SPAN_YEARS` and lives at least `NPC_LIFE_LEFT_MIN_YEARS` past it. A spot's tenure holder
+  (`IdentityUtility.fromLineage(spot, tenure)`) is the last holder's child at `NPC_LINEAGE_CHILD_CHANCE` when it was
+  born once that one came of age, within its bearing years and before it died, else a newcomer; when the holder dies
+  before its tenure ends, a newcomer of age stands in from that day (at most `NPC_STAND_IN_MAX`). Ages, lifespans and
+  handings on are drawn by identity salted with the world's seed; gender, looks and traits by identity alone. A child
+  keeps each of its parents' palette colors at `NPC_COLOR_INHERIT_CHANCE` and leans its shapes `NPC_SHAPE_INHERIT_SHARE`
+  toward theirs; looks and nature pass down a line for at most `NPC_INHERIT_ERA_TENURES` tenures (a line draws afresh at
+  every tenure index divisible by it), so describing anyone looks back a bounded way. Every `NPC_LIFE_CHECK_SECONDS` a
+  calm resident free of talk that no longer holds its spot (dead, or its tenure passed on), with no player within
+  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's holder now comes in. The game clock counts from a moment of
+  real time kept in the world's saves, so time passes while no one plays and a world left alone is found aged; the
   console's `time` command moves it to test ageing.
 - **Households and places** (`NpcHouseholdBranch`, `NpcStayBranch`, `NpcPlaceBranch`). Nothing about who lives
   where is simulated or saved: like a chunk, any place at any day is derived from the seed, the time and formulas
@@ -152,27 +158,57 @@ between two replies is strong.
   where those without a roof gather; a place with no floor cell, its people standing on the ground about it). Every
   place a settlement's or road's plan stands is known from the plan without any chunk generating, by its anchor
   (`IdentityUtility.fromHome`), and the places within `NPC_PLACE_REACH_BLOCKS` of one are found in a fixed order.
-  - **A home's line** is walked once from the world's start, a generation at a time as later days are asked about,
-    and kept for the session: the first keeper is of age within its life as the world starts; a keeper takes a mate
-    at `NPC_HOUSEHOLD_MATE_CHANCE`, born within `NPC_HOUSEHOLD_AGE_GAP_YEARS` of it and joining it within
-    `NPC_HOUSEHOLD_UNION_SPAN_YEARS` once both are of age; the couple has children by `NPC_HOUSEHOLD_CHILD_WEIGHTS`,
-    each taking after both parents; a child leaves home within `NPC_HOUSEHOLD_LEAVE_SPAN_YEARS` of coming of age,
-    save the heir (the first child, from a drawn one, to outlive both parents), who keeps the home from its own union
-    or its parents' deaths, its parents living on as elders and its unmarried brothers and sisters as kin. A line that
-    ends with no heir leaves the home standing empty (at `NPC_HOME_VACANCY_CHANCE`, for a drawn
-    `NPC_HOME_VACANCY_MIN_YEARS` to `MAX_YEARS`) before a newcomer of age takes it.
+  - **A home's tenures** (`NpcTenureStruct`), each worked out from the home's identity and the tenure's index alone:
+    the tenure stands empty at `NPC_HOME_VACANCY_CHANCE`; otherwise its keeper is the child of the couple keeping the
+    tenure before (an heir) at `NPC_HOUSEHOLD_HEIR_CHANCE` when neither tenure stands empty and the child, its birthday
+    drawn from the tenure's start, was born once they were wed, before either died or was past bearing, and lives to
+    take it; else a newcomer of age. The keeper takes a mate at `NPC_HOUSEHOLD_MATE_CHANCE`, born within
+    `NPC_HOUSEHOLD_AGE_GAP_YEARS` of it and joining it within `NPC_HOUSEHOLD_UNION_SPAN_YEARS` once both are of age and
+    the tenure has begun; the couple has children by `NPC_HOUSEHOLD_CHILD_WEIGHTS`, and the next tenure's heir among
+    them when it is an heir's; a child leaves home within `NPC_HOUSEHOLD_LEAVE_SPAN_YEARS` of coming of age, save the
+    heir, who keeps the home from its tenure on. Keepers and mates live out their days there, elders once the home has
+    passed on (to their child or, as a retiring couple handing on a farm, to a newcomer), and children not yet gone stay
+    as kin. Who lives in a home on a day is the people of the tenure it falls in and of the tenures before it whose
+    people may still live (`resolveLookback`, from the race's longest life over the shortest tenure). Only a tenure's
+    dates are worked out first; its people's lineages are described once asked for, and tenures are kept in a cache of
+    `NPC_TENURE_CACHE_MAX`, the least recently asked for let go.
   - **Backstories.** A newcomer and every mate come from elsewhere. Read only when they are first needed, their
     backstory is a real home within reach, the first, counting round from one their identity draws
     (`NPC_BACKSTORY_TRIES`), whose keeping couple was alive, wed and bearing on their birthday: that home is where they
     were born and that couple their parents (or a land further off when none fits). The link is one look into another
-    home's own line, never a chain, so nothing cascades.
-  - **Those who leave home** live a run of stays (`NpcStayBranch`), each drawn by their identity and its number: a
-    living (`livings/`, the Livings schema: `place` lodge, inn, commons, squat or road, `weight`, `traits`,
-    `not_traits`, `age_min`, `age_max`, `stay_years`) by weight among those that admit them as they stand and that a
-    place within reach of the home they were born in offers that day, the place drawn among those offering it, for a
-    drawn span (a squat no longer than the home stands empty). Lodging with a family, a room at an inn, sleeping
-    rough, squatting and the road are content; at least one living must take a being to the road, the fallback.
-  - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own line's members at home, and everyone who
+    home's tenures on that day, never a chain, so nothing cascades.
+  - **Those who leave home** (`NpcStayBranch`) live in stays of `NPC_STAY_YEARS` from the day they leave, each but the
+    first starting a drawn share up to `NPC_STAY_JITTER_SHARE` later than its place on that grid, so the stay a day
+    falls in is found at once. Each takes up a living (`livings/`, the Livings schema: `place` lodge, inn, commons,
+    squat or road, `weight`, `traits`, `not_traits`, `age_min`, `age_max`) by weight among those that admit them as they
+    stand and whose kind of place stands within reach of the home they were born in, the place the first of that kind
+    within reach, counting round from a drawn one, that takes them then (a lodging home lived in, a squat standing
+    empty) within `NPC_STAY_PLACE_TRIES`, else the road; a squat sends them to the road once its home is lived in
+    again. A stay is drawn once and kept on the being's lineage until a day past it is asked about. Lodging with a
+    family, a room at an inn, sleeping rough, squatting and the road are content; at least one living must take a being
+    to the road, the fallback.
+  - **Roaming the world** (`NpcRoamBranch`; the design is `.claude/docs/Population.md`). Beings who
+    keep to no place are answered from a place and a moment as a chunk's ground is: nothing is stored, walked or
+    simulated, and they may go anywhere in the world over the years. A living with a `roam` object (`npc` the NPC its
+    beings are made as, `spacing_blocks` between neighbours, `drift_blocks` a day, `sway_blocks` and `sway_days`) is
+    spread over the whole world in `NPC_ROAM_STREAMS` streams, each an even spread of points (fitted to the world's
+    wrap), one being to a point for each span of `NPC_ROAM_TENURE_YEARS` (`IdentityUtility.fromRoam`, then
+    `fromLineage` by the span). Time carries every point of a stream along one smooth way: the stream drifts at the
+    living's pace along a heading turning full circle every `NPC_ROAM_TURN_YEARS` (summed in closed form), and sways
+    across then along in two waves each, leaning no more than `NPC_ROAM_SLOPE`, so the way can be run backwards
+    exactly: a place is run back to where its points started, the few points there carried forward, and whichever
+    stands at the place now is there, the same being wherever its way goes. No roamer moves faster than
+    `NPC_ROAM_PACE_SHARE` of a walker (a living's sway and drift are slowed to fit), so one in the world can always
+    keep to its way. A being stands where its way puts it only while the biomes there (their blended `habitability`, 0
+    to 1, an ocean's 0) are at least as habitable as it is hardy (a draw of its own), so deserts are thinly peopled
+    and the sea empty, and only while it lives (its age drawn within its living's as its span starts). Every
+    `NPC_LIFE_CHECK_SECONDS` everyone whose way comes within `NPC_ROAM_SPAWN_BLOCKS` of a player comes in where no
+    player sees it, on dry ground of a chunk that has generated, as a roamer (`NpcHouseholdRole.ROAMER`), and walks
+    after its way a little ahead of now; it leaves unseen once its span or life is over or no player is within
+    `NPC_ROAM_LEAVE_BLOCKS`. Where it stood on any earlier day, and so where it came from, is the same way read then;
+    nothing is worked out about its past until something asks. Starter content: the Wanderer (villagers), Peddler,
+    Adventurer and Outlaw (bandits, hostile to strangers) livings, the Adventurer, Bandit and Peddler NPCs.
+  - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own tenures' people at home, and everyone who
     left a home within reach whose stay that day is there, no more than the place takes (a home's
     `NPC_HOUSEHOLD_MAX`, an inn's rooms, a commons' `NPC_COMMONS_MAX`). A member's place (`NpcHouseholdRole`: head,
     mate, elder, child, kin, lodger, guest, vagrant, squatter; a spot set by hand is a holder) is on the resident table,
@@ -205,34 +241,36 @@ between two replies is strong.
   resident walks there, then keeps it; one coming into the world is stood where its day has it now. Wandering draws a
   point for every `NPC_WANDER_WINDOW_SECONDS` of game time by the identity. An NPC with no schedule wanders about its
   spot. The Preview read-out names what the resident faced is doing.
-- **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps
-  is a ledger of needs and the things that met them, derived from the home's line, the world's seed and the calendar
+- **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps is
+  a ledger of needs and the things that met them, derived from the home's tenures, the world's seed and the calendar
   like everything else and never saved; nothing about any one kind of thing is code. A home's NPC names the
   `possessions` its households keep. A possession names the `furnishing` table its things are drawn from (the home's
   architecture's own piece where it fills the table), its `tags` activities ask for it by, the members it serves (the
   household `roles`, the family's when none; `age_min`, `age_max`; holding one of its `traits` when any, none of its
-  `not_traits`), how many one `serves`, the `chance` a household gets one each time the need arises and the
-  `delay_days` after, how many `lasts_years` one lasts (none for good), the `loot` one found is filled from and
-  `rest_blocks`. Walking the line's days (every coming, going, death, age a possession serves from or to, handing on
-  and line end), each possession is needed by as many of it as the members it serves call for; each unit, the first
-  day one more is needed than is kept, is got a drawn while later or, by a draw, left short until the family changes,
-  kept until it wears out (its years strayed `NPC_POSSESSION_LASTS_SPREAD` either way) and needed again, and lost when
-  the line ends with no heir, a newcomer starting afresh; things kept as the world starts were got a drawn share of
-  their years before. A home's construct leaves the furnishing tables of its household's possessions to the household
+  `not_traits`), how many one `serves`, the `chance` a household gets one each time the need arises and the `delay_days`
+  after, how many `lasts_years` one lasts (none for good), the `loot` one found is filled from and `rest_blocks`. The
+  ledger of the tenure a day falls in is walked over the days of only the tenures whose people may still live there
+  (every coming, going, death, age a possession serves from or to, and tenure start), from the first of them, so it
+  costs the same whatever the day, and is walked again once the home passes into the next tenure: each possession is
+  needed by as many of it as the members it serves call for; each unit, the first day one more is needed than is kept,
+  is got a drawn while later or, by a draw, left short until the family changes, kept until it wears out (its years
+  strayed `NPC_POSSESSION_LASTS_SPREAD` either way) and needed again, and lost when the home passes to a newcomer or
+  stands empty, the newcomer starting afresh; things kept as the walk starts were got a drawn share of their years
+  before. A home's construct leaves the furnishing tables of its household's possessions to the household
   (`ConstructStampBranch.furnish`). While a home is in the world everything kept stands as real furniture
   (`WorldItemPlacementSystem.placeFurniture`), in the order things came: in the construct's own places for its table
   first, counting round from one drawn by the thing's identity, else on the first free floor cell from a drawn one at a
   drawn turn, so it stands alike every visit; all at once the first time the home stands, and afterwards what comes or
-  goes waits until no player is within `NPC_LIFE_UNSEEN_BLOCKS`. Each standing thing serves its members in family
-  order, as many as it serves, which is how an activity finds the bed, chair or broom that is the being's. Starter
-  content: beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks,
-  sideboards, a broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse,
-  with activities that use them (sleeping, sitting, cooking, chopping, digging, fetching water, playing music, reading,
-  writing, playing, tidying). A thing a player takes up (`NpcManager.takePossession`, from `ItemBranch.pickUp`) is
-  gone from its household from that day until it has another a drawn while later: the one thing kept, in the world's
-  memory, and forgotten once the replacement has come. What a player leaves in a household's chest it opened is kept
-  with the world's items and laid back over it as it stands again. The Preview read-out counts what the faced resident's household
-  keeps and is short of; what it lacks is there for talk and quests to bring up.
+  goes waits until no player is within `NPC_LIFE_UNSEEN_BLOCKS`. Each standing thing serves its members in family order,
+  as many as it serves, which is how an activity finds the bed, chair or broom that is the being's. Starter content:
+  beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks, sideboards, a
+  broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse, with activities
+  that use them (sleeping, sitting, cooking, chopping, digging, fetching water, playing music, reading, writing,
+  playing, tidying). A thing a player takes up (`NpcManager.takePossession`, from `ItemBranch.pickUp`) is gone from its
+  household from that day until it has another a drawn while later: the one thing kept, in the world's memory, and
+  forgotten once the replacement has come. What a player leaves in a household's chest it opened is kept with the
+  world's items and laid back over it as it stands again. The Preview read-out counts what the faced resident's
+  household keeps and is short of; what it lacks is there for talk and quests to bring up.
 - **Growing up.** A being's size and build are drawn by its identity across its template's range. A child stands the
   race's `life.child_scale` of its grown height at birth and grows to it as it comes of age, and weighs the race's
   `life.age_shape` slider (when named) fully at birth and not at all once grown (the standard age morph; none is
@@ -258,7 +296,12 @@ between two replies is strong.
 - **Only what the players change is kept** (owner's rule: everything NPCs are and do falls out of the seed, the time
   and formulas; the players are the only perturbation). The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
   `SaveManager`'s `WorldMemoryBranch`) holds each being's regard for the characters of the world and the names it calls
-  those that asked (`keepBeing` as it leaves the world and as the world is saved, `recallBeing` as it comes in), and
+  those that asked, with the day they were kept (`keepBeing` as it leaves the world and as the world is saved,
+  `recallBeing` as it comes in). Nothing ticks while it is away: as it comes again, what it still remembers is worked
+  out from the time passed (`resolveRemembered`), a regard halving every `WORLD_MEMORY_REGARD_HALF_LIFE_YEARS`, longer
+  the stronger it is (1 + `WORLD_MEMORY_REGARD_KNOWN_SCALE` times as long at the strongest), forgotten below
+  `WORLD_MEMORY_REGARD_FORGOTTEN`, and a name kept while the character is remembered or for
+  `WORLD_MEMORY_NAME_KEPT_YEARS`; whatever is forgotten is dropped as the world is saved. It also holds
   the day each being fell that no trace of its life held: every trace (`NpcLifeBranch.describe`) ends its life then,
   so a death in play runs through its household, its spot and everything traced after it, and each thing a household
   keeps that a player took with the day it was taken and the day its household has another, forgotten once that day
