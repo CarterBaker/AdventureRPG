@@ -166,6 +166,11 @@ public class ItemDefinitionManager extends ManagerPackage {
 
     // Every Piece \\
 
+    // Main thread — every block and content piece built now, so threads that stand pieces only ever read them
+    public void prepareBlockPieces() {
+        requestAllPieces();
+    }
+
     // Builds the piece of every block and content that breaks into one, the first time every item is needed
     private void requestAllPieces() {
 

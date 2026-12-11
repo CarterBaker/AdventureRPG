@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.awaylife;
 
+import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -11,8 +12,10 @@ public class AwayLifeRecordStruct extends StructPackage {
      * in its save: the game day it was last seen on, the day its present life
      * away began and how many days it has spent living it, how many of its
      * stages it has reached, and every structure it stood along the way, the
-     * first the place the rest are stood about. A character never seen yet
-     * holds no day, and makes nothing of the time before it was.
+     * first the place the rest are stood about, and the structure it set its
+     * things down at while away with those of them not yet standing there. A
+     * character never seen yet holds no day, and makes nothing of the time
+     * before it was.
      */
 
     // Seen
@@ -24,12 +27,20 @@ public class AwayLifeRecordStruct extends StructPackage {
     private int stagesReached;
     private final ObjectArrayList<WorldPlacementStruct> structures;
 
+    // Set Down — the structure the character's things were set down at, none when none were, and those of them still
+    // to stand there
+    private WorldPlacementStruct setDownAt;
+    private final ObjectArrayList<ItemInstance> setDown;
+
     // Constructor \\
 
     public AwayLifeRecordStruct() {
 
         // Life
         this.structures = new ObjectArrayList<>();
+
+        // Set Down
+        this.setDown = new ObjectArrayList<>();
 
         reset();
     }
@@ -40,6 +51,7 @@ public class AwayLifeRecordStruct extends StructPackage {
     public void reset() {
         this.seenDay = Double.NaN;
         beginLife(Double.NaN);
+        clearSetDown();
     }
 
     // A life away begun afresh on a day, nothing yet made of it
@@ -58,6 +70,9 @@ public class AwayLifeRecordStruct extends StructPackage {
         this.stagesReached = other.stagesReached;
         structures.clear();
         structures.addAll(other.structures);
+        this.setDownAt = other.setDownAt;
+        setDown.clear();
+        setDown.addAll(other.setDown);
     }
 
     public void see(double day) {
@@ -86,6 +101,33 @@ public class AwayLifeRecordStruct extends StructPackage {
     // The structure last stood taken off the record, none when nothing was stood
     public WorldPlacementStruct takeLastStructure() {
         return structures.isEmpty() ? null : structures.remove(structures.size() - 1);
+    }
+
+    // Set Down \\
+
+    // A thing the character carried set down while away at a structure, to stand there once it is in the world
+    public void setDown(WorldPlacementStruct at, ItemInstance itemInstance) {
+        this.setDownAt = at;
+        setDown.add(itemInstance);
+    }
+
+    // Every thing still to be set down let go, stood or handed back
+    public void clearSetDown() {
+        this.setDownAt = null;
+        setDown.clear();
+    }
+
+    public boolean hasSetDown() {
+        return !setDown.isEmpty();
+    }
+
+    // The structure the character's things were set down at, none when none were
+    public WorldPlacementStruct getSetDownAt() {
+        return setDownAt;
+    }
+
+    public ObjectArrayList<ItemInstance> getSetDown() {
+        return setDown;
     }
 
     // Accessible \\

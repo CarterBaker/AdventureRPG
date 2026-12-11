@@ -58,6 +58,7 @@ class WeatherBuilder extends BuilderPackage {
         float windSpeedScale = parseFloat(arpg, "windSpeedScale", EngineSetting.DEFAULT_WEATHER_WIND_SPEED_SCALE);
         float windTurbulenceScale = parseFloat(
                 arpg, "windTurbulenceScale", EngineSetting.DEFAULT_WEATHER_WIND_TURBULENCE_SCALE);
+        float gustMomentum = parseFloat(arpg, "gustMomentum", EngineSetting.DEFAULT_WEATHER_GUST_MOMENTUM);
         float fogDensityScale = parseFloat(arpg, "fogDensityScale", EngineSetting.DEFAULT_WEATHER_FOG_DENSITY_SCALE);
         float humidity = parseFloat(arpg, "humidity", EngineSetting.DEFAULT_WEATHER_HUMIDITY);
         float visibility = parseFloat(arpg, "visibility", EngineSetting.DEFAULT_WEATHER_VISIBILITY);
@@ -86,6 +87,7 @@ class WeatherBuilder extends BuilderPackage {
                 precipitationIntensity,
                 windSpeedScale,
                 windTurbulenceScale,
+                gustMomentum,
                 fogDensityScale,
                 humidity,
                 visibility,

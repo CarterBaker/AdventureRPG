@@ -4,6 +4,7 @@ import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
+import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -14,7 +15,9 @@ public class ChunkEditStruct extends StructPackage {
      * Every cell of one chunk the world was changed in after it was
      * generated, in the chunk's canonical axes: the cell packed from its
      * height and its place across and along the chunk, what it holds now, its
-     * block, sub-block mask and coverage, and, once the chunk has generated
+     * block, sub-block mask and coverage, the calendar day it was last
+     * changed on, so its settlement can mend it in time, and, once the chunk
+     * has generated
      * this session, what generation stood there, so the cell can be given
      * back. A cell edited again is written over, so each is kept once
      * whatever was done to it, and a cell brought back to what generation
@@ -27,6 +30,7 @@ public class ChunkEditStruct extends StructPackage {
     private final ShortArrayList blocks;
     private final IntArrayList masks;
     private final ShortArrayList coverages;
+    private final DoubleArrayList days;
 
     // Original — what generation stood in each cell, known once the chunk has generated this session
     private final BooleanArrayList known;
@@ -45,6 +49,7 @@ public class ChunkEditStruct extends StructPackage {
         this.blocks = new ShortArrayList();
         this.masks = new IntArrayList();
         this.coverages = new ShortArrayList();
+        this.days = new DoubleArrayList();
 
         // Original
         this.known = new BooleanArrayList();
@@ -55,21 +60,23 @@ public class ChunkEditStruct extends StructPackage {
 
     // Management \\
 
-    // A cell as the world's saves keep it, before the chunk has generated and what stood there is known
-    public void add(int cell, short blockID, int mask, short coverage) {
+    // A cell as the world's saves keep it, changed on a day, before the chunk has generated and what stood there is
+    // known
+    public void add(int cell, short blockID, int mask, short coverage, double day) {
         cell2Index.put(cell, cells.size());
         cells.add(cell);
         blocks.add(blockID);
         masks.add(mask);
         coverages.add(coverage);
+        days.add(day);
         known.add(false);
         originalBlocks.add(EngineSetting.REGISTRY_RESERVED_ID);
         originalMasks.add(EngineSetting.SUB_BLOCK_MASK_EMPTY);
         originalCoverages.add(CoverageUtility.NONE);
     }
 
-    // A cell changed live: what stood there first is kept as its original the first time it changes, and a cell
-    // changed back to that is forgotten
+    // A cell changed live on a day: what stood there first is kept as its original the first time it changes, and a
+    // cell changed back to that is forgotten
     public void record(
             int cell,
             short priorBlockID,
@@ -77,12 +84,13 @@ public class ChunkEditStruct extends StructPackage {
             short priorCoverage,
             short blockID,
             int mask,
-            short coverage) {
+            short coverage,
+            double day) {
 
         int index = cell2Index.get(cell);
 
         if (index == EngineSetting.INDEX_NOT_FOUND) {
-            add(cell, blockID, mask, coverage);
+            add(cell, blockID, mask, coverage, day);
             index = cells.size() - 1;
             setOriginal(index, priorBlockID, priorMask, priorCoverage);
         }
@@ -90,6 +98,7 @@ public class ChunkEditStruct extends StructPackage {
         blocks.set(index, blockID);
         masks.set(index, mask);
         coverages.set(index, coverage);
+        days.set(index, day);
 
         if (isOriginal(index))
             remove(index);
@@ -115,6 +124,7 @@ public class ChunkEditStruct extends StructPackage {
             blocks.set(index, blocks.getShort(last));
             masks.set(index, masks.getInt(last));
             coverages.set(index, coverages.getShort(last));
+            days.set(index, days.getDouble(last));
             known.set(index, known.getBoolean(last));
             originalBlocks.set(index, originalBlocks.getShort(last));
             originalMasks.set(index, originalMasks.getInt(last));
@@ -126,6 +136,7 @@ public class ChunkEditStruct extends StructPackage {
         blocks.removeShort(last);
         masks.removeInt(last);
         coverages.removeShort(last);
+        days.removeDouble(last);
         known.removeBoolean(last);
         originalBlocks.removeShort(last);
         originalMasks.removeInt(last);
@@ -133,6 +144,11 @@ public class ChunkEditStruct extends StructPackage {
     }
 
     // Accessible \\
+
+    // The calendar day a cell was last changed on
+    public double getDay(int index) {
+        return days.getDouble(index);
+    }
 
     public int size() {
         return cells.size();

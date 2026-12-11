@@ -32,6 +32,7 @@ public class WeatherData extends DataPackage {
     private final float precipitationIntensity;
     private final float windSpeedScale;
     private final float windTurbulenceScale;
+    private final float gustMomentum;
     private final float fogDensityScale;
     private final float humidity;
     private final float visibility;
@@ -50,6 +51,7 @@ public class WeatherData extends DataPackage {
             float precipitationIntensity,
             float windSpeedScale,
             float windTurbulenceScale,
+            float gustMomentum,
             float fogDensityScale,
             float humidity,
             float visibility,
@@ -65,6 +67,7 @@ public class WeatherData extends DataPackage {
         this.precipitationIntensity = precipitationIntensity;
         this.windSpeedScale = windSpeedScale;
         this.windTurbulenceScale = windTurbulenceScale;
+        this.gustMomentum = gustMomentum;
         this.fogDensityScale = fogDensityScale;
         this.humidity = humidity;
         this.visibility = visibility;
@@ -111,6 +114,11 @@ public class WeatherData extends DataPackage {
 
     public float getWindTurbulenceScale() {
         return windTurbulenceScale;
+    }
+
+    // The momentum of its strongest gusts, in a blow's units, so a gust breaks what a blow as strong would
+    public float getGustMomentum() {
+        return gustMomentum;
     }
 
     public float getFogDensityScale() {

@@ -40,7 +40,8 @@ public class DevInfoSystem extends SystemPackage {
      * how far the sun is and how much the air flattens it, the weather,
      * temperature and wind, and the life of the resident its player faces:
      * its name, age, the days it was born and dies on, where it stands in
-     * the line of its spot or home and the place it holds in its household.
+     * the line of its spot or home, the place it holds in its household and
+     * how many things its household keeps and lacks.
      * The Properties tab lists it while the Preview was
      * worked in last.
      * Its revision moves a few times a second, so the rows refresh in place
@@ -253,6 +254,10 @@ public class DevInfoSystem extends SystemPackage {
                 EditorSetting.DEV_INFO_HOUSEHOLD_ROLES[residents.getRole(resident).ordinal()]));
         rows.add(text(EditorSetting.DEV_INFO_ROW_ACTIVITY,
                 activity != null ? activity.getActivityName() : EditorSetting.DEV_INFO_NONE));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_POSSESSIONS, String.format(
+                EditorSetting.DEV_INFO_FORMAT_POSSESSIONS,
+                npcManager.countPossessions(resident),
+                npcManager.countLacking(resident))));
     }
 
     // How the resident came to live where it does

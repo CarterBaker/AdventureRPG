@@ -1,10 +1,12 @@
 package application.bootstrap.combatpipeline.projectilemanager;
 
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
+import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
@@ -13,6 +15,7 @@ import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worlditem.WorldItemPlacementStruct;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemPlacementSystem;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
@@ -50,6 +53,8 @@ class ProjectileLandingBranch extends BranchPackage {
     private WorldItemSpaceSystem worldItemSpaceSystem;
     private ItemRotationBufferSystem itemRotationBufferSystem;
     private VehicleCargoSystem vehicleCargoSystem;
+    private PlayerManager playerManager;
+    private SaveManager saveManager;
 
     // Settings
     private int chunkSize;
@@ -89,6 +94,8 @@ class ProjectileLandingBranch extends BranchPackage {
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
+        this.playerManager = get(PlayerManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // Settle \\
@@ -208,7 +215,10 @@ class ProjectileLandingBranch extends BranchPackage {
         if (!resolved)
             return false;
 
-        worldItemPlacementSystem.placeItem(placementStruct, itemInstance);
+        WorldItemInstance landed = worldItemPlacementSystem.placeItem(placementStruct, itemInstance);
+
+        if (playerManager.isPlayer(projectile.getThrower()))
+            saveManager.recordItemPlaced(landed);
 
         return true;
     }

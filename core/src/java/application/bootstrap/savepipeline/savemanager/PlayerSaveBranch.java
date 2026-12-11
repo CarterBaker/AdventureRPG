@@ -15,9 +15,6 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
-import application.bootstrap.itempipeline.container.ContainerInstance;
-import application.bootstrap.itempipeline.container.ContainerSlotStruct;
-import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
 import application.bootstrap.worldpipeline.grid.GridInstance;
@@ -60,6 +57,7 @@ class PlayerSaveBranch extends BranchPackage {
     // Internal
     private GenderManager genderManager;
     private WorldStreamManager worldStreamManager;
+    private ItemArpgBranch itemArpgBranch;
 
     // Location — scratch for the canonical place a save records
     private WorldPositionStruct canonicalScratch;
@@ -79,6 +77,7 @@ class PlayerSaveBranch extends BranchPackage {
     protected void get() {
         this.genderManager = get(GenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+        this.itemArpgBranch = get(ItemArpgBranch.class);
     }
 
     // Management \\
@@ -135,7 +134,8 @@ class PlayerSaveBranch extends BranchPackage {
         return discoveriesArpg;
     }
 
-    // The day last seen and the life made while away, its structures as the world's saves keep them
+    // The day last seen and the life made while away, its structures as the world's saves keep them, and what it set
+    // down that does not stand yet
     private ArpgObjectStruct buildAwayLife(AwayLifeRecordStruct awayLife) {
 
         ArpgObjectStruct awayArpg = new ArpgObjectStruct();
@@ -154,7 +154,27 @@ class PlayerSaveBranch extends BranchPackage {
 
         WorldPlacementArpgUtility.writePlacements(awayArpg, structures);
 
+        if (awayLife.hasSetDown())
+            awayArpg.add("set_down", buildSetDown(awayLife));
+
         return awayArpg;
+    }
+
+    // The things set down while away not yet standing, and the structure they stand at
+    private ArpgObjectStruct buildSetDown(AwayLifeRecordStruct awayLife) {
+
+        ArpgObjectStruct setDownArpg = new ArpgObjectStruct();
+        ArpgArrayStruct itemsArpg = new ArpgArrayStruct();
+
+        WorldPlacementArpgUtility.writePlacements(
+                setDownArpg, new WorldPlacementStruct[] { awayLife.getSetDownAt() });
+
+        for (int i = 0; i < awayLife.getSetDown().size(); i++)
+            itemsArpg.add(itemArpgBranch.buildItem(awayLife.getSetDown().get(i)));
+
+        setDownArpg.add("items", itemsArpg);
+
+        return setDownArpg;
     }
 
     private ArpgObjectStruct buildAppearance(
@@ -265,7 +285,7 @@ class PlayerSaveBranch extends BranchPackage {
             if (inventoryHandle.hasItem(equipmentSlot))
                 equipmentArpg.add(
                         ArpgUtility.toEnumName(equipmentSlot),
-                        buildItem(inventoryHandle.getItem(equipmentSlot)));
+                        itemArpgBranch.buildItem(inventoryHandle.getItem(equipmentSlot)));
 
             if (inventoryHandle.isHidden(equipmentSlot))
                 hiddenArpg.add(ArpgUtility.toEnumName(equipmentSlot));
@@ -275,38 +295,6 @@ class PlayerSaveBranch extends BranchPackage {
         inventoryArpg.add("equipment", equipmentArpg);
         inventoryArpg.add("hidden", hiddenArpg);
         return inventoryArpg;
-    }
-
-    private ArpgObjectStruct buildItem(ItemInstance itemInstance) {
-
-        ArpgObjectStruct itemArpg = new ArpgObjectStruct();
-        itemArpg.addProperty("item", itemInstance.getItemDefinitionHandle().getItemName());
-
-        if (itemInstance.getStackCount() > 1)
-            itemArpg.addProperty("count", itemInstance.getStackCount());
-
-        if (itemInstance.hasContainer())
-            itemArpg.add("contents", buildContents(itemInstance.getContainerInstance()));
-
-        return itemArpg;
-    }
-
-    private ArpgArrayStruct buildContents(ContainerInstance containerInstance) {
-
-        ArpgArrayStruct contentsArpg = new ArpgArrayStruct();
-
-        for (int i = 0; i < containerInstance.getSlots().size(); i++) {
-
-            ContainerSlotStruct slot = containerInstance.getSlots().get(i);
-            ArpgObjectStruct slotArpg = buildItem(slot.getItemInstance());
-            slotArpg.addProperty("x", slot.getX());
-            slotArpg.addProperty("y", slot.getY());
-            slotArpg.addProperty("z", slot.getZ());
-            slotArpg.addProperty("rotation", slot.getRotation());
-            contentsArpg.add(slotArpg);
-        }
-
-        return contentsArpg;
     }
 
     private ArpgObjectStruct buildLocation(EntityInstance player) {

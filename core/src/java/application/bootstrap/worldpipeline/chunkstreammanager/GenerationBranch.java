@@ -115,6 +115,7 @@ public class GenerationBranch extends BranchPackage {
             settlementManager.generateSettlements(worldHandle, chunkCoordinate, chunkInstance.getFrame(), subChunks);
             constructManager.generateConstructs(worldHandle, chunkCoordinate, chunkInstance.getFrame(), subChunks);
             saveManager.applyEdits(worldHandle, chunkInstance.getFrame(), subChunks);
+            saveManager.applyItems(worldHandle, chunkInstance.getFrame(), subChunks);
             treeManager.generateTrees(
                     worldHandle, chunkCoordinate, chunkInstance.getFrame(), chunkInstance.getTreePaletteHandle());
             chunkInstance.setTideSurfaceLevels(worldGenerationManager.getColumnTideSurfaceLevels(chunkCoordinate));

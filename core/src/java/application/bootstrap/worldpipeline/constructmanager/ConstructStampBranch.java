@@ -2,10 +2,14 @@ package application.bootstrap.worldpipeline.constructmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -18,9 +22,9 @@ import application.bootstrap.worldpipeline.util.ChunkWriteUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import application.bootstrap.worldpipeline.worlditem.WorldItemStruct;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
-import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -44,11 +48,16 @@ class ConstructStampBranch extends BranchPackage {
      * open cave to the first solid block, and every place it comes furnished at whose item corner falls in the
      * chunk draws its furniture as a world item, the architecture's own
      * piece where it fills the table, carrying the loot table a
-     * container found there is filled from. Every spot it is lived at whose
+     * container found there is filled from — save the places a home leaves
+     * to its household, the tables its NPC's possessions are drawn from,
+     * which stand as the household comes by them. Every spot it is lived at whose
      * block falls in the chunk records its NPC as a world spawn, and a place
      * anyone lives at — a home, an inn, a commons — is recorded as a world
      * spawn of it where its first floor
-     * cell falls. Every roll is
+     * cell falls, knowing the architecture it was built in. A settlement's
+     * lot is weathered as ConstructWeatheringBranch says: every block open to
+     * the sky that the weather has down today is taken out, its rubble lying
+     * at its foot. Every roll is
      * salted by the world, the construct and its anchor, so a construct
      * furnishes and is lived in alike in every chunk and every session.
      */
@@ -57,6 +66,11 @@ class ConstructStampBranch extends BranchPackage {
     private WorldGenerationManager worldGenerationManager;
     private BlockManager blockManager;
     private FurnishingManager furnishingManager;
+    private ItemDefinitionManager itemDefinitionManager;
+    private ClockManager clockManager;
+    private ConstructWeatheringBranch constructWeatheringBranch;
+    private PossessionManager possessionManager;
+    private NpcManager npcManager;
     private ItemRotationBufferSystem itemRotationBufferSystem;
     private ConstructStampAsyncContainer stampContainer;
 
@@ -87,6 +101,11 @@ class ConstructStampBranch extends BranchPackage {
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.blockManager = get(BlockManager.class);
         this.furnishingManager = get(FurnishingManager.class);
+        this.itemDefinitionManager = get(ItemDefinitionManager.class);
+        this.clockManager = get(ClockManager.class);
+        this.constructWeatheringBranch = get(ConstructWeatheringBranch.class);
+        this.possessionManager = get(PossessionManager.class);
+        this.npcManager = get(NpcManager.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
     }
 
@@ -101,7 +120,9 @@ class ConstructStampBranch extends BranchPackage {
             long anchorX,
             long anchorZ,
             int anchorY,
-            int quarterTurns) {
+            int quarterTurns,
+            long siteX,
+            long siteZ) {
 
         long chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         long chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
@@ -115,6 +136,11 @@ class ConstructStampBranch extends BranchPackage {
                 chunkCoordinate, subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns);
 
+        if (siteX != EngineSetting.CONSTRUCT_SITE_UNWEATHERED)
+            weather(
+                    worldHandle, subChunks, constructHandle, architectureHandle,
+                    relativeX, relativeZ, anchorY, quarterTurns, siteX, siteZ);
+
         long placementSeed = BiomeFieldUtility.hashCell(
                 worldHandle.getSeed() ^ EngineSetting.CONSTRUCT_FURNISHING_SALT
                         ^ (constructHandle.getNameSeed() * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
@@ -124,7 +150,9 @@ class ConstructStampBranch extends BranchPackage {
                 subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
         populate(subChunks, constructHandle, relativeX, relativeZ, anchorY, quarterTurns, placementSeed);
-        house(subChunks, constructHandle, relativeX, relativeZ, anchorX, anchorZ, anchorY, quarterTurns);
+        house(
+                subChunks, constructHandle, architectureHandle,
+                relativeX, relativeZ, anchorX, anchorZ, anchorY, quarterTurns);
     }
 
     // Terrain \\
@@ -278,9 +306,84 @@ class ConstructStampBranch extends BranchPackage {
         return constructHandle.getRules().getSurfaceType() == ConstructSurfaceType.CAVE;
     }
 
+    // Weather \\
+
+    // Every block of a settlement's lot open to the sky that the weather has down today taken out, its rubble lying
+    // at its foot where its block breaks into a piece
+    private void weather(
+            WorldHandle worldHandle,
+            SubChunkInstance[] subChunks,
+            ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
+            long relativeX,
+            long relativeZ,
+            int anchorY,
+            int quarterTurns,
+            long siteX,
+            long siteZ) {
+
+        int[] offsetX = constructHandle.getBlockOffsetX();
+        int[] offsetY = constructHandle.getBlockOffsetY();
+        int[] offsetZ = constructHandle.getBlockOffsetZ();
+        short[] blockIDs = constructHandle.getBlockIDs();
+        short[] blockSlotIDs = constructHandle.getBlockSlotIDs();
+        int worldTop = EngineSetting.WORLD_HEIGHT * chunkSize;
+        double today = clockManager.getCalendarDay();
+
+        for (int i = 0; i < blockIDs.length; i++) {
+
+            long localX = relativeX + ConstructPlacementUtility.rotateX(offsetX[i], offsetZ[i], quarterTurns);
+            long localZ = relativeZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], quarterTurns);
+            int worldY = anchorY + offsetY[i];
+
+            if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize
+                    || worldY < 0 || worldY + 1 >= worldTop)
+                continue;
+
+            short blockID = ConstructPlacementUtility.resolveBlockID(architectureHandle, blockSlotIDs[i], blockIDs[i]);
+
+            if (blockID == EngineSetting.REGISTRY_RESERVED_ID
+                    || readBlock(subChunks, (int) localX, worldY + 1, (int) localZ)
+                            != EngineSetting.REGISTRY_RESERVED_ID
+                    || !constructWeatheringBranch.isBroken(worldHandle, siteX, siteZ, i,
+                            blockManager.getBlockHandleFromBlockID(blockID).getDurability(), today))
+                continue;
+
+            ChunkWriteUtility.clearBlock(subChunks, (int) localX, worldY, (int) localZ);
+            layRubble(subChunks, blockID, (int) localX, worldY, (int) localZ);
+        }
+    }
+
+    // A broken block's piece lying on the first solid block under where it stood
+    private void layRubble(SubChunkInstance[] subChunks, short blockID, int localX, int worldY, int localZ) {
+
+        if (!blockManager.getBlockHandleFromBlockID(blockID).hasPiece())
+            return;
+
+        int groundY = worldY - 1;
+
+        while (groundY > 0 && readBlock(subChunks, localX, groundY, localZ) == EngineSetting.REGISTRY_RESERVED_ID)
+            groundY--;
+
+        int restY = groundY + 1;
+
+        subChunks[restY / chunkSize].getWorldItemPaletteHandle().addItem(new WorldItemStruct(
+                Coordinate4Long.pack(
+                        localX * subVoxelResolution, restY * subVoxelResolution, localZ * subVoxelResolution,
+                        EngineSetting.DEFAULT_BLOCK_ORIENTATION),
+                itemDefinitionManager.getBlockPieceHandle(blockID).getItemID(),
+                EngineSetting.LOOT_TABLE_NONE,
+                null));
+    }
+
+    private short readBlock(SubChunkInstance[] subChunks, int localX, int worldY, int localZ) {
+        return subChunks[worldY / chunkSize].getBlock(localX, worldY % chunkSize, localZ);
+    }
+
     // Furnishing \\
 
-    // Every place furnished by its chance draws one item, stood as a world item where its turned corner falls
+    // Every place furnished by its chance draws one item, stood as a world item where its turned corner falls — save
+    // the places a home leaves to its household, whose possessions stand there as the household comes by them
     private void furnish(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,
@@ -292,10 +395,16 @@ class ConstructStampBranch extends BranchPackage {
             long placementSeed) {
 
         ObjectArrayList<FurnishingSlotStruct> slots = constructHandle.getFurnishings();
+        short[] keptIDs = constructHandle.hasHousehold()
+                ? npcManager.getNpcHandleFromNpcID(constructHandle.getHouseholdNpcID()).getPossessionIDs()
+                : EngineSetting.NPC_POSSESSIONS_NONE;
 
         for (int i = 0; i < slots.size(); i++) {
 
             FurnishingSlotStruct slot = slots.get(i);
+
+            if (possessionManager.isKept(keptIDs, slot.getFurnishingID()))
+                continue;
 
             long subX = relativeX * subVoxelResolution
                     + ConstructPlacementUtility.rotateX(slot.getCornerX(), slot.getCornerZ(), quarterTurns);
@@ -381,6 +490,7 @@ class ConstructStampBranch extends BranchPackage {
     private void house(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,
+            ArchitectureHandle architectureHandle,
             long relativeX,
             long relativeZ,
             long anchorX,
@@ -408,6 +518,7 @@ class ConstructStampBranch extends BranchPackage {
                 (int) localZ,
                 constructHandle.getHouseholdNpcID(),
                 constructHandle,
+                architectureHandle,
                 quarterTurns,
                 (int) relativeX,
                 (int) relativeZ,

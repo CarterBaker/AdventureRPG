@@ -30,7 +30,10 @@ public class AwayLifeManager extends ManagerPackage {
      * coming back to the world lives out the time it was away, through
      * AwayLifeStayBranch: it may not have lived through it, or it is found
      * at the structures its life there stood, each stage it reached stood
-     * near where it last stood or about the first, by AwayLifeSiteBranch.
+     * near where it last stood or about the first, by AwayLifeSiteBranch, or
+     * at a home of its own it stood near; what it set down there while away
+     * stands there once the structure is in the world, through
+     * AwayLifeSetDownBranch.
      * Every away life is resolved in awake(), after every construct and race
      * it names. Away life IDs are assigned in registration order.
      */
@@ -39,6 +42,7 @@ public class AwayLifeManager extends ManagerPackage {
     private WorldGenerationManager worldGenerationManager;
     private WorldStreamManager worldStreamManager;
     private AwayLifeStayBranch awayLifeStayBranch;
+    private AwayLifeSetDownBranch awayLifeSetDownBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> awayLifeName2AwayLifeID;
@@ -61,6 +65,7 @@ public class AwayLifeManager extends ManagerPackage {
         create(AwayLifeLoader.class);
         create(AwayLifeSiteBranch.class);
         this.awayLifeStayBranch = create(AwayLifeStayBranch.class);
+        this.awayLifeSetDownBranch = create(AwayLifeSetDownBranch.class);
 
         // Scratch
         this.sampleScratch = new TerrainSurfaceSampleStruct();
@@ -77,6 +82,13 @@ public class AwayLifeManager extends ManagerPackage {
     @Override
     protected void awake() {
         internalLoader.requestAll();
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+        awayLifeSetDownBranch.stand();
     }
 
     // Management \\

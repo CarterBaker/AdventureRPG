@@ -895,6 +895,25 @@ One line per session that changed this file: the date, what was added or removed
   HumanoidAnimationTree.arpg` (the activity layer), `npcs/Villager.arpg` (schedule, workplaces), `traits/Traits.arpg`
   (sociability) and the schemas `AnimationTrees.arpg`, `Npcs.arpg` and `Traits.arpg`, so residents keep days derived
   by seed and time.
+- 2026-12-11: Possessions. Added the schema `schemas/Possessions.arpg` and 26 possessions under `possessions/`
+  (beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks, sideboards,
+  a broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse); the household
+  items `items/household/Household.arpg` (broom, bucket, cooking pot, cradle, wooden horse, book) with their meshes
+  under `mesh/items/household/`; the furnishing tables `furnishings/house/Arms.arpg`, `Book.arpg`, `Bookshelf.arpg`,
+  `Broom.arpg`, `Bucket.arpg`, `Cradle.arpg`, `Desk.arpg`, `Digging.arpg`, `Instrument.arpg`, `Mining.arpg`, `Pot.arpg`,
+  `Purse.arpg`, `Sideboard.arpg`, `Toy.arpg` and `Woodcutting.arpg`; the activities `activities/ChopWood.arpg`,
+  `Cook.arpg`, `Dig.arpg`, `FetchWater.arpg`, `PlayMusic.arpg`, `PlayWithToy.arpg`, `Read.arpg`, `Tidy.arpg` and
+  `Write.arpg`; regenerated `activities/Sleep.arpg`, `Deathbed.arpg`, `SleepWithParents.arpg`, `Sweep.arpg` and
+  `SitAtHome.arpg` (the things they use), `npcs/Villager.arpg` (its households' possessions), `schedules/Villager.arpg`
+  (the new activities) and the schemas `Activities.arpg` and `Npcs.arpg`, so every household keeps things derived by
+  seed and time.
+- 2026-12-11: World items kept. Regenerated the away lives `awaylives/Temperate.arpg`, `Arid.arpg`, `Frozen.arpg` and
+  `Volcanic.arpg` (what a character away sets down, and after how many days) and their schema
+  `schemas/AwayLives.arpg`, so a character away sets its pack and what it holds in hand down at its camp or home.
+- 2026-12-11: Settling and storms. Regenerated the weathers `weathers/standard/StormyWeather.arpg`,
+  `BlizzardWeather.arpg`, `WindyWeather.arpg` and `DownpourWeather.arpg` (gust momentum), the tool types
+  `tools/Standard.arpg` (where each tool's blocks are gathered) and the schemas `schemas/Weathers.arpg` and
+  `schemas/Tools.arpg`, so storms break buildings by block durability and settlements dig and fell for their mending.
 
 ## Textures and Sprites (2626 files)
 
@@ -2441,7 +2460,7 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3951 files)
+## Data Files (4009 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
 
@@ -2462,8 +2481,9 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/activities/`
 
-`Deathbed.arpg`, `Drink.arpg`, `Gather.arpg`, `Linger.arpg`, `Play.arpg`, `Potter.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
-`SleepWithParents.arpg`, `Sweep.arpg`, `Toil.arpg`, `Work.arpg`
+`ChopWood.arpg`, `Cook.arpg`, `Deathbed.arpg`, `Dig.arpg`, `Drink.arpg`, `FetchWater.arpg`, `Gather.arpg`, `Linger.arpg`,
+`Play.arpg`, `PlayMusic.arpg`, `PlayWithToy.arpg`, `Potter.arpg`, `Read.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
+`SleepWithParents.arpg`, `Sweep.arpg`, `Tidy.arpg`, `Toil.arpg`, `Work.arpg`, `Write.arpg`
 
 ### `assets/animations/humanoid/`
 
@@ -3159,8 +3179,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 ### `assets/furnishings/house/`
 
-`Bench.arpg`, `Chair.arpg`, `Door.arpg`, `Hearth.arpg`, `Light.arpg`, `Rug.arpg`, `Shelf.arpg`,
-`SmallTable.arpg`, `Storage.arpg`, `Table.arpg`
+`Arms.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`, `Chair.arpg`, `Cradle.arpg`,
+`Desk.arpg`, `Digging.arpg`, `Door.arpg`, `Hearth.arpg`, `Instrument.arpg`, `Light.arpg`, `Mining.arpg`, `Pot.arpg`,
+`Purse.arpg`, `Rug.arpg`, `Shelf.arpg`, `Sideboard.arpg`, `SmallTable.arpg`, `Storage.arpg`, `Table.arpg`, `Toy.arpg`,
+`Woodcutting.arpg`
 
 ### `assets/furnishings/keep/`
 
@@ -3217,6 +3239,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/items/furniture/`
 
 `Furniture.arpg`
+
+### `assets/items/household/`
+
+`Household.arpg`
 
 ### `assets/items/instruments/`
 
@@ -3432,6 +3458,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Lantern.arpg`, `LongTable.arpg`, `OakChair.arpg`, `OakDoor.arpg`, `OakDoorOpen.arpg`, `Rug.arpg`, `Sideboard.arpg`,
 `Stool.arpg`, `WritingDesk.arpg`
 
+### `assets/mesh/items/household/`
+
+`Book.arpg`, `Broom.arpg`, `Bucket.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `WoodenHorse.arpg`
+
 ### `assets/mesh/items/instruments/`
 
 `BaroqueAltoRecorder.arpg`, `BaroqueBassRecorder.arpg`, `BaroqueSopranoRecorder.arpg`, `BaroqueTenorRecorder.arpg`,
@@ -3519,6 +3549,13 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `Phrases.arpg`
 
+### `assets/possessions/`
+
+`Arms.arpg`, `Axe.arpg`, `Bed.arpg`, `Bench.arpg`, `Book.arpg`, `Bookshelf.arpg`, `Broom.arpg`, `Bucket.arpg`,
+`Chair.arpg`, `Chest.arpg`, `ChildBunk.arpg`, `CookingPot.arpg`, `Cradle.arpg`, `Desk.arpg`, `EldersBed.arpg`,
+`Instrument.arpg`, `Light.arpg`, `ParentsBed.arpg`, `Pickaxe.arpg`, `Purse.arpg`, `Rug.arpg`, `Shovel.arpg`,
+`SideTable.arpg`, `Sideboard.arpg`, `Table.arpg`, `Toy.arpg`
+
 ### `assets/photofilters/`
 
 `PhotoFilters.arpg`
@@ -3580,7 +3617,7 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 `Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
 `Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
-`Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
+`Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Possessions.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
 `Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
 `Shortcuts.arpg`,
 `Skills.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,

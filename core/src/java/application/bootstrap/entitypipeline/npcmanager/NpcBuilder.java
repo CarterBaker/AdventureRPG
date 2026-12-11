@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.npc.NpcBondStruct;
 import application.bootstrap.entitypipeline.npc.NpcData;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
+import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
@@ -42,8 +43,9 @@ class NpcBuilder extends BuilderPackage {
      * resident of that NPC is to one of this, the "blocks" apart their homes
      * may stand and the two still be bound, and the "chance" any two living
      * that near are. Its days are optional: the "schedule" its residents keep
-     * and the "workplaces", tags of the constructs they work at. Every
-     * template, table, schedule,
+     * and the "workplaces", tags of the constructs they work at, and so are
+     * the "possessions" a household of it keeps. Every template, table,
+     * schedule, possession,
      * profession, trait and relation is resolved here, so an NPC naming an
      * unknown one fails at boot; an NPC a bond names is registered by name
      * as it is read, so two NPCs may name each other.
@@ -57,6 +59,7 @@ class NpcBuilder extends BuilderPackage {
     private TraitManager traitManager;
     private RelationManager relationManager;
     private ScheduleManager scheduleManager;
+    private PossessionManager possessionManager;
 
     // Base \\
 
@@ -69,6 +72,7 @@ class NpcBuilder extends BuilderPackage {
         this.traitManager = get(TraitManager.class);
         this.relationManager = get(RelationManager.class);
         this.scheduleManager = get(ScheduleManager.class);
+        this.possessionManager = get(PossessionManager.class);
     }
 
     // Build \\
@@ -116,7 +120,9 @@ class NpcBuilder extends BuilderPackage {
                 professionID, levelMin, levelMax, traitIDs, traitPoolIDs, traitDraws,
                 parseBonds(arpg, npcName, file),
                 parseSchedule(arpg),
-                parseWorkTags(arpg));
+                parseWorkTags(arpg),
+                ProgressionArpgUtility.parseNames(
+                        arpg, "possessions", possessionManager::getPossessionIDFromPossessionName));
 
         NpcHandle npcHandle = create(NpcHandle.class);
         npcHandle.constructor(npcData);

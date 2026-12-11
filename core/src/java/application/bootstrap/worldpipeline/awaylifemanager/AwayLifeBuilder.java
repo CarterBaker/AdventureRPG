@@ -3,12 +3,14 @@ package application.bootstrap.worldpipeline.awaylifemanager;
 import java.io.File;
 import java.util.Map;
 
+import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeData;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeStageStruct;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -28,7 +30,9 @@ class AwayLifeBuilder extends BuilderPackage {
      * takes its "days" away to reach, rising from one stage to the next, and
      * stands one of its "builds", each a construct and an optional "weight",
      * in place of what the stage before stood when it "replaces" it, beside it
-     * otherwise. Every construct and race is resolved here, so an away life
+     * otherwise. A character away there "set_down_days" or more sets down
+     * what it carries in the "set_down" equipment slots at the structure it
+     * is found at. Every construct and race is resolved here, so an away life
      * naming an unknown one fails at boot.
      */
 
@@ -77,7 +81,9 @@ class AwayLifeBuilder extends BuilderPackage {
                 perilPerDay,
                 ArpgUtility.getString(arpg, "warning", ""),
                 stages,
-                raceName2Stages);
+                raceName2Stages,
+                parseSetDownSlots(arpg),
+                ArpgUtility.getFloat(arpg, "set_down_days", EngineSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
 
         AwayLifeHandle awayLifeHandle = create(AwayLifeHandle.class);
         awayLifeHandle.constructor(awayLifeData);
@@ -86,6 +92,21 @@ class AwayLifeBuilder extends BuilderPackage {
     }
 
     // Every stage of a list, in the order of the days they take, none when the list is absent
+    // The equipment slots a character away there sets its things down from, none when it names none
+    private static EquipmentSlot[] parseSetDownSlots(ArpgObjectStruct arpg) {
+
+        if (!ArpgUtility.hasArray(arpg, "set_down"))
+            return new EquipmentSlot[0];
+
+        ArpgArrayStruct slotsArpg = arpg.getAsArray("set_down");
+        EquipmentSlot[] slots = new EquipmentSlot[slotsArpg.size()];
+
+        for (int i = 0; i < slots.length; i++)
+            slots[i] = ArpgUtility.toEnum(slotsArpg.get(i).getAsString(), EquipmentSlot.class);
+
+        return slots;
+    }
+
     private AwayLifeStageStruct[] parseStages(ArpgArrayStruct stagesArpg, String awayLifeName, String ownerName) {
 
         if (stagesArpg == null)

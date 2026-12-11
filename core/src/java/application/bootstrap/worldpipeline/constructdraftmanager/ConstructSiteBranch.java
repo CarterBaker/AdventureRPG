@@ -916,15 +916,22 @@ class ConstructSiteBranch extends BranchPackage {
 
         ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
 
-        imagePoint.locateImage(
+        restreamAround(
                 worldHandle,
                 placement.getWorldX() + EngineSetting.BLOCK_CENTER_OFFSET,
-                placement.getWorldZ() + EngineSetting.BLOCK_CENTER_OFFSET);
+                placement.getWorldZ() + EngineSetting.BLOCK_CENTER_OFFSET,
+                constructHandle.getHorizontalReachBlocks());
+    }
+
+    // Main thread — the world and its map about a world column built again, out to a reach in blocks
+    void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
+
+        imagePoint.locateImage(worldHandle, worldX, worldZ);
 
         int pixelX = (int) Math.floor(imagePoint.getImageX());
         int pixelZ = (int) Math.floor(imagePoint.getImageY());
         int reach = EngineSetting.CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS + (int) Math.ceil(
-                constructHandle.getHorizontalReachBlocks() / WorldImagePointStruct.resolvePixelBlocks());
+                reachBlocks / WorldImagePointStruct.resolvePixelBlocks());
 
         mapManager.invalidateWorldPixels(worldHandle, pixelX - reach, pixelZ - reach, pixelX + reach, pixelZ + reach);
         worldStreamManager.requestLiveRebuild(

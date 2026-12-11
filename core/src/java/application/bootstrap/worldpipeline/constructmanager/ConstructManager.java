@@ -47,6 +47,7 @@ public class ConstructManager extends ManagerPackage {
     private WorldManager worldManager;
     private ConstructPlacementBranch constructPlacementBranch;
     private ConstructStampBranch constructStampBranch;
+    private ConstructWeatheringBranch constructWeatheringBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> constructName2ConstructID;
@@ -77,6 +78,7 @@ public class ConstructManager extends ManagerPackage {
         create(ConstructDrawingBranch.class);
         create(ConstructLoader.class);
         this.constructStampBranch = create(ConstructStampBranch.class);
+        this.constructWeatheringBranch = create(ConstructWeatheringBranch.class);
         this.constructPlacementBranch = create(ConstructPlacementBranch.class);
     }
 
@@ -88,6 +90,13 @@ public class ConstructManager extends ManagerPackage {
     @Override
     protected void awake() {
         internalLoader.requestAll();
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+        constructWeatheringBranch.watch();
     }
 
     // Management \\
@@ -180,7 +189,8 @@ public class ConstructManager extends ManagerPackage {
     }
 
     // Worker — one construct's share of a chunk, built in an architecture or as authored when it is null, laid at an
-    // anchor and turned clockwise by whole quarter turns
+    // anchor and turned clockwise by whole quarter turns, weathered as the lot at a site's canonical anchor is, or not
+    // at all when the site is CONSTRUCT_SITE_UNWEATHERED
     public void stampConstruct(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -190,10 +200,12 @@ public class ConstructManager extends ManagerPackage {
             long anchorX,
             long anchorZ,
             int anchorY,
-            int quarterTurns) {
+            int quarterTurns,
+            long siteX,
+            long siteZ) {
         constructStampBranch.stamp(
                 worldHandle, chunkCoordinate, subChunks, constructHandle, architectureHandle,
-                anchorX, anchorZ, anchorY, quarterTurns);
+                anchorX, anchorZ, anchorY, quarterTurns, siteX, siteZ);
     }
 
     // Draw \\

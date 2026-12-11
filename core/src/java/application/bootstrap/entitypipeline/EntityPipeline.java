@@ -10,6 +10,7 @@ import application.bootstrap.entitypipeline.livingmanager.LivingManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import engine.root.PipelinePackage;
@@ -28,9 +29,12 @@ public class EntityPipeline extends PipelinePackage {
      * NpcManager, so the search budget it renews each frame is fresh before
      * any resident asks for a way. LivingManager is registered before
      * NpcManager, so every way one who has left its home may live is known
-     * before any resident comes into the world, and ActivityManager and
-     * ScheduleManager before it in that order, since a schedule names the
-     * activities it draws and an NPC the schedule its residents keep.
+     * before any resident comes into the world, and PossessionManager,
+     * ActivityManager and ScheduleManager before it in that order, since an
+     * activity asks for possessions by their tags, a schedule names the
+     * activities it draws and an NPC the schedule its residents keep and the
+     * possessions its households keep; PossessionManager also comes before
+     * WorldPipeline, whose constructs leave its furnishings to households.
      * NpcManager is registered last, since
      * every NPC resolves its entity template against EntityManager while it
      * loads.
@@ -47,6 +51,7 @@ public class EntityPipeline extends PipelinePackage {
         create(PlayerManager.class);
         create(PathfindingManager.class);
         create(LivingManager.class);
+        create(PossessionManager.class);
         create(ActivityManager.class);
         create(ScheduleManager.class);
         create(NpcManager.class);

@@ -11,8 +11,8 @@ still applies in full.
 Every data file the engine reads or writes is an **`.arpg` file**: all content under `assets/` (blocks, biomes,
 meshes, menus, materials, editor schemas, ...), world and sprite companions beside their PNGs, and the user files
 under `Documents/My Games/AdventureRPG/`, which holds only `Saves`, `Screenshots` and `bin`
-(`Saves/Characters/*.arpg`, the world's own `Saves/Worlds/<World>/Placements.arpg`, `Saves/Worlds/<World>/Memory.arpg`
-and `Saves/Worlds/<World>/Edits/<x>_<z>.arpg`, `bin/Settings.arpg`, `bin/EditorSettings.arpg`,
+(`Saves/Characters/*.arpg`, the world's own `Saves/Worlds/<World>/Placements.arpg`, `Saves/Worlds/<World>/Memory.arpg`,
+`Saves/Worlds/<World>/Items.arpg` and `Saves/Worlds/<World>/Edits/<x>_<z>.arpg`, `bin/Settings.arpg`, `bin/EditorSettings.arpg`,
 `bin/editorLayout/*.arpg`, and the workspace `bin/Assets/`: `Images/*.arpg`, the Image Editor's layered images, `Items/*.arpg`, the workspace's items,
 `Characters/*.arpg`, the workspace's character models; logs go to `bin/Logs`). A launch moves anything an older build
 left beside them into `bin` (`EngineSetting.USER_FOLDER_RELOCATIONS`). The engine ignores `.json` files entirely.
@@ -135,7 +135,7 @@ declare are shown as ignored and never block a save.
 
 | Schema | Directory under `assets/` | Layout |
 |---|---|---|
-| Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, Layouts, Livings, Materials, NoteSets, Passes, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, UBOs, Vehicles, Weathers, Worlds | the schema's `directory` (e.g. `biomes`, `processingpasses`) | one entry per file; the path relative to the directory, without extension, is the resource name |
+| Activities, AnimationTrees, Animations, Architectures, AwayLives, Behaviors, Biomes, BoneControls, Brushes, Calendars, Clouds, Constructs, Entities, Features, Furnishings, Instruments, Layouts, Livings, Materials, NoteSets, Passes, Possessions, Races, Recipes, Rigs, Schedules, Seasons, Shaders, ShipStyles, Shortcuts, Songs, SoundCues, Sounds, Sprites, Stamps, TextureAliases, UBOs, Vehicles, Weathers, Worlds | the schema's `directory` (e.g. `biomes`, `processingpasses`) | one entry per file; the path relative to the directory, without extension, is the resource name |
 | Blocks, FBOs, Items, PhotoFilters, Threads, Tools | `blocks`, `application/fbos`, `items`, `photofilters`, `application/threads`, `tools` | an array (`blocks`, `fbos`, `items`, `photo_filters`, `threads`, `tools`) of entries, each named by its `name` field |
 | Words, Intents, Replies, Phrases, Topics, Traits, Moods, Relations, Verdicts, Scenarios | the same name in lower case (`words`, `intents`, ...) | an array under that same key, each entry named by its `name` field (see `.claude/docs/Dialogue.md`) |
 | QuickReplies | `quickreplies` | an array `quick_replies`, each entry named by its `name` field (see `.claude/docs/Dialogue.md`) |

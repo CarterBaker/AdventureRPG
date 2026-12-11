@@ -4,12 +4,14 @@ import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.activity.ActivityHandle;
 import application.bootstrap.entitypipeline.activity.ActivityPlace;
+import application.bootstrap.entitypipeline.activity.ActivityUse;
 import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.entity.CombatDirection;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityActionHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcLedgerStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
@@ -17,6 +19,8 @@ import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.entitypipeline.schedule.ScheduleBlockStruct;
 import application.bootstrap.entitypipeline.schedule.ScheduleHandle;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
+import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
@@ -27,7 +31,6 @@ import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
-import engine.util.mathematics.extras.WeightedTableUtility;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -41,16 +44,23 @@ class NpcRoutineBranch extends BranchPackage {
      * deathbed; otherwise the first block that admits it at the hour of its
      * place's day, its place in its household and its age, whose activities
      * draw one for every NPC_ACTIVITY_SLOT_HOURS by its identity and the
-     * hours gone — a young child afraid in the night keeping the schedule's
-     * night fear in place of the activity it replaces, on the nights its
-     * draw says. The activity's place decides where: a spot of where it
+     * hours gone, weighed only among those it can keep now — a young child
+     * afraid in the night keeping the schedule's night fear in place of the
+     * activity it replaces, on the nights its draw says. The activity's place decides where: a spot of where it
      * lives, its bed or a parent's, a point about where it lives, or the
      * workplace, inn or commons its identity draws among those within reach.
-     * The resident walks there, then keeps the activity: walking between
-     * points about it, or standing in the activity's stance with its clip
-     * for as long as the activity lasts. A resident whose NPC keeps no
-     * schedule wanders about its spot. arrive() stands a resident coming
-     * into the world where its day has it now.
+     * An activity that asks for a possession by a tag uses the thing of it
+     * its household keeps that serves the being, or the one its place names
+     * the being for, else one serving no one in particular, as the activity
+     * says: resting on it, standing by it, or taking it up into the hand and
+     * carrying it to where the activity is kept, a held thing's own clip (an
+     * instrument's playing) kept with when the activity names none. Without
+     * one, an activity kept on a thing is kept bare where its place stands,
+     * and any other is not kept. The resident walks there, then keeps the
+     * activity: walking between points about it, or standing in the
+     * activity's stance with its clip for as long as the activity lasts. A
+     * resident whose NPC keeps no schedule wanders about its spot. arrive()
+     * stands a resident coming into the world where its day has it now.
      */
 
     // Internal
@@ -64,9 +74,18 @@ class NpcRoutineBranch extends BranchPackage {
     private NpcWanderBranch npcWanderBranch;
     private NpcPlaceBranch npcPlaceBranch;
     private NpcHouseholdBranch npcHouseholdBranch;
+    private NpcPossessionBranch npcPossessionBranch;
+    private NpcSteerBranch npcSteerBranch;
+    private InstrumentManager instrumentManager;
 
-    // Scratch
+    // Scratch — the target resolved last, and whether it is a thing used, which, how near it is reached and the way
+    // its length runs
     private Vector3 targetScratch;
+    private Vector3 facingScratch;
+    private boolean usingThing;
+    private int usedEntry;
+    private float usedReach;
+    private Vector3 offsetScratch;
 
     // Base \\
 
@@ -75,6 +94,8 @@ class NpcRoutineBranch extends BranchPackage {
 
         // Scratch
         this.targetScratch = new Vector3();
+        this.facingScratch = new Vector3();
+        this.offsetScratch = new Vector3();
     }
 
     @Override
@@ -91,6 +112,9 @@ class NpcRoutineBranch extends BranchPackage {
         this.npcWanderBranch = get(NpcWanderBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
         this.npcHouseholdBranch = get(NpcHouseholdBranch.class);
+        this.npcPossessionBranch = get(NpcPossessionBranch.class);
+        this.npcSteerBranch = get(NpcSteerBranch.class);
+        this.instrumentManager = get(InstrumentManager.class);
     }
 
     // Keep \\
@@ -113,8 +137,8 @@ class NpcRoutineBranch extends BranchPackage {
             release(resident);
         }
 
-        if (activity.isWandering()) {
-            release(resident);
+        if (activity.isWandering() && !usingThing) {
+            releaseStance(resident);
             npcWanderBranch.wanderAbout(
                     resident, targetScratch.x, targetScratch.y, targetScratch.z,
                     residents.getNpcHandle(resident).getWanderBlocks(), deltaTime);
@@ -122,16 +146,87 @@ class NpcRoutineBranch extends BranchPackage {
         }
 
         if (!isTargeted(resident, targetScratch)) {
-            release(resident);
+            releaseStance(resident);
             residents.beginWalk(resident, targetScratch.x, targetScratch.z);
         }
 
         if (residents.isWalking(resident)) {
-            npcWanderBranch.walkTo(resident, targetScratch.y, EngineSetting.NPC_ACTIVITY_ARRIVE_BLOCKS, deltaTime);
+            npcWanderBranch.walkTo(
+                    resident,
+                    targetScratch.y,
+                    usingThing ? usedReach : EngineSetting.NPC_ACTIVITY_ARRIVE_BLOCKS,
+                    deltaTime);
             return;
         }
 
-        hold(resident, activity.getClip());
+        if (usingThing && !use(resident, activity))
+            return;
+
+        hold(resident, resolveClip(resident, activity));
+    }
+
+    // The thing an activity uses, once walked to: rested on and lain along, turned to, or taken up into the hand —
+    // false while it is only being taken up, or is still out of reach
+    private boolean use(int resident, ActivityHandle activity) {
+
+        EntityInstance entity = residents.getEntityInstance(resident);
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
+
+        if (!isWithin(entity, homeChunk, targetScratch, usedReach)) {
+            residents.beginWalk(resident, targetScratch.x, targetScratch.z);
+            return false;
+        }
+
+        return switch (activity.getUse()) {
+            case ON -> rest(resident, entity, homeChunk);
+            case BESIDE -> {
+                npcSteerBranch.face(entity, homeChunk, targetScratch.x, targetScratch.y, targetScratch.z);
+                yield true;
+            }
+            case HAND -> {
+                npcPossessionBranch.takeUp(resident, usedEntry);
+                yield false;
+            }
+        };
+    }
+
+    // The being set on the thing it rests on, wherever it has slipped from, and turned along its length
+    private boolean rest(int resident, EntityInstance entity, long homeChunk) {
+
+        npcSteerBranch.resolveOffset(
+                entity, homeChunk, targetScratch.x, targetScratch.y, targetScratch.z, offsetScratch);
+
+        if (offsetScratch.x * offsetScratch.x + offsetScratch.z * offsetScratch.z
+                > EngineSetting.NPC_POSSESSION_REST_BLOCKS * EngineSetting.NPC_POSSESSION_REST_BLOCKS)
+            standAt(resident, entity, targetScratch);
+
+        entity.getEntityInputHandle().setFacingDirection(facingScratch.x, facingScratch.y, facingScratch.z);
+
+        return true;
+    }
+
+    // True when the being stands within a reach of a point in its home chunk's frame, along the ground
+    private boolean isWithin(EntityInstance entity, long homeChunk, Vector3 point, float reach) {
+
+        npcSteerBranch.resolveOffset(entity, homeChunk, point.x, point.y, point.z, offsetScratch);
+
+        return offsetScratch.x * offsetScratch.x + offsetScratch.z * offsetScratch.z <= reach * reach;
+    }
+
+    // The clip the activity is kept with: its own, else the play of the instrument held for it on the being's rig,
+    // else none
+    private AnimationClipHandle resolveClip(int resident, ActivityHandle activity) {
+
+        if (activity.hasClip())
+            return activity.getClip();
+
+        ItemDefinitionHandle held = npcPossessionBranch.resolveHeldItem(resident);
+
+        if (held == null || !held.hasInstrument())
+            return null;
+
+        return instrumentManager.getInstrumentHandleFromInstrumentID(held.getInstrumentID()).getPlayClip(
+                residents.getEntityInstance(resident).getRaceData().getRigHandle());
     }
 
     // A resident coming into the world stood where its day has it now, its activity taken up there
@@ -142,21 +237,35 @@ class NpcRoutineBranch extends BranchPackage {
         if (activity == null || !resolveTarget(resident, activity, targetScratch))
             return;
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        Vector3 size = entity.getSize();
+        if (usingThing && activity.getUse() != ActivityUse.ON && !resolvePlace(resident, activity, targetScratch))
+            return;
 
         residents.setActivityID(resident, activity.getActivityID());
         residents.beginWalk(resident, targetScratch.x, targetScratch.z);
         residents.endWalk(resident);
+        standAt(resident, residents.getEntityInstance(resident), targetScratch);
+    }
+
+    // The being stood with its feet at a point in its home chunk's frame
+    private void standAt(int resident, EntityInstance entity, Vector3 point) {
+
+        Vector3 size = entity.getSize();
+
         entity.setLocation(
                 entity.getWorldPositionStruct().getPosition().set(
-                        targetScratch.x - size.x * 0.5f, targetScratch.y, targetScratch.z - size.z * 0.5f),
+                        point.x - size.x * 0.5f, point.y, point.z - size.z * 0.5f),
                 residents.getHomeChunkCoordinate(resident));
         WorldPositionUtility.settleChunk(entity.getWorldHandle(), entity.getWorldPositionStruct());
     }
 
-    // The activity's stance let go, so the being stands free
+    // The activity let go: what of its household's the being holds set back where it stood, and its stance let go
     void release(int resident) {
+        npcPossessionBranch.putDown(resident);
+        releaseStance(resident);
+    }
+
+    // The activity's stance let go, so the being stands free
+    private void releaseStance(int resident) {
 
         if (residents.getHeldClip(resident) == null)
             return;
@@ -173,7 +282,7 @@ class NpcRoutineBranch extends BranchPackage {
     private void hold(int resident, AnimationClipHandle clip) {
 
         if (clip == null) {
-            release(resident);
+            releaseStance(resident);
             return;
         }
 
@@ -227,9 +336,11 @@ class NpcRoutineBranch extends BranchPackage {
             if (!block.admits(hour, residents.getRole(resident), ageYears))
                 continue;
 
-            short activityID = block.getActivityIDs()[WeightedTableUtility.pick(
-                    block.getCumulativeWeights(),
-                    npcLifeBranch.drawAt(identity, EngineSetting.NPC_ACTIVITY_SALT + i, slot))];
+            short activityID = drawActivity(
+                    resident, block, npcLifeBranch.drawAt(identity, EngineSetting.NPC_ACTIVITY_SALT + i, slot));
+
+            if (activityID == EngineSetting.REGISTRY_RESERVED_ID)
+                return null;
 
             if (schedule.hasFear() && activityID == schedule.getFearReplacesActivityID()
                     && ageYears <= schedule.getFearAgeMaxYears()
@@ -243,11 +354,98 @@ class NpcRoutineBranch extends BranchPackage {
         return null;
     }
 
+    // One of a block's activities drawn by its weight among those the resident can keep now, so a thing its
+    // household lacks, or another holds, turns its day to the rest — the reserved ID when it can keep none
+    private short drawActivity(int resident, ScheduleBlockStruct block, float roll) {
+
+        short[] activityIDs = block.getActivityIDs();
+        float[] cumulative = block.getCumulativeWeights();
+        float total = 0f;
+
+        for (int i = 0; i < activityIDs.length; i++)
+            if (canKeep(resident, activityIDs[i]))
+                total += resolveWeight(cumulative, i);
+
+        float left = roll * total;
+
+        for (int i = 0; i < activityIDs.length; i++) {
+
+            if (!canKeep(resident, activityIDs[i]))
+                continue;
+
+            left -= resolveWeight(cumulative, i);
+
+            if (left < 0f)
+                return activityIDs[i];
+        }
+
+        return EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    // True when the resident can keep an activity now: it asks for no thing, keeps it bare without one, holds the
+    // thing already or its household has one standing free for it
+    private boolean canKeep(int resident, short activityID) {
+
+        ActivityHandle activity = activityManager.getActivityHandleFromActivityID(activityID);
+
+        if (!activity.usesPossession() || activity.getUse() == ActivityUse.ON)
+            return true;
+
+        short tagID = activity.getUsesTagID();
+        long identity = residents.getEntityInstance(resident).getConductHandle().getIdentity();
+        long seeker = activity.getPlace() == ActivityPlace.PARENTS_BED ? resolveParent(resident, identity) : identity;
+
+        return npcPossessionBranch.isHolding(resident, tagID)
+                || npcPossessionBranch.findUsed(resident, seeker, tagID) != NpcLedgerStruct.NONE;
+    }
+
+    private static float resolveWeight(float[] cumulative, int index) {
+        return index == 0 ? cumulative[0] : cumulative[index] - cumulative[index - 1];
+    }
+
     // Place \\
 
-    // Where an activity is kept, in the frame of the resident's home chunk, written to out; false when no such place
-    // stands within reach
+    // Where an activity is kept now, in the frame of the resident's home chunk, written to out: the thing it uses
+    // while that is still to be reached, else its place — false when it can be kept nowhere
     private boolean resolveTarget(int resident, ActivityHandle activity, Vector3 out) {
+
+        this.usingThing = false;
+
+        if (!activity.usesPossession())
+            return resolvePlace(resident, activity, out);
+
+        if (resolveThing(resident, activity, out))
+            return usingThing || resolvePlace(resident, activity, out);
+
+        return activity.getUse() == ActivityUse.ON && resolvePlace(resident, activity, out);
+    }
+
+    // The thing an activity asks for: true when the being holds it already, or when one is found, written to out as
+    // where it is used — the one serving the being its place names, else one serving no one in particular
+    private boolean resolveThing(int resident, ActivityHandle activity, Vector3 out) {
+
+        short tagID = activity.getUsesTagID();
+
+        if (activity.getUse() == ActivityUse.HAND && npcPossessionBranch.isHolding(resident, tagID))
+            return true;
+
+        long identity = residents.getEntityInstance(resident).getConductHandle().getIdentity();
+        long seeker = activity.getPlace() == ActivityPlace.PARENTS_BED ? resolveParent(resident, identity) : identity;
+        int entry = npcPossessionBranch.findUsed(resident, seeker, tagID);
+
+        if (entry == NpcLedgerStruct.NONE)
+            return false;
+
+        this.usingThing = true;
+        this.usedEntry = entry;
+        this.usedReach = npcPossessionBranch.resolveUse(resident, entry, activity.getUse(), out, facingScratch);
+
+        return true;
+    }
+
+    // Where an activity's place stands, in the frame of the resident's home chunk, written to out; false when no such
+    // place stands within reach
+    private boolean resolvePlace(int resident, ActivityHandle activity, Vector3 out) {
 
         ActivityPlace place = activity.getPlace();
         long identity = residents.getEntityInstance(resident).getConductHandle().getIdentity();

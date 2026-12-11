@@ -1,7 +1,7 @@
 package application.bootstrap.weatherpipeline.weathermanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
-import application.bootstrap.weatherpipeline.util.WeatherScaleUtility;
+import application.bootstrap.weatherpipeline.util.WeatherFlowUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.EngineSetting;
@@ -17,9 +17,9 @@ class WeatherFlowSystem extends SystemPackage {
      * the system clock ticks, so the flow keeps its own clock, advanced every
      * frame by the frame's delta in game seconds and steered gently onto the
      * shared one; a world switch or a stall past the resync limit snaps it
-     * straight back. Prevailing speed is a real-world kph figure converted
-     * through the world's own scale (WeatherScaleUtility) and its rotation,
-     * and a two-wave cross-stream meander swings the heading so storms do not
+     * straight back. Where the image stands on the clock is
+     * WeatherFlowUtility's: the prevailing kph through the world's own scale
+     * and rotation, and a two-wave cross-stream meander so storms do not
      * always arrive from the same bearing. While the game is paused the flow
      * stands still; while held it stands wherever it was put, so a recording
      * replays it, and once let go it snaps back onto the shared clock.
@@ -63,12 +63,8 @@ class WeatherFlowSystem extends SystemPackage {
 
         advanceFlowSeconds();
 
-        double prevailingSpeed = resolvePrevailingSpeedBlocksPerSecond(activeWorld);
-        double lateralSpeed = Math.abs(prevailingSpeed)
-                * Math.tan(Math.toRadians(EngineSetting.WEATHER_FLOW_MEANDER_ANGLE_DEGREES));
-
-        this.offsetXBlocks = prevailingSpeed * flowSeconds;
-        this.offsetZBlocks = lateralSpeed * resolveMeanderDisplacementSeconds();
+        this.offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(activeWorld, flowSeconds);
+        this.offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(activeWorld, flowSeconds);
     }
 
     // Flow Clock \\
@@ -90,26 +86,6 @@ class WeatherFlowSystem extends SystemPackage {
         }
 
         this.flowSeconds += drift * Math.min(1.0, deltaSeconds * EngineSetting.WEATHER_FLOW_SYNC_RATE);
-    }
-
-    // Speed \\
-
-    private double resolvePrevailingSpeedBlocksPerSecond(WorldHandle activeWorld) {
-        return -WeatherScaleUtility.kphToBlocksPerSecond(activeWorld, EngineSetting.WEATHER_FLOW_SPEED_KPH)
-                * activeWorld.getRotationSpeed();
-    }
-
-    // Meander \\
-
-    private double resolveMeanderDisplacementSeconds() {
-
-        double primaryOmega = (Math.PI * 2.0) / EngineSetting.WEATHER_FLOW_MEANDER_PERIOD_SECONDS;
-        double secondaryOmega = (Math.PI * 2.0) / EngineSetting.WEATHER_FLOW_MEANDER_SECONDARY_PERIOD_SECONDS;
-        double secondaryWeight = EngineSetting.WEATHER_FLOW_MEANDER_SECONDARY_WEIGHT;
-
-        return (1.0 - secondaryWeight) / primaryOmega * Math.sin(primaryOmega * flowSeconds)
-                + secondaryWeight / secondaryOmega
-                        * Math.sin(secondaryOmega * flowSeconds + EngineSetting.WEATHER_FLOW_MEANDER_SECONDARY_PHASE);
     }
 
     // Hold \\

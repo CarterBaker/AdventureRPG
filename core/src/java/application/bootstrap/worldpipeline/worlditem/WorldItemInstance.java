@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.worlditem;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import engine.root.InstancePackage;
+import engine.util.arpg.ArpgObjectStruct;
 
 public class WorldItemInstance extends InstancePackage {
 
@@ -70,6 +71,24 @@ public class WorldItemInstance extends InstancePackage {
 
     public void setItemInstance(ItemInstance itemInstance) {
         worldItemStruct.itemInstance = itemInstance;
+    }
+
+    // How it came to stand where it does
+    public WorldItemOrigin getOrigin() {
+        return worldItemStruct.origin;
+    }
+
+    public void setOrigin(WorldItemOrigin origin) {
+        worldItemStruct.origin = origin;
+    }
+
+    // The real item as the world's saves kept it, none when they keep nothing of it
+    public ArpgObjectStruct getKept() {
+        return worldItemStruct.kept;
+    }
+
+    public void setKept(ArpgObjectStruct kept) {
+        worldItemStruct.kept = kept;
     }
 
     public short getLootTableID() {

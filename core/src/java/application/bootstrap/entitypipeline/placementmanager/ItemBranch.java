@@ -3,11 +3,13 @@ package application.bootstrap.entitypipeline.placementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
@@ -31,7 +33,8 @@ class ItemBranch extends BranchPackage {
      * camera, one at a time from a stack, and leaves it in hand when no spot
      * by that face is free; pickup hands the world item's real item, contents
      * included, to the entity as the item it is carried as, and removes it
-     * from the world only once it fits. Its preview resolves the very spot
+     * from the world only once it fits, a thing a household kept taken from
+     * it as NpcManager hears; both are kept in the world's saves. Its preview resolves the very spot
      * placing would, so the ghost shown is where the item goes, or where it
      * was refused.
      */
@@ -43,6 +46,8 @@ class ItemBranch extends BranchPackage {
     private ItemRotationBufferSystem itemRotationBufferSystem;
     private ItemManager itemManager;
     private SoundCueManager soundCueManager;
+    private NpcManager npcManager;
+    private SaveManager saveManager;
 
     // Cues
     private int pickUpCueID;
@@ -80,6 +85,8 @@ class ItemBranch extends BranchPackage {
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
         this.itemManager = get(ItemManager.class);
         this.soundCueManager = get(SoundCueManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     @Override
@@ -188,8 +195,8 @@ class ItemBranch extends BranchPackage {
     // One item leaves the main hand for the spot resolved
     private boolean setDown(EntityInstance entity) {
 
-        worldItemPlacementSystem.placeItem(
-                placementStruct, entity.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND));
+        saveManager.recordItemPlaced(worldItemPlacementSystem.placeItem(
+                placementStruct, entity.getInventoryHandle().takeOne(EquipmentSlot.MAIN_HAND)));
         soundCueManager.playCueAt(setDownCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
 
         return true;
@@ -225,6 +232,8 @@ class ItemBranch extends BranchPackage {
             return false;
 
         worldItemPlacementSystem.removeItem(chunk, worldItemInstance);
+        saveManager.recordItemTaken(worldItemInstance);
+        npcManager.takePossession(worldItemInstance);
         soundCueManager.playCueAt(pickUpCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
 
         return true;

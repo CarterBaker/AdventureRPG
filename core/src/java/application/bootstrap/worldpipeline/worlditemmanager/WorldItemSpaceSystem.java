@@ -264,6 +264,48 @@ public class WorldItemSpaceSystem extends SystemPackage {
         return true;
     }
 
+    // True, the spot written to out, when the turned shape cornered here, in the frame chunk's sub-voxels, claims
+    // nothing already taken
+    public boolean fitsAt(
+            WorldHandle world,
+            long frameChunk,
+            ItemDefinitionHandle itemDefinitionHandle,
+            int orientation,
+            int cornerX,
+            int cornerY,
+            int cornerZ,
+            WorldItemPlacementStruct out) {
+
+        if (!fits(world, frameChunk, itemDefinitionHandle, orientation, cornerX, cornerY, cornerZ, null))
+            return false;
+
+        writeCorner(world, frameChunk, orientation, cornerX, cornerY, cornerZ, out);
+
+        return true;
+    }
+
+    // True when every chunk whose items could reach a region of blocks, in the frame chunk's blocks, has its items in
+    // the world, so whether a shape fits there is known
+    public boolean isRegionLoaded(
+            WorldHandle world,
+            long frameChunk,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ) {
+
+        boundsMin[axisX] = minX * resolution;
+        boundsMin[axisY] = Math.max(minY, 0) * resolution;
+        boundsMin[axisZ] = minZ * resolution;
+        boundsMax[axisX] = maxX * resolution;
+        boundsMax[axisY] = Math.min(maxY, worldTopBlock) * resolution;
+        boundsMax[axisZ] = maxZ * resolution;
+
+        return gatherBounds(world, frameChunk);
+    }
+
     // Placement \\
 
     // The shape flush on the face, centred on the anchor cell outside it, pushed out along the face until it fits

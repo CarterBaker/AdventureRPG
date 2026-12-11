@@ -7,6 +7,8 @@ import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.itempipeline.item.ItemInstance;
+import application.bootstrap.itempipeline.tooltype.MaterialSource;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.library.SaveLibrary;
@@ -19,7 +21,10 @@ import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
+import application.bootstrap.worldpipeline.worlditem.WorldItemStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import engine.root.EngineSetting;
@@ -72,10 +77,13 @@ public class SaveManager extends ManagerPackage {
     private DialogueManager dialogueManager;
     private PlayerSaveBranch playerSaveBranch;
     private PlayerRestoreBranch playerRestoreBranch;
+    private ItemArpgBranch itemArpgBranch;
     private ChunkEditBranch chunkEditBranch;
     private PlacementSaveBranch placementSaveBranch;
     private LibrarySaveBranch librarySaveBranch;
     private WorldMemoryBranch worldMemoryBranch;
+    private WorldItemBranch worldItemBranch;
+    private WorldStreamManager worldStreamManager;
     private ClockManager clockManager;
     private WorldManager worldManager;
     private NpcManager npcManager;
@@ -99,12 +107,14 @@ public class SaveManager extends ManagerPackage {
     protected void create() {
 
         // Internal
+        this.itemArpgBranch = create(ItemArpgBranch.class);
         this.playerSaveBranch = create(PlayerSaveBranch.class);
         this.playerRestoreBranch = create(PlayerRestoreBranch.class);
         this.chunkEditBranch = create(ChunkEditBranch.class);
         this.placementSaveBranch = create(PlacementSaveBranch.class);
         this.librarySaveBranch = create(LibrarySaveBranch.class);
         this.worldMemoryBranch = create(WorldMemoryBranch.class);
+        this.worldItemBranch = create(WorldItemBranch.class);
 
         // Directory
         this.characterDirectory = new File(
@@ -132,6 +142,7 @@ public class SaveManager extends ManagerPackage {
         this.worldManager = get(WorldManager.class);
         this.npcManager = get(NpcManager.class);
         this.awayLifeManager = get(AwayLifeManager.class);
+        this.worldStreamManager = get(WorldStreamManager.class);
     }
 
     @Override
@@ -208,6 +219,7 @@ public class SaveManager extends ManagerPackage {
             return;
 
         chunkEditBranch.flush();
+        worldItemBranch.flush();
         keepWorld(worldManager.getActiveWorld());
 
         if (activeCharacterName == null)
@@ -326,6 +338,55 @@ public class SaveManager extends ManagerPackage {
         chunkEditBranch.applyEdits(worldHandle, frame, subChunks);
     }
 
+    // Main thread — an item set down in play kept in its world's saves until someone takes it, or set back where
+    // generation stood it, its taking forgotten
+    public void recordItemPlaced(WorldItemInstance item) {
+
+        ChunkInstance chunk = worldStreamManager.getChunkInstance(item.getChunkCoordinate());
+
+        if (chunk != null)
+            worldItemBranch.keepPlaced(chunk, item);
+    }
+
+    // Main thread — an item a player took up out of the world: one generation stood kept as taken, one set down in
+    // play forgotten
+    public void recordItemTaken(WorldItemInstance item) {
+
+        ChunkInstance chunk = worldStreamManager.getChunkInstance(item.getChunkCoordinate());
+
+        if (chunk != null)
+            worldItemBranch.keepTaken(chunk, item);
+    }
+
+    // Main thread — an item whose real item was just made, kept from it from now on as a player changes what it holds
+    public void recordItemOpened(WorldItemInstance item) {
+
+        ChunkInstance chunk = worldStreamManager.getChunkInstance(item.getChunkCoordinate());
+
+        if (chunk != null)
+            worldItemBranch.keepOpened(chunk, item);
+    }
+
+    // Any thread, under the chunk's lock — every item the world's saves keep changed laid back over a chunk generated
+    public void applyItems(WorldHandle worldHandle, GlobeFrameStruct frame, SubChunkInstance[] subChunks) {
+        worldItemBranch.lay(worldHandle, frame, subChunks);
+    }
+
+    // Main thread — what a player left changed in a thing a household stands laid over it as it comes to stand
+    public void applyDerivedItem(ChunkInstance chunk, WorldItemStruct struct) {
+        worldItemBranch.layDerived(chunk, struct);
+    }
+
+    // A real item as the saves keep it, the one way the world's items and a character's equipment are kept
+    public ArpgObjectStruct buildItem(ItemInstance itemInstance) {
+        return itemArpgBranch.buildItem(itemInstance);
+    }
+
+    // A real item made again as the saves kept it, none when it no longer exists
+    public ItemInstance restoreItem(ArpgObjectStruct itemArpg) {
+        return itemArpgBranch.restoreItem(itemArpg);
+    }
+
     public WorldPlacementStruct[] readStructurePlacements(WorldHandle worldHandle) {
         return placementSaveBranch.read(worldHandle);
     }
@@ -340,8 +401,14 @@ public class SaveManager extends ManagerPackage {
 
     // Memory \\
 
+    // The life the character being played made while away, as its save keeps it
+    public AwayLifeRecordStruct getActiveAwayLife() {
+        return activeAwayLife;
+    }
+
     // The moment of real time a world's clock counts from, WORLD_EPOCH_NONE when its saves keep none
     public long getWorldEpoch(WorldHandle worldHandle) {
+        worldItemBranch.resolve(worldHandle);
         return worldMemoryBranch.resolve(worldHandle).getEpoch();
     }
 
@@ -393,6 +460,38 @@ public class SaveManager extends ManagerPackage {
     // The day a being fell by a blow, WORLD_MEMORY_NEVER_FALLEN when it never did
     public double getFallenDay(WorldHandle worldHandle, long identity) {
         return worldMemoryBranch.resolve(worldHandle).getFallenDay(identity);
+    }
+
+    // A thing a household keeps taken by a player on a day, its household having another in its place from a later
+    // one — what the player did, kept until the later day has passed
+    public void recordTaken(WorldHandle worldHandle, long identity, double day, double replacedDay) {
+        worldMemoryBranch.resolve(worldHandle).take(identity, day, replacedDay);
+    }
+
+    // A taking whose replacement has come forgotten, the thing derived again as its household keeps it
+    public void forgetTaken(WorldHandle worldHandle, long identity) {
+        worldMemoryBranch.resolve(worldHandle).forgetTaken(identity);
+    }
+
+    // The day a player last took a thing, WORLD_MEMORY_NEVER_TAKEN when none ever did
+    public double getTakenDay(WorldHandle worldHandle, long identity) {
+        return worldMemoryBranch.resolve(worldHandle).getTakenDay(identity);
+    }
+
+    // The day its household has another in its place, WORLD_MEMORY_NEVER_TAKEN when none was ever taken
+    public double getReplacedDay(WorldHandle worldHandle, long identity) {
+        return worldMemoryBranch.resolve(worldHandle).getReplacedDay(identity);
+    }
+
+    // Any thread — so many blocks' worth of a source of material a settlement used mending what players broke, kept in
+    // its world's memory
+    public void tallyMaterial(WorldHandle worldHandle, long settlement, MaterialSource source, int amount) {
+        worldMemoryBranch.resolve(worldHandle).tally(settlement, source, amount);
+    }
+
+    // Any thread — how many blocks' worth of a source of material a settlement has used
+    public int getMaterialTally(WorldHandle worldHandle, long settlement, MaterialSource source) {
+        return worldMemoryBranch.resolve(worldHandle).getTally(settlement, source);
     }
 
     // Every being in the world kept, and the world's memory written with the moment its clock counts from

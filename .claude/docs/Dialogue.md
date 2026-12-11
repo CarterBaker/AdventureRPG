@@ -187,16 +187,52 @@ between two replies is strong.
   is exactly what the formulas give while the player is away; only combat rolls are random). Its NPC's `schedule`
   names a schedule: its `blocks`, tried in order, each `from` an hour `to` another of the calendar's day (past
   midnight when it ends first), kept by the household `roles` and ages (`age_min`, `age_max`) it names, list weighted
-  `activities`, one drawn for every `NPC_ACTIVITY_SLOT_HOURS` by the identity and the hours gone. Its `deathbed`
+  `activities`, one drawn for every `NPC_ACTIVITY_SLOT_HOURS` by the identity and the hours gone, weighed only among
+  those the resident can keep now (a thing its household lacks or another holds turns its day to the rest). Its
+  `deathbed`
   activity is kept through a life's last `days`; its `night_fear` activity takes the place of the one it `replaces` for
   a child up to `age_max` on the nights its draw falls under `chance`. An activity (`activities/`, the Activities
   schema) is kept at a `place` (`home`, `bed` and `parents_bed`: spots of where it lives drawn by the sleeper's
   identity; `about`: about where it lives; `work`: the construct among those within reach whose tags its NPC's
   `workplaces` name, drawn by its identity; `inn`, `commons`), with a `clip` held in the full-body `perform` stance
-  (`EntityAction.PERFORM`, the humanoid tree's activity layer) or idle, or walking about the place (`wander`). The
+  (`EntityAction.PERFORM`, the humanoid tree's activity layer) or idle, or walking about the place (`wander`). An
+  activity may ask for a possession by a tag (`uses`) and say how it is used (`use`): `on` rests the being on the thing
+  at the possession's `rest_blocks` (its top when none), turned along it, and without one keeps the activity bare at its
+  place; `beside` walks up to it and turns to it; `hand` takes it up into the being's hand, carries it to the place and
+  sets it back where it stood once done, a held thing's own clip (an instrument's playing on the being's rig) kept with
+  when the activity names none. The thing used is the one of the tag that serves the being (for `parents_bed`, one of
+  the two who bore it), else one serving no one in particular; `beside` and `hand` are not kept without one. The
   resident walks there, then keeps it; one coming into the world is stood where its day has it now. Wandering draws a
   point for every `NPC_WANDER_WINDOW_SECONDS` of game time by the identity. An NPC with no schedule wanders about its
   spot. The Preview read-out names what the resident faced is doing.
+- **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps
+  is a ledger of needs and the things that met them, derived from the home's line, the world's seed and the calendar
+  like everything else and never saved; nothing about any one kind of thing is code. A home's NPC names the
+  `possessions` its households keep. A possession names the `furnishing` table its things are drawn from (the home's
+  architecture's own piece where it fills the table), its `tags` activities ask for it by, the members it serves (the
+  household `roles`, the family's when none; `age_min`, `age_max`; holding one of its `traits` when any, none of its
+  `not_traits`), how many one `serves`, the `chance` a household gets one each time the need arises and the
+  `delay_days` after, how many `lasts_years` one lasts (none for good), the `loot` one found is filled from and
+  `rest_blocks`. Walking the line's days (every coming, going, death, age a possession serves from or to, handing on
+  and line end), each possession is needed by as many of it as the members it serves call for; each unit, the first
+  day one more is needed than is kept, is got a drawn while later or, by a draw, left short until the family changes,
+  kept until it wears out (its years strayed `NPC_POSSESSION_LASTS_SPREAD` either way) and needed again, and lost when
+  the line ends with no heir, a newcomer starting afresh; things kept as the world starts were got a drawn share of
+  their years before. A home's construct leaves the furnishing tables of its household's possessions to the household
+  (`ConstructStampBranch.furnish`). While a home is in the world everything kept stands as real furniture
+  (`WorldItemPlacementSystem.placeFurniture`), in the order things came: in the construct's own places for its table
+  first, counting round from one drawn by the thing's identity, else on the first free floor cell from a drawn one at a
+  drawn turn, so it stands alike every visit; all at once the first time the home stands, and afterwards what comes or
+  goes waits until no player is within `NPC_LIFE_UNSEEN_BLOCKS`. Each standing thing serves its members in family
+  order, as many as it serves, which is how an activity finds the bed, chair or broom that is the being's. Starter
+  content: beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks,
+  sideboards, a broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse,
+  with activities that use them (sleeping, sitting, cooking, chopping, digging, fetching water, playing music, reading,
+  writing, playing, tidying). A thing a player takes up (`NpcManager.takePossession`, from `ItemBranch.pickUp`) is
+  gone from its household from that day until it has another a drawn while later: the one thing kept, in the world's
+  memory, and forgotten once the replacement has come. What a player leaves in a household's chest it opened is kept
+  with the world's items and laid back over it as it stands again. The Preview read-out counts what the faced resident's household
+  keeps and is short of; what it lacks is there for talk and quests to bring up.
 - **Growing up.** A being's size and build are drawn by its identity across its template's range. A child stands the
   race's `life.child_scale` of its grown height at birth and grows to it as it comes of age, and weighs the race's
   `life.age_shape` slider (when named) fully at birth and not at all once grown (the standard age morph; none is
@@ -224,7 +260,9 @@ between two replies is strong.
   `SaveManager`'s `WorldMemoryBranch`) holds each being's regard for the characters of the world and the names it calls
   those that asked (`keepBeing` as it leaves the world and as the world is saved, `recallBeing` as it comes in), and
   the day each being fell that no trace of its life held: every trace (`NpcLifeBranch.describe`) ends its life then,
-  so a death in play runs through its household, its spot and everything traced after it. A spot whose holder fell
+  so a death in play runs through its household, its spot and everything traced after it, and each thing a household
+  keeps that a player took with the day it was taken and the day its household has another, forgotten once that day
+  has passed. A spot whose holder fell
   waits for its next holder to come in unseen. What beings make of one another is never kept.
 
 All of this is on `DispositionHandle` (per being) and read into a `DialogueProfileStruct` for each turn.

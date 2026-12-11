@@ -20,6 +20,7 @@ import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
+import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
@@ -40,6 +41,7 @@ import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.graphics.color.Color;
@@ -65,7 +67,11 @@ public class NpcManager extends ManagerPackage {
      * there today as NpcHouseholdBranch walks it from the home's identity,
      * each member standing in a floor cell of the home drawn by its identity,
      * every two of them bound as the family makes them (mates, parent and
-     * child, brothers and sisters). Every being comes in known by its
+     * child, brothers and sisters), and the things its household keeps
+     * standing about it as NpcPossessionBranch derives them, a member taking
+     * up a held one in its hand while an activity asks for it and setting it
+     * back down as it leaves; takePossession() hears every such thing a
+     * player takes. Every being comes in known by its
      * identity, living its life in its gender, its level drawn from its
      * definition's range by that identity (a child at the least), raised in
      * its profession through ProgressionManager, given its traits, name and
@@ -84,7 +90,8 @@ public class NpcManager extends ManagerPackage {
      * in, and every home in the world is traced again: a member no longer
      * living there (dead, grown and gone) leaves unseen, one newly come (born,
      * wed, arrived) comes in unseen, and those still there take up the place
-     * they now hold and grow. Each frame every resident whose chunk has
+     * they now hold and grow, its things coming and going as its ledger
+     * says. Each frame every resident whose chunk has
      * generated takes stock of the beings about it through
      * NpcPerceptionBranch, which settles its mind, and that mind writes what
      * it wants into its input exactly as the player's keys and mouse would: a
@@ -150,6 +157,7 @@ public class NpcManager extends ManagerPackage {
     private NpcHouseholdBranch npcHouseholdBranch;
     private NpcPlaceBranch npcPlaceBranch;
     private NpcRoutineBranch npcRoutineBranch;
+    private NpcPossessionBranch npcPossessionBranch;
 
     // Palette
     private Object2IntOpenHashMap<String> npcName2NpcID;
@@ -207,6 +215,7 @@ public class NpcManager extends ManagerPackage {
         this.npcPlaceBranch = create(NpcPlaceBranch.class);
         create(NpcStayBranch.class);
         this.npcHouseholdBranch = create(NpcHouseholdBranch.class);
+        this.npcPossessionBranch = create(NpcPossessionBranch.class);
         this.npcRoutineBranch = create(NpcRoutineBranch.class);
 
         // Systems
@@ -404,8 +413,9 @@ public class NpcManager extends ManagerPackage {
         spawnResident(chunkInstance, palette, spawn);
     }
 
-    // A place's people as they stand today: whoever no longer lives there leaves unseen, whoever has come since
-    // comes in unseen, and those still there hold their place now and grow
+    // A place's people and things as they stand today: whoever no longer lives there leaves unseen, whoever has come
+    // since comes in unseen, those still there hold their place now and grow, and its household's things come and go
+    // as its ledger says
     private void renewPlace(int index) {
 
         ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(placeChunkCoordinates.getLong(index));
@@ -415,7 +425,11 @@ public class NpcManager extends ManagerPackage {
 
         long placeIdentity = placeIdentities.getLong(index);
         WorldSpawnStruct spawn = places.get(index);
-        NpcHouseholdStruct household = gatherPlace(chunkInstance, spawn);
+        int place = resolvePlace(chunkInstance, spawn);
+
+        npcPossessionBranch.stand(place, chunkInstance, spawn);
+
+        NpcHouseholdStruct household = npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay());
 
         for (int i = residents.getCount() - 1; i >= 0; i--) {
 
@@ -521,11 +535,36 @@ public class NpcManager extends ManagerPackage {
                     spawnResident(chunkInstance, palette, spawn);
             }
         }
+
+        standWaiting();
+    }
+
+    // Every home in the world whose things could not yet stand, as the chunks about it were still coming, stood once
+    // they can
+    private void standWaiting() {
+
+        for (int i = 0; i < places.size(); i++) {
+
+            ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(placeChunkCoordinates.getLong(i));
+            int place = npcPlaceBranch.getPlaces().find(placeIdentities.getLong(i));
+
+            if (chunkInstance != null && place != NpcPlaceTableStruct.NONE && !npcPossessionBranch.isStood(place))
+                npcPossessionBranch.stand(place, chunkInstance, places.get(i));
+        }
     }
 
     // Main thread — every NPC living in a chunk whose items just left the world leaves with them, and its places with
-    // them; a spot's holder that fell first leaves its spot empty as it goes
+    // them, everything their households keep taken down first; a spot's holder that fell first leaves its spot empty
+    // as it goes
     public void despawnResidents(long chunkCoordinate) {
+
+        for (int i = 0; i < places.size(); i++) {
+
+            int place = npcPlaceBranch.getPlaces().find(placeIdentities.getLong(i));
+
+            if (placeChunkCoordinates.getLong(i) == chunkCoordinate && place != NpcPlaceTableStruct.NONE)
+                npcPossessionBranch.leave(place);
+        }
 
         for (int i = residents.getCount() - 1; i >= 0; i--) {
 
@@ -578,11 +617,16 @@ public class NpcManager extends ManagerPackage {
     }
 
     // Everyone living at a place today comes in, each at its spot of the place: a home's family and those it takes
-    // in, an inn's guests, those sleeping rough at a commons
+    // in, an inn's guests, those sleeping rough at a commons — a home's things standing first, so each comes in where
+    // its day has it, in its own bed at night
     private void spawnPlace(ChunkInstance chunkInstance, WorldSpawnPaletteHandle palette, WorldSpawnStruct spawn) {
 
         long placeIdentity = IdentityUtility.fromHome(spawn.getAnchorX(), spawn.getAnchorY(), spawn.getAnchorZ());
-        NpcHouseholdStruct household = gatherPlace(chunkInstance, spawn);
+        int place = resolvePlace(chunkInstance, spawn);
+
+        npcPossessionBranch.stand(place, chunkInstance, spawn);
+
+        NpcHouseholdStruct household = npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay());
 
         places.add(spawn);
         placePalettes.add(palette);
@@ -594,22 +638,20 @@ public class NpcManager extends ManagerPackage {
                 spawnMember(chunkInstance, palette, spawn, placeIdentity, household.get(i));
     }
 
-    // Everyone at a place today, as its line and the stays of those who left the homes about it give them
-    private NpcHouseholdStruct gatherPlace(ChunkInstance chunkInstance, WorldSpawnStruct spawn) {
+    // The place a world spawn records, known to the household walk of its world
+    private int resolvePlace(ChunkInstance chunkInstance, WorldSpawnStruct spawn) {
 
         WorldHandle worldHandle = chunkInstance.getWorldHandle();
 
         npcHouseholdBranch.prepare(worldHandle);
 
-        int place = npcPlaceBranch.resolve(
+        return npcPlaceBranch.resolve(
                 worldHandle,
                 spawn.getHome(),
                 spawn.getAnchorX(),
                 spawn.getAnchorY(),
                 spawn.getAnchorZ(),
                 spawn.getQuarterTurns());
-
-        return npcHouseholdBranch.gatherPlace(place, clockManager.getCalendarDay());
     }
 
     // One living at a place standing at the spot of it its identity draws, made as the NPC its lineage was
@@ -910,6 +952,23 @@ public class NpcManager extends ManagerPackage {
             saveManager.keepBeing(residents.getEntityInstance(residents.get(i)));
     }
 
+    // Possessions \\
+
+    // True when an item a being took up stood as a thing a household keeps, its taking kept in the world's saves
+    public boolean takePossession(WorldItemInstance item) {
+        return npcPossessionBranch.take(item);
+    }
+
+    // How many things a resident's household keeps today, standing or not
+    public int countPossessions(int resident) {
+        return npcPossessionBranch.countKept(resident);
+    }
+
+    // How many more things a resident's household needs today than it keeps
+    public int countLacking(int resident) {
+        return npcPossessionBranch.countShort(resident);
+    }
+
     // Defeat \\
 
     // True when the entity is a resident, which falls at the end of the frame remembering what felled it, if
@@ -927,13 +986,14 @@ public class NpcManager extends ManagerPackage {
         return true;
     }
 
-    // Everything the resident carried and one draw of its loot table are thrown clear of it, it is forgotten where it
-    // lived and it leaves the world
+    // What of its household's the resident held is set down, everything else it carried and one draw of its loot
+    // table are thrown clear of it, it is forgotten where it lived and it leaves the world
     private void fall(int resident) {
 
         EntityInstance entity = residents.getEntityInstance(resident);
         NpcHandle npcHandle = residents.getNpcHandle(resident);
 
+        npcPossessionBranch.putDown(resident);
         itemScratch.clear();
         collectCarried(entity.getInventoryHandle());
 
@@ -954,8 +1014,9 @@ public class NpcManager extends ManagerPackage {
         remove(resident);
     }
 
-    // The day a resident fell kept in the world's saves, ending every trace of its life then, and a spot set by hand
-    // it held left waiting for its next holder
+    // The day a resident fell kept in the world's saves, ending every trace of its life then, every home's things
+    // stood again at once as the lines walked anew give them, and a spot set by hand it held left waiting for its next
+    // holder
     private void forget(int resident) {
 
         EntityInstance entity = residents.getEntityInstance(resident);
@@ -963,6 +1024,7 @@ public class NpcManager extends ManagerPackage {
         saveManager.recordFallen(
                 entity.getWorldHandle(), entity.getConductHandle().getIdentity(), clockManager.getCalendarDay());
         npcHouseholdBranch.forget();
+        standWaiting();
 
         if (residents.getHomeIdentity(resident) != EngineSetting.IDENTITY_NONE)
             return;
@@ -972,8 +1034,11 @@ public class NpcManager extends ManagerPackage {
         vacancyChunkCoordinates.add(residents.getHomeChunkCoordinate(resident));
     }
 
-    // A resident leaving the world ends any chat it was in and stops saying whatever it was saying
+    // A resident leaving the world sets down what of its household's it holds, ends any chat it was in and stops saying
+    // whatever it was saying
     private void leave(int resident) {
+
+        npcPossessionBranch.putDown(resident);
 
         if (residents.getChat(resident) != null)
             npcChatBranch.end(residents.getChat(resident));

@@ -2,6 +2,7 @@ package application.bootstrap.itempipeline.tooltypemanager;
 
 import java.io.File;
 
+import application.bootstrap.itempipeline.tooltype.MaterialSource;
 import application.bootstrap.itempipeline.tooltype.ToolTypeData;
 import application.bootstrap.itempipeline.tooltype.ToolTypeHandle;
 import engine.root.BuilderPackage;
@@ -17,7 +18,8 @@ class ToolTypeBuilder extends BuilderPackage {
      * Parses tool type ARPG files and builds ToolTypeHandle instances. Each
      * ARPG file may contain multiple tool entries under a 'tools' array, each
      * under the ID ToolTypeManager assigns its name, with the model it is drawn
-     * with. Bootstrap-only.
+     * with and the "source" a settlement gets blocks needing it from (bought
+     * when it names none). Bootstrap-only.
      */
 
     // Internal
@@ -58,7 +60,12 @@ class ToolTypeBuilder extends BuilderPackage {
         short toolTypeID = toolTypeManager.registerToolTypeName(toolTypeName);
         String defaultModelPath = ArpgUtility.getString(toolArpg, "model", "");
 
-        ToolTypeData toolTypeData = new ToolTypeData(toolTypeName, localName, toolTypeID, defaultModelPath);
+        ToolTypeData toolTypeData = new ToolTypeData(
+                toolTypeName,
+                localName,
+                toolTypeID,
+                defaultModelPath,
+                ArpgUtility.getEnum(toolArpg, "source", MaterialSource.class, MaterialSource.BOUGHT));
 
         ToolTypeHandle tool = create(ToolTypeHandle.class);
         tool.constructor(toolTypeData);

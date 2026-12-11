@@ -1,6 +1,8 @@
 package application.bootstrap.weatherpipeline.weatherpatternmanager;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.weatherpipeline.temperature.TemperatureInstance;
+import application.bootstrap.weatherpipeline.util.WeatherFlowUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherWindowStruct;
@@ -30,11 +32,15 @@ public class WeatherPatternManager extends ManagerPackage {
      * A globe has no wrap of its own, so its pattern repeats over a square
      * as wide as its strip, far wider than any window, laid over the chart
      * of the grid reading it: a cell's weather is the biome's where that
-     * chart lays the copy of the cell nearest the grid, on the cube.
+     * chart lays the copy of the cell nearest the grid, on the cube. The
+     * weather over a column on any other day is worked out the same way, the
+     * flow carried back to that day (sampleWeatherAt), so a storm seen is the
+     * storm the world remembers.
      */
 
     // Internal
     private WeatherManager weatherManager;
+    private ClockManager clockManager;
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
     private TemperatureSystem temperatureSystem;
@@ -87,6 +93,7 @@ public class WeatherPatternManager extends ManagerPackage {
     @Override
     protected void get() {
         this.weatherManager = get(WeatherManager.class);
+        this.clockManager = get(ClockManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
     }
@@ -412,6 +419,27 @@ public class WeatherPatternManager extends ManagerPackage {
             return cell.getWeatherHandle();
 
         return resolveCellWeather(cellX, cellZ, sampleCellPercentile(cellX, cellZ));
+    }
+
+    // Any thread — the weather that stood over a world column on a calendar day, as the flow carried the image over it
+    // then and the biome under that cell gave it in that day's season; only valid while the map is resolved for the
+    // world asked about
+    public WeatherHandle sampleWeatherAt(double worldXBlocks, double worldZBlocks, double calendarDay) {
+
+        double flowSeconds = clockManager.resolveGameSecondsAt(calendarDay);
+        double offsetXBlocks = WeatherFlowUtility.resolveOffsetXBlocks(mapWorld, flowSeconds);
+        double offsetZBlocks = WeatherFlowUtility.resolveOffsetZBlocks(mapWorld, flowSeconds);
+        int cellX = Math.floorMod((int) Math.floor((worldXBlocks - offsetXBlocks) / cellSizeBlocks), worldCellCountX);
+        int cellZ = Math.floorMod((int) Math.floor((worldZBlocks - offsetZBlocks) / cellSizeBlocks), worldCellCountZ);
+        double cellWorldX = wrap((cellX + 0.5) * cellSizeBlocks + offsetXBlocks, worldWidthBlocks);
+        double cellWorldZ = wrap((cellZ + 0.5) * cellSizeBlocks + offsetZBlocks, worldHeightBlocks);
+
+        return weatherManager.resolveWeatherInSeason(
+                Coordinate2Long.pack(
+                        (int) Math.floor(cellWorldX / EngineSetting.CHUNK_SIZE),
+                        (int) Math.floor(cellWorldZ / EngineSetting.CHUNK_SIZE)),
+                sampleCellPercentile(cellX, cellZ),
+                clockManager.getSeasonOfDay((long) Math.floor(calendarDay)));
     }
 
     // Utility \\

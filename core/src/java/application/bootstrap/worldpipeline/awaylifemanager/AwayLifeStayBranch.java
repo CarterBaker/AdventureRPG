@@ -2,6 +2,8 @@ package application.bootstrap.worldpipeline.awaylifemanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
+import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeStageStruct;
@@ -40,7 +42,10 @@ class AwayLifeStayBranch extends BranchPackage {
      * or where it stood when nothing stands yet, each as a player's structure
      * kept in the world's saves and streamed in. The character is then found
      * at the structure stood last: on its first floor cell when it has a
-     * floor, else beside it.
+     * floor, else beside it. A character that stood near a home of its own
+     * builds nothing and is found there instead. Away long enough, it sets
+     * down what it carries in the away life's set-down slots where it is
+     * found, to stand there as the structure comes into the world.
      */
 
     // Internal
@@ -108,6 +113,14 @@ class AwayLifeStayBranch extends BranchPackage {
         if (perishes(awayLife, identity, lastSeen, daysAway))
             return false;
 
+        WorldPlacementStruct home = findHome(worldHandle, record, worldX, worldZ);
+
+        if (home != null) {
+            arrive(player, home);
+            setDown(player, awayLife, record, home, daysAway);
+            return true;
+        }
+
         WorldPlacementStruct first = record.getFirstStructure();
 
         if (!record.hasLife() || first == null || awayLifeSiteBranch.distance(
@@ -120,10 +133,78 @@ class AwayLifeStayBranch extends BranchPackage {
 
         WorldPlacementStruct last = record.getLastStructure();
 
-        if (last != null)
+        if (last != null) {
             arrive(player, last);
+            setDown(player, awayLife, record, last, daysAway);
+        }
 
         return true;
+    }
+
+    // Home \\
+
+    // The nearest structure of the player's own that is a home to live in — one with a floor, not one its away life
+    // stood — within AWAY_LIFE_OWNED_HOME_REACH_BLOCKS of where it stood, none when there is none
+    private WorldPlacementStruct findHome(
+            WorldHandle worldHandle,
+            AwayLifeRecordStruct record,
+            double worldX,
+            double worldZ) {
+
+        WorldPlacementStruct[] placements = worldManager.getStructurePlacements(worldHandle);
+        WorldPlacementStruct home = null;
+        double nearest = EngineSetting.AWAY_LIFE_OWNED_HOME_REACH_BLOCKS;
+
+        for (int i = 0; i < placements.length; i++) {
+
+            WorldPlacementStruct placement = placements[i];
+
+            if (isAwayStructure(record, placement) || constructManager.getConstructHandleFromConstructName(
+                    placement.getName()).getFloorCellCount() == 0)
+                continue;
+
+            double distance = awayLifeSiteBranch.distance(
+                    worldHandle, worldX, worldZ, placement.getWorldX(), placement.getWorldZ());
+
+            if (distance > nearest)
+                continue;
+
+            home = placement;
+            nearest = distance;
+        }
+
+        return home;
+    }
+
+    private static boolean isAwayStructure(AwayLifeRecordStruct record, WorldPlacementStruct placement) {
+
+        for (int i = 0; i < record.getStructureCount(); i++)
+            if (AwayLifeRecordStruct.isSamePlacement(record.getStructure(i), placement))
+                return true;
+
+        return false;
+    }
+
+    // Set Down \\
+
+    // What the character carries in the away life's set-down slots set down at the structure it is found at, once it
+    // has been away long enough, to stand there as the structure comes into the world
+    private void setDown(
+            EntityInstance player,
+            AwayLifeHandle awayLife,
+            AwayLifeRecordStruct record,
+            WorldPlacementStruct at,
+            double daysAway) {
+
+        if (daysAway < awayLife.getSetDownDays())
+            return;
+
+        InventoryHandle inventory = player.getInventoryHandle();
+        EquipmentSlot[] slots = awayLife.getSetDownSlots();
+
+        for (int i = 0; i < slots.length; i++)
+            if (inventory.hasItem(slots[i]))
+                record.setDown(at, inventory.unequip(slots[i]));
     }
 
     // True when the stay's single draw falls past the chance of living through every day of it

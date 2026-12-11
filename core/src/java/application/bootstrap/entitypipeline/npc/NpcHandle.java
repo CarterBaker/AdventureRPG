@@ -104,6 +104,10 @@ public class NpcHandle extends HandlePackage {
         return npcData.getTraitDraws();
     }
 
+    public short[] getPossessionIDs() {
+        return npcData.getPossessionIDs();
+    }
+
     public NpcBondStruct[] getBonds() {
         return npcData.getBonds();
     }

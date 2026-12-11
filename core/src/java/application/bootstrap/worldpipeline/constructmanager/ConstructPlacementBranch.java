@@ -523,6 +523,7 @@ class ConstructPlacementBranch extends BranchPackage {
 
         constructStampBranch.stamp(
                 scratch.worldHandle, scratch.chunkCoordinate, scratch.subChunks,
-                constructHandle, architectureHandle, anchorX, anchorZ, anchorY, quarterTurns);
+                constructHandle, architectureHandle, anchorX, anchorZ, anchorY, quarterTurns,
+                EngineSetting.CONSTRUCT_SITE_UNWEATHERED, EngineSetting.CONSTRUCT_SITE_UNWEATHERED);
     }
 }

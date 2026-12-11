@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldspawn;
 
+import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import engine.root.StructPackage;
 
@@ -11,9 +12,11 @@ public class WorldSpawnStruct extends StructPackage {
      * that comes into the world there whenever the chunk's items do. A spot
      * set by hand holds one being. A home holds a household of its NPC: it is
      * recorded at its first floor cell, and keeps the construct it stands as,
-     * its quarter turns, its anchor in the chunk's own blocks, which may lie
-     * outside the chunk, and its anchor as a wrapped world block, which the
-     * home is known by wherever it is asked about.
+     * the architecture it was built in (null for its own blocks), which the
+     * things its household keeps are drawn in, its quarter turns, its anchor
+     * in the chunk's own blocks, which may lie outside the chunk, and its
+     * anchor as a wrapped world block, which the home is known by wherever it
+     * is asked about.
      */
 
     // Position
@@ -26,6 +29,7 @@ public class WorldSpawnStruct extends StructPackage {
 
     // Home — the construct a household lives in, null for a spot set by hand
     private final ConstructHandle home;
+    private final ArchitectureHandle architecture;
     private final int quarterTurns;
     private final int originX;
     private final int originZ;
@@ -37,7 +41,7 @@ public class WorldSpawnStruct extends StructPackage {
 
     // A spot set by hand, holding one being
     public WorldSpawnStruct(int blockX, int blockY, int blockZ, short npcID) {
-        this(blockX, blockY, blockZ, npcID, null, 0, 0, 0, 0L, 0L, 0);
+        this(blockX, blockY, blockZ, npcID, null, null, 0, 0, 0, 0L, 0L, 0);
     }
 
     // A home, holding a household
@@ -47,6 +51,7 @@ public class WorldSpawnStruct extends StructPackage {
             int blockZ,
             short npcID,
             ConstructHandle home,
+            ArchitectureHandle architecture,
             int quarterTurns,
             int originX,
             int originZ,
@@ -64,6 +69,7 @@ public class WorldSpawnStruct extends StructPackage {
 
         // Home
         this.home = home;
+        this.architecture = architecture;
         this.quarterTurns = quarterTurns;
         this.originX = originX;
         this.originZ = originZ;
@@ -96,6 +102,11 @@ public class WorldSpawnStruct extends StructPackage {
 
     public ConstructHandle getHome() {
         return home;
+    }
+
+    // The architecture the home was built in, null for its own blocks
+    public ArchitectureHandle getArchitecture() {
+        return architecture;
     }
 
     public int getQuarterTurns() {

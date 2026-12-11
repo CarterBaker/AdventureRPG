@@ -6,6 +6,7 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -13,6 +14,7 @@ import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstancePaletteHandle;
+import application.bootstrap.worldpipeline.worlditem.WorldItemOrigin;
 import application.bootstrap.worldpipeline.worlditem.WorldItemPaletteHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemPlacementStruct;
 import application.bootstrap.worldpipeline.worlditem.WorldItemStruct;
@@ -36,7 +38,10 @@ public class WorldItemPlacementSystem extends SystemPackage {
      * WorldItemSpaceSystem resolved, updating the subchunk, chunk palette and
      * renderer together. resolveItemInstance() keeps an item's real contents
      * on its subchunk struct, filling a container found furnished with loot
-     * the first time it is needed. composeTransform() is the one CPU-side
+     * the first time it is needed, whether a construct furnished it or a
+     * household came by it and placeFurniture() stood it, or makes it as the
+     * world's saves kept it; every item knows how it came to stand, and the
+     * real item made is kept by the world's saves as a player changes it. composeTransform() is the one CPU-side
      * placement of a world item — its block-space model matrix relative to a
      * chunk, turned exactly as the item shader turns it.
      */
@@ -49,6 +54,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
     private WorldItemRenderSystem worldItemRenderSystem;
     private WorldItemSpaceSystem worldItemSpaceSystem;
     private WorldStreamManager worldStreamManager;
+    private SaveManager saveManager;
 
     // Scratch
     private WorldItemPlacementStruct placementScratch;
@@ -71,6 +77,7 @@ public class WorldItemPlacementSystem extends SystemPackage {
         this.worldItemRenderSystem = get(WorldItemRenderSystem.class);
         this.worldItemSpaceSystem = get(WorldItemSpaceSystem.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     // Chunk Load Flow \\
@@ -106,10 +113,48 @@ public class WorldItemPlacementSystem extends SystemPackage {
 
     // Runtime Placement \\
 
-    // Stands the item on a spot WorldItemSpaceSystem resolved for its definition — the one way an item enters the world
+    // Stands the item on a spot WorldItemSpaceSystem resolved for its definition — the one way a real item enters the
+    // world
     public WorldItemInstance placeItem(WorldItemPlacementStruct placementStruct, ItemInstance itemInstance) {
 
         ItemDefinitionHandle def = itemInstance.getItemDefinitionHandle();
+
+        return stand(placementStruct, def, new WorldItemStruct(
+                placementStruct.getPackedPosition(),
+                def.getItemID(),
+                EngineSetting.LOOT_TABLE_NONE,
+                WorldItemOrigin.PLACED,
+                null,
+                itemInstance));
+    }
+
+    // Stands a piece of furniture a household keeps where it stands, on a spot WorldItemSpaceSystem resolved — its
+    // real item made the first time it is needed, as a player last left it, else a container filled from its loot
+    // table then
+    public WorldItemInstance placeFurniture(
+            WorldItemPlacementStruct placementStruct,
+            ItemDefinitionHandle def,
+            short lootTableID) {
+
+        WorldItemStruct struct = new WorldItemStruct(
+                placementStruct.getPackedPosition(),
+                def.getItemID(),
+                lootTableID,
+                WorldItemOrigin.DERIVED,
+                null,
+                null);
+
+        saveManager.applyDerivedItem(
+                worldStreamManager.getChunkInstance(placementStruct.getChunkCoordinate()), struct);
+
+        return stand(placementStruct, def, struct);
+    }
+
+    private WorldItemInstance stand(
+            WorldItemPlacementStruct placementStruct,
+            ItemDefinitionHandle def,
+            WorldItemStruct struct) {
+
         long chunkCoordinate = placementStruct.getChunkCoordinate();
         long packedPosition = placementStruct.getPackedPosition();
         ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
@@ -117,8 +162,6 @@ public class WorldItemPlacementSystem extends SystemPackage {
                 / EngineSetting.CHUNK_SIZE;
 
         // 1. SubChunk
-        WorldItemStruct struct = new WorldItemStruct(
-                packedPosition, def.getItemID(), EngineSetting.LOOT_TABLE_NONE, itemInstance);
         SubChunkInstance subChunk = chunk.getSubChunk(subChunkCoordinate);
         subChunk.getWorldItemPaletteHandle().addItem(struct);
 
@@ -250,12 +293,18 @@ public class WorldItemPlacementSystem extends SystemPackage {
         if (instance.hasItemInstance())
             return instance.getItemInstance();
 
-        ItemInstance itemInstance = itemManager.createItem(instance.getItemDefinitionHandle());
+        ItemInstance itemInstance = instance.getKept() != null ? saveManager.restoreItem(instance.getKept()) : null;
 
-        if (instance.getLootTableID() != EngineSetting.LOOT_TABLE_NONE)
-            lootTableManager.fillContainer(itemInstance, instance.getLootTableID(), resolveLootSeed(instance));
+        if (itemInstance == null) {
+
+            itemInstance = itemManager.createItem(instance.getItemDefinitionHandle());
+
+            if (instance.getLootTableID() != EngineSetting.LOOT_TABLE_NONE)
+                lootTableManager.fillContainer(itemInstance, instance.getLootTableID(), resolveLootSeed(instance));
+        }
 
         instance.setItemInstance(itemInstance);
+        saveManager.recordItemOpened(instance);
 
         return itemInstance;
     }

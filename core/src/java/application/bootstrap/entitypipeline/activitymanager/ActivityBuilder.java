@@ -7,6 +7,8 @@ import application.bootstrap.animationpipeline.animationmanager.AnimationManager
 import application.bootstrap.entitypipeline.activity.ActivityData;
 import application.bootstrap.entitypipeline.activity.ActivityHandle;
 import application.bootstrap.entitypipeline.activity.ActivityPlace;
+import application.bootstrap.entitypipeline.activity.ActivityUse;
+import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
@@ -17,15 +19,17 @@ class ActivityBuilder extends BuilderPackage {
     /*
      * Parses one activity ARPG file into an ActivityData and wraps it in an
      * ActivityHandle. "place" names where it is kept, "clip" the animation
-     * it is kept with (none to stand idle) and "wander" whether the being
-     * walks between points about the place instead of keeping still. Every
-     * clip is resolved here, so an activity naming an unknown one fails at
-     * boot.
+     * it is kept with (none to stand idle), "wander" whether the being walks
+     * between points about the place instead of keeping still, "uses" the tag
+     * of the possession it asks for (none for none) and "use" how it uses one
+     * (on it, beside it or in the hand). Every clip is
+     * resolved here, so an activity naming an unknown one fails at boot.
      */
 
     // Internal
     private ActivityManager activityManager;
     private AnimationManager animationManager;
+    private PossessionManager possessionManager;
 
     // Base \\
 
@@ -33,6 +37,7 @@ class ActivityBuilder extends BuilderPackage {
     protected void get() {
         this.activityManager = get(ActivityManager.class);
         this.animationManager = get(AnimationManager.class);
+        this.possessionManager = get(PossessionManager.class);
     }
 
     // Build \\
@@ -45,13 +50,18 @@ class ActivityBuilder extends BuilderPackage {
         AnimationClipHandle clip = clipName.equals(EngineSetting.ACTIVITY_CLIP_NONE)
                 ? null
                 : animationManager.getClipHandleFromClipName(clipName);
+        String usesName = ArpgUtility.getString(arpg, "uses", EngineSetting.POSSESSION_TAG_NONE);
 
         ActivityData activityData = new ActivityData(
                 activityName,
                 activityID,
                 ArpgUtility.toEnum(ArpgUtility.validateString(arpg, "place"), ActivityPlace.class),
                 clip,
-                ArpgUtility.getBoolean(arpg, "wander", false));
+                ArpgUtility.getBoolean(arpg, "wander", false),
+                usesName.equals(EngineSetting.POSSESSION_TAG_NONE)
+                        ? EngineSetting.REGISTRY_RESERVED_ID
+                        : possessionManager.registerTagName(usesName),
+                ArpgUtility.getEnum(arpg, "use", ActivityUse.class, ActivityUse.BESIDE));
 
         ActivityHandle activityHandle = create(ActivityHandle.class);
         activityHandle.constructor(activityData);

@@ -15,10 +15,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
-import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.item.ItemInstance;
-import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
-import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
@@ -55,24 +52,22 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Internal
     private FeatureManager featureManager;
-    private ItemDefinitionManager itemDefinitionManager;
-    private ItemManager itemManager;
     private RaceManager raceManager;
     private GenderManager genderManager;
     private WorldStreamManager worldStreamManager;
     private ProgressionManager progressionManager;
+    private ItemArpgBranch itemArpgBranch;
 
     // Base \\
 
     @Override
     protected void get() {
         this.featureManager = get(FeatureManager.class);
-        this.itemDefinitionManager = get(ItemDefinitionManager.class);
-        this.itemManager = get(ItemManager.class);
         this.raceManager = get(RaceManager.class);
         this.genderManager = get(GenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.progressionManager = get(ProgressionManager.class);
+        this.itemArpgBranch = get(ItemArpgBranch.class);
     }
 
     // Management \\
@@ -158,6 +153,31 @@ class PlayerRestoreBranch extends BranchPackage {
 
         for (int i = 0; i < structures.size(); i++)
             awayLife.addStructure(structures.get(i));
+
+        if (ArpgUtility.hasObject(awayArpg, "set_down"))
+            restoreSetDown(awayArpg.getAsObject("set_down"), player, awayLife);
+    }
+
+    // The things set down while away that did not stand yet, at the structure they stand at; none when it is unread
+    private void restoreSetDown(ArpgObjectStruct setDownArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
+
+        ObjectArrayList<WorldPlacementStruct> at = WorldPlacementArpgUtility.parsePlacements(
+                setDownArpg, player.getWorldHandle().getWorldName());
+
+        if (at.isEmpty() || !ArpgUtility.hasArray(setDownArpg, "items"))
+            return;
+
+        ArpgArrayStruct itemsArpg = setDownArpg.getAsArray("items");
+
+        for (int i = 0; i < itemsArpg.size(); i++) {
+
+            ItemInstance itemInstance = itemsArpg.get(i).isObject()
+                    ? itemArpgBranch.restoreItem(itemsArpg.get(i).getAsObject())
+                    : null;
+
+            if (itemInstance != null)
+                awayLife.setDown(at.get(0), itemInstance);
+        }
     }
 
     // Character \\
@@ -317,7 +337,7 @@ class PlayerRestoreBranch extends BranchPackage {
             if (!ArpgUtility.hasObject(equipmentArpg, key))
                 continue;
 
-            ItemInstance itemInstance = restoreItem(equipmentArpg.getAsObject(key));
+            ItemInstance itemInstance = itemArpgBranch.restoreItem(equipmentArpg.getAsObject(key));
 
             if (itemInstance == null)
                 continue;
@@ -341,76 +361,6 @@ class PlayerRestoreBranch extends BranchPackage {
                         && ArpgUtility.toEnumName(equipmentSlot).equals(slotArpg.getAsString()))
                     inventoryHandle.setHidden(equipmentSlot, true);
         }
-    }
-
-    private ItemInstance restoreItem(ArpgObjectStruct itemArpg) {
-
-        if (!ArpgUtility.hasString(itemArpg, "item"))
-            return null;
-
-        String itemName = itemArpg.get("item").getAsString();
-
-        if (!itemDefinitionManager.hasItem(itemName)) {
-            errorLog("Saved item '" + itemName + "' no longer exists and was left out.");
-            return null;
-        }
-
-        ItemInstance itemInstance = itemManager.createItem(itemName);
-
-        if (ArpgUtility.hasNumber(itemArpg, "count"))
-            itemInstance.setStackCount(Math.clamp(
-                    itemArpg.get("count").getAsInt(), 1, itemInstance.getItemDefinitionHandle().getStackSize()));
-
-        if (itemInstance.hasContainer() && ArpgUtility.hasArray(itemArpg, "contents"))
-            restoreContents(itemArpg.getAsArray("contents"), itemInstance.getContainerInstance());
-
-        return itemInstance;
-    }
-
-    private void restoreContents(ArpgArrayStruct contentsArpg, ContainerInstance containerInstance) {
-
-        for (int i = 0; i < contentsArpg.size(); i++) {
-
-            if (!contentsArpg.get(i).isObject())
-                continue;
-
-            ArpgObjectStruct slotArpg = contentsArpg.get(i).getAsObject();
-            ItemInstance itemInstance = restoreItem(slotArpg);
-
-            if (itemInstance == null)
-                continue;
-
-            if (isPlacementValid(slotArpg, itemInstance, containerInstance)) {
-                containerInstance.place(
-                        itemInstance,
-                        slotArpg.get("x").getAsInt(),
-                        slotArpg.get("y").getAsInt(),
-                        slotArpg.get("z").getAsInt(),
-                        slotArpg.get("rotation").getAsInt());
-                continue;
-            }
-
-            if (containerInstance.autoPlace(itemInstance) == null)
-                errorLog("Saved item '" + itemInstance.getItemDefinitionHandle().getItemName()
-                        + "' no longer fits its container and was left out.");
-        }
-    }
-
-    private boolean isPlacementValid(
-            ArpgObjectStruct slotArpg,
-            ItemInstance itemInstance,
-            ContainerInstance containerInstance) {
-        return ArpgUtility.hasNumber(slotArpg, "x")
-                && ArpgUtility.hasNumber(slotArpg, "y")
-                && ArpgUtility.hasNumber(slotArpg, "z")
-                && ArpgUtility.hasNumber(slotArpg, "rotation")
-                && containerInstance.accepts(itemInstance)
-                && containerInstance.fits(
-                        itemInstance,
-                        slotArpg.get("x").getAsInt(),
-                        slotArpg.get("y").getAsInt(),
-                        slotArpg.get("z").getAsInt(),
-                        slotArpg.get("rotation").getAsInt());
     }
 
     // Utility \\

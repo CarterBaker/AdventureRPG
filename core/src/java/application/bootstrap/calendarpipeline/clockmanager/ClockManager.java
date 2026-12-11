@@ -314,6 +314,17 @@ public class ClockManager extends ManagerPackage {
         return dayTracker.getDayOfMonthFromDayOfYear(resolveDayOfYear(calendarDay));
     }
 
+    // The season a calendar day falls in
+    public String getSeasonOfDay(long calendarDay) {
+        return calendarHandle.getSeasonNameForDate(getMonthOfDay(calendarDay), getDayOfMonthOfDay(calendarDay));
+    }
+
+    // The world's time in game seconds at a calendar day, counted as the shared clock counts it now
+    public double resolveGameSecondsAt(double calendarDay) {
+        return clockHandle.getGameSecondsElapsed() + (calendarDay - getCalendarDay())
+                * EngineSetting.MILLIS_PER_REAL_DAY / EngineSetting.MILLIS_PER_SECOND;
+    }
+
     // The year of its age a calendar day falls in, counted as the clock counts the current year
     public int getYearOfDay(long calendarDay) {
         return (int) (Math.floorMod(calendarDay, resolveDaysPerAge()) / calendarHandle.getTotalDaysInYear());

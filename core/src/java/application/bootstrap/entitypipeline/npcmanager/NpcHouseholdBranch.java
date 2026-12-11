@@ -59,6 +59,7 @@ class NpcHouseholdBranch extends BranchPackage {
     private NpcLifeBranch npcLifeBranch;
     private NpcPlaceBranch npcPlaceBranch;
     private NpcStayBranch npcStayBranch;
+    private NpcPossessionBranch npcPossessionBranch;
 
     // Lines — every home walked so far, by place, and the places found within reach of each, by place
     private Int2ObjectOpenHashMap<NpcHomeLineStruct> place2Line;
@@ -91,6 +92,7 @@ class NpcHouseholdBranch extends BranchPackage {
         this.npcLifeBranch = get(NpcLifeBranch.class);
         this.npcPlaceBranch = get(NpcPlaceBranch.class);
         this.npcStayBranch = get(NpcStayBranch.class);
+        this.npcPossessionBranch = get(NpcPossessionBranch.class);
     }
 
     // Lines \\
@@ -106,11 +108,12 @@ class NpcHouseholdBranch extends BranchPackage {
             forget();
     }
 
-    // Every line, nearness and stay walked let go, as a fall no line held changes every one after it
+    // Every line, nearness, stay and ledger walked let go, as a fall no line held changes every one after it
     void forget() {
         place2Line.clear();
         place2Near.clear();
         npcStayBranch.forget();
+        npcPossessionBranch.forget();
     }
 
     // A home's line walked at least as far as a day
@@ -503,7 +506,7 @@ class NpcHouseholdBranch extends BranchPackage {
         NpcPlaceKind kind = places.getKind(place);
 
         if (kind == NpcPlaceKind.HOME)
-            gatherLine(place, resolveLine(place, day), day);
+            gatherLine(place, resolveLine(place, day), day, household, true);
 
         IntArrayList near = resolveNear(place);
 
@@ -518,10 +521,22 @@ class NpcHouseholdBranch extends BranchPackage {
         return household;
     }
 
+    // Only the family of a home living in it on a day, walked at least as far as the day, into a household the
+    // caller holds, every backstory left unread so asking never looks into another home
+    void gatherFamily(int place, double day, NpcHouseholdStruct out) {
+        out.clear();
+        gatherLine(place, resolveLine(place, day), day, out, false);
+    }
+
     // Every member of a line living in its home on a day, the keeping couple's place theirs until the home is handed
     // on and elders once it has been, the children's theirs until they leave, the heir's brothers and sisters kin
-    // once the heir keeps it
-    private void gatherLine(int place, NpcHomeLineStruct line, double day) {
+    // once the heir keeps it — each one's backstory read as it is taken in when asked to
+    private void gatherLine(
+            int place,
+            NpcHomeLineStruct line,
+            double day,
+            NpcHouseholdStruct out,
+            boolean reading) {
 
         for (int generation = 0; generation < line.getGenerationCount(); generation++) {
 
@@ -532,11 +547,11 @@ class NpcHouseholdBranch extends BranchPackage {
             int heir = line.getHeir(generation);
 
             take(place, line.getMember(line.getKeeper(generation)), day,
-                    keeping ? NpcHouseholdRole.HEAD : NpcHouseholdRole.ELDER);
+                    keeping ? NpcHouseholdRole.HEAD : NpcHouseholdRole.ELDER, out, reading);
 
             if (line.getMate(generation) != EngineSetting.INDEX_NOT_FOUND)
                 take(place, line.getMember(line.getMate(generation)), day,
-                        keeping ? NpcHouseholdRole.MATE : NpcHouseholdRole.ELDER);
+                        keeping ? NpcHouseholdRole.MATE : NpcHouseholdRole.ELDER, out, reading);
 
             for (int i = 0; i < line.getChildCount(generation); i++) {
 
@@ -544,18 +559,26 @@ class NpcHouseholdBranch extends BranchPackage {
 
                 if (child != heir || keeping)
                     take(place, line.getMember(child), day,
-                            keeping ? NpcHouseholdRole.CHILD : NpcHouseholdRole.KIN);
+                            keeping ? NpcHouseholdRole.CHILD : NpcHouseholdRole.KIN, out, reading);
             }
         }
     }
 
-    private void take(int place, NpcLineageStruct lineage, double day, NpcHouseholdRole role) {
+    private void take(
+            int place,
+            NpcLineageStruct lineage,
+            double day,
+            NpcHouseholdRole role,
+            NpcHouseholdStruct out,
+            boolean reading) {
 
         if (!lineage.isHomeOn(day))
             return;
 
-        readBackstory(place, lineage);
-        household.add(lineage, role);
+        if (reading)
+            readBackstory(place, lineage);
+
+        out.add(lineage, role);
     }
 
     // Every one who left a home whose stay on a day is at a place, while the place has room

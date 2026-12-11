@@ -48,8 +48,9 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   stood) is kept once per world under `Saves/Worlds/<World>/`, shared by every character, never in a character's save.
 - **Every save goes through the save pipeline.** `SaveManager` (`application.bootstrap.savepipeline`) owns what is
   written to and read from `Saves/`, a branch to each kind (`PlayerSaveBranch`, `ChunkEditBranch`,
-  `PlacementSaveBranch`, `LibrarySaveBranch`, `WorldMemoryBranch`); other systems call it, never a file of their own
-  under `Saves/`. The libraries a player keeps (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through
+  `PlacementSaveBranch`, `LibrarySaveBranch`, `WorldMemoryBranch`, `WorldItemBranch`); other systems call it, never a
+  file of their own under `Saves/`. A real item is kept and made again only through `ItemArpgBranch` (by name, its
+  stack and what it holds), for a character's equipment and the world's items alike. The libraries a player keeps (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through
   `SaveManager.listLibrary` and its `*LibraryEntry` methods; files of other kinds a library keeps beside its entries
   (a design's picture and bake) go into the folder `resolveLibraryDirectory` names. Cells changed after
   generation are recorded through `SaveManager.recordCell` by `BlockPlacementSystem`, kept by name in canonical chunk
@@ -57,22 +58,54 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   (`SaveManager.applyEdits`, `GenerationBranch`) and written whenever a character is saved. What generation stood in
   each changed cell is kept as it is overwritten, so `BlockPlacementSystem.restoreCell` gives a cell back as it was
   built and the saves forget it; villagers mend their own village's buildings that way (`NpcRepairBranch`, the
-  `REPAIR` mind), never a structure a player stood or the world's own placements.
+  `REPAIR` mind), never a structure a player stood or the world's own placements. Every edit keeps the day it was made
+  (`hours` in the region file), and a cell a player broke in a settlement's building (`SettlementManager.findMender`)
+  settles back as its chunk generates once a drawn `SETTLE_MEND_MIN_DAYS` to `SETTLE_MEND_MAX_DAYS` have passed,
+  forgotten like a cell its villagers mend. Either way the settlement's tally of the material it used is raised in the
+  world's memory by where the block's material comes from (its required tool type's `source`: quarry, wood lot or
+  bought), and the derived world shows it (`SettlementWorksBranch`): a quarry pit a drawn bearing past the
+  settlement's edge dug a block for every block of stone and earth, a wood lot cleared of trees as wide as the wood
+  used; what was bought shows only in the tally, for the economy to come.
+- **Storms break settlements' buildings, derived from the weather's own history.** Where the weather image stood on
+  any day is closed form (`WeatherFlowUtility`), so the weather over a column on any day is worked out as the sky
+  showed it (`WeatherPatternManager.sampleWeatherAt`, its season's pool from `WeatherManager.resolveWeatherInSeason`).
+  A weather's `gustMomentum` is a blow's momentum: in a gusting hour each block of a settlement's lot open to the sky
+  is struck at `STORM_STRIKE_CHANCE` by a gust of a drawn share of it, and breaks when its work reaches the block's
+  durability, as a blow or a cannonball breaks one (`ConstructWeatheringBranch`, through `ConstructStampBranch` for
+  settlement lots), its piece lying at its foot as rubble; the settlement mends it from the rubble a drawn
+  `STORM_MEND_MIN_DAYS` to `STORM_MEND_MAX_DAYS` later. Nothing of it is saved. Once a game hour every lot near a
+  player whose blocks broke or were mended since is streamed again (`ConstructDraftManager.restreamAround`). Every world item a player changes
+  is kept in the world's `Saves/Worlds/<World>/Items.arpg` (`WorldItemBranch`, canonical chunk axes, read on the main
+  thread as the world's clock is wired and laid back over every chunk generated, `SaveManager.applyItems`): an item
+  generation stands that a player took (`recordItemTaken`, from `ItemBranch.pickUp` and a door turned by
+  `ItemActionBranch`), what a player left in a real item it opened (`recordItemOpened`, from
+  `WorldItemPlacementSystem.resolveItemInstance`, a household's things included through `applyDerivedItem`), and an
+  item set down in play (`recordItemPlaced`: set down, a door turned, a player's shot landed, a thing set down while
+  away), kept whole until the day someone takes it by formula (never inside a structure of a player's, after
+  `WORLD_ITEM_SETTLEMENT_LINGER_DAYS` in a settlement, `WORLD_ITEM_WILD_LINGER_DAYS` elsewhere), the record then
+  forgotten; set back where generation stood it, its taking is forgotten. Every world item knows its origin
+  (`WorldItemOrigin`: generated, placed, or derived for a household), which decides what is kept.
 - **Save only what the players change; derive everything else (owner's rule).** Whatever code can work out from the
   world's seed, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
   is never saved, however long the world was left. The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
   `WorldMemoryBranch`) keeps only the perturbations: the moment of real time the world's clock counts from
   (`ClockManager` takes it as it wires the world, so time passes while no one plays), each being's regard for the
-  characters of the world and the names it calls them by, and the day each being fell that no trace of its life held
-  (see `.claude/docs/Dialogue.md` §4). A new kind of saved state needs a player's doing behind it.
+  characters of the world and the names it calls them by, the day each being fell that no trace of its life held, and
+  each thing a household keeps that a player took, until its household has another (see `.claude/docs/Dialogue.md`
+  §4). A new kind of saved state needs a player's doing behind it.
 - **Time away is lived, not skipped.** A character's save keeps the game day it was last seen and the life it made
   while away (`AwayLifeRecordStruct`). As it is loaded in the main window, `AwayLifeManager.resume` lives out the days
   since: the away life of the land it stands in (`assets/awaylives/`, the AwayLives schema; a biome's `away_life`, or
   its world's) gives a chance per game day of not living through it (the character is defeated as it comes back) and,
   by race, stages of days each standing a construct drawn by the character's identity, in place of the last or beside
   the first (`AwayLifeSiteBranch` finds dry, unclaimed, gentle ground as the builder's bench judges it), each a player's
-  structure the bench can take down. The character is found at the structure stood last. Leaving the game from the
-  pause menu where the land is perilous shows its warning first. Nothing about a camp, cabin or homestead is code.
+  structure the bench can take down. The character is found at the structure stood last, or, when it stood within
+  `AWAY_LIFE_OWNED_HOME_REACH_BLOCKS` of a structure of its own with a floor that its away life did not stand, at that
+  home, building nothing. Away at least the away life's `set_down_days`, it sets down what it carries in the away
+  life's `set_down` equipment slots there; they stand on the structure's floor cells once it is in the world
+  (`AwayLifeSetDownBranch`), kept in the world's saves as set down until picked back up, anything without room handed
+  back. Leaving the game from the pause menu where the land is perilous shows its warning first. Nothing about a
+  camp, cabin or homestead is code.
 - **No raw `Thread` usage.** Async work goes through the thread pipeline.
 - **Errors use `throwException(...)`** with a clear, specific message. Logging uses the `UtilityPackage` helpers.
 - **Collections** use fastutil (`Object2ObjectOpenHashMap`, `ObjectArrayList`, `Int2ObjectOpenHashMap`, etc.),

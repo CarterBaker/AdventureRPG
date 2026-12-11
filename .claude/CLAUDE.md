@@ -72,7 +72,8 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
   Before touching kernels or any C code under `core/src/c/`, read `.claude/docs/KernelPipeline.md` (design:
   `.claude/docs/Kernel.md`).
   Before touching talk with NPCs, the dictionary, intents, replies, phrases, topics, traits, moods, relations,
-  lessons, quick replies, the dialogue models, the trainer or the talk menu, read
+  lessons, quick replies, the dialogue models, the trainer, the talk menu, or NPC lives, households, days and
+  possessions, read
   `.claude/docs/DialoguePipeline.md` (design: `.claude/docs/Dialogue.md`).
   Before touching the character tool tabs (Appearance to Stamp), the UV Editor, the Animation Editor, their docker
   windows, sculpting, rigging, posing, races and their genders' models, or a character's appearance (morphs, shape

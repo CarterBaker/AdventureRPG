@@ -289,6 +289,16 @@ public final class GlobeUtility extends EngineUtility {
     // Turns \\
 
     // A vector's x after turning it a number of quarter turns, each taking +X to +Z
+    // A cell's place across a square of cells turned about the square's middle by quarter turns
+    public static int turnCellX(int x, int z, int turns, int size) {
+        return (turnX(2 * x + 1 - size, 2 * z + 1 - size, turns) + size - 1) / 2;
+    }
+
+    // A cell's place along a square of cells turned about the square's middle by quarter turns
+    public static int turnCellZ(int x, int z, int turns, int size) {
+        return (turnZ(2 * x + 1 - size, 2 * z + 1 - size, turns) + size - 1) / 2;
+    }
+
     public static int turnX(int x, int z, int turns) {
         return switch (turns & 3) {
             case 0 -> x;

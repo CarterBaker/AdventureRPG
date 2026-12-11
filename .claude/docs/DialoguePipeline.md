@@ -68,8 +68,12 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   of those who left home (`NpcStayStruct`, kept per identity, over `LivingManager`'s livings,
   `entitypipeline/livingmanager/`); `gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace`) gives an
   `NpcHouseholdStruct` of `NpcLineageStruct`s, all through `NpcLifeBranch`'s draws (`draw`, `drawBeing`, `describe`
-  with both parents). The place's `WorldSpawnStruct` (`isHome`) keeps the construct, its turns and anchor, recorded by
-  `ConstructStampBranch.house` for every construct `isLivedIn`.
+  with both parents). The place's `WorldSpawnStruct` (`isHome`) keeps the construct, its architecture, its turns and
+  anchor, recorded by `ConstructStampBranch.house` for every construct `isLivedIn`. Possessions: `PossessionManager`
+  (`entitypipeline/possessionmanager/`, registered before `ActivityManager`, which resolves `uses` tags through its
+  `registerTagName`; `isKept` tells `ConstructStampBranch.furnish` which tables a home leaves to its household) and
+  `NpcPossessionBranch`, each home's ledger an `NpcLedgerStruct` (`npc/`, packed, kept per place, its standing items,
+  holders and seats beside the derived entries); a resident's held thing is `NpcTableStruct.getHeldEntry`.
 - **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
   which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
   `TopicData.isPrivate` (the field is `secret`: `private` is a keyword).
@@ -119,6 +123,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
 | What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `release` |
 | A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
+| What a home's household keeps | `NpcPossessionBranch.stand` (from `NpcManager.spawnPlace`, `renewPlace` and `standWaiting`), `leave` (from `despawnResidents`) |
+| The thing an activity uses | `NpcPossessionBranch.findUsed`, `resolveUse`, `takeUp`; set down only through `putDown` (from `NpcRoutineBranch.release` and `NpcManager.leave` / `fall`) |
+| A household's thing taken by a player | `NpcManager.takePossession` (from `ItemBranch.pickUp`), kept through `SaveManager.recordTaken` |
+| Furniture stood without a real item yet | `WorldItemPlacementSystem.placeFurniture` (with its loot table) |
 | A resident into or out of the table | `NpcTableStruct.add` (from `NpcManager.enter`) / `NpcManager.remove` |
 | A being's size, build and growth | `NpcManager.build` and `grow` (drawn by identity, never `getRandomSize`) |
 | A resident passing away | `NpcManager.renew` (through `NpcLifeBranch.hasPassed`; a household's members through `renewHome`) |
@@ -143,6 +151,16 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   parents, a lodger's home), never a chain through a third: keep it so, or derivation cascades. Never draw a household
   from what is loaded or from `ThreadLocalRandom`; a new fact about a family (a trade, a debt, a horse) is a draw by
   the member's identity in the walk or beside it, so it is the same on every visit.
+- **A possession is derived, never stored.** A home's ledger (`NpcPossessionBranch.walk`) is walked from the line, the
+  seed and the calendar and made again only when the line is walked a generation further; never save a household's
+  things or cache them beyond the session. A new kind of thing, need or use is content (a possession, a furnishing
+  table, an activity's `uses` and `use`), never a branch of code keyed to it. Things stand in ledger order, so where
+  each stands depends only on what came before it; stand a home only once every chunk its footprint reaches has its
+  items (`WorldItemSpaceSystem.isRegionLoaded`), or a thing would be pushed to another spot by a chunk not yet there.
+  Only a player's taking is kept (`WorldMemoryStruct.take`), and it is forgotten once the replacement has come.
+- **Whatever a resident holds of its household's is set down through `putDown`** before it leaves, falls (or its
+  carried items would be dropped as loot), changes activity or does anything else; a ledger let go releases its
+  holders first (`clearStanding`).
 - **The resident table is swept in place.** `NpcTableStruct.remove` swaps the last live slot into the place removed,
   so loops that remove walk the live slots from the end down, as `NpcManager.update` does.
 - **Traces take the world, not its seed.** `NpcLifeBranch.prepare(worldHandle)` (through `trace` and

@@ -19,7 +19,8 @@ public class NpcTableStruct extends StructPackage {
      * object apiece: what it is and the body it walks as, its home (the chunk,
      * the world spawn it came from and the point it keeps to, and for one of a
      * household the home's identity and its place in the family), how it
-     * wanders and keeps its day, the two who bore it and its mate, its mind,
+     * wanders and keeps its day and what of its household's it holds in its
+     * hand, the two who bore it and its mate, its mind,
      * foe and provocation, who it talks with and the chat it shares, when it
      * may next greet and cry out, the cell it mends, the way it walks and the
      * fight it is in, and whether it has fallen and to what. A slot stays the
@@ -72,9 +73,11 @@ public class NpcTableStruct extends StructPackage {
     private float[] walkSeconds;
     private long[] wanderWindows;
 
-    // Day — the activity kept now, the reserved ID for none, and the clip its stance is held with, none while not
+    // Day — the activity kept now, the reserved ID for none, the clip its stance is held with, none while not, and
+    // the entry of its household's ledger it holds in its hand, NONE for none
     private short[] activityIDs;
     private AnimationClipHandle[] heldClips;
+    private int[] heldEntries;
 
     // Mind
     private byte[] minds;
@@ -159,6 +162,7 @@ public class NpcTableStruct extends StructPackage {
         // Day
         this.activityIDs = grow(activityIDs, newCapacity);
         this.heldClips = grow(heldClips, new AnimationClipHandle[newCapacity]);
+        this.heldEntries = grow(heldEntries, newCapacity);
 
         // Mind
         this.minds = grow(minds, newCapacity);
@@ -286,6 +290,7 @@ public class NpcTableStruct extends StructPackage {
         // Day
         activityIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
         heldClips[slot] = null;
+        heldEntries[slot] = NpcLedgerStruct.NONE;
 
         // Mind
         minds[slot] = (byte) NpcMind.CALM.ordinal();
@@ -448,6 +453,15 @@ public class NpcTableStruct extends StructPackage {
 
     public AnimationClipHandle getHeldClip(int slot) {
         return heldClips[slot];
+    }
+
+    // The entry of its household's ledger it holds in its hand, NONE for none
+    public void setHeldEntry(int slot, int entry) {
+        heldEntries[slot] = entry;
+    }
+
+    public int getHeldEntry(int slot) {
+        return heldEntries[slot];
     }
 
     // Repair \\

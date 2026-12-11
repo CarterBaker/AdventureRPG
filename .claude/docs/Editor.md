@@ -388,7 +388,7 @@ any editor window, panel, tool, brush or value row. `.claude/CLAUDE.md` still ap
   in the chunk and whole position, biome, latitude, clock, local solar time and day length, altitude, the air above
   and the horizon's dip, the sun's and moon's places and how much the air flattens the sun, the weather, and the life
   of the resident its player faces (name, age, the days it was born and dies on, its generation and how it came to
-  live there, and its place in its household), refreshed in place `DEV_INFO_REFRESH_SECONDS` apart. A new value is a new row there.
+  live there, its place in its household, and how many things its household keeps and is short of), refreshed in place `DEV_INFO_REFRESH_SECONDS` apart. A new value is a new row there.
 - **Animations are edited on the same timeline.** There is no animation timeline of its own: the Pose Editor
   (`AnimationEditorContext`, the one tab that poses a character; the modelling tabs' edit pose is posed on the Mesh
   and Weights tabs) is the viewport, showing the character chosen (the player at first) posed at the Timeline's playhead, its race opened in

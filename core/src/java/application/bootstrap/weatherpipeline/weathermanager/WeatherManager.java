@@ -11,6 +11,7 @@ import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.shorts.Short2ObjectOpenHashMap;
@@ -26,7 +27,10 @@ public class WeatherManager extends ManagerPackage {
      * cached by biome ID until the season turns or a biome is rebuilt live.
      * The answer is a pure function of position and shared world time, so
      * every player sees the same weather. The flow can be held where a
-     * recording puts it and let go again.
+     * recording puts it and let go again. resolveWeatherInSeason() answers for
+     * any season, its pools kept apart from the live ones, so the weather of
+     * another day can be worked out as it stood. Every weather is resolved in
+     * awake(), so those pools build off the main thread.
      */
 
     // Internal
@@ -49,6 +53,10 @@ public class WeatherManager extends ManagerPackage {
     private Short2ObjectOpenHashMap<ObjectArrayList<WeatherHandle>> biomeID2WeatherHandles;
     private Short2ObjectOpenHashMap<FloatArrayList> biomeID2WeatherChances;
 
+    // History Pools — every biome and season a look back at another day needed, guarded by historyKey2Handles
+    private Long2ObjectOpenHashMap<ObjectArrayList<WeatherHandle>> historyKey2Handles;
+    private Long2ObjectOpenHashMap<FloatArrayList> historyKey2Chances;
+
     // Base \\
 
     @Override
@@ -62,10 +70,19 @@ public class WeatherManager extends ManagerPackage {
         this.biomeID2WeatherHandles = new Short2ObjectOpenHashMap<>();
         this.biomeID2WeatherChances = new Short2ObjectOpenHashMap<>();
 
+        // History Pools
+        this.historyKey2Handles = new Long2ObjectOpenHashMap<>();
+        this.historyKey2Chances = new Long2ObjectOpenHashMap<>();
+
         this.weatherFlowSystem = create(WeatherFlowSystem.class);
         this.regionSampleSystem = create(RegionSampleSystem.class);
 
         create(WeatherLoader.class);
+    }
+
+    @Override
+    protected void awake() {
+        internalLoader.requestAll();
     }
 
     @Override
@@ -123,23 +140,34 @@ public class WeatherManager extends ManagerPackage {
 
     private void buildBiomePool(BiomeHandle biomeHandle) {
 
-        String resolvedSeason = activeSeason;
-        ObjectArrayList<String> names = biomeHandle.getWeatherNamesForSeason(activeSeason);
+        ObjectArrayList<WeatherHandle> handles = new ObjectArrayList<>();
+        FloatArrayList weightedChances = new FloatArrayList();
+
+        buildPool(biomeHandle, activeSeason, handles, weightedChances);
+        biomeID2WeatherHandles.put(biomeHandle.getBiomeID(), handles);
+        biomeID2WeatherChances.put(biomeHandle.getBiomeID(), weightedChances);
+    }
+
+    // A biome's weathers for a season, ordered calmest to most severe, each by its chance, rain scaled by the season
+    private void buildPool(
+            BiomeHandle biomeHandle,
+            String seasonName,
+            ObjectArrayList<WeatherHandle> handles,
+            FloatArrayList weightedChances) {
+
+        String resolvedSeason = seasonName;
+        ObjectArrayList<String> names = biomeHandle.getWeatherNamesForSeason(seasonName);
 
         if (names.isEmpty()) {
-            resolvedSeason = resolveFallbackSeasonName(biomeHandle, activeSeason);
+            resolvedSeason = resolveFallbackSeasonName(biomeHandle, seasonName);
             names = biomeHandle.getWeatherNamesForSeason(resolvedSeason);
         }
 
         FloatArrayList chances = biomeHandle.getWeatherChancesForSeason(resolvedSeason);
         float precipitationBias = seasonManager.getSeasonHandleFromSeasonName(resolvedSeason)
                 .getPrecipitationChanceScale();
-        int size = names.size();
 
-        ObjectArrayList<WeatherHandle> handles = new ObjectArrayList<>(size);
-        FloatArrayList weightedChances = new FloatArrayList(size);
-
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < names.size(); i++) {
 
             WeatherHandle handle = getWeatherHandleFromWeatherName(names.get(i));
             float chance = chances.getFloat(i);
@@ -149,10 +177,37 @@ public class WeatherManager extends ManagerPackage {
 
             insertBySeverity(handles, weightedChances, handle, chance);
         }
-
-        biomeID2WeatherHandles.put(biomeHandle.getBiomeID(), handles);
-        biomeID2WeatherChances.put(biomeHandle.getBiomeID(), weightedChances);
     }
+
+    // History \\
+
+    // Any thread — the weather a world chunk's biome gives a noise percentile in a season, as the live pool would in
+    // that season, each pool built once and kept
+    public WeatherHandle resolveWeatherInSeason(long worldChunkCoordinate, float noisePercentile, String seasonName) {
+
+        BiomeHandle biomeHandle = resolveBiome(worldChunkCoordinate);
+        long key = ((long) biomeHandle.getBiomeID() << Integer.SIZE)
+                | (RegistryUtility.toNameSeed(seasonName) & EngineSetting.WEATHER_HISTORY_KEY_MASK);
+
+        synchronized (historyKey2Handles) {
+
+            ObjectArrayList<WeatherHandle> handles = historyKey2Handles.get(key);
+
+            if (handles == null) {
+
+                FloatArrayList weightedChances = new FloatArrayList();
+
+                handles = new ObjectArrayList<>();
+                buildPool(biomeHandle, seasonName, handles, weightedChances);
+                historyKey2Handles.put(key, handles);
+                historyKey2Chances.put(key, weightedChances);
+            }
+
+            return regionSampleSystem.pickFromPool(handles, historyKey2Chances.get(key), noisePercentile);
+        }
+    }
+
+    // Pools \\
 
     private void insertBySeverity(
             ObjectArrayList<WeatherHandle> handles,

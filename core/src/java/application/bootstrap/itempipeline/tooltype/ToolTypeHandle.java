@@ -38,6 +38,10 @@ public class ToolTypeHandle extends HandlePackage {
         return toolTypeData.getToolTypeID();
     }
 
+    public MaterialSource getMaterialSource() {
+        return toolTypeData.getMaterialSource();
+    }
+
     public String getDefaultModelPath() {
         return toolTypeData.getDefaultModelPath();
     }

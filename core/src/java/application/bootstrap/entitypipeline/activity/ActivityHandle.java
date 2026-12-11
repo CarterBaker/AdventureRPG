@@ -1,6 +1,7 @@
 package application.bootstrap.entitypipeline.activity;
 
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class ActivityHandle extends HandlePackage {
@@ -47,5 +48,18 @@ public class ActivityHandle extends HandlePackage {
 
     public boolean isWandering() {
         return activityData.isWandering();
+    }
+
+    public short getUsesTagID() {
+        return activityData.getUsesTagID();
+    }
+
+    public ActivityUse getUse() {
+        return activityData.getUse();
+    }
+
+    // True when it asks for a possession
+    public boolean usesPossession() {
+        return activityData.getUsesTagID() != EngineSetting.REGISTRY_RESERVED_ID;
     }
 }

@@ -199,6 +199,7 @@ public class EngineSetting {
     public static final String WORLD_SAVE_PLACEMENTS_FILE = "Placements";
     public static final String WORLD_SAVE_MEMORY_FILE = "Memory";
     public static final String WORLD_SAVE_EDITS_DIRECTORY = "Edits";
+    public static final String WORLD_SAVE_ITEMS_FILE = "Items";
     public static final String SCREENSHOT_DIRECTORY = "Screenshots";
     public static final String USER_ASSETS_DIRECTORY = BIN_DIRECTORY + "/Assets";
     public static final String MEDIA_USER_DIRECTORY = USER_ASSETS_DIRECTORY + "/Media";
@@ -223,6 +224,8 @@ public class EngineSetting {
     public static final String CHUNK_EDIT_KEY_CELLS = "cells";
     public static final String CHUNK_EDIT_KEY_MASKS = "masks";
     public static final String CHUNK_EDIT_KEY_LEVELS = "levels";
+    public static final String CHUNK_EDIT_KEY_HOURS = "hours";
+    public static final int CHUNK_EDIT_HOURS_PER_DAY = 24;
 
     // Logging
     public static final String LOG_DIRECTORY = BIN_DIRECTORY + "/Logs";
@@ -289,6 +292,7 @@ public class EngineSetting {
     public static final String NPC_PATH = "npcs";
     public static final String PASS_PATH = "processingpasses";
     public static final String PHRASE_PATH = "phrases";
+    public static final String POSSESSION_PATH = "possessions";
     public static final String PROFESSION_PATH = "professions";
     public static final String QUICK_REPLY_PATH = "quickreplies";
     public static final String RACE_PATH = "races";
@@ -2928,6 +2932,8 @@ public class EngineSetting {
     public static final float DEFAULT_WEATHER_PRECIPITATION_INTENSITY = 0.0f;
     public static final float DEFAULT_WEATHER_TEMPERATURE_MODIFIER = 0.0f;
     public static final float DEFAULT_WEATHER_VISIBILITY = 1.0f;
+    public static final float DEFAULT_WEATHER_GUST_MOMENTUM = 0f;
+    public static final long WEATHER_HISTORY_KEY_MASK = 0xFFFFFFFFL;
     public static final float DEFAULT_WEATHER_WIND_SPEED_SCALE = 1.0f;
     public static final float DEFAULT_WEATHER_WIND_TURBULENCE_SCALE = 1.0f;
     public static final float KPH_TO_METERS_PER_SECOND = 1000f / 3600f;
@@ -3400,6 +3406,7 @@ public class EngineSetting {
     public static final long IDENTITY_SPAWN_SALT = 0xA54FF53A5F1D36F1L;
     public static final long IDENTITY_HOME_SALT = 0xC6E00BF33DA88FC2L;
     public static final long IDENTITY_MEMBER_SALT = 0xD5A79147930AA725L;
+    public static final long IDENTITY_POSSESSION_SALT = 0x06CA6351E003826FL;
     public static final float KILL_MORALITY_SHARE = 0.05f;
     public static final float MORALITY_MAX = 1000f;
 
@@ -3772,16 +3779,96 @@ public class EngineSetting {
     public static final long NPC_PERCEPTION_SALT = 0x091A2B3C4D5E6F70L;
     public static final long NPC_WINDOW_MIX = 0x9E3779B97F4A7C15L;
 
+    // Possessions — how many members one serves, the chance a household gets one, the eldest it serves and how high
+    // a being rests on it (its top) when a possession names none, the household roles it serves then, the tag an
+    // activity asks for when it asks for none, the share a worn thing's years stray either way, the most times one
+    // unit is got in a home's walk, how many floor cells are tried for one, how far past a thing's own reach a being
+    // stands to use it and how far off its resting place it may stand before it is set there again, and the salts each
+    // is drawn with
+    public static final int DEFAULT_POSSESSION_SERVES = 1;
+    public static final float DEFAULT_POSSESSION_CHANCE = 1f;
+    public static final float DEFAULT_POSSESSION_AGE_MAX_YEARS = 200f;
+    public static final float POSSESSION_REST_TOP = -1f;
+    public static final String[] DEFAULT_POSSESSION_ROLES = { "head", "mate", "elder", "child", "kin" };
+    public static final String POSSESSION_TAG_NONE = "";
+    public static final short[] NPC_POSSESSIONS_NONE = {};
+    public static final float NPC_POSSESSION_LASTS_SPREAD = 0.25f;
+    public static final int NPC_POSSESSION_SERIAL_MAX = 4096;
+    public static final int NPC_POSSESSION_FLOOR_TRIES = 64;
+    public static final float NPC_POSSESSION_REACH_BLOCKS = 0.9f;
+    public static final float NPC_POSSESSION_REST_BLOCKS = 0.3f;
+    public static final long NPC_POSSESSION_CHANCE_SALT = 0x1A2B3C4D5E6F7081L;
+    public static final long NPC_POSSESSION_DELAY_SALT = 0x2B3C4D5E6F708192L;
+    public static final long NPC_POSSESSION_LASTS_SALT = 0x3C4D5E6F708192A3L;
+    public static final long NPC_POSSESSION_AGE_SALT = 0x4D5E6F708192A3B4L;
+    public static final long NPC_POSSESSION_ITEM_SALT = 0x5E6F708192A3B4C5L;
+    public static final long NPC_POSSESSION_SLOT_SALT = 0x6F708192A3B4C5D6L;
+    public static final long NPC_POSSESSION_FLOOR_SALT = 0x708192A3B4C5D6E7L;
+    public static final long NPC_POSSESSION_SPIN_SALT = 0x8192A3B4C5D6E7F8L;
+    public static final long NPC_POSSESSION_TAKEN_SALT = 0x92A3B4C5D6E7F809L;
+
     // World Memory — what play changes laid over what code derives, kept once per world: the epoch the world's clock
-    // counts from when none is kept, the day a being that never fell falls on, and the keys a being is remembered by
+    // counts from when none is kept, the day a being that never fell falls on, the day a possession never taken was
+    // taken on, and the keys a being is remembered by
     public static final long WORLD_EPOCH_NONE = Long.MIN_VALUE;
     public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
+    public static final double WORLD_MEMORY_NEVER_TAKEN = Double.POSITIVE_INFINITY;
+
+    // Storms and Mending — what the weather does to settlements' buildings and how a settlement mends them and what
+    // players broke: the site no lot weathers at, how many days, least and most, a block a player broke stands before
+    // its settlement mends it, no settlement, how far past a settlement's edge its quarry and wood lot stand and how
+    // far about a column they are sought, how wide a quarry pit is, how many blocks of wood a tree gives and how much
+    // ground each clears, how many days, least and most, a block a gust broke stands down before its settlement mends
+    // it, the chance a gusting hour strikes a block open to the sky, how far about a player lots are looked over each
+    // hour for blocks broken or mended, and the salts each is drawn with
+    public static final long CONSTRUCT_SITE_UNWEATHERED = Long.MIN_VALUE;
+    public static final double SETTLE_MEND_MIN_DAYS = 2.0;
+    public static final double SETTLE_MEND_MAX_DAYS = 10.0;
+    public static final long SETTLE_MEND_SALT = 0xA2C3E46F8091B2D3L;
+    public static final long SETTLEMENT_NONE = Long.MIN_VALUE;
+    public static final long SETTLEMENT_KEY_SALT = 0xB3D4F5708192A3C4L;
+    public static final double SETTLEMENT_WORKS_MARGIN_BLOCKS = 24.0;
+    public static final double SETTLEMENT_WORKS_REACH_BLOCKS = 64.0;
+    public static final int QUARRY_WIDTH_BLOCKS = 8;
+    public static final long QUARRY_SITE_SALT = 0xC4E5068192A3B4D5L;
+    public static final int WOOD_LOT_BLOCKS_PER_TREE = 8;
+    public static final double WOOD_LOT_AREA_PER_TREE = 36.0;
+    public static final long WOOD_LOT_SITE_SALT = 0xD5F617A2B3C4E5F6L;
+    public static final double STORM_MEND_MIN_DAYS = 1.0;
+    public static final double STORM_MEND_MAX_DAYS = 6.0;
+    public static final float STORM_STRIKE_CHANCE = 0.02f;
+    public static final double STORM_WATCH_REACH_BLOCKS = 160.0;
+    public static final long STORM_SITE_SALT = 0x5D7E9F1A3B4C6D8EL;
+    public static final long STORM_CELL_SALT = 0x6E8FA02B4C5D7E9FL;
+    public static final long STORM_STRIKE_SALT = 0x7F90B13C5D6E8FA0L;
+    public static final long STORM_GUST_SALT = 0x80A1C24D6E7F90B1L;
+    public static final long STORM_MEND_SALT = 0x91B2D35E7F80A1C2L;
+
+    // World Items — what the world's saves keep of the items players changed: how many days, least and most, an item
+    // set down in play lies in a settlement and in the wild before someone takes it, the salt that day is drawn with,
+    // and the keys a record is written under
+    public static final float[] WORLD_ITEM_SETTLEMENT_LINGER_DAYS = { 2f, 12f };
+    public static final float[] WORLD_ITEM_WILD_LINGER_DAYS = { 20f, 120f };
+    public static final long WORLD_ITEM_LINGER_SALT = 0xA3B5C7D9E1F30517L;
+    public static final String WORLD_ITEM_KEY_ITEMS = "items";
+    public static final String WORLD_ITEM_KEY_KIND = "kind";
+    public static final String WORLD_ITEM_KEY_X = "x";
+    public static final String WORLD_ITEM_KEY_Z = "z";
+    public static final String WORLD_ITEM_KEY_SUB_X = "sub_x";
+    public static final String WORLD_ITEM_KEY_SUB_Y = "sub_y";
+    public static final String WORLD_ITEM_KEY_SUB_Z = "sub_z";
+    public static final String WORLD_ITEM_KEY_TURN = "turn";
+    public static final String WORLD_ITEM_KEY_ITEM = "item";
+    public static final String WORLD_ITEM_KEY_KEPT = "kept";
+    public static final String WORLD_ITEM_KEY_GONE = "gone";
 
     // Away Life — what a player who stays away makes of the time where it last stood: the entry a world takes when
     // it names none and the name a biome gives for none, how far from where it stood and how far apart a stage's
     // construct is sought, how near it keeps to claimed ground, how far the climb under it may run, how far a later
     // stage stands from the first and how far from the first the player may wander before a new life begins there,
-    // the fewest days away anything is made of, and the salts the draws of a stay are taken with
+    // the fewest days away anything is made of, how near a home of the player's own it must have stood to live there
+    // instead, the fewest days away it sets its things down after when an away life names none, and the salts the
+    // draws of a stay are taken with
     public static final String DEFAULT_AWAY_LIFE_NAME = "Temperate";
     public static final String AWAY_LIFE_NONE = "";
     public static final int AWAY_LIFE_SITE_REACH_BLOCKS = 72;
@@ -3792,6 +3879,8 @@ public class EngineSetting {
     public static final int AWAY_LIFE_BESIDE_GAP_BLOCKS = 2;
     public static final double AWAY_LIFE_HOME_REACH_BLOCKS = 96.0;
     public static final double AWAY_LIFE_MIN_DAYS = 1.0;
+    public static final double AWAY_LIFE_OWNED_HOME_REACH_BLOCKS = 128.0;
+    public static final float DEFAULT_AWAY_LIFE_SET_DOWN_DAYS = 1f;
     public static final long AWAY_LIFE_BUILD_SALT = 0x3C6EF372FE94F82BL;
     public static final long AWAY_LIFE_PERIL_SALT = 0xA54FF53A5F1D36F1L;
     public static final long AWAY_LIFE_SITE_SALT = 0x510E527FADE682D1L;

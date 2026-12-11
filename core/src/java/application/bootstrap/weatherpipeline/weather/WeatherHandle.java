@@ -71,6 +71,10 @@ public class WeatherHandle extends HandlePackage {
         return weatherData.getWindSpeedScale();
     }
 
+    public float getGustMomentum() {
+        return weatherData.getGustMomentum();
+    }
+
     public float getWindTurbulenceScale() {
         return weatherData.getWindTurbulenceScale();
     }

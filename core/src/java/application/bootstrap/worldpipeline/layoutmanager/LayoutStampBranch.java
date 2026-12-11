@@ -106,7 +106,8 @@ class LayoutStampBranch extends BranchPackage {
                     worldHandle, chunkCoordinate, subChunks, lot.getConstructHandle(), plan.getArchitectureHandle(),
                     (long) Math.floor(chunkToLayout.unmapX(anchorX, anchorZ)),
                     (long) Math.floor(chunkToLayout.unmapZ(anchorX, anchorZ)),
-                    lot.getAnchorY(), lot.getQuarterTurns() + chunkToLayout.getTurns());
+                    lot.getAnchorY(), lot.getQuarterTurns() + chunkToLayout.getTurns(),
+                    lot.getAnchorX(), lot.getAnchorZ());
         }
     }
 

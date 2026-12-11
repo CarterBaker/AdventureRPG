@@ -3,6 +3,9 @@ package application.bootstrap.savepipeline.savemanager;
 import java.io.File;
 import java.util.Arrays;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.savepipeline.chunkedit.ChunkEditRegionStruct;
 import application.bootstrap.savepipeline.chunkedit.ChunkEditStruct;
 import application.bootstrap.savepipeline.util.ChunkEditCellUtility;
@@ -10,7 +13,9 @@ import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
+import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
+import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
@@ -44,7 +49,11 @@ class ChunkEditBranch extends BranchPackage {
      * generation stood, through the same cell write a live edit takes. What
      * generation stood in each cell is kept as it is overwritten, so a cell
      * can be given back as it was built, and a cell brought back to it is
-     * forgotten. Edits
+     * forgotten. Every edit keeps the day it was made, and a cell a player
+     * broke in a settlement's building is mended by formula a drawn while
+     * later as its chunk generates, or by its villagers as they work at it,
+     * either way forgotten, its settlement's tally of the material it took
+     * raised in the world's memory. Edits
      * are grouped into square regions of chunks, one file to each under the
      * world's saves, read on the first chunk a region holds and written back
      * when the game saves, every block and covering kept by name. Recording
@@ -57,6 +66,9 @@ class ChunkEditBranch extends BranchPackage {
     private BlockManager blockManager;
     private CoveringManager coveringManager;
     private BlockPlacementSystem blockPlacementSystem;
+    private ClockManager clockManager;
+    private SettlementManager settlementManager;
+    private ToolTypeManager toolTypeManager;
 
     // Regions — every world's regions read or edited so far, guarded by world2Regions
     private Reference2ObjectOpenHashMap<WorldHandle, Long2ObjectOpenHashMap<ChunkEditRegionStruct>> world2Regions;
@@ -74,6 +86,9 @@ class ChunkEditBranch extends BranchPackage {
         this.blockManager = get(BlockManager.class);
         this.coveringManager = get(CoveringManager.class);
         this.blockPlacementSystem = get(BlockPlacementSystem.class);
+        this.clockManager = get(ClockManager.class);
+        this.settlementManager = get(SettlementManager.class);
+        this.toolTypeManager = get(ToolTypeManager.class);
     }
 
     // Record \\
@@ -105,7 +120,8 @@ class ChunkEditBranch extends BranchPackage {
                     priorCoverage,
                     subChunk.getBlock(packedXYZ),
                     ConstructPlacementUtility.rotateMask(subChunk.getSubBlockMask(packedXYZ), -turns),
-                    subChunk.getCoverage(packedXYZ));
+                    subChunk.getCoverage(packedXYZ),
+                    clockManager.getCalendarDay());
             region.markDirty();
         }
     }
@@ -118,6 +134,7 @@ class ChunkEditBranch extends BranchPackage {
 
         long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(worldHandle, frame.getCanonicalCoordinate());
         int turns = frame.getTurns();
+        double today = clockManager.getCalendarDay();
 
         synchronized (world2Regions) {
 
@@ -139,7 +156,7 @@ class ChunkEditBranch extends BranchPackage {
                         ConstructPlacementUtility.rotateMask(subChunk.getSubBlockMask(packedXYZ), -turns),
                         subChunk.getCoverage(packedXYZ));
 
-                if (edits.isOriginal(i)) {
+                if (edits.isOriginal(i) || settle(worldHandle, chunkCoordinate, edits, i, today)) {
                     edits.remove(i);
                     region.markDirty();
                     continue;
@@ -148,6 +165,60 @@ class ChunkEditBranch extends BranchPackage {
                 writeCell(subChunk, packedXYZ, edits.getBlock(i), edits.getMask(i), edits.getCoverage(i), turns);
             }
         }
+    }
+
+    // Settle \\
+
+    // True when a cell a player broke in a settlement's building has been mended by now, as the formulas say: a drawn
+    // while after it was broken, its settlement mending it with material from wherever that block's comes from
+    private boolean settle(
+            WorldHandle worldHandle,
+            long chunkCoordinate,
+            ChunkEditStruct edits,
+            int index,
+            double today) {
+
+        if (edits.getOriginalBlock(index) == EngineSetting.REGISTRY_RESERVED_ID)
+            return false;
+
+        int cell = edits.getCell(index);
+        float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
+                chunkCoordinate ^ EngineSetting.SETTLE_MEND_SALT, cell, (int) Math.floor(edits.getDay(index))));
+        double mendDay = edits.getDay(index) + EngineSetting.SETTLE_MEND_MIN_DAYS
+                + roll * (EngineSetting.SETTLE_MEND_MAX_DAYS - EngineSetting.SETTLE_MEND_MIN_DAYS);
+
+        return today >= mendDay && tallyMend(worldHandle, chunkCoordinate, edits, index);
+    }
+
+    // True, its settlement's tally of the material the block takes raised, when a cell lies in a building of a
+    // settlement, which mends it
+    private boolean tallyMend(WorldHandle worldHandle, long chunkCoordinate, ChunkEditStruct edits, int index) {
+
+        int cell = edits.getCell(index);
+        long settlement = settlementManager.findMender(
+                worldHandle,
+                (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
+                        + ChunkEditCellUtility.getX(cell) + EngineSetting.BLOCK_CENTER_OFFSET,
+                ChunkEditCellUtility.getY(cell) + EngineSetting.BLOCK_CENTER_OFFSET,
+                (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
+                        + ChunkEditCellUtility.getZ(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+
+        if (settlement == EngineSetting.SETTLEMENT_NONE)
+            return false;
+
+        saveManager.tallyMaterial(worldHandle, settlement, resolveSource(edits.getOriginalBlock(index)), 1);
+
+        return true;
+    }
+
+    // Where a settlement gets what a block is made of: the source the tool it needs names, bought when it needs none
+    private MaterialSource resolveSource(short blockID) {
+
+        short toolTypeID = blockManager.getBlockHandleFromBlockID(blockID).getRequiredToolTypeID();
+
+        return toolTypeID == EngineSetting.REGISTRY_RESERVED_ID
+                ? MaterialSource.BOUGHT
+                : toolTypeManager.getToolTypeHandleFromToolTypeID(toolTypeID).getMaterialSource();
     }
 
     // Restore \\
@@ -181,6 +252,7 @@ class ChunkEditBranch extends BranchPackage {
                     edits.getOriginalMask(index),
                     edits.getOriginalCoverage(index),
                     turns);
+            tallyMend(worldHandle, chunkCoordinate, edits, index);
             edits.remove(index);
             region.markDirty();
 
@@ -239,15 +311,9 @@ class ChunkEditBranch extends BranchPackage {
 
     // A cell's place across or along its chunk turned about the chunk's middle, as the chart turns onto its face
     private static int turnCell(int x, int z, int turns, boolean across) {
-
-        int size = EngineSetting.CHUNK_SIZE;
-        int doubledX = 2 * x + 1 - size;
-        int doubledZ = 2 * z + 1 - size;
-        int turned = across
-                ? GlobeUtility.turnX(doubledX, doubledZ, turns)
-                : GlobeUtility.turnZ(doubledX, doubledZ, turns);
-
-        return (turned + size - 1) / 2;
+        return across
+                ? GlobeUtility.turnCellX(x, z, turns, EngineSetting.CHUNK_SIZE)
+                : GlobeUtility.turnCellZ(x, z, turns, EngineSetting.CHUNK_SIZE);
     }
 
     // A cell of a chunk, by its subchunk and place in it, packed in the chunk's canonical axes
@@ -380,7 +446,9 @@ class ChunkEditBranch extends BranchPackage {
                 chunkArpg, EngineSetting.CHUNK_EDIT_KEY_COVERINGS, ArpgBufferType.UINT16);
         ArpgBufferStruct levels = ArpgUtility.validateBuffer(
                 chunkArpg, EngineSetting.CHUNK_EDIT_KEY_LEVELS, ArpgBufferType.UINT8);
+        ArpgBufferStruct hours = ArpgUtility.getBuffer(chunkArpg, EngineSetting.CHUNK_EDIT_KEY_HOURS);
         ChunkEditStruct edits = region.resolveEdits(chunkCoordinate);
+        double readDay = clockManager.getCalendarDay();
 
         for (int i = 0; i < cells.size(); i++) {
 
@@ -392,7 +460,8 @@ class ChunkEditBranch extends BranchPackage {
                     masks.getInt(i),
                     covering == 0
                             ? CoverageUtility.NONE
-                            : CoverageUtility.pack(coveringIDs[covering - 1], levels.getInt(i)));
+                            : CoverageUtility.pack(coveringIDs[covering - 1], levels.getInt(i)),
+                    hours != null ? (double) hours.getInt(i) / EngineSetting.CHUNK_EDIT_HOURS_PER_DAY : readDay);
         }
     }
 
@@ -471,6 +540,7 @@ class ChunkEditBranch extends BranchPackage {
         int[] masks = new int[count];
         int[] coverings = new int[count];
         int[] levels = new int[count];
+        int[] hours = new int[count];
 
         for (int i = 0; i < count; i++) {
 
@@ -481,6 +551,7 @@ class ChunkEditBranch extends BranchPackage {
                     blockManager.getBlockHandleFromBlockID(edits.getBlock(i)).getBlockName(),
                     blockName2Index, blockNames);
             masks[i] = edits.getMask(i);
+            hours[i] = (int) Math.floor(edits.getDay(i) * EngineSetting.CHUNK_EDIT_HOURS_PER_DAY);
 
             if (coverage == CoverageUtility.NONE)
                 continue;
@@ -501,6 +572,7 @@ class ChunkEditBranch extends BranchPackage {
         chunkArpg.add(
                 EngineSetting.CHUNK_EDIT_KEY_COVERINGS, ArpgUtility.toBuffer(ArpgBufferType.UINT16, coverings, count));
         chunkArpg.add(EngineSetting.CHUNK_EDIT_KEY_LEVELS, ArpgUtility.toBuffer(ArpgBufferType.UINT8, levels, count));
+        chunkArpg.add(EngineSetting.CHUNK_EDIT_KEY_HOURS, ArpgUtility.toBuffer(ArpgBufferType.INT32, hours, count));
 
         return chunkArpg;
     }

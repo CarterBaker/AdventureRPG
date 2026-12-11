@@ -13,7 +13,9 @@ public class IdentityUtility extends EngineUtility {
      * holds one being a generation: its first holder is known by the spot's
      * identity, every later one by that identity and its generation. A home
      * is known by its anchor, and each member of its household by the home,
-     * the generation keeping it and its place in that family. Identities
+     * the generation keeping it and its place in that family, and each thing
+     * its household keeps by the home, the kind of thing and its place among
+     * those of its kind. Identities
      * are 64-bit FNV-1a hashes, salted apart so a name and a spawn never
      * collide by kind. IDENTITY_NONE marks a being nothing remembers.
      */
@@ -78,6 +80,18 @@ public class IdentityUtility extends EngineUtility {
         hash = (hash ^ homeIdentity) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ generation) * EngineSetting.FNV64_PRIME;
         hash = (hash ^ member) * EngineSetting.FNV64_PRIME;
+
+        return finish(hash);
+    }
+
+    // One thing a home's household keeps: the kind it is, by its name's seed, and its place among those of its kind
+    public static long fromPossession(long homeIdentity, int possessionNameSeed, int unit) {
+
+        long hash = EngineSetting.FNV64_OFFSET_BASIS ^ EngineSetting.IDENTITY_POSSESSION_SALT;
+
+        hash = (hash ^ homeIdentity) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ possessionNameSeed) * EngineSetting.FNV64_PRIME;
+        hash = (hash ^ unit) * EngineSetting.FNV64_PRIME;
 
         return finish(hash);
     }

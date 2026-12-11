@@ -347,6 +347,11 @@ public class ConstructDraftManager extends ManagerPackage {
         constructSiteBranch.restream(worldHandle, placement);
     }
 
+    // Main thread — the world and its map about a world column built again, out to a reach in blocks
+    public void restreamAround(WorldHandle worldHandle, double worldX, double worldZ, double reachBlocks) {
+        constructSiteBranch.restreamAround(worldHandle, worldX, worldZ, reachBlocks);
+    }
+
     // Accessible \\
 
     public int getFurnitureCount() {

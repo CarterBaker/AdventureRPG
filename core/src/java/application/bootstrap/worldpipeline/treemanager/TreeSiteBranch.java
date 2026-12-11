@@ -273,7 +273,8 @@ class TreeSiteBranch extends BranchPackage {
                 worldHandle,
                 point.getCanonicalX(),
                 point.getCanonicalZ(),
-                EngineSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS))
+                EngineSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS)
+                || settlementManager.isFelled(worldHandle, point.getCanonicalX(), point.getCanonicalZ()))
             return;
 
         TreeSiteStruct site = scratch.nextSite();

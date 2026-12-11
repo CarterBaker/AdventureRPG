@@ -816,6 +816,7 @@ public class EditorSetting {
     public static final String DEV_INFO_LINE_NEWCOMER = "came from elsewhere";
     public static final String DEV_INFO_ROW_HOUSEHOLD = "Household";
     public static final String DEV_INFO_ROW_ACTIVITY = "Doing";
+    public static final String DEV_INFO_ROW_POSSESSIONS = "Household Keeps";
     public static final String[] DEV_INFO_HOUSEHOLD_ROLES = {
             "holds a spot of its own", "head of the home", "mate of the head", "elder of the home",
             "child of the home", "kin of the head", "lodges with the family", "has a room at the inn",
@@ -834,6 +835,7 @@ public class EditorSetting {
     public static final String DEV_INFO_FORMAT_CLOCK = "%02d:%02d";
     public static final String DEV_INFO_FORMAT_YEARS = "%d years";
     public static final String DEV_INFO_FORMAT_LINE = "generation %d, %s";
+    public static final String DEV_INFO_FORMAT_POSSESSIONS = "%d things, short of %d";
 
     // Dev Time — units, the groups the command console's dials sit in, and how the clock is described
     public static final String DEV_TIME_UNIT_HOUR = "hour";

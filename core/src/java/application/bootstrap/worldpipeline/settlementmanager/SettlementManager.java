@@ -54,6 +54,7 @@ public class SettlementManager extends ManagerPackage {
     private SettlementPlanBranch settlementPlanBranch;
     private SettlementCollectBranch settlementCollectBranch;
     private SettlementVisitBranch settlementVisitBranch;
+    private SettlementWorksBranch settlementWorksBranch;
     private SettlementStampAsyncContainer stampContainer;
 
     // Draw — per architecture, the village layouts it grows and their running weight totals, replaced whole on a
@@ -82,6 +83,7 @@ public class SettlementManager extends ManagerPackage {
         create(SettlementCacheBranch.class);
         this.settlementCollectBranch = create(SettlementCollectBranch.class);
         this.settlementVisitBranch = create(SettlementVisitBranch.class);
+        this.settlementWorksBranch = create(SettlementWorksBranch.class);
     }
 
     @Override
@@ -165,7 +167,8 @@ public class SettlementManager extends ManagerPackage {
 
     // Generation \\
 
-    // Worker — every settlement and road between settlements reaching a freshly generated chunk, laid into it
+    // Worker — every settlement and road between settlements reaching a freshly generated chunk, laid into it, and
+    // every settlement's quarry pit dug into it as far as its tally has taken it
     public void generateSettlements(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -192,6 +195,20 @@ public class SettlementManager extends ManagerPackage {
                     home, centerX, centerZ, layout.getReferenceX(), layout.getReferenceZ());
             layoutManager.stampLayout(worldHandle, chunkCoordinate, subChunks, layout, scratch.chunkToLayout);
         }
+
+        settlementWorksBranch.dig(worldHandle, chunkCoordinate, frame, subChunks);
+    }
+
+    // Works \\
+
+    // Any thread — the settlement whose building holds a world point, which mends it, SETTLEMENT_NONE when none does
+    public long findMender(WorldHandle worldHandle, double worldX, double worldY, double worldZ) {
+        return settlementWorksBranch.findMender(worldHandle, worldX, worldY, worldZ);
+    }
+
+    // Any thread — true when a world column lies in a settlement's wood lot, cleared of its trees
+    public boolean isFelled(WorldHandle worldHandle, double worldX, double worldZ) {
+        return settlementWorksBranch.isFelled(worldHandle, worldX, worldZ);
     }
 
     // Any thread — true when a settlement or road claims ground within a margin of a world column
