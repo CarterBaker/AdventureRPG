@@ -273,6 +273,11 @@ public class ProgressionManager extends ManagerPackage {
         conductBranch.shiftAffinity(entity, other, amount);
     }
 
+    // A being's regard for another, by identity, set back to what play last left it at
+    public void recallAffinity(EntityInstance entity, long otherIdentity, float affinity) {
+        entity.getConductHandle().setAffinity(otherIdentity, affinity);
+    }
+
     public float getOpinion(EntityInstance entity, EntityInstance other) {
         return conductBranch.resolveOpinion(entity, other);
     }

@@ -142,29 +142,61 @@ between two replies is strong.
   `NPC_SHAPE_INHERIT_SHARE` toward its parent's. A spot is traced from its first holder to whoever holds it each time
   it comes into the world, so a world left unvisited for years is found aged, dead and replaced as it would have
   been. Every `NPC_LIFE_CHECK_SECONDS` a calm resident free of talk that has outlived its years, with no player within
-  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's next holder comes in. The game clock is not yet saved
-  between sessions, so in play every session starts on the calendar's start date; the console's `time` command moves
-  it to test ageing.
-- **Households** (`NpcHouseholdBranch`). A construct whose `household` names an NPC is a home: the family living there
-  today comes into the world with it, each member in a floor cell of the home drawn by its identity (an open cell on a
-  whole block under the construct's roof, with headroom, outside any furniture's cell: `ConstructBuilder` finds them,
-  and a home needs one). The home is known by its anchor (`IdentityUtility.fromHome`), each member by the home, the
-  generation and its place in the family (`fromMember`). The whole timeline is traced from the home's identity, the
-  world's seed and the calendar, never saved: the first keeper is of age within its life as the world starts; a keeper
-  takes a mate at `NPC_HOUSEHOLD_MATE_CHANCE`, born within `NPC_HOUSEHOLD_AGE_GAP_YEARS` of it and joining it within
-  `NPC_HOUSEHOLD_UNION_SPAN_YEARS` once both are of age; the couple has children by `NPC_HOUSEHOLD_CHILD_WEIGHTS`, two
-  to four years apart, while both live and are within `NPC_HOUSEHOLD_BEARING_YEARS` of coming of age, each child taking
-  after both parents (colors from one or the other, shapes leaning toward their mean, traits inherited from either); a
-  child leaves home within `NPC_HOUSEHOLD_LEAVE_SPAN_YEARS` of coming of age, save the heir (the first child, from a
-  drawn one, to outlive both parents), who keeps the home from its own union, or its parents' deaths if sooner, its
-  parents living on as elders and its unmarried brothers and sisters as kin; a home with no heir passes to a newcomer of
-  age (who may come with a mate and their children). A member's place (`NpcHouseholdRole`: head, mate, elder, child,
-  kin; a spot set by hand is a holder) is on the resident table. Mates, parents and children, and brothers and sisters
-  are related through `relations/` (`mate`, `parent`, `sibling`, required). Every `NPC_LIFE_CHECK_SECONDS` every home in
-  the world is traced again: whoever no longer lives there leaves unseen, whoever has come (born, wed, arrived) comes
-  in where no player is near, and every member grows. A member felled leaves its home for the rest of the session.
-  A spot set by hand in a construct (`spawns`) still holds one being traced as above; it is for the owner's own
-  placements (a boss, a beast, a guard post), not for homes.
+  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's next holder comes in. The game clock counts from a moment
+  of real time kept in the world's saves, so time passes while no one plays and a world left alone is found aged; the
+  console's `time` command moves it to test ageing.
+- **Households and places** (`NpcHouseholdBranch`, `NpcStayBranch`, `NpcPlaceBranch`). Nothing about who lives
+  where is simulated or saved: like a chunk, any place at any day is derived from the seed, the time and formulas
+  when the player comes near, and is the same however it is asked. A construct people live at is a place: a home (its
+  `household` names the NPC whose family lives there), an inn (`lodging`, the rooms it lets) or a commons (`commons`,
+  where those without a roof gather; a place with no floor cell, its people standing on the ground about it). Every
+  place a settlement's or road's plan stands is known from the plan without any chunk generating, by its anchor
+  (`IdentityUtility.fromHome`), and the places within `NPC_PLACE_REACH_BLOCKS` of one are found in a fixed order.
+  - **A home's line** is walked once from the world's start, a generation at a time as later days are asked about,
+    and kept for the session: the first keeper is of age within its life as the world starts; a keeper takes a mate
+    at `NPC_HOUSEHOLD_MATE_CHANCE`, born within `NPC_HOUSEHOLD_AGE_GAP_YEARS` of it and joining it within
+    `NPC_HOUSEHOLD_UNION_SPAN_YEARS` once both are of age; the couple has children by `NPC_HOUSEHOLD_CHILD_WEIGHTS`,
+    each taking after both parents; a child leaves home within `NPC_HOUSEHOLD_LEAVE_SPAN_YEARS` of coming of age,
+    save the heir (the first child, from a drawn one, to outlive both parents), who keeps the home from its own union
+    or its parents' deaths, its parents living on as elders and its unmarried brothers and sisters as kin. A line that
+    ends with no heir leaves the home standing empty (at `NPC_HOME_VACANCY_CHANCE`, for a drawn
+    `NPC_HOME_VACANCY_MIN_YEARS` to `MAX_YEARS`) before a newcomer of age takes it.
+  - **Backstories.** A newcomer and every mate come from elsewhere. Read only when they are first needed, their
+    backstory is a real home within reach, the first, counting round from one their identity draws
+    (`NPC_BACKSTORY_TRIES`), whose keeping couple was alive, wed and bearing on their birthday: that home is where they
+    were born and that couple their parents (or a land further off when none fits). The link is one look into another
+    home's own line, never a chain, so nothing cascades.
+  - **Those who leave home** live a run of stays (`NpcStayBranch`), each drawn by their identity and its number: a
+    living (`livings/`, the Livings schema: `place` lodge, inn, commons, squat or road, `weight`, `traits`,
+    `not_traits`, `age_min`, `age_max`, `stay_years`) by weight among those that admit them as they stand and that a
+    place within reach of the home they were born in offers that day, the place drawn among those offering it, for a
+    drawn span (a squat no longer than the home stands empty). Lodging with a family, a room at an inn, sleeping
+    rough, squatting and the road are content; at least one living must take a being to the road, the fallback.
+  - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own line's members at home, and everyone who
+    left a home within reach whose stay that day is there, no more than the place takes (a home's
+    `NPC_HOUSEHOLD_MAX`, an inn's rooms, a commons' `NPC_COMMONS_MAX`). A member's place (`NpcHouseholdRole`: head,
+    mate, elder, child, kin, lodger, guest, vagrant, squatter; a spot set by hand is a holder) is on the resident table,
+    with the two who bore it and its mate, so mates, parents and children, and brothers and sisters are related through
+    `relations/` (`mate`, `parent`, `sibling`, required) wherever each lives. Every `NPC_LIFE_CHECK_SECONDS` every place
+    in the world is gathered again: whoever no longer lives there leaves unseen, whoever has come comes in where no
+    player is near, and every member grows. A being is never in the world twice.
+  - A spot set by hand in a construct (`spawns`) still holds one being traced by `NpcLifeBranch.trace`; it is for the
+    owner's own placements (a boss, a beast, a guard post), not for homes.
+- **Days** (`NpcRoutineBranch`, `activities/`, `schedules/`). What a calm resident does and where, at any moment, is a
+  function of its identity, the world's seed and the clock alone (owner's rule: what happens while the player watches
+  is exactly what the formulas give while the player is away; only combat rolls are random). Its NPC's `schedule`
+  names a schedule: its `blocks`, tried in order, each `from` an hour `to` another of the calendar's day (past
+  midnight when it ends first), kept by the household `roles` and ages (`age_min`, `age_max`) it names, list weighted
+  `activities`, one drawn for every `NPC_ACTIVITY_SLOT_HOURS` by the identity and the hours gone. Its `deathbed`
+  activity is kept through a life's last `days`; its `night_fear` activity takes the place of the one it `replaces` for
+  a child up to `age_max` on the nights its draw falls under `chance`. An activity (`activities/`, the Activities
+  schema) is kept at a `place` (`home`, `bed` and `parents_bed`: spots of where it lives drawn by the sleeper's
+  identity; `about`: about where it lives; `work`: the construct among those within reach whose tags its NPC's
+  `workplaces` name, drawn by its identity; `inn`, `commons`), with a `clip` held in the full-body `perform` stance
+  (`EntityAction.PERFORM`, the humanoid tree's activity layer) or idle, or walking about the place (`wander`). The
+  resident walks there, then keeps it; one coming into the world is stood where its day has it now. Wandering draws a
+  point for every `NPC_WANDER_WINDOW_SECONDS` of game time by the identity. An NPC with no schedule wanders about its
+  spot. The Preview read-out names what the resident faced is doing.
 - **Growing up.** A being's size and build are drawn by its identity across its template's range. A child stands the
   race's `life.child_scale` of its grown height at birth and grows to it as it comes of age, and weighs the race's
   `life.age_shape` slider (when named) fully at birth and not at all once grown (the standard age morph; none is
@@ -187,6 +219,13 @@ between two replies is strong.
   other (`ConductBranch.resolveOpinion`), so an NPC that `defends` takes the side of its young, mate or fellow.
 - **Overhearing.** What is said to a resident moves the regard of residents within `NPC_EARSHOT_BLOCKS` who think well
   of that resident, by `NPC_OVERHEAR_SHARE` of the shift times how well they think of it.
+- **Only what the players change is kept** (owner's rule: everything NPCs are and do falls out of the seed, the time
+  and formulas; the players are the only perturbation). The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
+  `SaveManager`'s `WorldMemoryBranch`) holds each being's regard for the characters of the world and the names it calls
+  those that asked (`keepBeing` as it leaves the world and as the world is saved, `recallBeing` as it comes in), and
+  the day each being fell that no trace of its life held: every trace (`NpcLifeBranch.describe`) ends its life then,
+  so a death in play runs through its household, its spot and everything traced after it. A spot whose holder fell
+  waits for its next holder to come in unseen. What beings make of one another is never kept.
 
 All of this is on `DispositionHandle` (per being) and read into a `DialogueProfileStruct` for each turn.
 
@@ -267,16 +306,19 @@ the player's talk, a chat between residents and a resident catching a listener a
   on the upper paper and the line it answered on the lower, each under its speaker's name, rewritten as the chat goes
   on. Typing and Enter breaks in: the chat ends and the resident faced turns to the player's talk. A chat ending on its
   own lingers and closes the board.
-- **Chats between residents** (`NpcChatBranch`). Every `NPC_CHAT_START_SECONDS`, at `NPC_CHAT_START_CHANCE`, a calm,
-  free resident falls into a chat with the nearest free one within `NPC_CHAT_REACH_BLOCKS` (at most `NPC_CHAT_MAX` at
-  once). The first opens with `chat` on a topic it knows; each then answers the other's last line every
+- **Chats between residents** (`NpcChatBranch`). In every window of `NPC_CHAT_WINDOW_SECONDS` of game time, each calm,
+  free resident whose draw for the window (by its identity) falls under `NPC_CHAT_START_CHANCE` times its sociability
+  (the product of its traits' `sociability`) falls into a chat with the nearest free one within
+  `NPC_CHAT_REACH_BLOCKS` (at most `NPC_CHAT_MAX` at once), the talk's rolls drawn from the two identities and the
+  window. The first opens with `chat` on a topic it knows; each then answers the other's last line every
   `NPC_CHAT_LINE_SECONDS` through `converse`, as the player's talk is held, until a reply ends it or it has run
   `NPC_CHAT_TURNS_MAX` lines. After a line the speaker may catch the nearest player it sees within `NPC_EARSHOT_BLOCKS`
-  (once a chat, `NPC_CHAT_NOTICE_CHANCE`) and answers `overheard` or `overheard_private`, its regard for the player
+  (once a chat, `NPC_CHAT_NOTICE_CHANCE`, drawn from the talk and the line) and answers `overheard` or `overheard_private`, its regard for the player
   falling as the intent and its traits say, its reply acted on toward the player.
 - **Barks** (`NpcSpeechBranch`). A calm resident free of talk may greet the nearest player it sees within
-  `NPC_BARK_REACH_BLOCKS` (`noticed`, checked every `NPC_BARK_CHECK_SECONDS` at `NPC_BARK_CHANCE`, then not again for
-  `NPC_BARK_COOLDOWN_SECONDS`); a struck one cries out (`struck`, at most every `NPC_STRUCK_BARK_COOLDOWN_SECONDS`).
+  `NPC_BARK_REACH_BLOCKS` (`noticed`, once a window of `NPC_BARK_CHECK_SECONDS` when its draw by the two identities
+  falls under `NPC_BARK_CHANCE` times its sociability, raised by its regard for the player by up to
+  `NPC_GREET_REGARD_SHARE` and lowered by its ill regard; then not again for `NPC_BARK_COOLDOWN_SECONDS`); a struck one cries out (`struck`, at most every `NPC_STRUCK_BARK_COOLDOWN_SECONDS`).
 - **Quick replies** (`quickreplies/`, `QuickReplyManager`, `DialogueManager.offer`). Instead of typing, the player
   flips the lower paper, by its tab or Reply Down, to the best `QUICK_REPLY_OFFERED` lines for the talk as it stands,
   two columns of three. The Reply bindings move the mark (up past the first row flips back), Say Reply or a click says

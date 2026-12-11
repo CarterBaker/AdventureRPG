@@ -1,14 +1,17 @@
 package application.bootstrap.entitypipeline;
 
+import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
 import application.bootstrap.entitypipeline.behaviormanager.BehaviorManager;
 import application.bootstrap.entitypipeline.bonecontrolmanager.BoneControlManager;
 import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
+import application.bootstrap.entitypipeline.livingmanager.LivingManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
+import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import engine.root.PipelinePackage;
 
 public class EntityPipeline extends PipelinePackage {
@@ -23,7 +26,12 @@ public class EntityPipeline extends PipelinePackage {
      * EntityManager for the same reason — every entity template resolves
      * its race while it loads. PathfindingManager is registered before
      * NpcManager, so the search budget it renews each frame is fresh before
-     * any resident asks for a way. NpcManager is registered last, since
+     * any resident asks for a way. LivingManager is registered before
+     * NpcManager, so every way one who has left its home may live is known
+     * before any resident comes into the world, and ActivityManager and
+     * ScheduleManager before it in that order, since a schedule names the
+     * activities it draws and an NPC the schedule its residents keep.
+     * NpcManager is registered last, since
      * every NPC resolves its entity template against EntityManager while it
      * loads.
      */
@@ -38,6 +46,9 @@ public class EntityPipeline extends PipelinePackage {
         create(EntityManager.class);
         create(PlayerManager.class);
         create(PathfindingManager.class);
+        create(LivingManager.class);
+        create(ActivityManager.class);
+        create(ScheduleManager.class);
         create(NpcManager.class);
     }
 }

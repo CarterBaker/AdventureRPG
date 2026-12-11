@@ -6,6 +6,7 @@ import application.bootstrap.calendarpipeline.calendarmanager.CalendarManager;
 import application.bootstrap.calendarpipeline.clock.ClockData;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -23,9 +24,11 @@ public class ClockManager extends ManagerPackage {
      * Drives the in-game clock for the active world. Owns the global
      * ClockHandle and calendar wiring; each grid holds its own
      * ClockInstance, handed out by this manager, so time of day resolves
-     * independently per location. A world is fresh every session, so its
-     * clock starts the moment it is wired, on its calendar's own start date
-     * and time, giving every session the same starting point. The sun's and
+     * independently per location. A world's clock counts from a moment of
+     * real time the world's saves keep, so time passes there while no one
+     * plays and every session picks up where the world now stands; a world
+     * never saved yet starts the moment it is wired, on its calendar's own
+     * start date and time. The sun's and
      * the moon's places on the sky advance with the clock, and every grid's
      * clock turns them onto its own horizon. Loading and switching
      * worlds share one wiring path, and the clock is solved immediately
@@ -52,6 +55,7 @@ public class ClockManager extends ManagerPackage {
     private CalendarManager calendarManager;
     private WorldManager worldManager;
     private WorldStreamManager worldStreamManager;
+    private SaveManager saveManager;
 
     // Branches
     private CurrentTrackerBranch currentTracker;
@@ -104,6 +108,7 @@ public class ClockManager extends ManagerPackage {
         this.calendarManager = get(CalendarManager.class);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+        this.saveManager = get(SaveManager.class);
     }
 
     @Override
@@ -130,7 +135,9 @@ public class ClockManager extends ManagerPackage {
 
         this.calendarHandle = calendarManager.getCalendarHandleFromCalendarName(world.getCalendarName());
 
-        clockHandle.setWorldEpochStart(internal.getTime());
+        long epoch = saveManager.getWorldEpoch(world);
+
+        clockHandle.setWorldEpochStart(epoch != EngineSetting.WORLD_EPOCH_NONE ? epoch : internal.getTime());
         clockHandle.setCalendarHandle(calendarHandle);
 
         currentTracker.assignData(calendarHandle, clockHandle);

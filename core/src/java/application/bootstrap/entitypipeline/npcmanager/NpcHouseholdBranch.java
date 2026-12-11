@@ -1,48 +1,69 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.entitypipeline.living.LivingHandle;
+import application.bootstrap.entitypipeline.livingmanager.LivingManager;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
+import application.bootstrap.entitypipeline.npc.NpcHomeLineStruct;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
+import application.bootstrap.entitypipeline.npc.NpcPlaceKind;
+import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
+import application.bootstrap.entitypipeline.npc.NpcStayStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 class NpcHouseholdBranch extends BranchPackage {
 
     /*
-     * The families living in homes for NpcManager, walked from a home's
-     * identity, the world's seed and the calendar through NpcLifeBranch's
-     * draws and never saved, so a home holds the same family on every visit
-     * and is found as time has left it however long it went unvisited.
-     * A home's first keeper is of age somewhere within its life as the world
-     * starts. Each keeper takes a mate by a draw, the mate born near its own
-     * age and joining it on a drawn day once both are of age, unless the
-     * keeper dies first; the two then have as many children as their draw
-     * gives, each born some years after the last, while both still live and
-     * neither is past its bearing years, each taking after both. A child
+     * Who lives at each place on any day, for NpcManager, derived from the
+     * place's identity, the world's seed and the calendar through
+     * NpcLifeBranch's draws and never saved, so a place holds the same people
+     * on every visit, at any day asked about, however long it went unvisited.
+     * A home's line is walked once from the world's start and kept, a
+     * generation at a time as later days are asked about. Its first keeper
+     * is of age somewhere within its life as the world starts. Each keeper
+     * takes a mate by a draw, born near its own age and joining it on a
+     * drawn day once both are of age, unless the keeper dies first; the two
+     * have as many children as their draw gives, each some years after the
+     * last, while both live and neither is past its bearing years. A child
      * leaves home on a drawn day once grown, save the heir: the first child,
      * counting round from a drawn one, who outlives both parents, and who
-     * never leaves. The heir keeps the home from the day it takes a mate, or
-     * from its last parent's death if that comes first, so a home may hold
-     * three generations, an orphan may keep it with its brothers and sisters
-     * about it, and a keeper's parents live out their days there as elders.
-     * When a keeping couple dies with no heir the home passes to a newcomer of
-     * age on the day the last of them dies, who may come with a mate and the
-     * children they had before. trace() walks the generations up to today and
-     * gives every member living there now with the place it holds.
+     * keeps the home from the day it takes a mate, or its last parent's death
+     * if that comes first, its parents living out their days there as elders
+     * and its unmarried brothers and sisters as kin until they leave. A line
+     * that ends with no heir leaves the home standing empty a drawn while, or
+     * none, before a newcomer of age takes it. A newcomer and every mate come
+     * from elsewhere: their backstory, read only when asked, is a home within
+     * reach drawn by their identity whose keeping couple was alive and
+     * bearing when they were born, the two of them their parents, or a land
+     * further off when no home within reach fits. One who left the home it
+     * was born in lives where NpcStayBranch's walk of its stays takes it, and
+     * gatherPlace() finds everyone at a place on a day: its own line's
+     * members at home, and every one who left a home within reach whose stay
+     * that day is there — lodging in a home, a guest of an inn's rooms,
+     * sleeping rough at a commons, squatting in a home standing empty — no
+     * more than the place takes.
      */
 
     // Internal
     private ClockManager clockManager;
+    private LivingManager livingManager;
+    private NpcManager npcManager;
     private NpcLifeBranch npcLifeBranch;
+    private NpcPlaceBranch npcPlaceBranch;
+    private NpcStayBranch npcStayBranch;
 
-    // Generations — the family walked and the one after it, traded at every generation
-    private NpcLineageStruct[] current;
-    private NpcLineageStruct[] next;
-    private int childCount;
+    // Lines — every home walked so far, by place, and the places found within reach of each, by place
+    private Int2ObjectOpenHashMap<NpcHomeLineStruct> place2Line;
+    private Int2ObjectOpenHashMap<IntArrayList> place2Near;
+    private WorldHandle worldHandle;
 
     // Household
     private NpcHouseholdStruct household;
@@ -52,9 +73,9 @@ class NpcHouseholdBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        // Generations
-        this.current = createFamily();
-        this.next = createFamily();
+        // Lines
+        this.place2Line = new Int2ObjectOpenHashMap<>();
+        this.place2Near = new Int2ObjectOpenHashMap<>();
 
         // Household
         this.household = new NpcHouseholdStruct();
@@ -65,106 +86,137 @@ class NpcHouseholdBranch extends BranchPackage {
 
         // Internal
         this.clockManager = get(ClockManager.class);
+        this.livingManager = get(LivingManager.class);
+        this.npcManager = get(NpcManager.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
+        this.npcPlaceBranch = get(NpcPlaceBranch.class);
+        this.npcStayBranch = get(NpcStayBranch.class);
     }
 
-    // A keeper, its mate and room for every child a couple may have
-    private static NpcLineageStruct[] createFamily() {
+    // Lines \\
 
-        NpcLineageStruct[] family = new NpcLineageStruct[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT
-                + EngineSetting.NPC_HOUSEHOLD_CHILD_WEIGHTS.length - 1];
+    // Ready to walk the places of a world, every line let go when the world or how its settlements are planned
+    // changed since
+    void prepare(WorldHandle worldHandle) {
 
-        for (int i = 0; i < family.length; i++)
-            family[i] = new NpcLineageStruct();
+        this.worldHandle = worldHandle;
+        npcLifeBranch.prepare(worldHandle);
 
-        return family;
+        if (npcPlaceBranch.prepare(worldHandle))
+            forget();
     }
 
-    // Trace \\
+    // Every line, nearness and stay walked let go, as a fall no line held changes every one after it
+    void forget() {
+        place2Line.clear();
+        place2Near.clear();
+        npcStayBranch.forget();
+    }
 
-    // Everyone living in the home of an identity in a world of a seed today, read before the next trace
-    NpcHouseholdStruct trace(long homeIdentity, long worldSeed, NpcHandle npcHandle, RaceData raceData) {
+    // A home's line walked at least as far as a day
+    NpcHomeLineStruct resolveLine(int place, double day) {
 
-        npcLifeBranch.prepare(worldSeed);
-        household.clear();
+        NpcHomeLineStruct line = place2Line.get(place);
 
-        double today = clockManager.getCalendarDay();
-        int daysPerYear = clockManager.getDaysPerYear();
-        int generation = 0;
-
-        found(homeIdentity, npcHandle, raceData, daysPerYear);
-
-        while (true) {
-
-            NpcLineageStruct keeper = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
-
-            wed(homeIdentity, generation, npcHandle, raceData, daysPerYear);
-            bear(homeIdentity, generation, npcHandle, raceData, daysPerYear);
-
-            double lineEnd = resolveLineEnd();
-            int heir = chooseHeir(lineEnd);
-            double handedOn = heir == EngineSetting.INDEX_NOT_FOUND
-                    ? lineEnd
-                    : Math.min(lineEnd, resolveUnionDay(
-                            current[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + heir], raceData, daysPerYear));
-
-            gather(today, handedOn, heir);
-
-            if (handedOn > today || generation >= EngineSetting.NPC_GENERATION_MAX)
-                return household;
-
-            if (heir != EngineSetting.INDEX_NOT_FOUND)
-                inherit(heir);
-            else
-                arrive(homeIdentity, generation + 1, keeper, lineEnd, npcHandle, raceData, daysPerYear);
-
-            generation++;
+        if (line == null) {
+            line = found(place);
+            place2Line.put(place, line);
         }
+
+        while (!line.isEnded() && line.getWalkedThrough() <= day)
+            walkNext(place, line);
+
+        return line;
     }
+
+    // The places a plan stands within reach of a place, ordered by identity, found once
+    IntArrayList resolveNear(int place) {
+
+        IntArrayList near = place2Near.get(place);
+
+        if (near != null)
+            return near;
+
+        NpcPlaceTableStruct places = npcPlaceBranch.getPlaces();
+        near = new IntArrayList();
+
+        npcPlaceBranch.collect(
+                worldHandle,
+                places.getAnchorX(place) + EngineSetting.BLOCK_CENTER_OFFSET,
+                places.getAnchorZ(place) + EngineSetting.BLOCK_CENTER_OFFSET,
+                EngineSetting.NPC_PLACE_REACH_BLOCKS,
+                near);
+        place2Near.put(place, near);
+
+        return near;
+    }
+
+    // Walk \\
 
     // The home's first keeper, of age somewhere within its life as the world starts, there as long as it lives
-    private void found(long homeIdentity, NpcHandle npcHandle, RaceData raceData, int daysPerYear) {
+    private NpcHomeLineStruct found(int place) {
 
-        NpcLineageStruct keeper = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
-        long identity = IdentityUtility.fromMember(homeIdentity, 0, EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
+        NpcHomeLineStruct line = new NpcHomeLineStruct();
+        NpcHandle npcHandle = resolveNpc(place);
+        RaceData raceData = npcManager.resolveRaceData(npcHandle);
+        int daysPerYear = clockManager.getDaysPerYear();
+        long identity = IdentityUtility.fromMember(
+                resolveHomeIdentity(place), 0, EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
         float adultYears = raceData.getAdultYears();
         float lifespanYears = npcLifeBranch.drawLifespan(identity, raceData);
         float ageYears = adultYears
                 + npcLifeBranch.draw(identity, EngineSetting.NPC_AGE_SALT) * (lifespanYears - adultYears);
         double birthDay = clockManager.getStartCalendarDay() - ageYears * daysPerYear;
+        int keeper = line.addMember();
 
         npcLifeBranch.describe(
-                keeper, identity, 0, birthDay, birthDay + lifespanYears * daysPerYear, null, null, npcHandle, raceData);
+                line.getMember(keeper), identity, 0, birthDay, birthDay + lifespanYears * daysPerYear, null, null,
+                npcHandle, raceData);
+        walkGeneration(place, line, keeper, npcHandle, raceData, daysPerYear);
+
+        return line;
     }
 
-    // The heir keeps the home after its parents, its brothers and sisters set aside
-    private void inherit(int heir) {
+    // The next generation: the heir keeping the home, or a newcomer of age taking it once it has stood empty
+    private void walkNext(int place, NpcHomeLineStruct line) {
 
-        NpcLineageStruct[] before = current;
+        int last = line.getGenerationCount() - 1;
+        int generation = last + 1;
 
-        next[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT].copyFrom(
-                before[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + heir]);
-        current = next;
-        next = before;
+        if (generation >= EngineSetting.NPC_GENERATION_MAX) {
+            line.end();
+            return;
+        }
+
+        NpcHandle npcHandle = resolveNpc(place);
+        RaceData raceData = npcManager.resolveRaceData(npcHandle);
+        int daysPerYear = clockManager.getDaysPerYear();
+        int keeper = line.hasHeir(last)
+                ? line.getHeir(last)
+                : arrive(place, line, generation, line.getNextArriveDay(last), npcHandle, raceData, daysPerYear);
+
+        walkGeneration(place, line, keeper, npcHandle, raceData, daysPerYear);
     }
 
-    // A newcomer of age takes the home on the day its last keeper died, the keeper of the generation it begins
-    private void arrive(
-            long homeIdentity,
+    // A newcomer of age takes the home on the day it stops standing empty, from elsewhere
+    private int arrive(
+            int place,
+            NpcHomeLineStruct line,
             int generation,
-            NpcLineageStruct lastKeeper,
             double arriveDay,
             NpcHandle npcHandle,
             RaceData raceData,
             int daysPerYear) {
 
-        NpcLineageStruct keeper = next[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
+        NpcLineageStruct lastKeeper = line.getMember(line.getKeeper(generation - 1));
         long identity = IdentityUtility.fromMember(
-                homeIdentity, generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
+                resolveHomeIdentity(place), generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
         double birthDay = npcLifeBranch.drawNewcomerBirthDay(identity, arriveDay, raceData, daysPerYear);
+        int keeper = line.addMember();
+        NpcLineageStruct newcomer = line.getMember(keeper);
 
         npcLifeBranch.describe(
-                keeper,
+                newcomer,
                 identity,
                 lastKeeper.getGeneration() + 1,
                 birthDay,
@@ -173,31 +225,62 @@ class NpcHouseholdBranch extends BranchPackage {
                 null,
                 npcHandle,
                 raceData);
-        keeper.dwell(arriveDay, Double.POSITIVE_INFINITY);
+        newcomer.dwell(arriveDay, Double.POSITIVE_INFINITY);
+        newcomer.comeFromElsewhere();
 
-        NpcLineageStruct[] before = current;
-
-        current = next;
-        next = before;
+        return keeper;
     }
 
-    // The keeper takes a mate by a draw, born near its age, joining it on a drawn day once both are of age — none
-    // when the draw falls short or the keeper dies first
-    private void wed(long homeIdentity, int generation, NpcHandle npcHandle, RaceData raceData, int daysPerYear) {
+    // A keeper's whole generation: its mate, their children and the heir among them, and the days the home passes
+    // on, the couple's line ends and the next keeper comes
+    private void walkGeneration(
+            int place,
+            NpcHomeLineStruct line,
+            int keeper,
+            NpcHandle npcHandle,
+            RaceData raceData,
+            int daysPerYear) {
 
-        NpcLineageStruct keeper = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
-        NpcLineageStruct mate = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT];
+        int generation = line.getGenerationCount();
+        int mate = wed(place, line, keeper, generation, npcHandle, raceData, daysPerYear);
+        int childStart = line.getMemberCount();
+        int childCount = bear(place, line, keeper, mate, generation, npcHandle, raceData, daysPerYear);
+        double lineEnd = resolveLineEnd(line, keeper, mate);
+        int heir = chooseHeir(line, keeper, childStart, childCount, lineEnd);
+        double handedOn = heir == EngineSetting.INDEX_NOT_FOUND
+                ? lineEnd
+                : Math.min(lineEnd, resolveUnionDay(line.getMember(heir), raceData, daysPerYear));
+        double nextArrive = heir == EngineSetting.INDEX_NOT_FOUND
+                ? lineEnd + drawVacancyDays(place, generation, daysPerYear)
+                : handedOn;
+
+        line.addGeneration(keeper, mate, childStart, childCount, heir, handedOn, lineEnd, nextArrive);
+    }
+
+    // The keeper takes a mate by a draw, born near its age, joining it on a drawn day once both are of age, from
+    // elsewhere — INDEX_NOT_FOUND when the draw falls short or the keeper dies first
+    private int wed(
+            int place,
+            NpcHomeLineStruct line,
+            int keeperIndex,
+            int generation,
+            NpcHandle npcHandle,
+            RaceData raceData,
+            int daysPerYear) {
+
+        NpcLineageStruct keeper = line.getMember(keeperIndex);
         double unionDay = resolveUnionDay(keeper, raceData, daysPerYear);
 
         keeper.setMateIdentity(EngineSetting.IDENTITY_NONE);
-        mate.live(EngineSetting.IDENTITY_NONE, generation, unionDay, unionDay, EngineSetting.IDENTITY_NONE);
 
         if (unionDay >= keeper.getDeathDay())
-            return;
+            return EngineSetting.INDEX_NOT_FOUND;
 
         long identity = IdentityUtility.fromMember(
-                homeIdentity, generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT);
+                resolveHomeIdentity(place), generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT);
         double birthDay = resolveMateBirthDay(keeper, daysPerYear);
+        int mateIndex = line.addMember();
+        NpcLineageStruct mate = line.getMember(mateIndex);
 
         npcLifeBranch.describe(
                 mate,
@@ -215,21 +298,29 @@ class NpcHouseholdBranch extends BranchPackage {
 
         mate.setMateIdentity(keeper.getIdentity());
         mate.dwell(Math.max(unionDay, keeper.getArriveDay()), Double.POSITIVE_INFINITY);
+        mate.comeFromElsewhere();
         keeper.setMateIdentity(identity);
+
+        return mateIndex;
     }
 
     // The couple's children, as many as their draw gives, each born some years after the last while both live and
-    // neither is past its bearing years, leaving home on a drawn day once grown
-    private void bear(long homeIdentity, int generation, NpcHandle npcHandle, RaceData raceData, int daysPerYear) {
+    // neither is past its bearing years, leaving home on a drawn day once grown — returned by count
+    private int bear(
+            int place,
+            NpcHomeLineStruct line,
+            int keeperIndex,
+            int mateIndex,
+            int generation,
+            NpcHandle npcHandle,
+            RaceData raceData,
+            int daysPerYear) {
 
-        NpcLineageStruct keeper = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
-        NpcLineageStruct mate = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT];
+        if (mateIndex == EngineSetting.INDEX_NOT_FOUND)
+            return 0;
 
-        childCount = 0;
-
-        if (!hasMate())
-            return;
-
+        NpcLineageStruct keeper = line.getMember(keeperIndex);
+        NpcLineageStruct mate = line.getMember(mateIndex);
         float adultYears = raceData.getAdultYears();
         double unionDay = resolveUnionDay(keeper, raceData, daysPerYear);
         double bearingYears = (adultYears + EngineSetting.NPC_HOUSEHOLD_BEARING_YEARS) * daysPerYear;
@@ -238,18 +329,20 @@ class NpcHouseholdBranch extends BranchPackage {
                 Math.min(keeper.getBirthDay(), mate.getBirthDay()) + bearingYears);
         int wanted = drawChildCount(keeper);
         double birthDay = unionDay + EngineSetting.NPC_HOUSEHOLD_FIRST_CHILD_YEARS * daysPerYear;
+        int count = 0;
 
         for (int i = 0; i < wanted; i++) {
 
-            NpcLineageStruct child = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i];
             long identity = IdentityUtility.fromMember(
-                    homeIdentity, generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i);
+                    resolveHomeIdentity(place), generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i);
 
             birthDay += npcLifeBranch.draw(identity, EngineSetting.NPC_HOUSEHOLD_BIRTH_SALT)
                     * EngineSetting.NPC_HOUSEHOLD_CHILD_SPACING_YEARS * daysPerYear;
 
             if (birthDay >= lastDay)
-                return;
+                return count;
+
+            NpcLineageStruct child = line.getMember(line.addMember());
 
             npcLifeBranch.describe(
                     child,
@@ -266,27 +359,29 @@ class NpcHouseholdBranch extends BranchPackage {
                     birthDay + (adultYears + npcLifeBranch.draw(identity, EngineSetting.NPC_HOUSEHOLD_LEAVE_SALT)
                             * EngineSetting.NPC_HOUSEHOLD_LEAVE_SPAN_YEARS) * daysPerYear);
 
-            childCount++;
+            count++;
             birthDay += EngineSetting.NPC_HOUSEHOLD_CHILD_SPACING_YEARS * daysPerYear;
         }
+
+        return count;
     }
 
     // The first child, counting round from a drawn one, who outlives both its parents, kept home for good — none
     // when no child does
-    private int chooseHeir(double lineEnd) {
+    private int chooseHeir(NpcHomeLineStruct line, int keeperIndex, int childStart, int childCount, double lineEnd) {
 
         if (childCount == 0)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        NpcLineageStruct keeper = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT];
+        NpcLineageStruct keeper = line.getMember(keeperIndex);
         int first = Math.min(
                 childCount - 1,
                 (int) (npcLifeBranch.draw(keeper.getIdentity(), EngineSetting.NPC_HOUSEHOLD_HEIR_SALT) * childCount));
 
         for (int i = 0; i < childCount; i++) {
 
-            int index = (first + i) % childCount;
-            NpcLineageStruct child = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + index];
+            int index = childStart + (first + i) % childCount;
+            NpcLineageStruct child = line.getMember(index);
 
             if (child.getDeathDay() <= lineEnd)
                 continue;
@@ -299,47 +394,226 @@ class NpcHouseholdBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Gather \\
+    // How long a home whose line ended with no heir stands empty, in days: none by a draw, else a drawn span of years
+    private double drawVacancyDays(int place, int generation, int daysPerYear) {
 
-    // Every member of the family walked who lives in the home today, the keeping couple's place theirs until the
-    // day the home is handed on, elders once it has been
-    private void gather(double today, double handedOn, int heir) {
+        long identity = IdentityUtility.fromMember(
+                resolveHomeIdentity(place), generation, EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT);
 
-        boolean keeping = today < handedOn;
+        if (npcLifeBranch.draw(identity, EngineSetting.NPC_HOME_VACANCY_SALT) >= EngineSetting.NPC_HOME_VACANCY_CHANCE)
+            return 0.0;
 
-        take(current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT], today,
-                keeping ? NpcHouseholdRole.HEAD : NpcHouseholdRole.ELDER);
-
-        if (hasMate())
-            take(current[EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT], today,
-                    keeping ? NpcHouseholdRole.MATE : NpcHouseholdRole.ELDER);
-
-        for (int i = 0; i < childCount; i++)
-            if (i != heir || keeping)
-                take(current[EngineSetting.NPC_HOUSEHOLD_FAMILY_CHILD_SLOT + i], today,
-                        keeping ? NpcHouseholdRole.CHILD : NpcHouseholdRole.KIN);
+        return (EngineSetting.NPC_HOME_VACANCY_MIN_YEARS
+                + npcLifeBranch.draw(identity, EngineSetting.NPC_HOME_VACANCY_YEARS_SALT)
+                        * (EngineSetting.NPC_HOME_VACANCY_MAX_YEARS - EngineSetting.NPC_HOME_VACANCY_MIN_YEARS))
+                * daysPerYear;
     }
 
-    private void take(NpcLineageStruct lineage, double today, NpcHouseholdRole role) {
+    // Vacancy \\
 
-        if (lineage.isHomeOn(today))
-            household.add(lineage, role);
+    // True while a home stands empty on a day, its line ended with no heir and no newcomer come yet
+    boolean isVacant(int place, double day) {
+        return resolveVacancyEnd(place, day) > day;
+    }
+
+    // The day a home standing empty on a day is taken again, the day itself when it is not standing empty
+    double resolveVacancyEnd(int place, double day) {
+
+        NpcHomeLineStruct line = resolveLine(place, day);
+
+        for (int generation = 0; generation < line.getGenerationCount(); generation++)
+            if (!line.hasHeir(generation)
+                    && line.getLineEndDay(generation) <= day && day < line.getNextArriveDay(generation))
+                return line.getNextArriveDay(generation);
+
+        return day;
+    }
+
+    // Backstory \\
+
+    // Where one who came from elsewhere was born and the two who bore it there, read once: the first home within
+    // reach, counting round from a drawn one, whose keeping couple was alive, wed and bearing on its birthday
+    void readBackstory(int place, NpcLineageStruct being) {
+
+        if (being.isBackstoryRead())
+            return;
+
+        IntArrayList near = resolveNear(place);
+        NpcPlaceTableStruct places = npcPlaceBranch.getPlaces();
+        int count = near.size();
+        int first = count == 0 ? 0 : Math.min(count - 1, (int) (npcLifeBranch.draw(
+                being.getIdentity(), EngineSetting.NPC_BACKSTORY_SALT) * count));
+
+        for (int i = 0; i < Math.min(count, EngineSetting.NPC_BACKSTORY_TRIES); i++) {
+
+            int origin = near.getInt((first + i) % count);
+
+            if (origin == place || places.getKind(origin) != NpcPlaceKind.HOME)
+                continue;
+
+            if (readParents(origin, being))
+                return;
+        }
+
+        being.readBackstory(EngineSetting.IDENTITY_NONE, EngineSetting.IDENTITY_NONE, EngineSetting.IDENTITY_NONE);
+    }
+
+    // True, the backstory read, when the home's keeping couple was alive, wed and within bearing years on the being's
+    // birthday
+    private boolean readParents(int origin, NpcLineageStruct being) {
+
+        double birthDay = being.getBirthDay();
+        NpcHomeLineStruct line = resolveLine(origin, birthDay);
+        RaceData raceData = npcManager.resolveRaceData(resolveNpc(origin));
+        double adultDays = raceData.getAdultYears() * clockManager.getDaysPerYear();
+        double bearingDays = (raceData.getAdultYears() + EngineSetting.NPC_HOUSEHOLD_BEARING_YEARS)
+                * clockManager.getDaysPerYear();
+
+        for (int generation = 0; generation < line.getGenerationCount(); generation++) {
+
+            if (line.getMate(generation) == EngineSetting.INDEX_NOT_FOUND)
+                continue;
+
+            NpcLineageStruct keeper = line.getMember(line.getKeeper(generation));
+            NpcLineageStruct mate = line.getMember(line.getMate(generation));
+
+            if (birthDay < mate.getArriveDay() || birthDay >= line.getHandedOnDay(generation)
+                    || birthDay >= keeper.getDeathDay() || birthDay >= mate.getDeathDay()
+                    || birthDay < Math.max(keeper.getBirthDay(), mate.getBirthDay()) + adultDays
+                    || birthDay >= Math.min(keeper.getBirthDay(), mate.getBirthDay()) + bearingDays)
+                continue;
+
+            being.readBackstory(resolveHomeIdentity(origin), mate.getIdentity(), keeper.getIdentity());
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // Gather \\
+
+    // Everyone at a place on a day, read before the next gather: its own line's members at home, then everyone who
+    // left a home within reach whose stay that day is there, no more than the place takes
+    NpcHouseholdStruct gatherPlace(int place, double day) {
+
+        household.clear();
+
+        NpcPlaceTableStruct places = npcPlaceBranch.getPlaces();
+        NpcPlaceKind kind = places.getKind(place);
+
+        if (kind == NpcPlaceKind.HOME)
+            gatherLine(place, resolveLine(place, day), day);
+
+        IntArrayList near = resolveNear(place);
+
+        for (int i = 0; i < near.size(); i++) {
+
+            int origin = near.getInt(i);
+
+            if (places.getKind(origin) == NpcPlaceKind.HOME)
+                gatherStaying(origin, place, day, resolveCapacity(kind, places.getRooms(place)));
+        }
+
+        return household;
+    }
+
+    // Every member of a line living in its home on a day, the keeping couple's place theirs until the home is handed
+    // on and elders once it has been, the children's theirs until they leave, the heir's brothers and sisters kin
+    // once the heir keeps it
+    private void gatherLine(int place, NpcHomeLineStruct line, double day) {
+
+        for (int generation = 0; generation < line.getGenerationCount(); generation++) {
+
+            if (generation > 0 && day < line.getNextArriveDay(generation - 1))
+                return;
+
+            boolean keeping = day < line.getHandedOnDay(generation);
+            int heir = line.getHeir(generation);
+
+            take(place, line.getMember(line.getKeeper(generation)), day,
+                    keeping ? NpcHouseholdRole.HEAD : NpcHouseholdRole.ELDER);
+
+            if (line.getMate(generation) != EngineSetting.INDEX_NOT_FOUND)
+                take(place, line.getMember(line.getMate(generation)), day,
+                        keeping ? NpcHouseholdRole.MATE : NpcHouseholdRole.ELDER);
+
+            for (int i = 0; i < line.getChildCount(generation); i++) {
+
+                int child = line.getChildStart(generation) + i;
+
+                if (child != heir || keeping)
+                    take(place, line.getMember(child), day,
+                            keeping ? NpcHouseholdRole.CHILD : NpcHouseholdRole.KIN);
+            }
+        }
+    }
+
+    private void take(int place, NpcLineageStruct lineage, double day, NpcHouseholdRole role) {
+
+        if (!lineage.isHomeOn(day))
+            return;
+
+        readBackstory(place, lineage);
+        household.add(lineage, role);
+    }
+
+    // Every one who left a home whose stay on a day is at a place, while the place has room
+    private void gatherStaying(int origin, int place, double day, int capacity) {
+
+        NpcHomeLineStruct line = resolveLine(origin, day);
+
+        for (int i = 0; i < line.getMemberCount() && household.getCount() < capacity; i++) {
+
+            NpcLineageStruct being = line.getMember(i);
+
+            if (!isAway(being, day))
+                continue;
+
+            NpcStayStruct stays = npcStayBranch.resolveStays(origin, being, day);
+            int stay = NpcStayBranch.findStay(stays, day);
+
+            if (stay == EngineSetting.INDEX_NOT_FOUND || stays.getPlace(stay) != place)
+                continue;
+
+            LivingHandle living = livingManager.getLivingHandleFromLivingID(stays.getLivingID(stay));
+
+            household.add(being, living.getPlace().getRole());
+        }
+    }
+
+    // True when a being has left the home it was born in and still lives on a day
+    static boolean isAway(NpcLineageStruct being, double day) {
+        return being.getLeaveDay() <= day && day < being.getDeathDay();
+    }
+
+    // The most a place takes in: a home its household's most, an inn its rooms, a commons its most
+    private static int resolveCapacity(NpcPlaceKind kind, int rooms) {
+        return switch (kind) {
+            case HOME -> EngineSetting.NPC_HOUSEHOLD_MAX;
+            case INN -> rooms;
+            case COMMONS -> EngineSetting.NPC_COMMONS_MAX;
+            case SITE -> 0;
+        };
     }
 
     // Utility \\
 
-    private boolean hasMate() {
-        return current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT].getMateIdentity()
-                != EngineSetting.IDENTITY_NONE;
+    private NpcHandle resolveNpc(int place) {
+        return npcManager.getNpcHandleFromNpcID(npcPlaceBranch.getPlaces().getNpcID(place));
     }
 
-    // The day the last of the keeping couple dies
-    private double resolveLineEnd() {
+    private long resolveHomeIdentity(int place) {
+        return npcPlaceBranch.getPlaces().getIdentity(place);
+    }
 
-        double lineEnd = current[EngineSetting.NPC_HOUSEHOLD_FAMILY_KEEPER_SLOT].getDeathDay();
+    // The day the last of a keeping couple dies
+    private static double resolveLineEnd(NpcHomeLineStruct line, int keeper, int mate) {
 
-        return hasMate()
-                ? Math.max(lineEnd, current[EngineSetting.NPC_HOUSEHOLD_FAMILY_MATE_SLOT].getDeathDay())
+        double lineEnd = line.getMember(keeper).getDeathDay();
+
+        return mate != EngineSetting.INDEX_NOT_FOUND
+                ? Math.max(lineEnd, line.getMember(mate).getDeathDay())
                 : lineEnd;
     }
 

@@ -179,4 +179,9 @@ public class DispositionHandle extends HandlePackage {
     public String getCalledName(long otherIdentity) {
         return identity2CalledName.get(otherIdentity);
     }
+
+    // Every other being called by the name it asked for, by identity
+    public Long2ObjectOpenHashMap<String> getCalledNames() {
+        return identity2CalledName;
+    }
 }

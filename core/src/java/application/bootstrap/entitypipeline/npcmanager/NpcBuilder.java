@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.npc.NpcBondStruct;
 import application.bootstrap.entitypipeline.npc.NpcData;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcTemperamentStruct;
+import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
@@ -40,7 +41,9 @@ class NpcBuilder extends BuilderPackage {
      * residents of other NPCs by — each the "npc" it names, the "relation" a
      * resident of that NPC is to one of this, the "blocks" apart their homes
      * may stand and the two still be bound, and the "chance" any two living
-     * that near are. Every template, table,
+     * that near are. Its days are optional: the "schedule" its residents keep
+     * and the "workplaces", tags of the constructs they work at. Every
+     * template, table, schedule,
      * profession, trait and relation is resolved here, so an NPC naming an
      * unknown one fails at boot; an NPC a bond names is registered by name
      * as it is read, so two NPCs may name each other.
@@ -53,6 +56,7 @@ class NpcBuilder extends BuilderPackage {
     private ProfessionManager professionManager;
     private TraitManager traitManager;
     private RelationManager relationManager;
+    private ScheduleManager scheduleManager;
 
     // Base \\
 
@@ -64,6 +68,7 @@ class NpcBuilder extends BuilderPackage {
         this.professionManager = get(ProfessionManager.class);
         this.traitManager = get(TraitManager.class);
         this.relationManager = get(RelationManager.class);
+        this.scheduleManager = get(ScheduleManager.class);
     }
 
     // Build \\
@@ -109,7 +114,9 @@ class NpcBuilder extends BuilderPackage {
         NpcData npcData = new NpcData(
                 npcName, npcID, entityTemplateID, gearTableIDs, lootTableID, wanderBlocks, temperament,
                 professionID, levelMin, levelMax, traitIDs, traitPoolIDs, traitDraws,
-                parseBonds(arpg, npcName, file));
+                parseBonds(arpg, npcName, file),
+                parseSchedule(arpg),
+                parseWorkTags(arpg));
 
         NpcHandle npcHandle = create(NpcHandle.class);
         npcHandle.constructor(npcData);
@@ -183,6 +190,30 @@ class NpcBuilder extends BuilderPackage {
         }
 
         return bonds;
+    }
+
+    // The schedule its residents keep, the reserved ID for none
+    private short parseSchedule(ArpgObjectStruct arpg) {
+
+        String scheduleName = ArpgUtility.getString(arpg, "schedule", EngineSetting.NPC_SCHEDULE_NONE);
+
+        return scheduleName.equals(EngineSetting.NPC_SCHEDULE_NONE)
+                ? EngineSetting.REGISTRY_RESERVED_ID
+                : scheduleManager.getScheduleIDFromScheduleName(scheduleName);
+    }
+
+    private String[] parseWorkTags(ArpgObjectStruct arpg) {
+
+        if (!ArpgUtility.hasArray(arpg, "workplaces"))
+            return new String[0];
+
+        ArpgArrayStruct workArpg = arpg.getAsArray("workplaces");
+        String[] workTags = new String[workArpg.size()];
+
+        for (int i = 0; i < workTags.length; i++)
+            workTags[i] = workArpg.get(i).getAsString();
+
+        return workTags;
     }
 
     private boolean isShare(float value) {

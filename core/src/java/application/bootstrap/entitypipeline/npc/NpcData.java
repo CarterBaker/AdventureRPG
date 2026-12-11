@@ -11,8 +11,10 @@ public class NpcData extends DataPackage {
      * spot it wanders, the temper it fights with, the profession it holds and
      * the range of levels a resident of it is drawn from, the traits every
      * resident of it has, the pool more are drawn from and how many, and the
-     * bonds it holds residents of other NPCs by. Owned by NpcHandle for the
-     * engine lifetime.
+     * bonds it holds residents of other NPCs by, the schedule its residents
+     * keep their days by (the reserved ID for none, wandering about their
+     * spot) and the tags of the constructs its residents work at. Owned by
+     * NpcHandle for the engine lifetime.
      */
 
     // Identity
@@ -41,6 +43,10 @@ public class NpcData extends DataPackage {
     private final int traitDraws;
     private final NpcBondStruct[] bonds;
 
+    // Days
+    private final short scheduleID;
+    private final String[] workTags;
+
     // Constructor \\
 
     public NpcData(
@@ -57,7 +63,9 @@ public class NpcData extends DataPackage {
             short[] traitIDs,
             short[] traitPoolIDs,
             int traitDraws,
-            NpcBondStruct[] bonds) {
+            NpcBondStruct[] bonds,
+            short scheduleID,
+            String[] workTags) {
 
         // Identity
         this.npcName = npcName;
@@ -84,6 +92,18 @@ public class NpcData extends DataPackage {
         this.traitPoolIDs = traitPoolIDs;
         this.traitDraws = traitDraws;
         this.bonds = bonds;
+
+        // Days
+        this.scheduleID = scheduleID;
+        this.workTags = workTags;
+    }
+
+    public short getScheduleID() {
+        return scheduleID;
+    }
+
+    public String[] getWorkTags() {
+        return workTags;
     }
 
     // Accessible \\

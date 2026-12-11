@@ -45,8 +45,9 @@ class ConstructStampBranch extends BranchPackage {
      * chunk draws its furniture as a world item, the architecture's own
      * piece where it fills the table, carrying the loot table a
      * container found there is filled from. Every spot it is lived at whose
-     * block falls in the chunk records its NPC as a world spawn, and a home
-     * is recorded as a world spawn of its household where its first floor
+     * block falls in the chunk records its NPC as a world spawn, and a place
+     * anyone lives at — a home, an inn, a commons — is recorded as a world
+     * spawn of it where its first floor
      * cell falls. Every roll is
      * salted by the world, the construct and its anchor, so a construct
      * furnishes and is lived in alike in every chunk and every session.
@@ -374,8 +375,9 @@ class ConstructStampBranch extends BranchPackage {
         }
     }
 
-    // A home records its household as one world spawn where its first floor cell falls, knowing the construct, its
-    // turns and its anchor both in the chunk's blocks and as a wrapped world block
+    // A construct anyone lives at — a home, an inn, a commons — records one world spawn where its first floor cell
+    // falls, or its anchor when it has none, knowing the construct, its turns and its anchor both in the chunk's
+    // blocks and as a wrapped world block
     private void house(
             SubChunkInstance[] subChunks,
             ConstructHandle constructHandle,
@@ -386,14 +388,15 @@ class ConstructStampBranch extends BranchPackage {
             int anchorY,
             int quarterTurns) {
 
-        if (!constructHandle.hasHousehold())
+        if (!constructHandle.isLivedIn())
             return;
 
-        int cellX = constructHandle.getFloorCellX(0);
-        int cellZ = constructHandle.getFloorCellZ(0);
+        boolean floored = constructHandle.getFloorCellCount() > 0;
+        int cellX = floored ? constructHandle.getFloorCellX(0) : 0;
+        int cellZ = floored ? constructHandle.getFloorCellZ(0) : 0;
         long localX = relativeX + ConstructPlacementUtility.rotateX(cellX, cellZ, quarterTurns);
         long localZ = relativeZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, quarterTurns);
-        int worldY = anchorY + constructHandle.getFloorCellY(0);
+        int worldY = anchorY + (floored ? constructHandle.getFloorCellY(0) : 0);
 
         if (localX < 0 || localX >= chunkSize || localZ < 0 || localZ >= chunkSize
                 || worldY < 0 || worldY >= EngineSetting.WORLD_HEIGHT * chunkSize)

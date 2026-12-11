@@ -62,10 +62,14 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   `NpcManager.getResidents()`), a slot to each, read and written by slot (`talker`, `frightened`, `chat`, role, ...);
   outside the pipeline a resident is its slot, found from its body with `NpcManager.findResident` (`NONE` for none).
   A slot is the resident's while it lives and is reused after, so hold the body beside a slot kept across frames
-  and check `findResident(body) == slot`, as `DialogueBranch` does. Homes: `NpcHouseholdBranch.trace` (from
-  `NpcManager.spawnHousehold` and `renewHome`) gives an `NpcHouseholdStruct` of `NpcLineageStruct`s through
-  `NpcLifeBranch`'s draws (`draw`, `drawBeing`, `describe` with both parents); the home's `WorldSpawnStruct` (`isHome`)
-  keeps the construct, its turns and anchor, recorded by `ConstructStampBranch.house`.
+  and check `findResident(body) == slot`, as `DialogueBranch` does. Places: `NpcPlaceBranch` knows every place
+  people live at from the settlement plans (`NpcPlaceTableStruct`, packed, an index to each); `NpcHouseholdBranch`
+  walks each home's line (`NpcHomeLineStruct`, kept per place) and reads backstories; `NpcStayBranch` walks the stays
+  of those who left home (`NpcStayStruct`, kept per identity, over `LivingManager`'s livings,
+  `entitypipeline/livingmanager/`); `gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace`) gives an
+  `NpcHouseholdStruct` of `NpcLineageStruct`s, all through `NpcLifeBranch`'s draws (`draw`, `drawBeing`, `describe`
+  with both parents). The place's `WorldSpawnStruct` (`isHome`) keeps the construct, its turns and anchor, recorded by
+  `ConstructStampBranch.house` for every construct `isLivedIn`.
 - **Events:** `IntentData.isEvent`; `IntentManager` caches the five event intents' IDs and `getEventIntentIDs()`,
   which `DialogueUnderstandBranch.weigh` shuts out; `DialogueUnderstandBranch.sense` is step 1 of a `react` turn.
   `TopicData.isPrivate` (the field is `secret`: `private` is a keyword).
@@ -110,7 +114,11 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | The being a trained talk opens on | `NpcManager.findNearestResident(entity)` |
 | A being's nature | `drawTraits` (from `NpcLifeBranch`), `disposeBeing` (from `NpcManager.raise`), `nameBeing` (from `SaveManager`), `relateBeings` |
 | Whoever holds a resident's spot now | `NpcLifeBranch.trace` (from `NpcManager.spawnResident` only) |
-| Whoever lives in a home now | `NpcHouseholdBranch.trace` (from `NpcManager.spawnHousehold` and `renewHome` only) |
+| Whoever lives at a place now | `NpcHouseholdBranch.gatherPlace` (from `NpcManager.spawnPlace` and `renewPlace` only) |
+| A home's line, a being's stays | `NpcHouseholdBranch.resolveLine`, `NpcStayBranch.resolveStays` (walked further only as asked) |
+| Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
+| What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `release` |
+| A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
 | A resident into or out of the table | `NpcTableStruct.add` (from `NpcManager.enter`) / `NpcManager.remove` |
 | A being's size, build and growth | `NpcManager.build` and `grow` (drawn by identity, never `getRandomSize`) |
 | A resident passing away | `NpcManager.renew` (through `NpcLifeBranch.hasPassed`; a household's members through `renewHome`) |
@@ -124,13 +132,24 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 
 - **Nothing about a resident is drawn at random.** Its gear and loot (`NpcManager.dress`, `fall`), its bonds
   (`NpcPerceptionBranch.bond`, by home distance and `drawPair`) and its life are drawn by identity (and the world's
-  seed for the timeline and bonds); `ThreadLocalRandom` is only for passing behaviour (idle times, combat).
-- **A household is traced, never stored.** Every member, its mate, children, comings and goings fall out of
-  `NpcHouseholdBranch.trace` from the home's identity, the world's seed and the calendar day. Never draw a household from
-  what is loaded or from `ThreadLocalRandom`; a new fact about a family (a trade, a debt, a horse) is a draw by the
-  member's identity in the trace or beside it, so it is the same on every visit.
+  seed for the timeline and bonds). Nothing a resident does is random either: its day (`NpcRoutineBranch`), where it
+  wanders, when it chats or greets and with what rolls, when it looks about and when it seeks mending are draws by its
+  identity and a window of game time (`NpcLifeBranch.resolveWindow`, `drawAt`). `ThreadLocalRandom` is only for
+  combat rolls (owner, 215).
+- **A household is derived, never simulated or stored.** Every member, its mate, children, comings and goings, and
+  every stay of one who left, fall out of the place's and the being's identities, the world's seed and the day. Lines
+  and stays are kept only as a cache of what the formulas gave, let go when the world, its settlement plans or a fall
+  change (`NpcHouseholdBranch.forget`). A link between two homes is one look into the other's own line (a backstory's
+  parents, a lodger's home), never a chain through a third: keep it so, or derivation cascades. Never draw a household
+  from what is loaded or from `ThreadLocalRandom`; a new fact about a family (a trade, a debt, a horse) is a draw by
+  the member's identity in the walk or beside it, so it is the same on every visit.
 - **The resident table is swept in place.** `NpcTableStruct.remove` swaps the last live slot into the place removed,
   so loops that remove walk the live slots from the end down, as `NpcManager.update` does.
+- **Traces take the world, not its seed.** `NpcLifeBranch.prepare(worldHandle)` (through `trace` and
+  `NpcHouseholdBranch.trace`) salts the timeline with the world's seed and ends every life on the day the world's saves
+  say the being fell (`SaveManager.getFallenDay`). Only `NpcManager.forget` records a fall; only `keepBeing` /
+  `recallBeing` keep and lay back a being's regard and called names, and they keep only what concerns the characters
+  of the world. Never keep anything beings do among themselves: it is derived.
 - **A life is traced, never stored.** Never save or cache a resident's age, generation, looks or traits: every one
   falls out of `NpcLifeBranch.trace` from the spot's identity, the world's seed and the calendar day. A new draw
   keeps the split: the timeline (ages, lifespans, handing on) through `draw` (world-seeded), the being itself

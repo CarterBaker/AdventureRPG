@@ -8,7 +8,10 @@ public enum NpcHouseholdRole {
      * it. In a household, HEAD and MATE are the couple who keep the home now,
      * ELDER one of the couple who kept it before them, CHILD a child of the
      * couple keeping it, and KIN a grown brother or sister of the head who
-     * has not yet left home.
+     * has not yet left home. One who left the home it was born in lives
+     * where its living takes it: a LODGER with another family, a GUEST in an
+     * inn's room, a VAGRANT at a commons without a roof of its own, or a
+     * SQUATTER in a home standing empty.
      */
 
     HOLDER,
@@ -16,7 +19,11 @@ public enum NpcHouseholdRole {
     MATE,
     ELDER,
     CHILD,
-    KIN;
+    KIN,
+    LODGER,
+    GUEST,
+    VAGRANT,
+    SQUATTER;
 
     // Values
     public static final NpcHouseholdRole[] VALUES = values();

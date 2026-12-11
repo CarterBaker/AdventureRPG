@@ -1,13 +1,12 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
+import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 
@@ -20,11 +19,15 @@ class NpcSpeechBranch extends BranchPackage {
      * something, else a free one, else the one nearest its end. bark() holds
      * a turn on an event intent through DialogueManager.react(), so what a
      * resident calls out is chosen and worded by the same models as talk.
-     * Every NPC_BARK_CHECK_SECONDS each calm resident free of talk whose
-     * greeting has come due may greet the nearest player it sees within
-     * NPC_BARK_REACH_BLOCKS, and cry() lets a struck resident cry out at
-     * whatever struck it, each then waiting its own while before it does so
-     * again.
+     * In every window of NPC_BARK_CHECK_SECONDS of game time each calm
+     * resident free of talk whose greeting has come due may greet the nearest
+     * player it sees within NPC_BARK_REACH_BLOCKS: its draw for the window, by
+     * the two identities, falls under NPC_BARK_CHANCE times its sociability,
+     * raised by how well it thinks of the player and lowered by how ill. cry()
+     * lets a struck resident cry out at whatever struck it, each then waiting
+     * its own while before it does so again. Every line's rolls are drawn
+     * from the two beings, the intent and the window, so the same being says
+     * the same thing at the same time whenever watched.
      */
 
     // Internal
@@ -33,11 +36,13 @@ class NpcSpeechBranch extends BranchPackage {
     private IntentManager intentManager;
     private NpcManager npcManager;
     private NpcPerceptionBranch npcPerceptionBranch;
+    private NpcLifeBranch npcLifeBranch;
+    private ProgressionManager progressionManager;
 
     // Speech
     private NpcSpeechStruct[] speeches;
     private DialogueExchangeStruct exchange;
-    private float checkSeconds;
+    private long checkWindow;
 
     // Base \\
 
@@ -60,6 +65,8 @@ class NpcSpeechBranch extends BranchPackage {
         this.intentManager = get(IntentManager.class);
         this.npcManager = get(NpcManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
+        this.npcLifeBranch = get(NpcLifeBranch.class);
+        this.progressionManager = get(ProgressionManager.class);
     }
 
     @Override
@@ -67,6 +74,7 @@ class NpcSpeechBranch extends BranchPackage {
 
         // Speech
         this.exchange = dialogueManager.createExchange();
+        this.checkWindow = Long.MIN_VALUE;
     }
 
     // Update \\
@@ -79,32 +87,47 @@ class NpcSpeechBranch extends BranchPackage {
         for (int i = 0; i < residents.getCount(); i++)
             residents.advanceSpeech(residents.get(i), deltaTime);
 
-        this.checkSeconds -= deltaTime;
+        long window = npcLifeBranch.resolveWindow(EngineSetting.NPC_BARK_CHECK_SECONDS);
 
-        if (checkSeconds > 0f)
+        if (window == checkWindow)
             return;
 
-        this.checkSeconds = EngineSetting.NPC_BARK_CHECK_SECONDS;
+        this.checkWindow = window;
 
         for (int i = 0; i < residents.getCount(); i++)
-            greet(residents.get(i));
+            greet(residents.get(i), window);
     }
 
-    // A calm resident free of talk whose greeting is due may greet the nearest player it sees within reach
-    private void greet(int resident) {
+    // A calm resident free of talk whose greeting is due may greet the nearest player it sees within reach, as its
+    // nature and its regard for the player have it
+    private void greet(int resident, long window) {
 
         if (!residents.isBarkDue(resident) || residents.isFallen(resident) || residents.isTalking(resident)
-                || !residents.getMind(resident).isPeaceful()
-                || ThreadLocalRandom.current().nextFloat() >= EngineSetting.NPC_BARK_CHANCE)
+                || !residents.getMind(resident).isPeaceful())
             return;
 
         EntityInstance player = npcPerceptionBranch.findPlayer(resident, EngineSetting.NPC_BARK_REACH_BLOCKS);
 
-        if (player == null)
+        if (player == null || !isMinded(resident, player, window))
             return;
 
         residents.setBarkSeconds(resident, EngineSetting.NPC_BARK_COOLDOWN_SECONDS);
         bark(resident, player, intentManager.getNoticedIntentID());
+    }
+
+    // True when a resident's draw for a window falls under the chance its nature and its regard for a player make
+    // of greeting it
+    private boolean isMinded(int resident, EntityInstance player, long window) {
+
+        EntityInstance entity = residents.getEntityInstance(resident);
+        float regard = progressionManager.getOpinion(entity, player) / EngineSetting.AFFINITY_MAX;
+        float chance = EngineSetting.NPC_BARK_CHANCE * dialogueManager.resolveSociability(entity)
+                * Math.max(0f, 1f + regard * EngineSetting.NPC_GREET_REGARD_SHARE);
+
+        return npcLifeBranch.drawAt(
+                entity.getConductHandle().getIdentity() ^ player.getConductHandle().getIdentity(),
+                EngineSetting.NPC_GREET_SALT,
+                window) < chance;
     }
 
     // Speech \\
@@ -122,7 +145,9 @@ class NpcSpeechBranch extends BranchPackage {
     // The resident's answer to an event worded and hung over its head; the exchange holds the turn until the next
     DialogueExchangeStruct bark(int resident, EntityInstance other, short intentID) {
 
-        exchange.begin(ThreadLocalRandom.current().nextLong());
+        exchange.begin((residents.getEntityInstance(resident).getConductHandle().getIdentity()
+                ^ other.getConductHandle().getIdentity() ^ (intentID * EngineSetting.NPC_SPEECH_SALT))
+                + npcLifeBranch.resolveWindow(EngineSetting.NPC_BARK_CHECK_SECONDS) * EngineSetting.NPC_WINDOW_MIX);
         dialogueManager.react(
                 exchange, residents.getEntityInstance(resident), other, intentID, EngineSetting.REGISTRY_RESERVED_ID);
         say(residents.getEntityInstance(resident), exchange.getSaid());

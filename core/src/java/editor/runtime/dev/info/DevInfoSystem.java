@@ -5,6 +5,8 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.entitypipeline.activity.ActivityHandle;
+import application.bootstrap.entitypipeline.activitymanager.ActivityManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
@@ -48,6 +50,7 @@ public class DevInfoSystem extends SystemPackage {
     // Internal
     private PlayerManager playerManager;
     private NpcManager npcManager;
+    private ActivityManager activityManager;
     private ClockManager clockManager;
     private BiomeManager biomeManager;
     private WorldSystem worldSystem;
@@ -62,6 +65,7 @@ public class DevInfoSystem extends SystemPackage {
     protected void get() {
         this.playerManager = get(PlayerManager.class);
         this.npcManager = get(NpcManager.class);
+        this.activityManager = get(ActivityManager.class);
         this.clockManager = get(ClockManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.worldSystem = get(WorldSystem.class);
@@ -239,9 +243,16 @@ public class DevInfoSystem extends SystemPackage {
 
         int resident = npcManager.findResident(faced);
 
-        if (resident != NpcTableStruct.NONE)
-            rows.add(text(EditorSetting.DEV_INFO_ROW_HOUSEHOLD, EditorSetting.DEV_INFO_HOUSEHOLD_ROLES[
-                    npcManager.getResidents().getRole(resident).ordinal()]));
+        if (resident == NpcTableStruct.NONE)
+            return;
+
+        NpcTableStruct residents = npcManager.getResidents();
+        ActivityHandle activity = activityManager.getActivityHandleFromActivityID(residents.getActivityID(resident));
+
+        rows.add(text(EditorSetting.DEV_INFO_ROW_HOUSEHOLD,
+                EditorSetting.DEV_INFO_HOUSEHOLD_ROLES[residents.getRole(resident).ordinal()]));
+        rows.add(text(EditorSetting.DEV_INFO_ROW_ACTIVITY,
+                activity != null ? activity.getActivityName() : EditorSetting.DEV_INFO_NONE));
     }
 
     // How the resident came to live where it does

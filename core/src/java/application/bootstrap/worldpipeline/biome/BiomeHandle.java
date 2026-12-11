@@ -215,4 +215,12 @@ public class BiomeHandle extends HandlePackage {
     public boolean hasBeachBiome() {
         return biomeData.hasBeachBiome();
     }
+
+    public String getAwayLifeName() {
+        return biomeData.getAwayLifeName();
+    }
+
+    public boolean hasAwayLife() {
+        return biomeData.hasAwayLife();
+    }
 }

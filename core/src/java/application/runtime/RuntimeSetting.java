@@ -434,8 +434,13 @@ public class RuntimeSetting {
     public static final String PLAYING_NOTICE_RACE = "Your race can't play this.";
     public static final float PLAYING_NOTICE_SECONDS = 2.5f;
 
-    // Pause Menu
+    // Pause Menu — and the warning shown before leaving the game where staying away may kill: its lines, how many
+    // and how long each may run
     public static final String MENU_PAUSE = "PauseMenu/Pause";
+    public static final String MENU_QUIT_WARNING = "PauseMenu/QuitWarning";
+    public static final int ENTRY_QUIT_WARNING_LINE = 0;
+    public static final int QUIT_WARNING_LINES = 4;
+    public static final int QUIT_WARNING_LINE_LENGTH = 46;
 
     // Photo Mode — its panel, the row every option is stepped on, and what the panel's rows say
     public static final String MENU_PHOTO_MODE = "PhotoMode/PhotoMode";

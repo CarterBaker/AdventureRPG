@@ -11,7 +11,8 @@ public class TraitData extends DataPackage {
      * whether it leaves its holder wordless — a beast, answering only in the lines
      * written for it — the level each mood rests at in its holder, which also
      * quickens that mood, and how it scales what its holder's regard for a speaker
-     * gains and loses. The seed is the stable number of its name the dialogue
+     * gains and loses, and how readily its holder speaks up unasked — a
+     * greeting, a chat. The seed is the stable number of its name the dialogue
      * models weigh it by. Owned by TraitHandle for the engine lifetime.
      */
 
@@ -32,6 +33,7 @@ public class TraitData extends DataPackage {
     private final ValueMapStruct moodLeans;
     private final float affinityGain;
     private final float affinityLoss;
+    private final float sociability;
 
     // Constructor \\
 
@@ -45,7 +47,8 @@ public class TraitData extends DataPackage {
             boolean wordless,
             ValueMapStruct moodLeans,
             float affinityGain,
-            float affinityLoss) {
+            float affinityLoss,
+            float sociability) {
 
         // Identity
         this.traitName = traitName;
@@ -64,6 +67,7 @@ public class TraitData extends DataPackage {
         this.moodLeans = moodLeans;
         this.affinityGain = affinityGain;
         this.affinityLoss = affinityLoss;
+        this.sociability = sociability;
     }
 
     // Accessible \\
@@ -106,5 +110,10 @@ public class TraitData extends DataPackage {
 
     public float getAffinityLoss() {
         return affinityLoss;
+    }
+
+    // How readily a being of the trait speaks up unasked, a greeting or a chat, scaling how often it does
+    public float getSociability() {
+        return sociability;
     }
 }

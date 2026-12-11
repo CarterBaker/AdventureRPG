@@ -292,6 +292,11 @@ public class DialogueExchangeStruct extends StructPackage {
         return said;
     }
 
+    // The seed the talk began with, its rolls drawn from it
+    public long getSeed() {
+        return talkSeed;
+    }
+
     // The name the talk is known by in the lessons judged on it
     public String getTalkName() {
         return Long.toHexString(talkSeed);

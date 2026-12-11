@@ -27,7 +27,9 @@ public class ConstructData extends DataPackage {
      * A home names the NPC whose household lives in it, and every construct
      * keeps its floor cells, each a cell to stand in under a roof with a
      * floor below it and headroom above, from its origin, which a household
-     * stands about and wanders from.
+     * stands about and wanders from. An inn has rooms it lets to those who
+     * left their own homes, and a commons is where those without a roof
+     * gather.
      * Placement rolls are salted by the name seed, so a construct lands in the
      * same cells whatever order it loads in. Its type says how it is placed,
      * its tags the roles a layout may draw it for, at its weight among the
@@ -92,6 +94,10 @@ public class ConstructData extends DataPackage {
     private final String householdNpcName;
     private final short householdNpcID;
 
+    // Lodging — the rooms it lets, none for a construct that lets none, and whether those without a roof gather there
+    private final int lodgingRooms;
+    private final boolean commons;
+
     // Floor — the cells to stand in under its roof, from its origin
     private final int[] floorCellX;
     private final int[] floorCellY;
@@ -145,6 +151,8 @@ public class ConstructData extends DataPackage {
             ObjectArrayList<ConstructSpawnStruct> spawns,
             String householdNpcName,
             short householdNpcID,
+            int lodgingRooms,
+            boolean commons,
             int[] floorCellX,
             int[] floorCellY,
             int[] floorCellZ,
@@ -209,6 +217,10 @@ public class ConstructData extends DataPackage {
         // Household
         this.householdNpcName = householdNpcName;
         this.householdNpcID = householdNpcID;
+
+        // Lodging
+        this.lodgingRooms = lodgingRooms;
+        this.commons = commons;
 
         // Floor
         this.floorCellX = floorCellX;
@@ -382,6 +394,19 @@ public class ConstructData extends DataPackage {
 
     public boolean hasHousehold() {
         return householdNpcID != EngineSetting.REGISTRY_RESERVED_ID;
+    }
+
+    public int getLodgingRooms() {
+        return lodgingRooms;
+    }
+
+    public boolean isCommons() {
+        return commons;
+    }
+
+    // True when anyone lives at it: a household, guests of its rooms or those without a roof
+    public boolean isLivedIn() {
+        return hasHousehold() || lodgingRooms > 0 || commons;
     }
 
     public int getFloorCellCount() {

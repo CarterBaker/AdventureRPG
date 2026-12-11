@@ -30,7 +30,9 @@ public class WorldData extends DataPackage {
      * shape says how its ground joins up, as a wrapping torus or a globe; a
      * globe's cube rotation, in degrees about X, Y and Z, turns its block
      * grid's cube inside the globe its images paint, held also as the matrix
-     * taking a direction on the cube into the globe's own frame.
+     * taking a direction on the cube into the globe's own frame. awayLifeName
+     * names the away life a player who stays away from the game lives
+     * wherever a biome names none of its own.
      */
 
     // Identity
@@ -56,6 +58,9 @@ public class WorldData extends DataPackage {
     // Time
     private final String calendarName;
     private final boolean tickTime;
+
+    // Away Life
+    private final String awayLifeName;
 
     // Rotation
     private final float rotationSpeed;
@@ -101,6 +106,7 @@ public class WorldData extends DataPackage {
             Vector3 gravityDirection,
             String calendarName,
             boolean tickTime,
+            String awayLifeName,
             float rotationSpeed,
             float axialTilt,
             float planetaryOffset,
@@ -133,6 +139,9 @@ public class WorldData extends DataPackage {
         // Time
         this.calendarName = calendarName;
         this.tickTime = tickTime;
+
+        // Away Life
+        this.awayLifeName = awayLifeName;
 
         // Rotation
         this.rotationSpeed = rotationSpeed;
@@ -209,6 +218,10 @@ public class WorldData extends DataPackage {
 
     public String getCalendarName() {
         return calendarName;
+    }
+
+    public String getAwayLifeName() {
+        return awayLifeName;
     }
 
     public boolean isTickTime() {

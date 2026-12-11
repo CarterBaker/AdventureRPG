@@ -24,7 +24,9 @@ public class BiomeData extends DataPackage {
      * of each of its lakes, its beach biome and the probable biomes chained
      * into it, the trees it grows and how it spreads them, and the
      * architectures settlements on it may be built in, none letting no
-     * settlement grow there on its own. Omitted curves default to
+     * settlement grow there on its own, and the away life a player who stays
+     * away from the game lives on it, none taking its world's. Omitted curves
+     * default to
      * TerrainShapeUtility's.
      */
 
@@ -76,6 +78,7 @@ public class BiomeData extends DataPackage {
     private final int waterLevelBlocks;
     private final int waterLevelOffsetBlocks;
     private final String beachBiomeName;
+    private final String awayLifeName;
 
     public BiomeData(
             String biomeName,
@@ -114,7 +117,8 @@ public class BiomeData extends DataPackage {
             boolean oceanWater,
             int waterLevelBlocks,
             int waterLevelOffsetBlocks,
-            String beachBiomeName) {
+            String beachBiomeName,
+            String awayLifeName) {
 
         this.biomeName = biomeName;
         this.displayName = displayName;
@@ -161,6 +165,7 @@ public class BiomeData extends DataPackage {
         this.waterLevelBlocks = waterLevelBlocks;
         this.waterLevelOffsetBlocks = waterLevelOffsetBlocks;
         this.beachBiomeName = beachBiomeName;
+        this.awayLifeName = awayLifeName;
     }
 
     public String getBiomeName() {
@@ -329,5 +334,13 @@ public class BiomeData extends DataPackage {
 
     public boolean hasBeachBiome() {
         return beachBiomeName != null;
+    }
+
+    public String getAwayLifeName() {
+        return awayLifeName;
+    }
+
+    public boolean hasAwayLife() {
+        return awayLifeName != null;
     }
 }

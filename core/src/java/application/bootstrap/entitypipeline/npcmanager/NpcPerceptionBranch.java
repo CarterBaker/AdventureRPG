@@ -1,7 +1,5 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
@@ -115,7 +113,7 @@ class NpcPerceptionBranch extends BranchPackage {
             giveUp(resident);
 
         if (residents.isPerceptionDue(resident)) {
-            residents.restPerception(resident, drawPerceptionSeconds());
+            residents.restPerception(resident, resolvePerceptionSeconds(resident));
             look(resident);
         }
 
@@ -491,9 +489,11 @@ class NpcPerceptionBranch extends BranchPackage {
         return offset.x * offset.x + offset.z * offset.z;
     }
 
-    private float drawPerceptionSeconds() {
+    // How long a resident waits between looks about it, its own by its identity, so residents look at staggered times
+    private float resolvePerceptionSeconds(int resident) {
         return EngineSetting.NPC_PERCEPTION_SECONDS * (EngineSetting.NPC_PERCEPTION_JITTER_MIN
-                + ThreadLocalRandom.current().nextFloat()
+                + BiomeFieldUtility.hash01(residents.getEntityInstance(resident).getConductHandle().getIdentity()
+                        ^ EngineSetting.NPC_PERCEPTION_SALT)
                         * (EngineSetting.NPC_PERCEPTION_JITTER_MAX - EngineSetting.NPC_PERCEPTION_JITTER_MIN));
     }
 }

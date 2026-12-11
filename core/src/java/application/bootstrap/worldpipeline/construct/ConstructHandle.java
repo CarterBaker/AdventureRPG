@@ -184,6 +184,18 @@ public class ConstructHandle extends HandlePackage {
         return constructData.hasHousehold();
     }
 
+    public int getLodgingRooms() {
+        return constructData.getLodgingRooms();
+    }
+
+    public boolean isCommons() {
+        return constructData.isCommons();
+    }
+
+    public boolean isLivedIn() {
+        return constructData.isLivedIn();
+    }
+
     public int getFloorCellCount() {
         return constructData.getFloorCellCount();
     }

@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline;
 
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
+import application.bootstrap.worldpipeline.awaylifemanager.AwayLifeManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.cavebiomemanager.CaveBiomeManager;
@@ -44,7 +45,9 @@ public class WorldPipeline extends PipelinePackage {
      * order they resolve one another: roads, laid by road constructs, the
      * architectures that fill every construct's block slots, the layouts
      * constructs are laid as, and the settlements built from them all.
-     * TreeManager follows in turn, so the game day it publishes each frame is
+     * AwayLifeManager follows the settlements, whose ground the structures a
+     * player stands while away keep clear of, and resolves the constructs
+     * every away life stands. TreeManager follows in turn, so the game day it publishes each frame is
      * current before the world streams.
      */
 
@@ -64,6 +67,7 @@ public class WorldPipeline extends PipelinePackage {
         create(ArchitectureManager.class);
         create(LayoutManager.class);
         create(SettlementManager.class);
+        create(AwayLifeManager.class);
         create(TreeManager.class);
         create(GridManager.class);
         create(WorldStreamManager.class);

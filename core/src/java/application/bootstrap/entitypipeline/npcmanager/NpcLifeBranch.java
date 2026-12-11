@@ -11,7 +11,9 @@ import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 
@@ -35,7 +37,9 @@ class NpcLifeBranch extends BranchPackage {
      * now: the first of age somewhere within its life as the world starts,
      * and when one dies the spot passes to its child, born when it was of age
      * and grown by then, or to a newcomer of age. NpcHouseholdBranch walks a
-     * home's family through the same draws. isCheckDue() spaces out the looks
+     * home's family through the same draws. Every life ends no later than the
+     * day the world's saves say the being fell by a blow, so a death in play
+     * runs through everything traced after it. isCheckDue() spaces out the looks
      * taken over residents, and hasPassed() says whether one has outlived its
      * years and may pass away: calm, free of any talk, and with no player
      * near enough to see it go.
@@ -45,12 +49,14 @@ class NpcLifeBranch extends BranchPackage {
     private NpcTableStruct residents;
     private ClockManager clockManager;
     private DialogueManager dialogueManager;
+    private SaveManager saveManager;
     private NpcPerceptionBranch npcPerceptionBranch;
 
-    // Lineage — the holder traced and the one before it, traded at every generation, and the seed of the world
-    // traced in
+    // Lineage — the holder traced and the one before it, traded at every generation, and the world traced in with
+    // its seed
     private NpcLineageStruct holder;
     private NpcLineageStruct parent;
+    private WorldHandle worldHandle;
     private long worldSeed;
 
     // Scratch — both parents' traits, laid end to end for a child to inherit from
@@ -79,15 +85,16 @@ class NpcLifeBranch extends BranchPackage {
         this.residents = get(NpcManager.class).getResidents();
         this.clockManager = get(ClockManager.class);
         this.dialogueManager = get(DialogueManager.class);
+        this.saveManager = get(SaveManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
     }
 
     // Trace \\
 
-    // Whoever holds the spot of an identity in a world of a seed now, read before the next trace
-    NpcLineageStruct trace(long spawnIdentity, long worldSeed, NpcHandle npcHandle, RaceData raceData) {
+    // Whoever holds the spot of an identity in a world now, read before the next trace
+    NpcLineageStruct trace(long spawnIdentity, WorldHandle worldHandle, NpcHandle npcHandle, RaceData raceData) {
 
-        prepare(worldSeed);
+        prepare(worldHandle);
 
         double now = clockManager.getCalendarDay();
         int daysPerYear = clockManager.getDaysPerYear();
@@ -146,14 +153,30 @@ class NpcLifeBranch extends BranchPackage {
 
     // Draw \\
 
-    // The world every timeline draw that follows is salted with
-    void prepare(long worldSeed) {
-        this.worldSeed = worldSeed;
+    // The world every timeline draw that follows is salted with the seed of, and whose saves every life is ended by
+    void prepare(WorldHandle worldHandle) {
+        this.worldHandle = worldHandle;
+        this.worldSeed = worldHandle.getSeed();
     }
 
     // A draw of the timeline, by the identity and the world's seed
     float draw(long identity, long salt) {
         return BiomeFieldUtility.hash01(identity ^ salt ^ worldSeed);
+    }
+
+    // The window of game time a span of real seconds of play marks off now, counted from the calendar's first day, so
+    // every being keeps the same time whenever it is watched
+    long resolveWindow(float seconds) {
+
+        double secondsPerDay = EngineSetting.MILLIS_PER_REAL_DAY
+                / (double) clockManager.getCalendarHandle().getDaysPerDay() / EngineSetting.MILLIS_PER_SECOND;
+
+        return (long) Math.floor(clockManager.getCalendarDay() * secondsPerDay / seconds);
+    }
+
+    // A draw of the timeline within a window of game time, by the identity and the world's seed
+    float drawAt(long identity, long salt, long window) {
+        return draw(identity ^ (window * EngineSetting.NPC_WINDOW_MIX), salt);
     }
 
     // A draw of the being itself, by its identity alone, so a spot's first holder is the same being in any world
@@ -189,8 +212,8 @@ class NpcLifeBranch extends BranchPackage {
 
     // Describe \\
 
-    // A being's life, gender, looks and nature, a child's taken after its parents, either or both of which may be
-    // none
+    // A being's life, ended no later than the day it fell by a blow, its gender, looks and nature, a child's taken
+    // after its parents, either or both of which may be none
     void describe(
             NpcLineageStruct lineage,
             long identity,
@@ -209,11 +232,12 @@ class NpcLifeBranch extends BranchPackage {
                 identity,
                 generation,
                 birthDay,
-                deathDay,
+                Math.min(deathDay, saveManager.getFallenDay(worldHandle, identity)),
                 first != null ? first.getIdentity() : EngineSetting.IDENTITY_NONE);
         lineage.relate(
                 second != null ? second.getIdentity() : EngineSetting.IDENTITY_NONE,
                 EngineSetting.IDENTITY_NONE);
+        lineage.setNpcID(npcHandle.getNpcID());
         lineage.setGenderIndex(Math.min(
                 raceData.getGenderCount() - 1,
                 (int) (drawBeing(identity, EngineSetting.NPC_GENDER_SALT) * raceData.getGenderCount())));

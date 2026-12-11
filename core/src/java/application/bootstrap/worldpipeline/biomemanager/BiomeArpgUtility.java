@@ -89,6 +89,7 @@ public class BiomeArpgUtility extends EngineUtility {
         int waterLevelOffsetBlocks = parseWaterLevelOffset(
                 biomeArpg, biomeName, oceanWater, relief, waterLevelBlocks);
         String beachBiomeName = parseBeachBiomeName(biomeArpg, biomeName, oceanWater);
+        String awayLifeName = parseAwayLifeName(biomeArpg);
 
         LinearSpline continentalnessSpline = parseSpline(
                 biomeArpg, "continentalness_spline", "x", "height_blocks",
@@ -134,7 +135,7 @@ public class BiomeArpgUtility extends EngineUtility {
                 continentalnessSpline, erosionSpline, peaksValleysSpline,
                 detailAmplitudeBlocks, detailWavelengthBlocks, terrainHeightScale, relief,
                 cliffs, ridges, coast, river, caves, caveBiomes, veins, trees, architectureNames,
-                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName);
+                oceanWater, waterLevelBlocks, waterLevelOffsetBlocks, beachBiomeName, awayLifeName);
     }
 
     // Display Name \\
@@ -444,6 +445,16 @@ public class BiomeArpgUtility extends EngineUtility {
             throw fail(biomeName, "declares itself as its own \"beach_biome\".");
 
         return beachBiomeName;
+    }
+
+    // Away Life \\
+
+    // The away life a player who stays away lives on the biome, none when it names none and takes its world's
+    private static String parseAwayLifeName(ArpgObjectStruct biomeArpg) {
+
+        String awayLifeName = ArpgUtility.getString(biomeArpg, "away_life", EngineSetting.AWAY_LIFE_NONE);
+
+        return awayLifeName.equals(EngineSetting.AWAY_LIFE_NONE) ? null : awayLifeName;
     }
 
     // Still Water \\

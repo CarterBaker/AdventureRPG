@@ -2,17 +2,24 @@ package application.bootstrap.savepipeline.savemanager;
 
 import java.io.File;
 
+import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.library.SaveLibrary;
+import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
+import application.bootstrap.savepipeline.worldmemory.WorldMemoryStruct;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.awaylifemanager.AwayLifeManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import engine.root.EngineSetting;
@@ -21,6 +28,9 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.io.FileUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2FloatMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class SaveManager extends ManagerPackage {
@@ -31,14 +41,25 @@ public class SaveManager extends ManagerPackage {
      * the cells changed after generation and the structures players stood, is
      * kept once in the world's saves and shared by every character, apart
      * from the characters' own saves, and written whenever a character is.
-     * The libraries a player keeps (ships, structures, designs) are kept
-     * beside them, shared by every character in the same way.
+     * So is the world's memory, what the players changed that code would
+     * otherwise derive, and nothing else: the moment of real time its clock
+     * counts from, so time passes there while no one plays, each being's
+     * regard for every character of the world and the name it calls one that
+     * asked, kept as the being leaves the world and laid back over it as it
+     * comes in again, and the day each being fell that no trace of its life
+     * holds, which every trace of its life then ends it on. What beings do
+     * among themselves is derived afresh every time and never kept. The libraries a player keeps
+     * (ships, structures, designs) are kept beside them, shared by every
+     * character in the same way.
      * Creates, continues, loads and closes characters, writing the active one
      * when it is created, replaced or its context tears down. Only the main
      * window writes saves, and an unreadable save is logged and left
      * untouched. A character is known to the world by the identity its name
      * gives it; until saves carry progression, a loaded character starts its
-     * progression afresh under that identity, alive and whole. A being's look
+     * progression afresh under that identity, alive and whole, and lives out
+     * the time since it was last seen through AwayLifeManager: it may not have
+     * lived through it, or it is found where the life it made while away
+     * stands, its record kept in its save. A being's look
      * — its body, appearance and gear, without its place — is captured and
      * applied by the same branches, so a copy of any being looks just as it
      * does.
@@ -54,6 +75,11 @@ public class SaveManager extends ManagerPackage {
     private ChunkEditBranch chunkEditBranch;
     private PlacementSaveBranch placementSaveBranch;
     private LibrarySaveBranch librarySaveBranch;
+    private WorldMemoryBranch worldMemoryBranch;
+    private ClockManager clockManager;
+    private WorldManager worldManager;
+    private NpcManager npcManager;
+    private AwayLifeManager awayLifeManager;
 
     // Directory
     private File characterDirectory;
@@ -61,6 +87,11 @@ public class SaveManager extends ManagerPackage {
 
     // Active
     private String activeCharacterName;
+    private AwayLifeRecordStruct activeAwayLife;
+    private AwayLifeRecordStruct restoredAwayLife;
+
+    // Players — the identity of every character of the world, the only beings a being's regard is kept for
+    private LongOpenHashSet playerIdentities;
 
     // Base \\
 
@@ -73,6 +104,7 @@ public class SaveManager extends ManagerPackage {
         this.chunkEditBranch = create(ChunkEditBranch.class);
         this.placementSaveBranch = create(PlacementSaveBranch.class);
         this.librarySaveBranch = create(LibrarySaveBranch.class);
+        this.worldMemoryBranch = create(WorldMemoryBranch.class);
 
         // Directory
         this.characterDirectory = new File(
@@ -81,6 +113,13 @@ public class SaveManager extends ManagerPackage {
         this.worldDirectory = new File(
                 internal.path,
                 EngineSetting.SAVE_DIRECTORY + "/" + EngineSetting.WORLD_SAVE_DIRECTORY);
+
+        // Active
+        this.activeAwayLife = new AwayLifeRecordStruct();
+        this.restoredAwayLife = new AwayLifeRecordStruct();
+
+        // Players
+        this.playerIdentities = new LongOpenHashSet();
     }
 
     @Override
@@ -89,6 +128,19 @@ public class SaveManager extends ManagerPackage {
         this.playerManager = get(PlayerManager.class);
         this.progressionManager = get(ProgressionManager.class);
         this.dialogueManager = get(DialogueManager.class);
+        this.clockManager = get(ClockManager.class);
+        this.worldManager = get(WorldManager.class);
+        this.npcManager = get(NpcManager.class);
+        this.awayLifeManager = get(AwayLifeManager.class);
+    }
+
+    @Override
+    protected void awake() {
+
+        ObjectArrayList<String> characterNames = getCharacterNames();
+
+        for (int i = 0; i < characterNames.size(); i++)
+            playerIdentities.add(IdentityUtility.fromName(characterNames.get(i)));
     }
 
     // Management \\
@@ -102,8 +154,11 @@ public class SaveManager extends ManagerPackage {
 
         saveCharacter(window);
 
-        if (isSaveWindow(window))
-            this.activeCharacterName = null;
+        if (!isSaveWindow(window))
+            return;
+
+        this.activeCharacterName = null;
+        activeAwayLife.reset();
     }
 
     public boolean createCharacter(WindowInstance window, String characterName) {
@@ -139,8 +194,10 @@ public class SaveManager extends ManagerPackage {
         if (!restore(window, characterFile))
             return false;
 
-        if (isSaveWindow(window))
+        if (isSaveWindow(window)) {
+            activeAwayLife.copyFrom(restoredAwayLife);
             activateCharacter(window, characterName);
+        }
 
         return true;
     }
@@ -151,18 +208,22 @@ public class SaveManager extends ManagerPackage {
             return;
 
         chunkEditBranch.flush();
+        keepWorld(worldManager.getActiveWorld());
 
         if (activeCharacterName == null)
             return;
 
+        activeAwayLife.see(clockManager.getCalendarDay());
         playerSaveBranch.save(
                 getCharacterFile(activeCharacterName),
-                playerManager.getPlayerForWindow(window.getWindowID()));
+                playerManager.getPlayerForWindow(window.getWindowID()),
+                activeAwayLife);
     }
 
     private void activateCharacter(WindowInstance window, String characterName) {
 
         this.activeCharacterName = characterName;
+        playerIdentities.add(IdentityUtility.fromName(characterName));
 
         progressionManager.identify(
                 playerManager.getPlayerForWindow(window.getWindowID()),
@@ -181,7 +242,11 @@ public class SaveManager extends ManagerPackage {
         progressionManager.resetBeing(player, IdentityUtility.fromName(FileUtility.getFileName(characterFile)));
         dialogueManager.nameBeing(player, FileUtility.getFileName(characterFile));
 
-        if (characterArpg != null && playerRestoreBranch.restore(characterArpg, player)) {
+        if (characterArpg != null && playerRestoreBranch.restore(characterArpg, player, restoredAwayLife)) {
+
+            if (isSaveWindow(window) && !awayLifeManager.resume(player, restoredAwayLife))
+                player.getStatisticsHandle().setDefeated(true);
+
             playerManager.verifyPlayerPositionForWindow(windowID);
             return true;
         }
@@ -271,6 +336,71 @@ public class SaveManager extends ManagerPackage {
 
     File resolveWorldDirectory(WorldHandle worldHandle) {
         return new File(worldDirectory, worldHandle.getWorldName());
+    }
+
+    // Memory \\
+
+    // The moment of real time a world's clock counts from, WORLD_EPOCH_NONE when its saves keep none
+    public long getWorldEpoch(WorldHandle worldHandle) {
+        return worldMemoryBranch.resolve(worldHandle).getEpoch();
+    }
+
+    // What play last left a being coming into its world at laid back over it: its regards and the names it calls
+    // others by
+    public void recallBeing(EntityInstance entity) {
+
+        BeingMemoryStruct being = worldMemoryBranch.resolve(entity.getWorldHandle())
+                .getBeing(entity.getConductHandle().getIdentity());
+
+        if (being == null)
+            return;
+
+        for (Long2FloatMap.Entry entry : being.getRegards().long2FloatEntrySet())
+            progressionManager.recallAffinity(entity, entry.getLongKey(), entry.getFloatValue());
+
+        for (Long2ObjectMap.Entry<String> entry : being.getCalledNames().long2ObjectEntrySet())
+            dialogueManager.recallCalledName(entity, entry.getLongKey(), entry.getValue());
+    }
+
+    // What the players have left a being at kept as it leaves the world, in place of whatever was kept before: its
+    // regard for each character and the name it calls each that asked
+    public void keepBeing(EntityInstance entity) {
+
+        WorldMemoryStruct memory = worldMemoryBranch.resolve(entity.getWorldHandle());
+        long identity = entity.getConductHandle().getIdentity();
+        BeingMemoryStruct being = memory.takeBeing(identity);
+
+        being.getRegards().clear();
+        being.getCalledNames().clear();
+
+        for (Long2FloatMap.Entry entry : entity.getConductHandle().getAffinities().long2FloatEntrySet())
+            if (playerIdentities.contains(entry.getLongKey()))
+                being.getRegards().put(entry.getLongKey(), entry.getFloatValue());
+
+        for (Long2ObjectMap.Entry<String> entry : entity.getDispositionHandle().getCalledNames().long2ObjectEntrySet())
+            if (playerIdentities.contains(entry.getLongKey()))
+                being.getCalledNames().put(entry.getLongKey(), entry.getValue());
+
+        if (being.isEmpty())
+            memory.dropBeing(identity);
+    }
+
+    // A being fallen on a day no trace of its life held, every trace of its life ending it then
+    public void recordFallen(WorldHandle worldHandle, long identity, double day) {
+        worldMemoryBranch.resolve(worldHandle).fall(identity, day);
+    }
+
+    // The day a being fell by a blow, WORLD_MEMORY_NEVER_FALLEN when it never did
+    public double getFallenDay(WorldHandle worldHandle, long identity) {
+        return worldMemoryBranch.resolve(worldHandle).getFallenDay(identity);
+    }
+
+    // Every being in the world kept, and the world's memory written with the moment its clock counts from
+    private void keepWorld(WorldHandle worldHandle) {
+
+        npcManager.keepResidents();
+        worldMemoryBranch.resolve(worldHandle).setEpoch(clockManager.getClockHandle().getWorldEpochStart());
+        worldMemoryBranch.write(worldHandle);
     }
 
     // Library \\

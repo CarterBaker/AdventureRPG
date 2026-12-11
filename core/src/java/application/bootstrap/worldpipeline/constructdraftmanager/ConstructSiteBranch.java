@@ -786,7 +786,7 @@ class ConstructSiteBranch extends BranchPackage {
 
         site.addPlacement(placement, anchorU, anchorV, quarterTurns);
         refreshOwners(site);
-        restream(worldHandle, placement, constructHandle);
+        restream(worldHandle, placement);
         site.setStatus(kept
                 ? EngineSetting.CONSTRUCT_SITE_STATUS_PLACED + site.getLabels().get(site.getChosen())
                 : EngineSetting.CONSTRUCT_SITE_STATUS_NOT_KEPT);
@@ -883,7 +883,7 @@ class ConstructSiteBranch extends BranchPackage {
         this.takenKept = worldManager.removeStructurePlacement(worldHandle, placement);
         site.removePlacement(owner);
         refreshOwners(site);
-        restream(worldHandle, placement, constructManager.getConstructHandleFromConstructName(placement.getName()));
+        restream(worldHandle, placement);
 
         return placement;
     }
@@ -912,7 +912,9 @@ class ConstructSiteBranch extends BranchPackage {
     }
 
     // The map and the world streamed again as far as the placed construct reaches
-    private void restream(WorldHandle worldHandle, WorldPlacementStruct placement, ConstructHandle constructHandle) {
+    void restream(WorldHandle worldHandle, WorldPlacementStruct placement) {
+
+        ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
 
         imagePoint.locateImage(
                 worldHandle,

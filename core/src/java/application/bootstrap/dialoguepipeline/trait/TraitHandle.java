@@ -66,4 +66,8 @@ public class TraitHandle extends HandlePackage {
     public float getAffinityLoss() {
         return traitData.getAffinityLoss();
     }
+
+    public float getSociability() {
+        return traitData.getSociability();
+    }
 }

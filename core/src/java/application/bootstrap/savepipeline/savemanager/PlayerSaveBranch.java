@@ -19,10 +19,13 @@ import application.bootstrap.itempipeline.container.ContainerInstance;
 import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
 import application.bootstrap.worldpipeline.grid.GridInstance;
+import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
@@ -47,8 +50,11 @@ class PlayerSaveBranch extends BranchPackage {
      * equipment slot, how many a stack holds, the slots left hidden, and —
      * for any container item — everything packed inside it with where it
      * rests, however deeply nested. The discoveries record every name the
-     * player has found, in the order found. The look is the character and the
-     * inventory alone, without a place, for copying how any being appears.
+     * player has found, in the order found. The away life records the game
+     * day the character was last seen on and the life it has made while away:
+     * the day it began, the days lived and stages reached, and every
+     * structure it stood. The look is the character and the inventory alone,
+     * without a place, for copying how any being appears.
      */
 
     // Internal
@@ -77,13 +83,14 @@ class PlayerSaveBranch extends BranchPackage {
 
     // Management \\
 
-    void save(File characterFile, EntityInstance player) {
+    void save(File characterFile, EntityInstance player, AwayLifeRecordStruct awayLife) {
 
         ArpgObjectStruct playerArpg = new ArpgObjectStruct();
         playerArpg.add("character", buildCharacter(player));
         playerArpg.add("location", buildLocation(player));
         playerArpg.add("inventory", buildInventory(player.getInventoryHandle()));
         playerArpg.add("discoveries", buildDiscoveries(player.getDiscoveryHandle()));
+        playerArpg.add("away", buildAwayLife(awayLife));
 
         ArpgUtility.writeObject(characterFile, playerArpg);
     }
@@ -126,6 +133,28 @@ class PlayerSaveBranch extends BranchPackage {
             discoveriesArpg.add(discoveries.get(i));
 
         return discoveriesArpg;
+    }
+
+    // The day last seen and the life made while away, its structures as the world's saves keep them
+    private ArpgObjectStruct buildAwayLife(AwayLifeRecordStruct awayLife) {
+
+        ArpgObjectStruct awayArpg = new ArpgObjectStruct();
+        WorldPlacementStruct[] structures = new WorldPlacementStruct[awayLife.getStructureCount()];
+
+        for (int i = 0; i < structures.length; i++)
+            structures[i] = awayLife.getStructure(i);
+
+        awayArpg.addProperty("seen_day", awayLife.getSeenDay());
+
+        if (awayLife.hasLife()) {
+            awayArpg.addProperty("began_day", awayLife.getBeganDay());
+            awayArpg.addProperty("days_lived", awayLife.getDaysLived());
+            awayArpg.addProperty("stages", awayLife.getStagesReached());
+        }
+
+        WorldPlacementArpgUtility.writePlacements(awayArpg, structures);
+
+        return awayArpg;
     }
 
     private ArpgObjectStruct buildAppearance(

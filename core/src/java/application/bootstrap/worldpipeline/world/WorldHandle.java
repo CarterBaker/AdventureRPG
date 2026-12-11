@@ -87,6 +87,10 @@ public class WorldHandle extends HandlePackage {
         return data.getCalendarName();
     }
 
+    public String getAwayLifeName() {
+        return data.getAwayLifeName();
+    }
+
     public boolean isTickTime() {
         return data.isTickTime();
     }

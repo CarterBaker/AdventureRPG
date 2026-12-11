@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.npc;
 
 import java.util.Arrays;
 
+import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
@@ -18,15 +19,16 @@ public class NpcTableStruct extends StructPackage {
      * object apiece: what it is and the body it walks as, its home (the chunk,
      * the world spawn it came from and the point it keeps to, and for one of a
      * household the home's identity and its place in the family), how it
-     * wanders, its mind, foe and provocation, who it talks with and the chat
-     * it shares, when it may next greet and cry out, the cell it mends, the
-     * way it walks and the fight it is in, and whether it has fallen and to
-     * what. A slot stays the resident's for as long as it lives, so a chat
-     * may name its two by slot; the live slots are kept packed for sweeping,
-     * a removed one swapped out by the last, and freed slots are taken again
-     * before the arrays grow, each slot's path and fight reused by whoever
-     * takes it next. Outside the pipeline a resident is known by its body,
-     * found again through find(). NONE marks no resident.
+     * wanders and keeps its day, the two who bore it and its mate, its mind,
+     * foe and provocation, who it talks with and the chat it shares, when it
+     * may next greet and cry out, the cell it mends, the way it walks and the
+     * fight it is in, and whether it has fallen and to what. A slot stays the
+     * resident's for as long as it lives, so a chat may name its two by slot;
+     * the live slots are kept packed for sweeping, a removed one swapped out
+     * by the last, and freed slots are taken again before the arrays grow,
+     * each slot's path and fight reused by whoever takes it next. Outside the
+     * pipeline a resident is known by its body, found again through find().
+     * NONE marks no resident.
      */
 
     // Sentinel
@@ -58,12 +60,21 @@ public class NpcTableStruct extends StructPackage {
     private byte[] roles;
     private boolean[] young;
 
-    // Wander
+    // Family — the two who bore it and its mate, by identity, none for each it lacks, wherever each lives
+    private long[] parentIdentities;
+    private long[] otherParentIdentities;
+    private long[] mateIdentities;
+
+    // Wander — the point walked to, whether still walking there, how long, and the window of time it was drawn in
     private float[] targetX;
     private float[] targetZ;
     private boolean[] walking;
-    private float[] idleSeconds;
     private float[] walkSeconds;
+    private long[] wanderWindows;
+
+    // Day — the activity kept now, the reserved ID for none, and the clip its stance is held with, none while not
+    private short[] activityIDs;
+    private AnimationClipHandle[] heldClips;
 
     // Mind
     private byte[] minds;
@@ -133,12 +144,21 @@ public class NpcTableStruct extends StructPackage {
         this.roles = grow(roles, newCapacity);
         this.young = grow(young, newCapacity);
 
+        // Family
+        this.parentIdentities = grow(parentIdentities, newCapacity);
+        this.otherParentIdentities = grow(otherParentIdentities, newCapacity);
+        this.mateIdentities = grow(mateIdentities, newCapacity);
+
         // Wander
         this.targetX = grow(targetX, newCapacity);
         this.targetZ = grow(targetZ, newCapacity);
         this.walking = grow(walking, newCapacity);
-        this.idleSeconds = grow(idleSeconds, newCapacity);
         this.walkSeconds = grow(walkSeconds, newCapacity);
+        this.wanderWindows = grow(wanderWindows, newCapacity);
+
+        // Day
+        this.activityIDs = grow(activityIDs, newCapacity);
+        this.heldClips = grow(heldClips, new AnimationClipHandle[newCapacity]);
 
         // Mind
         this.minds = grow(minds, newCapacity);
@@ -189,6 +209,10 @@ public class NpcTableStruct extends StructPackage {
 
     private static float[] grow(float[] array, int capacity) {
         return array == null ? new float[capacity] : Arrays.copyOf(array, capacity);
+    }
+
+    private static short[] grow(short[] array, int capacity) {
+        return array == null ? new short[capacity] : Arrays.copyOf(array, capacity);
     }
 
     private static byte[] grow(byte[] array, int capacity) {
@@ -247,12 +271,21 @@ public class NpcTableStruct extends StructPackage {
         roles[slot] = (byte) NpcHouseholdRole.HOLDER.ordinal();
         young[slot] = false;
 
+        // Family
+        parentIdentities[slot] = EngineSetting.IDENTITY_NONE;
+        otherParentIdentities[slot] = EngineSetting.IDENTITY_NONE;
+        mateIdentities[slot] = EngineSetting.IDENTITY_NONE;
+
         // Wander
         targetX[slot] = x;
         targetZ[slot] = z;
         walking[slot] = false;
-        idleSeconds[slot] = 0f;
         walkSeconds[slot] = 0f;
+        wanderWindows[slot] = Long.MIN_VALUE;
+
+        // Day
+        activityIDs[slot] = EngineSetting.REGISTRY_RESERVED_ID;
+        heldClips[slot] = null;
 
         // Mind
         minds[slot] = (byte) NpcMind.CALM.ordinal();
@@ -308,6 +341,7 @@ public class NpcTableStruct extends StructPackage {
         talkers[slot] = null;
         chats[slot] = null;
         killers[slot] = null;
+        heldClips[slot] = null;
     }
 
     // How many residents live in the world
@@ -341,6 +375,34 @@ public class NpcTableStruct extends StructPackage {
         young[slot] = isYoung;
     }
 
+    // Family \\
+
+    // The two who bore it and its mate, as its line gives them
+    public void relate(int slot, long parentIdentity, long otherParentIdentity, long mateIdentity) {
+        parentIdentities[slot] = parentIdentity;
+        otherParentIdentities[slot] = otherParentIdentity;
+        mateIdentities[slot] = mateIdentity;
+    }
+
+    public long getMateIdentity(int slot) {
+        return mateIdentities[slot];
+    }
+
+    public long getParentIdentity(int slot) {
+        return parentIdentities[slot];
+    }
+
+    // True when the being of an identity bore it
+    public boolean isChildOf(int slot, long identity) {
+        return identity != EngineSetting.IDENTITY_NONE
+                && (parentIdentities[slot] == identity || otherParentIdentities[slot] == identity);
+    }
+
+    // True when two residents share a parent
+    public boolean isSiblingOf(int slot, int other) {
+        return isChildOf(other, parentIdentities[slot]) || isChildOf(other, otherParentIdentities[slot]);
+    }
+
     // Wander \\
 
     // A walk toward a target, its clock started afresh and the way to it still to be found
@@ -352,18 +414,40 @@ public class NpcTableStruct extends StructPackage {
         paths[slot].clear();
     }
 
-    // A walk ended, and the time to stand before the next
-    public void beginIdle(int slot, float seconds) {
+    // A walk ended, the being standing where it is
+    public void endWalk(int slot) {
         walking[slot] = false;
-        idleSeconds[slot] = seconds;
     }
 
     public void advanceWalk(int slot, float deltaTime) {
         walkSeconds[slot] += deltaTime;
     }
 
-    public void advanceIdle(int slot, float deltaTime) {
-        idleSeconds[slot] -= deltaTime;
+    public void setWanderWindow(int slot, long window) {
+        wanderWindows[slot] = window;
+    }
+
+    public long getWanderWindow(int slot) {
+        return wanderWindows[slot];
+    }
+
+    // Day \\
+
+    public void setActivityID(int slot, short activityID) {
+        activityIDs[slot] = activityID;
+    }
+
+    public short getActivityID(int slot) {
+        return activityIDs[slot];
+    }
+
+    // The clip the activity's stance is held with, none while it holds none
+    public void setHeldClip(int slot, AnimationClipHandle clip) {
+        heldClips[slot] = clip;
+    }
+
+    public AnimationClipHandle getHeldClip(int slot) {
+        return heldClips[slot];
     }
 
     // Repair \\
@@ -505,10 +589,6 @@ public class NpcTableStruct extends StructPackage {
 
     public boolean isWalking(int slot) {
         return walking[slot];
-    }
-
-    public float getIdleSeconds(int slot) {
-        return idleSeconds[slot];
     }
 
     public float getWalkSeconds(int slot) {

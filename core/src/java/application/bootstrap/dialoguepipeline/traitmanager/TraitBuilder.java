@@ -23,8 +23,9 @@ class TraitBuilder extends BuilderPackage {
      * field: the "display_name" and "description" it is shown by, the
      * "opposite" trait it is never held beside, whether it leaves its holder
      * "wordless", the level each mood under "moods" rests at in its holder,
-     * and the "affinity_gain" and "affinity_loss" its holder's regard is
-     * scaled by. An opposite is registered by name as it is read, so two
+     * the "affinity_gain" and "affinity_loss" its holder's regard is scaled
+     * by, and the "sociability" scaling how readily it speaks up unasked. An
+     * opposite is registered by name as it is read, so two
      * traits may name each other. Bootstrap-only.
      */
 
@@ -67,12 +68,15 @@ class TraitBuilder extends BuilderPackage {
                 traitArpg, "affinity_gain", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
         float affinityLoss = ArpgUtility.getFloat(
                 traitArpg, "affinity_loss", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
+        float sociability = ArpgUtility.getFloat(
+                traitArpg, "sociability", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
 
         if (oppositeName.equals(traitName))
             throwException(owner + " names itself as its \"opposite\".");
 
-        if (affinityGain < 0f || affinityLoss < 0f)
-            throwException(owner + " needs an \"affinity_gain\" and an \"affinity_loss\" of at least 0.");
+        if (affinityGain < 0f || affinityLoss < 0f || sociability < 0f)
+            throwException(owner + " needs an \"affinity_gain\", an \"affinity_loss\" and a \"sociability\" of "
+                    + "at least 0.");
 
         for (int i = 0; i < moodLeans.size(); i++)
             if (moodLeans.getValue(i) < 0f || moodLeans.getValue(i) > 1f)
@@ -90,7 +94,8 @@ class TraitBuilder extends BuilderPackage {
                 ArpgUtility.getBoolean(traitArpg, "wordless", false),
                 moodLeans,
                 affinityGain,
-                affinityLoss);
+                affinityLoss,
+                sociability);
 
         TraitHandle traitHandle = create(TraitHandle.class);
         traitHandle.constructor(traitData);

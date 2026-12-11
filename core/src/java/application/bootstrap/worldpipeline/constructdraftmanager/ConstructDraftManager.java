@@ -11,6 +11,8 @@ import application.bootstrap.worldpipeline.constructdraft.ConstructDraftStoreySt
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftTool;
 import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
+import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -338,6 +340,11 @@ public class ConstructDraftManager extends ManagerPackage {
     // The player's structure under the cursor taken down
     public void removeSite(ConstructSiteInstance site) {
         constructSiteBranch.remove(site);
+    }
+
+    // The map and the world streamed again as far as a structure stood or taken down reaches
+    public void restreamPlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
+        constructSiteBranch.restream(worldHandle, placement);
     }
 
     // Accessible \\

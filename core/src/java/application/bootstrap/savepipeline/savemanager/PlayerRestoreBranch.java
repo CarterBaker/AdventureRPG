@@ -21,7 +21,10 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
+import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -31,6 +34,7 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class PlayerRestoreBranch extends BranchPackage {
 
@@ -42,9 +46,11 @@ class PlayerRestoreBranch extends BranchPackage {
      * names are taken on first, so the appearance restores onto their model;
      * a save older than them keeps the being's own. The discoveries a save
      * holds replace the being's, each recorded through ProgressionManager as
-     * it was first found; a save older than them leaves none. A look — a
-     * character and inventory without a place — restores onto any being the
-     * same way.
+     * it was first found; a save older than them leaves none. The away life a
+     * save holds is read into the record given; a save older than it leaves
+     * a character never yet seen, which makes nothing of the time before. A
+     * look — a character and inventory without a place — restores onto any
+     * being the same way.
      */
 
     // Internal
@@ -71,7 +77,7 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Management \\
 
-    boolean restore(ArpgObjectStruct playerArpg, EntityInstance player) {
+    boolean restore(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
 
         if (!isPlayerValid(playerArpg, player))
             return false;
@@ -80,6 +86,7 @@ class PlayerRestoreBranch extends BranchPackage {
         restoreCharacter(ArpgUtility.validateObject(playerArpg, "character"), player);
         restoreInventory(playerArpg, player.getInventoryHandle());
         restoreDiscoveries(playerArpg, player);
+        restoreAwayLife(playerArpg, player, awayLife);
 
         return true;
     }
@@ -124,6 +131,33 @@ class PlayerRestoreBranch extends BranchPackage {
 
         for (int i = 0; i < discoveriesArpg.size(); i++)
             progressionManager.discover(player, discoveriesArpg.get(i).getAsString());
+    }
+
+    // Away Life \\
+
+    private void restoreAwayLife(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordStruct awayLife) {
+
+        awayLife.reset();
+
+        if (!ArpgUtility.hasObject(playerArpg, "away"))
+            return;
+
+        ArpgObjectStruct awayArpg = playerArpg.getAsObject("away");
+
+        if (!ArpgUtility.hasNumber(awayArpg, "seen_day"))
+            return;
+
+        awayLife.restore(
+                awayArpg.get("seen_day").getAsDouble(),
+                ArpgUtility.hasNumber(awayArpg, "began_day") ? awayArpg.get("began_day").getAsDouble() : Double.NaN,
+                ArpgUtility.hasNumber(awayArpg, "days_lived") ? awayArpg.get("days_lived").getAsDouble() : 0.0,
+                ArpgUtility.getInt(awayArpg, "stages", 0));
+
+        ObjectArrayList<WorldPlacementStruct> structures = WorldPlacementArpgUtility.parsePlacements(
+                awayArpg, player.getWorldHandle().getWorldName());
+
+        for (int i = 0; i < structures.size(); i++)
+            awayLife.addStructure(structures.get(i));
     }
 
     // Character \\

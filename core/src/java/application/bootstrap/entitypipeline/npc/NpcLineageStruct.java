@@ -16,9 +16,13 @@ public class NpcLineageStruct extends StructPackage {
      * traits its nature was drawn with. A member of a household also knows
      * its other parent and its mate (none when it has neither), the days it
      * comes to live in the home and leaves it while still alive (never, for
-     * one who dies there), and the place it holds in the family. Lineages are
-     * made once and refilled as lines and households are walked, so a child
-     * takes after its parents without anything being made while they are.
+     * one who dies there), and the place it holds in the family. One who came
+     * from elsewhere, a newcomer taking a home or a mate marrying into one,
+     * also knows the home it was born in and the two who bore it there, once
+     * its backstory is read, and every being knows the NPC it is made as.
+     * Lineages are made once and refilled as lines and households are walked,
+     * so a child takes after its parents without anything being made while
+     * they are.
      */
 
     // Life
@@ -34,6 +38,12 @@ public class NpcLineageStruct extends StructPackage {
     private double arriveDay;
     private double leaveDay;
     private NpcHouseholdRole role;
+
+    // Origin — the NPC it is made as, and for one from elsewhere the home it was born in, none until it is read
+    private short npcID;
+    private boolean fromElsewhere;
+    private boolean backstoryRead;
+    private long originIdentity;
 
     // Looks
     private int genderIndex;
@@ -74,6 +84,11 @@ public class NpcLineageStruct extends StructPackage {
         this.arriveDay = Double.NEGATIVE_INFINITY;
         this.leaveDay = Double.POSITIVE_INFINITY;
         this.role = NpcHouseholdRole.HOLDER;
+
+        // Origin
+        this.fromElsewhere = false;
+        this.backstoryRead = false;
+        this.originIdentity = EngineSetting.IDENTITY_NONE;
     }
 
     // The other parent it was born to and the mate it has taken, none for either it lacks
@@ -84,6 +99,24 @@ public class NpcLineageStruct extends StructPackage {
 
     public void setMateIdentity(long mateIdentity) {
         this.mateIdentity = mateIdentity;
+    }
+
+    public void setNpcID(short npcID) {
+        this.npcID = npcID;
+    }
+
+    // Come from elsewhere, its backstory still to be read
+    public void comeFromElsewhere() {
+        this.fromElsewhere = true;
+        this.backstoryRead = false;
+    }
+
+    // Its backstory read: the home it was born in and the two who bore it there, none for each it never had
+    public void readBackstory(long originIdentity, long parentIdentity, long otherParentIdentity) {
+        this.originIdentity = originIdentity;
+        this.parentIdentity = parentIdentity;
+        this.otherParentIdentity = otherParentIdentity;
+        this.backstoryRead = true;
     }
 
     // The days it comes to live in its home and leaves it alive, the latter never for one who dies there
@@ -103,6 +136,10 @@ public class NpcLineageStruct extends StructPackage {
         relate(other.otherParentIdentity, other.mateIdentity);
         dwell(other.arriveDay, other.leaveDay);
         this.role = other.role;
+        this.npcID = other.npcID;
+        this.fromElsewhere = other.fromElsewhere;
+        this.backstoryRead = other.backstoryRead;
+        this.originIdentity = other.originIdentity;
         this.genderIndex = other.genderIndex;
         System.arraycopy(other.colorIndices, 0, colorIndices, 0, colorIndices.length);
         prepareShapes(other.shapeCount);
@@ -197,6 +234,23 @@ public class NpcLineageStruct extends StructPackage {
 
     public NpcHouseholdRole getRole() {
         return role;
+    }
+
+    public short getNpcID() {
+        return npcID;
+    }
+
+    public boolean isFromElsewhere() {
+        return fromElsewhere;
+    }
+
+    // True once it is known where one from elsewhere was born, and always for one born to its home
+    public boolean isBackstoryRead() {
+        return !fromElsewhere || backstoryRead;
+    }
+
+    public long getOriginIdentity() {
+        return originIdentity;
     }
 
     public int getGenderIndex() {

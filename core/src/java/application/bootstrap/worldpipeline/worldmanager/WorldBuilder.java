@@ -119,6 +119,7 @@ class WorldBuilder extends BuilderPackage {
         boolean naturalSettlements = ArpgUtility.getBoolean(
                 arpg, "natural_settlements", EngineSetting.DEFAULT_NATURAL_SETTLEMENTS);
         boolean tickTime = ArpgUtility.getBoolean(arpg, "tick_time", EngineSetting.DEFAULT_TICK_TIME);
+        String awayLifeName = ArpgUtility.getString(arpg, "away_life", EngineSetting.DEFAULT_AWAY_LIFE_NAME);
 
         long seed = resolveWorldSeed(arpg, arpgFile);
 
@@ -143,6 +144,7 @@ class WorldBuilder extends BuilderPackage {
                 gravityDirection,
                 calendarName,
                 tickTime,
+                awayLifeName,
                 rotationSpeed,
                 axialTilt,
                 planetaryOffset,
@@ -178,6 +180,7 @@ class WorldBuilder extends BuilderPackage {
                         EngineSetting.DEFAULT_GRAVITY_Z),
                 EngineSetting.DEFAULT_CALENDAR_NAME,
                 false,
+                EngineSetting.DEFAULT_AWAY_LIFE_NAME,
                 EngineSetting.DEFAULT_WORLD_ROTATION_SPEED,
                 EngineSetting.DEFAULT_AXIAL_TILT_DEGREES,
                 EngineSetting.DEFAULT_PLANETARY_OFFSET,

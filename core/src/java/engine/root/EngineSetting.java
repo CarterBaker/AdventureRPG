@@ -197,6 +197,7 @@ public class EngineSetting {
     public static final String SAVE_DIRECTORY = "Saves";
     public static final String WORLD_SAVE_DIRECTORY = "Worlds";
     public static final String WORLD_SAVE_PLACEMENTS_FILE = "Placements";
+    public static final String WORLD_SAVE_MEMORY_FILE = "Memory";
     public static final String WORLD_SAVE_EDITS_DIRECTORY = "Edits";
     public static final String SCREENSHOT_DIRECTORY = "Screenshots";
     public static final String USER_ASSETS_DIRECTORY = BIN_DIRECTORY + "/Assets";
@@ -239,6 +240,7 @@ public class EngineSetting {
     public static final String LOG_TIME_PATTERN = "HH:mm:ss.SSS";
 
     // File Paths & Extensions
+    public static final String ACTIVITY_PATH = "activities";
     public static final String ANIMATION_PATH = "animations";
     public static final String ANIMATION_TREE_PATH = "animationtrees";
     public static final String ARCHITECTURE_PATH = "architectures";
@@ -246,6 +248,7 @@ public class EngineSetting {
     public static final String ASSET_MANIFEST_PATH = "application/manifests";
     public static final String ASSET_ROOT_PATH = ".";
     public static final String ATTRIBUTE_PATH = "attributes";
+    public static final String AWAY_LIFE_PATH = "awaylives";
     public static final String BEHAVIOR_PATH = "behaviors";
     public static final String BIOME_PATH = "biomes";
     public static final String BLOCK_PATH = "blocks";
@@ -260,6 +263,7 @@ public class EngineSetting {
     public static final String PHOTO_FILTER_PATH = "photofilters";
     public static final String DEED_PATH = "deeds";
     public static final String RECIPE_PATH = "recipes";
+    public static final String SCHEDULE_PATH = "schedules";
     public static final String ENTITY_PATH = "entities";
     public static final String FEATURE_PATH = "features";
     public static final String FBO_CATALOG_PATH = "application/fbos";
@@ -273,6 +277,7 @@ public class EngineSetting {
         "inc", "glslinc" });
     public static final String GENDER_PATH = "genders";
     public static final String INTENT_PATH = "intents";
+    public static final String LIVING_PATH = "livings";
     public static final String ITEM_PATH = "items";
     public static final String LAYOUT_PATH = "layouts";
     public static final String LESSON_PATH = "lessons";
@@ -3560,8 +3565,8 @@ public class EngineSetting {
     public static final float DEFAULT_ANIMATION_NODE_DELAY = 0f;
     public static final float DEFAULT_ANIMATION_NODE_RATE = 1f;
 
-    // Residents — how far an NPC wanders from its spot and how near counts as arrived, how long it idles and how
-    // long it walks before giving up, how far off it is drawn, how what it drops is thrown clear of it, the profession
+    // Residents — how far an NPC wanders from its spot and how near counts as arrived, how long it walks before giving
+    // up, how far off it is drawn, how what it drops is thrown clear of it, the profession
     // it holds unless it names one, the salts its level, gender, gear, loot and bonds are drawn from its identity
     // with, how many traits it draws, how far apart its home may be from another's and the chance the two are bound
     // unless it says, and how far off it overhears what is said and how much of it moves it
@@ -3581,8 +3586,6 @@ public class EngineSetting {
     public static final float NPC_DROP_SPIN_RATE = 4f;
     public static final float NPC_DROP_SPREAD_SPEED = 1.5f;
     public static final float NPC_EARSHOT_BLOCKS = 12f;
-    public static final float NPC_IDLE_MAX_SECONDS = 8f;
-    public static final float NPC_IDLE_MIN_SECONDS = 2f;
     public static final float NPC_OVERHEAR_SHARE = 0.5f;
     public static final int NPC_RENDER_CHUNK_RADIUS = 8;
     public static final int NPC_TABLE_CAPACITY = 64;
@@ -3590,8 +3593,8 @@ public class EngineSetting {
 
     // Resident Speech — how many lines may hang over residents' heads at once and how long each hangs; how often a
     // resident looks for a player to greet, how near one must be, the chance it greets on a look and how long before
-    // it greets again, and how soon a struck resident cries out again; how many chats run at once, how often two
-    // idle residents may fall into one and the chance they do, how near they must stand, how long apart their lines
+    // it greets again, and how soon a struck resident cries out again; how many chats run at once, the chance a
+    // resident opens one in a window of game time before its nature scales it, how near they must stand, how long apart their lines
     // fall and how many a chat runs to, and the chance a speaker notices a player listening in on each line
     public static final int NPC_SPEECH_MAX = 12;
     public static final float NPC_SPEECH_SECONDS = 4f;
@@ -3601,7 +3604,6 @@ public class EngineSetting {
     public static final float NPC_BARK_COOLDOWN_SECONDS = 90f;
     public static final float NPC_STRUCK_BARK_COOLDOWN_SECONDS = 4f;
     public static final int NPC_CHAT_MAX = 8;
-    public static final float NPC_CHAT_START_SECONDS = 6f;
     public static final float NPC_CHAT_START_CHANCE = 0.5f;
     public static final float NPC_CHAT_REACH_BLOCKS = 4f;
     public static final float NPC_CHAT_LINE_SECONDS = 3.5f;
@@ -3724,6 +3726,77 @@ public class EngineSetting {
     public static final long NPC_HOUSEHOLD_BIRTH_SALT = 0xA831C66D2DB43210L;
     public static final long NPC_HOUSEHOLD_LEAVE_SALT = 0xB00327C898FB213FL;
     public static final long NPC_HOUSEHOLD_HEIR_SALT = 0xBF597FC7BEEF0EE4L;
+
+    // Places and Backstories — how far from a place the homes, inns and commons stand that its people come from and
+    // go to, the chance a home whose line ends with no heir stands empty and for how many years at least and at most,
+    // how many homes are tried for the one a newcomer or a mate was born in, the most a commons gathers and how far
+    // about it they spread, the most stays one life is walked through, and the salts each is drawn with
+    public static final double NPC_PLACE_REACH_BLOCKS = 768.0;
+    public static final float NPC_HOME_VACANCY_CHANCE = 0.45f;
+    public static final float NPC_HOME_VACANCY_MIN_YEARS = 1f;
+    public static final float NPC_HOME_VACANCY_MAX_YEARS = 12f;
+    public static final int NPC_BACKSTORY_TRIES = 12;
+    public static final int NPC_COMMONS_MAX = 8;
+    public static final int NPC_COMMONS_SPREAD_BLOCKS = 4;
+    public static final int NPC_STAY_MAX = 4096;
+    public static final long NPC_HOME_VACANCY_SALT = 0xD192E819D6EF5218L;
+    public static final long NPC_HOME_VACANCY_YEARS_SALT = 0x19A4C116B8D2D0C8L;
+    public static final long NPC_BACKSTORY_SALT = 0x2748774CDF8EEB99L;
+    public static final long NPC_STAY_LIVING_SALT = 0x34B0BCB5E19B48A8L;
+    public static final long NPC_STAY_PLACE_SALT = 0x391C0CB3C5C95A63L;
+    public static final long NPC_STAY_LENGTH_SALT = 0x4ED8AA4AE3418ACBL;
+    public static final long NPC_COMMONS_SPOT_SALT = 0x5B9CCA4F7763E373L;
+
+    // Days — the clip an activity names for none, the NPC naming no schedule, how many hours of a schedule's block
+    // keep one activity, how far apart and for how long a being keeps to a point it wanders to, how near a spot it
+    // must stand to keep its activity there, how often residents look to open a chat and greet, how much likelier a
+    // being that thinks the world of a player greets it, and the salts each is drawn with
+    public static final String ACTIVITY_CLIP_NONE = "";
+    public static final String NPC_SCHEDULE_NONE = "";
+    public static final float NPC_ACTIVITY_SLOT_HOURS = 2f;
+    public static final float NPC_WANDER_WINDOW_SECONDS = 18f;
+    public static final float NPC_ACTIVITY_ARRIVE_BLOCKS = 0.6f;
+    public static final float NPC_CHAT_WINDOW_SECONDS = 20f;
+    public static final float NPC_GREET_REGARD_SHARE = 1.5f;
+    public static final long NPC_ACTIVITY_SALT = 0x5FCB6FAB3AD6FAECL;
+    public static final long NPC_ACTIVITY_FEAR_SALT = 0x6C44198C4A475817L;
+    public static final long NPC_BED_SALT = 0x7BA0EA2D3C4B7D71L;
+    public static final long NPC_WORKPLACE_SALT = 0x8A9B3C3D4E5F6071L;
+    public static final long NPC_HAUNT_SALT = 0x9C1E2F3A4B5C6D7EL;
+    public static final long NPC_WANDER_SALT = 0xA3B4C5D6E7F80912L;
+    public static final long NPC_CHAT_START_SALT = 0xB4C5D6E7F8091A2BL;
+    public static final long NPC_CHAT_NOTICE_SALT = 0xC5D6E7F8091A2B3CL;
+    public static final long NPC_GREET_SALT = 0xD6E7F8091A2B3C4DL;
+    public static final long NPC_SPEECH_SALT = 0xE7F8091A2B3C4D5EL;
+    public static final long NPC_REPAIR_SEEK_SALT = 0xF8091A2B3C4D5E6FL;
+    public static final long NPC_PERCEPTION_SALT = 0x091A2B3C4D5E6F70L;
+    public static final long NPC_WINDOW_MIX = 0x9E3779B97F4A7C15L;
+
+    // World Memory — what play changes laid over what code derives, kept once per world: the epoch the world's clock
+    // counts from when none is kept, the day a being that never fell falls on, and the keys a being is remembered by
+    public static final long WORLD_EPOCH_NONE = Long.MIN_VALUE;
+    public static final double WORLD_MEMORY_NEVER_FALLEN = Double.POSITIVE_INFINITY;
+
+    // Away Life — what a player who stays away makes of the time where it last stood: the entry a world takes when
+    // it names none and the name a biome gives for none, how far from where it stood and how far apart a stage's
+    // construct is sought, how near it keeps to claimed ground, how far the climb under it may run, how far a later
+    // stage stands from the first and how far from the first the player may wander before a new life begins there,
+    // the fewest days away anything is made of, and the salts the draws of a stay are taken with
+    public static final String DEFAULT_AWAY_LIFE_NAME = "Temperate";
+    public static final String AWAY_LIFE_NONE = "";
+    public static final int AWAY_LIFE_SITE_REACH_BLOCKS = 72;
+    public static final int AWAY_LIFE_SITE_STEP_BLOCKS = 3;
+    public static final int AWAY_LIFE_SITE_SAMPLE_BLOCKS = 2;
+    public static final double AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS = 4.0;
+    public static final int AWAY_LIFE_SITE_MAX_SLOPE_BLOCKS = 3;
+    public static final int AWAY_LIFE_BESIDE_GAP_BLOCKS = 2;
+    public static final double AWAY_LIFE_HOME_REACH_BLOCKS = 96.0;
+    public static final double AWAY_LIFE_MIN_DAYS = 1.0;
+    public static final long AWAY_LIFE_BUILD_SALT = 0x3C6EF372FE94F82BL;
+    public static final long AWAY_LIFE_PERIL_SALT = 0xA54FF53A5F1D36F1L;
+    public static final long AWAY_LIFE_SITE_SALT = 0x510E527FADE682D1L;
+    public static final long AWAY_LIFE_STAGE_SALT = 0x1F83D9ABFB41BD6BL;
+    public static final long AWAY_LIFE_TURN_SALT = 0x9B05688C2B3E6C1FL;
 
     // Dialogue — how a talk is read, answered and worded: the affinity a being's regard is banded at and how far
     // its morality and a sentence's tone must lean to count, how sure an intent must be before it is acted on, how

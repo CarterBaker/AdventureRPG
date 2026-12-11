@@ -78,7 +78,9 @@ class ConstructBuilder extends BuilderPackage {
      * the places it comes furnished at, "spawns" the spots NPCs live at, each
      * naming its "npc", the block it stands in as an "offset" from the origin
      * and the "chance" it is lived in, "household" the NPC whose family makes
-     * its home there, and "clear_terrain" whether the ground
+     * its home there, "lodging" the rooms it lets to those who left their own
+     * homes, "commons" whether those without a roof gather at it, and
+     * "clear_terrain" whether the ground
      * inside its footprint is carved away before it is laid. Every block,
      * biome, table, NPC and value is resolved and validated here, so a
      * malformed construct fails at boot. Its optional "parts", as an editor
@@ -272,7 +274,18 @@ class ConstructBuilder extends BuilderPackage {
                 ? EngineSetting.REGISTRY_RESERVED_ID
                 : npcManager.getNpcIDFromNpcName(householdNpcName);
 
+        int lodgingRooms = ArpgUtility.getInt(arpg, "lodging", 0);
+        boolean commons = ArpgUtility.getBoolean(arpg, "commons", false);
+
+        if (lodgingRooms < 0)
+            throwException("Construct \"" + constructName + "\" lets " + lodgingRooms
+                    + " rooms — \"lodging\" must be 0 or more.");
+
         buildFloorCells(furnishings);
+
+        if (lodgingRooms > 0 && floorCellX.isEmpty())
+            throwException("Construct \"" + constructName + "\" lets rooms but has no floor cell — an inn needs a "
+                    + "whole block to stand on under a roof, with headroom.");
 
         if (householdNpcID != EngineSetting.REGISTRY_RESERVED_ID && floorCellX.isEmpty())
             throwException("Construct \"" + constructName + "\" is a home for \"" + householdNpcName
@@ -288,7 +301,8 @@ class ConstructBuilder extends BuilderPackage {
                     + " — only a simple construct places itself through a \"frequency\" or \"fixed_placements\".");
 
         if (type == ConstructType.ROAD
-                && (!furnishings.isEmpty() || !spawns.isEmpty() || householdNpcID != EngineSetting.REGISTRY_RESERVED_ID))
+                && (!furnishings.isEmpty() || !spawns.isEmpty() || householdNpcID != EngineSetting.REGISTRY_RESERVED_ID
+                        || lodgingRooms > 0 || commons))
             throwException("Construct \"" + constructName
                     + "\" is a road — a road construct is furnished and lived in by nothing.");
 
@@ -305,7 +319,7 @@ class ConstructBuilder extends BuilderPackage {
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors,
                 yOffsetBlocks, foundationBlockID, foundation, clearTerrain,
                 front, furnishings, spawns,
-                householdNpcName, householdNpcID,
+                householdNpcName, householdNpcID, lodgingRooms, commons,
                 floorCellX.toIntArray(), floorCellY.toIntArray(), floorCellZ.toIntArray(),
                 connectors,
                 rules, frequency, fixedPlacements);

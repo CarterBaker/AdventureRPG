@@ -876,6 +876,25 @@ One line per session that changed this file: the date, what was added or removed
   regenerated the homes `constructs/StoneCottage.arpg`, `fachwerk/Buergerhaus.arpg`, `fachwerk/Haus.arpg`,
   `tudor/Cottage.arpg`, `tudor/Longhouse.arpg`, `tudor/Townhouse.arpg` and `tudor/Farm.arpg` (each a home of a Villager
   household, their Villager spots removed), so homes hold families traced by seed and time.
+- 2026-12-11: Time away. Added the away lives `awaylives/Temperate.arpg`, `Arid.arpg`, `Frozen.arpg`, `Volcanic.arpg`
+  and `OpenWater.arpg` with their schema `schemas/AwayLives.arpg`, the away constructs `constructs/away/Camp.arpg`,
+  `LeanTo.arpg`, `SnowShelter.arpg`, `Cabin.arpg`, `Woodshed.arpg` and `GardenPlot.arpg`, and the furnishing tables
+  `furnishings/away/Fire.arpg` and `Pack.arpg`; added `away_life` to `schemas/Biomes.arpg` and `schemas/Worlds.arpg`
+  and to 210 volcanic, frozen, arid and open-sea biomes under `biomes/`; regenerated `menus/PauseMenu.arpg` (the quit
+  warning), so a character away from the game makes a life where it stood, or may not live through it.
+- 2026-12-11: Places and backstories. Added the livings `livings/Lodger.arpg`, `InnGuest.arpg`, `Drifter.arpg`,
+  `RoughSleeper.arpg`, `Squatter.arpg`, `Wanderer.arpg` and `Adventurer.arpg` with their schema
+  `schemas/Livings.arpg`; added `lodging` and `commons` to `schemas/Constructs.arpg`; regenerated
+  `constructs/tudor/Tavern.arpg` and `fachwerk/Gasthaus.arpg` (rooms to let) and `tudor/Well.arpg` (a commons), so
+  those who leave home live somewhere derived by seed and time.
+- 2026-12-11: Days. Added the clips `animations/humanoid/activities/HumanoidSweep.arpg`, `HumanoidSleep.arpg` and
+  `HumanoidDeathbed.arpg` (placeholders for the owner to replace), the activities `activities/Deathbed.arpg`,
+  `Drink.arpg`, `Gather.arpg`, `Linger.arpg`, `Play.arpg`, `Potter.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
+  `SleepWithParents.arpg`, `Sweep.arpg`, `Toil.arpg` and `Work.arpg`, the schedule `schedules/Villager.arpg` and the
+  schemas `schemas/Activities.arpg` and `schemas/Schedules.arpg`; regenerated `animationtrees/humanoid/
+  HumanoidAnimationTree.arpg` (the activity layer), `npcs/Villager.arpg` (schedule, workplaces), `traits/Traits.arpg`
+  (sociability) and the schemas `AnimationTrees.arpg`, `Npcs.arpg` and `Traits.arpg`, so residents keep days derived
+  by seed and time.
 
 ## Textures and Sprites (2626 files)
 
@@ -2422,9 +2441,13 @@ Every sound is Ogg Vorbis. Sounds imported from `.claude/catalogue/` are the own
 `Rain.ogg`, `RainHeavy.ogg`, `Thunder_A.ogg`, `Thunder_B.ogg`, `Thunder_C.ogg`, `ThunderFar_A.ogg`, `ThunderFar_B.ogg`,
 `ThunderFar_C.ogg`, `Wind.ogg`, `WindStrong.ogg`
 
-## Data Files (3911 files)
+## Data Files (3951 files)
 
 Sealed `.arpg` content: definitions, meshes, animations, menus, schemas and the companions beside PNGs.
+
+### `assets/awaylives/`
+
+`Arid.arpg`, `Frozen.arpg`, `OpenWater.arpg`, `Temperate.arpg`, `Volcanic.arpg`
 
 ### `assets/bakedtextures/`
 
@@ -2436,6 +2459,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/animations/item/`
 
 `ItemIdle.arpg`
+
+### `assets/activities/`
+
+`Deathbed.arpg`, `Drink.arpg`, `Gather.arpg`, `Linger.arpg`, `Play.arpg`, `Potter.arpg`, `SitAtHome.arpg`, `Sleep.arpg`,
+`SleepWithParents.arpg`, `Sweep.arpg`, `Toil.arpg`, `Work.arpg`
 
 ### `assets/animations/humanoid/`
 
@@ -2458,6 +2486,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/animations/humanoid/poses/`
 
 `ArmsRaised.arpg`, `Crouching.arpg`, `Kneeling.arpg`, `Reaching.arpg`, `Sitting.arpg`, `Stride.arpg`, `TPose.arpg`
+
+### `assets/animations/humanoid/activities/`
+
+`HumanoidDeathbed.arpg`, `HumanoidSleep.arpg`, `HumanoidSweep.arpg` (placeholder clips for the owner to replace)
 
 ### `assets/animations/humanoid/instruments/`
 
@@ -3011,6 +3043,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `LavaWatchtower.arpg`, `OreShrine.arpg`, `StoneCottage.arpg`
 
+### `assets/constructs/away/`
+
+`Cabin.arpg`, `Camp.arpg`, `GardenPlot.arpg`, `LeanTo.arpg`, `SnowShelter.arpg`, `Woodshed.arpg`
+
 ### `assets/constructs/caves/`
 
 `MinersCamp.arpg`, `SmugglersCove.arpg`
@@ -3108,6 +3144,10 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/features/humanoid/teeth/`
 
 `HumanoidTeeth.arpg`
+
+### `assets/furnishings/away/`
+
+`Fire.arpg`, `Pack.arpg`
 
 ### `assets/furnishings/beds/`
 
@@ -3213,6 +3253,11 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 ### `assets/lessons/`
 
 `Lessons.arpg`
+
+### `assets/livings/`
+
+`Adventurer.arpg`, `Drifter.arpg`, `InnGuest.arpg`, `Lodger.arpg`, `RoughSleeper.arpg`, `Squatter.arpg`,
+`Wanderer.arpg`
 
 ### `assets/loottables/containers/`
 
@@ -3520,18 +3565,23 @@ once the owner's images replace a tile's and it is baked again, its baked files 
 
 `FemaleLongHairRig.arpg`, `FemaleMediumHairRig.arpg`
 
+### `assets/schedules/`
+
+`Villager.arpg`
+
 ### `assets/scenarios/`
 
 `Scenarios.arpg`
 
 ### `assets/schemas/`
 
-`Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Attributes.arpg`, `Behaviors.arpg`, `Biomes.arpg`,
+`Animations.arpg`, `AnimationTrees.arpg`, `Architectures.arpg`, `Attributes.arpg`, `AwayLives.arpg`, `Activities.arpg`, `Behaviors.arpg`,
+`Biomes.arpg`,
 `Blocks.arpg`, `BoneControls.arpg`, `Brushes.arpg`, `Calendars.arpg`, `CaveBiomes.arpg`, `Clouds.arpg`, `Constructs.arpg`, `Contents.arpg`, `Coverings.arpg`,
 `DamageTypes.arpg`, `Deeds.arpg`, `Entities.arpg`, `FBOs.arpg`, `Features.arpg`, `Furnishings.arpg`, `Genders.arpg`,
-`Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
+`Instruments.arpg`, `Intents.arpg`, `Items.arpg`, `Layouts.arpg`, `Livings.arpg`, `LootTables.arpg`, `Materials.arpg`, `Moods.arpg`, `NoteSets.arpg`,
 `Npcs.arpg`, `Passes.arpg`, `PhotoFilters.arpg`, `Phrases.arpg`, `Professions.arpg`, `QuickReplies.arpg`, `Races.arpg`, `Relations.arpg`, `Replies.arpg`,
-`Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
+`Recipes.arpg`, `Rigs.arpg`, `Scenarios.arpg`, `Schedules.arpg`, `Seasons.arpg`, `Shaders.arpg`, `ShipStyles.arpg`,
 `Shortcuts.arpg`,
 `Skills.arpg`, `Songs.arpg`, `SoundCues.arpg`, `Sounds.arpg`, `Sprites.arpg`, `Stamps.arpg`, `Stats.arpg`,
 `TextureAliases.arpg`, `Threads.arpg`, `Tiers.arpg`, `Tools.arpg`, `Topics.arpg`, `Trades.arpg`,

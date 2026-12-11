@@ -6,10 +6,12 @@ import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
+import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueWeightStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -56,6 +58,7 @@ public class DialogueManager extends ManagerPackage {
     private IntentManager intentManager;
     private ReplyManager replyManager;
     private MoodManager moodManager;
+    private TraitManager traitManager;
 
     // Branches
     private DialogueUnderstandBranch dialogueUnderstandBranch;
@@ -98,6 +101,7 @@ public class DialogueManager extends ManagerPackage {
         this.intentManager = get(IntentManager.class);
         this.replyManager = get(ReplyManager.class);
         this.moodManager = get(MoodManager.class);
+        this.traitManager = get(TraitManager.class);
     }
 
     @Override
@@ -238,6 +242,23 @@ public class DialogueManager extends ManagerPackage {
     // The being calls the other by the name it gave from now on, whatever its regard or bond would call it
     public void callBeing(EntityInstance entity, EntityInstance other, CharSequence name) {
         dialogueBeingBranch.call(entity, other, name);
+    }
+
+    // How readily a being speaks up unasked, a greeting or a chat: every trait it holds scaling it in turn
+    public float resolveSociability(EntityInstance entity) {
+
+        DispositionHandle disposition = entity.getDispositionHandle();
+        float sociability = 1f;
+
+        for (int i = 0; i < disposition.getTraitCount(); i++)
+            sociability *= traitManager.getTraitHandleFromTraitID(disposition.getTraitID(i)).getSociability();
+
+        return sociability;
+    }
+
+    // A being calls another, by identity, by the name it asked for, as play last left it
+    public void recallCalledName(EntityInstance entity, long otherIdentity, String name) {
+        entity.getDispositionHandle().call(otherIdentity, name);
     }
 
     // Lessons \\

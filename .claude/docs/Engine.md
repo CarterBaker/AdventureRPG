@@ -48,8 +48,8 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   stood) is kept once per world under `Saves/Worlds/<World>/`, shared by every character, never in a character's save.
 - **Every save goes through the save pipeline.** `SaveManager` (`application.bootstrap.savepipeline`) owns what is
   written to and read from `Saves/`, a branch to each kind (`PlayerSaveBranch`, `ChunkEditBranch`,
-  `PlacementSaveBranch`, `LibrarySaveBranch`); other systems call it, never a file of their own under `Saves/`. The
-  libraries a player keeps (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through
+  `PlacementSaveBranch`, `LibrarySaveBranch`, `WorldMemoryBranch`); other systems call it, never a file of their own
+  under `Saves/`. The libraries a player keeps (`SaveLibrary`: ships, structures, designs) are listed, read, written and deleted through
   `SaveManager.listLibrary` and its `*LibraryEntry` methods; files of other kinds a library keeps beside its entries
   (a design's picture and bake) go into the folder `resolveLibraryDirectory` names. Cells changed after
   generation are recorded through `SaveManager.recordCell` by `BlockPlacementSystem`, kept by name in canonical chunk
@@ -58,6 +58,21 @@ writing or changing any Java code. `.claude/CLAUDE.md` still applies in full.
   each changed cell is kept as it is overwritten, so `BlockPlacementSystem.restoreCell` gives a cell back as it was
   built and the saves forget it; villagers mend their own village's buildings that way (`NpcRepairBranch`, the
   `REPAIR` mind), never a structure a player stood or the world's own placements.
+- **Save only what the players change; derive everything else (owner's rule).** Whatever code can work out from the
+  world's seed, the time and formulas (every being's life, family, looks, nature, bonds, where it is and what it does)
+  is never saved, however long the world was left. The world's memory (`Saves/Worlds/<World>/Memory.arpg`,
+  `WorldMemoryBranch`) keeps only the perturbations: the moment of real time the world's clock counts from
+  (`ClockManager` takes it as it wires the world, so time passes while no one plays), each being's regard for the
+  characters of the world and the names it calls them by, and the day each being fell that no trace of its life held
+  (see `.claude/docs/Dialogue.md` §4). A new kind of saved state needs a player's doing behind it.
+- **Time away is lived, not skipped.** A character's save keeps the game day it was last seen and the life it made
+  while away (`AwayLifeRecordStruct`). As it is loaded in the main window, `AwayLifeManager.resume` lives out the days
+  since: the away life of the land it stands in (`assets/awaylives/`, the AwayLives schema; a biome's `away_life`, or
+  its world's) gives a chance per game day of not living through it (the character is defeated as it comes back) and,
+  by race, stages of days each standing a construct drawn by the character's identity, in place of the last or beside
+  the first (`AwayLifeSiteBranch` finds dry, unclaimed, gentle ground as the builder's bench judges it), each a player's
+  structure the bench can take down. The character is found at the structure stood last. Leaving the game from the
+  pause menu where the land is perilous shows its warning first. Nothing about a camp, cabin or homestead is code.
 - **No raw `Thread` usage.** Async work goes through the thread pipeline.
 - **Errors use `throwException(...)`** with a clear, specific message. Logging uses the `UtilityPackage` helpers.
 - **Collections** use fastutil (`Object2ObjectOpenHashMap`, `ObjectArrayList`, `Int2ObjectOpenHashMap`, etc.),

@@ -1,7 +1,5 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
@@ -52,6 +50,7 @@ class NpcRepairBranch extends BranchPackage {
     private SaveManager saveManager;
     private BlockPlacementSystem blockPlacementSystem;
     private NpcSteerBranch npcSteerBranch;
+    private NpcLifeBranch npcLifeBranch;
 
     // Scratch — main thread only
     private SurfacePointStruct home;
@@ -79,6 +78,7 @@ class NpcRepairBranch extends BranchPackage {
         this.saveManager = get(SaveManager.class);
         this.blockPlacementSystem = get(BlockPlacementSystem.class);
         this.npcSteerBranch = get(NpcSteerBranch.class);
+        this.npcLifeBranch = get(NpcLifeBranch.class);
     }
 
     // Seek \\
@@ -92,8 +92,10 @@ class NpcRepairBranch extends BranchPackage {
         if (residents.getSeekSeconds(resident) > 0f)
             return false;
 
-        residents.setSeekSeconds(resident, EngineSetting.NPC_REPAIR_SEEK_SECONDS
-                * (1f + ThreadLocalRandom.current().nextFloat()));
+        residents.setSeekSeconds(resident, EngineSetting.NPC_REPAIR_SEEK_SECONDS * (1f + npcLifeBranch.drawAt(
+                residents.getEntityInstance(resident).getConductHandle().getIdentity(),
+                EngineSetting.NPC_REPAIR_SEEK_SALT,
+                npcLifeBranch.resolveWindow(EngineSetting.NPC_REPAIR_SEEK_SECONDS))));
 
         LayoutPlanStruct village = resolveVillage(resident);
 

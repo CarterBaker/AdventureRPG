@@ -1,7 +1,5 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
-import java.util.concurrent.ThreadLocalRandom;
-
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
@@ -17,20 +15,23 @@ class NpcChatBranch extends BranchPackage {
     /*
      * Talk between residents for NpcManager, held exactly as the player's talk
      * is: the same turns, the same models, the same regard moved, so nothing
-     * cares whether a player or a resident speaks. Every
-     * NPC_CHAT_START_SECONDS, at NPC_CHAT_START_CHANCE, a resident drawn at
-     * random that is calm and free of talk falls into a chat with the nearest
-     * such resident within NPC_CHAT_REACH_BLOCKS, while one of NPC_CHAT_MAX
-     * slots is free: each attends to the other, the first opens on a topic it
-     * knows through the chat event intent, and from then on each answers the
-     * other's last line every NPC_CHAT_LINE_SECONDS, every line hung over the
-     * speaker's head, until a reply ends it — leaving, turning on the other or
-     * running — or it has run NPC_CHAT_TURNS_MAX lines. A chat ends as soon as
-     * either falls, stops being calm or is taken up by anyone else. After each
-     * line the speaker may catch a player listening in within earshot, once a
-     * chat, at NPC_CHAT_NOTICE_CHANCE: it answers the overheard event intent,
-     * the harder one while the topic is private, and its reply is acted on
-     * toward the listener as any reply is.
+     * cares whether a player or a resident speaks. In every window of
+     * NPC_CHAT_WINDOW_SECONDS of game time each calm resident free of talk
+     * whose draw for the window, by its identity, falls under
+     * NPC_CHAT_START_CHANCE times its sociability falls into a chat with the
+     * nearest such resident within NPC_CHAT_REACH_BLOCKS, while one of
+     * NPC_CHAT_MAX slots is free, the talk's rolls drawn from the two
+     * identities and the window, so the same two chat alike whenever watched:
+     * each attends to the other, the first opens on a topic it knows through
+     * the chat event intent, and from then on each answers the other's last
+     * line every NPC_CHAT_LINE_SECONDS, every line hung over the speaker's
+     * head, until a reply ends it — leaving, turning on the other or running —
+     * or it has run NPC_CHAT_TURNS_MAX lines. A chat ends as soon as either
+     * falls, stops being calm or is taken up by anyone else. After each line
+     * the speaker may catch a player listening in within earshot, once a chat,
+     * at NPC_CHAT_NOTICE_CHANCE drawn from the talk and the line: it answers
+     * the overheard event intent, the harder one while the topic is private,
+     * and its reply is acted on toward the listener as any reply is.
      */
 
     // Internal
@@ -41,10 +42,11 @@ class NpcChatBranch extends BranchPackage {
     private NpcManager npcManager;
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcSpeechBranch npcSpeechBranch;
+    private NpcLifeBranch npcLifeBranch;
 
     // Chats
     private NpcChatStruct[] chats;
-    private float startSeconds;
+    private long startWindow;
 
     // Base \\
 
@@ -59,6 +61,7 @@ class NpcChatBranch extends BranchPackage {
         this.npcManager = get(NpcManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcSpeechBranch = get(NpcSpeechBranch.class);
+        this.npcLifeBranch = get(NpcLifeBranch.class);
     }
 
     @Override
@@ -66,7 +69,7 @@ class NpcChatBranch extends BranchPackage {
 
         // Chats
         this.chats = new NpcChatStruct[EngineSetting.NPC_CHAT_MAX];
-        this.startSeconds = EngineSetting.NPC_CHAT_START_SECONDS;
+        this.startWindow = Long.MIN_VALUE;
 
         for (int i = 0; i < chats.length; i++)
             chats[i] = new NpcChatStruct(dialogueManager.createExchange());
@@ -76,11 +79,11 @@ class NpcChatBranch extends BranchPackage {
 
     void advance(float deltaTime) {
 
-        this.startSeconds -= deltaTime;
+        long window = npcLifeBranch.resolveWindow(EngineSetting.NPC_CHAT_WINDOW_SECONDS);
 
-        if (startSeconds <= 0f) {
-            this.startSeconds = EngineSetting.NPC_CHAT_START_SECONDS;
-            tryStart();
+        if (window != startWindow) {
+            this.startWindow = window;
+            tryStart(window);
         }
 
         for (int i = 0; i < chats.length; i++)
@@ -103,23 +106,37 @@ class NpcChatBranch extends BranchPackage {
 
     // Start \\
 
-    private void tryStart() {
+    // Every resident whose draw for the window says it speaks up opens a chat with the nearest free one, while a
+    // slot is free
+    private void tryStart(long window) {
 
-        ThreadLocalRandom random = ThreadLocalRandom.current();
+        for (int i = 0; i < residents.getCount(); i++) {
 
-        if (residents.getCount() < 2 || random.nextFloat() >= EngineSetting.NPC_CHAT_START_CHANCE)
-            return;
+            int first = residents.get(i);
 
-        int first = residents.get(random.nextInt(residents.getCount()));
-        NpcChatStruct chat = findFreeChat();
+            if (!isFree(first) || !isMinded(first, window))
+                continue;
 
-        if (chat == null || !isFree(first))
-            return;
+            NpcChatStruct chat = findFreeChat();
 
-        int second = findCompanion(first);
+            if (chat == null)
+                return;
 
-        if (second != NpcTableStruct.NONE)
-            begin(chat, first, second);
+            int second = findCompanion(first);
+
+            if (second != NpcTableStruct.NONE)
+                begin(chat, first, second, window);
+        }
+    }
+
+    // True when a resident's draw for a window falls under the chance its sociability makes of opening a chat
+    private boolean isMinded(int resident, long window) {
+
+        EntityInstance entity = residents.getEntityInstance(resident);
+
+        return npcLifeBranch.drawAt(
+                entity.getConductHandle().getIdentity(), EngineSetting.NPC_CHAT_START_SALT, window)
+                < EngineSetting.NPC_CHAT_START_CHANCE * dialogueManager.resolveSociability(entity);
     }
 
     // The nearest other resident free to talk within chatting reach of the first
@@ -158,12 +175,15 @@ class NpcChatBranch extends BranchPackage {
         return null;
     }
 
-    // The two attend to each other, and the first opens on a topic it knows
-    private void begin(NpcChatStruct chat, int first, int second) {
+    // The two attend to each other, and the first opens on a topic it knows, the talk's rolls drawn from the two and
+    // the window
+    private void begin(NpcChatStruct chat, int first, int second, long window) {
 
         DialogueExchangeStruct exchange = chat.getExchange();
 
-        chat.begin(first, second, ThreadLocalRandom.current().nextLong());
+        chat.begin(first, second, (residents.getEntityInstance(first).getConductHandle().getIdentity()
+                ^ residents.getEntityInstance(second).getConductHandle().getIdentity())
+                + window * EngineSetting.NPC_WINDOW_MIX);
         residents.setChat(first, chat);
         residents.setChat(second, chat);
         npcManager.beginTalk(first, residents.getEntityInstance(second));
@@ -214,7 +234,9 @@ class NpcChatBranch extends BranchPackage {
     // The speaker may catch a player listening in, once a chat, and answers being overheard
     private void notice(NpcChatStruct chat, int speaker) {
 
-        if (chat.isNoticed() || ThreadLocalRandom.current().nextFloat() >= EngineSetting.NPC_CHAT_NOTICE_CHANCE)
+        if (chat.isNoticed() || npcLifeBranch.drawAt(
+                chat.getExchange().getSeed(), EngineSetting.NPC_CHAT_NOTICE_SALT, chat.getTurns())
+                >= EngineSetting.NPC_CHAT_NOTICE_CHANCE)
             return;
 
         EntityInstance listener = npcPerceptionBranch.findPlayer(speaker, EngineSetting.NPC_EARSHOT_BLOCKS);
