@@ -51,8 +51,13 @@ applies in full.
 - **The land is part of the formula.** It only ever thins people, never moves them, so identities never change: a
   biome's `habitability` against a being's own hardiness, and never on water. Deserts are thinly peopled and the sea
   empty.
-- **Loaded beings keep to the formula.** Near a player a being comes in where none sees it, and its day (activities,
-  walking after its way) is the same formula evaluated each tick, so it stays current however long a player watches.
+- **Loaded beings live their schedule; unseen ones meet the formula (owner's rule).** Near a player a being comes in
+  where none sees it, on the ground the world generated there. While loaded it acts as any game's NPC: the formula says
+  what it should be doing and where (its schedule, its way), and it walks there and keeps it on its own feet, never
+  snapped to the formula on a tick, so whatever is watched moves smoothly. Only where no player sees it (out of view,
+  behind a wall or far off) is one that was held up stood where the formula has it again, and one coming back into
+  view comes with every player interaction laid over it. Seen means near, or in front of a player's view with nothing
+  solid between.
 
 ## How to extend it
 

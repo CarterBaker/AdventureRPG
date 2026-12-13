@@ -37,30 +37,36 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 class NpcRoutineBranch extends BranchPackage {
 
     /*
-     * The day a calm resident keeps, for NpcManager, a function of its
-     * identity, the world's seed and the clock alone, so the same being does
-     * the same thing in the same place at the same time whenever it is
-     * watched. Its NPC's schedule decides it: in its last days the schedule's
-     * deathbed; otherwise the first block that admits it at the hour of its
-     * place's day, its place in its household and its age, whose activities
-     * draw one for every NPC_ACTIVITY_SLOT_HOURS by its identity and the
-     * hours gone, weighed only among those it can keep now — a young child
-     * afraid in the night keeping the schedule's night fear in place of the
-     * activity it replaces, on the nights its draw says. The activity's place decides where: a spot of where it
-     * lives, its bed or a parent's, a point about where it lives, or the
-     * workplace, inn or commons its identity draws among those within reach.
-     * An activity that asks for a possession by a tag uses the thing of it
-     * its household keeps that serves the being, or the one its place names
-     * the being for, else one serving no one in particular, as the activity
-     * says: resting on it, standing by it, or taking it up into the hand and
-     * carrying it to where the activity is kept, a held thing's own clip (an
-     * instrument's playing) kept with when the activity names none. Without
-     * one, an activity kept on a thing is kept bare where its place stands,
-     * and any other is not kept. The resident walks there, then keeps the
-     * activity: walking between points about it, or standing in the
-     * activity's stance with its clip for as long as the activity lasts. A
-     * resident whose NPC keeps no schedule wanders about its spot. arrive()
-     * stands a resident coming into the world where its day has it now.
+     * The day a calm resident keeps, for NpcManager: what it does and where
+     * at any moment is a function of its identity, the world's seed and the
+     * clock alone — its schedule, the same whenever it is asked. Its NPC's
+     * schedule decides it: in its last days the schedule's deathbed;
+     * otherwise the first block that admits it at the hour of its place's
+     * day, its place in its household and its age, whose activities draw
+     * one for every NPC_ACTIVITY_SLOT_HOURS by its identity and the hours
+     * gone, weighed only among those it can keep now — a young child afraid
+     * in the night keeping the schedule's night fear in place of the
+     * activity it replaces, on the nights its draw says. The activity's
+     * place decides where: a spot of where it lives, its bed or a parent's,
+     * a point about where it lives, or the workplace, inn or commons its
+     * identity draws among those within reach. An activity that asks for a
+     * possession by a tag uses the thing of it its household keeps that
+     * serves the being, or the one its place names the being for, else one
+     * serving no one in particular, as the activity says: resting on it,
+     * standing by it, or taking it up into the hand and carrying it to
+     * where the activity is kept, a held thing's own clip (an instrument's
+     * playing) kept with when the activity names none. Without one, an
+     * activity kept on a thing is kept bare where its place stands, and any
+     * other is not kept. While loaded the resident lives its schedule as
+     * any game's NPC does, never placed by it: it walks there on its own
+     * feet, takes the activity up only once it has arrived — settled once
+     * onto what it rests on — and walks back whenever it finds itself away,
+     * so whatever is watched moves smoothly. arrive() stands a resident
+     * coming into the world where its day has it now, on the ground the
+     * world generated there, and resync() stands one no player sees there
+     * again once it has strayed, so what was held up while watched meets
+     * its formula unseen. A resident whose NPC keeps no schedule wanders
+     * about its spot.
      */
 
     // Internal
@@ -119,7 +125,10 @@ class NpcRoutineBranch extends BranchPackage {
 
     // Keep \\
 
-    // The resident keeps its day this frame: walking to where its activity is kept, then keeping it there
+    // The resident keeps its day this frame as any game's NPC keeps a schedule: it walks to where its activity is
+    // kept, never in the activity's stance, and only once there takes it up — resting on its thing, turning to it or
+    // taking it into the hand — and holds the activity's stance; whenever it finds itself away from there it lets the
+    // stance go and walks back
     void keep(int resident, float deltaTime) {
 
         ActivityHandle activity = resolveActivity(resident);
@@ -145,40 +154,41 @@ class NpcRoutineBranch extends BranchPackage {
             return;
         }
 
-        if (!isTargeted(resident, targetScratch)) {
-            releaseStance(resident);
-            residents.beginWalk(resident, targetScratch.x, targetScratch.z);
-        }
+        float reach = resolveReach();
+        EntityInstance entity = residents.getEntityInstance(resident);
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
+
+        if (!isTargeted(resident, targetScratch) || (!residents.isWalking(resident)
+                && !isWithin(entity, homeChunk, targetScratch, reach + EngineSetting.NPC_ACTIVITY_STRAY_BLOCKS)))
+            approach(resident, targetScratch);
 
         if (residents.isWalking(resident)) {
-            npcWanderBranch.walkTo(
-                    resident,
-                    targetScratch.y,
-                    usingThing ? usedReach : EngineSetting.NPC_ACTIVITY_ARRIVE_BLOCKS,
-                    deltaTime);
+            npcWanderBranch.walkTo(resident, targetScratch.y, reach, deltaTime);
             return;
         }
 
-        if (usingThing && !use(resident, activity))
+        if (usingThing && !use(resident, entity, homeChunk, activity))
             return;
 
         hold(resident, resolveClip(resident, activity));
     }
 
-    // The thing an activity uses, once walked to: rested on and lain along, turned to, or taken up into the hand —
-    // false while it is only being taken up, or is still out of reach
-    private boolean use(int resident, ActivityHandle activity) {
+    // The resident sets out for a target, its stance let go so it walks on its own feet
+    private void approach(int resident, Vector3 target) {
+        releaseStance(resident);
+        residents.beginWalk(resident, target.x, target.z);
+    }
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        long homeChunk = residents.getHomeChunkCoordinate(resident);
+    // How near the target the resident must come: the thing's reach while it walks to a thing, else arrival
+    private float resolveReach() {
+        return usingThing ? usedReach : EngineSetting.NPC_ACTIVITY_ARRIVE_BLOCKS;
+    }
 
-        if (!isWithin(entity, homeChunk, targetScratch, usedReach)) {
-            residents.beginWalk(resident, targetScratch.x, targetScratch.z);
-            return false;
-        }
-
+    // The thing an activity uses, once reached: rested on and lain along, turned to, or taken up into the hand —
+    // false while it is only being taken up
+    private boolean use(int resident, EntityInstance entity, long homeChunk, ActivityHandle activity) {
         return switch (activity.getUse()) {
-            case ON -> rest(resident, entity, homeChunk);
+            case ON -> settle(resident, entity, homeChunk);
             case BESIDE -> {
                 npcSteerBranch.face(entity, homeChunk, targetScratch.x, targetScratch.y, targetScratch.z);
                 yield true;
@@ -190,15 +200,19 @@ class NpcRoutineBranch extends BranchPackage {
         };
     }
 
-    // The being set on the thing it rests on, wherever it has slipped from, and turned along its length
-    private boolean rest(int resident, EntityInstance entity, long homeChunk) {
+    // The being set on the thing it rests on once, as it sits or lies down, and turned along its length — never again
+    // while it holds the stance, so nothing pulls it back each frame
+    private boolean settle(int resident, EntityInstance entity, long homeChunk) {
+
+        if (residents.getHeldClip(resident) != null)
+            return true;
 
         npcSteerBranch.resolveOffset(
                 entity, homeChunk, targetScratch.x, targetScratch.y, targetScratch.z, offsetScratch);
 
         if (offsetScratch.x * offsetScratch.x + offsetScratch.z * offsetScratch.z
                 > EngineSetting.NPC_POSSESSION_REST_BLOCKS * EngineSetting.NPC_POSSESSION_REST_BLOCKS)
-            standAt(resident, entity, targetScratch);
+            standAt(resident, entity, targetScratch, false);
 
         entity.getEntityInputHandle().setFacingDirection(facingScratch.x, facingScratch.y, facingScratch.z);
 
@@ -229,6 +243,8 @@ class NpcRoutineBranch extends BranchPackage {
                 residents.getEntityInstance(resident).getRaceData().getRigHandle());
     }
 
+    // Arrive \\
+
     // A resident coming into the world stood where its day has it now, its activity taken up there
     void arrive(int resident) {
 
@@ -240,22 +256,65 @@ class NpcRoutineBranch extends BranchPackage {
         if (usingThing && activity.getUse() != ActivityUse.ON && !resolvePlace(resident, activity, targetScratch))
             return;
 
+        boolean resting = usingThing && activity.getUse() == ActivityUse.ON;
+
+        if (!standAt(resident, residents.getEntityInstance(resident), targetScratch, !resting))
+            return;
+
         residents.setActivityID(resident, activity.getActivityID());
         residents.beginWalk(resident, targetScratch.x, targetScratch.z);
         residents.endWalk(resident);
-        standAt(resident, residents.getEntityInstance(resident), targetScratch);
     }
 
-    // The being stood with its feet at a point in its home chunk's frame
-    private void standAt(int resident, EntityInstance entity, Vector3 point) {
+    // A resident no player sees, strayed further from where its day has it now than NPC_RESYNC_BLOCKS — held up on
+    // the way while it was watched — stood there, as it would come into the world now, its thing set back and its
+    // stance let go first
+    void resync(int resident) {
+
+        ActivityHandle activity = resolveActivity(resident);
+
+        if (activity == null || !resolveTarget(resident, activity, targetScratch))
+            return;
+
+        float reach = activity.isWandering() && !usingThing
+                ? residents.getNpcHandle(resident).getWanderBlocks()
+                : resolveReach();
+
+        if (isWithin(residents.getEntityInstance(resident), residents.getHomeChunkCoordinate(resident),
+                targetScratch, reach + EngineSetting.NPC_RESYNC_BLOCKS))
+            return;
+
+        release(resident);
+        arrive(resident);
+    }
+
+    // The being stood with its feet at a point in its home chunk's frame — on the ground the world generated nearest
+    // it when grounded, so it never stands in the air or in a wall — false, leaving it where it is, when no ground is
+    // known there yet
+    private boolean standAt(int resident, EntityInstance entity, Vector3 point, boolean grounded) {
+
+        long homeChunk = residents.getHomeChunkCoordinate(resident);
+        float y = point.y;
+
+        if (grounded) {
+
+            int ground = npcSteerBranch.findGround(entity.getWorldHandle(), homeChunk, point.x, point.y, point.z);
+
+            if (ground == EngineSetting.INDEX_NOT_FOUND)
+                return false;
+
+            y = ground;
+        }
 
         Vector3 size = entity.getSize();
 
         entity.setLocation(
                 entity.getWorldPositionStruct().getPosition().set(
-                        point.x - size.x * 0.5f, point.y, point.z - size.z * 0.5f),
-                residents.getHomeChunkCoordinate(resident));
+                        point.x - size.x * 0.5f, y, point.z - size.z * 0.5f),
+                homeChunk);
         WorldPositionUtility.settleChunk(entity.getWorldHandle(), entity.getWorldPositionStruct());
+
+        return true;
     }
 
     // The activity let go: what of its household's the being holds set back where it stood, and its stance let go

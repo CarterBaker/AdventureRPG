@@ -130,7 +130,10 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 | A home's tenure, a being's stay | `NpcHouseholdBranch.resolveTenure` / `resolveDescribedTenure`, `NpcStayBranch.resolveStay` (from the day alone) |
 | The tenure of a line a day falls in | `NpcLifeBranch.resolveTenure` (start `resolveTenureStart`) |
 | Where one from elsewhere was born | `NpcHouseholdBranch.readBackstory` (once, as it is first gathered) |
-| What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `release` |
+| What a resident does now and where | `NpcRoutineBranch.keep` (from `NpcManager.rest`), `arrive` (from `spawnMember`), `resync` (from `NpcManager.resync`), `release` |
+| Whether a player sees a resident or a point | `NpcPerceptionBranch.isWatched` / `isWatchedAt` (every coming, going and re-sync) |
+| The ground a resident stands on | `NpcSteerBranch.findGround`, through `WorldPositionUtility.findStandingHeight` |
+| A roamer held up past its way | `NpcRoamBranch.isAstray` (from `NpcManager.resync`; it leaves and comes in again) |
 | A draw within a window of game time | `NpcLifeBranch.resolveWindow` and `drawAt` |
 | What a home's household keeps | `NpcPossessionBranch.stand` (from `NpcManager.spawnPlace`, `renewPlace` and `standWaiting`), `leave` (from `despawnResidents`) |
 | The thing an activity uses | `NpcPossessionBranch.findUsed`, `resolveUse`, `takeUp`; set down only through `putDown` (from `NpcRoutineBranch.release` and `NpcManager.leave` / `fall`) |

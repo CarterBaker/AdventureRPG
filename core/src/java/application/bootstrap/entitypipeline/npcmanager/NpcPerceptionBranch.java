@@ -52,9 +52,12 @@ class NpcPerceptionBranch extends BranchPackage {
      * for a speaker by what it heard said to one it thinks well of.
      * findPlayer() finds the nearest player a resident sees within a reach,
      * whom it greets or catches listening in, isPlayerWithin() whether any
-     * player stands near enough to see it pass away, isPlayerNear()
-     * whether one stands near enough a point to see someone come there, and
-     * collectPlayers() every player there is, for whatever looks about them.
+     * player stands within a reach of it, isWatched() and isWatchedAt()
+     * whether any player could see it, or someone at a point — near enough to
+     * turn to it, or drawn, looked toward and not hidden behind the world's
+     * blocks — so beings come, go and are stood where their formula has them
+     * only out of every player's sight, and collectPlayers() every player
+     * there is, for whatever looks about them.
      */
 
     // Internal
@@ -227,8 +230,21 @@ class NpcPerceptionBranch extends BranchPackage {
                 out.add(combatants.get(i));
     }
 
-    // True when any player in a world stands within a reach of a point given in a chunk's frame, seen or not
-    boolean isPlayerNear(WorldHandle worldHandle, long chunkCoordinate, float x, float z, float reach) {
+    // True while any player could see the resident: its eye watched as isWatchedAt() watches a point
+    boolean isWatched(int resident) {
+
+        EntityInstance entity = residents.getEntityInstance(resident);
+        Vector3 eye = entity.getEyePosition(otherEyeScratch);
+
+        return isWatchedAt(
+                entity.getWorldHandle(), entity.getWorldPositionStruct().getChunkCoordinate(), eye.x, eye.y, eye.z);
+    }
+
+    // True while any player in a world could see a point given in a chunk's frame — a being's eye there: one standing
+    // within NPC_LIFE_UNSEEN_BLOCKS, who may turn to it at any moment, or one within the reach NPCs are drawn at
+    // that looks toward it, within NPC_SEEN_VIEW_COSINE of where it looks, with no solid block between its eye and the
+    // point. Whatever no player could see may come, go or be stood where its formula has it now
+    boolean isWatchedAt(WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
 
         ObjectArrayList<EntityInstance> combatants = combatManager.getCombatants();
 
@@ -236,16 +252,45 @@ class NpcPerceptionBranch extends BranchPackage {
 
             EntityInstance other = combatants.get(i);
 
-            if (!playerManager.isPlayer(other) || other.getWorldHandle() != worldHandle)
-                continue;
-
-            Vector3 offset = npcSteerBranch.resolveOffset(other, chunkCoordinate, x, 0f, z, offsetScratch);
-
-            if (offset.x * offset.x + offset.z * offset.z <= reach * reach)
+            if (playerManager.isPlayer(other) && other.getWorldHandle() == worldHandle
+                    && isWatchedBy(other, chunkCoordinate, x, y, z))
                 return true;
         }
 
         return false;
+    }
+
+    private boolean isWatchedBy(EntityInstance player, long chunkCoordinate, float x, float y, float z) {
+
+        Vector3 eye = player.getEyePosition(eyeScratch);
+        Vector3 offset = npcSteerBranch.resolveOffset(player, chunkCoordinate, x, y, z, offsetScratch);
+        float rise = y - eye.y;
+        float near = EngineSetting.NPC_LIFE_UNSEEN_BLOCKS;
+        float drawn = EngineSetting.NPC_SEEN_REACH_BLOCKS;
+        float flat = offset.x * offset.x + offset.z * offset.z;
+
+        if (flat <= near * near)
+            return true;
+
+        if (Math.abs(offset.x) > drawn || Math.abs(offset.z) > drawn)
+            return false;
+
+        float distance = (float) Math.sqrt(flat + rise * rise);
+        Vector3 look = player.getEntityInputHandle().getFacingDirection();
+
+        directionScratch.set(offset.x / distance, rise / distance, offset.z / distance);
+
+        if (directionScratch.dot(look) < EngineSetting.NPC_SEEN_VIEW_COSINE * look.length())
+            return false;
+
+        raycastManager.castSolidBlock(
+                player.getWorldPositionStruct().getChunkCoordinate(),
+                eye,
+                directionScratch,
+                distance,
+                blockCast);
+
+        return !blockCast.isHit() || blockCast.getDistance() >= distance;
     }
 
     // True while the resident is provoked by the other, or thinks no better of it than its hostility

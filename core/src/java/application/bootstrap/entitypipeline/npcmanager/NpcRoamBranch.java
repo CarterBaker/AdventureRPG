@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
-import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.living.LivingHandle;
 import application.bootstrap.entitypipeline.livingmanager.LivingManager;
 import application.bootstrap.entitypipeline.npc.NpcHandle;
@@ -44,8 +43,9 @@ class NpcRoamBranch extends BranchPackage {
      * thinly peopled and the sea not at all, and only while it lives: its age
      * drawn within its living's as its span starts, its life ended as any
      * other's, by its years or the day it fell. Once in the world, roam()
-     * walks it after its way, a little ahead of now, so it keeps to the
-     * formula for as long as anyone watches; isGone() says when it may leave.
+     * walks it after its way, a little ahead of now, as any walker walks;
+     * isAstray() says when, held up while watched, it has fallen behind its
+     * way, to be stood on it again unseen, and isGone() when it may leave.
      * Where it was at any earlier day, and so where it came from, is the same
      * way read at that day (resolvePosition()).
      */
@@ -97,6 +97,7 @@ class NpcRoamBranch extends BranchPackage {
     // Scratch
     private BiomeBlendStruct blendScratch;
     private Vector3 offsetScratch;
+    private Vector3 wayScratch;
 
     // Base \\
 
@@ -109,6 +110,7 @@ class NpcRoamBranch extends BranchPackage {
         // Scratch
         this.blendScratch = new BiomeBlendStruct();
         this.offsetScratch = new Vector3();
+        this.wayScratch = new Vector3();
     }
 
     @Override
@@ -396,30 +398,54 @@ class NpcRoamBranch extends BranchPackage {
     // again only once the way has moved on, and stands where it is while it is there
     void roam(int resident, float deltaTime) {
 
-        EntityInstance entity = residents.getEntityInstance(resident);
-        WorldHandle worldHandle = entity.getWorldHandle();
-        long chunk = residents.getHomeChunkCoordinate(resident);
-        double day = clockManager.getCalendarDay()
-                + EngineSetting.NPC_ROAM_LOOKAHEAD_SECONDS / npcLifeBranch.resolveSecondsPerDay();
-
-        resolvePosition(worldHandle, residents.getRoamLivingID(resident), residents.getRoamStream(resident),
-                residents.getRoamPointX(resident), residents.getRoamPointZ(resident), day);
-
-        float targetX = (float) WorldWrapUtility.wrappedBlockDeltaX(
-                worldHandle, positionX, (double) Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE);
-        float targetZ = (float) WorldWrapUtility.wrappedBlockDeltaZ(
-                worldHandle, positionZ, (double) Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE);
-        float y = residents.getHomeY(resident);
-        Vector3 offset = npcSteerBranch.resolveOffset(entity, chunk, targetX, y, targetZ, offsetScratch);
+        Vector3 way = resolveWay(resident,
+                EngineSetting.NPC_ROAM_LOOKAHEAD_SECONDS / npcLifeBranch.resolveSecondsPerDay());
+        float targetX = way.x;
+        float targetZ = way.z;
+        float y = way.y;
         float retarget = EngineSetting.NPC_ROAM_RETARGET_BLOCKS;
         float movedX = targetX - residents.getTargetX(resident);
         float movedZ = targetZ - residents.getTargetZ(resident);
 
-        if (offset.x * offset.x + offset.z * offset.z > retarget * retarget
+        if (!isWithin(resident, way, retarget)
                 && (!residents.isWalking(resident) || movedX * movedX + movedZ * movedZ > retarget * retarget))
             residents.beginWalk(resident, targetX, targetZ);
 
         npcWanderBranch.walkTo(resident, y, EngineSetting.NPC_ARRIVE_DISTANCE_BLOCKS, deltaTime);
+    }
+
+    // True when a being who roams has strayed further from where its way puts it now than NPC_RESYNC_BLOCKS, held up
+    // on the way while it was watched
+    boolean isAstray(int resident) {
+        return !isWithin(resident, resolveWay(resident, 0.0), EngineSetting.NPC_RESYNC_BLOCKS);
+    }
+
+    // Where a being's way puts it a while from now, in its home chunk's frame, at the height it was last homed at
+    private Vector3 resolveWay(int resident, double daysAhead) {
+
+        WorldHandle worldHandle = residents.getEntityInstance(resident).getWorldHandle();
+        long chunk = residents.getHomeChunkCoordinate(resident);
+
+        resolvePosition(worldHandle, residents.getRoamLivingID(resident), residents.getRoamStream(resident),
+                residents.getRoamPointX(resident), residents.getRoamPointZ(resident),
+                clockManager.getCalendarDay() + daysAhead);
+
+        return wayScratch.set(
+                (float) WorldWrapUtility.wrappedBlockDeltaX(
+                        worldHandle, positionX, (double) Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE),
+                residents.getHomeY(resident),
+                (float) WorldWrapUtility.wrappedBlockDeltaZ(
+                        worldHandle, positionZ, (double) Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE));
+    }
+
+    // True when the being stands within a reach of a point of its home chunk's frame, along the ground
+    private boolean isWithin(int resident, Vector3 point, float reach) {
+
+        Vector3 offset = npcSteerBranch.resolveOffset(
+                residents.getEntityInstance(resident), residents.getHomeChunkCoordinate(resident),
+                point.x, point.y, point.z, offsetScratch);
+
+        return offset.x * offset.x + offset.z * offset.z <= reach * reach;
     }
 
     // True when a being who roams may leave the world: its span over, its life ended, or no player near enough to

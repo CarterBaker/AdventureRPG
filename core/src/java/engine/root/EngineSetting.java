@@ -3604,6 +3604,16 @@ public class EngineSetting {
     public static final int NPC_TABLE_CAPACITY = 64;
     public static final float NPC_WALK_MAX_SECONDS = 10f;
 
+    // Resident Sight — how far out NPCs are drawn, square about a player (one chunk past the drawn radius, so a being at
+    // its corner still counts), how far off where a player looks a being still shows (the cosine of the angle), the
+    // height of a being's eye over a spot it would stand at, how far up or down a point a being is stood at its ground
+    // is looked for, and how far a being no player sees may stray from where its formula has it before it is stood there
+    public static final float NPC_SEEN_REACH_BLOCKS = (NPC_RENDER_CHUNK_RADIUS + 1) * (float) CHUNK_SIZE;
+    public static final float NPC_SEEN_VIEW_COSINE = 0.25f;
+    public static final float NPC_SEEN_EYE_BLOCKS = 1.6f;
+    public static final int NPC_GROUND_REACH_BLOCKS = 4;
+    public static final float NPC_RESYNC_BLOCKS = 6f;
+
     // Resident Speech — how many lines may hang over residents' heads at once and how long each hangs; how often a
     // resident looks for a player to greet, how near one must be, the chance it greets on a look and how long before
     // it greets again, and how soon a struck resident cries out again; how many chats run at once, the chance a
@@ -3677,15 +3687,16 @@ public class EngineSetting {
     public static final float NPC_THREAT_REACH_SCALE = 1.15f;
     public static final float NPC_TRADE_MARGIN_SECONDS = 0.08f;
 
-    // Resident Lives — how long a being of a race lives, how far one life strays either way and the age it comes of
-    // age at, unless its race says; the chance a spot passes to its last holder's child rather than to a newcomer,
-    // the years past coming of age a newcomer standing in for a fallen holder arrives within, the fewest years a life
-    // is left to run once it takes a spot or a home, the most stand-ins one tenure of a spot is traced through, the
-    // share of a parent's shape and the chance of each of its colors a child takes after, how often residents are
-    // looked over for having outlived their years, how far from every player one must be to pass away, the salts a
-    // life is drawn from its identity with, the salt and share a child's color is taken from one parent or the other
-    // by, how tall a newborn stands of a grown being unless its race says, a race naming no age shape, and the salts a
-    // being's size and build are drawn with
+    // Resident Lives — how long a being of a race lives, how far one life strays either way and the age it comes of age
+    // at, unless its race says; the chance a spot passes to its last holder's child rather than to a newcomer, the
+    // years past coming of age a newcomer standing in for a fallen holder arrives within, the fewest years a life is
+    // left to run once it takes a spot or a home, the most stand-ins one tenure of a spot is traced through, the share
+    // of a parent's shape and the chance of each of its colors a child takes after, how often residents are looked over
+    // for having outlived their years, how near a player stands that may turn to a being any moment, so it neither
+    // comes, goes nor is stood anew in their reach whichever way they look, the salts a life is drawn from its identity
+    // with, the salt and share a child's color is taken from one parent or the other by, how tall a newborn stands of a
+    // grown being unless its race says, a race naming no age shape, and the salts a being's size and build are drawn
+    // with
     public static final float DEFAULT_RACE_LIFESPAN_YEARS = 70f;
     public static final float DEFAULT_RACE_LIFESPAN_SPREAD_YEARS = 10f;
     public static final float DEFAULT_RACE_ADULT_YEARS = 16f;
@@ -3809,13 +3820,15 @@ public class EngineSetting {
 
     // Days — the clip an activity names for none, the NPC naming no schedule, how many hours of a schedule's block
     // keep one activity, how far apart and for how long a being keeps to a point it wanders to, how near a spot it
-    // must stand to keep its activity there, how often residents look to open a chat and greet, how much likelier a
-    // being that thinks the world of a player greets it, and the salts each is drawn with
+    // must stand to keep its activity there and how much further it may be nudged before it walks back, how often
+    // residents look to open a chat and greet, how much likelier a being that thinks the world of a player greets it,
+    // and the salts each is drawn with
     public static final String ACTIVITY_CLIP_NONE = "";
     public static final String NPC_SCHEDULE_NONE = "";
     public static final float NPC_ACTIVITY_SLOT_HOURS = 2f;
     public static final float NPC_WANDER_WINDOW_SECONDS = 18f;
     public static final float NPC_ACTIVITY_ARRIVE_BLOCKS = 0.6f;
+    public static final float NPC_ACTIVITY_STRAY_BLOCKS = 0.75f;
     public static final float NPC_CHAT_WINDOW_SECONDS = 20f;
     public static final float NPC_GREET_REGARD_SHARE = 1.5f;
     public static final long NPC_ACTIVITY_SALT = 0x5FCB6FAB3AD6FAECL;

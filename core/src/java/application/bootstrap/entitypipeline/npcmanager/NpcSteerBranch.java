@@ -6,8 +6,15 @@ import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.pathfinding.PathStruct;
 import application.bootstrap.entitypipeline.pathfindingmanager.PathfindingManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
+import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import application.bootstrap.worldpipeline.chunk.ChunkData;
+import application.bootstrap.worldpipeline.chunk.ChunkInstance;
+import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
+import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -28,12 +35,15 @@ class NpcSteerBranch extends BranchPackage {
      * often than PATH_REPATH_SECONDS, so a goal it cannot reach is not searched
      * every frame. Until its first search is granted it heads straight for the
      * goal. resolveOffset() is the one measure of where a point lies from an
-     * NPC, across the world's wrap.
+     * NPC, across the world's wrap, and findGround() the one way a point an
+     * NPC is stood at is set on the ground the world generated there.
      */
 
     // Internal
     private NpcTableStruct residents;
     private PathfindingManager pathfindingManager;
+    private WorldStreamManager worldStreamManager;
+    private BlockManager blockManager;
 
     // Scratch
     private Vector3 goalScratch;
@@ -55,6 +65,8 @@ class NpcSteerBranch extends BranchPackage {
         // Internal
         this.residents = get(NpcManager.class).getResidents();
         this.pathfindingManager = get(PathfindingManager.class);
+        this.worldStreamManager = get(WorldStreamManager.class);
+        this.blockManager = get(BlockManager.class);
     }
 
     // Steer \\
@@ -181,6 +193,29 @@ class NpcSteerBranch extends BranchPackage {
 
         if (distance > EngineSetting.DIVISION_EPSILON)
             entity.getEntityInputHandle().setFacingDirection(offset.x / distance, 0f, offset.z / distance);
+    }
+
+    // Ground \\
+
+    // The standing height the world generated nearest a point given in a chunk's frame, within NPC_GROUND_REACH_BLOCKS
+    // of it — INDEX_NOT_FOUND when its column has not generated or stands no ground that near
+    int findGround(WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
+
+        int columnX = Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (int) Math.floor(x);
+        int columnZ = Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (int) Math.floor(z);
+        ChunkInstance chunk = worldStreamManager.getChunkInstance(
+                ColumnHeightUtility.resolveColumnChunk(worldHandle, columnX, columnZ));
+
+        if (chunk == null || !chunk.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
+            return EngineSetting.INDEX_NOT_FOUND;
+
+        return WorldPositionUtility.findStandingHeight(
+                chunk,
+                blockManager,
+                Math.floorMod(columnX, EngineSetting.CHUNK_SIZE),
+                (int) Math.floor(y),
+                Math.floorMod(columnZ, EngineSetting.CHUNK_SIZE),
+                EngineSetting.NPC_GROUND_REACH_BLOCKS);
     }
 
     // Offset \\

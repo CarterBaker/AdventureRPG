@@ -147,10 +147,13 @@ between two replies is strong.
   keeps each of its parents' palette colors at `NPC_COLOR_INHERIT_CHANCE` and leans its shapes `NPC_SHAPE_INHERIT_SHARE`
   toward theirs; looks and nature pass down a line for at most `NPC_INHERIT_ERA_TENURES` tenures (a line draws afresh at
   every tenure index divisible by it), so describing anyone looks back a bounded way. Every `NPC_LIFE_CHECK_SECONDS` a
-  calm resident free of talk that no longer holds its spot (dead, or its tenure passed on), with no player within
-  `NPC_LIFE_UNSEEN_BLOCKS`, leaves the world and the spot's holder now comes in. The game clock counts from a moment of
-  real time kept in the world's saves, so time passes while no one plays and a world left alone is found aged; the
-  console's `time` command moves it to test ageing.
+  calm resident free of talk that no longer holds its spot (dead, or its tenure passed on), seen by no player, leaves
+  the world and the spot's holder now comes in. A point is seen by a player within `NPC_LIFE_UNSEEN_BLOCKS` of it, or
+  within `NPC_SEEN_REACH_BLOCKS` (just past the distance residents are drawn) in front of the player's view
+  (`NPC_SEEN_VIEW_COSINE`) with no solid block between the player's eye and it (`NpcPerceptionBranch.isWatchedAt`);
+  every coming, going and re-sync waits for a point no player sees, so nothing pops in or out on screen. The game clock
+  counts from a moment of real time kept in the world's saves, so time passes while no one plays and a world left alone
+  is found aged; the console's `time` command moves it to test ageing.
 - **Households and places** (`NpcHouseholdBranch`, `NpcStayBranch`, `NpcPlaceBranch`). Nothing about who lives
   where is simulated or saved: like a chunk, any place at any day is derived from the seed, the time and formulas
   when the player comes near, and is the same however it is asked. A construct people live at is a place: a home (its
@@ -204,8 +207,9 @@ between two replies is strong.
     and the sea empty, and only while it lives (its age drawn within its living's as its span starts). Every
     `NPC_LIFE_CHECK_SECONDS` everyone whose way comes within `NPC_ROAM_SPAWN_BLOCKS` of a player comes in where no
     player sees it, on dry ground of a chunk that has generated, as a roamer (`NpcHouseholdRole.ROAMER`), and walks
-    after its way a little ahead of now; it leaves unseen once its span or life is over or no player is within
-    `NPC_ROAM_LEAVE_BLOCKS`. Where it stood on any earlier day, and so where it came from, is the same way read then;
+    after its way a little ahead of now; it leaves unseen once its span or life is over, no player is within
+    `NPC_ROAM_LEAVE_BLOCKS`, or it has strayed past `NPC_RESYNC_BLOCKS` from its way (held up while watched), coming in
+    again where its way has it. Where it stood on any earlier day, and so where it came from, is the same way read then;
     nothing is worked out about its past until something asks. Starter content: the Wanderer (villagers), Peddler,
     Adventurer and Outlaw (bandits, hostile to strangers) livings, the Adventurer, Bandit and Peddler NPCs.
   - **Who is at a place on a day** (`NpcHouseholdBranch.gatherPlace`): its own tenures' people at home, and everyone who
@@ -238,7 +242,14 @@ between two replies is strong.
   sets it back where it stood once done, a held thing's own clip (an instrument's playing on the being's rig) kept with
   when the activity names none. The thing used is the one of the tag that serves the being (for `parents_bed`, one of
   the two who bore it), else one serving no one in particular; `beside` and `hand` are not kept without one. The
-  resident walks there, then keeps it; one coming into the world is stood where its day has it now. Wandering draws a
+  resident lives its day while loaded as any game's NPC keeps a schedule, never placed by the formula while seen: it
+  walks there on its own feet, never in the activity's stance, takes the activity up only once within reach (settled
+  onto what it rests on once, as it sits or lies down) and walks back whenever it finds itself more than
+  `NPC_ACTIVITY_STRAY_BLOCKS` past its reach. One coming into the world is stood where its day has it now, on the
+  ground the world generated nearest the plan's height (`WorldPositionUtility.findStandingHeight` within
+  `NPC_GROUND_REACH_BLOCKS`, waiting while that ground has not generated); one no player sees that has strayed past
+  `NPC_RESYNC_BLOCKS` from where its day has it (`NpcRoutineBranch.resync`, every `NPC_LIFE_CHECK_SECONDS`) is stood
+  there again the same way, so what was held up while watched meets its formula unseen. Wandering draws a
   point for every `NPC_WANDER_WINDOW_SECONDS` of game time by the identity. An NPC with no schedule wanders about its
   spot. The Preview read-out names what the resident faced is doing.
 - **Possessions** (`NpcPossessionBranch`, `possessions/`, the Possessions schema). What every home's household keeps is
@@ -261,7 +272,7 @@ between two replies is strong.
   (`WorldItemPlacementSystem.placeFurniture`), in the order things came: in the construct's own places for its table
   first, counting round from one drawn by the thing's identity, else on the first free floor cell from a drawn one at a
   drawn turn, so it stands alike every visit; all at once the first time the home stands, and afterwards what comes or
-  goes waits until no player is within `NPC_LIFE_UNSEEN_BLOCKS`. Each standing thing serves its members in family order,
+  goes waits until no player sees where it stands. Each standing thing serves its members in family order,
   as many as it serves, which is how an activity finds the bed, chair or broom that is the being's. Starter content:
   beds of every kind, a cradle, chests, chairs, benches, tables, lights, rugs, bookshelves, books, desks, sideboards, a
   broom, a bucket, a cooking pot, an axe, a shovel, a pickaxe, an instrument, toys, arms and a purse, with activities
@@ -420,7 +431,8 @@ the player's talk, a chat between residents and a resident catching a listener a
   talk, shows a note there. The talk bindings are listed under Talk in the Controls tab, for a pad to be mapped to.
 - **Speech bubbles** (`SpeechBubbleSystem`, `Bubble` in `menus/Dialogue.arpg`). Every bark and chat line hangs over its
   speaker's head for `NPC_SPEECH_SECONDS` in one of `NPC_SPEECH_MAX` slots, shown as a comic bubble while the speaker
-  is within `SPEECH_BUBBLE_RANGE_BLOCKS` of the camera and in front of it. The player's own talk shows on the board,
+  is within `SPEECH_BUBBLE_RANGE_BLOCKS` of the camera, in front of it and seen from it: a ray from the camera to the
+  speaker's eye that meets a solid block first hides the bubble, so none shows through a wall, floor or hill. The player's own talk shows on the board,
   never in bubbles.
 
 ## 10. Numbers

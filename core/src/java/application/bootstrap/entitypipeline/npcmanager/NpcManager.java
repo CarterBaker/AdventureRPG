@@ -100,7 +100,13 @@ public class NpcManager extends ManagerPackage {
      * says. Beings who roam the world keep to no place: every check,
      * everyone whose way NpcRoamBranch puts near a player comes in where none
      * sees it, on dry ground, and walks after its way, leaving unseen once its
-     * span or life is over or no player is near. Each frame every resident
+     * span or life is over or no player is near. Loaded, every resident lives
+     * its formula as any game's NPC lives a schedule, walking smoothly to what
+     * its day asks and never placed by it while anyone could see; every check,
+     * whoever no player sees (NpcPerceptionBranch.isWatched: not near, not
+     * drawn or looked toward, or hidden behind blocks) and has strayed from
+     * where its formula has it now is stood there again, with whatever the
+     * players left it at already laid over it. Each frame every resident
      * whose chunk has generated takes stock of the beings about it through
      * NpcPerceptionBranch, which settles its mind, and that mind writes what
      * it wants into its input exactly as the player's keys and mouse would: a
@@ -384,8 +390,8 @@ public class NpcManager extends ManagerPackage {
     // Renew \\
 
     // Every spot whose tenure has passed to another holder, its holder no longer there and may pass unseen, takes
-    // its next holder, every spot whose holder fell takes its next holder where none sees it come, and every home's
-    // household is traced again as time has left it
+    // its next holder, every spot whose holder fell takes its next holder where none sees it come, every home's
+    // household is traced again as time has left it, and whoever strayed from its formula unseen meets it again
     private void renew(float deltaTime) {
 
         if (!npcLifeBranch.isCheckDue(deltaTime))
@@ -418,7 +424,26 @@ public class NpcManager extends ManagerPackage {
         for (int i = 0; i < places.size(); i++)
             renewPlace(i);
 
+        resync();
         renewRoamers();
+    }
+
+    // Every calm resident no player sees that has strayed from where its formula has it now meets it again unseen:
+    // one keeping a day is stood where its day has it, one who roams goes, to come in again where its way puts it
+    private void resync() {
+
+        for (int i = residents.getCount() - 1; i >= 0; i--) {
+
+            int resident = residents.get(i);
+
+            if (residents.isFallen(resident) || !npcLifeBranch.isUnseen(resident))
+                continue;
+
+            if (!residents.isRoaming(resident))
+                npcRoutineBranch.resync(resident);
+            else if (npcRoamBranch.isAstray(resident))
+                remove(resident);
+        }
     }
 
     // Roamers \\
@@ -490,15 +515,14 @@ public class NpcManager extends ManagerPackage {
 
         int blockX = Math.floorMod(worldX, EngineSetting.CHUNK_SIZE);
         int blockZ = Math.floorMod(worldZ, EngineSetting.CHUNK_SIZE);
-
-        if (npcPerceptionBranch.isPlayerNear(worldHandle, chunkCoordinate,
-                (float) (blockX + EngineSetting.BLOCK_CENTER_OFFSET),
-                (float) (blockZ + EngineSetting.BLOCK_CENTER_OFFSET),
-                EngineSetting.NPC_LIFE_UNSEEN_BLOCKS))
-            return;
-
         int blockY = WorldPositionUtility.findSafeSpawnHeight(chunkInstance, blockManager, blockX,
                 EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE, blockZ);
+
+        if (npcPerceptionBranch.isWatchedAt(worldHandle, chunkCoordinate,
+                (float) (blockX + EngineSetting.BLOCK_CENTER_OFFSET),
+                blockY + EngineSetting.NPC_SEEN_EYE_BLOCKS,
+                (float) (blockZ + EngineSetting.BLOCK_CENTER_OFFSET)))
+            return;
 
         if (LiquidColumnUtility.isLiquid(
                 LiquidColumnUtility.getBlockAt(chunkInstance, blockManager, blockX, blockY - 1, blockZ)))
@@ -548,12 +572,12 @@ public class NpcManager extends ManagerPackage {
         ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(vacancyChunkCoordinates.getLong(index));
         WorldSpawnStruct spawn = vacancies.get(index);
 
-        if (chunkInstance == null || npcPerceptionBranch.isPlayerNear(
+        if (chunkInstance == null || npcPerceptionBranch.isWatchedAt(
                 chunkInstance.getWorldHandle(),
                 chunkInstance.getCoordinate(),
-                spawn.getBlockX(),
-                spawn.getBlockZ(),
-                EngineSetting.NPC_LIFE_UNSEEN_BLOCKS))
+                (float) (spawn.getBlockX() + EngineSetting.BLOCK_CENTER_OFFSET),
+                spawn.getBlockY() + EngineSetting.NPC_SEEN_EYE_BLOCKS,
+                (float) (spawn.getBlockZ() + EngineSetting.BLOCK_CENTER_OFFSET)))
             return;
 
         WorldSpawnPaletteHandle palette = vacancyPalettes.get(index);
@@ -623,18 +647,18 @@ public class NpcManager extends ManagerPackage {
         return true;
     }
 
-    // True when a player stands near enough the spot a member would come in at to see it come
+    // True when a player could see the spot a member would come in at
     private boolean isWatched(ChunkInstance chunkInstance, WorldSpawnStruct spawn, NpcLineageStruct member) {
 
         resolveSpot(
                 chunkInstance, spawn, member.getIdentity(), EngineSetting.NPC_HOUSEHOLD_FLOOR_SALT, positionScratch);
 
-        return npcPerceptionBranch.isPlayerNear(
+        return npcPerceptionBranch.isWatchedAt(
                 chunkInstance.getWorldHandle(),
                 chunkInstance.getCoordinate(),
-                positionScratch.x,
-                positionScratch.z,
-                EngineSetting.NPC_LIFE_UNSEEN_BLOCKS);
+                (float) (positionScratch.x + EngineSetting.BLOCK_CENTER_OFFSET),
+                positionScratch.y + EngineSetting.NPC_SEEN_EYE_BLOCKS,
+                (float) (positionScratch.z + EngineSetting.BLOCK_CENTER_OFFSET));
     }
 
     // Management \\

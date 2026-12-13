@@ -24,10 +24,12 @@ public class LogUtility extends EngineUtility {
     /*
      * Owns the session log. Every engine log call and every line written to
      * standard out or standard error lands here instead of a console, kept in
-     * a bounded history the editor console reads from. The first error opens
-     * a file in the log directory and writes the history into it, and every
-     * line after that follows, so only a session that errored or crashed
-     * leaves a log file behind.
+     * a bounded history the editor console reads from. The session's file in
+     * the log directory opens as the session does and every line is flushed
+     * to it as it is written, so a crash, a lost process or a halt keeps all
+     * that came before it; a session that closes cleanly without an error
+     * deletes its file, so only a session that errored or crashed leaves a
+     * log file behind.
      */
 
     // Format
@@ -48,6 +50,7 @@ public class LogUtility extends EngineUtility {
     private static File logFile;
     private static PrintWriter logWriter;
     private static boolean logFileFailed;
+    private static boolean errored;
 
     // Session \\
 
@@ -60,6 +63,7 @@ public class LogUtility extends EngineUtility {
                             EngineSetting.LOG_FILE_NAME_FORMAT,
                             sessionName,
                             LocalDateTime.now().format(FILE_TIME_FORMAT)));
+            openLogFile(LocalTime.now().format(TIME_FORMAT));
         }
 
         System.setOut(createCaptureStream(LogLevel.INFO));
@@ -77,6 +81,9 @@ public class LogUtility extends EngineUtility {
 
             logWriter.close();
             logWriter = null;
+
+            if (!errored)
+                logFile.delete();
         }
     }
 
@@ -115,7 +122,7 @@ public class LogUtility extends EngineUtility {
                 appendLine(new LogLineStruct(logLevel, timeStamp, lines[i]));
 
             if (logLevel == LogLevel.ERROR)
-                openLogFile(timeStamp);
+                errored = true;
 
             if (logWriter != null)
                 logWriter.flush();

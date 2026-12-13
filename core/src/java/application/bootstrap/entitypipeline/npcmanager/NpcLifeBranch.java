@@ -46,7 +46,8 @@ class NpcLifeBranch extends BranchPackage {
      * life ends no later than the day the world's saves say the being fell
      * by a blow, so a death in play runs through everything traced after it.
      * isCheckDue() spaces out the looks taken over residents, and isUnseen()
-     * says whether one may come or go without any player seeing it.
+     * says whether one may come, go or be stood anew without any player
+     * seeing it.
      */
 
     // Internal
@@ -485,11 +486,12 @@ class NpcLifeBranch extends BranchPackage {
         return true;
     }
 
-    // True when the resident may come or go unseen: calm, free of any talk, and with no player near
+    // True when the resident may come, go or be stood anew unseen: calm, free of any talk, and out of every player's
+    // sight
     boolean isUnseen(int resident) {
         return residents.getMind(resident) == NpcMind.CALM
                 && !residents.isTalking(resident)
                 && residents.getChat(resident) == null
-                && !npcPerceptionBranch.isPlayerWithin(resident, EngineSetting.NPC_LIFE_UNSEEN_BLOCKS);
+                && !npcPerceptionBranch.isWatched(resident);
     }
 }

@@ -63,7 +63,10 @@ dependencies {
 
 def os = System.properties['os.name'].toLowerCase()
 def logDirectory = rootProject.file('logs')
+// Running out of memory crashes the JVM at once, so the crash report lands in the log directory beside the session's
+// log rather than the failure unwinding through code that would itself need memory to report it.
 def sharedJvmArgs = [
+  '-XX:+CrashOnOutOfMemoryError',
   "-XX:ErrorFile=${logDirectory}/AdventureRPG_%p.log".toString(),
   "-Dadventurerpg.logDirectory=${logDirectory}".toString()
 ]

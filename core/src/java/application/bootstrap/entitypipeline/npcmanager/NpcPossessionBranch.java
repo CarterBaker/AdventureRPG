@@ -495,8 +495,9 @@ class NpcPossessionBranch extends BranchPackage {
 
         double day = clockManager.getCalendarDay();
         NpcLedgerStruct ledger = resolveLedger(place, day);
-        boolean unseen = !ledger.isStood() || !npcPerceptionBranch.isPlayerNear(
-                worldHandle, frameChunk, spawn.getBlockX(), spawn.getBlockZ(), EngineSetting.NPC_LIFE_UNSEEN_BLOCKS);
+        boolean unseen = !ledger.isStood() || !npcPerceptionBranch.isWatchedAt(
+                worldHandle, frameChunk, spawn.getBlockX(), spawn.getBlockY() + EngineSetting.NPC_SEEN_EYE_BLOCKS,
+                spawn.getBlockZ());
 
         place2Spawn.put(place, spawn);
 
