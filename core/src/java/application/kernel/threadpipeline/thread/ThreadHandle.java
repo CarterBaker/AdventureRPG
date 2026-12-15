@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 public class ThreadHandle extends HandlePackage {
@@ -48,16 +49,14 @@ public class ThreadHandle extends HandlePackage {
     }
 
     public void dispose() {
-
         if (executor != null && !executor.isShutdown()) {
 
             executor.shutdown();
 
             try {
-                if (!executor.awaitTermination(5, TimeUnit.SECONDS))
+                if (!executor.awaitTermination(EngineSetting.THREAD_SHUTDOWN_TIMEOUT_SECONDS, TimeUnit.SECONDS))
                     executor.shutdownNow();
             }
-
             catch (InterruptedException e) {
                 executor.shutdownNow();
                 Thread.currentThread().interrupt();
@@ -76,6 +75,7 @@ public class ThreadHandle extends HandlePackage {
     }
 
     public void endTask(long taskNanos) {
+
         inFlightCount.decrementAndGet();
         busyNanos.addAndGet(taskNanos);
         completedTasks.incrementAndGet();
@@ -89,7 +89,7 @@ public class ThreadHandle extends HandlePackage {
         return inFlightCapacity;
     }
 
-    // Load \\
+    // Accessible \\
 
     public long getBusyNanos() {
         return busyNanos.get();
@@ -98,8 +98,6 @@ public class ThreadHandle extends HandlePackage {
     public long getCompletedTasks() {
         return completedTasks.get();
     }
-
-    // Accessible \\
 
     public String getThreadName() {
         return threadName;

@@ -3,9 +3,8 @@ package engine.root;
 public enum EngineState {
 
     /*
-     * EngineState represents the high-level lifecycle state of the game
-     * within the engine. The `accessible` flag indicates whether gameplay
-     * systems are permitted to run in this state.
+     * The engine's own lifecycle state: the kernel and bootstrap cycles, the create and start cycles that bring
+     * every context up, the running update cycle, and exit.
      */
 
     KERNEL,

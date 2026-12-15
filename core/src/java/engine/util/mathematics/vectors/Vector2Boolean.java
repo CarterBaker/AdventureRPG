@@ -11,9 +11,10 @@ public class Vector2Boolean extends EngineUtility {
     // Data
     public boolean x, y;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector2Boolean(boolean x, boolean y) {
+
         this.x = x;
         this.y = y;
     }
@@ -33,8 +34,10 @@ public class Vector2Boolean extends EngineUtility {
     // Set \\
 
     public Vector2Boolean set(boolean x, boolean y) {
+
         this.x = x;
         this.y = y;
+
         return this;
     }
 
@@ -49,8 +52,10 @@ public class Vector2Boolean extends EngineUtility {
     // And \\
 
     public Vector2Boolean and(boolean x, boolean y) {
+
         this.x = this.x && x;
         this.y = this.y && y;
+
         return this;
     }
 
@@ -65,8 +70,10 @@ public class Vector2Boolean extends EngineUtility {
     // Or \\
 
     public Vector2Boolean or(boolean x, boolean y) {
+
         this.x = this.x || x;
         this.y = this.y || y;
+
         return this;
     }
 
@@ -81,8 +88,10 @@ public class Vector2Boolean extends EngineUtility {
     // Xor \\
 
     public Vector2Boolean xor(boolean x, boolean y) {
+
         this.x = this.x ^ x;
         this.y = this.y ^ y;
+
         return this;
     }
 
@@ -97,27 +106,21 @@ public class Vector2Boolean extends EngineUtility {
     // Not \\
 
     public Vector2Boolean not() {
+
         this.x = !this.x;
         this.y = !this.y;
+
         return this;
-    }
-
-    // Utility \\
-
-    public boolean any() {
-        return x || y;
-    }
-
-    public boolean all() {
-        return x && y;
     }
 
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Vector2Boolean v)
             return x == v.x && y == v.y;
+
         return false;
     }
 
@@ -129,5 +132,15 @@ public class Vector2Boolean extends EngineUtility {
     @Override
     public String toString() {
         return "Vector2Boolean(" + x + ", " + y + ")";
+    }
+
+    // Utility \\
+
+    public boolean any() {
+        return x || y;
+    }
+
+    public boolean all() {
+        return x && y;
     }
 }

@@ -5,6 +5,7 @@ import java.util.concurrent.Executors;
 
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 
 class ThreadBuilder extends BuilderPackage {
 
@@ -16,12 +17,15 @@ class ThreadBuilder extends BuilderPackage {
     // Build \\
 
     ThreadHandle build(String threadName, int threadSize, int inFlightCapacity) {
+
         ExecutorService executor = Executors.newFixedThreadPool(
                 threadSize,
-                new NamedThreadFactory(threadName + "-"));
+                new NamedThreadFactory(threadName + EngineSetting.THREAD_NAME_SEPARATOR));
         ThreadHandle threadHandle = create(ThreadHandle.class);
+
         threadHandle.constructor(threadName, threadSize, executor);
         threadHandle.configureBackpressure(inFlightCapacity);
+
         return threadHandle;
     }
 }

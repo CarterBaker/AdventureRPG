@@ -55,7 +55,6 @@ public final class PackedColorUtility extends EngineUtility {
         return pack(red(packed) * factor, green(packed) * factor, blue(packed) * factor);
     }
 
-    // One color tinted by another, channel by channel, as a texture is tinted by its color
     public static int multiply(int color, int tint) {
         return pack(
                 red(color) * red(tint) / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
@@ -72,7 +71,6 @@ public final class PackedColorUtility extends EngineUtility {
 
     // Unpack \\
 
-    // The opaque Color a packed color stands for, each channel in [0, 1]
     public static Color toColor(int packed) {
         return new Color(
                 red(packed) / EngineSetting.COLOR_CHANNEL_BYTE_MAX,

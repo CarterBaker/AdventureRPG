@@ -50,7 +50,7 @@ public class SkinnedAppearanceStruct extends StructPackage {
         Arrays.fill(texels, 0f);
 
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
-            setColor(skinnedColor, Color.WHITE);
+            setColor(skinnedColor, EngineSetting.COLOR_WHITE);
 
         morphMesh = null;
         morphWeights = null;

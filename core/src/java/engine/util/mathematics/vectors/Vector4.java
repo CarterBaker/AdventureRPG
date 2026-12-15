@@ -11,9 +11,10 @@ public class Vector4 extends EngineUtility {
     // Data
     public float x, y, z, w;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector4(float x, float y, float z, float w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
@@ -35,10 +36,12 @@ public class Vector4 extends EngineUtility {
     // Set \\
 
     public Vector4 set(float x, float y, float z, float w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
         this.w = w;
+
         return this;
     }
 
@@ -53,10 +56,12 @@ public class Vector4 extends EngineUtility {
     // Addition \\
 
     public Vector4 add(float x, float y, float z, float w) {
+
         this.x += x;
         this.y += y;
         this.z += z;
         this.w += w;
+
         return this;
     }
 
@@ -71,10 +76,12 @@ public class Vector4 extends EngineUtility {
     // Subtraction \\
 
     public Vector4 subtract(float x, float y, float z, float w) {
+
         this.x -= x;
         this.y -= y;
         this.z -= z;
         this.w -= w;
+
         return this;
     }
 
@@ -89,10 +96,12 @@ public class Vector4 extends EngineUtility {
     // Multiplication \\
 
     public Vector4 multiply(float x, float y, float z, float w) {
+
         this.x *= x;
         this.y *= y;
         this.z *= z;
         this.w *= w;
+
         return this;
     }
 
@@ -107,12 +116,15 @@ public class Vector4 extends EngineUtility {
     // Division \\
 
     public Vector4 divide(float x, float y, float z, float w) {
+
         if (x == 0 || y == 0 || z == 0 || w == 0)
             throwException("Division by zero");
+
         this.x /= x;
         this.y /= y;
         this.z /= z;
         this.w /= w;
+
         return this;
     }
 
@@ -135,43 +147,52 @@ public class Vector4 extends EngineUtility {
     }
 
     public Vector4 normalize() {
+
         float len = length();
+
         if (len == 0)
             return this;
+
         this.x /= len;
         this.y /= len;
         this.z /= len;
         this.w /= len;
+
         return this;
-    }
-
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
     }
 
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Vector4 v)
             return this.x == v.x && this.y == v.y && this.z == v.z && this.w == v.w;
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int result = 17;
+
         result = 31 * result + Float.hashCode(x);
         result = 31 * result + Float.hashCode(y);
         result = 31 * result + Float.hashCode(z);
         result = 31 * result + Float.hashCode(w);
+
         return result;
     }
 
     @Override
     public String toString() {
         return "Vector4(" + x + ", " + y + ", " + z + ", " + w + ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return x != 0 || y != 0 || z != 0 || w != 0;
     }
 }

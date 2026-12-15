@@ -20,10 +20,11 @@ public class ThreadManager extends ManagerPackage {
     // Retrieval Mapping
     private Object2ObjectOpenHashMap<String, ThreadHandle> threadName2ThreadHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         create(ThreadLoader.class);
         this.threadName2ThreadHandle = new Object2ObjectOpenHashMap<>();
     }
@@ -35,8 +36,10 @@ public class ThreadManager extends ManagerPackage {
 
     @Override
     protected void dispose() {
+
         for (ThreadHandle handle : threadName2ThreadHandle.values())
             handle.dispose();
+
         threadName2ThreadHandle.clear();
     }
 
@@ -56,25 +59,29 @@ public class ThreadManager extends ManagerPackage {
 
     public ThreadHandle getThreadHandleFromThreadName(String threadName) {
 
-        ThreadHandle handle = threadName2ThreadHandle.get(threadName);
+        ThreadHandle threadHandle = threadName2ThreadHandle.get(threadName);
 
-        if (handle == null) {
+        if (threadHandle == null) {
 
             request(threadName);
-            handle = threadName2ThreadHandle.get(threadName);
+            threadHandle = threadName2ThreadHandle.get(threadName);
 
-            if (handle == null)
+            if (threadHandle == null)
                 throwException("[InternalThreadManager] Thread not found after load: \"" + threadName + "\"");
         }
 
-        return handle;
+        return threadHandle;
     }
 
     public Future<?> executeAsync(ThreadHandle handle, Runnable task) {
+
         Runnable isolatedTask = internal.isolateAsync(task);
+
         handle.beginTask();
+
         return handle.getExecutor().submit(() -> {
             long start = System.nanoTime();
+
             try {
                 isolatedTask.run();
             } finally {

@@ -18,7 +18,7 @@ public class Lwjgl3LauncherEditor {
 
         Lwjgl3LauncherUtility.configureAwtForEngineRasterization();
 
-        if (StartupHelper.startNewJvmIfRequired())
+        if (StartupUtility.startNewJvmIfRequired())
             return;
 
         Lwjgl3LauncherUtility.launchFramed(

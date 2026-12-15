@@ -34,7 +34,7 @@ class SystemSampleBranch extends BranchPackage {
     private int historyFrames;
     private float nanosPerMilli;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,20 +52,20 @@ class SystemSampleBranch extends BranchPackage {
 
     void recordSystem(SystemPackage system, ProfilerPhase phase, long nanos) {
 
-        ProfilerSystemStruct profilerSystem = system2ProfilerSystem.get(system);
+        ProfilerSystemStruct profilerSystemStruct = system2ProfilerSystem.get(system);
 
-        if (profilerSystem == null) {
-            profilerSystem = new ProfilerSystemStruct(
+        if (profilerSystemStruct == null) {
+            profilerSystemStruct = new ProfilerSystemStruct(
                     system.getClass().getSimpleName(),
                     resolveGroupName(system),
                     historyFrames);
-            system2ProfilerSystem.put(system, profilerSystem);
+            system2ProfilerSystem.put(system, profilerSystemStruct);
         }
 
         float millis = nanos / nanosPerMilli;
 
-        profilerSystem.accumulate(phase, millis);
-        resolveGroupSample(profilerSystem.getGroupName()).accumulate(millis);
+        profilerSystemStruct.accumulate(phase, millis);
+        resolveGroupSample(profilerSystemStruct.getGroupName()).accumulate(millis);
     }
 
     private String resolveGroupName(SystemPackage system) {
@@ -88,14 +88,14 @@ class SystemSampleBranch extends BranchPackage {
 
     private ProfilerSampleStruct resolveGroupSample(String groupName) {
 
-        ProfilerSampleStruct sample = groupName2Sample.get(groupName);
+        ProfilerSampleStruct profilerSampleStruct = groupName2Sample.get(groupName);
 
-        if (sample == null) {
-            sample = new ProfilerSampleStruct(groupName, historyFrames);
-            groupName2Sample.put(groupName, sample);
+        if (profilerSampleStruct == null) {
+            profilerSampleStruct = new ProfilerSampleStruct(groupName, historyFrames);
+            groupName2Sample.put(groupName, profilerSampleStruct);
         }
 
-        return sample;
+        return profilerSampleStruct;
     }
 
     // Frame \\
@@ -108,10 +108,11 @@ class SystemSampleBranch extends BranchPackage {
 
         while (iterator.hasNext()) {
 
-            ProfilerSystemStruct profilerSystem = iterator.next().getValue();
-            profilerSystem.commit(frameIndex, capturing);
+            ProfilerSystemStruct profilerSystemStruct = iterator.next().getValue();
 
-            if (frameIndex - profilerSystem.getTotal().getLastActiveFrame() > historyFrames)
+            profilerSystemStruct.commit(frameIndex, capturing);
+
+            if (frameIndex - profilerSystemStruct.getTotal().getLastActiveFrame() > historyFrames)
                 iterator.remove();
         }
 

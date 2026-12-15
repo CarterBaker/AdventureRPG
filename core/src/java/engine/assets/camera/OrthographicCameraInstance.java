@@ -12,29 +12,29 @@ public class OrthographicCameraInstance extends InstancePackage {
      */
 
     // Internal
-    private OrthographicCameraData data;
+    private OrthographicCameraData orthographicCameraData;
 
     // Constructor \\
 
-    public void constructor(OrthographicCameraData data) {
-        this.data = data;
+    public void constructor(OrthographicCameraData orthographicCameraData) {
+        this.orthographicCameraData = orthographicCameraData;
     }
 
     // Accessible \\
 
     public OrthographicCameraData getOrthographicCameraData() {
-        return data;
+        return orthographicCameraData;
     }
 
     public void updateViewport(float width, float height) {
-        data.updateViewport(width, height);
+        orthographicCameraData.updateViewport(width, height);
     }
 
     public Matrix4 getProjection() {
-        return data.getProjection();
+        return orthographicCameraData.getProjection();
     }
 
     public Vector2 getScreenSize() {
-        return data.getScreenSize();
+        return orthographicCameraData.getScreenSize();
     }
 }

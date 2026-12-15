@@ -39,7 +39,6 @@ public final class NaturalNoiseUtility extends EngineUtility {
         return lattice;
     }
 
-    // All four channels at once, periodic on both lattice axes, written into out from offset
     public static void sample(float[] lattice, double latticeA, double latticeB, float[] out, int offset) {
 
         double cellA = Math.floor(latticeA);
@@ -66,8 +65,6 @@ public final class NaturalNoiseUtility extends EngineUtility {
         }
     }
 
-    // Lattice coordinate of a world block coordinate on a wrapping axis, folded into one period first so world
-    // coordinates of any size keep full precision
     public static double toWrappedLattice(double worldBlocks) {
 
         double period = EngineSetting.NATURAL_NOISE_PERIOD_BLOCKS;
@@ -82,9 +79,6 @@ public final class NaturalNoiseUtility extends EngineUtility {
 
     // Fields \\
 
-    // The near-ring detail vector and the edge warp at a world position, both pure functions of it. The detail
-    // is unit-ranged and split against a face normal by its consumer; the warp is in blocks, the full offset a
-    // natural vertex at that position is drawn at. Scratch holds one set of channels per projection plane.
     public static void sampleFields(
             float[] lattice,
             double worldX, double worldY, double worldZ,
@@ -124,7 +118,6 @@ public final class NaturalNoiseUtility extends EngineUtility {
                 (primaryZ + fineZ * share) * normalize * EngineSetting.NATURAL_EDGE_WARP_HORIZONTAL_BLOCKS);
     }
 
-    // The three projections of a position, at frequency times the lattice, into scratch
     private static void samplePlanes(
             float[] lattice,
             double latticeX, double latticeY, double latticeZ,
@@ -137,6 +130,15 @@ public final class NaturalNoiseUtility extends EngineUtility {
         sample(lattice, latticeX * frequency, planeXYB * frequency, scratch, PLANE_XY);
     }
 
+    // Tessellation Tier \\
+
+    public static float getNearDensityMaxSqDistBlocks(float detailRadius) {
+
+        float densityRadius = Math.max(detailRadius, 0f) + EngineSetting.NATURAL_NOISE_DETAIL_DENSITY_MARGIN_BLOCKS;
+
+        return densityRadius * densityRadius;
+    }
+
     // Utility \\
 
     private static float fade(float t) {
@@ -145,13 +147,5 @@ public final class NaturalNoiseUtility extends EngineUtility {
 
     private static float mix(float a, float b, float t) {
         return a + (b - a) * t;
-    }
-
-    // Tessellation Tier \\
-
-    // Squared distance in blocks within which a chunk's center takes the near tessellation density
-    public static float getNearDensityMaxSqDistBlocks(float detailRadius) {
-        float densityRadius = Math.max(detailRadius, 0f) + EngineSetting.NATURAL_NOISE_DETAIL_DENSITY_MARGIN_BLOCKS;
-        return densityRadius * densityRadius;
     }
 }

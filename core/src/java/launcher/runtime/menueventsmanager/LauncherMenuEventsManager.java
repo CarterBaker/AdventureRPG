@@ -17,6 +17,7 @@ public class LauncherMenuEventsManager extends ManagerPackage {
 
     @Override
     protected void create() {
+
         create(LauncherMenuBranch.class);
         create(SettingsMenuBranch.class);
         create(SettingsOptionBranch.class);

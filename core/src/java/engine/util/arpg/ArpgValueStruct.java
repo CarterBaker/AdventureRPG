@@ -95,6 +95,7 @@ public final class ArpgValueStruct extends ArpgElementStruct {
     private static double widenFloat(float value) {
 
         double decimal = Double.parseDouble(Float.toString(value));
+
         return (float) decimal == value ? decimal : value;
     }
 
@@ -134,7 +135,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public String getAsString() {
-
         return switch (valueType) {
             case STRING -> stringValue;
             case BOOLEAN -> Boolean.toString(booleanValue);
@@ -146,7 +146,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public int getAsInt() {
-
         return switch (valueType) {
             case INTEGER -> (int) integerValue;
             case DECIMAL -> (int) decimalValue;
@@ -156,7 +155,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public long getAsLong() {
-
         return switch (valueType) {
             case INTEGER -> integerValue;
             case DECIMAL -> (long) decimalValue;
@@ -166,7 +164,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public float getAsFloat() {
-
         return switch (valueType) {
             case INTEGER -> integerValue;
             case DECIMAL -> (float) decimalValue;
@@ -176,7 +173,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public double getAsDouble() {
-
         return switch (valueType) {
             case INTEGER -> integerValue;
             case DECIMAL -> decimalValue;
@@ -246,7 +242,6 @@ public final class ArpgValueStruct extends ArpgElementStruct {
 
     @Override
     public int hashCode() {
-
         return switch (valueType) {
             case STRING -> stringValue.hashCode();
             case BOOLEAN -> Boolean.hashCode(booleanValue);

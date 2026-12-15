@@ -30,15 +30,19 @@ public class CursorSystem extends SystemPackage {
     // Capture — package-private, driven by InputManager \\
 
     void capture(WindowInstance window) {
+
         windowManager.captureLockWindow(window);
         internal.windowPlatform.getInputForWindow(window.getGLWindow()).setCursorCatched(true);
     }
 
     void releaseCapture() {
-        WindowInstance previouslyCaptured = windowManager.getCapturedWindow();
+
+        WindowInstance previouslyCapturedWindowInstance = windowManager.getCapturedWindow();
+
         windowManager.releaseCaptureLock();
-        if (previouslyCaptured != null)
-            internal.windowPlatform.getInputForWindow(previouslyCaptured.getGLWindow()).setCursorCatched(false);
+
+        if (previouslyCapturedWindowInstance != null)
+            internal.windowPlatform.getInputForWindow(previouslyCapturedWindowInstance.getGLWindow()).setCursorCatched(false);
     }
 
     void releaseCaptureIfOwner(WindowInstance window) {

@@ -18,6 +18,7 @@ public class LauncherManager extends ManagerPackage {
     // Management \\
 
     public void launch() {
+
         this.launchRequested = true;
         internal.windowPlatform.exit();
     }

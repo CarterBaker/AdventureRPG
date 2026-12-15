@@ -12,15 +12,15 @@ public class QueueItemHandle extends HandlePackage {
     private String queueItemName;
     private int queueItemID;
 
-    // Internal \\
+    // Constructor \\
 
     void constructor(
             String queueItemName,
-            int QueueItemID) {
+            int queueItemID) {
 
         // Internal
         this.queueItemName = queueItemName;
-        this.queueItemID = QueueItemID;
+        this.queueItemID = queueItemID;
     }
 
     // Accessible \\

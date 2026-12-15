@@ -11,9 +11,10 @@ public class Vector4Double extends EngineUtility {
     // Data
     public double x, y, z, w;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector4Double(double x, double y, double z, double w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
@@ -35,10 +36,12 @@ public class Vector4Double extends EngineUtility {
     // Set \\
 
     public Vector4Double set(double x, double y, double z, double w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
         this.w = w;
+
         return this;
     }
 
@@ -53,10 +56,12 @@ public class Vector4Double extends EngineUtility {
     // Addition \\
 
     public Vector4Double add(double x, double y, double z, double w) {
+
         this.x += x;
         this.y += y;
         this.z += z;
         this.w += w;
+
         return this;
     }
 
@@ -71,10 +76,12 @@ public class Vector4Double extends EngineUtility {
     // Subtraction \\
 
     public Vector4Double subtract(double x, double y, double z, double w) {
+
         this.x -= x;
         this.y -= y;
         this.z -= z;
         this.w -= w;
+
         return this;
     }
 
@@ -89,10 +96,12 @@ public class Vector4Double extends EngineUtility {
     // Multiplication \\
 
     public Vector4Double multiply(double x, double y, double z, double w) {
+
         this.x *= x;
         this.y *= y;
         this.z *= z;
         this.w *= w;
+
         return this;
     }
 
@@ -107,12 +116,15 @@ public class Vector4Double extends EngineUtility {
     // Division \\
 
     public Vector4Double divide(double x, double y, double z, double w) {
+
         if (x == 0 || y == 0 || z == 0 || w == 0)
             throwException("Division by zero");
+
         this.x /= x;
         this.y /= y;
         this.z /= z;
         this.w /= w;
+
         return this;
     }
 
@@ -135,43 +147,52 @@ public class Vector4Double extends EngineUtility {
     }
 
     public Vector4Double normalize() {
+
         double len = length();
+
         if (len == 0)
             return this;
+
         this.x /= len;
         this.y /= len;
         this.z /= len;
         this.w /= len;
+
         return this;
-    }
-
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
     }
 
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Vector4Double v)
             return this.x == v.x && this.y == v.y && this.z == v.z && this.w == v.w;
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int result = 17;
+
         result = 31 * result + Double.hashCode(x);
         result = 31 * result + Double.hashCode(y);
         result = 31 * result + Double.hashCode(z);
         result = 31 * result + Double.hashCode(w);
+
         return result;
     }
 
     @Override
     public String toString() {
         return "Vector4Double(" + x + ", " + y + ", " + z + ", " + w + ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return x != 0 || y != 0 || z != 0 || w != 0;
     }
 }

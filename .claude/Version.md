@@ -4,9 +4,9 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 217
-Task: NpcLiveSchedules
-Applied: 2026-12-13
+Delivery: 218
+Task: EngineCore
+Applied: 2026-12-15
 
 ## Log
 
@@ -227,3 +227,4 @@ Applied: 2026-12-13
 - 215, 2026-12-11, PossessionsWorldItemsStorms
 - 216, 2026-12-11, ClosedFormAndRoamingLives
 - 217, 2026-12-13, NpcLiveSchedules
+- 218, 2026-12-15, EngineCore

@@ -71,9 +71,12 @@ public final class SeamlessAxisNoiseUtility extends EngineUtility {
     }
 
     private static double wrapIntoRange(double value, double range) {
+
         double wrapped = value % range;
+
         if (wrapped < 0)
             wrapped += range;
+
         return wrapped;
     }
 }

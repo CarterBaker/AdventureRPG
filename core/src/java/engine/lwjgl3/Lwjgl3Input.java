@@ -53,14 +53,15 @@ class Lwjgl3Input implements Input {
     private long cursorResizeNWSE;
     private long cursorResizeNESW;
 
-    // Scroll State — accumulated this frame, reset in endFrame()
+    // Scroll State
     private float scrollX;
     private float scrollY;
 
-    // Sprite Cursor Cache — gpuHandle → GLFW cursor handle
+    // Sprite Cursor Cache
     private final Int2LongOpenHashMap spriteCursorCache = new Int2LongOpenHashMap();
 
     Lwjgl3Input(long window) {
+
         this.window = window;
         this.spriteCursorCache.defaultReturnValue(0L);
     }
@@ -89,6 +90,7 @@ class Lwjgl3Input implements Input {
     private double toYUp(double yDown) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer height = stack.mallocInt(1);
+
             GLFW.glfwGetWindowSize(window, null, height);
             return height.get(0) - yDown;
         }
@@ -99,6 +101,7 @@ class Lwjgl3Input implements Input {
         if (action == GLFW.GLFW_PRESS) {
             heldButtons.add(button);
             clickedButtons.add(button);
+
             for (int i = 0; i < listeners.size(); i++)
                 listeners.get(i).onMouseDown(button, (int) cursorX, (int) cursorY);
         }
@@ -106,14 +109,17 @@ class Lwjgl3Input implements Input {
         if (action == GLFW.GLFW_RELEASE) {
             heldButtons.remove(button);
             releasedButtons.add(button);
+
             for (int i = 0; i < listeners.size(); i++)
                 listeners.get(i).onMouseUp(button, (int) cursorX, (int) cursorY);
         }
     }
 
     void onScroll(double dx, double dy) {
+
         scrollX += (float) dx;
         scrollY += (float) dy;
+
         for (int i = 0; i < listeners.size(); i++)
             listeners.get(i).onScroll((float) dx, (float) dy);
     }
@@ -124,6 +130,7 @@ class Lwjgl3Input implements Input {
             heldKeys.add(key);
             clickedKeys.add(key);
             repeatedKeys.add(key);
+
             for (int i = 0; i < listeners.size(); i++)
                 listeners.get(i).onKeyDown(key);
         }
@@ -134,6 +141,7 @@ class Lwjgl3Input implements Input {
         if (action == GLFW.GLFW_RELEASE) {
             heldKeys.remove(key);
             releasedKeys.add(key);
+
             for (int i = 0; i < listeners.size(); i++)
                 listeners.get(i).onKeyUp(key);
         }
@@ -145,6 +153,7 @@ class Lwjgl3Input implements Input {
     }
 
     void endFrame() {
+
         deltaX = 0;
         deltaY = 0;
         scrollX = 0;
@@ -157,6 +166,7 @@ class Lwjgl3Input implements Input {
     }
 
     public void initCursors() {
+
         this.cursorDefault = GLFW.glfwCreateStandardCursor(GLFW.GLFW_ARROW_CURSOR);
         this.cursorResizeH = GLFW.glfwCreateStandardCursor(GLFW.GLFW_HRESIZE_CURSOR);
         this.cursorResizeV = GLFW.glfwCreateStandardCursor(GLFW.GLFW_VRESIZE_CURSOR);
@@ -165,6 +175,7 @@ class Lwjgl3Input implements Input {
     }
 
     public void setCursorShape(long windowHandle, int shape) {
+
         long cursor = switch (shape) {
             case EngineSetting.CURSOR_RESIZE_H -> cursorResizeH;
             case EngineSetting.CURSOR_RESIZE_V -> cursorResizeV;
@@ -172,10 +183,12 @@ class Lwjgl3Input implements Input {
             case EngineSetting.CURSOR_RESIZE_NESW -> cursorResizeNESW;
             default -> cursorDefault;
         };
+
         GLFW.glfwSetCursor(windowHandle, cursor);
     }
 
     public void destroyCursors() {
+
         destroyCursor(cursorDefault);
         destroyCursor(cursorResizeH);
         destroyCursor(cursorResizeV);
@@ -188,7 +201,6 @@ class Lwjgl3Input implements Input {
         spriteCursorCache.clear();
     }
 
-    // A display without a cursor shape hands back no cursor for it, and there is nothing to destroy
     private void destroyCursor(long cursor) {
         if (cursor != 0L)
             GLFW.glfwDestroyCursor(cursor);
@@ -216,7 +228,6 @@ class Lwjgl3Input implements Input {
         return heldKeys.contains(key);
     }
 
-    // Pressed this frame, or repeated by the operating system while held
     @Override
     public boolean isKeyRepeated(int key) {
         return repeatedKeys.contains(key);
@@ -286,12 +297,14 @@ class Lwjgl3Input implements Input {
         long cursor = spriteCursorCache.get(gpuHandle);
 
         if (cursor == 0L) {
-            ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * 4);
+            ByteBuffer pixels = BufferUtils.createByteBuffer(width * height * EngineSetting.BYTES_PER_PIXEL_RGBA);
+
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, gpuHandle);
             GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
 
             GLFWImage image = GLFWImage.malloc();
+
             image.set(width, height, pixels);
             cursor = GLFW.glfwCreateCursor(image, 0, 0);
             image.free();
@@ -308,6 +321,7 @@ class Lwjgl3Input implements Input {
     }
 
     void refreshCursor(double x, double yDown) {
+
         cursorX = x;
         cursorY = toYUp(yDown);
     }

@@ -51,11 +51,14 @@ public class QueueInstance extends InstancePackage {
     // Management \\
 
     public QueueItemHandle addQueueItem(String queueItemName) {
+
         int id = totalQueues++;
-        QueueItemHandle handle = create(QueueItemHandle.class);
-        handle.constructor(queueItemName, id);
-        items.put(id, handle);
-        return handle;
+        QueueItemHandle queueItemHandle = create(QueueItemHandle.class);
+
+        queueItemHandle.constructor(queueItemName, id);
+        items.put(id, queueItemHandle);
+
+        return queueItemHandle;
     }
 
     // Accessible \\

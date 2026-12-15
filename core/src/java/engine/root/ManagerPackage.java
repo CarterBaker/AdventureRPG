@@ -84,8 +84,11 @@ public abstract class ManagerPackage extends SystemPackage {
                     this.settings,
                     this.internal,
                     this);
+
             var constructor = systemClass.getDeclaredConstructor();
+
             constructor.setAccessible(true);
+
             T systemPackage = constructor.newInstance();
             return this.registerSystem(systemPackage);
         } catch (Exception e) {
@@ -119,7 +122,6 @@ public abstract class ManagerPackage extends SystemPackage {
     }
 
     void unregister(Class<?> systemClass) {
-
         if (this.context != null)
             this.context.unregisterLocal(systemClass);
         else
@@ -168,6 +170,7 @@ public abstract class ManagerPackage extends SystemPackage {
                     "Release call was attempted on the game engine itself. This is not allowed under any circumstance");
 
         this.internalRelease(systemClass);
+
         return null;
     }
 
@@ -188,6 +191,7 @@ public abstract class ManagerPackage extends SystemPackage {
 
             Class<?> systemClass = this.garbageCollection.get(i);
             SystemPackage systemPackage = this.lookupRegistered(systemClass);
+
             this.unregister(systemClass);
             this.systemCollection.remove(systemPackage);
 

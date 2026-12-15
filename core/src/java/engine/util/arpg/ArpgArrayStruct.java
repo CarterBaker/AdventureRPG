@@ -39,7 +39,7 @@ public final class ArpgArrayStruct extends ArpgElementStruct implements Iterable
         return this;
     }
 
-    // Management \\
+    // Elements \\
 
     public void add(ArpgElementStruct element) {
         elements.add(element != null ? element : ArpgNullStruct.INSTANCE);
@@ -85,25 +85,6 @@ public final class ArpgArrayStruct extends ArpgElementStruct implements Iterable
         return elements.remove(element);
     }
 
-    // Accessible \\
-
-    public ArpgElementStruct get(int index) {
-        return elements.get(index);
-    }
-
-    public int size() {
-        return elements.size();
-    }
-
-    public boolean isEmpty() {
-        return elements.isEmpty();
-    }
-
-    @Override
-    public Iterator<ArpgElementStruct> iterator() {
-        return elements.iterator();
-    }
-
     // Copy \\
 
     @Override
@@ -132,5 +113,24 @@ public final class ArpgArrayStruct extends ArpgElementStruct implements Iterable
     @Override
     public int hashCode() {
         return elements.hashCode();
+    }
+
+    // Accessible \\
+
+    public ArpgElementStruct get(int index) {
+        return elements.get(index);
+    }
+
+    public int size() {
+        return elements.size();
+    }
+
+    public boolean isEmpty() {
+        return elements.isEmpty();
+    }
+
+    @Override
+    public Iterator<ArpgElementStruct> iterator() {
+        return elements.iterator();
     }
 }

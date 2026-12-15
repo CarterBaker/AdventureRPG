@@ -11,9 +11,10 @@ public class Vector3Boolean extends EngineUtility {
     // Data
     public boolean x, y, z;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector3Boolean(boolean x, boolean y, boolean z) {
+
         this.x = x;
         this.y = y;
         this.z = z;
@@ -34,9 +35,11 @@ public class Vector3Boolean extends EngineUtility {
     // Set \\
 
     public Vector3Boolean set(boolean x, boolean y, boolean z) {
+
         this.x = x;
         this.y = y;
         this.z = z;
+
         return this;
     }
 
@@ -51,9 +54,11 @@ public class Vector3Boolean extends EngineUtility {
     // And \\
 
     public Vector3Boolean and(boolean x, boolean y, boolean z) {
+
         this.x = this.x && x;
         this.y = this.y && y;
         this.z = this.z && z;
+
         return this;
     }
 
@@ -68,9 +73,11 @@ public class Vector3Boolean extends EngineUtility {
     // Or \\
 
     public Vector3Boolean or(boolean x, boolean y, boolean z) {
+
         this.x = this.x || x;
         this.y = this.y || y;
         this.z = this.z || z;
+
         return this;
     }
 
@@ -85,9 +92,11 @@ public class Vector3Boolean extends EngineUtility {
     // Xor \\
 
     public Vector3Boolean xor(boolean x, boolean y, boolean z) {
+
         this.x = this.x ^ x;
         this.y = this.y ^ y;
         this.z = this.z ^ z;
+
         return this;
     }
 
@@ -102,10 +111,38 @@ public class Vector3Boolean extends EngineUtility {
     // Not \\
 
     public Vector3Boolean not() {
+
         this.x = !this.x;
         this.y = !this.y;
         this.z = !this.z;
+
         return this;
+    }
+
+    // Java \\
+
+    @Override
+    public boolean equals(Object obj) {
+
+        if (obj instanceof Vector3Boolean v)
+            return x == v.x && y == v.y && z == v.z;
+
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+
+        int h = Boolean.hashCode(x);
+
+        h = 31 * h + Boolean.hashCode(y);
+
+        return 31 * h + Boolean.hashCode(z);
+    }
+
+    @Override
+    public String toString() {
+        return "Vector3Boolean(" + x + ", " + y + ", " + z + ")";
     }
 
     // Utility \\
@@ -116,26 +153,5 @@ public class Vector3Boolean extends EngineUtility {
 
     public boolean all() {
         return x && y && z;
-    }
-
-    // Java \\
-
-    @Override
-    public boolean equals(Object obj) {
-        if (obj instanceof Vector3Boolean v)
-            return x == v.x && y == v.y && z == v.z;
-        return false;
-    }
-
-    @Override
-    public int hashCode() {
-        int h = Boolean.hashCode(x);
-        h = 31 * h + Boolean.hashCode(y);
-        return 31 * h + Boolean.hashCode(z);
-    }
-
-    @Override
-    public String toString() {
-        return "Vector3Boolean(" + x + ", " + y + ", " + z + ")";
     }
 }

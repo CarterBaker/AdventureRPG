@@ -31,6 +31,7 @@ public class FrameRateManager extends ManagerPackage {
 
     @Override
     protected void create() {
+
         this.targetIntervalNanos = EngineSetting.NANOS_PER_SECOND / EngineSetting.TARGET_FRAME_RATE;
         this.frameStartNanos = System.nanoTime();
         this.measurementWindowStartNanos = frameStartNanos;
@@ -43,7 +44,6 @@ public class FrameRateManager extends ManagerPackage {
         this.frameStartNanos = System.nanoTime();
     }
 
-    // A fixed clock already sets every frame's time, so its frames run as fast as they can be made
     public void capFrameRate() {
 
         if (!internal.isFixedClock())

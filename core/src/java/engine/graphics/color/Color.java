@@ -6,29 +6,16 @@ import engine.root.EngineUtility;
 public class Color extends EngineUtility {
 
     /*
-     * Mutable RGBA color with float channels, named constants, and packing to
-     * and from integer formats.
+     * A mutable RGBA color with float channels, packed to and from the integer formats textures and buffers use.
      */
-
-    // Static Colors \\
-
-    public static final Color WHITE = new Color(1.0f, 1.0f, 1.0f, 1.0f);
-    public static final Color BLACK = new Color(0.0f, 0.0f, 0.0f, 1.0f);
-    public static final Color RED = new Color(1.0f, 0.0f, 0.0f, 1.0f);
-    public static final Color GREEN = new Color(0.0f, 1.0f, 0.0f, 1.0f);
-    public static final Color BLUE = new Color(0.0f, 0.0f, 1.0f, 1.0f);
-    public static final Color YELLOW = new Color(1.0f, 1.0f, 0.0f, 1.0f);
-    public static final Color CYAN = new Color(0.0f, 1.0f, 1.0f, 1.0f);
-    public static final Color MAGENTA = new Color(1.0f, 0.0f, 1.0f, 1.0f);
-    public static final Color GRAY = new Color(0.5f, 0.5f, 0.5f, 1.0f);
-    public static final Color CLEAR = new Color(0.0f, 0.0f, 0.0f, 0.0f);
 
     // Data
     public float r, g, b, a;
 
-    // Constructors \\
+    // Constructor \\
 
     public Color(float r, float g, float b, float a) {
+
         this.r = r;
         this.g = g;
         this.b = b;
@@ -57,13 +44,31 @@ public class Color extends EngineUtility {
         return new float[] { r, g, b, a };
     }
 
+    public static float rgba8888(Color color) {
+        return color.toPackedFloat();
+    }
+
+    public static float rgba8888(float r, float g, float b, float a) {
+
+        int ri = (int) (r * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+        int gi = (int) (g * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+        int bi = (int) (b * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+        int ai = (int) (a * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+        int packed = (ai << EngineSetting.ABGR_ALPHA_SHIFT) | (bi << EngineSetting.ABGR_BLUE_SHIFT)
+                | (gi << EngineSetting.ABGR_GREEN_SHIFT) | ri;
+
+        return Float.intBitsToFloat(packed & EngineSetting.ABGR_FLOAT_BITS_MASK);
+    }
+
     // Set \\
 
     public Color set(float r, float g, float b, float a) {
+
         this.r = r;
         this.g = g;
         this.b = b;
         this.a = a;
+
         return this;
     }
 
@@ -82,10 +87,12 @@ public class Color extends EngineUtility {
     // Addition \\
 
     public Color add(float r, float g, float b, float a) {
+
         this.r += r;
         this.g += g;
         this.b += b;
         this.a += a;
+
         return this;
     }
 
@@ -100,10 +107,12 @@ public class Color extends EngineUtility {
     // Subtraction \\
 
     public Color subtract(float r, float g, float b, float a) {
+
         this.r -= r;
         this.g -= g;
         this.b -= b;
         this.a -= a;
+
         return this;
     }
 
@@ -118,10 +127,12 @@ public class Color extends EngineUtility {
     // Multiplication \\
 
     public Color multiply(float r, float g, float b, float a) {
+
         this.r *= r;
         this.g *= g;
         this.b *= b;
         this.a *= a;
+
         return this;
     }
 
@@ -136,12 +147,15 @@ public class Color extends EngineUtility {
     // Division \\
 
     public Color divide(float r, float g, float b, float a) {
+
         if (r == 0 || g == 0 || b == 0 || a == 0)
             throwException("Division by zero");
+
         this.r /= r;
         this.g /= g;
         this.b /= b;
         this.a /= a;
+
         return this;
     }
 
@@ -156,24 +170,27 @@ public class Color extends EngineUtility {
     // Color Operations \\
 
     public Color clamp() {
+
         this.r = Math.max(0.0f, Math.min(1.0f, r));
         this.g = Math.max(0.0f, Math.min(1.0f, g));
         this.b = Math.max(0.0f, Math.min(1.0f, b));
         this.a = Math.max(0.0f, Math.min(1.0f, a));
+
         return this;
     }
 
     public Color lerp(Color target, float t) {
+
         this.r += t * (target.r - this.r);
         this.g += t * (target.g - this.g);
         this.b += t * (target.b - this.b);
         this.a += t * (target.a - this.a);
+
         return this;
     }
 
     // Hue, Saturation, Brightness \\
 
-    // The hue as a share of the colour wheel, 0 to 1, red at 0; 0 for a grey
     public float getHue() {
 
         float max = Math.max(r, Math.max(g, b));
@@ -182,14 +199,18 @@ public class Color extends EngineUtility {
         if (range <= 0f)
             return 0f;
 
-        float sector = max == r ? (g - b) / range : max == g ? (b - r) / range + 2f : (r - g) / range + 4f;
-        float hue = sector / 6f;
+        float sector = max == r ? (g - b) / range
+                : max == g ? (b - r) / range + EngineSetting.COLOR_HUE_GREEN_OFFSET
+                        : (r - g) / range + EngineSetting.COLOR_HUE_BLUE_OFFSET;
+        float hue = sector / EngineSetting.COLOR_HUE_SECTORS;
 
         return hue < 0f ? hue + 1f : hue;
     }
 
     public float getSaturation() {
+
         float max = Math.max(r, Math.max(g, b));
+
         return max <= 0f ? 0f : (max - Math.min(r, Math.min(g, b))) / max;
     }
 
@@ -197,10 +218,9 @@ public class Color extends EngineUtility {
         return Math.max(r, Math.max(g, b));
     }
 
-    // Sets the colour, opaque, from a hue share of the wheel, a saturation and a brightness, each 0 to 1
     public Color setHSB(float hue, float saturation, float brightness) {
 
-        float sector = (hue - (float) Math.floor(hue)) * 6f;
+        float sector = (hue - (float) Math.floor(hue)) * EngineSetting.COLOR_HUE_SECTORS;
         int index = (int) sector;
         float part = sector - index;
         float low = brightness * (1f - saturation);
@@ -208,11 +228,11 @@ public class Color extends EngineUtility {
         float rising = brightness * (1f - saturation * (1f - part));
 
         return switch (index) {
-            case 0 -> set(brightness, rising, low);
-            case 1 -> set(falling, brightness, low);
-            case 2 -> set(low, brightness, rising);
-            case 3 -> set(low, falling, brightness);
-            case 4 -> set(rising, low, brightness);
+            case EngineSetting.COLOR_HUE_SECTOR_RED_YELLOW -> set(brightness, rising, low);
+            case EngineSetting.COLOR_HUE_SECTOR_YELLOW_GREEN -> set(falling, brightness, low);
+            case EngineSetting.COLOR_HUE_SECTOR_GREEN_CYAN -> set(low, brightness, rising);
+            case EngineSetting.COLOR_HUE_SECTOR_CYAN_BLUE -> set(low, falling, brightness);
+            case EngineSetting.COLOR_HUE_SECTOR_BLUE_MAGENTA -> set(rising, low, brightness);
             default -> set(brightness, low, falling);
         };
     }
@@ -220,65 +240,56 @@ public class Color extends EngineUtility {
     // Packed Color \\
 
     public float toPackedFloat() {
-        int r = (int) (this.r * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int g = (int) (this.g * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int b = (int) (this.b * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int a = (int) (this.a * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int packed = (a << 24) | (b << 16) | (g << 8) | r;
-        return Float.intBitsToFloat(packed & 0xfeffffff);
+        return rgba8888(r, g, b, a);
     }
 
     public Color fromPackedFloat(float packed) {
+
         int intBits = Float.floatToRawIntBits(packed);
-        this.r = (intBits & 0xff) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.g = ((intBits >>> 8) & 0xff) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.b = ((intBits >>> 16) & 0xff) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.a = ((intBits >>> 24) & 0xff) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+
+        this.r = (intBits & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        this.g = ((intBits >>> EngineSetting.ABGR_GREEN_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        this.b = ((intBits >>> EngineSetting.ABGR_BLUE_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        this.a = ((intBits >>> EngineSetting.ABGR_ALPHA_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+
         return this;
-    }
-
-    // Conversion \\
-
-    public static float rgba8888(Color color) {
-        return color.toPackedFloat();
-    }
-
-    public static float rgba8888(float r, float g, float b, float a) {
-        int ri = (int) (r * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int gi = (int) (g * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int bi = (int) (b * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int ai = (int) (a * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
-        int packed = (ai << 24) | (bi << 16) | (gi << 8) | ri;
-        return Float.intBitsToFloat(packed & 0xfeffffff);
-    }
-
-    // Utility \\
-
-    public boolean hasValues() {
-        return r != 0 || g != 0 || b != 0 || a != 1.0f;
     }
 
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Color c)
             return this.r == c.r && this.g == c.g && this.b == c.b && this.a == c.a;
+
         return false;
     }
 
     @Override
     public int hashCode() {
-        int result = 17;
-        result = 31 * result + Float.hashCode(r);
-        result = 31 * result + Float.hashCode(g);
-        result = 31 * result + Float.hashCode(b);
-        result = 31 * result + Float.hashCode(a);
+
+        int result = EngineSetting.HASH_SEED;
+
+        result = EngineSetting.HASH_PRIME * result + Float.hashCode(r);
+        result = EngineSetting.HASH_PRIME * result + Float.hashCode(g);
+        result = EngineSetting.HASH_PRIME * result + Float.hashCode(b);
+        result = EngineSetting.HASH_PRIME * result + Float.hashCode(a);
+
         return result;
     }
 
     @Override
     public String toString() {
         return "Color(" + r + ", " + g + ", " + b + ", " + a + ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return r != 0 || g != 0 || b != 0 || a != 1.0f;
     }
 }

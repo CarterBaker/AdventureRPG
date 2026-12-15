@@ -35,12 +35,12 @@ public class SettingsSystem extends SystemPackage {
     private WindowManager windowManager;
 
     // UBO
-    private UBOHandle renderSettingsData;
-    private UBOHandle postProcessData;
+    private UBOHandle renderSettingsUBOHandle;
+    private UBOHandle postProcessUBOHandle;
 
     // Ranges
-    private GridRangeStruct playRange;
-    private GridRangeStruct menuRange;
+    private GridRangeStruct playRangeGridRangeStruct;
+    private GridRangeStruct menuRangeGridRangeStruct;
     private int rangeRevision;
 
     // Internal \\
@@ -49,12 +49,13 @@ public class SettingsSystem extends SystemPackage {
     protected void create() {
 
         // Ranges
-        this.playRange = new GridRangeStruct();
-        this.menuRange = new GridRangeStruct();
+        this.playRangeGridRangeStruct = new GridRangeStruct();
+        this.menuRangeGridRangeStruct = new GridRangeStruct();
     }
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.textureManager = get(TextureManager.class);
         this.windowManager = get(WindowManager.class);
@@ -63,8 +64,8 @@ public class SettingsSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.renderSettingsData = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
-        this.postProcessData = uboManager.getUBOHandleFromUBOName(EngineSetting.POST_PROCESS_UBO);
+        this.renderSettingsUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
+        this.postProcessUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.POST_PROCESS_UBO);
 
         refreshRanges();
         pushEngineSettings();
@@ -75,58 +76,51 @@ public class SettingsSystem extends SystemPackage {
     // Settings \\
 
     private void pushEngineSettings() {
-
-        // Source: EngineSetting.CHUNK_SIZE — compile-time constant (16).
-        // Cast to float so the shader can use it in division without a cast.
-        renderSettingsData.updateUniform(EngineSetting.UNIFORM_CHUNK_SIZE, (float) EngineSetting.CHUNK_SIZE);
+        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_CHUNK_SIZE, (float) EngineSetting.CHUNK_SIZE);
     }
 
     private void pushRenderSettings() {
 
-        // Source: application Settings — runtime, user-configurable
-        renderSettingsData.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) settings.maxRenderDistance);
-        renderSettingsData.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
-        renderSettingsData.updateUniform(
+        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) settings.maxRenderDistance);
+        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
+        renderSettingsUBOHandle.updateUniform(
                 EngineSetting.UNIFORM_CHARACTER_DETAIL,
                 (float) settings.characterDetailDistance);
-        renderSettingsData.updateUniform(
+        renderSettingsUBOHandle.updateUniform(
                 EngineSetting.UNIFORM_TEXTURE_ANISOTROPY,
                 textureManager.getTextureAnisotropy());
-        uboManager.push(renderSettingsData);
+        uboManager.push(renderSettingsUBOHandle);
     }
 
-    // A render slider is read live by the world shaders, so only the uniforms change
     public void applyRenderSettings() {
         pushRenderSettings();
     }
 
     public void onRenderSettingsChanged() {
+
         refreshRanges();
         this.rangeRevision++;
         pushRenderSettings();
     }
 
-    // Character detail is read live by the character shaders, so only the uniform changes
     public void applyCharacterDetail() {
         pushRenderSettings();
     }
 
     // Textures \\
 
-    // The tile pools sized again for the quality, every tier streaming back in
     public void applyTextureQuality() {
         textureManager.applyTextureQuality(settings.textureQuality);
     }
 
-    // The pools' filtering and the footprint every tile read measures with, held within what the driver allows
     public void applyTextureAnisotropy() {
+
         textureManager.applyTextureAnisotropy(settings.textureAnisotropy);
         pushRenderSettings();
     }
 
     // Ranges \\
 
-    // Tree detail is read live by the trees, so only the ranges carrying it change
     public void applyTreeDetail() {
         refreshRanges();
     }
@@ -137,13 +131,13 @@ public class SettingsSystem extends SystemPackage {
         int menuChunks = settings.menuChunkStreaming ? 1 : 0;
         int menuMacros = settings.menuMacroTerrain ? 1 : 0;
 
-        playRange.set(
+        playRangeGridRangeStruct.set(
                 settings.maxRenderDistance,
                 settings.treeDetailDistance,
                 EngineSetting.MACRO_RENDER_DISTANCE_BLOCKS * playMacros,
                 settings.treeModelDistance,
                 settings.treeSharedLevel);
-        menuRange.set(
+        menuRangeGridRangeStruct.set(
                 settings.menuRenderDistance * menuChunks,
                 settings.menuTreeDetailDistance,
                 EngineSetting.MACRO_RENDER_DISTANCE_BLOCKS * menuMacros,
@@ -156,29 +150,29 @@ public class SettingsSystem extends SystemPackage {
     public void applyPostProcessing() {
 
         // Outlines
-        postProcessData.updateUniform(EngineSetting.UNIFORM_OUTLINE_ENABLED, settings.outlines);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_OUTLINE_THICKNESS, settings.outlineThickness);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_OUTLINE_STRENGTH, settings.outlineStrength);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_ENABLED, settings.outlines);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_THICKNESS, settings.outlineThickness);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_STRENGTH, settings.outlineStrength);
 
         // Image
-        postProcessData.updateUniform(EngineSetting.UNIFORM_ANTI_ALIASING, settings.antiAliasing);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_DOF_ENABLED, settings.depthOfField);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_DOF_STRENGTH, settings.depthOfFieldStrength);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_DOF_BLUR, settings.depthOfFieldBlur);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_BLOOM_ENABLED, settings.bloom);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_BLOOM_INTENSITY, settings.bloomIntensity);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_ANTI_ALIASING, settings.antiAliasing);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_ENABLED, settings.depthOfField);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_STRENGTH, settings.depthOfFieldStrength);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_BLUR, settings.depthOfFieldBlur);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BLOOM_ENABLED, settings.bloom);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BLOOM_INTENSITY, settings.bloomIntensity);
 
         // Color
-        postProcessData.updateUniform(EngineSetting.UNIFORM_BRIGHTNESS, settings.brightness);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_CONTRAST, settings.contrast);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_SATURATION, settings.saturation);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BRIGHTNESS, settings.brightness);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_CONTRAST, settings.contrast);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_SATURATION, settings.saturation);
 
         // Lens
-        postProcessData.updateUniform(EngineSetting.UNIFORM_VIGNETTE, settings.vignette);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_CHROMATIC_ABERRATION, settings.chromaticAberration);
-        postProcessData.updateUniform(EngineSetting.UNIFORM_FILM_GRAIN, settings.filmGrain);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_VIGNETTE, settings.vignette);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_CHROMATIC_ABERRATION, settings.chromaticAberration);
+        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_FILM_GRAIN, settings.filmGrain);
 
-        uboManager.push(postProcessData);
+        uboManager.push(postProcessUBOHandle);
     }
 
     // Display \\
@@ -210,6 +204,7 @@ public class SettingsSystem extends SystemPackage {
     // Persistence \\
 
     public void saveSettings() {
+
         SettingsUtility.flushBindings(settings);
         SettingsUtility.save(internal.settingsFile, settings);
     }
@@ -217,11 +212,11 @@ public class SettingsSystem extends SystemPackage {
     // Accessible \\
 
     public GridRangeStruct getPlayRange() {
-        return playRange;
+        return playRangeGridRangeStruct;
     }
 
     public GridRangeStruct getMenuRange() {
-        return menuRange;
+        return menuRangeGridRangeStruct;
     }
 
     public int getRangeRevision() {

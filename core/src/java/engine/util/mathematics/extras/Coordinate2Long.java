@@ -11,20 +11,19 @@ public final class Coordinate2Long {
 
     private static final int MEGA_SHIFT = Integer.numberOfTrailingZeros(EngineSetting.MEGA_CHUNK_SIZE);
 
-    // Internal \\
+    // Pack \\
 
     public static long pack(int x, int y) {
-        // High 32 bits get x, low 32 bits get y
         return ((long) x << 32) | (y & 0xFFFFFFFFL);
     }
 
     public static int unpackX(long value) {
+
         // Arithmetic right shift preserves sign
         return (int) (value >> 32);
     }
 
     public static int unpackY(long value) {
-        // Cast to int automatically takes low 32 bits and preserves sign
         return (int) value;
     }
 
@@ -76,6 +75,14 @@ public final class Coordinate2Long {
         return pack(aX - bX, aY - bY);
     }
 
+    // Java \\
+
+    public static String toString(long value) {
+        return "Coordinate2Long(" +
+                unpackX(value) + ", " +
+                unpackY(value) + ")";
+    }
+
     // Utility \\
 
     public static long toMegaChunkCoordinate(long packedChunk) {
@@ -88,12 +95,5 @@ public final class Coordinate2Long {
         int megaY = Math.floorDiv(chunkY, megaSize) * megaSize;
 
         return pack(megaX, megaY);
-    }
-
-    // Java Utility \\
-    public static String toString(long value) {
-        return "Coordinate2Long(" +
-                unpackX(value) + ", " +
-                unpackY(value) + ")";
     }
 }

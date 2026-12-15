@@ -17,8 +17,9 @@ public class Lwjgl3LauncherArpg {
 
     public static void main(String[] args) {
 
-        boolean complete = args.length >= 2 && isKnownCommand(args[0]);
-        boolean passed = complete && run(args[0], new File(args[1]), args.length > 2 ? new File(args[2]) : null);
+        boolean complete = args.length >= EngineSetting.ARPG_TOOL_MIN_ARGUMENTS && isKnownCommand(args[0]);
+        boolean passed = complete && run(args[0], new File(args[1]), args.length > EngineSetting.ARPG_TOOL_OUTPUT_ARGUMENT
+                ? new File(args[EngineSetting.ARPG_TOOL_OUTPUT_ARGUMENT]) : null);
 
         if (!complete)
             System.out.println(EngineSetting.ARPG_TOOL_USAGE);
@@ -29,7 +30,6 @@ public class Lwjgl3LauncherArpg {
     // Dispatch \\
 
     private static boolean run(String command, File source, File target) {
-
         return switch (command) {
             case EngineSetting.ARPG_TOOL_COMMAND_ENCODE -> Lwjgl3ArpgUtility.encode(
                     source,

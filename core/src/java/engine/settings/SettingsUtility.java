@@ -33,6 +33,7 @@ public class SettingsUtility extends EngineUtility {
 
         if (!file.exists()) {
             Settings defaults = new Settings();
+
             save(file, defaults);
             return defaults;
         }
@@ -46,6 +47,7 @@ public class SettingsUtility extends EngineUtility {
         }
 
         sanitize(loaded);
+
         return loaded;
     }
 
@@ -125,6 +127,7 @@ public class SettingsUtility extends EngineUtility {
     }
 
     private static void sanitizeAudio(Settings settings) {
+
         settings.masterVolume = Math.clamp(settings.masterVolume, EngineSetting.VOLUME_MIN, EngineSetting.VOLUME_MAX);
         settings.musicVolume = Math.clamp(settings.musicVolume, EngineSetting.VOLUME_MIN, EngineSetting.VOLUME_MAX);
         settings.effectVolume = Math.clamp(settings.effectVolume, EngineSetting.VOLUME_MIN, EngineSetting.VOLUME_MAX);
@@ -210,8 +213,6 @@ public class SettingsUtility extends EngineUtility {
         settings.uiColorWindowHover = sanitizeColor(settings.uiColorWindowHover, defaults.uiColorWindowHover);
     }
 
-    // The three lists of lines the player wrote or reworded hold one entry to each line, so a longer one is cut to
-    // the shortest
     private static void sanitizeQuickReplies(Settings settings) {
 
         int count = Math.min(
@@ -494,26 +495,34 @@ public class SettingsUtility extends EngineUtility {
     }
 
     public static void resetBindings(Settings settings) {
+
         applyBindings(new Settings());
         flushBindings(settings);
     }
 
-    // Internal \\
+    // Utility \\
 
     private static InputCode[] toInputCodes(int[] codes) {
+
         if (codes == null)
             return null;
+
         InputCode[] result = new InputCode[codes.length];
+
         for (int i = 0; i < codes.length; i++)
             result[i] = InputCode.fromStoredCode(codes[i]);
+
         return result;
     }
 
     private static int[] toCodes(Binding binding) {
+
         InputCode[] codes = binding.getCodes();
         int[] result = new int[codes.length];
+
         for (int i = 0; i < codes.length; i++)
             result[i] = codes[i].toStoredCode();
+
         return result;
     }
 }

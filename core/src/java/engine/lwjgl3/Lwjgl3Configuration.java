@@ -63,7 +63,10 @@ public class Lwjgl3Configuration {
         if (mode != null)
             return new DisplayModeStruct(mode.width(), mode.height(), mode.refreshRate());
 
-        return new DisplayModeStruct(1920, 1080, 60);
+        return new DisplayModeStruct(
+                EngineSetting.WINDOW_FALLBACK_DISPLAY_WIDTH,
+                EngineSetting.WINDOW_FALLBACK_DISPLAY_HEIGHT,
+                EngineSetting.WINDOW_FALLBACK_REFRESH_RATE);
     }
 
     public void setTitle(String title) {
@@ -71,16 +74,19 @@ public class Lwjgl3Configuration {
     }
 
     public void setWindowedMode(int width, int height) {
+
         this.width = width;
         this.height = height;
     }
 
     public void setOpenGLVersion(int major, int minor) {
+
         this.glMajor = major;
         this.glMinor = minor;
     }
 
     public void setFullscreenMode(DisplayModeStruct mode) {
+
         this.fullscreen = true;
         this.fullscreenWidth = mode.getWidth();
         this.fullscreenHeight = mode.getHeight();
@@ -115,6 +121,7 @@ public class Lwjgl3Configuration {
     }
 
     public void setWindowPosition(int x, int y) {
+
         this.windowX = x;
         this.windowY = y;
     }

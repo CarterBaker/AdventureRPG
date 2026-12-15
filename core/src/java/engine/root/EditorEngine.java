@@ -16,10 +16,10 @@ public class EditorEngine extends EnginePackage {
      */
 
     // Kernel
-    private ApplicationKernelAssembly kernelAssembly;
+    private ApplicationKernelAssembly applicationKernelAssembly;
 
     // Bootstrap
-    private ApplicationBootstrapAssembly bootstrapAssembly;
+    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
     private EditorBootstrapAssembly editorBootstrapAssembly;
 
     // Runtime
@@ -33,7 +33,7 @@ public class EditorEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.kernelAssembly = create(ApplicationKernelAssembly.class);
+        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
@@ -42,7 +42,7 @@ public class EditorEngine extends EnginePackage {
     protected void bootstrap() {
 
         // Bootstrap
-        this.bootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
         this.editorBootstrapAssembly = create(EditorBootstrapAssembly.class);
     }
 

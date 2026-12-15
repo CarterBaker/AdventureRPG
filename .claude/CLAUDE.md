@@ -6,28 +6,123 @@ When in doubt, find the closest existing system and mirror it exactly.
 
 ---
 
+## The Owner's Rules
+
+Every rule the owner has set for the engine, in one list. The topic files named after each group hold the detail and
+apply in full.
+
+**Structure** (`.claude/docs/Engine.md`)
+
+- **One trunk, many branches and leaves.** One engine, then a series of managers and systems, all from one
+  `SystemPackage`, `ManagerPackage`, `EnginePackage` chain: the engine is the trunk, managers are branches that manage
+  systems, and systems are the leaves.
+- **Special classes exist for clear names.** Pipelines are special managers that group like managers and systems.
+  Branches are special systems for the routes a manager can take (building mesh for water as opposed to a chunk).
+  Loaders, builders, contexts and assemblies are special versions too. None adds behaviour beyond its role.
+- **Every class is named for what it inherits:** `ClassPipeline`, `ClassManager`, `ClassBranch`, `ClassSystem`,
+  `ClassData`, `ClassHandle`, `ClassInstance`, and so on.
+- **Three phases: kernel, bootstrap, runtime.** Features and the bulk of the code live in the engine's kernel and
+  bootstrap pipelines. Runtime code is minimal: the engine is a box of puzzle pieces, and runtime code only tells it
+  how to assemble them.
+- **Contexts run the game, and make the editor possible with the same code.**
+- **Utilities hold shared code:** static functions many classes use robustly and dynamically.
+- **The lifecycle is create, get, awake, then the frame.** `create()` makes classes and registers them with the
+  engine; `get()` takes them from the engine very early so managers and systems can work together; `awake()` holds
+  pre-frame code.
+- **`render()` is a regular update phase,** timed late for pushing draw calls. It does not render anything at once.
+- **Constructors are `constructor()` methods.** The engine makes Java constructors impossible for its classes; this
+  is a known quirk and the correct form.
+- **Everything that belongs together lives together:** all mesh is the geometry pipeline's (each kind a branch there),
+  all shaders the shader pipeline's, all saving the save pipeline's.
+
+**Data** (`.claude/docs/Engine.md`, `.claude/docs/ARPG.md`)
+
+- **Data, then Handle, then Instance.** Data lives in Data classes held by the right manager. When one copy is
+  needed, a Handle distributes it; when many are needed, an Instance is cloned from a Handle and passed out. Classes
+  are named `ClassData`, `ClassHandle`, `ClassInstance`.
+- **Structs only by necessity.** A Struct ignores every engine rule and simply carries data. It is the cheat for data
+  the Data, Handle and Instance chain cannot hold, never used lightly.
+- **Entirely data driven.** Everything is data, with as little hard-coded as possible to make the engine tick: even
+  genders are a type of data.
+- **No seams.** Data is one sphere using the same code wherever possible: the same paths and the same methods for the
+  same job everywhere.
+- **Load a few, then load on request.** Bootstrap loads the few entries the engine settings name, through a loader
+  and builder. Everything else loads on request and waits for the next frame or tick to carry on. Assets that can be
+  streamed are streamed, so memory is freed: this is a very large game.
+
+**Constants** (`.claude/docs/Engine.md`)
+
+- **All constants, every one, live in the engine settings or a runtime context's settings file.** They are organized
+  first by category (where they live), then by the order they appear in the engine or class.
+
+**Performance** (`.claude/docs/Performance.md`)
+
+- **Performance is the top priority, and no micro-optimization is too small.** If an optimization can still be made,
+  the code was a mistake. The ideal is no room left for improvement.
+- **Build for the theoretical limit:** as much of any system at once as even a weak computer can run, as if for a
+  million people on screen, a million towns, or a planet-wide city crossed seamlessly at 10,000 km/h.
+- **As close to zero garbage as possible.** Cache every variable that can be cached.
+- **Bake instead of compute.** What can be stored in a PNG, a noise map or another simple 2D image (made by the game,
+  the editor or a shader) without losing quality is read from it, not computed in code or math.
+- **Data goes to UBOs,** and shaders read from them and are compartmentalized as professionally as the Java.
+- **Assume massive scale.** Large lists, a large world, wrapping where needed, `long`s to pack coordinates and keys.
+  Nothing is built lazily.
+
+**Assets and editor** (`.claude/docs/Engine.md`, `.claude/docs/Editor.md`)
+
+- **The asset tree follows Java's naming conventions and structure.**
+- **Asset flow.** Save writes the open file. New files go to `My Games/AdventureRPG/bin/Assets/<kind>/` and open
+  from there. Export writes game-ready files into the same folder. Import brings them into the engine through a dialog
+  that forces every piece of data the new asset needs, and everything that data requires, to be set.
+- **Every editor panel has the same tool layout:** the Hand (the cursor, or null tool) first, the Brush second with
+  Ctrl inverting or erasing, then the tools the panel needs. Layers for most things; the Palette lists the assets to
+  choose from; stamps where the tools allow; panels choose a colour or a stamp for the Brush. The Hierarchy opens
+  assets by hand and is avoided in favour of the Palette. Properties sets values by hand.
+
+**Units, menus and compatibility** (`.claude/docs/Engine.md`)
+
+- **Scientific standard units only:** metres, kilometres, seconds, and so on.
+- **Menu space runs 0 to 1:** left to right and bottom to top. The left and bottom edges are 0; the right and top
+  edges are 1.
+- **No backwards compatibility, before release.** No code caters to old or outdated features, files or folders. When
+  something changes, its assets are updated in the same delivery, and an old file may break the engine loudly.
+
+**Syntax** (`.claude/docs/Syntax.md`)
+
+- **Blank lines follow one exact, repeatable set of rules,** measured from the existing code.
+- **Minimal notes:** one paragraph at the top of each class, inside `/* */`, neatly punctuated, saying what the
+  class is for. No other comments.
+- **`// Tag \\` sections in one master order across every class:** `// Internal \\` (the engine's name for itself)
+  for the engine lifecycle, then the pipeline or class sections, then `Utility` and `Accessible`.
+- **Variables are grouped** under labels, separated by blank lines by purpose, in the order the class uses them.
+- **Methods are ordered** by when they are used in the class.
+- **Variables are named after their type,** correctly cased: `ClassSystem classSystem`.
+
+---
+
 ## Non-Negotiables
 
-- **Industry-standard techniques, always (highest priority).** Every system, asset and workflow uses the technique
-  professional studios and tools use for that job (UV-unwrapped meshes with texture maps, material variants by texture
-  or material swap, morph targets for shape variants, PBR-style maps kept in their own images, standard rigging and
-  skinning, and so on), never a home-grown shortcut that only imitates it. Before building, check the approach
-  against the standard; when the owner asks for something that is not the standard way, or when existing code or
-  assets are found doing something non-standard, say so plainly before proceeding and name the standard alternative.
-  A deliberate departure is fine where this engine's design calls for it (its own lifecycle, registry and `.arpg`
-  data), but it is stated, never silent.
-- **Always finish the job.** Every fix or implementation is complete and compiles. No TODOs, stubs,
-  placeholders, "rest unchanged" snippets, or partial methods. If a change touches a caller, update the caller.
-- **Always professional.** Clean, deliberate, production-quality code. No hacks, no debug leftovers, no
-  commented-out code.
-- **Follow the existing structure and syntax.** Read neighbouring classes before writing. Match their naming,
-  layout, section headers, spacing, and idioms. The existing code is the style guide.
+- **Performance first, through industry-standard techniques.** Performance is the top priority (above). The way to
+  get there is the technique professional studios and tools use for the job (UV-unwrapped meshes with texture maps,
+  material variants by texture or material swap, morph targets for shape variants, PBR-style maps kept in their own
+  images, standard rigging and skinning, and so on), never a home-grown shortcut that only imitates it. Before
+  building, check the approach against the standard. When the owner asks for something that is not the standard way,
+  or existing code or assets are found doing something non-standard, say so plainly before going ahead and name the
+  standard alternative. A deliberate departure is fine where this engine's design calls for it (its own lifecycle,
+  registry and `.arpg` data), but it is stated, never silent.
+- **Always finish the job.** Every fix or implementation is complete and compiles. No TODOs, stubs, placeholders,
+  "rest unchanged" snippets, or partial methods. If a change touches a caller, update the caller, and if it changes a
+  format, update every asset in the same delivery.
+- **Always professional.** Clean, deliberate, production-quality code. No hacks, no debug leftovers, no commented-out
+  code, no bloat.
+- **Follow the rules, then the neighbours.** The rules above and the topic files come first. Where they are silent,
+  read neighbouring classes and match their naming, layout and idioms.
 - **Do not "fix" the architecture.** The engine is intentionally unconventional. Never replace its patterns with
-  conventional ones, and never refactor, rename, or reformat code unrelated to the task.
-- **Performance first.** Lag spikes, GC pauses and memory growth are bugs (see `.claude/docs/Performance.md`).
+  conventional ones. Outside a cleanup pass, never refactor, rename or reformat code unrelated to the task. A cleanup
+  pass (see Cleanup) brings its own pipelines up to these rules in full.
 - **Always catalogue AI assets.** Every asset you generate is recorded in `.claude/AssetCatalogue.md` in the same
-  change, and an entry is removed only when the owner says so (see AI Asset Catalogue). This is as mandatory as
-  the zip delivery.
+  change, and an entry is removed only when the owner says so (see AI Asset Catalogue). This is as mandatory as the
+  zip delivery.
 
 ---
 
@@ -35,31 +130,38 @@ When in doubt, find the closest existing system and mirror it exactly.
 
 Everything written for Claude lives in `.claude/`: this file, `AssetCatalogue.md` and the rule files in
 `.claude/docs/`, one Markdown file per topic and per pipeline. They apply as fully as this file. The project's
-`docs/` folder belongs to the owner: it is not part of these instructions, and nothing for Claude goes there or
-beside the code. `.claude/assets/` and `.claude/catalogue/` are the owner's asset folders (see AI Asset
-Catalogue); `.claude/Delivery.bat` and the `.claude/Version.md` it writes apply deliveries (see Delivering Code and
-Version). `.claude/tools/` holds tools Claude runs itself, never the engine or the editor (`SfzConvert.py` converts a
+`docs/` folder belongs to the owner: it holds the human-readable `.docx` guide each cleanup pass writes for a
+pipeline, and nothing written for Claude goes there or beside the code. `.claude/assets/` and `.claude/catalogue/` are
+the owner's asset folders (see AI Asset Catalogue); `.claude/Delivery.bat` and the `.claude/Version.md` it writes
+apply deliveries (see Delivering Code and Version). `.claude/tools/` holds tools Claude runs itself, never the engine
+or the editor (`SyntaxLint.py` checks and fixes Java against `.claude/docs/Syntax.md`; `SfzConvert.py` converts a
 library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts the editor headless, see
 `.claude/docs/Build.md`). Paths in these instructions are relative to the project root.
 
 - **Topics.** Imported below, so each loads with this file:
-  - `.claude/docs/Engine.md`: class roles, naming, folder layout, lifecycle, settings, registry IDs, threads,
-    errors, collections and visibility.
-  - `.claude/docs/Style.md`: indentation, spacing, comments, field groups, section headers and the reference class
-    shape.
-  - `.claude/docs/Performance.md`: zero steady-state garbage, releasing storage, footprint, greedy meshing and
-    measuring.
+  - `.claude/docs/Engine.md`: the hierarchy, phases, lifecycle, the Data, Handle and Instance chain, data driving,
+    registry IDs, constants, shaders, units, scale, no backwards compatibility and conventions.
+  - `.claude/docs/Syntax.md`: file layout, the class comment, field groups, section headers and their master order,
+    method order, naming and the exact blank-line rules.
+  - `.claude/docs/Performance.md`: the performance standard, zero garbage, caching, streaming, footprint, baking
+    instead of computing, and measuring.
   - `.claude/docs/ARPG.md`: the `.arpg` format, `ArpgUtility`, the text form, content types, the ARPG tool and
     producing assets.
   - `.claude/docs/Build.md`: compiling and running tools directly when Gradle cannot start.
-  - `.claude/docs/Editor.md`: the owner's editor workflow: one task per tab, tools and brushes kept apart, a slider
-    and a typed value on every number, and the Info Panel showing whatever any window selects.
+  - `.claude/docs/Editor.md`: the owner's editor workflow: asset flow, one task per tab, the shared tool layout,
+    viewports, tools and brushes kept apart, a slider and a typed value on every number, and the Info Panel showing
+    whatever any window selects.
   - `.claude/docs/GLTF.md`: the glTF subset Import Model and Export Model support, the mapping both ways and the
     traps.
+  - `.claude/docs/Save.md`: one world to a computer, every save through the save pipeline, and saving only what
+    players change.
+  - `.claude/docs/World.md`: storms derived from the weather's history, and time away lived rather than skipped.
   - `.claude/docs/Population.md`: how every NPC is a formula of location, time and seed, like a chunk, with player
     interactions as saved offsets: the owner's design, never to be redesigned.
 - **On demand.** `.claude/docs/Shortcut.md`: editor keyboard shortcuts. Read it before adding, changing or reading
-  a key or a modifier in any editor tool.
+  a key or a modifier in any editor tool. `.claude/docs/Cleanup.md`: the cleanup tracker. Read it at the start of
+  every cleanup conversation.
+
 - **Pipelines.** Each pipeline has a design file named after it without the suffix (`ProgressionPipeline` is
   `.claude/docs/Progression.md`) and may have a code guide named after the full class
   (`.claude/docs/ProgressionPipeline.md`: where things live, which method owns each operation, and the traps).
@@ -71,6 +173,8 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
   Before touching instruments, note sets, the sampler, songs, MIDI or the recorder's music side, read
   `.claude/docs/MusicPipeline.md` (design: `.claude/docs/Music.md`; the stage prompts are
   `.claude/prompts/Music1InstrumentsPrompt.md` to `Music5InGameMusicPrompt.md`).
+  Before touching the root classes, the shared utilities under `engine/`, the kernel pipelines (threads, windows,
+  input, frame rate, profiler), settings, the launcher or the entry points, read `.claude/docs/EngineCore.md`.
   Before touching kernels or any C code under `core/src/c/`, read `.claude/docs/KernelPipeline.md` (design:
   `.claude/docs/Kernel.md`).
   Before touching talk with NPCs, the dictionary, intents, replies, phrases, topics, traits, moods, relations,
@@ -85,7 +189,7 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
 
 @docs/Engine.md
 
-@docs/Style.md
+@docs/Syntax.md
 
 @docs/Performance.md
 
@@ -96,6 +200,10 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
 @docs/Editor.md
 
 @docs/GLTF.md
+
+@docs/Save.md
+
+@docs/World.md
 
 @docs/Population.md
 
@@ -137,6 +245,29 @@ larger or smaller than it looked. Where a task falls, and how far to lean either
 
 ---
 
+## Cleanup
+
+The owner has ordered a full cleanup of the engine, pipeline by pipeline, to bring every line up to The Owner's Rules.
+`.claude/docs/Cleanup.md` tracks it: the batches, what each conversation covers, what is done, and the findings still
+open. Read it first in every cleanup conversation and update it before delivering. Each batch:
+
+1. **Brings its pipelines up to every rule** in this file and the topic files. Run
+   `python3 .claude/tools/SyntaxLint.py --fix` on its folders first, then work through what remains by hand: the
+   class comments, constants moved into settings, Structs turned into Data, Handles and Instances where they belong,
+   names, garbage, baking, UBOs, streaming, backwards compatibility removed, and assets updated to fit. The batch ends
+   with no findings left in its folders and a compiling build.
+2. **Creates or updates the pipeline's Claude files:** the design file `.claude/docs/<Name>.md` where the pipeline has
+   design rules, and the code guide `.claude/docs/<Name>Pipeline.md` (where everything lives, which method owns each
+   operation, the data it reads, and the traps).
+3. **Writes a human-readable guide** for the owner, `docs/<Name>Pipeline.docx`: what the pipeline does, how its parts
+   fit together, its data and how to author it, written for a person rather than for Claude.
+4. **Delivers** the zip, then the updated `.claude/docs/Cleanup.md` as the pick-up file for the next conversation.
+
+Runtime contexts count as pipelines here and get the same work, with the extra rule that runtime code is cut down to
+creating, wiring and forwarding.
+
+---
+
 ## Delivering Code
 
 Every task is delivered as **`AdventureRPG_Delivery.zip`**. The owner drops it into `.claude/` and runs
@@ -149,7 +280,8 @@ pushes the delivery status (see Version). The zip is gitignored, and the bat nev
 2. **Paths are relative to the project root**, so the zip's top level holds `Delivery.txt`, `.claude/`, `core/`,
    `assets/`, etc.
 3. **Nothing else in the zip.** No readmes, notes, or instruction files beyond the project's own (`.claude/` files
-   the task changes, including the updated catalogue). Never ship `.claude/Version.md` (the bat writes it) or
+   the task changes, including the updated catalogue, and in a cleanup pass the pipeline's `docs/<Name>Pipeline.docx`).
+   Never ship `.claude/Version.md` (the bat writes it) or
    anything under `.claude/assets/` or `.claude/catalogue/`; the bat refuses a zip that does.
 4. **The manifest** `Delivery.txt` holds one entry per line, UTF-8, paths relative with `/`:
 

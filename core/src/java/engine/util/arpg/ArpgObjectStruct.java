@@ -40,7 +40,7 @@ public final class ArpgObjectStruct extends ArpgElementStruct {
         return this;
     }
 
-    // Management \\
+    // Members \\
 
     public void add(String key, ArpgElementStruct element) {
         key2Element.put(key, element != null ? element : ArpgNullStruct.INSTANCE);
@@ -78,50 +78,6 @@ public final class ArpgObjectStruct extends ArpgElementStruct {
         return key2Element.remove(key);
     }
 
-    // Accessible \\
-
-    public boolean has(String key) {
-        return key2Element.containsKey(key);
-    }
-
-    public ArpgElementStruct get(String key) {
-        return key2Element.get(key);
-    }
-
-    public ArpgObjectStruct getAsObject(String key) {
-
-        ArpgElementStruct element = key2Element.get(key);
-        return element != null ? element.getAsObject() : null;
-    }
-
-    public ArpgArrayStruct getAsArray(String key) {
-
-        ArpgElementStruct element = key2Element.get(key);
-        return element != null ? element.getAsArray() : null;
-    }
-
-    public ArpgValueStruct getAsValue(String key) {
-
-        ArpgElementStruct element = key2Element.get(key);
-        return element != null ? element.getAsValue() : null;
-    }
-
-    public ObjectSet<String> keySet() {
-        return key2Element.keySet();
-    }
-
-    public ObjectSet<Object2ObjectMap.Entry<String, ArpgElementStruct>> entrySet() {
-        return key2Element.object2ObjectEntrySet();
-    }
-
-    public int size() {
-        return key2Element.size();
-    }
-
-    public boolean isEmpty() {
-        return key2Element.isEmpty();
-    }
-
     // Copy \\
 
     @Override
@@ -150,5 +106,52 @@ public final class ArpgObjectStruct extends ArpgElementStruct {
     @Override
     public int hashCode() {
         return key2Element.hashCode();
+    }
+
+    // Accessible \\
+
+    public boolean has(String key) {
+        return key2Element.containsKey(key);
+    }
+
+    public ArpgElementStruct get(String key) {
+        return key2Element.get(key);
+    }
+
+    public ArpgObjectStruct getAsObject(String key) {
+
+        ArpgElementStruct element = key2Element.get(key);
+
+        return element != null ? element.getAsObject() : null;
+    }
+
+    public ArpgArrayStruct getAsArray(String key) {
+
+        ArpgElementStruct element = key2Element.get(key);
+
+        return element != null ? element.getAsArray() : null;
+    }
+
+    public ArpgValueStruct getAsValue(String key) {
+
+        ArpgElementStruct element = key2Element.get(key);
+
+        return element != null ? element.getAsValue() : null;
+    }
+
+    public ObjectSet<String> keySet() {
+        return key2Element.keySet();
+    }
+
+    public ObjectSet<Object2ObjectMap.Entry<String, ArpgElementStruct>> entrySet() {
+        return key2Element.object2ObjectEntrySet();
+    }
+
+    public int size() {
+        return key2Element.size();
+    }
+
+    public boolean isEmpty() {
+        return key2Element.isEmpty();
     }
 }

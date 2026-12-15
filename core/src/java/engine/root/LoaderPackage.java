@@ -75,7 +75,6 @@ public abstract class LoaderPackage extends ManagerPackage {
     protected void scan() {
     }
 
-    // True for a loader kept once its queue empties, for content requested while the game runs
     protected boolean persists() {
         return false;
     }
@@ -83,7 +82,6 @@ public abstract class LoaderPackage extends ManagerPackage {
     // Queue \\
 
     protected final void queueFile(File file) {
-
         if (internal.admitsAsset(file))
             this.fileQueue.add(file);
     }
@@ -134,6 +132,7 @@ public abstract class LoaderPackage extends ManagerPackage {
     // On-Demand \\
 
     protected final void request(File file) {
+
         this.fileQueue.remove(file);
         this.load(file);
     }

@@ -39,7 +39,7 @@ public class EnginePackage extends ManagerPackage {
 
     // Internal
     private EngineState engineState;
-    private AssetManifestStruct assetManifest;
+    private AssetManifestStruct assetManifestStruct;
 
     // System Management
     Object2ObjectLinkedOpenHashMap<Class<?>, SystemPackage> internalRegistry;
@@ -58,7 +58,7 @@ public class EnginePackage extends ManagerPackage {
     private long frameTimeMillis;
     private long frameTimeOffsetMillis;
 
-    // Fixed Clock — every frame steps the set time however long it takes, as a recording's export runs
+    // Fixed Clock
     private boolean fixedClock;
     private float fixedFrameSeconds;
     private double fixedTimeMillis;
@@ -69,15 +69,15 @@ public class EnginePackage extends ManagerPackage {
 
         super(ENGINE_STRUCT.get() != null ? ENGINE_STRUCT.get().settings : null);
 
-        EngineStruct data = ENGINE_STRUCT.get();
+        EngineStruct engineStruct = ENGINE_STRUCT.get();
 
-        if (data == null)
+        if (engineStruct == null)
             throwException("Engine must be created via EnginePackage.setupConstructor()");
 
         // Root
-        this.path = data.path;
-        this.settingsFile = data.settingsFile;
-        this.windowPlatform = data.windowPlatform;
+        this.path = engineStruct.path;
+        this.settingsFile = engineStruct.settingsFile;
+        this.windowPlatform = engineStruct.windowPlatform;
 
         // Internal
         this.engineState = EngineState.KERNEL;
@@ -148,12 +148,14 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     final void setContext(SystemContext targetContext) {
-        this.internalContext = targetContext;
+        this.internalSystemContext = targetContext;
     }
 
     @Override
     boolean verifyContext(SystemContext targetContext) {
+
         this.setContext(targetContext);
+
         return true;
     }
 
@@ -230,7 +232,6 @@ public class EnginePackage extends ManagerPackage {
             this.pendingContextList.add(context);
 
             primeContextLifecycle(context);
-
             return context;
         } catch (Exception e) {
             throw new InternalException("Failed to create context: " + contextClass.getSimpleName(), e);
@@ -242,28 +243,28 @@ public class EnginePackage extends ManagerPackage {
 
     private void primeContextLifecycle(ContextPackage context) {
 
-        SystemContext previousContext = this.internalContext;
+        SystemContext previousSystemContext = this.internalSystemContext;
+
         this.windowPlatform.makeContextCurrent(context.getWindow().getGLWindow());
         EngineUtility.windowManager.beginContextWindow(context.getWindow());
 
         try {
-            this.internalContext = SystemContext.CREATE;
+            this.internalSystemContext = SystemContext.CREATE;
             runContextPhase(context, ContextPackage::internalCreate);
 
-            this.internalContext = SystemContext.GET;
+            this.internalSystemContext = SystemContext.GET;
             runContextPhase(context, ContextPackage::internalGet);
 
-            this.internalContext = SystemContext.AWAKE;
+            this.internalSystemContext = SystemContext.AWAKE;
             runContextPhase(context, ContextPackage::internalAwake);
 
-            this.internalContext = SystemContext.RELEASE;
+            this.internalSystemContext = SystemContext.RELEASE;
             runContextPhase(context, ContextPackage::internalRelease);
         }
-
         finally {
             EngineUtility.windowManager.endContextWindow();
             this.windowPlatform.restoreMainContext();
-            this.internalContext = previousContext;
+            this.internalSystemContext = previousSystemContext;
         }
     }
 
@@ -271,9 +272,10 @@ public class EnginePackage extends ManagerPackage {
 
         runIsolated(context, ContextPackage::internalDispose);
 
-        WindowInstance window = context.getWindow();
-        if (window != null)
-            window.setContext(null);
+        WindowInstance windowInstance = context.getWindow();
+
+        if (windowInstance != null)
+            windowInstance.setContext(null);
 
         this.pendingContextList.remove(context);
         this.activeContextList.remove(context);
@@ -288,6 +290,7 @@ public class EnginePackage extends ManagerPackage {
         for (int i = 0; i < this.pendingContextList.size(); i++) {
 
             ContextPackage context = this.pendingContextList.get(i);
+
             context.pendingStart = false;
             this.windowPlatform.makeContextCurrent(context.getWindow().getGLWindow());
             EngineUtility.windowManager.beginContextWindow(context.getWindow());
@@ -368,7 +371,6 @@ public class EnginePackage extends ManagerPackage {
     }
 
     private void runContextPhase(ContextPackage context, Consumer<ContextPackage> phase) {
-
         if (!context.isCrashed())
             runIsolated(context, phase);
     }
@@ -381,6 +383,7 @@ public class EnginePackage extends ManagerPackage {
         }
 
         ContextPackage previousBoundary = ISOLATION_BOUNDARY.get();
+
         ISOLATION_BOUNDARY.set(context);
 
         try {
@@ -417,9 +420,7 @@ public class EnginePackage extends ManagerPackage {
         if (fixedClock) {
             this.deltaTime = fixedFrameSeconds;
             this.fixedTimeMillis += fixedFrameSeconds * EngineSetting.MILLIS_PER_SECOND;
-        }
-
-        else
+        } else
             this.deltaTime = delta;
 
         execute();
@@ -437,17 +438,20 @@ public class EnginePackage extends ManagerPackage {
     }
 
     private final void kernelCycle() {
+
         this.internalKernel();
         preFrameCycle(EngineState.BOOTSTRAP);
     }
 
     private final void bootstrapCycle() {
+
         this.internalBootstrap();
         this.createGameWindow();
         preFrameCycle(EngineState.CREATE);
     }
 
     private final void preFrameCycle(EngineState nextState) {
+
         this.preGet();
         this.preAwake();
         this.preRelease();
@@ -456,6 +460,7 @@ public class EnginePackage extends ManagerPackage {
     }
 
     private final void createCycle() {
+
         this.internalCreate();
         this.internalGet();
         this.internalAwake();
@@ -464,6 +469,7 @@ public class EnginePackage extends ManagerPackage {
     }
 
     private final void startCycle() {
+
         this.internalStart();
         this.setInternalState(EngineState.UPDATE);
     }
@@ -502,7 +508,7 @@ public class EnginePackage extends ManagerPackage {
 
     private void internalKernel() {
 
-        this.assetManifest = assetManifest();
+        this.assetManifestStruct = assetManifest();
         this.setContext(SystemContext.KERNEL);
 
         kernel();
@@ -520,13 +526,12 @@ public class EnginePackage extends ManagerPackage {
 
     // Assets \\
 
-    // The assets this engine queues at bootstrap — every one unless an engine names its own manifest
     protected AssetManifestStruct assetManifest() {
         return AssetManifestStruct.EVERYTHING;
     }
 
     final boolean admitsAsset(File file) {
-        return assetManifest.admits(file);
+        return assetManifestStruct.admits(file);
     }
 
     // Bootstrap \\
@@ -552,6 +557,7 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     protected final void internalCreate() {
+
         this.setContext(SystemContext.CREATE);
         super.internalCreate();
     }
@@ -568,6 +574,7 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     protected final void internalGet() {
+
         this.setContext(SystemContext.GET);
         super.internalGet();
     }
@@ -585,6 +592,7 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     protected final void internalAwake() {
+
         this.stampFrameTime();
         this.setContext(SystemContext.AWAKE);
         super.internalAwake();
@@ -600,8 +608,8 @@ public class EnginePackage extends ManagerPackage {
 
     // Fixed Clock \\
 
-    // From the next frame on every frame lasts the seconds given, the frame time counting on from where it stands
     public final void beginFixedClock(float frameSeconds) {
+
         this.fixedClock = true;
         this.fixedFrameSeconds = frameSeconds;
         this.fixedTimeMillis = frameTimeMillis;
@@ -611,7 +619,6 @@ public class EnginePackage extends ManagerPackage {
         this.fixedFrameSeconds = frameSeconds;
     }
 
-    // Real time runs again, carried on from the fixed clock's last frame so no clock jumps back or ahead
     public final void endFixedClock() {
 
         if (!fixedClock)
@@ -639,6 +646,7 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     protected final void internalRelease() {
+
         this.setContext(SystemContext.RELEASE);
         super.internalRelease();
     }
@@ -647,6 +655,7 @@ public class EnginePackage extends ManagerPackage {
 
     @Override
     protected final void internalStart() {
+
         this.setContext(SystemContext.START);
         super.internalStart();
     }
@@ -671,6 +680,7 @@ public class EnginePackage extends ManagerPackage {
     protected final void internalFixedUpdate() {
 
         this.elapsedTime += deltaTime;
+
         int steps = 0;
 
         while (this.elapsedTime >= this.fixedInterval && steps < this.maxSteps) {
@@ -713,6 +723,7 @@ public class EnginePackage extends ManagerPackage {
     // Draw \\
 
     private final void internalDraw() {
+
         this.setContext(SystemContext.DRAW);
         this.setFrameCount();
         this.draw();
@@ -742,14 +753,15 @@ public class EnginePackage extends ManagerPackage {
 
     private final void createGameWindow() {
 
-        WindowInstance mainWindow = create(WindowInstance.class);
-        mainWindow.constructor(new WindowData(
+        WindowInstance mainWindowInstance = create(WindowInstance.class);
+
+        mainWindowInstance.constructor(new WindowData(
                 0,
                 settings.windowWidth,
                 settings.windowHeight,
                 EngineSetting.WINDOW_TITLE));
 
-        EngineUtility.windowManager.registerMainWindow(mainWindow);
+        EngineUtility.windowManager.registerMainWindow(mainWindowInstance);
     }
 
     // Camera \\
@@ -785,12 +797,12 @@ public class EnginePackage extends ManagerPackage {
     }
 
     public final void close(ContextPackage context) {
-
         if (context != null && context.getWindow() == EngineUtility.windowManager.getMainWindow())
             this.shutdown();
     }
 
     public final void shutdown() {
+
         this.engineState = EngineState.EXIT;
         this.windowPlatform.exit();
         execute(0f);

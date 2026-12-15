@@ -161,7 +161,7 @@ class AppearanceBuilder extends BuilderPackage {
 
             colors[skinnedColor.ordinal()] = ArpgUtility.hasArray(colorsArpg, key)
                     ? toColor(ArpgUtility.validateArray(colorsArpg, key, 3))
-                    : new Color(Color.WHITE);
+                    : new Color(EngineSetting.COLOR_WHITE);
         }
 
         return colors;

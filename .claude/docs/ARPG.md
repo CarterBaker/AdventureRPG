@@ -14,8 +14,8 @@ under `Documents/My Games/AdventureRPG/`, which holds only `Saves`, `Screenshots
 (`Saves/Characters/*.arpg`, the world's own `Saves/Worlds/<World>/Placements.arpg`, `Saves/Worlds/<World>/Memory.arpg`,
 `Saves/Worlds/<World>/Items.arpg` and `Saves/Worlds/<World>/Edits/<x>_<z>.arpg`, `bin/Settings.arpg`, `bin/EditorSettings.arpg`,
 `bin/editorLayout/*.arpg`, and the workspace `bin/Assets/`: `Images/*.arpg`, the Image Editor's layered images, `Items/*.arpg`, the workspace's items,
-`Characters/*.arpg`, the workspace's character models; logs go to `bin/Logs`). A launch moves anything an older build
-left beside them into `bin` (`EngineSetting.USER_FOLDER_RELOCATIONS`). The engine ignores `.json` files entirely.
+`Characters/*.arpg`, the workspace's character models; logs go to `bin/Logs`). The engine ignores `.json` files
+entirely.
 
 ## The file on disk
 
@@ -191,8 +191,7 @@ gradlew lwjgl3:arpg --args="compact <directory>"   rewrite every quad-entry mesh
 
 Wrap a path containing spaces in single quotes inside `--args`
 (`--args="convert 'C:\Users\<name>\Documents\My Games\AdventureRPG'"`). `encode` and `convert` read every sealed
-file back and compare it with the source before reporting success. `convert` also migrates old user files: point
-it at `Documents/My Games/AdventureRPG`.
+file back and compare it with the source before reporting success.
 
 If Gradle cannot start, run the tool from a direct compile (see `.claude/docs/Build.md`).
 

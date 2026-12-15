@@ -36,20 +36,24 @@ class ArpgBinaryUtility extends EngineUtility {
     static byte[] encode(ArpgElementStruct root) {
 
         Object2IntLinkedOpenHashMap<String> string2Index = new Object2IntLinkedOpenHashMap<>();
+
         string2Index.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
         collectStrings(root, string2Index);
 
-        EncodeBufferStruct buffer = new EncodeBufferStruct();
-        buffer.writeVarint(string2Index.size());
+        EncodeBufferStruct encodeBufferStruct = new EncodeBufferStruct();
+
+        encodeBufferStruct.writeVarint(string2Index.size());
 
         for (String string : string2Index.keySet()) {
             byte[] utf8 = string.getBytes(StandardCharsets.UTF_8);
-            buffer.writeVarint(utf8.length);
-            buffer.writeBytes(utf8);
+
+            encodeBufferStruct.writeVarint(utf8.length);
+            encodeBufferStruct.writeBytes(utf8);
         }
 
-        writeElement(root, string2Index, buffer);
-        return buffer.toByteArray();
+        writeElement(root, string2Index, encodeBufferStruct);
+
+        return encodeBufferStruct.toByteArray();
     }
 
     private static void collectStrings(ArpgElementStruct element, Object2IntLinkedOpenHashMap<String> string2Index) {
@@ -89,6 +93,7 @@ class ArpgBinaryUtility extends EngineUtility {
         if (element.isObject()) {
 
             ArpgObjectStruct object = element.getAsObject();
+
             buffer.writeByte(EngineSetting.ARPG_TAG_OBJECT);
             buffer.writeVarint(object.size());
 
@@ -103,6 +108,7 @@ class ArpgBinaryUtility extends EngineUtility {
         if (element.isArray()) {
 
             ArpgArrayStruct array = element.getAsArray();
+
             buffer.writeByte(EngineSetting.ARPG_TAG_ARRAY);
             buffer.writeVarint(array.size());
 
@@ -115,11 +121,11 @@ class ArpgBinaryUtility extends EngineUtility {
         if (element.isBuffer()) {
 
             ArpgBufferStruct typed = element.getAsBuffer();
+
             buffer.writeByte(EngineSetting.ARPG_TAG_BUFFER);
             buffer.writeByte(typed.getBufferType().ordinal());
             buffer.writeVarint(typed.size());
             buffer.writeBuffer(typed.getData());
-
             return;
         }
 
@@ -135,7 +141,6 @@ class ArpgBinaryUtility extends EngineUtility {
             ArpgValueStruct value,
             Object2IntLinkedOpenHashMap<String> string2Index,
             EncodeBufferStruct buffer) {
-
         switch (value.getValueType()) {
 
             case STRING -> {
@@ -156,6 +161,7 @@ class ArpgBinaryUtility extends EngineUtility {
 
             case BYTES -> {
                 byte[] bytes = value.getAsBytes();
+
                 buffer.writeByte(EngineSetting.ARPG_TAG_BYTES);
                 buffer.writeVarint(bytes.length);
                 buffer.writeBytes(bytes);
@@ -191,15 +197,15 @@ class ArpgBinaryUtility extends EngineUtility {
 
     static ArpgElementStruct decode(byte[] bytes, int offset) {
 
-        DecodeCursorStruct cursor = new DecodeCursorStruct(bytes, offset);
-        String[] strings = new String[cursor.readCount()];
+        DecodeCursorStruct decodeCursorStruct = new DecodeCursorStruct(bytes, offset);
+        String[] strings = new String[decodeCursorStruct.readCount()];
 
         for (int i = 0; i < strings.length; i++)
-            strings[i] = cursor.readString(cursor.readCount());
+            strings[i] = decodeCursorStruct.readString(decodeCursorStruct.readCount());
 
-        ArpgElementStruct root = readElement(cursor, strings);
+        ArpgElementStruct root = readElement(decodeCursorStruct, strings);
 
-        if (cursor.hasRemaining())
+        if (decodeCursorStruct.hasRemaining())
             throw new InternalException("ARPG payload has unread bytes after its root element");
 
         return root;
@@ -315,6 +321,7 @@ class ArpgBinaryUtility extends EngineUtility {
         // Constructor \\
 
         EncodeBufferStruct() {
+
             this.bytes = new byte[EngineSetting.ARPG_BUFFER_INITIAL_CAPACITY];
             this.size = 0;
         }
@@ -322,11 +329,13 @@ class ArpgBinaryUtility extends EngineUtility {
         // Write \\
 
         void writeByte(int value) {
+
             ensureCapacity(1);
             bytes[size++] = (byte) value;
         }
 
         void writeBytes(byte[] values) {
+
             ensureCapacity(values.length);
             System.arraycopy(values, 0, bytes, size, values.length);
             size += values.length;
@@ -372,6 +381,7 @@ class ArpgBinaryUtility extends EngineUtility {
                 return;
 
             int capacity = Math.max(bytes.length * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR, size + additional);
+
             this.bytes = Arrays.copyOf(bytes, capacity);
         }
 
@@ -395,6 +405,7 @@ class ArpgBinaryUtility extends EngineUtility {
         // Constructor \\
 
         DecodeCursorStruct(byte[] bytes, int offset) {
+
             this.bytes = bytes;
             this.position = offset;
         }
@@ -417,6 +428,7 @@ class ArpgBinaryUtility extends EngineUtility {
             while (shift <= EngineSetting.ARPG_VARINT_MAX_SHIFT) {
 
                 int current = readByte();
+
                 zigzag |= (long) (current & EngineSetting.ARPG_VARINT_PAYLOAD_MASK) << shift;
 
                 if ((current & EngineSetting.ARPG_VARINT_CONTINUE_BIT) == 0)
@@ -452,11 +464,12 @@ class ArpgBinaryUtility extends EngineUtility {
         byte[] readBytes(int length) {
 
             byte[] block = Arrays.copyOfRange(bytes, position, position + length);
+
             position += length;
+
             return block;
         }
 
-        // A view of the next count values where they lie in the payload, without copying them
         ByteBuffer viewBytes(int count, int valueBytes) {
 
             long length = (long) count * valueBytes;
@@ -466,14 +479,18 @@ class ArpgBinaryUtility extends EngineUtility {
                         + (bytes.length - position) + " bytes left");
 
             ByteBuffer view = ByteBuffer.wrap(bytes, position, (int) length);
+
             position += (int) length;
+
             return view;
         }
 
         String readString(int length) {
 
             String string = new String(bytes, position, length, StandardCharsets.UTF_8);
+
             position += length;
+
             return string;
         }
 

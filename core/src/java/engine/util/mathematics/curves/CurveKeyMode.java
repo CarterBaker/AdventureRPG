@@ -25,12 +25,10 @@ public enum CurveKeyMode {
 
     // Accessible \\
 
-    // True for a key whose handles the curve sets itself
     public boolean isResolved() {
         return this == AUTO || this == LINEAR || this == CONSTANT;
     }
 
-    // True for a key whose handles a file must carry, since nothing else sets them
     public boolean holdsHandles() {
         return !isResolved();
     }

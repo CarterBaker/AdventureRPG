@@ -27,41 +27,7 @@ public class InputNameUtility extends EngineUtility {
             EngineSetting.INPUT_NAME_MOUSE_PREFIX);
     private static final Object2IntOpenHashMap<String> name2Key = invertNames(key2Name);
 
-    // Accessible \\
-
-    public static boolean hasName(InputCode inputCode) {
-        return resolveName(inputCode) != null;
-    }
-
-    public static String getName(InputCode inputCode) {
-
-        String name = resolveName(inputCode);
-
-        return name != null ? name : EngineSetting.INPUT_NAME_UNKNOWN;
-    }
-
-    public static String getName(Binding binding) {
-
-        InputCode[] codes = binding.getCodes();
-        StringBuilder name = new StringBuilder();
-
-        for (int i = 0; i < codes.length; i++) {
-
-            if (i > 0)
-                name.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
-
-            name.append(getName(codes[i]));
-        }
-
-        return name.toString();
-    }
-
-    // The key a name reads as, ignoring case, INDEX_NOT_FOUND for none
-    public static int findKey(String name) {
-        return name2Key.getInt(name.toLowerCase());
-    }
-
-    // Internal \\
+    // Utility \\
 
     private static String resolveName(InputCode inputCode) {
         return inputCode.type == BindingType.KEY
@@ -91,6 +57,7 @@ public class InputNameUtility extends EngineUtility {
     private static Object2IntOpenHashMap<String> invertNames(Int2ObjectOpenHashMap<String> code2Name) {
 
         Object2IntOpenHashMap<String> name2Code = new Object2IntOpenHashMap<>(code2Name.size());
+
         name2Code.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
 
         for (Int2ObjectMap.Entry<String> entry : code2Name.int2ObjectEntrySet())
@@ -102,16 +69,49 @@ public class InputNameUtility extends EngineUtility {
     private static String toTitle(String constantName) {
 
         String[] words = constantName.split(EngineSetting.INPUT_NAME_FIELD_SEPARATOR);
-        StringBuilder title = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder();
 
         for (int i = 0; i < words.length; i++) {
 
             if (i > 0)
-                title.append(EngineSetting.INPUT_NAME_WORD_SEPARATOR);
+                stringBuilder.append(EngineSetting.INPUT_NAME_WORD_SEPARATOR);
 
-            title.append(words[i].charAt(0)).append(words[i].substring(1).toLowerCase());
+            stringBuilder.append(words[i].charAt(0)).append(words[i].substring(1).toLowerCase());
         }
 
-        return title.toString();
+        return stringBuilder.toString();
+    }
+
+    // Accessible \\
+
+    public static boolean hasName(InputCode inputCode) {
+        return resolveName(inputCode) != null;
+    }
+
+    public static String getName(InputCode inputCode) {
+
+        String name = resolveName(inputCode);
+
+        return name != null ? name : EngineSetting.INPUT_NAME_UNKNOWN;
+    }
+
+    public static String getName(Binding binding) {
+
+        InputCode[] codes = binding.getCodes();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        for (int i = 0; i < codes.length; i++) {
+
+            if (i > 0)
+                stringBuilder.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
+
+            stringBuilder.append(getName(codes[i]));
+        }
+
+        return stringBuilder.toString();
+    }
+
+    public static int findKey(String name) {
+        return name2Key.getInt(name.toLowerCase());
     }
 }

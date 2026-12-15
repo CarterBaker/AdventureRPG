@@ -13,9 +13,10 @@ public class Quaternion extends EngineUtility {
     // Data
     public final float[] val = new float[4];
 
-    // Constructors \\
+    // Constructor \\
 
     public Quaternion(float w, float x, float y, float z) {
+
         val[0] = w;
         val[1] = x;
         val[2] = y;
@@ -35,8 +36,10 @@ public class Quaternion extends EngineUtility {
     }
 
     public Quaternion(float[] array) {
+
         if (array == null || array.length != 4)
             throwException("Expected 4-element array");
+
         val[0] = array[0];
         val[1] = array[1];
         val[2] = array[2];
@@ -80,10 +83,12 @@ public class Quaternion extends EngineUtility {
     // Set \\
 
     public Quaternion set(float w, float x, float y, float z) {
+
         val[0] = w;
         val[1] = x;
         val[2] = y;
         val[3] = z;
+
         return this;
     }
 
@@ -92,17 +97,21 @@ public class Quaternion extends EngineUtility {
     }
 
     public Quaternion set(Quaternion other) {
+
         System.arraycopy(other.val, 0, val, 0, 4);
+
         return this;
     }
 
     // Addition \\
 
     public Quaternion add(float w, float x, float y, float z) {
+
         val[0] += w;
         val[1] += x;
         val[2] += y;
         val[3] += z;
+
         return this;
     }
 
@@ -117,10 +126,12 @@ public class Quaternion extends EngineUtility {
     // Subtraction \\
 
     public Quaternion subtract(float w, float x, float y, float z) {
+
         val[0] -= w;
         val[1] -= x;
         val[2] -= y;
         val[3] -= z;
+
         return this;
     }
 
@@ -135,6 +146,7 @@ public class Quaternion extends EngineUtility {
     // Multiplication \\
 
     public Quaternion multiply(float w, float x, float y, float z) {
+
         float aw = val[0], ax = val[1], ay = val[2], az = val[3];
 
         val[0] = aw * w - ax * x - ay * y - az * z;
@@ -156,17 +168,22 @@ public class Quaternion extends EngineUtility {
     // Division \\
 
     public Quaternion divide(float w, float x, float y, float z) {
+
         float normSq = w * w + x * x + y * y + z * z;
+
         if (normSq == 0)
             throwException("Quaternion not invertible");
 
         float inv = 1.0f / normSq;
+
         return multiply(w * inv, -x * inv, -y * inv, -z * inv);
     }
 
     public Quaternion divide(float scalar) {
+
         if (scalar == 0)
             throwException("Division by zero");
+
         return multiply(1.0f / scalar, 0, 0, 0);
     }
 
@@ -177,20 +194,25 @@ public class Quaternion extends EngineUtility {
     // Conjugate \\
 
     public Quaternion conjugate() {
+
         val[1] = -val[1];
         val[2] = -val[2];
         val[3] = -val[3];
+
         return this;
     }
 
     // Inversion \\
 
     public Quaternion inverse() {
+
         float normSq = val[0] * val[0] + val[1] * val[1] + val[2] * val[2] + val[3] * val[3];
+
         if (normSq == 0)
             throwException("Quaternion not invertible");
 
         float inv = 1.0f / normSq;
+
         val[0] = val[0] * inv;
         val[1] = -val[1] * inv;
         val[2] = -val[2] * inv;
@@ -202,11 +224,14 @@ public class Quaternion extends EngineUtility {
     // Normalization \\
 
     public Quaternion normalize() {
+
         float norm = (float) Math.sqrt(val[0] * val[0] + val[1] * val[1] + val[2] * val[2] + val[3] * val[3]);
+
         if (norm == 0)
             throwException("Cannot normalize zero quaternion");
 
         float inv = 1.0f / norm;
+
         val[0] *= inv;
         val[1] *= inv;
         val[2] *= inv;
@@ -218,6 +243,7 @@ public class Quaternion extends EngineUtility {
     // Special Functions \\
 
     public Quaternion setFromEulerAngles(float yaw, float pitch, float roll) {
+
         float cy = (float) Math.cos(Math.toRadians(yaw) * 0.5);
         float sy = (float) Math.sin(Math.toRadians(yaw) * 0.5);
         float cp = (float) Math.cos(Math.toRadians(pitch) * 0.5);
@@ -225,10 +251,10 @@ public class Quaternion extends EngineUtility {
         float cr = (float) Math.cos(Math.toRadians(roll) * 0.5);
         float sr = (float) Math.sin(Math.toRadians(roll) * 0.5);
 
-        val[0] = cr * cp * cy + sr * sp * sy; // w
-        val[1] = cr * sp * cy + sr * cp * sy; // x
-        val[2] = cr * cp * sy - sr * sp * cy; // y
-        val[3] = sr * cp * cy - cr * sp * sy; // z
+        val[0] = cr * cp * cy + sr * sp * sy;
+        val[1] = cr * sp * cy + sr * cp * sy;
+        val[2] = cr * cp * sy - sr * sp * cy;
+        val[3] = sr * cp * cy - cr * sp * sy;
 
         return this;
     }
@@ -258,6 +284,7 @@ public class Quaternion extends EngineUtility {
     }
 
     public Vector3 transform(Vector3 v) {
+
         float qw = val[0], qx = val[1], qy = val[2], qz = val[3];
         float vx = v.x, vy = v.y, vz = v.z;
 
@@ -276,6 +303,36 @@ public class Quaternion extends EngineUtility {
         return v;
     }
 
+    // Java \\
+
+    @Override
+    public boolean equals(Object obj) {
+
+        if (obj instanceof Quaternion other)
+            return val[0] == other.val[0] && val[1] == other.val[1] &&
+                    val[2] == other.val[2] && val[3] == other.val[3];
+
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+
+        int r = 17;
+
+        r = 31 * r + Float.hashCode(val[0]);
+        r = 31 * r + Float.hashCode(val[1]);
+        r = 31 * r + Float.hashCode(val[2]);
+        r = 31 * r + Float.hashCode(val[3]);
+
+        return r;
+    }
+
+    @Override
+    public String toString() {
+        return "Quaternion(" + val[0] + " + " + val[1] + "i + " + val[2] + "j + " + val[3] + "k)";
+    }
+
     // Utility \\
 
     public float norm() {
@@ -288,30 +345,5 @@ public class Quaternion extends EngineUtility {
 
     public boolean hasValues() {
         return val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0;
-    }
-
-    // Java \\
-
-    @Override
-    public boolean equals(Object obj) {
-        if (obj instanceof Quaternion other)
-            return val[0] == other.val[0] && val[1] == other.val[1] &&
-                    val[2] == other.val[2] && val[3] == other.val[3];
-        return false;
-    }
-
-    @Override
-    public int hashCode() {
-        int r = 17;
-        r = 31 * r + Float.hashCode(val[0]);
-        r = 31 * r + Float.hashCode(val[1]);
-        r = 31 * r + Float.hashCode(val[2]);
-        r = 31 * r + Float.hashCode(val[3]);
-        return r;
-    }
-
-    @Override
-    public String toString() {
-        return "Quaternion(" + val[0] + " + " + val[1] + "i + " + val[2] + "j + " + val[3] + "k)";
     }
 }

@@ -35,15 +35,34 @@ public enum Direction3Vector {
     private static final Direction3Vector[] Y_AXIS_LOOKUP = new Direction3Vector[3];
     private static final Direction3Vector[] Z_AXIS_LOOKUP = new Direction3Vector[3];
 
-    // [orientation 0-23][worldFace 0-5] → local face index to sample texture from
     private static final int[][] FACE_REMAP = new int[24][LENGTH];
 
-    // [orientation 0-23][worldFace 0-5] → encodedFace (0-23)
     private static final int[][] ENCODED_FACE_LOOKUP = new int[24][LENGTH];
+
+    // Constructor \\
+
+    Direction3Vector(int x, int y, int z) {
+
+        this.index = this.ordinal();
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.coordinate2Long = Coordinate2Long.pack(x, z);
+        this.coordinate3Long = Coordinate3Long.pack(x, y, z);
+
+        int vx = x > 0 ? 1 : 0;
+        int vy = y > 0 ? 1 : 0;
+        int vz = z > 0 ? 1 : 0;
+
+        this.vertOffset3Int = Coordinate3Int.pack(vx, vy, vz);
+        this.positive = (x > 0 || y > 0 || z > 0);
+        this.negative = (!positive);
+    }
 
     // Tangents \\
 
     static {
+
         Direction3Vector[] horizontalTangents = new Direction3Vector[] { EAST, NORTH };
         Direction3Vector[] northSouthTangents = new Direction3Vector[] { EAST, UP };
         Direction3Vector[] eastWestTangents = new Direction3Vector[] { NORTH, UP };
@@ -59,6 +78,7 @@ public enum Direction3Vector {
     // 2D \\
 
     static {
+
         TO_2D_LOOKUP[NORTH.ordinal()] = Direction2Vector.NORTH;
         TO_2D_LOOKUP[EAST.ordinal()] = Direction2Vector.EAST;
         TO_2D_LOOKUP[SOUTH.ordinal()] = Direction2Vector.SOUTH;
@@ -67,13 +87,15 @@ public enum Direction3Vector {
         TO_2D_LOOKUP[DOWN.ordinal()] = null;
     }
 
-    // Direction lookup \\
+    // Direction Lookup \\
 
     static {
+
         for (Direction3Vector dir : VALUES) {
             int xi = dir.x + 1;
             int yi = dir.y + 1;
             int zi = dir.z + 1;
+
             DIRECTION_LOOKUP[xi][yi][zi] = dir;
         }
 
@@ -93,17 +115,13 @@ public enum Direction3Vector {
             OPPOSITE_LOOKUP[d.ordinal()] = DIRECTION_LOOKUP[-d.x + 1][-d.y + 1][-d.z + 1];
     }
 
-    // FACE_REMAP \\
+    // Face Remap \\
 
     static {
-        // orientation = facing * 4 + spin
 
-        // facing UP — spin rotates which side texture appears on each side face
-        // spin 0 — identity
         for (int f = 0; f < LENGTH; f++)
             FACE_REMAP[UP.ordinal() * 4 + 0][f] = f;
 
-        // spin 1 — 90° CW from above
         FACE_REMAP[UP.ordinal() * 4 + 1][NORTH.ordinal()] = WEST.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 1][EAST.ordinal()] = NORTH.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 1][SOUTH.ordinal()] = EAST.ordinal();
@@ -111,7 +129,6 @@ public enum Direction3Vector {
         FACE_REMAP[UP.ordinal() * 4 + 1][UP.ordinal()] = UP.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 1][DOWN.ordinal()] = DOWN.ordinal();
 
-        // spin 2 — 180°
         FACE_REMAP[UP.ordinal() * 4 + 2][NORTH.ordinal()] = SOUTH.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 2][EAST.ordinal()] = WEST.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 2][SOUTH.ordinal()] = NORTH.ordinal();
@@ -119,7 +136,6 @@ public enum Direction3Vector {
         FACE_REMAP[UP.ordinal() * 4 + 2][UP.ordinal()] = UP.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 2][DOWN.ordinal()] = DOWN.ordinal();
 
-        // spin 3 — 270° CW
         FACE_REMAP[UP.ordinal() * 4 + 3][NORTH.ordinal()] = EAST.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 3][EAST.ordinal()] = SOUTH.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 3][SOUTH.ordinal()] = WEST.ordinal();
@@ -127,9 +143,9 @@ public enum Direction3Vector {
         FACE_REMAP[UP.ordinal() * 4 + 3][UP.ordinal()] = UP.ordinal();
         FACE_REMAP[UP.ordinal() * 4 + 3][DOWN.ordinal()] = DOWN.ordinal();
 
-        // facing NORTH — top→north, east/west uninvolved
         for (int s = 0; s < 4; s++) {
             int o = NORTH.ordinal() * 4 + s;
+
             FACE_REMAP[o][NORTH.ordinal()] = UP.ordinal();
             FACE_REMAP[o][SOUTH.ordinal()] = DOWN.ordinal();
             FACE_REMAP[o][UP.ordinal()] = SOUTH.ordinal();
@@ -138,9 +154,9 @@ public enum Direction3Vector {
             FACE_REMAP[o][WEST.ordinal()] = WEST.ordinal();
         }
 
-        // facing SOUTH — top→south, east/west uninvolved
         for (int s = 0; s < 4; s++) {
             int o = SOUTH.ordinal() * 4 + s;
+
             FACE_REMAP[o][SOUTH.ordinal()] = UP.ordinal();
             FACE_REMAP[o][NORTH.ordinal()] = DOWN.ordinal();
             FACE_REMAP[o][UP.ordinal()] = NORTH.ordinal();
@@ -149,9 +165,9 @@ public enum Direction3Vector {
             FACE_REMAP[o][WEST.ordinal()] = WEST.ordinal();
         }
 
-        // facing EAST — top→east, north/south uninvolved
         for (int s = 0; s < 4; s++) {
             int o = EAST.ordinal() * 4 + s;
+
             FACE_REMAP[o][EAST.ordinal()] = UP.ordinal();
             FACE_REMAP[o][WEST.ordinal()] = DOWN.ordinal();
             FACE_REMAP[o][UP.ordinal()] = WEST.ordinal();
@@ -160,9 +176,9 @@ public enum Direction3Vector {
             FACE_REMAP[o][SOUTH.ordinal()] = SOUTH.ordinal();
         }
 
-        // facing WEST — top→west, north/south uninvolved
         for (int s = 0; s < 4; s++) {
             int o = WEST.ordinal() * 4 + s;
+
             FACE_REMAP[o][WEST.ordinal()] = UP.ordinal();
             FACE_REMAP[o][EAST.ordinal()] = DOWN.ordinal();
             FACE_REMAP[o][UP.ordinal()] = EAST.ordinal();
@@ -171,9 +187,9 @@ public enum Direction3Vector {
             FACE_REMAP[o][SOUTH.ordinal()] = SOUTH.ordinal();
         }
 
-        // facing DOWN — 180° flip
         for (int s = 0; s < 4; s++) {
             int o = DOWN.ordinal() * 4 + s;
+
             FACE_REMAP[o][DOWN.ordinal()] = UP.ordinal();
             FACE_REMAP[o][UP.ordinal()] = DOWN.ordinal();
             FACE_REMAP[o][NORTH.ordinal()] = SOUTH.ordinal();
@@ -215,34 +231,20 @@ public enum Direction3Vector {
 
         if (facing == faceUp)
             return 0;
+
         if (facing == faceRight)
             return 1;
+
         if (facing == OPPOSITE_LOOKUP[faceUp.ordinal()])
             return 2;
+
         if (facing == OPPOSITE_LOOKUP[faceRight.ordinal()])
             return 3;
 
         return 0;
     }
 
-    // Internal \\
-
-    Direction3Vector(int x, int y, int z) {
-        this.index = this.ordinal();
-        this.x = x;
-        this.y = y;
-        this.z = z;
-        this.coordinate2Long = Coordinate2Long.pack(x, z);
-        this.coordinate3Long = Coordinate3Long.pack(x, y, z);
-        int vx = x > 0 ? 1 : 0;
-        int vy = y > 0 ? 1 : 0;
-        int vz = z > 0 ? 1 : 0;
-        this.vertOffset3Int = Coordinate3Int.pack(vx, vy, vz);
-        this.positive = (x > 0 || y > 0 || z > 0);
-        this.negative = (!positive);
-    }
-
-    // Utility \\
+    // Accessible \\
 
     public Direction2Vector to2D() {
         return TO_2D_LOOKUP[this.ordinal()];

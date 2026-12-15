@@ -25,6 +25,7 @@ class KernelBuilder extends BuilderPackage {
                 String.format(EngineSetting.KERNEL_PROFILER_CALLS_FORMAT, kernelName),
                 String.format(EngineSetting.KERNEL_PROFILER_MILLIS_FORMAT, kernelName));
         KernelHandle kernelHandle = create(KernelHandle.class);
+
         kernelHandle.constructor(kernelData);
 
         return kernelHandle;

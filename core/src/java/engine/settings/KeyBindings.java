@@ -26,7 +26,7 @@ public final class KeyBindings {
     public static Binding WALK = new Binding(InputCode.key(Keys.CONTROL_LEFT));
     public static Binding SPRINT = new Binding(InputCode.key(Keys.SHIFT_LEFT));
 
-    // Mouse — Primary attacks, Secondary raises a guard
+    // Mouse
     public static Binding PRIMARY = new Binding(InputCode.mouse(Buttons.LEFT));
     public static Binding SECONDARY = new Binding(InputCode.mouse(Buttons.RIGHT));
     public static Binding LOOK = new Binding(InputCode.mouse(Buttons.RIGHT));
@@ -37,7 +37,7 @@ public final class KeyBindings {
     // Menu
     public static Binding PAUSE = new Binding(InputCode.key(Keys.ESCAPE));
 
-    // Photo — a screenshot of the world as it is shown, and photo mode's panel shown or put away for the camera
+    // Photo
     public static Binding SCREENSHOT = new Binding(InputCode.key(Keys.F12));
     public static Binding PHOTO_PANEL = new Binding(InputCode.key(Keys.TAB));
 
@@ -47,25 +47,25 @@ public final class KeyBindings {
     public static Binding TURN_LEFT = new Binding(InputCode.key(Keys.COMMA));
     public static Binding TURN_RIGHT = new Binding(InputCode.key(Keys.PERIOD));
 
-    // Cycling — step through a list of choices, or up and down a stack of levels
+    // Cycling
     public static Binding CYCLE_PREVIOUS = new Binding(InputCode.key(Keys.Q));
     public static Binding CYCLE_NEXT = new Binding(InputCode.key(Keys.F));
     public static Binding LEVEL_UP = new Binding(InputCode.key(Keys.PAGE_UP));
     public static Binding LEVEL_DOWN = new Binding(InputCode.key(Keys.PAGE_DOWN));
 
-    // Talk — moving through the quick replies a talk offers, and saying the one marked
+    // Talk
     public static Binding TALK_UP = new Binding(InputCode.key(Keys.UP));
     public static Binding TALK_DOWN = new Binding(InputCode.key(Keys.DOWN));
     public static Binding TALK_LEFT = new Binding(InputCode.key(Keys.LEFT));
     public static Binding TALK_RIGHT = new Binding(InputCode.key(Keys.RIGHT));
     public static Binding TALK_SAY = new Binding(InputCode.key(Keys.ENTER));
 
-    // Music — play mode, opened with an instrument held: the Songbook, and leaving
+    // Music
     public static Binding PLAY_INSTRUMENT = new Binding(InputCode.key(Keys.B));
     public static Binding SONGBOOK = new Binding(InputCode.key(Keys.N));
     public static Binding LEAVE_INSTRUMENT = new Binding(InputCode.key(Keys.ESCAPE));
 
-    // Music — the thirteen note keys from C to the next C, laid out as Musical Typing, then octave and loudness
+    // Note Keys
     public static Binding NOTE_C = new Binding(InputCode.key(Keys.A));
     public static Binding NOTE_C_SHARP = new Binding(InputCode.key(Keys.W));
     public static Binding NOTE_D = new Binding(InputCode.key(Keys.S));
@@ -84,17 +84,17 @@ public final class KeyBindings {
     public static Binding SOFTER = new Binding(InputCode.key(Keys.C));
     public static Binding LOUDER = new Binding(InputCode.key(Keys.V));
 
-    // Music — the note keys in order, each the key one semitone above the last
+    // Note Order
     public static final Binding[] NOTES = {
             NOTE_C, NOTE_C_SHARP, NOTE_D, NOTE_D_SHARP, NOTE_E, NOTE_F, NOTE_F_SHARP,
             NOTE_G, NOTE_G_SHARP, NOTE_A, NOTE_A_SHARP, NOTE_B, NOTE_HIGH_C };
 
-    // Editor — Single
+    // Editor Single
     public static Binding TOGGLE_INSPECTOR = new Binding(InputCode.key(Keys.I));
     public static Binding FOCUS_SELECTED = new Binding(InputCode.key(Keys.F));
     public static Binding DELETE_SELECTED = new Binding(InputCode.key(Keys.DELETE));
 
-    // Editor — Combos
+    // Editor Combos
     public static Binding SAVE = new Binding(InputCode.key(Keys.CONTROL_LEFT), InputCode.key(Keys.S));
     public static Binding UNDO = new Binding(InputCode.key(Keys.CONTROL_LEFT), InputCode.key(Keys.Z));
     public static Binding REDO = new Binding(InputCode.key(Keys.CONTROL_LEFT), InputCode.key(Keys.Y));

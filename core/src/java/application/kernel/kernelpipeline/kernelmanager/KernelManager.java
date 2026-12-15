@@ -36,7 +36,7 @@ public class KernelManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> kernelName2KernelID;
     private ObjectArrayList<KernelHandle> kernelID2KernelHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -59,7 +59,6 @@ public class KernelManager extends ManagerPackage {
 
     @Override
     protected void update() {
-
         for (int kernelID = RegistryUtility.RESERVED_ID + 1; kernelID < kernelID2KernelHandle.size(); kernelID++) {
 
             KernelHandle kernelHandle = kernelID2KernelHandle.get(kernelID);
@@ -108,9 +107,23 @@ public class KernelManager extends ManagerPackage {
         ((KernelLoader) internalLoader).request(kernelName);
     }
 
+    // Invoke \\
+
+    public void invoke(int kernelID, KernelArgumentInstance arguments) {
+
+        KernelHandle kernelHandle = kernelID2KernelHandle.get(kernelID);
+        long start = System.nanoTime();
+        int status = JNI.invokePI(arguments.getAddress(), kernelHandle.getFunctionAddress());
+
+        kernelHandle.recordCall(System.nanoTime() - start);
+
+        if (status != EngineSetting.KERNEL_STATUS_SUCCESS)
+            throwException("[KernelManager] Kernel \"" + kernelHandle.getKernelName() + "\" ("
+                    + kernelHandle.getSymbolName() + ") failed with status " + status);
+    }
+
     // Accessible \\
 
-    // The x86-64 level every kernel was resolved at, once the library is open
     public int getCpuLevel() {
         return cpuLevel;
     }
@@ -129,21 +142,5 @@ public class KernelManager extends ManagerPackage {
         }
 
         return kernelID;
-    }
-
-    // Invoke \\
-
-    // Any thread — the only call of a kernel's function pointer
-    public void invoke(int kernelID, KernelArgumentInstance arguments) {
-
-        KernelHandle kernelHandle = kernelID2KernelHandle.get(kernelID);
-        long start = System.nanoTime();
-        int status = JNI.invokePI(arguments.getAddress(), kernelHandle.getFunctionAddress());
-
-        kernelHandle.recordCall(System.nanoTime() - start);
-
-        if (status != EngineSetting.KERNEL_STATUS_SUCCESS)
-            throwException("[KernelManager] Kernel \"" + kernelHandle.getKernelName() + "\" ("
-                    + kernelHandle.getSymbolName() + ") failed with status " + status);
     }
 }

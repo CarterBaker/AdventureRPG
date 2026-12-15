@@ -4,6 +4,7 @@ import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Buttons;
 import engine.input.Input;
+import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import launcher.runtime.LauncherSetting;
 import launcher.runtime.menueventsmanager.menus.LauncherMenuBranch;
@@ -37,15 +38,16 @@ public class LauncherWindowSystem extends SystemPackage {
     // Scratch
     private float[] cursorScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.cursorScratch = new float[2];
+        this.cursorScratch = new float[EngineSetting.VECTOR2_COMPONENT_COUNT];
     }
 
     @Override
     protected void get() {
+
         this.inputManager = get(InputManager.class);
         this.launcherMenuBranch = get(LauncherMenuBranch.class);
     }
@@ -53,17 +55,16 @@ public class LauncherWindowSystem extends SystemPackage {
     @Override
     protected void update() {
 
-        WindowInstance window = context.getWindow();
-        float hoverX = inputManager.getHoverMouseX(window);
-        float hoverY = inputManager.getHoverMouseY(window);
+        WindowInstance windowInstance = context.getWindow();
+        float hoverX = inputManager.getHoverMouseX(windowInstance);
+        float hoverY = inputManager.getHoverMouseY(windowInstance);
 
-        updateDrag(window, inputManager.getRawInput(window), hoverX, hoverY);
-        updatePassthrough(window, dragging || window.getMenuListHandle().containsPoint(hoverX, hoverY));
+        updateDrag(windowInstance, inputManager.getRawInput(windowInstance), hoverX, hoverY);
+        updatePassthrough(windowInstance, dragging || windowInstance.getMenuListHandle().containsPoint(hoverX, hoverY));
     }
 
     // Drag \\
 
-    // The cursor is read in the window's own screen units, so the window moves by exactly what the cursor did
     private void updateDrag(WindowInstance window, Input rawInput, float hoverX, float hoverY) {
 
         internal.windowPlatform.getCursorPos(window, cursorScratch);
@@ -90,6 +91,7 @@ public class LauncherWindowSystem extends SystemPackage {
     private void updatePassthrough(WindowInstance window, boolean onMenu) {
 
         this.framesOffMenus = onMenu ? 0 : Math.min(framesOffMenus + 1, LauncherSetting.PASSTHROUGH_SETTLE_FRAMES);
+
         boolean passthrough = framesOffMenus >= LauncherSetting.PASSTHROUGH_SETTLE_FRAMES;
 
         if (this.passthrough == passthrough)

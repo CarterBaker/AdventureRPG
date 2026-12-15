@@ -102,7 +102,6 @@ class Lwjgl3Audio implements Audio {
     }
 
     public void setBufferLoopPoints(int buffer, int startFrame, int endFrame) {
-
         try (MemoryStack stack = MemoryStack.stackPush()) {
             AL11.alBufferiv(buffer, EngineSetting.AL_LOOP_POINTS_SOFT, stack.ints(startFrame, endFrame));
         }
@@ -163,7 +162,6 @@ class Lwjgl3Audio implements Audio {
     // Decoding \\
 
     public short[] decodeVorbis(String path, float maxSeconds, int[] format) {
-
         try (MemoryStack stack = MemoryStack.stackPush()) {
 
             long decoder = STBVorbis.stb_vorbis_open_filename(path, stack.mallocInt(1), null);

@@ -15,6 +15,7 @@ public class DisplayModeStruct extends StructPackage {
     private final int refreshRate;
 
     public DisplayModeStruct(int width, int height, int refreshRate) {
+
         this.width = width;
         this.height = height;
         this.refreshRate = refreshRate;

@@ -1,9 +1,9 @@
 package engine.root;
 
-public class BranchPackage extends ManagerPackage {
+public class BranchPackage extends SystemPackage {
 
     /*
-     * A focused slice of a manager's work. A branch handles one execution path
-     * for its owning manager and can register systems of its own.
+     * A special system: one route a manager can send its work down, such as building mesh for water as opposed to a
+     * chunk. A branch belongs to the manager that creates it and does one focused job for it.
      */
 }

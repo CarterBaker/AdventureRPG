@@ -68,7 +68,6 @@ public class CurveStruct extends StructPackage {
 
     // Keys \\
 
-    // A key at the moment, or the key already there given the value; its index once the handles are resolved
     public int addKey(float time, double value, CurveKeyMode mode) {
 
         int index = 0;
@@ -84,10 +83,10 @@ public class CurveStruct extends StructPackage {
 
         insertKey(index, time, value, mode, 0f, 0.0, 0f, 0.0);
         resolveHandles();
+
         return index;
     }
 
-    // A key laid after every other just as it is given, as a fit or a file builds a curve; resolveHandles() follows
     public void appendKey(
             float time,
             double value,
@@ -96,7 +95,6 @@ public class CurveStruct extends StructPackage {
             double inValue,
             float outTime,
             double outValue) {
-
         insertKey(times.size(), time, value, mode, inTime, inValue, outTime, outValue);
     }
 
@@ -120,8 +118,8 @@ public class CurveStruct extends StructPackage {
         outValues.add(index, outValue);
     }
 
-    // Every key let go, as a fit laying the curve again begins
     public void clear() {
+
         revision++;
         times.clear();
         values.clear();
@@ -132,7 +130,6 @@ public class CurveStruct extends StructPackage {
         outValues.clear();
     }
 
-    // Every key of another curve laid in place of this one's, modes and handles kept, resolved by this one's ends
     public void copyKeys(CurveStruct source) {
 
         clear();
@@ -162,7 +159,6 @@ public class CurveStruct extends StructPackage {
         resolveHandles();
     }
 
-    // The key moved to the moment and value, kept between its neighbours so the keys stay in order
     public void moveKey(int index, float time, double value) {
 
         float earliest = index > 0
@@ -178,17 +174,17 @@ public class CurveStruct extends StructPackage {
     }
 
     public void setValue(int index, double value) {
+
         values.set(index, value);
         resolveHandles();
     }
 
     public void setMode(int index, CurveKeyMode mode) {
+
         modes.set(index, mode.ordinal());
         resolveHandles();
     }
 
-    // The key's handles joined on one line again, as aligned: the incoming one swung round opposite the outgoing,
-    // keeping its own length in time, or the outgoing opposite the incoming on the last key
     public void joinHandles(int index) {
 
         float inTime = inTimes.getFloat(index);
@@ -202,8 +198,6 @@ public class CurveStruct extends StructPackage {
         resolveHandles();
     }
 
-    // One handle dragged to an offset from its key; a key whose handles the curve set becomes aligned, and an
-    // aligned key's other handle swings round to stay on one line with it, keeping its own length in time
     public void setHandle(int index, boolean outgoing, float time, double value) {
 
         if (getMode(index).isResolved())
@@ -242,7 +236,6 @@ public class CurveStruct extends StructPackage {
 
     // Handles \\
 
-    // Every handle the curve sets laid again, and every handle held within the span it reaches across
     public void resolveHandles() {
 
         revision++;
@@ -257,6 +250,7 @@ public class CurveStruct extends StructPackage {
             switch (getMode(i)) {
                 case AUTO -> {
                     double slope = resolveAutoSlope(i);
+
                     setHandles(i, -before / 3f, -slope * before / 3f, after / 3f, slope * after / 3f);
                 }
                 case LINEAR -> setHandles(
@@ -272,13 +266,13 @@ public class CurveStruct extends StructPackage {
     }
 
     private void setHandles(int index, float inTime, double inValue, float outTime, double outValue) {
+
         inTimes.set(index, inTime);
         inValues.set(index, inValue);
         outTimes.set(index, outTime);
         outValues.set(index, outValue);
     }
 
-    // A handle reaching past its neighbouring key is drawn back along its own line to reach no further
     private void holdHandles(int index, float before, float after) {
 
         float inTime = inTimes.getFloat(index);
@@ -295,8 +289,6 @@ public class CurveStruct extends StructPackage {
         }
     }
 
-    // The slope an auto key takes: between its neighbours one that never overshoots them, and at an end as the
-    // curve's ends say
     private double resolveAutoSlope(int index) {
 
         int last = times.size() - 1;
@@ -326,7 +318,6 @@ public class CurveStruct extends StructPackage {
 
     // Evaluate \\
 
-    // The curve's value at a moment, the first key's before it and the last key's after it
     public double evaluate(float time) {
 
         int count = times.size();
@@ -414,7 +405,6 @@ public class CurveStruct extends StructPackage {
         return outValues.getDouble(index);
     }
 
-    // The columns themselves, as a file writes and reads them; resolveHandles() follows a read
     public FloatArrayList getTimes() {
         return times;
     }
@@ -443,7 +433,6 @@ public class CurveStruct extends StructPackage {
         return outValues;
     }
 
-    // True when every key lies after the one before it, as a curve read from a file must
     public boolean isOrdered() {
 
         for (int i = 1; i < times.size(); i++)
@@ -453,7 +442,6 @@ public class CurveStruct extends StructPackage {
         return true;
     }
 
-    // The key nearest the moment within the tolerance, -1 for none
     public int findKey(float time, float tolerance) {
 
         int found = -1;

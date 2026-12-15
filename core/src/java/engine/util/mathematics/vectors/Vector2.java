@@ -12,9 +12,10 @@ public class Vector2 extends EngineUtility {
     // Data
     public float x, y;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector2(float x, float y) {
+
         this.x = x;
         this.y = y;
     }
@@ -34,8 +35,10 @@ public class Vector2 extends EngineUtility {
     // Set \\
 
     public Vector2 set(float x, float y) {
+
         this.x = x;
         this.y = y;
+
         return this;
     }
 
@@ -50,8 +53,10 @@ public class Vector2 extends EngineUtility {
     // Addition \\
 
     public Vector2 add(float x, float y) {
+
         this.x += x;
         this.y += y;
+
         return this;
     }
 
@@ -66,8 +71,10 @@ public class Vector2 extends EngineUtility {
     // Subtraction \\
 
     public Vector2 subtract(float x, float y) {
+
         this.x -= x;
         this.y -= y;
+
         return this;
     }
 
@@ -82,8 +89,10 @@ public class Vector2 extends EngineUtility {
     // Multiplication \\
 
     public Vector2 multiply(float x, float y) {
+
         this.x *= x;
         this.y *= y;
+
         return this;
     }
 
@@ -98,10 +107,13 @@ public class Vector2 extends EngineUtility {
     // Division \\
 
     public Vector2 divide(float x, float y) {
+
         if (x == 0 || y == 0)
             throwException("Division by zero");
+
         this.x /= x;
         this.y /= y;
+
         return this;
     }
 
@@ -124,52 +136,60 @@ public class Vector2 extends EngineUtility {
     }
 
     public Vector2 normalize() {
+
         float len = length();
+
         if (len == 0)
             return this;
+
         this.x /= len;
         this.y /= len;
+
         return this;
     }
 
     // Direction Mapping \\
 
     public Vector2 up() {
+
         this.x = Direction2Vector.NORTH.x;
         this.y = Direction2Vector.NORTH.y;
+
         return this;
     }
 
     public Vector2 down() {
+
         this.x = Direction2Vector.SOUTH.x;
         this.y = Direction2Vector.SOUTH.y;
+
         return this;
     }
 
     public Vector2 left() {
+
         this.x = Direction2Vector.WEST.x;
         this.y = Direction2Vector.WEST.y;
+
         return this;
     }
 
     public Vector2 right() {
+
         this.x = Direction2Vector.EAST.x;
         this.y = Direction2Vector.EAST.y;
+
         return this;
-    }
-
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0;
     }
 
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Vector2 v)
             return this.x == v.x && this.y == v.y;
+
         return false;
     }
 
@@ -181,5 +201,11 @@ public class Vector2 extends EngineUtility {
     @Override
     public String toString() {
         return "Vector2(" + x + ", " + y + ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return x != 0 || y != 0;
     }
 }

@@ -39,8 +39,8 @@ public class OrthographicCameraData extends DataPackage {
 
         screenSize.set(safeWidth, safeHeight);
         projectionMat.set(
-                2f / safeWidth, 0, 0, -1,
-                0, 2f / safeHeight, 0, -1,
+                EngineSetting.CLIP_SPACE_SPAN / safeWidth, 0, 0, -1,
+                0, EngineSetting.CLIP_SPACE_SPAN / safeHeight, 0, -1,
                 0, 0, -1, 0,
                 0, 0, 0, 1);
     }

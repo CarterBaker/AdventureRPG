@@ -14,7 +14,7 @@ public abstract class ContextPackage extends ManagerPackage {
      */
 
     // Window
-    private WindowInstance window;
+    private WindowInstance windowInstance;
 
     // Local Registry
     private Object2ObjectOpenHashMap<Class<?>, SystemPackage> localRegistry;
@@ -39,10 +39,11 @@ public abstract class ContextPackage extends ManagerPackage {
     @Override
     boolean verifyContext(SystemContext targetContext) {
 
-        if (!targetContext.canEnterFrom(this.internalContext.order))
+        if (!targetContext.canEnterFrom(this.internalSystemContext.order))
             return false;
 
-        this.internalContext = targetContext;
+        this.internalSystemContext = targetContext;
+
         return true;
     }
 
@@ -123,14 +124,14 @@ public abstract class ContextPackage extends ManagerPackage {
     // Accessible \\
 
     public WindowInstance getWindow() {
-        return window;
+        return windowInstance;
     }
 
-    void setWindow(WindowInstance window) {
-        this.window = window;
+    void setWindow(WindowInstance windowInstance) {
+        this.windowInstance = windowInstance;
     }
 
     public boolean hasWindow() {
-        return window != null;
+        return windowInstance != null;
     }
 }

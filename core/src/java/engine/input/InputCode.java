@@ -14,6 +14,7 @@ public final class InputCode {
     public final BindingType type;
 
     private InputCode(int code, BindingType type) {
+
         this.code = code;
         this.type = type;
     }

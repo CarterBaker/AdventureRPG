@@ -24,7 +24,7 @@ public class Lwjgl3LauncherTrainer {
 
         Lwjgl3LauncherUtility.configureAwtForEngineRasterization();
 
-        if (StartupHelper.startNewJvmIfRequired())
+        if (StartupUtility.startNewJvmIfRequired())
             return;
 
         PrintStream console = System.out;

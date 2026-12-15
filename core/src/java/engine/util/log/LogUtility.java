@@ -73,7 +73,6 @@ public class LogUtility extends EngineUtility {
     }
 
     public static void closeSession() {
-
         synchronized (LOCK) {
 
             if (logWriter == null)
@@ -153,7 +152,7 @@ public class LogUtility extends EngineUtility {
             appendLine(new LogLineStruct(
                     LogLevel.ERROR,
                     timeStamp,
-                    "Log file could not be opened: " + logFile.getAbsolutePath() + " (" + e.getMessage() + ")"));
+                    "Log file could not be opened: " + logFile.getAbsolutePath() + ": " + e.getMessage()));
             return;
         }
 
@@ -164,7 +163,6 @@ public class LogUtility extends EngineUtility {
     // Read \\
 
     public static long copyLines(long fromLine, ObjectArrayList<LogLineStruct> output) {
-
         synchronized (LOCK) {
 
             output.clear();
@@ -189,6 +187,7 @@ public class LogUtility extends EngineUtility {
     public static String describe(Throwable failure) {
 
         StringWriter trace = new StringWriter();
+
         failure.printStackTrace(new PrintWriter(trace));
 
         return trace.toString();

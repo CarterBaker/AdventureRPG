@@ -26,15 +26,15 @@ class MemorySampleBranch extends BranchPackage {
     private long lastCollectionMillis;
 
     // Samples
-    private ProfilerSampleStruct heapUsed;
-    private ProfilerSampleStruct heapCommitted;
-    private ProfilerSampleStruct collections;
-    private ProfilerSampleStruct collectionMillis;
+    private ProfilerSampleStruct heapUsedProfilerSampleStruct;
+    private ProfilerSampleStruct heapCommittedProfilerSampleStruct;
+    private ProfilerSampleStruct collectionsProfilerSampleStruct;
+    private ProfilerSampleStruct collectionMillisProfilerSampleStruct;
 
     // Settings
     private float bytesPerMegabyte;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,10 +45,11 @@ class MemorySampleBranch extends BranchPackage {
 
         // Samples
         int historyFrames = EngineSetting.PROFILER_HISTORY_FRAMES;
-        this.heapUsed = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_USED, historyFrames);
-        this.heapCommitted = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_COMMITTED, historyFrames);
-        this.collections = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_COLLECTIONS, historyFrames);
-        this.collectionMillis = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_MILLIS, historyFrames);
+
+        this.heapUsedProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_USED, historyFrames);
+        this.heapCommittedProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_HEAP_COMMITTED, historyFrames);
+        this.collectionsProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_COLLECTIONS, historyFrames);
+        this.collectionMillisProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_MEMORY_GC_MILLIS, historyFrames);
 
         // Settings
         this.bytesPerMegabyte = EngineSetting.BYTES_PER_MEGABYTE;
@@ -65,10 +66,10 @@ class MemorySampleBranch extends BranchPackage {
         long totalCollections = countCollections();
         long totalCollectionMillis = sumCollectionMillis();
 
-        heapUsed.set((runtime.totalMemory() - runtime.freeMemory()) / bytesPerMegabyte);
-        heapCommitted.set(runtime.totalMemory() / bytesPerMegabyte);
-        collections.set(totalCollections - lastCollections);
-        collectionMillis.set(totalCollectionMillis - lastCollectionMillis);
+        heapUsedProfilerSampleStruct.set((runtime.totalMemory() - runtime.freeMemory()) / bytesPerMegabyte);
+        heapCommittedProfilerSampleStruct.set(runtime.totalMemory() / bytesPerMegabyte);
+        collectionsProfilerSampleStruct.set(totalCollections - lastCollections);
+        collectionMillisProfilerSampleStruct.set(totalCollectionMillis - lastCollectionMillis);
 
         this.lastCollections = totalCollections;
         this.lastCollectionMillis = totalCollectionMillis;
@@ -95,34 +96,36 @@ class MemorySampleBranch extends BranchPackage {
     }
 
     void commit(long frameIndex, boolean capturing) {
-        heapUsed.commit(frameIndex, capturing);
-        heapCommitted.commit(frameIndex, capturing);
-        collections.commit(frameIndex, capturing);
-        collectionMillis.commit(frameIndex, capturing);
+
+        heapUsedProfilerSampleStruct.commit(frameIndex, capturing);
+        heapCommittedProfilerSampleStruct.commit(frameIndex, capturing);
+        collectionsProfilerSampleStruct.commit(frameIndex, capturing);
+        collectionMillisProfilerSampleStruct.commit(frameIndex, capturing);
     }
 
     void resetCapture() {
-        heapUsed.resetCapture();
-        heapCommitted.resetCapture();
-        collections.resetCapture();
-        collectionMillis.resetCapture();
+
+        heapUsedProfilerSampleStruct.resetCapture();
+        heapCommittedProfilerSampleStruct.resetCapture();
+        collectionsProfilerSampleStruct.resetCapture();
+        collectionMillisProfilerSampleStruct.resetCapture();
     }
 
     // Accessible \\
 
     ProfilerSampleStruct getHeapUsed() {
-        return heapUsed;
+        return heapUsedProfilerSampleStruct;
     }
 
     ProfilerSampleStruct getHeapCommitted() {
-        return heapCommitted;
+        return heapCommittedProfilerSampleStruct;
     }
 
     ProfilerSampleStruct getCollections() {
-        return collections;
+        return collectionsProfilerSampleStruct;
     }
 
     ProfilerSampleStruct getCollectionMillis() {
-        return collectionMillis;
+        return collectionMillisProfilerSampleStruct;
     }
 }

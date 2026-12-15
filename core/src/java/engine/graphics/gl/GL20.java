@@ -100,7 +100,6 @@ public interface GL20 {
 
     void glDeleteBuffer(int buffer);
 
-    // Buffer readback into a bound buffer object (offset-based, not client memory)
     void glReadPixels(int x, int y, int width, int height, int format, int type, long offset);
 
     // Buffer Mapping \\

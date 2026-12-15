@@ -24,6 +24,7 @@ public abstract class AtlasTileData extends DataPackage {
     // Dimensions \\
 
     protected void setTileDimensions(int width, int height) {
+
         this.tileWidth = width;
         this.tileHeight = height;
     }
@@ -31,6 +32,7 @@ public abstract class AtlasTileData extends DataPackage {
     // Atlas Position \\
 
     public void setAtlasPosition(int x, int y) {
+
         this.atlasX = x;
         this.atlasY = y;
     }

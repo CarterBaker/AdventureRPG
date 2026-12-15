@@ -11,11 +11,12 @@ public class Matrix2 extends EngineUtility {
     // Data
     public final float[] val = new float[4];
 
-    // Constructors \\
+    // Constructor \\
 
     public Matrix2(
             float m00, float m01,
             float m10, float m11) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m01;
@@ -37,12 +38,14 @@ public class Matrix2 extends EngineUtility {
     }
 
     public Matrix2(float[] array) {
+
         if (array == null || array.length != 4)
             throwException("Expected 4-element array");
-        val[0] = array[0]; // m00
-        val[1] = array[2]; // m10
-        val[2] = array[1]; // m01
-        val[3] = array[3]; // m11
+
+        val[0] = array[0];
+        val[1] = array[2];
+        val[2] = array[1];
+        val[3] = array[3];
     }
 
     // Accessors \\
@@ -84,10 +87,12 @@ public class Matrix2 extends EngineUtility {
     public Matrix2 set(
             float m00, float m01,
             float m10, float m11) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m01;
         val[3] = m11;
+
         return this;
     }
 
@@ -97,7 +102,9 @@ public class Matrix2 extends EngineUtility {
     }
 
     public Matrix2 set(Matrix2 other) {
+
         System.arraycopy(other.val, 0, val, 0, 4);
+
         return this;
     }
 
@@ -106,10 +113,12 @@ public class Matrix2 extends EngineUtility {
     public Matrix2 add(
             float m00, float m01,
             float m10, float m11) {
+
         val[0] += m00;
         val[1] += m10;
         val[2] += m01;
         val[3] += m11;
+
         return this;
     }
 
@@ -128,10 +137,12 @@ public class Matrix2 extends EngineUtility {
     public Matrix2 subtract(
             float m00, float m01,
             float m10, float m11) {
+
         val[0] -= m00;
         val[1] -= m10;
         val[2] -= m01;
         val[3] -= m11;
+
         return this;
     }
 
@@ -150,6 +161,7 @@ public class Matrix2 extends EngineUtility {
     public Matrix2 multiply(
             float m00, float m01,
             float m10, float m11) {
+
         float a00 = val[0], a10 = val[1];
         float a01 = val[2], a11 = val[3];
 
@@ -176,18 +188,23 @@ public class Matrix2 extends EngineUtility {
     public Matrix2 divide(
             float m00, float m01,
             float m10, float m11) {
+
         float det = m00 * m11 - m01 * m10;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float invDet = 1.0f / det;
+
         return multiply(m11 * invDet, -m01 * invDet,
                 -m10 * invDet, m00 * invDet);
     }
 
     public Matrix2 divide(float scalar) {
+
         if (scalar == 0)
             throwException("Division by zero");
+
         return multiply(1.0f / scalar, 0,
                 0, 1.0f / scalar);
     }
@@ -200,14 +217,17 @@ public class Matrix2 extends EngineUtility {
     // Inversion \\
 
     public Matrix2 inverse() {
+
         float a00 = val[0], a10 = val[1];
         float a01 = val[2], a11 = val[3];
 
         float det = a00 * a11 - a01 * a10;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float invDet = 1.0f / det;
+
         val[0] = a11 * invDet;
         val[1] = -a10 * invDet;
         val[2] = -a01 * invDet;
@@ -216,29 +236,28 @@ public class Matrix2 extends EngineUtility {
         return this;
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0;
-    }
-
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Matrix2 other)
             return val[0] == other.val[0] && val[1] == other.val[1] &&
                     val[2] == other.val[2] && val[3] == other.val[3];
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int r = 17;
+
         r = 31 * r + Float.hashCode(val[0]);
         r = 31 * r + Float.hashCode(val[1]);
         r = 31 * r + Float.hashCode(val[2]);
         r = 31 * r + Float.hashCode(val[3]);
+
         return r;
     }
 
@@ -248,5 +267,11 @@ public class Matrix2 extends EngineUtility {
                 "[" + val[0] + ", " + val[2] + "], " +
                 "[" + val[1] + ", " + val[3] + "]" +
                 ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0;
     }
 }

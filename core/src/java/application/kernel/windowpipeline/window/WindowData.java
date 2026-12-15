@@ -23,9 +23,10 @@ public class WindowData extends DataPackage {
     // Platform
     private final boolean createOSWindow;
 
-    // Constructors \\
+    // Constructor \\
 
     public WindowData(int windowID, int width, int height, String title) {
+
         this.windowID = windowID;
         this.title = title;
         this.width = width;
@@ -34,6 +35,7 @@ public class WindowData extends DataPackage {
     }
 
     public WindowData(int windowID, int width, int height, String title, boolean createOSWindow) {
+
         this.windowID = windowID;
         this.title = title;
         this.width = width;

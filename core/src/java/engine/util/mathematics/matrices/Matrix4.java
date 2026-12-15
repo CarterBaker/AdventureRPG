@@ -12,13 +12,14 @@ public class Matrix4 extends EngineUtility {
     // Data
     public final float[] val = new float[16];
 
-    // Constructors \\
+    // Constructor \\
 
     public Matrix4(
             float m00, float m01, float m02, float m03,
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -56,8 +57,10 @@ public class Matrix4 extends EngineUtility {
     }
 
     public Matrix4(float[] array) {
+
         if (array == null || array.length != 16)
             throwException("Expected 16-element array");
+
         val[0] = array[0];
         val[1] = array[4];
         val[2] = array[8];
@@ -213,6 +216,7 @@ public class Matrix4 extends EngineUtility {
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -229,6 +233,7 @@ public class Matrix4 extends EngineUtility {
         val[13] = m13;
         val[14] = m23;
         val[15] = m33;
+
         return this;
     }
 
@@ -240,7 +245,9 @@ public class Matrix4 extends EngineUtility {
     }
 
     public Matrix4 set(Matrix4 other) {
+
         System.arraycopy(other.val, 0, val, 0, 16);
+
         return this;
     }
 
@@ -251,6 +258,7 @@ public class Matrix4 extends EngineUtility {
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         val[0] += m00;
         val[1] += m10;
         val[2] += m20;
@@ -267,6 +275,7 @@ public class Matrix4 extends EngineUtility {
         val[13] += m13;
         val[14] += m23;
         val[15] += m33;
+
         return this;
     }
 
@@ -291,6 +300,7 @@ public class Matrix4 extends EngineUtility {
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         val[0] -= m00;
         val[1] -= m10;
         val[2] -= m20;
@@ -307,6 +317,7 @@ public class Matrix4 extends EngineUtility {
         val[13] -= m13;
         val[14] -= m23;
         val[15] -= m33;
+
         return this;
     }
 
@@ -331,6 +342,7 @@ public class Matrix4 extends EngineUtility {
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         float a00 = val[0], a10 = val[1], a20 = val[2], a30 = val[3];
         float a01 = val[4], a11 = val[5], a21 = val[6], a31 = val[7];
         float a02 = val[8], a12 = val[9], a22 = val[10], a32 = val[11];
@@ -377,6 +389,7 @@ public class Matrix4 extends EngineUtility {
             float m10, float m11, float m12, float m13,
             float m20, float m21, float m22, float m23,
             float m30, float m31, float m32, float m33) {
+
         float b00 = m00 * m11 - m01 * m10, b01 = m00 * m12 - m02 * m10;
         float b02 = m00 * m13 - m03 * m10, b03 = m01 * m12 - m02 * m11;
         float b04 = m01 * m13 - m03 * m11, b05 = m02 * m13 - m03 * m12;
@@ -385,10 +398,12 @@ public class Matrix4 extends EngineUtility {
         float b10 = m21 * m33 - m23 * m31, b11 = m22 * m33 - m23 * m32;
 
         float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float d = 1.0f / det;
+
         return multiply(
                 (m11 * b11 - m12 * b10 + m13 * b09) * d, (-m01 * b11 + m02 * b10 - m03 * b09) * d,
                 (m31 * b05 - m32 * b04 + m33 * b03) * d, (-m21 * b05 + m22 * b04 - m23 * b03) * d,
@@ -401,8 +416,10 @@ public class Matrix4 extends EngineUtility {
     }
 
     public Matrix4 divide(float scalar) {
+
         if (scalar == 0)
             throwException("Division by zero");
+
         return multiply(1.0f / scalar, 0, 0, 0,
                 0, 1.0f / scalar, 0, 0,
                 0, 0, 1.0f / scalar, 0,
@@ -419,6 +436,7 @@ public class Matrix4 extends EngineUtility {
     // Inversion \\
 
     public Matrix4 inverse() {
+
         float a00 = val[0], a10 = val[1], a20 = val[2], a30 = val[3];
         float a01 = val[4], a11 = val[5], a21 = val[6], a31 = val[7];
         float a02 = val[8], a12 = val[9], a22 = val[10], a32 = val[11];
@@ -432,10 +450,12 @@ public class Matrix4 extends EngineUtility {
         float b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
 
         float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float d = 1.0f / det;
+
         val[0] = (a11 * b11 - a12 * b10 + a13 * b09) * d;
         val[1] = (-a10 * b11 + a12 * b08 - a13 * b07) * d;
         val[2] = (a10 * b10 - a11 * b08 + a13 * b06) * d;
@@ -456,33 +476,30 @@ public class Matrix4 extends EngineUtility {
         return this;
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        for (float v : val)
-            if (v != 0)
-                return true;
-        return false;
-    }
-
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Matrix4 other) {
             for (int i = 0; i < 16; i++)
                 if (val[i] != other.val[i])
                     return false;
+
             return true;
         }
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int r = 17;
+
         for (float v : val)
             r = 31 * r + Float.hashCode(v);
+
         return r;
     }
 
@@ -494,5 +511,16 @@ public class Matrix4 extends EngineUtility {
                 "[" + val[2] + ", " + val[6] + ", " + val[10] + ", " + val[14] + "], " +
                 "[" + val[3] + ", " + val[7] + ", " + val[11] + ", " + val[15] + "]" +
                 ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+
+        for (float v : val)
+            if (v != 0)
+                return true;
+
+        return false;
     }
 }

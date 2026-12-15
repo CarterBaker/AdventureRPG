@@ -13,7 +13,7 @@
  * the caller's and sized on the Java side before the call.
  */
 
-// One lake of the frame, seven floats in this order
+// Lake
 typedef struct {
     float centerX;
     float centerZ;
@@ -24,7 +24,7 @@ typedef struct {
     float headroom;
 } CaveLakeStruct;
 
-// One lake with every setting its chamber and guard read, resolved once per field
+// Lake Shape
 typedef struct {
     float centerX;
     float centerZ;

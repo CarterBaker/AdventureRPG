@@ -19,6 +19,7 @@ public class ApplicationKernelAssembly extends AssemblyPackage {
      */
     @Override
     protected void create() {
+
         create(ThreadPipeline.class);
         create(KernelPipeline.class);
         create(WindowPipeline.class);

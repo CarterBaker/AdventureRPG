@@ -84,7 +84,7 @@ The tuned Java ships whether or not a kernel later replaces it.
   second kernel that needs one moves it to a utility in the mirror of the Java folder holding the same helper
   (`core/src/c/engine/util/mathematics/...`). A helper compiled per variant names its exported symbols through
   `KERNEL_SYMBOL` too.
-- **Style** mirrors `.claude/docs/Style.md` and `.clang-format`: 4-space indentation, 120 columns, one short block
+- **Style** mirrors `.claude/docs/Syntax.md` and `.clang-format`: 4-space indentation, 120 columns, one short block
   comment under the include list, no other block comments, `//` labels for groups, no commented-out code.
 
 ---

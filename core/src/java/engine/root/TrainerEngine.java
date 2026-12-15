@@ -23,10 +23,10 @@ public class TrainerEngine extends EnginePackage {
     private final BufferedReader input;
 
     // Kernel
-    private ApplicationKernelAssembly kernelAssembly;
+    private ApplicationKernelAssembly applicationKernelAssembly;
 
     // Bootstrap
-    private ApplicationBootstrapAssembly bootstrapAssembly;
+    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
 
     // Runtime
     private TrainerContext trainerContext;
@@ -47,14 +47,14 @@ public class TrainerEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.kernelAssembly = create(ApplicationKernelAssembly.class);
+        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.bootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
     }
 
     // Get \\
@@ -70,6 +70,7 @@ public class TrainerEngine extends EnginePackage {
 
     @Override
     protected void awake() {
+
         this.trainerContext = createContext(TrainerContext.class, windowManager.getMainWindow());
         trainerContext.bindConsole(console, input);
     }

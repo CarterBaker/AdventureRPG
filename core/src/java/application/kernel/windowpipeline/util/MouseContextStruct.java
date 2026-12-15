@@ -7,14 +7,14 @@ public class MouseContextStruct extends StructPackage {
 
     /*
      * Pre-allocated result of the per-frame mouse resolution pass written by
-     * WindowManager each frame before any system reads input. logicalWindow is
+     * WindowManager each frame before any system reads input. The logical window is
      * the highest-depth logical window whose composite rect contains the cursor,
      * or the active OS window if none qualifies. localX and localY are in
      * logical-window space. valid is false when no OS window is focused.
      */
 
     // Resolution
-    private WindowInstance logicalWindow;
+    private WindowInstance logicalWindowInstance;
     private float localX;
     private float localY;
     private boolean valid;
@@ -22,11 +22,11 @@ public class MouseContextStruct extends StructPackage {
     // Accessible \\
 
     public WindowInstance getLogicalWindow() {
-        return logicalWindow;
+        return logicalWindowInstance;
     }
 
-    public void setLogicalWindow(WindowInstance logicalWindow) {
-        this.logicalWindow = logicalWindow;
+    public void setLogicalWindow(WindowInstance logicalWindowInstance) {
+        this.logicalWindowInstance = logicalWindowInstance;
     }
 
     public float getLocalX() {

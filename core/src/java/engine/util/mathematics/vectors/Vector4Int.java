@@ -11,9 +11,10 @@ public class Vector4Int extends EngineUtility {
     // Data
     public int x, y, z, w;
 
-    // Constructors \\
+    // Constructor \\
 
     public Vector4Int(int x, int y, int z, int w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
@@ -35,10 +36,12 @@ public class Vector4Int extends EngineUtility {
     // Set \\
 
     public Vector4Int set(int x, int y, int z, int w) {
+
         this.x = x;
         this.y = y;
         this.z = z;
         this.w = w;
+
         return this;
     }
 
@@ -53,10 +56,12 @@ public class Vector4Int extends EngineUtility {
     // Addition \\
 
     public Vector4Int add(int x, int y, int z, int w) {
+
         this.x += x;
         this.y += y;
         this.z += z;
         this.w += w;
+
         return this;
     }
 
@@ -71,10 +76,12 @@ public class Vector4Int extends EngineUtility {
     // Subtraction \\
 
     public Vector4Int subtract(int x, int y, int z, int w) {
+
         this.x -= x;
         this.y -= y;
         this.z -= z;
         this.w -= w;
+
         return this;
     }
 
@@ -89,10 +96,12 @@ public class Vector4Int extends EngineUtility {
     // Multiplication \\
 
     public Vector4Int multiply(int x, int y, int z, int w) {
+
         this.x *= x;
         this.y *= y;
         this.z *= z;
         this.w *= w;
+
         return this;
     }
 
@@ -107,12 +116,15 @@ public class Vector4Int extends EngineUtility {
     // Division \\
 
     public Vector4Int divide(int x, int y, int z, int w) {
+
         if (x == 0 || y == 0 || z == 0 || w == 0)
             throwException("Division by zero");
+
         this.x /= x;
         this.y /= y;
         this.z /= z;
         this.w /= w;
+
         return this;
     }
 
@@ -124,33 +136,38 @@ public class Vector4Int extends EngineUtility {
         return divide(other.x, other.y, other.z, other.w);
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
-    }
-
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Vector4Int v)
             return this.x == v.x && this.y == v.y && this.z == v.z && this.w == v.w;
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int result = 17;
+
         result = 31 * result + Integer.hashCode(x);
         result = 31 * result + Integer.hashCode(y);
         result = 31 * result + Integer.hashCode(z);
         result = 31 * result + Integer.hashCode(w);
+
         return result;
     }
 
     @Override
     public String toString() {
         return "Vector4Int(" + x + ", " + y + ", " + z + ", " + w + ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return x != 0 || y != 0 || z != 0 || w != 0;
     }
 }

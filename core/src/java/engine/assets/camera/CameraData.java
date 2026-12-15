@@ -40,7 +40,7 @@ public class CameraData extends DataPackage {
     private float nearPlane;
     private final float farPlane;
 
-    // Shake — radians the view turns about its own axes
+    // Shake
     private float shakeYaw;
     private float shakePitch;
     private float shakeRoll;
@@ -90,6 +90,7 @@ public class CameraData extends DataPackage {
         pitch = Math.max(-maxPitch, Math.min(maxPitch, pitch));
 
         float cosPitch = (float) Math.cos(pitch);
+
         directionVec.x = (float) Math.sin(yaw) * cosPitch;
         directionVec.y = -(float) Math.sin(pitch);
         directionVec.z = (float) Math.cos(yaw) * cosPitch;
@@ -100,22 +101,26 @@ public class CameraData extends DataPackage {
     }
 
     public void setPosition(Vector3 input) {
+
         positionVec.set(input);
         this.dirty = true;
     }
 
     public void setDirection(Vector3 input) {
+
         directionVec.set(input).normalize();
         upVec.set(0f, 1f, 0f);
         this.dirty = true;
     }
 
     public void updateViewport(float width, float height) {
+
         viewportVec.set(width, height);
         this.dirty = true;
     }
 
     public void setFOV(float fov) {
+
         this.fov = fov;
         this.dirty = true;
     }
@@ -148,7 +153,7 @@ public class CameraData extends DataPackage {
 
     public void getPickRay(float ndcX, float ndcY, Vector3 outOrigin, Vector3 outDirection) {
 
-        float tanHalfFov = (float) Math.tan(Math.toRadians(getSafeFov()) * 0.5);
+        float tanHalfFov = (float) Math.tan(Math.toRadians(getSafeFov()) * EngineSetting.HALF);
         float horizontal = ndcX * tanHalfFov * getSafeAspect();
         float vertical = ndcY * tanHalfFov;
 
@@ -180,7 +185,7 @@ public class CameraData extends DataPackage {
 
     private void setPerspective(Matrix4 out) {
 
-        float f = (float) (1.0 / Math.tan(Math.toRadians(getSafeFov()) * 0.5));
+        float f = (float) (1.0 / Math.tan(Math.toRadians(getSafeFov()) * EngineSetting.HALF));
         float aspect = getSafeAspect();
         float near = nearPlane;
         float far = farPlane;
@@ -188,7 +193,7 @@ public class CameraData extends DataPackage {
         out.set(
                 f / aspect, 0, 0, 0,
                 0, f, 0, 0,
-                0, 0, (far + near) / (near - far), (2f * far * near) / (near - far),
+                0, 0, (far + near) / (near - far), (EngineSetting.CLIP_SPACE_SPAN * far * near) / (near - far),
                 0, 0, -1f, 0);
     }
 
@@ -225,7 +230,6 @@ public class CameraData extends DataPackage {
                 s.x * f.y - s.y * f.x);
     }
 
-    // Turns the basis by the shake: pitch toward up, yaw toward the side, then roll about the turned forward
     private void applyShake() {
 
         if (shakeYaw == 0f && shakePitch == 0f && shakeRoll == 0f)
@@ -236,7 +240,6 @@ public class CameraData extends DataPackage {
         rotatePair(sideScratch, upScratch, shakeRoll);
     }
 
-    // Turns two axes of the basis within their own plane, the first toward the second
     private static void rotatePair(Vector3 first, Vector3 second, float radians) {
 
         float cos = (float) Math.cos(radians);
@@ -264,27 +267,37 @@ public class CameraData extends DataPackage {
     // Accessible \\
 
     public Matrix4 getProjection() {
+
         syncIfDirty();
+
         return projectionMat;
     }
 
     public Matrix4 getView() {
+
         syncIfDirty();
+
         return viewMat;
     }
 
     public Matrix4 getViewProjection() {
+
         syncIfDirty();
+
         return viewProjectionMat;
     }
 
     public Matrix4 getInverseProjection() {
+
         syncIfDirty();
+
         return inverseProjectionMat;
     }
 
     public Matrix4 getInverseView() {
+
         syncIfDirty();
+
         return inverseViewMat;
     }
 

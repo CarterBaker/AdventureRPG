@@ -250,7 +250,6 @@ class Lwjgl3GL implements GL40 {
             int target, int level, int internalformat,
             int width, int height, int border,
             int format, int type, Buffer pixels) {
-
         if (pixels instanceof ByteBuffer bb)
             GL11.glTexImage2D(target, level, internalformat, width, height, border, format, type, bb);
         else if (pixels instanceof ShortBuffer sb)
@@ -269,7 +268,6 @@ class Lwjgl3GL implements GL40 {
             int target, int level,
             int xoffset, int yoffset, int width, int height,
             int format, int type, Buffer pixels) {
-
         if (pixels instanceof ByteBuffer bb)
             GL11.glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, type, bb);
         else if (pixels instanceof ShortBuffer sb)
@@ -448,7 +446,6 @@ class Lwjgl3GL implements GL40 {
     }
 
     public void glReadPixels(int x, int y, int width, int height, int format, int type, Buffer pixels) {
-
         if (pixels instanceof ByteBuffer bb)
             GL11.glReadPixels(x, y, width, height, format, type, bb);
         else if (pixels instanceof ShortBuffer sb)
@@ -492,8 +489,10 @@ class Lwjgl3GL implements GL40 {
     // GBuffer \\
 
     public void glDrawBuffers(int[] buffers) {
+
         MemoryStack stack = MemoryStack.stackPush();
         IntBuffer buf = stack.mallocInt(buffers.length);
+
         buf.put(buffers).flip();
         GL30C.glDrawBuffers(buf);
         stack.pop();

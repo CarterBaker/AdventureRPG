@@ -29,7 +29,7 @@ enum SystemContext {
     RELEASE("AWAKE"),
     START("RELEASE"),
 
-    // Runtime (cyclic)
+    // Runtime
     UPDATE("START",
             "RENDER",
             "DRAW"),
@@ -41,7 +41,7 @@ enum SystemContext {
     // Internal Render Loop
     DRAW("RENDER"),
 
-    // Game Disposal (can be entered from anywhere)
+    // Game Disposal
     DISPOSE("NULL",
             "KERNEL",
             "BOOTSTRAP",
@@ -78,10 +78,10 @@ enum SystemContext {
             for (String name : context.entryPoints) {
 
                 try {
-                    SystemContext prev = SystemContext.valueOf(name);
-                    mask |= (short) (1 << prev.order);
-                }
+                    SystemContext systemContext = SystemContext.valueOf(name);
 
+                    mask |= (short) (1 << systemContext.order);
+                }
                 catch (IllegalArgumentException e) {
                     throw new InternalException(
                             "Invalid SystemContext predecessor: "

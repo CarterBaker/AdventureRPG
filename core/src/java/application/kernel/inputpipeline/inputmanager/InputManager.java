@@ -9,6 +9,7 @@ import engine.input.Binding;
 import engine.input.Buttons;
 import engine.input.Input;
 import engine.root.EngineContext;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.vectors.Vector2;
@@ -53,6 +54,7 @@ public class InputManager extends ManagerPackage {
 
     @Override
     protected void create() {
+
         this.cursorSystem = create(CursorSystem.class);
         this.mouseDelta = new Vector2();
     }
@@ -69,6 +71,7 @@ public class InputManager extends ManagerPackage {
 
     @Override
     protected void update() {
+
         syncFocus();
         publishActiveInput();
     }
@@ -85,48 +88,48 @@ public class InputManager extends ManagerPackage {
 
         releaseUnfocusedCapture();
 
-        WindowInstance hovered = windowManager.getHoveredWindow();
+        WindowInstance hoveredWindowInstance = windowManager.getHoveredWindow();
 
-        if (hovered == null)
+        if (hoveredWindowInstance == null)
             return;
 
-        if (hovered.isFocusIndependent())
+        if (hoveredWindowInstance.isFocusIndependent())
             return;
 
-        Input rawInput = getRawInput(hovered);
+        Input rawInput = getRawInput(hoveredWindowInstance);
 
         if (!rawInput.isMouseClicked(Buttons.LEFT) && !rawInput.isMouseClicked(Buttons.RIGHT))
             return;
 
-        if (hovered != windowManager.getFocusedWindow()) {
-            windowManager.setFocusedWindow(hovered);
-            onWindowFocused(hovered);
+        if (hoveredWindowInstance != windowManager.getFocusedWindow()) {
+            windowManager.setFocusedWindow(hoveredWindowInstance);
+            onWindowFocused(hoveredWindowInstance);
             return;
         }
 
         if (windowManager.getCapturedWindow() == null)
-            onWindowFocused(hovered);
+            onWindowFocused(hoveredWindowInstance);
     }
 
     private void releaseUnfocusedCapture() {
 
-        WindowInstance captured = windowManager.getCapturedWindow();
+        WindowInstance capturedWindowInstance = windowManager.getCapturedWindow();
 
-        if (captured != null && !internal.windowPlatform.isWindowFocused(captured.getGLWindow()))
+        if (capturedWindowInstance != null && !internal.windowPlatform.isWindowFocused(capturedWindowInstance.getGLWindow()))
             cursorSystem.releaseCapture();
     }
 
     private void publishActiveInput() {
 
-        WindowInstance active = windowManager.getCapturedWindow();
+        WindowInstance activeWindowInstance = windowManager.getCapturedWindow();
 
-        if (active == null)
-            active = windowManager.getFocusedWindow();
+        if (activeWindowInstance == null)
+            activeWindowInstance = windowManager.getFocusedWindow();
 
-        if (active == null)
-            active = windowManager.getMainWindow();
+        if (activeWindowInstance == null)
+            activeWindowInstance = windowManager.getMainWindow();
 
-        EngineContext.input = getRawInput(active);
+        EngineContext.input = getRawInput(activeWindowInstance);
     }
 
     private void onWindowFocused(WindowInstance window) {
@@ -137,22 +140,23 @@ public class InputManager extends ManagerPackage {
         if (windowManager.getCapturedWindow() != null)
             cursorSystem.releaseCapture();
 
-        WindowInstance authority = resolveInputAuthority(window);
-        if (authority == null || authority.getMenuListHandle().isInputLocked())
+        WindowInstance authorityWindowInstance = resolveInputAuthority(window);
+
+        if (authorityWindowInstance == null || authorityWindowInstance.getMenuListHandle().isInputLocked())
             return;
 
-        cursorSystem.capture(authority);
-        authority.getMenuListHandle().setLockReleaseListener(() -> onInputLockReleased(authority));
+        cursorSystem.capture(authorityWindowInstance);
+        authorityWindowInstance.getMenuListHandle().setLockReleaseListener(() -> onInputLockReleased(authorityWindowInstance));
     }
 
     public void onInputLockReleased(WindowInstance authority) {
 
-        WindowInstance focused = windowManager.getFocusedWindow();
+        WindowInstance focusedWindowInstance = windowManager.getFocusedWindow();
 
-        if (focused == null)
+        if (focusedWindowInstance == null)
             return;
 
-        if (resolveInputAuthority(focused) != authority)
+        if (resolveInputAuthority(focusedWindowInstance) != authority)
             return;
 
         cursorSystem.capture(authority);
@@ -177,10 +181,10 @@ public class InputManager extends ManagerPackage {
 
     private boolean isHovered(WindowInstance window) {
 
-        WindowInstance captured = windowManager.getCapturedWindow();
+        WindowInstance capturedWindowInstance = windowManager.getCapturedWindow();
 
-        if (captured != null)
-            return window == captured;
+        if (capturedWindowInstance != null)
+            return window == capturedWindowInstance;
 
         if (window.isFocusIndependent())
             return window == windowManager.getHoveredWindow();
@@ -197,7 +201,6 @@ public class InputManager extends ManagerPackage {
     }
 
     public void writeRawInput(RawInputHandle handle, WindowInstance window) {
-
         if (isHovered(window))
             writeFullInput(handle, window);
         else if (isHoveredOnly(window))
@@ -210,13 +213,13 @@ public class InputManager extends ManagerPackage {
 
         Input raw = getRawInput(window);
 
-        for (int i = 0; i < 512; i++) {
+        for (int i = 0; i < EngineSetting.INPUT_KEY_CODE_COUNT; i++) {
             kc[i] = raw.isKeyClicked(i);
             kh[i] = raw.isKeyDown(i);
             kr[i] = raw.isKeyReleased(i);
         }
 
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < EngineSetting.INPUT_MOUSE_BUTTON_COUNT; i++) {
             bc[i] = raw.isMouseClicked(i);
             bh[i] = raw.isMouseDown(i);
             br[i] = raw.isMouseReleased(i);
@@ -233,7 +236,6 @@ public class InputManager extends ManagerPackage {
                 raw.getScrollY());
     }
 
-    // The pointer and the wheel alone, for a window under the cursor that does not hold the focus
     private void writeHoverInput(RawInputHandle handle, WindowInstance window) {
 
         Input raw = getRawInput(window);
@@ -274,12 +276,16 @@ public class InputManager extends ManagerPackage {
     }
 
     public Vector2 getMouseDelta(WindowInstance window) {
+
         if (!isHovered(window))
             return ZERO_DELTA;
+
         Input raw = getRawInput(window);
+
         mouseDelta.set(
                 raw.getDeltaX() * internal.settings.mouseSensitivity,
                 raw.getDeltaY() * internal.settings.mouseSensitivity);
+
         return mouseDelta;
     }
 
@@ -299,7 +305,6 @@ public class InputManager extends ManagerPackage {
         return internal.windowPlatform.getCursorY(osWindow);
     }
 
-    // A window that never pins the cursor is only ever released, whoever asks
     public void captureCursor(boolean captured, WindowInstance window) {
         cursorSystem.captureCursor(captured && window.isCaptureEligible(), window);
     }

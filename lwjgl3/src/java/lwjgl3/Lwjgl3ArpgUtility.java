@@ -33,11 +33,11 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     // Encode \\
 
     static boolean encode(File textFile, File arpgFile) {
-
         try {
             ArpgObjectStruct object = readTextObject(textFile);
+
             sealVerified(object, arpgFile);
-            report("sealed", arpgFile);
+            report(EngineSetting.ARPG_TOOL_REPORT_SEALED, arpgFile);
             return true;
         } catch (InternalException e) {
             return fail(textFile, e);
@@ -47,7 +47,6 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     // Decode \\
 
     static boolean decode(File arpgFile, File textFile) {
-
         try {
             String text = ArpgUtility.formatText(ArpgUtility.readObject(arpgFile));
 
@@ -57,7 +56,7 @@ class Lwjgl3ArpgUtility extends EngineUtility {
             }
 
             writeText(textFile, text);
-            report("opened", textFile);
+            report(EngineSetting.ARPG_TOOL_REPORT_OPENED, textFile);
             return true;
         } catch (InternalException e) {
             return fail(arpgFile, e);
@@ -106,7 +105,6 @@ class Lwjgl3ArpgUtility extends EngineUtility {
 
     // Compact \\
 
-    // Rewrites every mesh below the directory that is still in quad entries; files in any other shape are left alone
     static boolean compact(File directory) {
 
         if (!directory.isDirectory())
@@ -124,7 +122,7 @@ class Lwjgl3ArpgUtility extends EngineUtility {
                     continue;
 
                 sealVerified(MeshLayoutUtility.upgrade(object, arpgFile.getName()), arpgFile);
-                report("compacted", arpgFile);
+                report(EngineSetting.ARPG_TOOL_REPORT_COMPACTED, arpgFile);
             } catch (InternalException e) {
                 passed = fail(arpgFile, e);
             }
@@ -155,13 +153,14 @@ class Lwjgl3ArpgUtility extends EngineUtility {
         }
 
         System.out.println((passed ? "verified " : "failures among ") + files.size() + " file(s)");
+
         return passed;
     }
 
     // Utility \\
 
     static File toSibling(File file, String extension) {
-        return new File(file.getAbsoluteFile().getParentFile(), FileUtility.getFileName(file) + "." + extension);
+        return new File(file.getAbsoluteFile().getParentFile(), FileUtility.getFileName(file) + EngineSetting.EXTENSION_SEPARATOR + extension);
     }
 
     private static ArpgObjectStruct readTextObject(File textFile) {
@@ -190,7 +189,6 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     }
 
     private static void writeText(File textFile, String text) {
-
         try {
             Files.writeString(textFile.toPath(), text + System.lineSeparator(), StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -201,7 +199,9 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     private static ObjectArrayList<File> collect(File directory, ObjectArraySet<String> extensions) {
 
         ObjectArrayList<File> files = FileUtility.collectFiles(directory, extensions);
+
         files.sort(null);
+
         return files;
     }
 
@@ -210,7 +210,9 @@ class Lwjgl3ArpgUtility extends EngineUtility {
     }
 
     private static boolean fail(File file, InternalException failure) {
+
         System.err.println("FAILED " + file.getPath() + ": " + failure.getMessage());
+
         return false;
     }
 }

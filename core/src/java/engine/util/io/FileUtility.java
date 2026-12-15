@@ -35,7 +35,6 @@ public class FileUtility extends EngineUtility {
     }
 
     public static ObjectArrayList<File> collectFiles(File root, ObjectArraySet<String> extensions) {
-
         try (Stream<Path> stream = Files.walk(root.toPath())) {
             return collectRegularFiles(stream, extensions);
         } catch (IOException e) {
@@ -44,7 +43,6 @@ public class FileUtility extends EngineUtility {
     }
 
     public static ObjectArrayList<File> collectFilesShallow(File root, ObjectArraySet<String> extensions) {
-
         try (Stream<Path> stream = Files.list(root.toPath())) {
             return collectRegularFiles(stream, extensions);
         } catch (IOException e) {
@@ -90,60 +88,80 @@ public class FileUtility extends EngineUtility {
     // File Name \\
 
     public static String getFileName(File file) {
+
         if (file == null)
             return "";
+
         String name = file.getName();
         int dotIndex = name.lastIndexOf('.');
+
         if (dotIndex <= 0)
             return name;
+
         return name.substring(0, dotIndex);
     }
 
     public static String getFileName(String path) {
+
         if (path == null || path.isEmpty())
             return "";
+
         return getFileName(new File(path));
     }
 
     // Extension \\
 
     public static String getExtension(File file) {
+
         if (file == null)
             return "";
+
         String name = file.getName().toLowerCase();
         int dotIndex = name.lastIndexOf('.');
+
         if (dotIndex == -1 || dotIndex == name.length() - 1)
             return "";
+
         return name.substring(dotIndex + 1);
     }
 
     public static String getExtension(String path) {
+
         if (path == null || path.isEmpty())
             return "";
+
         return getExtension(new File(path));
     }
 
     public static boolean hasExtension(File file, ObjectArraySet<String> extensions) {
+
         if (extensions == null)
             return false;
+
         String fileType = getExtension(file);
+
         for (String extension : extensions)
             if (fileType.equals(extension.toLowerCase()))
                 return true;
+
         return false;
     }
 
     public static boolean hasExtension(File file, String extension) {
+
         if (extension == null)
             return false;
+
         return getExtension(file).equals(extension.toLowerCase());
     }
 
     // Path Resolution \\
 
     public static String getPathWithFileNameWithoutExtension(File root, File file) {
+
         if (root == null || file == null)
             return "";
+
         try {
             String pathStr = resolveRelativePath(root, file);
             int dotIndex = pathStr.lastIndexOf('.');
@@ -154,8 +172,10 @@ public class FileUtility extends EngineUtility {
     }
 
     public static String getPathWithFileNameWithExtension(File root, File file) {
+
         if (root == null || file == null)
             return "";
+
         try {
             return resolveRelativePath(root, file);
         } catch (Exception e) {
@@ -164,22 +184,29 @@ public class FileUtility extends EngineUtility {
     }
 
     private static String resolveRelativePath(File root, File file) throws Exception {
+
         Path rootPath = root.toPath().toRealPath();
         Path filePath = file.toPath().toRealPath();
+
         return rootPath.relativize(filePath).toString().replace('\\', '/');
     }
 
     // File Name Parsing \\
 
     public static String[] splitFileNameByUnderscore(String fileName) {
+
         if (fileName == null || fileName.isEmpty())
             throwException("File name cannot be null or empty");
+
         int firstUnderscore = fileName.indexOf('_');
         int lastUnderscore = fileName.lastIndexOf('_');
+
         if (firstUnderscore == -1 || firstUnderscore != lastUnderscore)
             throwException("File name must contain exactly one underscore: " + fileName);
+
         if (firstUnderscore == 0 || firstUnderscore == fileName.length() - 1)
             throwException("Underscore cannot be at the start or end of the file name: " + fileName);
+
         return new String[] {
                 fileName.substring(0, firstUnderscore),
                 fileName.substring(firstUnderscore + 1)
@@ -188,8 +215,6 @@ public class FileUtility extends EngineUtility {
 
     // Name Validation \\
 
-    // A name the operating system can store as a file: spaces, underscores and every other character are allowed but
-    // those no supported system accepts, so the editor names files as freely as the system beneath it
     public static boolean isValidFileName(String name, int maxLength) {
 
         if (name == null || name.isEmpty() || name.length() > maxLength)
@@ -218,17 +243,23 @@ public class FileUtility extends EngineUtility {
     // Name Format Conversion \\
 
     public static String toPascalCase(String path) {
+
         if (path == null || path.isEmpty())
             return "";
-        String[] segments = path.split("/");
-        StringBuilder sb = new StringBuilder();
+
+        String[] segments = path.split(EngineSetting.PATH_SEPARATOR);
+        StringBuilder stringBuilder = new StringBuilder();
+
         for (String segment : segments) {
             if (segment.isEmpty())
                 continue;
-            sb.append(Character.toUpperCase(segment.charAt(0)));
+
+            stringBuilder.append(Character.toUpperCase(segment.charAt(0)));
+
             if (segment.length() > 1)
-                sb.append(segment.substring(1));
+                stringBuilder.append(segment.substring(1));
         }
-        return sb.toString();
+
+        return stringBuilder.toString();
     }
 }

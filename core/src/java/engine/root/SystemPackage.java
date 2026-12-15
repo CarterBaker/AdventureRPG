@@ -29,7 +29,7 @@ public abstract class SystemPackage extends UtilityPackage {
     protected ContextPackage context;
 
     // Internal
-    SystemContext internalContext;
+    SystemContext internalSystemContext;
 
     // Internal \\
 
@@ -41,27 +41,27 @@ public abstract class SystemPackage extends UtilityPackage {
         this.local = (ManagerPackage) this;
 
         // Internal
-        this.internalContext = SystemContext.NULL;
+        this.internalSystemContext = SystemContext.NULL;
     }
 
     protected SystemPackage() {
 
         // Core
-        SystemStruct data = SYSTEM_STRUCT.get();
+        SystemStruct systemStruct = SYSTEM_STRUCT.get();
 
-        if (data == null)
+        if (systemStruct == null)
             throwException("Systems must be created via internal engine `create` method");
 
-        if (data.settings == null || data.internal == null || data.local == null)
+        if (systemStruct.settings == null || systemStruct.internal == null || systemStruct.local == null)
             throwException("SystemData was incomplete during system creation");
 
         // Main
-        this.settings = data.settings;
-        this.internal = data.internal;
-        this.local = data.local;
+        this.settings = systemStruct.settings;
+        this.internal = systemStruct.internal;
+        this.local = systemStruct.local;
 
         // Internal
-        this.internalContext = SystemContext.NULL;
+        this.internalSystemContext = SystemContext.NULL;
     }
 
     static final class SystemStruct extends StructPackage {
@@ -100,14 +100,15 @@ public abstract class SystemPackage extends UtilityPackage {
     // System Context \\
 
     final SystemContext getContext() {
-        return this.internalContext;
+        return this.internalSystemContext;
     }
 
     void setContext(SystemContext targetContext) {
 
-        if (!targetContext.canEnterFrom(this.internalContext.order))
+        if (!targetContext.canEnterFrom(this.internalSystemContext.order))
             throwException("Firing order issue. Internal engine attempted to perform an illegal context set.");
-        this.internalContext = targetContext;
+
+        this.internalSystemContext = targetContext;
     }
 
     boolean verifyContext(SystemContext targetContext) {
@@ -116,11 +117,12 @@ public abstract class SystemPackage extends UtilityPackage {
                 ? (SystemPackage) this.context
                 : this.internal;
 
-        if (authority.internalContext != targetContext
-                || !targetContext.canEnterFrom(this.internalContext.order))
+        if (authority.internalSystemContext != targetContext
+                || !targetContext.canEnterFrom(this.internalSystemContext.order))
             return false;
 
         this.setContext(targetContext);
+
         return true;
     }
 
@@ -131,17 +133,21 @@ public abstract class SystemPackage extends UtilityPackage {
 
         if (InstancePackage.class.isAssignableFrom(targetClass))
             return (T) this.createInstance((Class<? extends InstancePackage>) targetClass);
+
         return throwException(
                 "SystemPackage can only create InstancePackage types.");
     }
 
     final <T extends InstancePackage> T createInstance(Class<T> instanceClass) {
-
         try {
             InstancePackage.setupConstructor(this.internal, this);
+
             var constructor = instanceClass.getDeclaredConstructor();
+
             constructor.setAccessible(true);
+
             T instance = constructor.newInstance();
+
             instance.internalCreate();
             instance.internalGet();
             instance.internalAwake();
@@ -172,8 +178,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Create \\
 
     void internalCreate() {
+
         if (!this.verifyContext(SystemContext.CREATE))
             return;
+
         this.create();
     }
 
@@ -183,8 +191,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Get \\
 
     void internalGet() {
+
         if (!this.verifyContext(SystemContext.GET))
             return;
+
         this.get();
     }
 
@@ -194,8 +204,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Awake \\
 
     void internalAwake() {
+
         if (!this.verifyContext(SystemContext.AWAKE))
             return;
+
         this.awake();
     }
 
@@ -205,8 +217,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Release \\
 
     void internalRelease() {
+
         if (!this.verifyContext(SystemContext.RELEASE))
             return;
+
         this.release();
     }
 
@@ -216,8 +230,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Start \\
 
     void internalStart() {
+
         if (!this.verifyContext(SystemContext.START))
             return;
+
         this.start();
     }
 
@@ -232,6 +248,7 @@ public abstract class SystemPackage extends UtilityPackage {
             return;
 
         long profileStart = beginProfile();
+
         this.update();
         endProfile(ProfilerPhase.UPDATE, profileStart);
     }
@@ -247,6 +264,7 @@ public abstract class SystemPackage extends UtilityPackage {
             return;
 
         long profileStart = beginProfile();
+
         this.fixedUpdate();
         endProfile(ProfilerPhase.FIXED_UPDATE, profileStart);
     }
@@ -262,6 +280,7 @@ public abstract class SystemPackage extends UtilityPackage {
             return;
 
         long profileStart = beginProfile();
+
         this.lateUpdate();
         endProfile(ProfilerPhase.LATE_UPDATE, profileStart);
     }
@@ -277,6 +296,7 @@ public abstract class SystemPackage extends UtilityPackage {
             return;
 
         long profileStart = beginProfile();
+
         this.render();
         endProfile(ProfilerPhase.RENDER, profileStart);
     }
@@ -287,8 +307,10 @@ public abstract class SystemPackage extends UtilityPackage {
     // Dispose \\
 
     void internalDispose() {
+
         if (!this.verifyContext(SystemContext.DISPOSE))
             return;
+
         this.dispose();
     }
 
@@ -313,6 +335,6 @@ public abstract class SystemPackage extends UtilityPackage {
     }
 
     protected final void debugContext(Object input) {
-        this.debug("[" + this.internalContext.toString() + "] " + String.valueOf(input));
+        this.debug("[" + this.internalSystemContext.toString() + "] " + String.valueOf(input));
     }
 }

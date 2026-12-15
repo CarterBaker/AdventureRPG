@@ -11,12 +11,13 @@ public class Matrix3 extends EngineUtility {
     // Data
     public final float[] val = new float[9];
 
-    // Constructors \\
+    // Constructor \\
 
     public Matrix3(
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -45,8 +46,10 @@ public class Matrix3 extends EngineUtility {
     }
 
     public Matrix3(float[] array) {
+
         if (array == null || array.length != 9)
             throwException("Expected 9-element array");
+
         val[0] = array[0];
         val[1] = array[3];
         val[2] = array[6];
@@ -138,6 +141,7 @@ public class Matrix3 extends EngineUtility {
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -147,6 +151,7 @@ public class Matrix3 extends EngineUtility {
         val[6] = m02;
         val[7] = m12;
         val[8] = m22;
+
         return this;
     }
 
@@ -157,7 +162,9 @@ public class Matrix3 extends EngineUtility {
     }
 
     public Matrix3 set(Matrix3 other) {
+
         System.arraycopy(other.val, 0, val, 0, 9);
+
         return this;
     }
 
@@ -167,6 +174,7 @@ public class Matrix3 extends EngineUtility {
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         val[0] += m00;
         val[1] += m10;
         val[2] += m20;
@@ -176,6 +184,7 @@ public class Matrix3 extends EngineUtility {
         val[6] += m02;
         val[7] += m12;
         val[8] += m22;
+
         return this;
     }
 
@@ -197,6 +206,7 @@ public class Matrix3 extends EngineUtility {
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         val[0] -= m00;
         val[1] -= m10;
         val[2] -= m20;
@@ -206,6 +216,7 @@ public class Matrix3 extends EngineUtility {
         val[6] -= m02;
         val[7] -= m12;
         val[8] -= m22;
+
         return this;
     }
 
@@ -227,6 +238,7 @@ public class Matrix3 extends EngineUtility {
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         float a00 = val[0], a10 = val[1], a20 = val[2];
         float a01 = val[3], a11 = val[4], a21 = val[5];
         float a02 = val[6], a12 = val[7], a22 = val[8];
@@ -262,13 +274,16 @@ public class Matrix3 extends EngineUtility {
             float m00, float m01, float m02,
             float m10, float m11, float m12,
             float m20, float m21, float m22) {
+
         float det = m00 * (m11 * m22 - m12 * m21) -
                 m01 * (m10 * m22 - m12 * m20) +
                 m02 * (m10 * m21 - m11 * m20);
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float invDet = 1.0f / det;
+
         return multiply(
                 (m11 * m22 - m12 * m21) * invDet, (m02 * m21 - m01 * m22) * invDet, (m01 * m12 - m02 * m11) * invDet,
                 (m12 * m20 - m10 * m22) * invDet, (m00 * m22 - m02 * m20) * invDet, (m02 * m10 - m00 * m12) * invDet,
@@ -276,8 +291,10 @@ public class Matrix3 extends EngineUtility {
     }
 
     public Matrix3 divide(float scalar) {
+
         if (scalar == 0)
             throwException("Division by zero");
+
         return multiply(1.0f / scalar, 0, 0,
                 0, 1.0f / scalar, 0,
                 0, 0, 1.0f / scalar);
@@ -292,6 +309,7 @@ public class Matrix3 extends EngineUtility {
     // Inversion \\
 
     public Matrix3 inverse() {
+
         float a00 = val[0], a10 = val[1], a20 = val[2];
         float a01 = val[3], a11 = val[4], a21 = val[5];
         float a02 = val[6], a12 = val[7], a22 = val[8];
@@ -299,10 +317,12 @@ public class Matrix3 extends EngineUtility {
         float det = a00 * (a11 * a22 - a12 * a21) -
                 a01 * (a10 * a22 - a12 * a20) +
                 a02 * (a10 * a21 - a11 * a20);
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         float invDet = 1.0f / det;
+
         val[0] = (a11 * a22 - a12 * a21) * invDet;
         val[1] = (a12 * a20 - a10 * a22) * invDet;
         val[2] = (a10 * a21 - a11 * a20) * invDet;
@@ -316,30 +336,27 @@ public class Matrix3 extends EngineUtility {
         return this;
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return val[0] != 0 || val[1] != 0 || val[2] != 0 ||
-                val[3] != 0 || val[4] != 0 || val[5] != 0 ||
-                val[6] != 0 || val[7] != 0 || val[8] != 0;
-    }
-
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Matrix3 other)
             return val[0] == other.val[0] && val[1] == other.val[1] && val[2] == other.val[2] &&
                     val[3] == other.val[3] && val[4] == other.val[4] && val[5] == other.val[5] &&
                     val[6] == other.val[6] && val[7] == other.val[7] && val[8] == other.val[8];
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int r = 17;
+
         for (float v : val)
             r = 31 * r + Float.hashCode(v);
+
         return r;
     }
 
@@ -350,5 +367,13 @@ public class Matrix3 extends EngineUtility {
                 "[" + val[1] + ", " + val[4] + ", " + val[7] + "], " +
                 "[" + val[2] + ", " + val[5] + ", " + val[8] + "]" +
                 ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+        return val[0] != 0 || val[1] != 0 || val[2] != 0 ||
+                val[3] != 0 || val[4] != 0 || val[5] != 0 ||
+                val[6] != 0 || val[7] != 0 || val[8] != 0;
     }
 }

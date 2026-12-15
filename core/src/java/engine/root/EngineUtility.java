@@ -85,8 +85,8 @@ public abstract class EngineUtility {
         profilerManager = input;
     }
 
-    // Only once the engine's application has ended, so the next engine in this JVM assigns its own kernel
     static void detachEngine() {
+
         engine = null;
         inputManager = null;
         threadManager = null;
@@ -109,15 +109,21 @@ public abstract class EngineUtility {
     // Camera \\
 
     static CameraInstance createCamera(float fov, float width, float height) {
-        CameraInstance instance = engine.createInstance(CameraInstance.class);
-        instance.constructor(new CameraData(fov, width, height));
-        return instance;
+
+        CameraInstance cameraInstance = engine.createInstance(CameraInstance.class);
+
+        cameraInstance.constructor(new CameraData(fov, width, height));
+
+        return cameraInstance;
     }
 
     static OrthographicCameraInstance createOrthographicCamera(float width, float height) {
-        OrthographicCameraInstance instance = engine.createInstance(OrthographicCameraInstance.class);
-        instance.constructor(new OrthographicCameraData(width, height));
-        return instance;
+
+        OrthographicCameraInstance orthographicCameraInstance = engine.createInstance(OrthographicCameraInstance.class);
+
+        orthographicCameraInstance.constructor(new OrthographicCameraData(width, height));
+
+        return orthographicCameraInstance;
     }
 
     // Debug \\

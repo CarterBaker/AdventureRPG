@@ -35,7 +35,7 @@ public class ProfilerManager extends ManagerPackage {
     private ProfilerReportBranch profilerReportBranch;
 
     // Frame
-    private ProfilerSampleStruct frameSample;
+    private ProfilerSampleStruct frameSampleProfilerSampleStruct;
     private ProfilerSampleStruct[] phaseSamples;
     private long frameIndex;
     private long frameStartNanos;
@@ -56,7 +56,7 @@ public class ProfilerManager extends ManagerPackage {
     private int historyFrames;
     private float nanosPerMilli;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -73,7 +73,7 @@ public class ProfilerManager extends ManagerPackage {
         this.nanosPerMilli = EngineSetting.NANOS_PER_MILLI;
 
         // Frame
-        this.frameSample = new ProfilerSampleStruct(EngineSetting.PROFILER_FRAME_LABEL, historyFrames);
+        this.frameSampleProfilerSampleStruct = new ProfilerSampleStruct(EngineSetting.PROFILER_FRAME_LABEL, historyFrames);
         this.phaseSamples = new ProfilerSampleStruct[ProfilerPhase.LENGTH];
 
         for (int i = 0; i < ProfilerPhase.LENGTH; i++)
@@ -116,7 +116,7 @@ public class ProfilerManager extends ManagerPackage {
 
         if (frameStartNanos != EngineSetting.PROFILER_UNSTAMPED) {
             phaseSamples[ProfilerPhase.PACING.ordinal()].accumulate((now - phaseStartNanos) / nanosPerMilli);
-            frameSample.accumulate((now - frameStartNanos) / nanosPerMilli);
+            frameSampleProfilerSampleStruct.accumulate((now - frameStartNanos) / nanosPerMilli);
             commitFrame();
         }
 
@@ -137,11 +137,11 @@ public class ProfilerManager extends ManagerPackage {
         boolean capturing = captureFramesRemaining > 0;
 
         if (capturing)
-            captureFrameMillis.add(frameSample.getFrameValue());
+            captureFrameMillis.add(frameSampleProfilerSampleStruct.getFrameValue());
 
         if (isSampling()) {
 
-            threadSampleBranch.sample(frameSample.getFrameValue());
+            threadSampleBranch.sample(frameSampleProfilerSampleStruct.getFrameValue());
             memorySampleBranch.sample();
 
             systemSampleBranch.commit(frameIndex, capturing);
@@ -153,7 +153,7 @@ public class ProfilerManager extends ManagerPackage {
                 counter.commit(frameIndex, capturing);
         }
 
-        frameSample.commit(frameIndex, capturing);
+        frameSampleProfilerSampleStruct.commit(frameIndex, capturing);
 
         for (int i = 0; i < phaseSamples.length; i++)
             phaseSamples[i].commit(frameIndex, capturing);
@@ -217,14 +217,14 @@ public class ProfilerManager extends ManagerPackage {
         if (!isSampling())
             return;
 
-        ProfilerSampleStruct counter = counterName2Sample.get(counterName);
+        ProfilerSampleStruct counterProfilerSampleStruct = counterName2Sample.get(counterName);
 
-        if (counter == null) {
-            counter = new ProfilerSampleStruct(counterName, historyFrames);
-            counterName2Sample.put(counterName, counter);
+        if (counterProfilerSampleStruct == null) {
+            counterProfilerSampleStruct = new ProfilerSampleStruct(counterName, historyFrames);
+            counterName2Sample.put(counterName, counterProfilerSampleStruct);
         }
 
-        counter.accumulate(value);
+        counterProfilerSampleStruct.accumulate(value);
     }
 
     // Capture \\
@@ -234,7 +234,7 @@ public class ProfilerManager extends ManagerPackage {
         if (captureFramesRemaining > 0)
             return;
 
-        frameSample.resetCapture();
+        frameSampleProfilerSampleStruct.resetCapture();
 
         for (int i = 0; i < phaseSamples.length; i++)
             phaseSamples[i].resetCapture();
@@ -278,7 +278,7 @@ public class ProfilerManager extends ManagerPackage {
     }
 
     public ProfilerSampleStruct getFrameSample() {
-        return frameSample;
+        return frameSampleProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getPhaseSample(ProfilerPhase phase) {

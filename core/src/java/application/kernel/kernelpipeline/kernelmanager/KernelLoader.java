@@ -27,7 +27,7 @@ class KernelLoader extends LoaderPackage {
 
     // Internal
     private KernelManager internalKernelManager;
-    private KernelBuilder internalBuilder;
+    private KernelBuilder internalKernelBuilder;
 
     // Catalog
     private ObjectOpenHashSet<String> kernelNames;
@@ -36,7 +36,7 @@ class KernelLoader extends LoaderPackage {
     private SharedLibrary library;
     private String variantSuffix;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -45,7 +45,7 @@ class KernelLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(KernelBuilder.class);
+        this.internalKernelBuilder = create(KernelBuilder.class);
     }
 
     @Override
@@ -53,7 +53,6 @@ class KernelLoader extends LoaderPackage {
         this.internalKernelManager = get(KernelManager.class);
     }
 
-    // Kernels are requested while the game runs, so the loader stays for the engine lifetime
     @Override
     protected boolean persists() {
         return true;
@@ -77,7 +76,8 @@ class KernelLoader extends LoaderPackage {
                     + " in the native library. " + EngineSetting.KERNEL_REBUILD_ADVICE);
 
         int kernelID = internalKernelManager.registerKernelName(kernelName);
-        KernelHandle kernelHandle = internalBuilder.build(kernelName, kernelID, symbolName, functionAddress);
+        KernelHandle kernelHandle = internalKernelBuilder.build(kernelName, kernelID, symbolName, functionAddress);
+
         internalKernelManager.addKernelHandle(kernelID, kernelHandle);
     }
 
@@ -107,7 +107,6 @@ class KernelLoader extends LoaderPackage {
         this.variantSuffix = EngineSetting.KERNEL_VARIANT_SUFFIXES[cpuLevel];
     }
 
-    // windows-x64, linux-x64, macos-x64 and macos-arm64
     private void verifyPlatform() {
 
         Platform platform = Platform.get();
@@ -121,7 +120,6 @@ class KernelLoader extends LoaderPackage {
                     + "macos-arm64 only; this is " + platform.getName() + " " + architecture);
     }
 
-    // A library built before the last change to the kernel ABI answers a different version, or none at all
     private void verifyABI() {
 
         long abiAddress = library.getFunctionAddress(EngineSetting.KERNEL_ABI_SYMBOL);
@@ -131,7 +129,6 @@ class KernelLoader extends LoaderPackage {
                     + "than version " + EngineSetting.KERNEL_ABI_VERSION + ". " + EngineSetting.KERNEL_REBUILD_ADVICE);
     }
 
-    // The highest level the CPU runs, held to the level the property names when it is set
     private int resolveCpuLevel() {
 
         int cpuLevel = JNI.invokeI(library.getFunctionAddress(EngineSetting.KERNEL_CPU_LEVEL_SYMBOL));

@@ -25,21 +25,21 @@ public class Lwjgl3LauncherBenchmark {
 
         Lwjgl3LauncherUtility.configureAwtForEngineRasterization();
 
-        if (StartupHelper.startNewJvmIfRequired())
+        if (StartupUtility.startNewJvmIfRequired())
             return;
 
         PrintStream console = System.out;
-        BenchmarkEngine firstEngine = runBenchmark(console);
+        BenchmarkEngine firstBenchmarkEngine = runBenchmark(console);
         boolean identical = true;
 
-        for (int level = firstEngine.getKernelCpuLevel() - 1; level >= EngineSetting.KERNEL_CPU_LEVEL_V2; level--) {
+        for (int level = firstBenchmarkEngine.getKernelCpuLevel() - 1; level >= EngineSetting.KERNEL_CPU_LEVEL_V2; level--) {
 
             System.setProperty(EngineSetting.KERNEL_CPU_LEVEL_PROPERTY, Integer.toString(level));
 
-            BenchmarkEngine engine = runBenchmark(console);
+            BenchmarkEngine benchmarkEngine = runBenchmark(console);
 
-            identical &= engine.getGenerationChecksum() == firstEngine.getGenerationChecksum()
-                    && engine.getMeshingChecksum() == firstEngine.getMeshingChecksum();
+            identical &= benchmarkEngine.getGenerationChecksum() == firstBenchmarkEngine.getGenerationChecksum()
+                    && benchmarkEngine.getMeshingChecksum() == firstBenchmarkEngine.getMeshingChecksum();
         }
 
         console.println(identical ? EngineSetting.BENCHMARK_IDENTICAL : EngineSetting.BENCHMARK_DIFFERENT);

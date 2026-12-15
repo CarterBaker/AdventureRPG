@@ -22,6 +22,6 @@ public class LauncherSetting {
     // Text
     public static final String VERSION_FORMAT = "Version %s";
 
-    // Passthrough — a menu opened this frame is laid out the next, so the cursor settles a frame before it passes
+    // Passthrough
     public static final int PASSTHROUGH_SETTLE_FRAMES = 2;
 }

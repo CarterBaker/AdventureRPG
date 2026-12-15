@@ -22,6 +22,7 @@ public abstract class UtilityPackage {
     }
 
     protected final void debug(Object input) {
+
         LogUtility.info("(" + getPackageName() + ")");
         LogUtility.info("[" + getSystemName() + "] " + String.valueOf(input));
     }
@@ -41,6 +42,7 @@ public abstract class UtilityPackage {
     }
 
     protected final void errorLog(Object input, Throwable cause) {
+
         errorLog(input);
         errorLog(LogUtility.describe(cause));
     }
@@ -64,14 +66,14 @@ public abstract class UtilityPackage {
     }
 
     protected final <T> T throwException(String message, Throwable cause) {
+
         InternalException exception = new InternalException("[" + getSystemName() + "] " + message, cause);
 
         if (EnginePackage.ISOLATION_BOUNDARY.get() != null)
             throw exception;
 
         logFatal(message, exception);
-        Runtime.getRuntime().halt(1); // Fatal by design — halts immediately so a failure can never retry-loop or
-                                      // log-spam.
+        Runtime.getRuntime().halt(1);
         throw exception;
     }
 
@@ -90,8 +92,10 @@ public abstract class UtilityPackage {
     }
 
     private String getPackageName() {
+
         Package owningPackage = getClass().getPackage();
-        return owningPackage != null ? owningPackage.getName() : "<default>";
+
+        return owningPackage != null ? owningPackage.getName() : EngineSetting.LOG_DEFAULT_PACKAGE_NAME;
     }
 
     private String getSystemName() {

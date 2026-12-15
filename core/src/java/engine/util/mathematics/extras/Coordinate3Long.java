@@ -7,21 +7,21 @@ public final class Coordinate3Long {
      * axis.
      */
 
-    // Bit sizes (must sum to 64)
+    // Bit Sizes
     private static final int X_BITS = 26;
     private static final int Y_BITS = 12;
     private static final int Z_BITS = 26;
 
-    // Bit shifts (Z is lowest, then Y, then X)
+    // Bit Shifts
     private static final int Y_SHIFT = Z_BITS;
     private static final int X_SHIFT = Y_BITS + Z_BITS;
 
-    // Masks (unsigned bitmasks for packing)
+    // Masks
     private static final long X_MASK = (1L << X_BITS) - 1;
     private static final long Y_MASK = (1L << Y_BITS) - 1;
     private static final long Z_MASK = (1L << Z_BITS) - 1;
 
-    // Internal \\
+    // Pack \\
 
     public static long pack(int x, int y, int z) {
         return ((long) x & X_MASK) << X_SHIFT |

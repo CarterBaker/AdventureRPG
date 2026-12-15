@@ -20,10 +20,10 @@ public class ProfilerThreadStruct extends StructPackage {
     private long lastCompletedTasks;
 
     // Samples
-    private final ProfilerSampleStruct busyMillis;
-    private final ProfilerSampleStruct utilization;
-    private final ProfilerSampleStruct completedTasks;
-    private final ProfilerSampleStruct inFlight;
+    private final ProfilerSampleStruct busyMillisProfilerSampleStruct;
+    private final ProfilerSampleStruct utilizationProfilerSampleStruct;
+    private final ProfilerSampleStruct completedTasksProfilerSampleStruct;
+    private final ProfilerSampleStruct inFlightProfilerSampleStruct;
 
     // Constructor \\
 
@@ -38,10 +38,11 @@ public class ProfilerThreadStruct extends StructPackage {
 
         // Samples
         String name = threadHandle.getThreadName();
-        this.busyMillis = new ProfilerSampleStruct(name, historyFrames);
-        this.utilization = new ProfilerSampleStruct(name, historyFrames);
-        this.completedTasks = new ProfilerSampleStruct(name, historyFrames);
-        this.inFlight = new ProfilerSampleStruct(name, historyFrames);
+
+        this.busyMillisProfilerSampleStruct = new ProfilerSampleStruct(name, historyFrames);
+        this.utilizationProfilerSampleStruct = new ProfilerSampleStruct(name, historyFrames);
+        this.completedTasksProfilerSampleStruct = new ProfilerSampleStruct(name, historyFrames);
+        this.inFlightProfilerSampleStruct = new ProfilerSampleStruct(name, historyFrames);
     }
 
     // Frame \\
@@ -53,27 +54,29 @@ public class ProfilerThreadStruct extends StructPackage {
         float busy = (busyNanos - lastBusyNanos) / nanosPerMilli;
         float capacity = frameMillis * Math.max(1, threadHandle.getThreadSize());
 
-        busyMillis.set(busy);
-        utilization.set(capacity > 0f ? Math.min(1f, busy / capacity) : 0f);
-        completedTasks.set(completed - lastCompletedTasks);
-        inFlight.set(threadHandle.getInFlightCount());
+        busyMillisProfilerSampleStruct.set(busy);
+        utilizationProfilerSampleStruct.set(capacity > 0f ? Math.min(1f, busy / capacity) : 0f);
+        completedTasksProfilerSampleStruct.set(completed - lastCompletedTasks);
+        inFlightProfilerSampleStruct.set(threadHandle.getInFlightCount());
 
         this.lastBusyNanos = busyNanos;
         this.lastCompletedTasks = completed;
     }
 
     public void commit(long frameIndex, boolean capturing) {
-        busyMillis.commit(frameIndex, capturing);
-        utilization.commit(frameIndex, capturing);
-        completedTasks.commit(frameIndex, capturing);
-        inFlight.commit(frameIndex, capturing);
+
+        busyMillisProfilerSampleStruct.commit(frameIndex, capturing);
+        utilizationProfilerSampleStruct.commit(frameIndex, capturing);
+        completedTasksProfilerSampleStruct.commit(frameIndex, capturing);
+        inFlightProfilerSampleStruct.commit(frameIndex, capturing);
     }
 
     public void resetCapture() {
-        busyMillis.resetCapture();
-        utilization.resetCapture();
-        completedTasks.resetCapture();
-        inFlight.resetCapture();
+
+        busyMillisProfilerSampleStruct.resetCapture();
+        utilizationProfilerSampleStruct.resetCapture();
+        completedTasksProfilerSampleStruct.resetCapture();
+        inFlightProfilerSampleStruct.resetCapture();
     }
 
     // Accessible \\
@@ -87,18 +90,18 @@ public class ProfilerThreadStruct extends StructPackage {
     }
 
     public ProfilerSampleStruct getBusyMillis() {
-        return busyMillis;
+        return busyMillisProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getUtilization() {
-        return utilization;
+        return utilizationProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getCompletedTasks() {
-        return completedTasks;
+        return completedTasksProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getInFlight() {
-        return inFlight;
+        return inFlightProfilerSampleStruct;
     }
 }

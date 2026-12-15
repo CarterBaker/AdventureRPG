@@ -22,16 +22,16 @@ public abstract class InstancePackage extends UtilityPackage {
     public InstancePackage() {
 
         // Internal
-        CreationStruct creationData = CREATION_STRUCT.get();
+        CreationStruct creationStruct = CREATION_STRUCT.get();
 
-        if (creationData == null)
+        if (creationStruct == null)
             throwException("Instances must be created via internal engine `create` method");
 
-        if (creationData.internal == null || creationData.owner == null)
+        if (creationStruct.internal == null || creationStruct.owner == null)
             throwException("Cannot create instance without a proper internal engine or owner reference");
 
-        this.internal = creationData.internal;
-        this.owner = creationData.owner;
+        this.internal = creationStruct.internal;
+        this.owner = creationStruct.owner;
 
         this.systemContext = SystemContext.NULL;
     }
@@ -76,6 +76,7 @@ public abstract class InstancePackage extends UtilityPackage {
             return false;
 
         this.requestContext(targetContext);
+
         return true;
     }
 

@@ -13,12 +13,10 @@
 
 // Java Arithmetic
 
-// Math.max: NaN wins, and +0 is above -0
 static float maxFloat(float a, float b) {
     return a != a ? a : (((a == 0.0f) & (b == 0.0f) & (__builtin_signbitf(a) != 0)) ? b : (a >= b ? a : b));
 }
 
-// Math.min: NaN wins, and -0 is below +0
 static float minFloat(float a, float b) {
     return a != a ? a : (((a == 0.0f) & (b == 0.0f) & (__builtin_signbitf(b) != 0)) ? b : (a <= b ? a : b));
 }
@@ -102,7 +100,6 @@ static float computeCheese(const CaveDensityArgumentStruct *field, float cheese,
 
 // Lakes
 
-// One lake with every setting its chamber and guard read, resolved once for the whole field
 static CaveLakeShapeStruct resolveLakeShape(const CaveDensityArgumentStruct *field, const CaveLakeStruct *lake) {
 
     CaveLakeShapeStruct shape;

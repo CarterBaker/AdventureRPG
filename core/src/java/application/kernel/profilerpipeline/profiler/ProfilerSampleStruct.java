@@ -48,12 +48,14 @@ public class ProfilerSampleStruct extends StructPackage {
     // Frame \\
 
     public void accumulate(float value) {
+
         this.frameValue += value;
         this.frameCalls++;
         this.touched = true;
     }
 
     public void set(float value) {
+
         this.frameValue = value;
         this.frameCalls = 1;
         this.touched = true;
@@ -89,6 +91,7 @@ public class ProfilerSampleStruct extends StructPackage {
     // Capture \\
 
     public void resetCapture() {
+
         this.captureSum = 0.0;
         this.captureFrames = 0L;
         this.captureCalls = 0L;

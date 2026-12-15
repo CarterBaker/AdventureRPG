@@ -19,10 +19,10 @@ public class BenchmarkEngine extends EnginePackage {
      */
 
     // Kernel
-    private ApplicationKernelAssembly kernelAssembly;
+    private ApplicationKernelAssembly applicationKernelAssembly;
 
     // Bootstrap
-    private ApplicationBootstrapAssembly bootstrapAssembly;
+    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
 
     // Runtime
     private BenchmarkContext benchmarkContext;
@@ -37,14 +37,14 @@ public class BenchmarkEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.kernelAssembly = create(ApplicationKernelAssembly.class);
+        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.bootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
     }
 
     // Get \\

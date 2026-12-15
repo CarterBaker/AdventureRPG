@@ -14,7 +14,7 @@ public class LogLineStruct extends StructPackage {
     private final String timeStamp;
     private final String text;
 
-    // Internal \\
+    // Constructor \\
 
     public LogLineStruct(
             LogLevel logLevel,

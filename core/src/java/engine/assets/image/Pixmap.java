@@ -31,9 +31,10 @@ public class Pixmap {
     // Pixels
     private final ByteBuffer pixels;
 
-    // Constructors \\
+    // Constructor \\
 
     public Pixmap(int width, int height, Format format) {
+
         this.width = width;
         this.height = height;
         this.pixels = BufferUtility.newByteBuffer(width * height * EngineSetting.COLOR_CHANNEL_COUNT);
@@ -59,36 +60,44 @@ public class Pixmap {
     // Draw \\
 
     public void drawPixel(int x, int y, int rgba8888) {
-        int idx = (y * width + x) * 4;
-        pixels.put(idx, (byte) ((rgba8888 >> 24) & 0xFF));
-        pixels.put(idx + 1, (byte) ((rgba8888 >> 16) & 0xFF));
-        pixels.put(idx + 2, (byte) ((rgba8888 >> 8) & 0xFF));
-        pixels.put(idx + 3, (byte) (rgba8888 & 0xFF));
+
+        int index = (y * width + x) * EngineSetting.BYTES_PER_PIXEL_RGBA;
+
+        pixels.put(index + EngineSetting.RGBA_RED_OFFSET, (byte) (rgba8888 >> EngineSetting.RGBA_RED_SHIFT));
+        pixels.put(index + EngineSetting.RGBA_GREEN_OFFSET, (byte) (rgba8888 >> EngineSetting.RGBA_GREEN_SHIFT));
+        pixels.put(index + EngineSetting.RGBA_BLUE_OFFSET, (byte) (rgba8888 >> EngineSetting.RGBA_BLUE_SHIFT));
+        pixels.put(index + EngineSetting.RGBA_ALPHA_OFFSET, (byte) rgba8888);
     }
 
     // Accessible \\
 
-    // Read \\
-
     public int getPixel(int x, int y) {
-        int idx = (y * width + x) * 4;
-        int r = pixels.get(idx) & 0xFF;
-        int g = pixels.get(idx + 1) & 0xFF;
-        int b = pixels.get(idx + 2) & 0xFF;
-        int a = pixels.get(idx + 3) & 0xFF;
-        return (r << 24) | (g << 16) | (b << 8) | a;
+
+        int index = (y * width + x) * EngineSetting.BYTES_PER_PIXEL_RGBA;
+        int r = pixels.get(index + EngineSetting.RGBA_RED_OFFSET) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+        int g = pixels.get(index + EngineSetting.RGBA_GREEN_OFFSET) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+        int b = pixels.get(index + EngineSetting.RGBA_BLUE_OFFSET) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+        int a = pixels.get(index + EngineSetting.RGBA_ALPHA_OFFSET) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+
+        return (r << EngineSetting.RGBA_RED_SHIFT) | (g << EngineSetting.RGBA_GREEN_SHIFT)
+                | (b << EngineSetting.RGBA_BLUE_SHIFT) | a;
     }
 
     public int getPixelRGB(int x, int y) {
-        return getPixel(x, y) >>> 8;
+        return getPixel(x, y) >>> EngineSetting.RGBA_RGB_SHIFT;
     }
 
     public Color getPixelColor(int x, int y) {
+
         int rgba = getPixel(x, y);
-        float r = ((rgba >> 24) & 0xFF) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float g = ((rgba >> 16) & 0xFF) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float b = ((rgba >> 8) & 0xFF) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float a = (rgba & 0xFF) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        float r = ((rgba >> EngineSetting.RGBA_RED_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        float g = ((rgba >> EngineSetting.RGBA_GREEN_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        float b = ((rgba >> EngineSetting.RGBA_BLUE_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        float a = (rgba & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+
         return new Color(r, g, b, a);
     }
 

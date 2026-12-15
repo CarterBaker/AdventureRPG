@@ -22,7 +22,7 @@
 #define LEAF_EXTENDED_FEATURES 7u
 #define LEAF_EXTENDED_INFO 0x80000001u
 
-// Register State — SSE and AVX state enabled by the OS in XCR0
+// Register State
 #define XCR0_SSE_AVX 0x6u
 
 static uint64_t readEnabledState(void) {
@@ -39,13 +39,11 @@ static int hasBits(uint32_t value, uint32_t bits) {
     return (value & bits) == bits;
 }
 
-// SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, CMPXCHG16B and LAHF/SAHF
 static int supportsLevelV2(uint32_t featuresC, uint32_t extendedInfoC) {
     return hasBits(featuresC, bit_SSE3 | bit_SSSE3 | bit_SSE41 | bit_SSE42 | bit_POPCNT | bit_CMPXCHG16B)
            && hasBits(extendedInfoC, bit_LAHF_LM);
 }
 
-// AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT and MOVBE, with the AVX register state enabled by the OS
 static int supportsLevelV3(uint32_t featuresC, uint32_t extendedB, uint32_t extendedInfoC) {
     return hasBits(featuresC, bit_AVX | bit_F16C | bit_FMA | bit_MOVBE | bit_OSXSAVE)
            && hasBits(extendedB, bit_AVX2 | bit_BMI | bit_BMI2)
@@ -82,7 +80,7 @@ KERNEL_EXPORT int ARPG_KernelCpuLevel(void) {
 
 #else
 
-// CPU Level — ARMv8-A, the baseline every arm64 CPU runs
+// CPU Level
 KERNEL_EXPORT int ARPG_KernelCpuLevel(void) {
     return KERNEL_CPU_LEVEL_V2;
 }

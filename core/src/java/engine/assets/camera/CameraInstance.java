@@ -16,111 +16,111 @@ public class CameraInstance extends InstancePackage {
      */
 
     // Data
-    private CameraData data;
+    private CameraData cameraData;
 
     // Constructor \\
 
-    public void constructor(CameraData data) {
-        this.data = data;
+    public void constructor(CameraData cameraData) {
+        this.cameraData = cameraData;
     }
 
     // Mutation \\
 
     public void setRotation(Vector2 input) {
-        data.setRotation(input);
+        cameraData.setRotation(input);
     }
 
     public void setPosition(Vector3 input) {
-        data.setPosition(input);
+        cameraData.setPosition(input);
     }
 
     public void setDirection(Vector3 input) {
-        data.setDirection(input);
+        cameraData.setDirection(input);
     }
 
     public void updateViewport(float width, float height) {
-        data.updateViewport(width, height);
+        cameraData.updateViewport(width, height);
     }
 
     public void setFOV(float fov) {
-        data.setFOV(fov);
+        cameraData.setFOV(fov);
     }
 
     public void setNearPlane(float nearPlane) {
-        data.setNearPlane(nearPlane);
+        cameraData.setNearPlane(nearPlane);
     }
 
     public void setShake(float yawDegrees, float pitchDegrees, float rollDegrees) {
-        data.setShake(yawDegrees, pitchDegrees, rollDegrees);
+        cameraData.setShake(yawDegrees, pitchDegrees, rollDegrees);
     }
 
     // Accessible \\
 
     public CameraData getCameraData() {
-        return data;
+        return cameraData;
     }
 
     public Matrix4 getProjection() {
-        return data.getProjection();
+        return cameraData.getProjection();
     }
 
     public Matrix4 getView() {
-        return data.getView();
+        return cameraData.getView();
     }
 
     public Matrix4 getViewProjection() {
-        return data.getViewProjection();
+        return cameraData.getViewProjection();
     }
 
     public Matrix4 getInverseProjection() {
-        return data.getInverseProjection();
+        return cameraData.getInverseProjection();
     }
 
     public Matrix4 getInverseView() {
-        return data.getInverseView();
+        return cameraData.getInverseView();
     }
 
     public Vector3 getPosition() {
-        return data.getPosition();
+        return cameraData.getPosition();
     }
 
     public Vector3 getDirection() {
-        return data.getDirection();
+        return cameraData.getDirection();
     }
 
     public Vector3 getUp() {
-        return data.getUp();
+        return cameraData.getUp();
     }
 
     public Vector2 getViewport() {
-        return data.getViewport();
+        return cameraData.getViewport();
     }
 
     public float getFOV() {
-        return data.getFOV();
+        return cameraData.getFOV();
     }
 
     public float getNearPlane() {
-        return data.getNearPlane();
+        return cameraData.getNearPlane();
     }
 
     public float getFarPlane() {
-        return data.getFarPlane();
+        return cameraData.getFarPlane();
     }
 
     public float getShakeYawDegrees() {
-        return data.getShakeYawDegrees();
+        return cameraData.getShakeYawDegrees();
     }
 
     public float getShakePitchDegrees() {
-        return data.getShakePitchDegrees();
+        return cameraData.getShakePitchDegrees();
     }
 
     public float getShakeRollDegrees() {
-        return data.getShakeRollDegrees();
+        return cameraData.getShakeRollDegrees();
     }
 
     public void getPickRay(float ndcX, float ndcY, Vector3 outOrigin, Vector3 outDirection) {
-        data.getPickRay(ndcX, ndcY, outOrigin, outDirection);
+        cameraData.getPickRay(ndcX, ndcY, outOrigin, outDirection);
     }
 }

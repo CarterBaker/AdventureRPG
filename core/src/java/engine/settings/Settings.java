@@ -41,18 +41,18 @@ public class Settings {
     public int textureAnisotropy = EngineSetting.TEXTURE_ANISOTROPY_DEFAULT;
     public boolean macroTerrain = true;
 
-    // Render — Main Menu
+    // Main Menu
     public boolean menuChunkStreaming = true;
     public int menuRenderDistance = 16;
     public int menuTreeDetailDistance = 2;
     public boolean menuMacroTerrain = true;
 
-    // Post Processing — Outlines
+    // Outlines
     public boolean outlines = true;
     public int outlineThickness = 2;
     public float outlineStrength = 0.8f;
 
-    // Post Processing — Image
+    // Image
     public boolean antiAliasing = true;
     public boolean depthOfField = true;
     public float depthOfFieldStrength = 0.2f;
@@ -62,12 +62,12 @@ public class Settings {
     public boolean bloom = true;
     public float bloomIntensity = 0.2f;
 
-    // Post Processing — Color
+    // Color
     public float brightness = 1f;
     public float contrast = 1.08f;
     public float saturation = 1.15f;
 
-    // Post Processing — Lens
+    // Lens
     public float vignette = 0.2f;
     public float chromaticAberration = 0.2f;
     public float filmGrain = 0.15f;
@@ -75,12 +75,12 @@ public class Settings {
     // Input
     public float mouseSensitivity = 0.15f;
 
-    // Gameplay — Camera
+    // Camera
     public boolean cameraShake = true;
     public float cameraShakeIntensity = 0.7f;
     public boolean headBob = true;
 
-    // Audio — every level from silent to full, the master scaling each category
+    // Audio
     public float masterVolume = 1f;
     public float musicVolume = 0.7f;
     public float effectVolume = 1f;
@@ -91,15 +91,13 @@ public class Settings {
     // Interface
     public int minTextSize = EngineSetting.FONT_MIN_SIZE_DEFAULT;
 
-    // Talk — the quick replies the player changed, by key: the lines turned off, and every line the player wrote or
-    // reworded, its words and, for a line of the player's own, the occasion it is offered on, one entry to each
-    // line in all three lists
+    // Quick Replies
     public String[] quickRepliesOff = {};
     public String[] quickReplyKeys = {};
     public String[] quickReplyTexts = {};
     public String[] quickReplyOccasions = {};
 
-    // Editor — Interface Colors
+    // Interface Colors
     public float[] uiColorBackground = { 0.075f, 0.082f, 0.098f, 1.0f };
     public float[] uiColorPanel = { 0.118f, 0.129f, 0.153f, 1.0f };
     public float[] uiColorHeader = { 0.153f, 0.165f, 0.192f, 1.0f };
@@ -118,7 +116,7 @@ public class Settings {
     public float[] uiColorWindowActive = { 0.298f, 0.553f, 0.965f, 1.0f };
     public float[] uiColorWindowHover = { 0.420f, 0.643f, 0.984f, 1.0f };
 
-    // Bindings — Game Movement
+    // Movement Bindings
     public int[] bindMoveForward = { Keys.W };
     public int[] bindMoveBack = { Keys.S };
     public int[] bindMoveLeft = { Keys.A };
@@ -127,7 +125,7 @@ public class Settings {
     public int[] bindWalk = { Keys.CONTROL_LEFT };
     public int[] bindSprint = { Keys.SHIFT_LEFT };
 
-    // Bindings — Game Actions
+    // Action Bindings
     public int[] bindSecondary = { InputCode.storedMouseCode(Buttons.RIGHT) };
     public int[] bindActivate = { Keys.E };
     public int[] bindInventory = { Keys.I };
@@ -141,14 +139,14 @@ public class Settings {
     public int[] bindLevelUp = { Keys.PAGE_UP };
     public int[] bindLevelDown = { Keys.PAGE_DOWN };
 
-    // Bindings — Talk
+    // Talk Bindings
     public int[] bindTalkUp = { Keys.UP };
     public int[] bindTalkDown = { Keys.DOWN };
     public int[] bindTalkLeft = { Keys.LEFT };
     public int[] bindTalkRight = { Keys.RIGHT };
     public int[] bindTalkSay = { Keys.ENTER };
 
-    // Bindings — Music
+    // Music Bindings
     public int[] bindPlayInstrument = { Keys.B };
     public int[] bindSongbook = { Keys.N };
     public int[] bindLeaveInstrument = { Keys.ESCAPE };
@@ -170,12 +168,12 @@ public class Settings {
     public int[] bindSofter = { Keys.C };
     public int[] bindLouder = { Keys.V };
 
-    // Bindings — Editor Single
+    // Editor Single Bindings
     public int[] bindToggleInspector = { Keys.I };
     public int[] bindFocusSelected = { Keys.F };
     public int[] bindDeleteSelected = { Keys.DELETE };
 
-    // Bindings — Editor Combos
+    // Editor Combo Bindings
     public int[] bindSave = { Keys.CONTROL_LEFT, Keys.S };
     public int[] bindUndo = { Keys.CONTROL_LEFT, Keys.Z };
     public int[] bindRedo = { Keys.CONTROL_LEFT, Keys.Y };

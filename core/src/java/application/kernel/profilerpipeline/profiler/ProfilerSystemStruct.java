@@ -16,7 +16,7 @@ public class ProfilerSystemStruct extends StructPackage {
     private final String groupName;
 
     // Samples
-    private final ProfilerSampleStruct total;
+    private final ProfilerSampleStruct totalProfilerSampleStruct;
     private final ProfilerSampleStruct[] phases;
 
     // Constructor \\
@@ -28,7 +28,7 @@ public class ProfilerSystemStruct extends StructPackage {
         this.groupName = groupName;
 
         // Samples
-        this.total = new ProfilerSampleStruct(name, historyFrames);
+        this.totalProfilerSampleStruct = new ProfilerSampleStruct(name, historyFrames);
         this.phases = new ProfilerSampleStruct[ProfilerPhase.LENGTH];
 
         for (int i = 0; i < ProfilerPhase.LENGTH; i++)
@@ -38,13 +38,14 @@ public class ProfilerSystemStruct extends StructPackage {
     // Frame \\
 
     public void accumulate(ProfilerPhase phase, float millis) {
-        total.accumulate(millis);
+
+        totalProfilerSampleStruct.accumulate(millis);
         phases[phase.ordinal()].accumulate(millis);
     }
 
     public void commit(long frameIndex, boolean capturing) {
 
-        total.commit(frameIndex, capturing);
+        totalProfilerSampleStruct.commit(frameIndex, capturing);
 
         for (int i = 0; i < phases.length; i++)
             phases[i].commit(frameIndex, capturing);
@@ -52,7 +53,7 @@ public class ProfilerSystemStruct extends StructPackage {
 
     public void resetCapture() {
 
-        total.resetCapture();
+        totalProfilerSampleStruct.resetCapture();
 
         for (int i = 0; i < phases.length; i++)
             phases[i].resetCapture();
@@ -69,7 +70,7 @@ public class ProfilerSystemStruct extends StructPackage {
     }
 
     public ProfilerSampleStruct getTotal() {
-        return total;
+        return totalProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getPhase(ProfilerPhase phase) {

@@ -15,7 +15,6 @@ public final class WeightedTableUtility extends EngineUtility {
 
     // Build \\
 
-    // Running totals of the weights, scaled so the last is exactly one
     public static float[] buildCumulative(FloatArrayList weights, String ownerName) {
 
         if (weights.isEmpty())
@@ -49,7 +48,6 @@ public final class WeightedTableUtility extends EngineUtility {
 
     // Draw \\
 
-    // The entry a roll from 0 up to 1 lands on
     public static int pick(float[] cumulative, float roll) {
 
         int low = 0;

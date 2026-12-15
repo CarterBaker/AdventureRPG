@@ -13,7 +13,7 @@ public class KernelHandle extends HandlePackage {
      */
 
     // Internal
-    private KernelData data;
+    private KernelData kernelData;
 
     // Load
     private final AtomicLong callCount = new AtomicLong(0L);
@@ -21,13 +21,14 @@ public class KernelHandle extends HandlePackage {
 
     // Constructor \\
 
-    public void constructor(KernelData data) {
-        this.data = data;
+    public void constructor(KernelData kernelData) {
+        this.kernelData = kernelData;
     }
 
     // Load \\
 
     public void recordCall(long callNanos) {
+
         callCount.incrementAndGet();
         busyNanos.addAndGet(callNanos);
     }
@@ -43,30 +44,30 @@ public class KernelHandle extends HandlePackage {
     // Accessible \\
 
     public KernelData getKernelData() {
-        return data;
+        return kernelData;
     }
 
     public String getKernelName() {
-        return data.getKernelName();
+        return kernelData.getKernelName();
     }
 
     public int getKernelID() {
-        return data.getKernelID();
+        return kernelData.getKernelID();
     }
 
     public String getSymbolName() {
-        return data.getSymbolName();
+        return kernelData.getSymbolName();
     }
 
     public long getFunctionAddress() {
-        return data.getFunctionAddress();
+        return kernelData.getFunctionAddress();
     }
 
     public String getCallsCounterName() {
-        return data.getCallsCounterName();
+        return kernelData.getCallsCounterName();
     }
 
     public String getMillisCounterName() {
-        return data.getMillisCounterName();
+        return kernelData.getMillisCounterName();
     }
 }

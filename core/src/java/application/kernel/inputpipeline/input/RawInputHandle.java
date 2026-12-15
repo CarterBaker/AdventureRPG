@@ -33,7 +33,7 @@ public class RawInputHandle extends HandlePackage {
     private float deltaX;
     private float deltaY;
 
-    // Scroll — accumulated this frame
+    // Scroll
     private float scrollX;
     private float scrollY;
 
@@ -61,6 +61,7 @@ public class RawInputHandle extends HandlePackage {
     }
 
     public void clear() {
+
         Arrays.fill(keysClicked, false);
         Arrays.fill(keysHeld, false);
         Arrays.fill(keysReleased, false);
@@ -102,38 +103,51 @@ public class RawInputHandle extends HandlePackage {
     // Bindings \\
 
     public boolean isBindingHeld(Binding binding) {
+
         for (InputCode code : binding.getCodes()) {
             if (code.type == BindingType.KEY && !isKeyHeld(code.code))
                 return false;
+
             if (code.type == BindingType.BUTTON && !isButtonHeld(code.code))
                 return false;
         }
+
         return true;
     }
 
     public boolean isBindingClicked(Binding binding) {
+
         InputCode[] codes = binding.getCodes();
+
         for (int i = 0; i < codes.length - 1; i++) {
             if (codes[i].type == BindingType.KEY && !isKeyHeld(codes[i].code))
                 return false;
+
             if (codes[i].type == BindingType.BUTTON && !isButtonHeld(codes[i].code))
                 return false;
         }
+
         InputCode trigger = codes[codes.length - 1];
+
         return trigger.type == BindingType.KEY
                 ? isKeyClicked(trigger.code)
                 : isButtonClicked(trigger.code);
     }
 
     public boolean isBindingReleased(Binding binding) {
+
         InputCode[] codes = binding.getCodes();
+
         for (int i = 0; i < codes.length - 1; i++) {
             if (codes[i].type == BindingType.KEY && !isKeyHeld(codes[i].code))
                 return false;
+
             if (codes[i].type == BindingType.BUTTON && !isButtonHeld(codes[i].code))
                 return false;
         }
+
         InputCode trigger = codes[codes.length - 1];
+
         return trigger.type == BindingType.KEY
                 ? isKeyReleased(trigger.code)
                 : isButtonReleased(trigger.code);

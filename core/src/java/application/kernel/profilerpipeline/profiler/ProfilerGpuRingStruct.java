@@ -21,7 +21,7 @@ public class ProfilerGpuRingStruct extends StructPackage {
     private int slot;
     private long frameIndex;
 
-    // Open Scopes — slot entries awaiting their end timestamp
+    // Open Scopes
     private final IntArrayList openEntries;
 
     // Constructor \\
@@ -42,11 +42,13 @@ public class ProfilerGpuRingStruct extends StructPackage {
     // Slots \\
 
     public void advance(long frameIndex) {
+
         this.slot = (slot + 1) % counts.length;
         this.frameIndex = frameIndex;
     }
 
     public void clearSlot() {
+
         counts[slot] = 0;
         openEntries.clear();
     }
@@ -74,6 +76,7 @@ public class ProfilerGpuRingStruct extends StructPackage {
         endQueries[slot] = append(endQueries[slot], newEndQueries, grownCapacity);
 
         ProfilerGpuStruct[] grownRecords = new ProfilerGpuStruct[grownCapacity];
+
         System.arraycopy(records[slot], 0, grownRecords, 0, capacity);
         records[slot] = grownRecords;
     }
@@ -81,6 +84,7 @@ public class ProfilerGpuRingStruct extends StructPackage {
     private int[] append(int[] existing, int[] extra, int grownCapacity) {
 
         int[] grown = new int[grownCapacity];
+
         System.arraycopy(existing, 0, grown, 0, existing.length);
         System.arraycopy(extra, 0, grown, existing.length, extra.length);
 

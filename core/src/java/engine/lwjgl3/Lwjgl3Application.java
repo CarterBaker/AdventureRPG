@@ -56,7 +56,7 @@ public class Lwjgl3Application {
     // State
     private boolean running;
 
-    // Scratch buffers — reused to avoid per-call allocation
+    // Scratch
     private final IntBuffer posScratchX = BufferUtils.createIntBuffer(1);
     private final IntBuffer posScratchY = BufferUtils.createIntBuffer(1);
     private final IntBuffer sizeScratchW = BufferUtils.createIntBuffer(1);
@@ -95,6 +95,7 @@ public class Lwjgl3Application {
         long monitor = config.isFullscreen() ? GLFW.glfwGetPrimaryMonitor() : 0L;
         int createWidth = config.isFullscreen() ? config.getFullscreenWidth() : config.width;
         int createHeight = config.isFullscreen() ? config.getFullscreenHeight() : config.height;
+
         this.mainHandle = GLFW.glfwCreateWindow(createWidth, createHeight, config.title, monitor, 0L);
         GLFW.glfwDefaultWindowHints();
 
@@ -123,6 +124,7 @@ public class Lwjgl3Application {
         seedWindowedBounds(config);
 
         Lwjgl3GL gl = new Lwjgl3GL();
+
         EngineContext.display = display;
         EngineContext.input = input;
         EngineContext.gl20 = gl;
@@ -132,6 +134,7 @@ public class Lwjgl3Application {
 
         registerCallbacks(mainHandle, input);
         registerPlacementCallbacks();
+
         if (config.isVisible())
             GLFW.glfwShowWindow(mainHandle);
 
@@ -147,6 +150,7 @@ public class Lwjgl3Application {
 
         for (Lwjgl3Input value : handle2Input.values())
             value.destroyCursors();
+
         input.destroyCursors();
 
         releaseWindow(mainHandle);
@@ -157,6 +161,7 @@ public class Lwjgl3Application {
     // Internal \\
 
     private static void applyWindowHints(int glMajor, int glMinor) {
+
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MAJOR, glMajor);
         GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_VERSION_MINOR, glMinor);
         GLFW.glfwWindowHint(GLFW.GLFW_OPENGL_PROFILE, GLFW.GLFW_OPENGL_CORE_PROFILE);
@@ -164,6 +169,7 @@ public class Lwjgl3Application {
     }
 
     private static void applyFrameHints(Lwjgl3Configuration config) {
+
         GLFW.glfwWindowHint(GLFW.GLFW_DECORATED, config.isDecorated() ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
         GLFW.glfwWindowHint(GLFW.GLFW_RESIZABLE, config.isResizable() ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
         GLFW.glfwWindowHint(
@@ -172,6 +178,7 @@ public class Lwjgl3Application {
     }
 
     private static void releaseWindow(long handle) {
+
         Callbacks.glfwFreeCallbacks(handle);
         GLFW.glfwDestroyWindow(handle);
     }
@@ -190,12 +197,12 @@ public class Lwjgl3Application {
         GLFW.glfwSetWindowCloseCallback(handle, w -> GLFW.glfwSetWindowShouldClose(w, confirmClose(w)));
     }
 
-    // Only the main window asks before closing; a refused close leaves it open
     private boolean confirmClose(long handle) {
         return handle != mainHandle || closeCallback == null || closeCallback.getAsBoolean();
     }
 
     private void registerPlacementCallbacks() {
+
         GLFW.glfwSetWindowPosCallback(mainHandle, (w, x, y) -> onWindowMoved(w));
         GLFW.glfwSetWindowSizeCallback(mainHandle, (w, width, height) -> captureWindowedBounds());
         GLFW.glfwSetWindowMaximizeCallback(mainHandle, (w, maximized) -> onWindowMaximized(maximized));
@@ -214,6 +221,7 @@ public class Lwjgl3Application {
 
             long now = System.nanoTime();
             float delta = (float) (now - last) / EngineSetting.NANOS_PER_SECOND;
+
             display.setDelta(delta);
             last = now;
 
@@ -267,10 +275,10 @@ public class Lwjgl3Application {
 
         int x = hasWindowPosition(windowX, windowY)
                 ? Math.clamp(windowX, minX, maxX)
-                : minX + (maxX - minX) / 2;
+                : minX + (int) ((maxX - minX) * EngineSetting.HALF);
         int y = hasWindowPosition(windowX, windowY)
                 ? Math.clamp(windowY, minY, maxY)
-                : minY + (maxY - minY) / 2;
+                : minY + (int) ((maxY - minY) * EngineSetting.HALF);
 
         GLFW.glfwSetWindowSize(mainHandle, width, height);
         GLFW.glfwSetWindowPos(mainHandle, x, y);
@@ -325,6 +333,7 @@ public class Lwjgl3Application {
         GLFW.glfwGetMonitorPos(monitor, areaScratchX, areaScratchY);
         areaScratchW.put(0, mode.width());
         areaScratchH.put(0, mode.height());
+
         return true;
     }
 
@@ -430,13 +439,16 @@ public class Lwjgl3Application {
 
         applyWindowHints(glMajor, glMinor);
         GLFW.glfwWindowHint(GLFW.GLFW_DECORATED, decorated ? GLFW.GLFW_TRUE : GLFW.GLFW_FALSE);
+
         long handle = GLFW.glfwCreateWindow(width, height, title, 0L, mainHandle);
+
         GLFW.glfwDefaultWindowHints();
 
         if (handle == 0L)
             EngineUtility.throwException("Failed to create secondary window: " + title);
 
         Lwjgl3Input windowInput = new Lwjgl3Input(handle);
+
         windowInput.initCursors();
         registerCallbacks(handle, windowInput);
         secondaryHandles.add(handle);
@@ -446,7 +458,6 @@ public class Lwjgl3Application {
     }
 
     public void removeSecondaryWindow(long handle) {
-
         for (int i = 0; i < secondaryHandles.size(); i++) {
 
             if (secondaryHandles.getLong(i) != handle)

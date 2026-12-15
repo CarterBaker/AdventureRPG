@@ -26,21 +26,19 @@ public class PixmapUtility extends EngineUtility {
     public static Pixmap fromBufferedImage(BufferedImage image, boolean flipVertical) {
 
         Pixmap pixmap = new Pixmap(image.getWidth(), image.getHeight(), Pixmap.Format.RGBA8888);
+
         writeRGBA(image, flipVertical, pixmap.getPixels());
 
         return pixmap;
     }
 
-    // An image's pixels written into a buffer of its size as RGBA bytes, row by row
     static void writeRGBA(BufferedImage image, boolean flipVertical, ByteBuffer pixels) {
-
         if (isByteSRGB(image))
             copyRows(image, flipVertical, pixels);
         else
             repackRows(image, flipVertical, pixels);
     }
 
-    // An 8-bit sRGB image whose raster hands each pixel's bands over in R, G, B (, A) order
     private static boolean isByteSRGB(BufferedImage image) {
 
         if (!(image.getColorModel() instanceof ComponentColorModel colorModel))
@@ -68,6 +66,7 @@ public class PixmapUtility extends EngineUtility {
         for (int y = 0; y < h; y++) {
 
             raster.getDataElements(0, flipVertical ? (h - 1 - y) : y, w, 1, row);
+
             int dst = y * rowBytes;
 
             if (components == EngineSetting.COLOR_CHANNEL_COUNT) {
@@ -76,10 +75,10 @@ public class PixmapUtility extends EngineUtility {
             }
 
             for (int x = 0, src = 0; x < w; x++, src += components, dst += EngineSetting.COLOR_CHANNEL_COUNT) {
-                pixels.put(dst, row[src]);
-                pixels.put(dst + 1, row[src + 1]);
-                pixels.put(dst + 2, row[src + 2]);
-                pixels.put(dst + 3, opaque);
+                pixels.put(dst + EngineSetting.RGBA_RED_OFFSET, row[src + EngineSetting.RGBA_RED_OFFSET]);
+                pixels.put(dst + EngineSetting.RGBA_GREEN_OFFSET, row[src + EngineSetting.RGBA_GREEN_OFFSET]);
+                pixels.put(dst + EngineSetting.RGBA_BLUE_OFFSET, row[src + EngineSetting.RGBA_BLUE_OFFSET]);
+                pixels.put(dst + EngineSetting.RGBA_ALPHA_OFFSET, opaque);
             }
         }
     }
@@ -93,14 +92,16 @@ public class PixmapUtility extends EngineUtility {
         for (int y = 0; y < h; y++) {
 
             image.getRGB(0, flipVertical ? (h - 1 - y) : y, w, 1, argb, 0, w);
+
             int dst = y * w * EngineSetting.COLOR_CHANNEL_COUNT;
 
             for (int x = 0; x < w; x++, dst += EngineSetting.COLOR_CHANNEL_COUNT) {
                 int c = argb[x];
-                pixels.put(dst, (byte) ((c >> 16) & 0xFF));
-                pixels.put(dst + 1, (byte) ((c >> 8) & 0xFF));
-                pixels.put(dst + 2, (byte) (c & 0xFF));
-                pixels.put(dst + 3, (byte) ((c >> 24) & 0xFF));
+
+                pixels.put(dst + EngineSetting.RGBA_RED_OFFSET, (byte) (c >> EngineSetting.PACKED_COLOR_RED_SHIFT));
+                pixels.put(dst + EngineSetting.RGBA_GREEN_OFFSET, (byte) (c >> EngineSetting.PACKED_COLOR_GREEN_SHIFT));
+                pixels.put(dst + EngineSetting.RGBA_BLUE_OFFSET, (byte) c);
+                pixels.put(dst + EngineSetting.RGBA_ALPHA_OFFSET, (byte) (c >> EngineSetting.PACKED_COLOR_ALPHA_SHIFT));
             }
         }
     }
@@ -124,6 +125,7 @@ public class PixmapUtility extends EngineUtility {
 
         BufferedImage image = new BufferedImage(
                 w, h, opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+
         image.setRGB(0, 0, w, h, argb, 0, w);
 
         return image;

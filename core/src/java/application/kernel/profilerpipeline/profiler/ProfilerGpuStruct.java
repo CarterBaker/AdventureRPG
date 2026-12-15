@@ -15,9 +15,9 @@ public class ProfilerGpuStruct extends StructPackage {
     private final String label;
 
     // Samples
-    private final ProfilerSampleStruct millis;
-    private final ProfilerSampleStruct drawCalls;
-    private final ProfilerSampleStruct triangles;
+    private final ProfilerSampleStruct millisProfilerSampleStruct;
+    private final ProfilerSampleStruct drawCallsProfilerSampleStruct;
+    private final ProfilerSampleStruct trianglesProfilerSampleStruct;
 
     // Constructor \\
 
@@ -27,23 +27,25 @@ public class ProfilerGpuStruct extends StructPackage {
         this.label = label;
 
         // Samples
-        this.millis = new ProfilerSampleStruct(label, historyFrames);
-        this.drawCalls = new ProfilerSampleStruct(label, historyFrames);
-        this.triangles = new ProfilerSampleStruct(label, historyFrames);
+        this.millisProfilerSampleStruct = new ProfilerSampleStruct(label, historyFrames);
+        this.drawCallsProfilerSampleStruct = new ProfilerSampleStruct(label, historyFrames);
+        this.trianglesProfilerSampleStruct = new ProfilerSampleStruct(label, historyFrames);
     }
 
     // Frame \\
 
     public void commit(long frameIndex, boolean capturing) {
-        millis.commit(frameIndex, capturing);
-        drawCalls.commit(frameIndex, capturing);
-        triangles.commit(frameIndex, capturing);
+
+        millisProfilerSampleStruct.commit(frameIndex, capturing);
+        drawCallsProfilerSampleStruct.commit(frameIndex, capturing);
+        trianglesProfilerSampleStruct.commit(frameIndex, capturing);
     }
 
     public void resetCapture() {
-        millis.resetCapture();
-        drawCalls.resetCapture();
-        triangles.resetCapture();
+
+        millisProfilerSampleStruct.resetCapture();
+        drawCallsProfilerSampleStruct.resetCapture();
+        trianglesProfilerSampleStruct.resetCapture();
     }
 
     // Accessible \\
@@ -53,14 +55,14 @@ public class ProfilerGpuStruct extends StructPackage {
     }
 
     public ProfilerSampleStruct getMillis() {
-        return millis;
+        return millisProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getDrawCalls() {
-        return drawCalls;
+        return drawCallsProfilerSampleStruct;
     }
 
     public ProfilerSampleStruct getTriangles() {
-        return triangles;
+        return trianglesProfilerSampleStruct;
     }
 }

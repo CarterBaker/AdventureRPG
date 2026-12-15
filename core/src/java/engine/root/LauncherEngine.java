@@ -23,7 +23,7 @@ public class LauncherEngine extends EnginePackage {
      */
 
     // Kernel
-    private ApplicationKernelAssembly kernelAssembly;
+    private ApplicationKernelAssembly applicationKernelAssembly;
 
     // Bootstrap
     private LauncherBootstrapAssembly launcherBootstrapAssembly;
@@ -42,7 +42,7 @@ public class LauncherEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.kernelAssembly = create(ApplicationKernelAssembly.class);
+        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\

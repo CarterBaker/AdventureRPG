@@ -15,10 +15,10 @@ public class GameEngine extends EnginePackage {
      */
 
     // Kernel
-    private ApplicationKernelAssembly kernelAssembly;
+    private ApplicationKernelAssembly applicationKernelAssembly;
 
     // Bootstrap
-    private ApplicationBootstrapAssembly bootstrapAssembly;
+    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
 
     // Runtime
     private RuntimeContext runtimeContext;
@@ -31,14 +31,14 @@ public class GameEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.kernelAssembly = create(ApplicationKernelAssembly.class);
+        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.bootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
     }
 
     // Get \\

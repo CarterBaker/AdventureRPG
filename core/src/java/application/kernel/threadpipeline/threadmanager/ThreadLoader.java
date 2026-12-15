@@ -15,22 +15,21 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 class ThreadLoader extends LoaderPackage {
 
     /*
-     * Loads named thread pool definitions from ARPG. "size" is a fixed count or
-     * "auto", resolved against the processor count, and the optional
-     * "maxInFlight" caps queued and running tasks, defaulting to a small
-     * multiple of the thread count.
+     * Loads named thread pool definitions from ARPG. "size" is a fixed count or "auto", resolved against the
+     * processor count, and the optional "maxInFlight" caps queued and running tasks, defaulting to a small multiple of
+     * the thread count.
      */
 
     // Internal
     private File root;
     private ThreadManager internalThreadManager;
-    private ThreadBuilder internalBuilder;
+    private ThreadBuilder internalThreadBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
     private Object2ObjectOpenHashMap<String, String> threadName2ResourceName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -43,6 +42,7 @@ class ThreadLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             preRegisterThreadNames(file, resourceName);
             queueFile(file);
@@ -51,32 +51,12 @@ class ThreadLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ThreadBuilder.class);
+        this.internalThreadBuilder = create(ThreadBuilder.class);
     }
 
     @Override
     protected void get() {
         this.internalThreadManager = get(ThreadManager.class);
-    }
-
-    // Pre-Registration \\
-
-    private void preRegisterThreadNames(File file, String resourceName) {
-        try {
-            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-            ArpgArrayStruct threads = arpg.getAsArray("threads");
-            if (threads == null)
-                return;
-            for (int i = 0; i < threads.size(); i++) {
-                ArpgObjectStruct threadDef = threads.get(i).getAsObject();
-                if (!threadDef.has("name"))
-                    continue;
-                String threadName = threadDef.get("name").getAsString();
-                threadName2ResourceName.put(threadName, resourceName);
-            }
-        } catch (Exception e) {
-            throwException("[ThreadManager] Failed to pre-register thread names from: " + file.getPath(), e);
-        }
     }
 
     // Load \\
@@ -85,18 +65,59 @@ class ThreadLoader extends LoaderPackage {
     protected void load(File file) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        if (!arpg.has("threads"))
+
+        if (!arpg.has(EngineSetting.THREAD_KEY_THREADS))
             return;
 
-        ArpgArrayStruct threads = ArpgUtility.validateArray(arpg, "threads");
+        ArpgArrayStruct threads = ArpgUtility.validateArray(arpg, EngineSetting.THREAD_KEY_THREADS);
 
         for (int i = 0; i < threads.size(); i++) {
             ArpgObjectStruct threadDef = threads.get(i).getAsObject();
-            String threadName = ArpgUtility.validateString(threadDef, "name");
+            String threadName = ArpgUtility.validateString(threadDef, EngineSetting.THREAD_KEY_NAME);
             int threadSize = resolveThreadSize(threadDef, threadName);
             int inFlightCapacity = resolveInFlightCapacity(threadDef, threadSize);
-            ThreadHandle handle = internalBuilder.build(threadName, threadSize, inFlightCapacity);
-            internalThreadManager.addThreadHandle(threadName, handle);
+            ThreadHandle threadHandle = internalThreadBuilder.build(threadName, threadSize, inFlightCapacity);
+
+            internalThreadManager.addThreadHandle(threadName, threadHandle);
+        }
+    }
+
+    // On-Demand \\
+
+    void request(String threadName) {
+
+        String resourceName = threadName2ResourceName.get(threadName);
+
+        if (resourceName == null)
+            throwException(
+                    "[InternalLoadManager] On-demand thread load failed — no file found for thread: \""
+                            + threadName + "\"");
+
+        request(resourceName2File.get(resourceName));
+    }
+
+    // Pre-Registration \\
+
+    private void preRegisterThreadNames(File file, String resourceName) {
+        try {
+            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+            ArpgArrayStruct threads = arpg.getAsArray(EngineSetting.THREAD_KEY_THREADS);
+
+            if (threads == null)
+                return;
+
+            for (int i = 0; i < threads.size(); i++) {
+                ArpgObjectStruct threadDef = threads.get(i).getAsObject();
+
+                if (!threadDef.has(EngineSetting.THREAD_KEY_NAME))
+                    continue;
+
+                String threadName = threadDef.get(EngineSetting.THREAD_KEY_NAME).getAsString();
+
+                threadName2ResourceName.put(threadName, resourceName);
+            }
+        } catch (Exception e) {
+            throwException("[ThreadManager] Failed to pre-register thread names from: " + file.getPath(), e);
         }
     }
 
@@ -104,21 +125,22 @@ class ThreadLoader extends LoaderPackage {
 
     private int resolveThreadSize(ArpgObjectStruct threadDef, String threadName) {
 
-        if (!threadDef.has("size"))
+        if (!threadDef.has(EngineSetting.THREAD_KEY_SIZE))
             throwException("Thread '" + threadName + "' is missing required \"size\" field.");
 
-        ArpgElementStruct sizeEl = threadDef.get("size");
+        ArpgElementStruct sizeEl = threadDef.get(EngineSetting.THREAD_KEY_SIZE);
         int resolved;
 
         if (sizeEl.isValue() && sizeEl.getAsValue().isString()) {
 
             String mode = sizeEl.getAsString();
 
-            if (!mode.equalsIgnoreCase("auto"))
+            if (!mode.equalsIgnoreCase(EngineSetting.THREAD_SIZE_AUTO))
                 throwException("Thread '" + threadName + "' has unrecognized size mode \"" + mode
                         + "\" — only \"auto\" or a positive integer are valid.");
 
             int available = Runtime.getRuntime().availableProcessors();
+
             resolved = Math.max(
                     EngineSetting.MIN_AUTO_THREAD_POOL_SIZE,
                     available - EngineSetting.AUTO_THREAD_POOL_RESERVED_CORES);
@@ -143,20 +165,9 @@ class ThreadLoader extends LoaderPackage {
 
     private int resolveInFlightCapacity(ArpgObjectStruct threadDef, int threadSize) {
 
-        if (threadDef.has("maxInFlight"))
-            return threadDef.get("maxInFlight").getAsInt();
+        if (threadDef.has(EngineSetting.THREAD_KEY_MAX_IN_FLIGHT))
+            return threadDef.get(EngineSetting.THREAD_KEY_MAX_IN_FLIGHT).getAsInt();
 
         return threadSize * EngineSetting.DEFAULT_IN_FLIGHT_MULTIPLIER;
-    }
-
-    // On-Demand \\
-
-    void request(String threadName) {
-        String resourceName = threadName2ResourceName.get(threadName);
-        if (resourceName == null)
-            throwException(
-                    "[InternalLoadManager] On-demand thread load failed — no file found for thread: \""
-                            + threadName + "\"");
-        request(resourceName2File.get(resourceName));
     }
 }

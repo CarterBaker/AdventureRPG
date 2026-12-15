@@ -26,6 +26,7 @@ public class Lwjgl3Display implements Display {
     private boolean maximized;
 
     Lwjgl3Display(int width, int height, boolean fullscreen) {
+
         this.width = width;
         this.height = height;
         this.fullscreen = fullscreen;
@@ -34,6 +35,7 @@ public class Lwjgl3Display implements Display {
     // Internal \\
 
     void setSize(int width, int height) {
+
         this.width = width;
         this.height = height;
     }
@@ -51,6 +53,7 @@ public class Lwjgl3Display implements Display {
     }
 
     void setWindowBounds(int posX, int posY, int windowWidth, int windowHeight) {
+
         this.posX = posX;
         this.posY = posY;
         this.windowWidth = windowWidth;

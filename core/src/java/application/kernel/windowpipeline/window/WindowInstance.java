@@ -10,6 +10,7 @@ import application.kernel.windowpipeline.windowmanager.WindowManager;
 import engine.assets.camera.CameraInstance;
 import engine.assets.camera.OrthographicCameraInstance;
 import engine.root.ContextPackage;
+import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -43,11 +44,11 @@ public class WindowInstance extends InstancePackage {
     private ContextPackage context;
 
     // Cameras
-    private CameraInstance activeCamera;
-    private OrthographicCameraInstance orthoCamera;
+    private CameraInstance activeCameraInstance;
+    private OrthographicCameraInstance orthographicCameraInstance;
 
-    // Composite routing — logical windows only
-    private WindowInstance compositeTarget;
+    // Composite Routing
+    private WindowInstance compositeTargetWindowInstance;
     private final ObjectArrayList<WindowInstance> children = new ObjectArrayList<>();
     private float compositeX;
     private float compositeY;
@@ -55,7 +56,7 @@ public class WindowInstance extends InstancePackage {
     private float compositeH;
     private boolean compositeRect;
 
-    // Placement — the rect last asked for, and the size rendered at instead of its own while one is fixed
+    // Placement
     private float placedX;
     private float placedY;
     private float placedW;
@@ -64,7 +65,7 @@ public class WindowInstance extends InstancePackage {
     private int fixedRenderWidth;
     private int fixedRenderHeight;
 
-    // Input region — logical windows only, OS-window space like compositeRect
+    // Input Region
     private float inputX;
     private float inputY;
     private float inputW;
@@ -74,15 +75,14 @@ public class WindowInstance extends InstancePackage {
     // Draw / hit-test order
     private int zOrder;
 
-    // OS-level screen position — OS windows only, set by platform layer
+    // Screen Position
     private float screenX;
     private float screenY;
 
-    // Capture eligibility — false for editor chrome, true for all game windows
+    // Capture Eligibility
     private boolean captureEligible = true;
 
-    // Focus-independent input — true for windows that must remain interactive
-    // regardless of focus, such as the toolbar
+    // Focus-Independent Input
     private boolean focusIndependent;
 
     // Disposal
@@ -98,20 +98,22 @@ public class WindowInstance extends InstancePackage {
     // Internal \\
 
     public void constructor(WindowData windowData) {
+
         this.windowData = windowData;
 
-        this.activeCamera = internal.createCamera(
+        this.activeCameraInstance = internal.createCamera(
                 internal.settings.FOV,
                 windowData.getWidth(),
                 windowData.getHeight());
 
-        this.orthoCamera = internal.createOrthographicCamera(
+        this.orthographicCameraInstance = internal.createOrthographicCamera(
                 windowData.getWidth(),
                 windowData.getHeight());
     }
 
     @Override
     protected void get() {
+
         this.renderManager = get(RenderManager.class);
         this.vaoManager = get(VAOManager.class);
         this.windowManager = get(WindowManager.class);
@@ -121,6 +123,7 @@ public class WindowInstance extends InstancePackage {
 
     @Override
     protected void awake() {
+
         this.renderQueueHandle = create(RenderQueueHandle.class);
         this.renderQueueHandle.constructor();
 
@@ -159,19 +162,22 @@ public class WindowInstance extends InstancePackage {
     // Composite Routing \\
 
     public WindowInstance getCompositeTarget() {
-        return compositeTarget;
+        return compositeTargetWindowInstance;
     }
 
-    public void setCompositeTarget(WindowInstance compositeTarget) {
-        if (this.compositeTarget != null)
-            this.compositeTarget.children.remove(this);
-        this.compositeTarget = compositeTarget;
-        if (compositeTarget != null)
-            compositeTarget.children.add(this);
+    public void setCompositeTarget(WindowInstance compositeTargetWindowInstance) {
+
+        if (this.compositeTargetWindowInstance != null)
+            this.compositeTargetWindowInstance.children.remove(this);
+
+        this.compositeTargetWindowInstance = compositeTargetWindowInstance;
+
+        if (compositeTargetWindowInstance != null)
+            compositeTargetWindowInstance.children.add(this);
     }
 
     public boolean hasCompositeTarget() {
-        return compositeTarget != null;
+        return compositeTargetWindowInstance != null;
     }
 
     public void place(float x, float y, float w, float h) {
@@ -193,7 +199,7 @@ public class WindowInstance extends InstancePackage {
         float fittedW = fixedRenderWidth * scale;
         float fittedH = fixedRenderHeight * scale;
 
-        setCompositeRect(x + (w - fittedW) * 0.5f, y + (h - fittedH) * 0.5f, fittedW, fittedH);
+        setCompositeRect(x + (w - fittedW) * EngineSetting.HALF, y + (h - fittedH) * EngineSetting.HALF, fittedW, fittedH);
         resize(fixedRenderWidth, fixedRenderHeight);
         renderManager.resizeWindowResources(this);
     }
@@ -202,8 +208,8 @@ public class WindowInstance extends InstancePackage {
         return placed && placedX == x && placedY == y && placedW == w && placedH == h;
     }
 
-    // Takes a logical window off its OS window until it is placed again: nothing it draws is shown and nothing hits it
     public void withdraw() {
+
         this.placed = false;
         clearCompositeRect();
     }
@@ -232,6 +238,7 @@ public class WindowInstance extends InstancePackage {
     }
 
     public void setCompositeRect(float x, float y, float w, float h) {
+
         this.compositeX = x;
         this.compositeY = y;
         this.compositeW = w;
@@ -266,6 +273,7 @@ public class WindowInstance extends InstancePackage {
     // Input Region \\
 
     public void setInputRect(float x, float y, float w, float h) {
+
         this.inputX = x;
         this.inputY = y;
         this.inputW = w;
@@ -282,9 +290,11 @@ public class WindowInstance extends InstancePackage {
     }
 
     public WindowInstance getGLWindow() {
+
         if (hasNativeHandle())
             return this;
-        return compositeTarget != null ? compositeTarget.getGLWindow() : this;
+
+        return compositeTargetWindowInstance != null ? compositeTargetWindowInstance.getGLWindow() : this;
     }
 
     // Screen Position — OS windows only \\
@@ -298,6 +308,7 @@ public class WindowInstance extends InstancePackage {
     }
 
     public void setScreenPosition(float x, float y) {
+
         this.screenX = x;
         this.screenY = y;
     }
@@ -339,32 +350,33 @@ public class WindowInstance extends InstancePackage {
     // Cameras \\
 
     public CameraInstance getActiveCamera() {
-        return activeCamera;
+        return activeCameraInstance;
     }
 
-    public void setActiveCamera(CameraInstance activeCamera) {
-        this.activeCamera = activeCamera;
+    public void setActiveCamera(CameraInstance activeCameraInstance) {
+        this.activeCameraInstance = activeCameraInstance;
     }
 
     public OrthographicCameraInstance getOrthoCamera() {
-        return orthoCamera;
+        return orthographicCameraInstance;
     }
 
-    public void setOrthoCamera(OrthographicCameraInstance orthoCamera) {
-        this.orthoCamera = orthoCamera;
+    public void setOrthoCamera(OrthographicCameraInstance orthographicCameraInstance) {
+        this.orthographicCameraInstance = orthographicCameraInstance;
     }
 
     // Accessible \\
 
     public void resize(int width, int height) {
+
         windowData.setWidth(width);
         windowData.setHeight(height);
 
-        if (activeCamera != null)
-            activeCamera.updateViewport(width, height);
+        if (activeCameraInstance != null)
+            activeCameraInstance.updateViewport(width, height);
 
-        if (orthoCamera != null)
-            orthoCamera.updateViewport(width, height);
+        if (orthographicCameraInstance != null)
+            orthographicCameraInstance.updateViewport(width, height);
 
         if (context != null)
             context.onResize(width, height);
@@ -374,7 +386,6 @@ public class WindowInstance extends InstancePackage {
         renderManager.migrateWindowResources(this, previousGLWindow);
     }
 
-    // Each child detaches itself as it goes, so a child another child already took down is never disposed twice
     public void dispose() {
 
         while (!children.isEmpty())
@@ -400,7 +411,7 @@ public class WindowInstance extends InstancePackage {
     }
 
     public RenderQueueHandle getRenderQueueHandle() {
-        return hasCompositeTarget() ? compositeTarget.getRenderQueueHandle() : renderQueueHandle;
+        return hasCompositeTarget() ? compositeTargetWindowInstance.getRenderQueueHandle() : renderQueueHandle;
     }
 
     public MenuListHandle getMenuListHandle() {

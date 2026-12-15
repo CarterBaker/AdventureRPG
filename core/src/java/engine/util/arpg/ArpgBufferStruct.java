@@ -43,6 +43,7 @@ public final class ArpgBufferStruct extends ArpgElementStruct {
     private static ByteBuffer packFloats(float[] values, int count) {
 
         ByteBuffer packed = ByteBuffer.allocate(count * Float.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+
         packed.asFloatBuffer().put(values, 0, count);
 
         return packed;
@@ -68,7 +69,6 @@ public final class ArpgBufferStruct extends ArpgElementStruct {
     }
 
     private static void writeWhole(ByteBuffer packed, int offset, int valueBytes, int value) {
-
         if (valueBytes == Integer.BYTES)
             packed.putInt(offset, value);
         else if (valueBytes == Short.BYTES)
@@ -89,43 +89,13 @@ public final class ArpgBufferStruct extends ArpgElementStruct {
         return this;
     }
 
-    // Accessible \\
-
-    public ArpgBufferType getBufferType() {
-        return bufferType;
-    }
-
-    public int size() {
-        return valueCount;
-    }
-
-    public float getFloat(int index) {
-        return bufferType.isFloat() ? data.getFloat(index * Float.BYTES) : getInt(index);
-    }
-
-    public int getInt(int index) {
-
-        return switch (bufferType) {
-            case INT32 -> data.getInt(index * Integer.BYTES);
-            case UINT16 -> data.getShort(index * Short.BYTES) & EngineSetting.ARPG_SHORT_MASK;
-            case INT16 -> data.getShort(index * Short.BYTES);
-            case UINT8 -> data.get(index) & EngineSetting.ARPG_BYTE_MASK;
-            case INT8 -> data.get(index);
-            case FLOAT32 -> throw mismatch("whole values");
-        };
-    }
-
-    // The values' raw little-endian bytes, read in place
-    public ByteBuffer getData() {
-        return data.duplicate().order(ByteOrder.LITTLE_ENDIAN);
-    }
-
     // Copy \\
 
     @Override
     public ArpgBufferStruct deepCopy() {
 
         ByteBuffer copy = ByteBuffer.allocate(data.limit());
+
         copy.put(data.duplicate()).flip();
 
         return new ArpgBufferStruct(bufferType, copy);
@@ -147,6 +117,35 @@ public final class ArpgBufferStruct extends ArpgElementStruct {
 
     @Override
     public int hashCode() {
-        return bufferType.hashCode() * 31 + data.hashCode();
+        return bufferType.hashCode() * EngineSetting.HASH_PRIME + data.hashCode();
+    }
+
+    // Accessible \\
+
+    public ArpgBufferType getBufferType() {
+        return bufferType;
+    }
+
+    public int size() {
+        return valueCount;
+    }
+
+    public float getFloat(int index) {
+        return bufferType.isFloat() ? data.getFloat(index * Float.BYTES) : getInt(index);
+    }
+
+    public int getInt(int index) {
+        return switch (bufferType) {
+            case INT32 -> data.getInt(index * Integer.BYTES);
+            case UINT16 -> data.getShort(index * Short.BYTES) & EngineSetting.ARPG_SHORT_MASK;
+            case INT16 -> data.getShort(index * Short.BYTES);
+            case UINT8 -> data.get(index) & EngineSetting.ARPG_BYTE_MASK;
+            case INT8 -> data.get(index);
+            case FLOAT32 -> throw mismatch("whole values");
+        };
+    }
+
+    public ByteBuffer getData() {
+        return data.duplicate().order(ByteOrder.LITTLE_ENDIAN);
     }
 }

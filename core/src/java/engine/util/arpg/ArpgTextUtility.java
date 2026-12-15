@@ -28,15 +28,17 @@ class ArpgTextUtility extends EngineUtility {
 
     static ArpgElementStruct parse(String text) {
 
-        ParseCursorStruct cursor = new ParseCursorStruct(text);
-        cursor.consume(EngineSetting.ARPG_TEXT_BYTE_ORDER_MARK);
-        cursor.skipWhitespace();
+        ParseCursorStruct parseCursorStruct = new ParseCursorStruct(text);
 
-        ArpgElementStruct root = readElement(cursor);
-        cursor.skipWhitespace();
+        parseCursorStruct.consume(EngineSetting.ARPG_TEXT_BYTE_ORDER_MARK);
+        parseCursorStruct.skipWhitespace();
 
-        if (cursor.hasRemaining())
-            throw cursor.error("Unexpected text after the root element");
+        ArpgElementStruct root = readElement(parseCursorStruct);
+
+        parseCursorStruct.skipWhitespace();
+
+        if (parseCursorStruct.hasRemaining())
+            throw parseCursorStruct.error("Unexpected text after the root element");
 
         return root;
     }
@@ -65,7 +67,6 @@ class ArpgTextUtility extends EngineUtility {
         };
     }
 
-    // An object, or a typed buffer where the object opens with the reserved key
     private static ArpgElementStruct readObjectElement(ParseCursorStruct cursor) {
 
         ArpgObjectStruct object = readObject(cursor);
@@ -90,7 +91,7 @@ class ArpgTextUtility extends EngineUtility {
         if (bufferType == null)
             throw new InternalException("Buffer names an unknown component type");
 
-        if (object.size() != 2 || values == null || !values.isArray())
+        if (object.size() != EngineSetting.ARPG_TEXT_BUFFER_KEY_COUNT || values == null || !values.isArray())
             throw new InternalException("Buffer must hold its component type and a '"
                     + EngineSetting.ARPG_TEXT_BUFFER_VALUES_KEY + "' list, nothing else");
 
@@ -126,7 +127,6 @@ class ArpgTextUtility extends EngineUtility {
         return new ArpgBufferStruct(bufferType, wholes, count);
     }
 
-    // The object a buffer is written as; a float prints as the shortest decimal that reads back as the same float
     private static ArpgObjectStruct toBufferObject(ArpgBufferStruct buffer) {
 
         ArpgObjectStruct object = new ArpgObjectStruct();
@@ -155,6 +155,7 @@ class ArpgTextUtility extends EngineUtility {
     private static ArpgObjectStruct readObject(ParseCursorStruct cursor) {
 
         ArpgObjectStruct object = new ArpgObjectStruct();
+
         cursor.expect('{');
         cursor.skipWhitespace();
 
@@ -181,12 +182,14 @@ class ArpgTextUtility extends EngineUtility {
         } while (cursor.consume(','));
 
         cursor.expect('}');
+
         return object;
     }
 
     private static ArpgArrayStruct readArray(ParseCursorStruct cursor) {
 
         ArpgArrayStruct array = new ArpgArrayStruct();
+
         cursor.expect('[');
         cursor.skipWhitespace();
 
@@ -200,10 +203,10 @@ class ArpgTextUtility extends EngineUtility {
         } while (cursor.consume(','));
 
         cursor.expect(']');
+
         return array;
     }
 
-    // A string, or a bytes value where the string opens with the reserved marker
     private static ArpgValueStruct readStringValue(ParseCursorStruct cursor) {
 
         String string = readString(cursor);
@@ -222,7 +225,8 @@ class ArpgTextUtility extends EngineUtility {
     private static String readString(ParseCursorStruct cursor) {
 
         cursor.expect('"');
-        StringBuilder builder = new StringBuilder();
+
+        StringBuilder stringBuilder = new StringBuilder();
 
         while (true) {
 
@@ -232,12 +236,12 @@ class ArpgTextUtility extends EngineUtility {
             char current = cursor.next();
 
             if (current == '"')
-                return builder.toString();
+                return stringBuilder.toString();
 
             if (current < EngineSetting.ARPG_TEXT_ESCAPE_LIMIT)
                 throw cursor.error("Strings cannot hold raw control characters; escape them");
 
-            builder.append(current == '\\' ? readEscape(cursor) : current);
+            stringBuilder.append(current == '\\' ? readEscape(cursor) : current);
         }
     }
 
@@ -352,16 +356,20 @@ class ArpgTextUtility extends EngineUtility {
 
     static String formatPretty(ArpgElementStruct element) {
 
-        StringBuilder builder = new StringBuilder();
-        writePretty(element, 0, builder);
-        return builder.toString();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        writePretty(element, 0, stringBuilder);
+
+        return stringBuilder.toString();
     }
 
     static String formatCompact(ArpgElementStruct element) {
 
-        StringBuilder builder = new StringBuilder();
-        writeCompact(element, builder);
-        return builder.toString();
+        StringBuilder stringBuilder = new StringBuilder();
+
+        writeCompact(element, stringBuilder);
+
+        return stringBuilder.toString();
     }
 
     static String formatDecimal(double value) {
@@ -395,16 +403,17 @@ class ArpgTextUtility extends EngineUtility {
     private static void writePrettyObject(ArpgObjectStruct object, int depth, StringBuilder builder) {
 
         if (object.isEmpty()) {
-            builder.append("{}");
+            builder.append(EngineSetting.ARPG_TEXT_EMPTY_OBJECT);
             return;
         }
 
         builder.append('{');
+
         boolean first = true;
 
         for (String key : object.keySet()) {
 
-            builder.append(first ? "\n" : ",\n");
+            builder.append(first ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
             indent(depth + 1, builder);
             writeString(key, builder);
             builder.append(": ");
@@ -420,7 +429,7 @@ class ArpgTextUtility extends EngineUtility {
     private static void writePrettyArray(ArpgArrayStruct array, int depth, StringBuilder builder) {
 
         if (array.isEmpty()) {
-            builder.append("[]");
+            builder.append(EngineSetting.ARPG_TEXT_EMPTY_ARRAY);
             return;
         }
 
@@ -443,7 +452,7 @@ class ArpgTextUtility extends EngineUtility {
         builder.append('[');
 
         for (int i = 0; i < array.size(); i++) {
-            builder.append(i == 0 ? "\n" : ",\n");
+            builder.append(i == 0 ? EngineSetting.ARPG_TEXT_FIRST_ITEM_BREAK : EngineSetting.ARPG_TEXT_ITEM_BREAK);
             indent(depth + 1, builder);
             writePretty(array.get(i), depth + 1, builder);
         }
@@ -472,7 +481,9 @@ class ArpgTextUtility extends EngineUtility {
         if (element.isObject()) {
 
             ArpgObjectStruct object = element.getAsObject();
+
             builder.append('{');
+
             boolean first = true;
 
             for (String key : object.keySet()) {
@@ -493,6 +504,7 @@ class ArpgTextUtility extends EngineUtility {
         if (element.isArray()) {
 
             ArpgArrayStruct array = element.getAsArray();
+
             builder.append('[');
 
             for (int i = 0; i < array.size(); i++) {
@@ -534,13 +546,13 @@ class ArpgTextUtility extends EngineUtility {
             char character = string.charAt(i);
 
             switch (character) {
-                case '"' -> builder.append("\\\"");
-                case '\\' -> builder.append("\\\\");
-                case '\b' -> builder.append("\\b");
-                case '\f' -> builder.append("\\f");
-                case '\n' -> builder.append("\\n");
-                case '\r' -> builder.append("\\r");
-                case '\t' -> builder.append("\\t");
+                case '"' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_QUOTE);
+                case '\\' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSLASH);
+                case '\b' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_BACKSPACE);
+                case '\f' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_FORM_FEED);
+                case '\n' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_NEWLINE);
+                case '\r' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_RETURN);
+                case '\t' -> builder.append(EngineSetting.ARPG_TEXT_ESCAPE_TAB);
                 default -> {
 
                     if (character < EngineSetting.ARPG_TEXT_ESCAPE_LIMIT)
@@ -557,7 +569,8 @@ class ArpgTextUtility extends EngineUtility {
     private static void writeUnicodeEscape(char character, StringBuilder builder) {
 
         String hex = Integer.toHexString(character);
-        builder.append("\\u");
+
+        builder.append(EngineSetting.ARPG_TEXT_ESCAPE_UNICODE);
 
         for (int i = hex.length(); i < EngineSetting.ARPG_TEXT_UNICODE_DIGITS; i++)
             builder.append('0');
@@ -584,6 +597,7 @@ class ArpgTextUtility extends EngineUtility {
         // Constructor \\
 
         ParseCursorStruct(String text) {
+
             this.text = text;
             this.position = 0;
         }
@@ -608,6 +622,7 @@ class ArpgTextUtility extends EngineUtility {
                 return false;
 
             position++;
+
             return true;
         }
 
@@ -617,6 +632,7 @@ class ArpgTextUtility extends EngineUtility {
                 return false;
 
             position += expected.length();
+
             return true;
         }
 
@@ -626,7 +642,6 @@ class ArpgTextUtility extends EngineUtility {
         }
 
         void skipWhitespace() {
-
             while (hasRemaining()) {
 
                 char current = text.charAt(position);

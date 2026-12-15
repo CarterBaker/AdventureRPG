@@ -149,7 +149,7 @@ class FBOBuilder extends BuilderPackage {
     private Color parseClearColor(ArpgObjectStruct arpg) {
 
         if (!arpg.has("clearColor"))
-            return new Color(Color.CLEAR);
+            return new Color(EngineSetting.COLOR_CLEAR);
 
         ArpgArrayStruct clearColor = ArpgUtility.validateArray(arpg, "clearColor", 4);
 

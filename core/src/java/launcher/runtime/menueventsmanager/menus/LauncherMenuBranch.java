@@ -30,13 +30,14 @@ public class LauncherMenuBranch extends BranchPackage {
     private SettingsMenuBranch settingsMenuBranch;
 
     // Menus
-    private MenuInstance mainMenu;
-    private ElementInstance titleElement;
+    private MenuInstance mainMenuInstance;
+    private ElementInstance titleElementInstance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.menuManager = get(MenuManager.class);
         this.settingsSystem = get(SettingsSystem.class);
         this.launcherManager = get(LauncherManager.class);
@@ -47,17 +48,19 @@ public class LauncherMenuBranch extends BranchPackage {
 
     public void openMenu(WindowInstance window) {
 
-        this.mainMenu = menuManager.openMenu(LauncherSetting.MENU_MAIN, window);
-        this.titleElement = mainMenu.getElements().get(LauncherSetting.ELEMENT_INDEX_TITLE);
+        this.mainMenuInstance = menuManager.openMenu(LauncherSetting.MENU_MAIN, window);
+        this.titleElementInstance = mainMenuInstance.getElements().get(LauncherSetting.ELEMENT_INDEX_TITLE);
 
-        ElementInstance boardElement = mainMenu.getElements().get(LauncherSetting.ELEMENT_INDEX_BOARD);
-        boardElement.findChildById(LauncherSetting.ELEMENT_VERSION).setFontText(
+        ElementInstance boardElementInstance = mainMenuInstance.getElements().get(LauncherSetting.ELEMENT_INDEX_BOARD);
+
+        boardElementInstance.findChildById(LauncherSetting.ELEMENT_VERSION).setFontText(
                 String.format(LauncherSetting.VERSION_FORMAT, EngineSetting.VERSION));
     }
 
     // Actions \\
 
     public void launch() {
+
         settingsSystem.saveSettings();
         launcherManager.launch();
     }
@@ -73,6 +76,6 @@ public class LauncherMenuBranch extends BranchPackage {
     // Accessible \\
 
     public boolean isOverTitle(float x, float y) {
-        return mainMenu.isVisible() && titleElement.containsPoint(x, y);
+        return mainMenuInstance.isVisible() && titleElementInstance.containsPoint(x, y);
     }
 }

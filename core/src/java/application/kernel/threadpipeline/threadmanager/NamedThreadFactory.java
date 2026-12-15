@@ -19,8 +19,11 @@ class NamedThreadFactory implements ThreadFactory {
 
     @Override
     public Thread newThread(Runnable r) {
+
         Thread thread = new Thread(r, baseName + count.getAndIncrement());
+
         thread.setPriority(Thread.NORM_PRIORITY);
+
         return thread;
     }
 }

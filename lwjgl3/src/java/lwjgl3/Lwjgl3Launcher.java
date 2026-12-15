@@ -21,7 +21,7 @@ public class Lwjgl3Launcher {
 
         Lwjgl3LauncherUtility.configureAwtForEngineRasterization();
 
-        if (StartupHelper.startNewJvmIfRequired())
+        if (StartupUtility.startNewJvmIfRequired())
             return;
 
         LauncherEngine launcherEngine = Lwjgl3LauncherUtility.launchBorderless(

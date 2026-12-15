@@ -72,7 +72,9 @@ class ArpgIntegrityUtility extends EngineUtility {
     private static int checksum(byte[] bytes, int offset, int length) {
 
         CRC32C crc = new CRC32C();
+
         crc.update(bytes, offset, length);
+
         return (int) crc.getValue();
     }
 
@@ -91,13 +93,15 @@ class ArpgIntegrityUtility extends EngineUtility {
         return checksum;
     }
 
-    // Internal \\
+    // Utility \\
 
     private static byte[] createHeader() {
 
         byte[] magic = EngineSetting.ARPG_FILE_MAGIC.getBytes(StandardCharsets.US_ASCII);
         byte[] header = Arrays.copyOf(magic, magic.length + 1);
+
         header[magic.length] = (byte) EngineSetting.ARPG_FORMAT_VERSION;
+
         return header;
     }
 }

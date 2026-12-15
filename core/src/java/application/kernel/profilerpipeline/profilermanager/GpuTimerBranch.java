@@ -33,7 +33,7 @@ class GpuTimerBranch extends BranchPackage {
     private int historyFrames;
     private double nanosPerMilli;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -54,43 +54,44 @@ class GpuTimerBranch extends BranchPackage {
 
     void beginScope(int windowID, long frameIndex, String label) {
 
-        ProfilerGpuRingStruct ring = resolveRing(windowID, frameIndex);
-        ProfilerGpuStruct record = resolveRecord(label);
-        int entry = ring.reserveEntry(record);
+        ProfilerGpuRingStruct profilerGpuRingStruct = resolveRing(windowID, frameIndex);
+        ProfilerGpuStruct profilerGpuStruct = resolveRecord(label);
+        int entry = profilerGpuRingStruct.reserveEntry(profilerGpuStruct);
 
         if (entry < 0) {
-            ring.grow(
-                    ProfilerGLSLUtility.generateQueries(Math.max(queryGrowth, ring.getCapacity())),
-                    ProfilerGLSLUtility.generateQueries(Math.max(queryGrowth, ring.getCapacity())));
-            entry = ring.reserveEntry(record);
+            profilerGpuRingStruct.grow(
+                    ProfilerGLSLUtility.generateQueries(Math.max(queryGrowth, profilerGpuRingStruct.getCapacity())),
+                    ProfilerGLSLUtility.generateQueries(Math.max(queryGrowth, profilerGpuRingStruct.getCapacity())));
+            entry = profilerGpuRingStruct.reserveEntry(profilerGpuStruct);
         }
 
-        ProfilerGLSLUtility.stampTimestamp(ring.getStartQueries()[entry]);
+        ProfilerGLSLUtility.stampTimestamp(profilerGpuRingStruct.getStartQueries()[entry]);
     }
 
     void endScope(int windowID) {
 
-        ProfilerGpuRingStruct ring = windowID2GpuRing.get(windowID);
+        ProfilerGpuRingStruct profilerGpuRingStruct = windowID2GpuRing.get(windowID);
 
-        if (ring == null)
+        if (profilerGpuRingStruct == null)
             return;
 
-        int entry = ring.closeEntry();
+        int entry = profilerGpuRingStruct.closeEntry();
 
         if (entry >= 0)
-            ProfilerGLSLUtility.stampTimestamp(ring.getEndQueries()[entry]);
+            ProfilerGLSLUtility.stampTimestamp(profilerGpuRingStruct.getEndQueries()[entry]);
     }
 
     void recordDraw(int windowID, int triangles) {
 
-        ProfilerGpuRingStruct ring = windowID2GpuRing.get(windowID);
+        ProfilerGpuRingStruct profilerGpuRingStruct = windowID2GpuRing.get(windowID);
 
-        if (ring == null || !ring.hasOpenEntries())
+        if (profilerGpuRingStruct == null || !profilerGpuRingStruct.hasOpenEntries())
             return;
 
-        ProfilerGpuStruct record = ring.getRecord(ring.peekEntry());
-        record.getDrawCalls().accumulate(1f);
-        record.getTriangles().accumulate(triangles);
+        ProfilerGpuStruct profilerGpuStruct = profilerGpuRingStruct.getRecord(profilerGpuRingStruct.peekEntry());
+
+        profilerGpuStruct.getDrawCalls().accumulate(1f);
+        profilerGpuStruct.getTriangles().accumulate(triangles);
     }
 
     String resolvePassLabel(String passName) {
@@ -109,21 +110,21 @@ class GpuTimerBranch extends BranchPackage {
 
     private ProfilerGpuRingStruct resolveRing(int windowID, long frameIndex) {
 
-        ProfilerGpuRingStruct ring = windowID2GpuRing.get(windowID);
+        ProfilerGpuRingStruct profilerGpuRingStruct = windowID2GpuRing.get(windowID);
 
-        if (ring == null) {
-            ring = new ProfilerGpuRingStruct(slotCount, frameIndex);
-            windowID2GpuRing.put(windowID, ring);
-            return ring;
+        if (profilerGpuRingStruct == null) {
+            profilerGpuRingStruct = new ProfilerGpuRingStruct(slotCount, frameIndex);
+            windowID2GpuRing.put(windowID, profilerGpuRingStruct);
+            return profilerGpuRingStruct;
         }
 
-        if (ring.getFrameIndex() != frameIndex) {
-            ring.advance(frameIndex);
-            resolveSlot(ring);
-            ring.clearSlot();
+        if (profilerGpuRingStruct.getFrameIndex() != frameIndex) {
+            profilerGpuRingStruct.advance(frameIndex);
+            resolveSlot(profilerGpuRingStruct);
+            profilerGpuRingStruct.clearSlot();
         }
 
-        return ring;
+        return profilerGpuRingStruct;
     }
 
     private void resolveSlot(ProfilerGpuRingStruct ring) {
@@ -151,28 +152,28 @@ class GpuTimerBranch extends BranchPackage {
 
     private ProfilerGpuStruct resolveRecord(String label) {
 
-        ProfilerGpuStruct record = label2GpuRecord.get(label);
+        ProfilerGpuStruct profilerGpuStruct = label2GpuRecord.get(label);
 
-        if (record == null) {
-            record = new ProfilerGpuStruct(label, historyFrames);
-            label2GpuRecord.put(label, record);
+        if (profilerGpuStruct == null) {
+            profilerGpuStruct = new ProfilerGpuStruct(label, historyFrames);
+            label2GpuRecord.put(label, profilerGpuStruct);
         }
 
-        return record;
+        return profilerGpuStruct;
     }
 
     // Window \\
 
     void removeWindow(int windowID) {
 
-        ProfilerGpuRingStruct ring = windowID2GpuRing.remove(windowID);
+        ProfilerGpuRingStruct profilerGpuRingStruct = windowID2GpuRing.remove(windowID);
 
-        if (ring == null)
+        if (profilerGpuRingStruct == null)
             return;
 
-        for (int i = 0; i < ring.getSlotCount(); i++) {
-            ProfilerGLSLUtility.deleteQueries(ring.getStartQueries(i));
-            ProfilerGLSLUtility.deleteQueries(ring.getEndQueries(i));
+        for (int i = 0; i < profilerGpuRingStruct.getSlotCount(); i++) {
+            ProfilerGLSLUtility.deleteQueries(profilerGpuRingStruct.getStartQueries(i));
+            ProfilerGLSLUtility.deleteQueries(profilerGpuRingStruct.getEndQueries(i));
         }
     }
 
@@ -186,11 +187,12 @@ class GpuTimerBranch extends BranchPackage {
 
         while (iterator.hasNext()) {
 
-            ProfilerGpuStruct record = iterator.next().getValue();
-            record.commit(frameIndex, capturing);
+            ProfilerGpuStruct profilerGpuStruct = iterator.next().getValue();
 
-            if (frameIndex - record.getMillis().getLastActiveFrame() > historyFrames
-                    && frameIndex - record.getDrawCalls().getLastActiveFrame() > historyFrames)
+            profilerGpuStruct.commit(frameIndex, capturing);
+
+            if (frameIndex - profilerGpuStruct.getMillis().getLastActiveFrame() > historyFrames
+                    && frameIndex - profilerGpuStruct.getDrawCalls().getLastActiveFrame() > historyFrames)
                 iterator.remove();
         }
     }

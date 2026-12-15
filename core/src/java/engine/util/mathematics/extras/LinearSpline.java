@@ -53,6 +53,7 @@ public final class LinearSpline extends EngineUtility {
 
         while (low < high) {
             int mid = (low + high + 1) >>> 1;
+
             if (xPoints[mid] <= x)
                 low = mid;
             else

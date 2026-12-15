@@ -15,7 +15,7 @@
 // Status
 #define KERNEL_STATUS_SUCCESS 0
 
-// CPU Levels — BASELINE is an x86-64 CPU below v2, which no kernel is built for
+// CPU Levels
 #define KERNEL_CPU_LEVEL_BASELINE 1
 #define KERNEL_CPU_LEVEL_V2 2
 #define KERNEL_CPU_LEVEL_V3 3

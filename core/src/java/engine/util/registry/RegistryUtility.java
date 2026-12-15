@@ -30,6 +30,7 @@ public class RegistryUtility extends EngineUtility {
     public static <T> ObjectArrayList<T> createPalette() {
 
         ObjectArrayList<T> palette = new ObjectArrayList<>();
+
         palette.add(null);
 
         return palette;
@@ -38,6 +39,7 @@ public class RegistryUtility extends EngineUtility {
     public static Object2IntOpenHashMap<String> createNameIndex() {
 
         Object2IntOpenHashMap<String> name2ID = new Object2IntOpenHashMap<>();
+
         name2ID.defaultReturnValue(ID_NONE);
 
         return name2ID;
@@ -86,6 +88,7 @@ public class RegistryUtility extends EngineUtility {
             int idCount) {
 
         int id = registerID(name2ID, palette, name, idCount);
+
         palette.set(id, handle);
 
         return id;

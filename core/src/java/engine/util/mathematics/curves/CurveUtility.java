@@ -16,7 +16,6 @@ public class CurveUtility extends EngineUtility {
 
     // Search \\
 
-    // The last time at or before the moment, -1 before the first
     public static int findAtOrBefore(FloatArrayList times, float time) {
 
         int low = 0;
@@ -31,7 +30,6 @@ public class CurveUtility extends EngineUtility {
                 found = middle;
                 low = middle + 1;
             }
-
             else
                 high = middle - 1;
         }
@@ -56,7 +54,6 @@ public class CurveUtility extends EngineUtility {
                 + 3.0 * u * u * (end - endHandle);
     }
 
-    // The share of the way along a segment at which it reaches the moment, its time running forward throughout
     public static double solveBezier(
             float time,
             double startTime,
@@ -91,8 +88,6 @@ public class CurveUtility extends EngineUtility {
 
     // Slopes \\
 
-    // The slope through a key between two spans that never overshoots either neighbour: flat where the curve turns,
-    // else a mean of the slopes either side weighted by their spans
     public static double resolveSmoothSlope(double before, double after, double spanBefore, double spanAfter) {
 
         if (before == 0.0 || after == 0.0 || before > 0.0 != after > 0.0)

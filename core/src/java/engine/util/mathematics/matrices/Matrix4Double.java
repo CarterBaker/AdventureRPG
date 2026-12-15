@@ -12,13 +12,14 @@ public class Matrix4Double extends EngineUtility {
     // Data
     public final double[] val = new double[16];
 
-    // Constructors \\
+    // Constructor \\
 
     public Matrix4Double(
             double m00, double m01, double m02, double m03,
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -56,8 +57,10 @@ public class Matrix4Double extends EngineUtility {
     }
 
     public Matrix4Double(double[] array) {
+
         if (array == null || array.length != 16)
             throwException("Expected 16-element array");
+
         val[0] = array[0];
         val[1] = array[4];
         val[2] = array[8];
@@ -213,6 +216,7 @@ public class Matrix4Double extends EngineUtility {
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         val[0] = m00;
         val[1] = m10;
         val[2] = m20;
@@ -229,6 +233,7 @@ public class Matrix4Double extends EngineUtility {
         val[13] = m13;
         val[14] = m23;
         val[15] = m33;
+
         return this;
     }
 
@@ -240,7 +245,9 @@ public class Matrix4Double extends EngineUtility {
     }
 
     public Matrix4Double set(Matrix4Double other) {
+
         System.arraycopy(other.val, 0, val, 0, 16);
+
         return this;
     }
 
@@ -251,6 +258,7 @@ public class Matrix4Double extends EngineUtility {
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         val[0] += m00;
         val[1] += m10;
         val[2] += m20;
@@ -267,6 +275,7 @@ public class Matrix4Double extends EngineUtility {
         val[13] += m13;
         val[14] += m23;
         val[15] += m33;
+
         return this;
     }
 
@@ -291,6 +300,7 @@ public class Matrix4Double extends EngineUtility {
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         val[0] -= m00;
         val[1] -= m10;
         val[2] -= m20;
@@ -307,6 +317,7 @@ public class Matrix4Double extends EngineUtility {
         val[13] -= m13;
         val[14] -= m23;
         val[15] -= m33;
+
         return this;
     }
 
@@ -331,6 +342,7 @@ public class Matrix4Double extends EngineUtility {
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         double a00 = val[0], a10 = val[1], a20 = val[2], a30 = val[3];
         double a01 = val[4], a11 = val[5], a21 = val[6], a31 = val[7];
         double a02 = val[8], a12 = val[9], a22 = val[10], a32 = val[11];
@@ -377,6 +389,7 @@ public class Matrix4Double extends EngineUtility {
             double m10, double m11, double m12, double m13,
             double m20, double m21, double m22, double m23,
             double m30, double m31, double m32, double m33) {
+
         double b00 = m00 * m11 - m01 * m10, b01 = m00 * m12 - m02 * m10;
         double b02 = m00 * m13 - m03 * m10, b03 = m01 * m12 - m02 * m11;
         double b04 = m01 * m13 - m03 * m11, b05 = m02 * m13 - m03 * m12;
@@ -385,10 +398,12 @@ public class Matrix4Double extends EngineUtility {
         double b10 = m21 * m33 - m23 * m31, b11 = m22 * m33 - m23 * m32;
 
         double det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         double d = 1.0 / det;
+
         return multiply(
                 (m11 * b11 - m12 * b10 + m13 * b09) * d, (-m01 * b11 + m02 * b10 - m03 * b09) * d,
                 (m31 * b05 - m32 * b04 + m33 * b03) * d, (-m21 * b05 + m22 * b04 - m23 * b03) * d,
@@ -401,8 +416,10 @@ public class Matrix4Double extends EngineUtility {
     }
 
     public Matrix4Double divide(double scalar) {
+
         if (scalar == 0)
             throwException("Division by zero");
+
         return multiply(1.0 / scalar, 0, 0, 0,
                 0, 1.0 / scalar, 0, 0,
                 0, 0, 1.0 / scalar, 0,
@@ -419,6 +436,7 @@ public class Matrix4Double extends EngineUtility {
     // Inversion \\
 
     public Matrix4Double inverse() {
+
         double a00 = val[0], a10 = val[1], a20 = val[2], a30 = val[3];
         double a01 = val[4], a11 = val[5], a21 = val[6], a31 = val[7];
         double a02 = val[8], a12 = val[9], a22 = val[10], a32 = val[11];
@@ -432,10 +450,12 @@ public class Matrix4Double extends EngineUtility {
         double b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
 
         double det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+
         if (det == 0)
             throwException("Matrix not invertible");
 
         double d = 1.0 / det;
+
         val[0] = (a11 * b11 - a12 * b10 + a13 * b09) * d;
         val[1] = (-a10 * b11 + a12 * b08 - a13 * b07) * d;
         val[2] = (a10 * b10 - a11 * b08 + a13 * b06) * d;
@@ -456,33 +476,30 @@ public class Matrix4Double extends EngineUtility {
         return this;
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        for (double v : val)
-            if (v != 0)
-                return true;
-        return false;
-    }
-
     // Java \\
 
     @Override
     public boolean equals(Object obj) {
+
         if (obj instanceof Matrix4Double other) {
             for (int i = 0; i < 16; i++)
                 if (val[i] != other.val[i])
                     return false;
+
             return true;
         }
+
         return false;
     }
 
     @Override
     public int hashCode() {
+
         int r = 17;
+
         for (double v : val)
             r = 31 * r + Double.hashCode(v);
+
         return r;
     }
 
@@ -494,5 +511,16 @@ public class Matrix4Double extends EngineUtility {
                 "[" + val[2] + ", " + val[6] + ", " + val[10] + ", " + val[14] + "], " +
                 "[" + val[3] + ", " + val[7] + ", " + val[11] + ", " + val[15] + "]" +
                 ")";
+    }
+
+    // Utility \\
+
+    public boolean hasValues() {
+
+        for (double v : val)
+            if (v != 0)
+                return true;
+
+        return false;
     }
 }

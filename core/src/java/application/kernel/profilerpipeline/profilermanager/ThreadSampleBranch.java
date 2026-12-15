@@ -26,7 +26,7 @@ class ThreadSampleBranch extends BranchPackage {
     private int historyFrames;
     private float nanosPerMilli;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -47,17 +47,16 @@ class ThreadSampleBranch extends BranchPackage {
     // Frame \\
 
     void sample(float frameMillis) {
-
         for (ThreadHandle threadHandle : threadManager.getThreadHandles()) {
 
-            ProfilerThreadStruct profilerThread = threadHandle2ProfilerThread.get(threadHandle);
+            ProfilerThreadStruct profilerThreadStruct = threadHandle2ProfilerThread.get(threadHandle);
 
-            if (profilerThread == null) {
-                profilerThread = new ProfilerThreadStruct(threadHandle, historyFrames);
-                threadHandle2ProfilerThread.put(threadHandle, profilerThread);
+            if (profilerThreadStruct == null) {
+                profilerThreadStruct = new ProfilerThreadStruct(threadHandle, historyFrames);
+                threadHandle2ProfilerThread.put(threadHandle, profilerThreadStruct);
             }
 
-            profilerThread.sample(frameMillis, nanosPerMilli);
+            profilerThreadStruct.sample(frameMillis, nanosPerMilli);
         }
     }
 

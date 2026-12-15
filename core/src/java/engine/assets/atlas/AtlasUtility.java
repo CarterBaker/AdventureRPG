@@ -1,5 +1,6 @@
 package engine.assets.atlas;
 
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -32,26 +33,36 @@ public class AtlasUtility extends EngineUtility {
 
     private static ObjectArrayList<AtlasTileData> sorted(
             ObjectArrayList<? extends AtlasTileData> tiles) {
+
         ObjectArrayList<AtlasTileData> sorted = new ObjectArrayList<>(tiles);
+
         sorted.sort((a, b) -> {
             if (a.getTileHeight() != b.getTileHeight())
                 return Integer.compare(b.getTileHeight(), a.getTileHeight());
+
             return Integer.compare(b.getTileWidth(), a.getTileWidth());
         });
+
         return sorted;
     }
 
     private static int minCanvasSize(ObjectArrayList<? extends AtlasTileData> sorted) {
+
         int maxSide = 0;
         int totalArea = 0;
+
         for (int i = 0; i < sorted.size(); i++) {
-            AtlasTileData t = sorted.get(i);
-            if (t.getTileWidth() > maxSide)
-                maxSide = t.getTileWidth();
-            if (t.getTileHeight() > maxSide)
-                maxSide = t.getTileHeight();
-            totalArea += t.getTileWidth() * t.getTileHeight();
+            AtlasTileData atlasTileData = sorted.get(i);
+
+            if (atlasTileData.getTileWidth() > maxSide)
+                maxSide = atlasTileData.getTileWidth();
+
+            if (atlasTileData.getTileHeight() > maxSide)
+                maxSide = atlasTileData.getTileHeight();
+
+            totalArea += atlasTileData.getTileWidth() * atlasTileData.getTileHeight();
         }
+
         return nextPow2(Math.max(maxSide, (int) Math.ceil(Math.sqrt(totalArea))));
     }
 
@@ -61,19 +72,22 @@ public class AtlasUtility extends EngineUtility {
             ObjectArrayList<? extends AtlasTileData> tiles, int canvasSize) {
 
         ObjectArrayList<int[]> free = new ObjectArrayList<>();
+
         free.add(new int[] { 0, 0, canvasSize, canvasSize });
 
         int[] px = new int[tiles.size()];
         int[] py = new int[tiles.size()];
 
         for (int i = 0; i < tiles.size(); i++) {
-            AtlasTileData tile = tiles.get(i);
-            int[] placement = bestShortSideFit(free, tile.getTileWidth(), tile.getTileHeight());
+            AtlasTileData atlasTileData = tiles.get(i);
+            int[] placement = bestShortSideFit(free, atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
+
             if (placement == null)
                 return false;
+
             px[i] = placement[0];
             py[i] = placement[1];
-            splitFreeRects(free, placement[0], placement[1], tile.getTileWidth(), tile.getTileHeight());
+            splitFreeRects(free, placement[0], placement[1], atlasTileData.getTileWidth(), atlasTileData.getTileHeight());
             pruneContained(free);
         }
 
@@ -84,20 +98,24 @@ public class AtlasUtility extends EngineUtility {
     }
 
     private static int[] bestShortSideFit(ObjectArrayList<int[]> free, int w, int h) {
+
         int[] best = null;
         int bestShort = Integer.MAX_VALUE;
         int bestLong = Integer.MAX_VALUE;
 
         for (int i = 0; i < free.size(); i++) {
             int[] r = free.get(i);
-            if (r[2] < w || r[3] < h)
+
+            if (r[EngineSetting.RECT_WIDTH] < w || r[EngineSetting.RECT_HEIGHT] < h)
                 continue;
-            int shortWaste = Math.min(r[2] - w, r[3] - h);
-            int longWaste = Math.max(r[2] - w, r[3] - h);
+
+            int shortWaste = Math.min(r[EngineSetting.RECT_WIDTH] - w, r[EngineSetting.RECT_HEIGHT] - h);
+            int longWaste = Math.max(r[EngineSetting.RECT_WIDTH] - w, r[EngineSetting.RECT_HEIGHT] - h);
+
             if (shortWaste < bestShort || (shortWaste == bestShort && longWaste < bestLong)) {
                 bestShort = shortWaste;
                 bestLong = longWaste;
-                best = new int[] { r[0], r[1] };
+                best = new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y] };
             }
         }
 
@@ -113,17 +131,23 @@ public class AtlasUtility extends EngineUtility {
 
         for (int i = 0; i < free.size(); i++) {
             int[] r = free.get(i);
+
             if (!overlaps(r, px, py, pw, ph))
                 continue;
+
             toRemove.add(r);
-            if (px > r[0])
-                toAdd.add(new int[] { r[0], r[1], px - r[0], r[3] });
-            if (px + pw < r[0] + r[2])
-                toAdd.add(new int[] { px + pw, r[1], r[0] + r[2] - (px + pw), r[3] });
-            if (py > r[1])
-                toAdd.add(new int[] { r[0], r[1], r[2], py - r[1] });
-            if (py + ph < r[1] + r[3])
-                toAdd.add(new int[] { r[0], py + ph, r[2], r[1] + r[3] - (py + ph) });
+
+            if (px > r[EngineSetting.RECT_X])
+                toAdd.add(new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], px - r[EngineSetting.RECT_X], r[EngineSetting.RECT_HEIGHT] });
+
+            if (px + pw < r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH])
+                toAdd.add(new int[] { px + pw, r[EngineSetting.RECT_Y], r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH] - (px + pw), r[EngineSetting.RECT_HEIGHT] });
+
+            if (py > r[EngineSetting.RECT_Y])
+                toAdd.add(new int[] { r[EngineSetting.RECT_X], r[EngineSetting.RECT_Y], r[EngineSetting.RECT_WIDTH], py - r[EngineSetting.RECT_Y] });
+
+            if (py + ph < r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT])
+                toAdd.add(new int[] { r[EngineSetting.RECT_X], py + ph, r[EngineSetting.RECT_WIDTH], r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT] - (py + ph) });
         }
 
         free.removeAll(toRemove);
@@ -137,9 +161,11 @@ public class AtlasUtility extends EngineUtility {
         for (int i = 0; i < rects.size(); i++) {
             if (toRemove.contains(rects.get(i)))
                 continue;
+
             for (int j = 0; j < rects.size(); j++) {
                 if (i == j || toRemove.contains(rects.get(j)))
                     continue;
+
                 if (contains(rects.get(j), rects.get(i))) {
                     toRemove.add(rects.get(i));
                     break;
@@ -153,25 +179,29 @@ public class AtlasUtility extends EngineUtility {
     // Geometry Helpers \\
 
     private static boolean overlaps(int[] r, int px, int py, int pw, int ph) {
-        return px < r[0] + r[2]
-                && px + pw > r[0]
-                && py < r[1] + r[3]
-                && py + ph > r[1];
+        return px < r[EngineSetting.RECT_X] + r[EngineSetting.RECT_WIDTH]
+                && px + pw > r[EngineSetting.RECT_X]
+                && py < r[EngineSetting.RECT_Y] + r[EngineSetting.RECT_HEIGHT]
+                && py + ph > r[EngineSetting.RECT_Y];
     }
 
     private static boolean contains(int[] outer, int[] inner) {
-        return inner[0] >= outer[0]
-                && inner[1] >= outer[1]
-                && inner[0] + inner[2] <= outer[0] + outer[2]
-                && inner[1] + inner[3] <= outer[1] + outer[3];
+        return inner[EngineSetting.RECT_X] >= outer[EngineSetting.RECT_X]
+                && inner[EngineSetting.RECT_Y] >= outer[EngineSetting.RECT_Y]
+                && inner[EngineSetting.RECT_X] + inner[EngineSetting.RECT_WIDTH] <= outer[EngineSetting.RECT_X] + outer[EngineSetting.RECT_WIDTH]
+                && inner[EngineSetting.RECT_Y] + inner[EngineSetting.RECT_HEIGHT] <= outer[EngineSetting.RECT_Y] + outer[EngineSetting.RECT_HEIGHT];
     }
 
     private static int nextPow2(int value) {
+
         if (value <= 1)
             return 1;
+
         int p = 1;
+
         while (p < value)
             p <<= 1;
+
         return p;
     }
 }

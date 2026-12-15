@@ -27,7 +27,6 @@ public interface Audio {
 
     void alBufferData(int buffer, int format, short[] data, int frequency);
 
-    // The stretch, in sample frames, a source looping the buffer repeats; set before any source holds the buffer
     void setBufferLoopPoints(int buffer, int startFrame, int endFrame);
 
     // Sources \\
@@ -60,7 +59,5 @@ public interface Audio {
 
     // Decoding \\
 
-    // The file's samples interleaved, no more than the seconds given of them when that is above nothing, its channel
-    // count and sample rate written to the format given; null when the file cannot be decoded
     short[] decodeVorbis(String path, float maxSeconds, int[] format);
 }

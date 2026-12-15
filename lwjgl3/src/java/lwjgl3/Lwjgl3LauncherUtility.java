@@ -21,8 +21,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     /*
      * Shared startup path for the game, editor and launcher entry points.
      * Resolves the game directory, which holds only Saves, Screenshots and
-     * bin (settings, logs, layouts and the workspace), moving anything an
-     * older build left beside them into bin, opens the session log, loads
+     * bin (settings, logs, layouts and the workspace), opens the session log, loads
      * settings, builds the GLFW window configuration, and runs the engine the
      * entry point supplies until the application exits, handing the engine
      * back. A windowed engine saves its window placement on close, and a
@@ -112,7 +111,6 @@ class Lwjgl3LauncherUtility extends EngineUtility {
                 new File(System.getProperty(EngineSetting.USER_HOME_PROPERTY)),
                 EngineSetting.GAME_DOCUMENTS_SUBPATH + EngineSetting.PATH_SEPARATOR + EngineSetting.GAME_DIRECTORY);
 
-        relocateUserFolders(baseGameDir);
         LogUtility.openSession(baseGameDir, logSession);
 
         for (String directory : requiredDirectories)
@@ -120,6 +118,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
 
         File settingsFile = new File(resolveDirectory(baseGameDir, EngineSetting.BIN_DIRECTORY), settingsFileName);
         Settings settings = SettingsUtility.load(settingsFile);
+
         SettingsUtility.applyBindings(settings);
 
         Lwjgl3Configuration config = configFactory.apply(settings);
@@ -137,6 +136,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
         EnginePackage.setupConstructor(settings, settingsFile, baseGameDir, platform);
 
         T engine = engineFactory.get();
+
         new Lwjgl3Application(engine, config, platform);
         LogUtility.closeSession();
 
@@ -144,21 +144,6 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     }
 
     // Utility \\
-
-    private static void relocateUserFolders(File baseGameDir) {
-
-        for (String[] relocation : EngineSetting.USER_FOLDER_RELOCATIONS) {
-
-            File source = new File(baseGameDir, relocation[0]);
-            File target = new File(baseGameDir, relocation[1]);
-
-            if (!source.exists() || target.exists())
-                continue;
-
-            target.getParentFile().mkdirs();
-            source.renameTo(target);
-        }
-    }
 
     private static File resolveDirectory(File parent, String path) {
 
@@ -173,12 +158,14 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     private static Lwjgl3Configuration buildConfig(Settings settings, String title) {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
+
         config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(settings.vsync);
 
         int width = Math.max(EngineSetting.MIN_WINDOW_DIMENSION, settings.windowWidth);
         int height = Math.max(EngineSetting.MIN_WINDOW_DIMENSION, settings.windowHeight);
+
         config.setWindowedMode(width, height);
         config.setWindowPosition(settings.windowX, settings.windowY);
         config.setMaximized(settings.windowMaximized);
@@ -192,6 +179,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     private static Lwjgl3Configuration buildFramedConfig(Settings settings, String title) {
 
         Lwjgl3Configuration config = buildConfig(settings, title);
+
         config.setDecorated(false);
 
         return config;
@@ -200,6 +188,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     private static Lwjgl3Configuration buildBorderlessConfig(Settings settings, String title, int width, int height) {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
+
         config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(settings.vsync);
@@ -215,6 +204,7 @@ class Lwjgl3LauncherUtility extends EngineUtility {
     private static Lwjgl3Configuration buildHiddenConfig(String title, int width, int height) {
 
         Lwjgl3Configuration config = new Lwjgl3Configuration();
+
         config.setOpenGLVersion(EngineSetting.OPENGL_VERSION_MAJOR, EngineSetting.OPENGL_VERSION_MINOR);
         config.setTitle(title);
         config.useVsync(false);

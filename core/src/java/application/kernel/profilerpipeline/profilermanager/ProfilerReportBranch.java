@@ -40,7 +40,7 @@ class ProfilerReportBranch extends BranchPackage {
     private ObjectArrayList<ProfilerSampleStruct> sampleScratch;
     private ObjectArrayList<ProfilerGpuStruct> gpuScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -65,17 +65,18 @@ class ProfilerReportBranch extends BranchPackage {
 
         ArpgObjectStruct reportArpg = new ArpgObjectStruct();
 
-        reportArpg.addProperty("version", EngineSetting.VERSION);
-        reportArpg.add("frame", buildFrame(captureFrameMillis));
-        reportArpg.add("phases", buildPhases());
-        reportArpg.add("groups", buildSamples(profilerManager.getGroups()));
-        reportArpg.add("systems", buildSystems());
-        reportArpg.add("gpu", buildGpu());
-        reportArpg.add("threads", buildThreads());
-        reportArpg.add("counters", buildSamples(profilerManager.getCounters()));
-        reportArpg.add("memory", buildMemory());
+        reportArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_VERSION, EngineSetting.VERSION);
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_FRAME, buildFrame(captureFrameMillis));
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_PHASES, buildPhases());
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_GROUPS, buildSamples(profilerManager.getGroups()));
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_SYSTEMS, buildSystems());
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_GPU, buildGpu());
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_THREADS, buildThreads());
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_COUNTERS, buildSamples(profilerManager.getCounters()));
+        reportArpg.add(EngineSetting.PROFILER_REPORT_KEY_MEMORY, buildMemory());
 
         File directory = new File(internal.path, EngineSetting.PROFILER_DIRECTORY);
+
         directory.mkdirs();
 
         File file = ArpgUtility.resolveFile(
@@ -89,28 +90,29 @@ class ProfilerReportBranch extends BranchPackage {
 
     private ArpgObjectStruct buildFrame(FloatArrayList captureFrameMillis) {
 
-        ProfilerSampleStruct frame = profilerManager.getFrameSample();
+        ProfilerSampleStruct frameProfilerSampleStruct = profilerManager.getFrameSample();
         float[] frameMillis = captureFrameMillis.toFloatArray();
         ArpgObjectStruct frameArpg = new ArpgObjectStruct();
 
-        frameArpg.addProperty("frames", frame.getCaptureFrames());
-        frameArpg.addProperty("averageMs", frame.getCaptureAverage());
-        frameArpg.addProperty("averageFps", frame.getCaptureAverage() > 0f
-                ? EngineSetting.MILLIS_PER_SECOND_FLOAT / frame.getCaptureAverage()
+        frameArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_FRAMES, frameProfilerSampleStruct.getCaptureFrames());
+        frameArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_AVERAGE_MS, frameProfilerSampleStruct.getCaptureAverage());
+        frameArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_AVERAGE_FPS, frameProfilerSampleStruct.getCaptureAverage() > 0f
+                ? EngineSetting.MILLIS_PER_SECOND_FLOAT / frameProfilerSampleStruct.getCaptureAverage()
                 : 0f);
-        frameArpg.addProperty("peakMs", frame.getCapturePeak());
+        frameArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_PEAK_MS, frameProfilerSampleStruct.getCapturePeak());
 
         ArpgArrayStruct percentilesArpg = new ArpgArrayStruct();
 
         for (float fraction : EngineSetting.PROFILER_PERCENTILES) {
             ArpgObjectStruct percentileArpg = new ArpgObjectStruct();
-            percentileArpg.addProperty("percentile", fraction);
-            percentileArpg.addProperty("ms", ProfilerStatisticsUtility.percentile(
+
+            percentileArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_PERCENTILE, fraction);
+            percentileArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_MS, ProfilerStatisticsUtility.percentile(
                     frameMillis, frameMillis.length, fraction));
             percentilesArpg.add(percentileArpg);
         }
 
-        frameArpg.add("percentiles", percentilesArpg);
+        frameArpg.add(EngineSetting.PROFILER_REPORT_KEY_PERCENTILES, percentilesArpg);
 
         return frameArpg;
     }
@@ -137,25 +139,26 @@ class ProfilerReportBranch extends BranchPackage {
 
         for (int i = 0; i < count; i++) {
 
-            ProfilerSystemStruct system = systemScratch.get(i);
+            ProfilerSystemStruct profilerSystemStruct = systemScratch.get(i);
 
-            if (system.getTotal().getCaptureAverage() <= 0f)
+            if (profilerSystemStruct.getTotal().getCaptureAverage() <= 0f)
                 break;
 
-            ArpgObjectStruct systemArpg = toSampleArpg(system.getTotal());
-            systemArpg.addProperty("group", system.getGroupName());
+            ArpgObjectStruct systemArpg = toSampleArpg(profilerSystemStruct.getTotal());
+
+            systemArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_GROUP, profilerSystemStruct.getGroupName());
 
             ArpgObjectStruct phasesArpg = new ArpgObjectStruct();
 
             for (ProfilerPhase phase : ProfilerPhase.VALUES) {
 
-                float average = system.getPhase(phase).getCaptureAverage();
+                float average = profilerSystemStruct.getPhase(phase).getCaptureAverage();
 
                 if (average > 0f)
                     phasesArpg.addProperty(phase.displayName, average);
             }
 
-            systemArpg.add("phases", phasesArpg);
+            systemArpg.add(EngineSetting.PROFILER_REPORT_KEY_PHASES, phasesArpg);
             systemsArpg.add(systemArpg);
         }
 
@@ -173,11 +176,11 @@ class ProfilerReportBranch extends BranchPackage {
 
         for (int i = 0; i < gpuScratch.size(); i++) {
 
-            ProfilerGpuStruct record = gpuScratch.get(i);
-            ArpgObjectStruct recordArpg = toSampleArpg(record.getMillis());
+            ProfilerGpuStruct profilerGpuStruct = gpuScratch.get(i);
+            ArpgObjectStruct recordArpg = toSampleArpg(profilerGpuStruct.getMillis());
 
-            recordArpg.addProperty("drawCalls", record.getDrawCalls().getCaptureAverage());
-            recordArpg.addProperty("triangles", record.getTriangles().getCaptureAverage());
+            recordArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_DRAW_CALLS, profilerGpuStruct.getDrawCalls().getCaptureAverage());
+            recordArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_TRIANGLES, profilerGpuStruct.getTriangles().getCaptureAverage());
             gpuArpg.add(recordArpg);
         }
 
@@ -192,12 +195,12 @@ class ProfilerReportBranch extends BranchPackage {
 
             ArpgObjectStruct threadArpg = new ArpgObjectStruct();
 
-            threadArpg.addProperty("name", thread.getName());
-            threadArpg.addProperty("threads", thread.getThreadSize());
-            threadArpg.addProperty("busyMsPerFrame", thread.getBusyMillis().getCaptureAverage());
-            threadArpg.addProperty("utilization", thread.getUtilization().getCaptureAverage());
-            threadArpg.addProperty("tasksPerFrame", thread.getCompletedTasks().getCaptureAverage());
-            threadArpg.addProperty("inFlight", thread.getInFlight().getCaptureAverage());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_NAME, thread.getName());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_THREAD_SIZE, thread.getThreadSize());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_BUSY_MS, thread.getBusyMillis().getCaptureAverage());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_UTILIZATION, thread.getUtilization().getCaptureAverage());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_TASKS, thread.getCompletedTasks().getCaptureAverage());
+            threadArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_IN_FLIGHT, thread.getInFlight().getCaptureAverage());
             threadsArpg.add(threadArpg);
         }
 
@@ -236,10 +239,10 @@ class ProfilerReportBranch extends BranchPackage {
 
         ArpgObjectStruct sampleArpg = new ArpgObjectStruct();
 
-        sampleArpg.addProperty("name", sample.getName());
-        sampleArpg.addProperty("average", sample.getCaptureAverage());
-        sampleArpg.addProperty("peak", sample.getCapturePeak());
-        sampleArpg.addProperty("perFrameCalls", sample.getCaptureFrames() == 0L
+        sampleArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_NAME, sample.getName());
+        sampleArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_AVERAGE, sample.getCaptureAverage());
+        sampleArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_PEAK, sample.getCapturePeak());
+        sampleArpg.addProperty(EngineSetting.PROFILER_REPORT_KEY_PER_FRAME_CALLS, sample.getCaptureFrames() == 0L
                 ? 0f
                 : (float) sample.getCaptureCalls() / sample.getCaptureFrames());
 

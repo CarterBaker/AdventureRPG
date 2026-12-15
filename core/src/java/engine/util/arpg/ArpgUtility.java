@@ -24,7 +24,6 @@ public class ArpgUtility extends EngineUtility {
     // Load \\
 
     public static ArpgObjectStruct readObject(File file) {
-
         try {
             return decodeObject(Files.readAllBytes(file.toPath()));
         } catch (IOException | RuntimeException e) {
@@ -34,7 +33,6 @@ public class ArpgUtility extends EngineUtility {
     }
 
     public static ArpgObjectStruct loadObject(File file) {
-
         try {
             return readObject(file);
         } catch (InternalException e) {
@@ -43,7 +41,6 @@ public class ArpgUtility extends EngineUtility {
     }
 
     public static ArpgObjectStruct tryLoadObject(File file) {
-
         try {
             return readObject(file);
         } catch (InternalException e) {
@@ -64,7 +61,6 @@ public class ArpgUtility extends EngineUtility {
     // Write \\
 
     public static void writeObject(File file, ArpgObjectStruct object) {
-
         if (!tryWriteObject(file, object))
             throwException("Failed to write ARPG file: " + file.getAbsolutePath());
     }
@@ -100,7 +96,7 @@ public class ArpgUtility extends EngineUtility {
     }
 
     public static String toFileName(String name) {
-        return name + "." + EngineSetting.ARPG_FILE_EXTENSION;
+        return name + EngineSetting.EXTENSION_SEPARATOR + EngineSetting.ARPG_FILE_EXTENSION;
     }
 
     public static boolean isArpgFile(File file) {
@@ -114,7 +110,6 @@ public class ArpgUtility extends EngineUtility {
     }
 
     public static ArpgElementStruct tryParseText(String text) {
-
         try {
             return ArpgTextUtility.parse(text);
         } catch (InternalException e) {
@@ -140,7 +135,6 @@ public class ArpgUtility extends EngineUtility {
         return new ArpgBufferStruct(bufferType, values, count);
     }
 
-    // Whole values that are never negative, in the smallest type that holds the largest of them
     public static ArpgBufferStruct toIndexBuffer(int[] values, int count) {
 
         int largest = 0;
@@ -287,37 +281,51 @@ public class ArpgUtility extends EngineUtility {
     // Type checks — never throw \\
 
     public static boolean hasString(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isValue() && element.getAsValue().isString();
     }
 
     public static boolean hasNumber(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isValue() && element.getAsValue().isNumber();
     }
 
     public static boolean hasBoolean(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isValue() && element.getAsValue().isBoolean();
     }
 
     public static boolean hasBytes(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isValue() && element.getAsValue().isBytes();
     }
 
     public static boolean hasBuffer(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isBuffer();
     }
 
     public static boolean hasObject(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isObject();
     }
 
     public static boolean hasArray(ArpgObjectStruct object, String key) {
+
         ArpgElementStruct element = object.get(key);
+
         return element != null && element.isArray();
     }
 
