@@ -64,7 +64,7 @@ class TexturePoolBranch extends BranchPackage {
     private int[] uploadOffsets;
     private int uploadCount;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -80,6 +80,7 @@ class TexturePoolBranch extends BranchPackage {
 
         for (int tier = 0; tier < tierCount; tier++) {
             int layers = EngineSetting.TEXTURE_TIER_SLOTS[tier] + EngineSetting.TEXTURE_SENTINEL_LAYERS;
+
             this.slotTiles[tier] = new int[layers];
             this.freeSlots[tier] = new int[layers];
         }
@@ -100,6 +101,7 @@ class TexturePoolBranch extends BranchPackage {
 
         // Staging
         int uploads = EngineSetting.TEXTURE_STREAM_MAX_UPLOADS_PER_FLUSH;
+
         this.staging = BufferUtility.newByteBuffer(EngineSetting.TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME);
         this.uploadArrays = new int[uploads];
         this.uploadFormats = new int[uploads];
@@ -130,7 +132,6 @@ class TexturePoolBranch extends BranchPackage {
 
     // Context \\
 
-    // Every pool must fit the context: compressed formats, layer counts and the fragment stage's texture units
     private void verifyContext() {
 
         int major = TextureGLSLUtility.getInteger(EngineSetting.GL_MAJOR_VERSION);
@@ -150,6 +151,7 @@ class TexturePoolBranch extends BranchPackage {
             layersNeeded = Math.max(layersNeeded, EngineSetting.TEXTURE_TIER_SLOTS[tier]);
 
         layersNeeded += EngineSetting.TEXTURE_SENTINEL_LAYERS;
+
         int layersAllowed = TextureGLSLUtility.getInteger(EngineSetting.GL_MAX_ARRAY_TEXTURE_LAYERS);
 
         if (layersAllowed < layersNeeded)
@@ -205,12 +207,11 @@ class TexturePoolBranch extends BranchPackage {
         allocateTiers();
     }
 
-    // Every tier's arrays sized for the quality: a tier it leaves out keeps only its sentinel layer
     private void allocateTiers() {
-
         for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
 
             int slots = tier <= quality ? EngineSetting.TEXTURE_TIER_SLOTS[tier] : 0;
+
             tierSlotCounts[tier] = slots;
             freeSlotCounts[tier] = slots;
 
@@ -234,7 +235,6 @@ class TexturePoolBranch extends BranchPackage {
 
     // Quality \\
 
-    // Reallocates every tier for a new quality; every tile loses its tier slots and streams in again
     void applyQuality(int value) {
 
         uploadCount = 0;
@@ -299,13 +299,13 @@ class TexturePoolBranch extends BranchPackage {
         return tileSlots[tier][tileID];
     }
 
-    // A free slot of the tier taken for the tile, 0 when none is free
     int placeTile(int tier, int tileID) {
 
         if (freeSlotCounts[tier] == 0)
             return 0;
 
         int slot = freeSlots[tier][--freeSlotCounts[tier]];
+
         slotTiles[tier][slot] = tileID;
         tileSlots[tier][tileID] = slot;
         writeLookup(tileID);
@@ -335,6 +335,7 @@ class TexturePoolBranch extends BranchPackage {
                     + " texture tiles are defined; the fallback pool holds no more.");
 
         int layer = fallbackLayerCount++;
+
         tileFallbackLayers[tileID] = layer;
         writeLookup(tileID);
 
@@ -348,6 +349,7 @@ class TexturePoolBranch extends BranchPackage {
                     + " texture tiles carry growth, roughness, tint or emissive maps; the extra set holds no more.");
 
         int layer = extraLayerCount++;
+
         tileExtraLayers[tileID] = layer;
         writeLookup(tileID);
 
@@ -398,13 +400,13 @@ class TexturePoolBranch extends BranchPackage {
         staging.put(chain);
     }
 
-    // Uploads everything staged from the next staging buffer in turn, returning the bytes sent
     int flush() {
 
         if (uploadCount == 0)
             return 0;
 
         int bytes = staging.position();
+
         staging.flip();
         TextureGLSLUtility.bindStaged(stagingBuffers[stagingIndex], staging.capacity(), staging);
 
@@ -422,11 +424,10 @@ class TexturePoolBranch extends BranchPackage {
 
     // Lookup \\
 
-    // The tile's two lookup words: base and middle tier slots, then top tier slot, extra layer and fallback layer
     private void writeLookup(int tileID) {
 
         int first = tileSlots[0][tileID] | (tileSlots[1][tileID] << EngineSetting.TEXTURE_LOOKUP_WIDE_BITS);
-        int second = tileSlots[2][tileID]
+        int second = tileSlots[EngineSetting.TEXTURE_LOOKUP_TOP_TIER][tileID]
                 | (tileExtraLayers[tileID] << EngineSetting.TEXTURE_LOOKUP_NARROW_BITS)
                 | (tileFallbackLayers[tileID] << EngineSetting.TEXTURE_LOOKUP_WIDE_BITS);
         int index = tileID * EngineSetting.TEXTURE_LOOKUP_WORDS;
@@ -438,13 +439,13 @@ class TexturePoolBranch extends BranchPackage {
         dirtyRowHigh = Math.max(dirtyRowHigh, row);
     }
 
-    // Sends every lookup row changed since the last push
     void pushLookup() {
 
         if (dirtyRowHigh < dirtyRowLow)
             return;
 
         int rowWords = EngineSetting.TEXTURE_LOOKUP_WIDTH * EngineSetting.TEXTURE_LOOKUP_WORDS;
+
         lookupWords.limit((dirtyRowHigh + 1) * rowWords);
         lookupWords.position(dirtyRowLow * rowWords);
         TextureGLSLUtility.updateLookupRows(lookupTexture, dirtyRowLow, dirtyRowHigh - dirtyRowLow + 1,
@@ -457,7 +458,6 @@ class TexturePoolBranch extends BranchPackage {
 
     // Samplers \\
 
-    // The GL texture a tile sampler of the given name reads, GL_HANDLE_NONE for any other name
     int getSamplerHandle(String uniformName) {
 
         if (uniformName.equals(EngineSetting.UNIFORM_TILE_SLOTS))

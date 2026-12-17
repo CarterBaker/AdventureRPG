@@ -13,6 +13,7 @@ import application.bootstrap.shaderpipeline.sprite.SpriteData;
 import application.bootstrap.shaderpipeline.sprite.SpriteHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
+import engine.util.arpg.ArpgObjectStruct;
 import engine.util.io.FileUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
@@ -30,7 +31,7 @@ class SpriteLoader extends LoaderPackage {
     private MeshManager meshManager;
     private MaterialManager materialManager;
     private ModelManager modelManager;
-    private SpriteBuilder internalBuilder;
+    private SpriteBuilder spriteBuilder;
 
     // Cached Defaults
     private MeshHandle defaultMeshHandle;
@@ -39,7 +40,7 @@ class SpriteLoader extends LoaderPackage {
     // File Registry
     private Object2ObjectOpenHashMap<String, File> spriteName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -51,6 +52,7 @@ class SpriteLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.TEXTURE_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             spriteName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -58,11 +60,12 @@ class SpriteLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(SpriteBuilder.class);
+        this.spriteBuilder = create(SpriteBuilder.class);
     }
 
     @Override
     protected void get() {
+
         this.spriteManager = get(SpriteManager.class);
         this.meshManager = get(MeshManager.class);
         this.materialManager = get(MaterialManager.class);
@@ -80,7 +83,7 @@ class SpriteLoader extends LoaderPackage {
         this.defaultMaterialID = materialManager.getMaterialIDFromMaterialName(
                 EngineSetting.SPRITE_DEFAULT_MATERIAL);
 
-        if (defaultMaterialID == -1)
+        if (defaultMaterialID == EngineSetting.INDEX_NOT_FOUND)
             throwException("Default sprite material not found: '" + EngineSetting.SPRITE_DEFAULT_MATERIAL + "'");
     }
 
@@ -92,29 +95,33 @@ class SpriteLoader extends LoaderPackage {
         String spriteName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
 
         try {
-            BufferedImage image = internalBuilder.loadImage(file);
+            BufferedImage image = spriteBuilder.loadImage(file);
             int gpuHandle = SpriteGLSLUtility.pushSprite(image);
-            float[] border = internalBuilder.parseCompanionBorder(file);
-            boolean stretch = internalBuilder.parseCompanionStretch(file);
+            ArpgObjectStruct companionArpg = spriteBuilder.loadCompanionArpg(file);
 
-            MaterialInstance material = materialManager.cloneMaterial(defaultMaterialID);
-            material.setUniform(EngineSetting.UNIFORM_SPRITE, gpuHandle);
+            MaterialInstance materialInstance = materialManager.cloneMaterial(defaultMaterialID);
 
-            ModelInstance modelInstance = modelManager.createModel(defaultMeshHandle, material);
+            materialInstance.setUniform(EngineSetting.UNIFORM_SPRITE, gpuHandle);
 
-            SpriteData data = new SpriteData(
+            ModelInstance modelInstance = modelManager.createModel(defaultMeshHandle, materialInstance);
+
+            SpriteData spriteData = new SpriteData(
                     spriteName,
                     gpuHandle,
                     image.getWidth(),
                     image.getHeight(),
-                    border[0], border[1], border[2], border[3],
-                    stretch,
+                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_LEFT),
+                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_BOTTOM),
+                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_RIGHT),
+                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_TOP),
+                    spriteBuilder.parseStretch(companionArpg),
                     modelInstance);
 
-            SpriteHandle handle = create(SpriteHandle.class);
-            handle.constructor(data);
+            SpriteHandle spriteHandle = create(SpriteHandle.class);
 
-            spriteManager.addSpriteHandle(spriteName, handle);
+            spriteHandle.constructor(spriteData);
+
+            spriteManager.addSpriteHandle(spriteName, spriteHandle);
         } catch (RuntimeException e) {
             throwException("Failed to load sprite: " + file.getAbsolutePath(), e);
         }
@@ -132,7 +139,7 @@ class SpriteLoader extends LoaderPackage {
         request(file);
     }
 
-    // Accessors \\
+    // Accessible \\
 
     MeshHandle getDefaultMeshHandle() {
         return defaultMeshHandle;

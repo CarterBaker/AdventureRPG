@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * Fragment stage of a painted item drawn in an inventory slot, lit by one fixed light and an ambient share and
+ * tinted as the slot asks.
+ */
+
 in vec2 vUV;
 flat in int vTile;
 in vec3 vPosition;
@@ -12,16 +17,11 @@ uniform vec4  u_tint;
 
 out vec4 FragColor;
 
-/*
- * Painted items in the inventory are lit by the same fixed light in window
- * space as sub-voxel ones, the facet normal from screen-space derivatives,
- * and u_tint blends the lit colour toward a tint colour by its alpha.
- */
 void main() {
     vec4 albedo = samplePaintedAlbedo(vTile, vUV);
 
-    if (albedo.a < 0.01)
-    discard;
+    if (albedo.a < TILE_ALPHA_CUTOFF)
+        discard;
 
     vec3  normal   = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
     float diffuse  = max(dot(normal, normalize(-u_lightDirection)), 0.0);

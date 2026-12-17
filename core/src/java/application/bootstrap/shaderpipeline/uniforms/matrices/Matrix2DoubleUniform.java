@@ -22,6 +22,7 @@ public final class Matrix2DoubleUniform extends UniformAttributeStruct<Matrix2Do
     // Constructor \\
 
     public Matrix2DoubleUniform() {
+
         super(UniformType.MATRIX2_DOUBLE, new Matrix2Double());
         this.uniformBuffer = BufferUtility.newFloatBuffer(EngineSetting.MATRIX2_ELEMENT_COUNT);
     }
@@ -37,8 +38,10 @@ public final class Matrix2DoubleUniform extends UniformAttributeStruct<Matrix2Do
     protected void push(int handle, Matrix2Double value) {
 
         uniformBuffer.clear();
+
         for (int i = 0; i < EngineSetting.MATRIX2_ELEMENT_COUNT; i++)
             uniformBuffer.put((float) value.val[i]);
+
         uniformBuffer.flip();
 
         EngineContext.gl20.glUniformMatrix2fv(handle, 1, false, uniformBuffer);
@@ -53,7 +56,6 @@ public final class Matrix2DoubleUniform extends UniformAttributeStruct<Matrix2Do
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix2Double matrix)
             applyValue(matrix);
         else

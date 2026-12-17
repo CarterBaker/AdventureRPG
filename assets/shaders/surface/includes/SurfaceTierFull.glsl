@@ -1,14 +1,10 @@
-#ifndef SURFACE_TIER_FULL_GLSL
-#define SURFACE_TIER_FULL_GLSL
-
 /*
- * Detail tier — the material maps sampled within the detail radius: the
- * normal map (rebuilt and TBN'd into view space), and the material map's
- * ambient occlusion and specular. Albedo comes from the flat tier, which
- * every fragment runs first, so a texel a covering takes over skips these
- * reads entirely. StandardSurfaceShader.fsh blends the result toward the
- * flat tier across the radius' fade band (see SurfaceTessellationTier.glsl).
+ * The detail tier: the material maps read within the detail radius, the normal map turned into view space and the
+ * material map's ambient occlusion and specular. Albedo comes from the flat tier, which every fragment runs first,
+ * so a texel a covering takes over skips these reads, and the standard surface blends the result toward the flat
+ * tier across the radius' fade band.
  */
+
 void sampleSurfaceDetail(
     TileRead tile,
     FaceUV face,
@@ -23,5 +19,3 @@ void sampleSurfaceDetail(
     outSpecular   = material.g;
     outAO         = material.r;
 }
-
-#endif

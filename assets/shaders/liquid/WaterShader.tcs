@@ -1,4 +1,12 @@
 #version 400 core
+
+/*
+ * Tessellation control stage of voxel water. A tidal patch takes the sea's density per edge from the chunks either
+ * side of it, so the waves have vertices to stand on and both sides of a chunk border agree; a still patch within
+ * the detail radius takes a vertex a block so the shore warp can bend it; every other patch stays a single quad.
+ * The corners' values pass through unchanged.
+ */
+
 layout(vertices = 4) out;
 
 in  vec3  tcWorldPos[];
@@ -20,14 +28,6 @@ out float teFall[];
 #include "liquid/includes/OceanTessellation.glsl"
 #include "surface/includes/SurfaceTessellationTier.glsl"
 
-// Tessellation-level control point. Patches that ride the tide are subdivided by the sea's density (see
-// OceanTessellation.glsl for why every shared vertex lands in the same place on both patches). Still and flowing
-// water near enough for the shore warp to move it takes a vertex on every whole block of every edge: greedy merging
-// leaves a long face meeting several short ones along one edge, and the warp moves every vertex by its own position,
-// so only with a vertex wherever a neighbour has a corner do both edges bend alike and no crack opens between them;
-// further out it keeps its four corners. Corners arrive as the origin, then along tangent A, across both, then along
-// tangent B, so outer levels 0 and 2 run along B, 1 and 3 along A, as on the solid surface.
-
 void main() {
     gl_out[gl_InvocationID].gl_Position = gl_in[gl_InvocationID].gl_Position;
     teWorldPos[gl_InvocationID] = tcWorldPos[gl_InvocationID];
@@ -39,7 +39,6 @@ void main() {
     teFall    [gl_InvocationID] = tcFall    [gl_InvocationID];
 
     if (gl_InvocationID == 0) {
-
         vec3 p0 = tcWorldPos[0];
         vec3 p1 = tcWorldPos[1];
         vec3 p2 = tcWorldPos[2];
@@ -53,7 +52,6 @@ void main() {
         float innerB = 1.0;
 
         if (max(max(tcTidal[0], tcTidal[1]), max(tcTidal[2], tcTidal[3])) > 0.5) {
-
             vec3  normal       = tcNormal[0];
             vec3  center       = (p0 + p1 + p2 + p3) * 0.25;
             float patchDensity = resolveOceanDensity(resolveOceanPatchChunk(center, normal));
@@ -66,7 +64,6 @@ void main() {
             innerB = resolveOceanInnerLevel(p0, p3, patchDensity);
         }
         else if (computeDistanceFromPlayerSq((p0 + p2) * 0.5) <= getNearDensityMaxSqDist()) {
-
             innerA = max(round(distance(p0, p1)), 1.0);
             innerB = max(round(distance(p0, p3)), 1.0);
             outer0 = innerB;

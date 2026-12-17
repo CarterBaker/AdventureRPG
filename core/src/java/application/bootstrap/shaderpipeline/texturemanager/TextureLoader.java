@@ -25,13 +25,13 @@ class TextureLoader extends LoaderPackage {
     private File bakeRoot;
     private File root;
     private TextureManager textureManager;
-    private TextureBuilder internalBuilder;
+    private TextureBuilder textureBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> arrayName2File;
     private ObjectArrayList<String> arrayNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -45,6 +45,7 @@ class TextureLoader extends LoaderPackage {
                 + ". Run gradlew lwjgl3:bake.");
 
         ObjectArrayList<File> directories = FileUtility.collectAllSubdirectories(root);
+
         directories.sort(null);
 
         for (int i = 0; i < directories.size(); i++) {
@@ -55,6 +56,7 @@ class TextureLoader extends LoaderPackage {
                 continue;
 
             String arrayName = FileUtility.getPathWithFileNameWithoutExtension(root, directory);
+
             arrayName2File.put(arrayName, directory);
             arrayNames.add(arrayName);
             queueFile(directory);
@@ -63,7 +65,7 @@ class TextureLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TextureBuilder.class);
+        this.textureBuilder = create(TextureBuilder.class);
     }
 
     @Override
@@ -89,10 +91,11 @@ class TextureLoader extends LoaderPackage {
             return;
 
         String arrayName = FileUtility.getPathWithFileNameWithoutExtension(root, directory);
+
         definitionFiles.sort(null);
 
         for (int i = 0; i < definitionFiles.size(); i++)
-            internalBuilder.build(bakeRoot, definitionFiles.get(i), arrayName);
+            textureBuilder.build(bakeRoot, definitionFiles.get(i), arrayName);
 
         textureManager.flushUploads();
     }
@@ -109,9 +112,6 @@ class TextureLoader extends LoaderPackage {
         request(directory);
     }
 
-    // A tile baked while the game runs, read from the bake root it was written under and uploaded as bootstrap reads
-    // every tile; a pack it starts in the assets is known from then on, as the next bootstrap's scan will find it,
-    // while one baked elsewhere (a player's saves) is no pack anything imports into or lists
     void loadBakedTile(File tileBakeRoot, String tileName) {
 
         String arrayName = tileName.substring(0, tileName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR));
@@ -126,13 +126,12 @@ class TextureLoader extends LoaderPackage {
             arrayNames.sort(null);
         }
 
-        internalBuilder.build(tileBakeRoot, definitionFile, arrayName);
+        textureBuilder.build(tileBakeRoot, definitionFile, arrayName);
         textureManager.flushUploads();
     }
 
     // Accessible \\
 
-    // Every baked pack's array name, in name order
     ObjectArrayList<String> getArrayNames() {
         return arrayNames;
     }

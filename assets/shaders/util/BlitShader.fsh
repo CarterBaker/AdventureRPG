@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * Copies a texture into another target, optionally resolving it by averaging the texels about each one, and
+ * optionally undoing premultiplied alpha so a premultiplied source reads as a plain picture.
+ */
+
 in vec2 v_uv;
 out vec4 o_color;
 
@@ -9,13 +14,7 @@ uniform bool u_resolve;
 
 const int BLIT_RESOLVE_RADIUS = 1;
 
-// Averages the 3x3 block of source texels around this pixel, gathered with
-// linear taps one texel apart so a reduced-resolution source upscales
-// smoothly. Raymarched passes jitter each pixel by interleaved gradient
-// noise, whose every 3x3 block holds an even set of offsets, so the average
-// resolves the jitter instead of showing it as a dither.
 vec4 resolveSource(vec2 uv) {
-
     vec2 texelSize = 1.0 / vec2(textureSize(u_source, 0));
     vec4 color     = vec4(0.0);
 
@@ -28,12 +27,9 @@ vec4 resolveSource(vec2 uv) {
 }
 
 void main() {
-
     vec4 color = u_resolve ? resolveSource(v_uv) : texture(u_source, v_uv);
 
-    // Premultiplied sources are restored to straight alpha for the window blend
     if (u_premultiplied) {
-
         if (color.a <= 0.0)
             discard;
 

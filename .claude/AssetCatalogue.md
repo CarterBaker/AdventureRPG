@@ -922,6 +922,19 @@ One line per session that changed this file: the date, what was added or removed
   (each now roams the world), the schemas `schemas/Livings.arpg` (`roam`) and `schemas/Biomes.arpg` (`habitability`),
   and 347 land biomes under `biomes/` with a `habitability` (harsh lands, heights and marshes lower), so beings who roam
   are found wherever the land suits them.
+- 2026-12-17: Shader cleanup (delivery 219). Rewrote every shader under `shaders/` (one paragraph at the top, no other
+  comments, every value from one source) and re-sealed 18 shader descriptors and the 11 blocks under `ubos/`. Added the
+  shared includes `includes/Angles.glsl`, `FaceDirection.glsl`, `Luma.glsl`, `OrderedDither.glsl`, `PackedColor.glsl`,
+  `RotatedGrid.glsl` and `ScreenPass.glsl`, the editor includes `editor/includes/BrushTip.glsl`, `CanvasBackdrop.glsl`,
+  `GlobeFace.glsl`, `GlobeView.glsl`, `MarkerShape.glsl`, `OverlayLine.glsl`, `ViewerLight.glsl` and
+  `WorldMapOverlay.glsl`, and the shared stages `util/ScreenPassShader.vsh`, `ViewRectShader.vsh`,
+  `VertexColorShader.fsh` and `UniformColorShader.fsh`. Removed the duplicates they replace:
+  `editor/charactereditor/CharacterMeshOverlayShader.fsh`, `editor/characterview/CharacterViewMarkerShader.fsh`,
+  `editor/itemeditor/ItemEditorCursorShader.fsh` and `ItemEditorStampShader.fsh`,
+  `editor/treeviewer/TreeViewerLight.glsl`, `editor/uveditor/UVEditorOverlayShader.fsh`,
+  `editor/worldmap/WorldMapTileShader.vsh`, `items/inventory/InventoryVehicleShader.fsh` and `.vsh`,
+  `postprocessing/effects/PostEffectShader.vsh`, `postprocessing/lighting/LightingShader.vsh`,
+  `postprocessing/ssao/SSAOShader.vsh`, `shipwright/ShipwrightPaperShader.vsh` and `trees/includes/TreeDither.glsl`.
 
 ## Textures and Sprites (2626 files)
 
@@ -2094,7 +2107,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 - `TerraArcana`: (no suffix), Height
 
-## Shaders (212 files)
+## Shaders (238 files)
 
 ### `assets/shaders/characters/includes/`
 
@@ -2113,16 +2126,21 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/editor/charactereditor/`
 
-`CharacterMeshOverlayShader.fsh`, `CharacterMeshOverlayShader.vsh`
+`CharacterMeshOverlayShader.vsh`
 
 ### `assets/shaders/editor/characterview/`
 
-`CharacterViewCharacterShader.fsh`, `CharacterViewMarkerShader.fsh`, `CharacterViewMarkerShader.vsh`
+`CharacterViewCharacterShader.fsh`, `CharacterViewMarkerShader.vsh`
+
+### `assets/shaders/editor/includes/`
+
+`BrushTip.glsl`, `CanvasBackdrop.glsl`, `GlobeFace.glsl`, `GlobeView.glsl`, `MarkerShape.glsl`, `OverlayLine.glsl`,
+`ViewerLight.glsl`, `WorldMapOverlay.glsl`
 
 ### `assets/shaders/editor/itemeditor/`
 
-`ItemEditorCursorShader.fsh`, `ItemEditorCursorShader.vsh`, `ItemEditorGridShader.fsh`, `ItemEditorGridShader.vsh`,
-`ItemEditorModelShader.fsh`, `ItemEditorModelShader.vsh`, `ItemEditorStampShader.fsh`, `ItemEditorStampShader.vsh`
+`ItemEditorCursorShader.vsh`, `ItemEditorGridShader.fsh`, `ItemEditorGridShader.vsh`, `ItemEditorModelShader.fsh`,
+`ItemEditorModelShader.vsh`, `ItemEditorStampShader.vsh`
 
 ### `assets/shaders/editor/placementicon/`
 
@@ -2147,8 +2165,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/editor/treeviewer/`
 
-`TreeViewerBarkShader.fsh`, `TreeViewerImpostorShader.fsh`, `TreeViewerImpostorShader.vsh`, `TreeViewerLeafShader.fsh`,
-`TreeViewerLight.glsl`
+`TreeViewerBarkShader.fsh`, `TreeViewerImpostorShader.fsh`, `TreeViewerImpostorShader.vsh`, `TreeViewerLeafShader.fsh`
 
 ### `assets/shaders/editor/imageeditor/`
 
@@ -2156,8 +2173,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/editor/uveditor/`
 
-`UVEditorBackgroundShader.fsh`, `UVEditorBackgroundShader.vsh`, `UVEditorOverlayShader.fsh`,
-`UVEditorOverlayShader.vsh`
+`UVEditorBackgroundShader.fsh`, `UVEditorBackgroundShader.vsh`, `UVEditorOverlayShader.vsh`
 
 ### `assets/shaders/editor/worldeditor/`
 
@@ -2169,7 +2185,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/editor/worldmap/`
 
-`WorldMapGlobeTileShader.fsh`, `WorldMapMarkerShader.fsh`, `WorldMapMarkerShader.vsh`, `WorldMapTileShader.fsh`, `WorldMapTileShader.vsh`
+`WorldMapGlobeTileShader.fsh`, `WorldMapMarkerShader.fsh`, `WorldMapMarkerShader.vsh`, `WorldMapTileShader.fsh`
 
 ### `assets/shaders/fonts/standard/`
 
@@ -2177,13 +2193,14 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/includes/`
 
-`BlockOrientationMapData.glsl`, `CameraData.glsl`, `CelestialData.glsl`, `ContentData.glsl`, `CoveringData.glsl`,
-`GBufferData.glsl`, `GBufferNormal.glsl`, `GBufferSurface.glsl`, `GridCoordinateData.glsl`, `ItemRotationData.glsl`,
-`MacroCoverageData.glsl`, `MacroCoverageUtility.glsl`, `MacroWaterData.glsl`, `MaterialSpecular.glsl`,
-`MoonLightData.glsl`, `NaturalNoiseData.glsl`, `NoiseUtility.glsl`, `OceanData.glsl`, `OrthoData.glsl`,
-`PlayerPositionData.glsl`, `PostProcessData.glsl`, `PrecipitationData.glsl`, `QuadRecord.glsl`, `SettingsData.glsl`,
-`SkyColorData.glsl`, `SliceData.glsl`, `SunLightData.glsl`, `TileTextures.glsl`, `TimeData.glsl`, `WeatherMapData.glsl`,
-`WeatherMapUtility.glsl`, `WindData.glsl`, `WorldCurvature.glsl`, `WorldShapeData.glsl`
+`Angles.glsl`, `BlockOrientationMapData.glsl`, `CameraData.glsl`, `CelestialData.glsl`, `ContentData.glsl`,
+`CoveringData.glsl`, `FaceDirection.glsl`, `GBufferData.glsl`, `GBufferNormal.glsl`, `GBufferSurface.glsl`,
+`GridCoordinateData.glsl`, `ItemRotationData.glsl`, `Luma.glsl`, `MacroCoverageData.glsl`, `MacroCoverageUtility.glsl`,
+`MacroWaterData.glsl`, `MaterialSpecular.glsl`, `MoonLightData.glsl`, `NaturalNoiseData.glsl`, `NoiseUtility.glsl`,
+`OceanData.glsl`, `OrderedDither.glsl`, `OrthoData.glsl`, `PackedColor.glsl`, `PlayerPositionData.glsl`,
+`PostProcessData.glsl`, `PrecipitationData.glsl`, `QuadRecord.glsl`, `RotatedGrid.glsl`, `ScreenPass.glsl`,
+`SettingsData.glsl`, `SkyColorData.glsl`, `SliceData.glsl`, `SunLightData.glsl`, `TileTextures.glsl`, `TimeData.glsl`,
+`WeatherMapData.glsl`, `WeatherMapUtility.glsl`, `WindData.glsl`, `WorldCurvature.glsl`, `WorldShapeData.glsl`
 
 ### `assets/shaders/items/equipment/`
 
@@ -2195,7 +2212,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/items/inventory/`
 
-`InventoryItemShader.fsh`, `InventoryItemShader.vsh`, `InventoryVehicleShader.fsh`, `InventoryVehicleShader.vsh`
+`InventoryItemShader.fsh`, `InventoryItemShader.vsh`
 
 ### `assets/shaders/items/painted/`
 
@@ -2251,7 +2268,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/postprocessing/effects/`
 
-`PostBlurShader.fsh`, `PostCompositeShader.fsh`, `PostEffectShader.vsh`, `PostPrefilterShader.fsh`
+`PostBlurShader.fsh`, `PostCompositeShader.fsh`, `PostPrefilterShader.fsh`
 
 ### `assets/shaders/postprocessing/effects/includes/`
 
@@ -2263,7 +2280,7 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/postprocessing/lighting/`
 
-`LightingShader.fsh`, `LightingShader.vsh`
+`LightingShader.fsh`
 
 ### `assets/shaders/postprocessing/lighting/includes/`
 
@@ -2271,11 +2288,11 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/postprocessing/ssao/`
 
-`SSAOData.glsl`, `SSAOOcclusion.glsl`, `SSAOShader.fsh`, `SSAOShader.vsh`
+`SSAOData.glsl`, `SSAOOcclusion.glsl`, `SSAOShader.fsh`
 
 ### `assets/shaders/shipwright/`
 
-`ShipwrightPaperShader.fsh`, `ShipwrightPaperShader.vsh`
+`ShipwrightPaperShader.fsh`
 
 ### `assets/shaders/sky/squint/`
 
@@ -2297,8 +2314,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 ### `assets/shaders/surface/includes/`
 
 `Bevel.glsl`, `CloudShadow.glsl`, `Content.glsl`, `Coverage.glsl`, `FaceGradient.glsl`, `HeightDisplacement.glsl`,
-`MacroGround.glsl`, `MacroPaint.glsl`, `NearTerrainNoise.glsl`, `Normal.glsl`, `PatchCulling.glsl`, `SurfaceTessellationTier.glsl`, `SurfaceTierFlat.glsl`,
-`SurfaceTierFull.glsl`, `TiledSampling.glsl`
+`MacroGround.glsl`, `MacroPaint.glsl`, `NearTerrainNoise.glsl`, `Normal.glsl`, `PatchCulling.glsl`,
+`SurfaceTessellationTier.glsl`, `SurfaceTierFlat.glsl`, `SurfaceTierFull.glsl`, `TiledSampling.glsl`
 
 ### `assets/shaders/surface/macro/`
 
@@ -2318,8 +2335,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/trees/includes/`
 
-`TreeBark.glsl`, `TreeBarkShading.glsl`, `TreeDither.glsl`, `TreeFade.glsl`, `TreeFar.glsl`, `TreeImpostor.glsl`,
-`TreeImpostorFade.glsl`, `TreeLeaf.glsl`, `TreeLeafSprig.glsl`, `TreeShading.glsl`
+`TreeBark.glsl`, `TreeBarkShading.glsl`, `TreeFade.glsl`, `TreeFar.glsl`, `TreeImpostor.glsl`, `TreeImpostorFade.glsl`,
+`TreeLeaf.glsl`, `TreeLeafSprig.glsl`, `TreeShading.glsl`
 
 ### `assets/shaders/trees/leaf/`
 
@@ -2327,7 +2344,8 @@ is `AbyssalOoze_a.png` through `AbyssalOoze_spec.png`). `(no suffix)` is the bar
 
 ### `assets/shaders/util/`
 
-`BlitShader.fsh`, `BlitShader.vsh`, `PlanarPassShader.vsh`, `SphericalPassShader.vsh`
+`BlitShader.fsh`, `BlitShader.vsh`, `PlanarPassShader.vsh`, `ScreenPassShader.vsh`, `SphericalPassShader.vsh`,
+`UniformColorShader.fsh`, `VertexColorShader.fsh`, `ViewRectShader.vsh`
 
 ### `assets/shaders/vitality/`
 

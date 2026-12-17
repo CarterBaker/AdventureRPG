@@ -101,6 +101,7 @@ public enum ImageMap {
             MapPaintRule paintRule,
             MapGenerator generator,
             MapGenerateOption... options) {
+
         this.label = label;
         this.exportSuffix = exportSuffix;
         this.neutralColor = neutralColor;
@@ -115,23 +116,18 @@ public enum ImageMap {
         return label;
     }
 
-    // The suffix an exported map's PNG takes after the image's name, the alias the engine's textures know it by where
-    // it takes one (a, n, h, ao, rough, m, s, e, tint) and a name no alias holds otherwise, so Import never mistakes it
     public String getExportSuffix() {
         return exportSuffix;
     }
 
-    // What the map holds where nothing marks it, RGBA8888, the value Erase lays on it
     public int getNeutralColor() {
         return neutralColor;
     }
 
-    // How a brush paints the map, keeping it within its range
     public MapPaintRule getPaintRule() {
         return paintRule;
     }
 
-    // How the map is worked out of the image; null for the albedo, the image's layers themselves
     public MapGenerator getGenerator() {
         return generator;
     }

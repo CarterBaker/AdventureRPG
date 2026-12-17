@@ -58,12 +58,12 @@ public class FBOData extends DataPackage {
         int colorIndex = 0;
 
         for (int i = 0; i < attachments.size(); i++) {
-            AttachmentStruct attachment = attachments.get(i);
+            AttachmentStruct attachmentStruct = attachments.get(i);
 
-            if (!attachment.isDepth() && !attachment.getName().isEmpty()) {
-                colorName2Index.put(attachment.getName(), colorIndex);
+            if (!attachmentStruct.isDepth() && !attachmentStruct.getName().isEmpty()) {
+                colorName2Index.put(attachmentStruct.getName(), colorIndex);
                 colorIndex++;
-            } else if (!attachment.isDepth()) {
+            } else if (!attachmentStruct.isDepth()) {
                 colorIndex++;
             }
         }

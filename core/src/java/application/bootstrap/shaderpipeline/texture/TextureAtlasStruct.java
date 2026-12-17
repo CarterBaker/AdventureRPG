@@ -19,6 +19,7 @@ public class TextureAtlasStruct extends StructPackage {
     // Constructor \\
 
     public TextureAtlasStruct(int atlasSize, BufferedImage atlas) {
+
         this.atlasSize = atlasSize;
         this.atlas = atlas;
     }

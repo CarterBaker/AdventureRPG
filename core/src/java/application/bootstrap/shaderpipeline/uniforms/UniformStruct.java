@@ -19,23 +19,26 @@ public class UniformStruct<T> extends StructPackage {
 
     // Constructor — standalone uniform \\
 
-    public UniformStruct(int uniformHandle, UniformAttributeStruct<T> attribute) {
-        this(uniformHandle, 0, attribute);
+    public UniformStruct(int uniformHandle, UniformAttributeStruct<T> uniformAttributeStruct) {
+        this(uniformHandle, 0, uniformAttributeStruct);
     }
 
     // Constructor — UBO uniform \\
 
-    public UniformStruct(int uniformHandle, int offset, UniformAttributeStruct<T> attribute) {
+    public UniformStruct(int uniformHandle, int offset, UniformAttributeStruct<T> uniformAttributeStruct) {
+
         this.uniformHandle = uniformHandle;
         this.offset = offset;
-        this.attribute = attribute;
+        this.attribute = uniformAttributeStruct;
     }
 
     // Utility \\
 
     public final void push() {
+
         if (uniformHandle == EngineSetting.GL_INVALID_LOCATION)
             return;
+
         attribute.push(uniformHandle);
     }
 

@@ -337,14 +337,11 @@ public class RuntimeSetting {
     public static final String SSAO_DATA_UBO = "SSAOData";
     public static final String UNIFORM_SSAO_NOISE = "u_texNoise";
     public static final String UNIFORM_SSAO_SAMPLES = "u_samples";
-    public static final String UNIFORM_SSAO_KERNEL_SIZE = "u_kernelSize";
     public static final String UNIFORM_SSAO_RADIUS = "u_radius";
     public static final String UNIFORM_SSAO_BIAS = "u_bias";
-    public static final int SSAO_KERNEL_SIZE = 64;
     public static final float SSAO_KERNEL_MIN_SCALE = 0.1f;
     public static final float SSAO_RADIUS = 0.3f;
     public static final float SSAO_BIAS = 0.025f;
-    public static final int SSAO_NOISE_SIZE = 4;
     public static final int SSAO_NOISE_CHANNELS = 3;
 
     // Post Effects

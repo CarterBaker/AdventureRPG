@@ -1,13 +1,15 @@
-#ifndef ITEM_SURFACE_GLSL
-#define ITEM_SURFACE_GLSL
+/*
+ * An item's surface read from its tile's maps as a character's is: ambient occlusion and metalness from the
+ * material map, roughness and emissive from the extra set, the highlight shaped by roughness about the item's own
+ * specular with a metal's taking its place (MaterialSpecular), so steel shines and mirrors the sky in its own
+ * colour and a torch's flame gives off light. A tile with no extra maps reads their defaults: neutral roughness and
+ * no glow.
+ */
 
 #include "includes/TileTextures.glsl"
 #include "includes/MaterialSpecular.glsl"
 
-// An item's surface read from its tile's maps as a character's is: ambient occlusion and metalness from the material
-// map, roughness and emissive from the extra set, the highlight shaped by roughness about the item's own specular with
-// a metal's taking its place (MaterialSpecular), so steel shines and mirrors the sky in its own colour and a torch's
-// flame gives off light. A tile with no extra maps reads their defaults: neutral roughness and no glow.
+const float ITEM_SPECULAR = 0.18;
 
 struct ItemSurface {
     vec4  albedo;
@@ -17,7 +19,6 @@ struct ItemSurface {
     float emissive;
 };
 
-// A face's surface at its UV. Takes derivatives, so call it from uniform control flow.
 ItemSurface sampleItemSurface(int tile, vec2 uv, float baseSpecular) {
     vec2     dx    = dFdx(uv);
     vec2     dy    = dFdy(uv);
@@ -34,5 +35,3 @@ ItemSurface sampleItemSurface(int tile, vec2 uv, float baseSpecular) {
 
     return surface;
 }
-
-#endif

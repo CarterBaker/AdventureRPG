@@ -22,16 +22,17 @@ public class PBOInstance extends InstancePackage {
     private final boolean[] pending = new boolean[2];
     private int writeSlot;
 
-    private WindowInstance allocatedWindow;
+    private WindowInstance windowInstance;
     private int width;
     private int height;
 
     // Constructor \\
 
-    public void constructor(int pboA, int pboB, WindowInstance window, int width, int height) {
+    public void constructor(int pboA, int pboB, WindowInstance windowInstance, int width, int height) {
+
         this.pboHandles[0] = pboA;
         this.pboHandles[1] = pboB;
-        this.allocatedWindow = window;
+        this.windowInstance = windowInstance;
         this.width = width;
         this.height = height;
     }
@@ -43,16 +44,16 @@ public class PBOInstance extends InstancePackage {
 
     // Capture \\
 
-    public boolean capture(WindowInstance window, int width, int height, ByteBuffer destination) {
-        return pboManager.capture(this, window, width, height, destination);
+    public boolean capture(WindowInstance windowInstance, int width, int height, ByteBuffer destination) {
+        return pboManager.capture(this, windowInstance, width, height, destination);
     }
 
-    public boolean captureFbo(WindowInstance window, FBOInstance fbo, ByteBuffer destination) {
-        return pboManager.captureFbo(this, window, fbo, destination);
+    public boolean captureFbo(WindowInstance windowInstance, FBOInstance fboInstance, ByteBuffer destination) {
+        return pboManager.captureFbo(this, windowInstance, fboInstance, destination);
     }
 
-    public void queue(WindowInstance window, int width, int height) {
-        pboManager.queue(this, window, width, height);
+    public void queue(WindowInstance windowInstance, int width, int height) {
+        pboManager.queue(this, windowInstance, width, height);
     }
 
     public boolean tryRetrieve(ByteBuffer destination) {
@@ -66,6 +67,7 @@ public class PBOInstance extends InstancePackage {
     }
 
     public void setPboHandles(int pboA, int pboB) {
+
         this.pboHandles[0] = pboA;
         this.pboHandles[1] = pboB;
     }
@@ -83,14 +85,15 @@ public class PBOInstance extends InstancePackage {
     }
 
     public WindowInstance getAllocatedWindow() {
-        return allocatedWindow;
+        return windowInstance;
     }
 
-    public void setAllocatedWindow(WindowInstance window) {
-        this.allocatedWindow = window;
+    public void setAllocatedWindow(WindowInstance windowInstance) {
+        this.windowInstance = windowInstance;
     }
 
     public void setSize(int width, int height) {
+
         this.width = width;
         this.height = height;
     }

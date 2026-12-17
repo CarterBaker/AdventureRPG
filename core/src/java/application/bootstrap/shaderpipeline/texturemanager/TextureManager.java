@@ -31,7 +31,7 @@ public class TextureManager extends ManagerPackage {
     // Internal
     private TexturePoolBranch texturePoolBranch;
     private TextureStreamBranch textureStreamBranch;
-    private AliasLibraryStruct aliasLibrary;
+    private AliasLibraryStruct aliasLibraryStruct;
 
     // Tile Palette
     private Object2IntOpenHashMap<String> textureName2TileID;
@@ -41,7 +41,7 @@ public class TextureManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> arrayName2ArrayID;
     private ObjectArrayList<TextureHandle> arrayID2TextureHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -61,7 +61,6 @@ public class TextureManager extends ManagerPackage {
         internalLoader.requestAll();
     }
 
-    // Bootstrap fills the base tier of every tile before the first frame
     @Override
     protected void start() {
         textureStreamBranch.completeStreaming();
@@ -72,10 +71,10 @@ public class TextureManager extends ManagerPackage {
 
         for (int arrayID = 0; arrayID < arrayID2TextureHandle.size(); arrayID++) {
 
-            TextureHandle handle = arrayID2TextureHandle.get(arrayID);
+            TextureHandle textureHandle = arrayID2TextureHandle.get(arrayID);
 
-            if (handle != null)
-                TextureGLSLUtility.deleteTextureArray(handle.getGpuHandle());
+            if (textureHandle != null)
+                TextureGLSLUtility.deleteTextureArray(textureHandle.getGpuHandle());
         }
 
         RegistryUtility.clearPalette(textureName2TileID, tileID2TextureHandle);
@@ -84,9 +83,10 @@ public class TextureManager extends ManagerPackage {
 
     // Management \\
 
-    void setAliasLibrary(AliasLibraryStruct aliasLibrary) {
-        this.aliasLibrary = aliasLibrary;
-        texturePoolBranch.stageExtra(0, TextureBakeUtility.bakeDefaultExtra(aliasLibrary,
+    void setAliasLibrary(AliasLibraryStruct aliasLibraryStruct) {
+
+        this.aliasLibraryStruct = aliasLibraryStruct;
+        texturePoolBranch.stageExtra(0, TextureBakeUtility.bakeDefaultExtra(aliasLibraryStruct,
                 new TextureCompressionScratchStruct()));
         texturePoolBranch.flush();
     }
@@ -101,16 +101,16 @@ public class TextureManager extends ManagerPackage {
                 arrayName2ArrayID, arrayID2TextureHandle, arrayName, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    // A baked tile's handle, its tier files handed to streaming and its fallback and extra maps to the pools
     void addStreamedTile(
-            TextureHandle handle,
+            TextureHandle textureHandle,
             File[] tierFiles,
             int tierCount,
             byte[][] fallbackMaps,
             byte[] extraMap) {
 
-        int tileID = handle.getTileID();
-        addTextureHandle(handle);
+        int tileID = textureHandle.getTileID();
+
+        addTextureHandle(textureHandle);
         textureStreamBranch.addTile(tileID, tierCount, tierFiles);
         texturePoolBranch.stageFallback(texturePoolBranch.assignFallbackLayer(tileID), fallbackMaps);
 
@@ -119,29 +119,29 @@ public class TextureManager extends ManagerPackage {
     }
 
     void flushUploads() {
+
         texturePoolBranch.flush();
         texturePoolBranch.pushLookup();
     }
 
-    private void addTextureHandle(TextureHandle handle) {
+    private void addTextureHandle(TextureHandle textureHandle) {
 
-        tileID2TextureHandle.set(handle.getTileID(), handle);
+        tileID2TextureHandle.set(textureHandle.getTileID(), textureHandle);
 
-        if (arrayID2TextureHandle.get(handle.getArrayID()) == null)
-            arrayID2TextureHandle.set(handle.getArrayID(), handle);
+        if (arrayID2TextureHandle.get(textureHandle.getArrayID()) == null)
+            arrayID2TextureHandle.set(textureHandle.getArrayID(), textureHandle);
     }
 
-    // Registers every glyph of a font atlas, each with its region of the atlas the font uploaded itself
-    public void register(TextureArrayStruct arrayStruct, int gpuHandle) {
+    public void register(TextureArrayStruct textureArrayStruct, int gpuHandle) {
 
-        float invAtlas = 1.0f / arrayStruct.getAtlasPixelSize();
-        int arrayID = registerArrayName(arrayStruct.getName());
+        float invAtlas = 1.0f / textureArrayStruct.getAtlasPixelSize();
+        int arrayID = registerArrayName(textureArrayStruct.getName());
 
-        for (TextureTileStruct tile : arrayStruct.getTileCoordinateMap().values()) {
+        for (TextureTileStruct tile : textureArrayStruct.getTileCoordinateMap().values()) {
 
-            TextureData data = new TextureData(
+            TextureData textureData = new TextureData(
                     tile.getName(), registerTileName(tile.getName()),
-                    arrayID, arrayStruct.getName(),
+                    arrayID, textureArrayStruct.getName(),
                     gpuHandle,
                     tile.getTileWidth(), tile.getTileHeight(),
                     tile.getAtlasX() * invAtlas,
@@ -151,9 +151,10 @@ public class TextureManager extends ManagerPackage {
                     EngineSetting.PACKED_COLOR_WHITE,
                     null);
 
-            TextureHandle handle = create(TextureHandle.class);
-            handle.constructor(data);
-            addTextureHandle(handle);
+            TextureHandle textureHandle = create(TextureHandle.class);
+
+            textureHandle.constructor(textureData);
+            addTextureHandle(textureHandle);
         }
     }
 
@@ -163,19 +164,16 @@ public class TextureManager extends ManagerPackage {
         ((TextureLoader) internalLoader).request(arrayName);
     }
 
-    // Every baked texture pack, by the array name its tiles are listed under, in name order
     public ObjectArrayList<String> getPackNames() {
         return ((TextureLoader) internalLoader).getArrayNames();
     }
 
     // Streaming \\
 
-    // A texture user in the world, referencing its tiles for as long as it occupies the given bounds in blocks
     public int registerTextureUser(IntArrayList tileIDs, float minX, float minZ, float maxX, float maxZ) {
         return textureStreamBranch.registerUser(tileIDs, false, minX, minZ, maxX, maxZ);
     }
 
-    // A texture user on screen, such as an open inventory, which wants every tier its tiles have
     public int registerScreenTextureUser(IntArrayList tileIDs) {
         return textureStreamBranch.registerUser(tileIDs, true, 0f, 0f, 0f, 0f);
     }
@@ -192,7 +190,6 @@ public class TextureManager extends ManagerPackage {
         textureStreamBranch.removeUser(user);
     }
 
-    // Fills every tier the texture users want at once, before play begins
     public void completeTextureStreaming() {
         textureStreamBranch.completeStreaming();
     }
@@ -209,34 +206,28 @@ public class TextureManager extends ManagerPackage {
         return texturePoolBranch.getAnisotropy();
     }
 
-    // The GL texture a tile sampler uniform reads, GL_HANDLE_NONE for any uniform that is not one
     public int getTileSamplerHandle(String uniformName) {
         return texturePoolBranch.getSamplerHandle(uniformName);
     }
 
-    // Puts a tile baked again, as the editor paints it, into every pool it is resident in
-    public void replaceTileBake(int tileID, TextureBakeStruct bake) {
-        textureStreamBranch.replaceBake(tileID, bake);
+    public void replaceTileBake(int tileID, TextureBakeStruct textureBakeStruct) {
+        textureStreamBranch.replaceBake(tileID, textureBakeStruct);
     }
 
-    // A tile the editor baked and wrote into the assets, shown at once
-    public void applyTileBake(TextureBakeStruct bake) {
-        applyTileBake(new File(EngineSetting.BAKED_TEXTURE_PATH), bake);
+    public void applyTileBake(TextureBakeStruct textureBakeStruct) {
+        applyTileBake(new File(EngineSetting.BAKED_TEXTURE_PATH), textureBakeStruct);
     }
 
-    // A tile baked and written under a bake root, shown at once: put in place of the one loaded, or loaded new as
-    // bootstrap loads every tile
-    public void applyTileBake(File bakeRoot, TextureBakeStruct bake) {
+    public void applyTileBake(File bakeRoot, TextureBakeStruct textureBakeStruct) {
 
-        if (hasTexture(bake.getTileName())) {
-            replaceTileBake(getTileIDFromTextureName(bake.getTileName()), bake);
+        if (hasTexture(textureBakeStruct.getTileName())) {
+            replaceTileBake(getTileIDFromTextureName(textureBakeStruct.getTileName()), textureBakeStruct);
             return;
         }
 
-        loadBakedTile(bakeRoot, bake.getTileName());
+        loadBakedTile(bakeRoot, textureBakeStruct.getTileName());
     }
 
-    // A tile already baked under a bake root and not yet loaded, read and uploaded as bootstrap loads every tile
     public void loadBakedTile(File bakeRoot, String tileName) {
         ((TextureLoader) internalLoader).loadBakedTile(bakeRoot, tileName);
     }
@@ -244,7 +235,7 @@ public class TextureManager extends ManagerPackage {
     // Accessible \\
 
     public AliasLibraryStruct getAliasLibrary() {
-        return aliasLibrary;
+        return aliasLibraryStruct;
     }
 
     public boolean hasTexture(String textureName) {
@@ -257,6 +248,7 @@ public class TextureManager extends ManagerPackage {
             String arrayName = textureName.contains(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR)
                     ? textureName.substring(0, textureName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR))
                     : textureName;
+
             request(arrayName);
         }
 
@@ -268,12 +260,12 @@ public class TextureManager extends ManagerPackage {
 
     public TextureHandle getTextureHandleFromTileID(int tileID) {
 
-        TextureHandle handle = RegistryUtility.getHandle(tileID2TextureHandle, tileID);
+        TextureHandle textureHandle = RegistryUtility.getHandle(tileID2TextureHandle, tileID);
 
-        if (handle == null)
+        if (textureHandle == null)
             throwException("No handle registered for tile ID: " + tileID);
 
-        return handle;
+        return textureHandle;
     }
 
     public TextureHandle getTextureHandleFromTextureName(String textureName) {
@@ -297,12 +289,12 @@ public class TextureManager extends ManagerPackage {
 
     public TextureHandle getTextureHandleFromArrayID(int arrayID) {
 
-        TextureHandle handle = RegistryUtility.getHandle(arrayID2TextureHandle, arrayID);
+        TextureHandle textureHandle = RegistryUtility.getHandle(arrayID2TextureHandle, arrayID);
 
-        if (handle == null)
+        if (textureHandle == null)
             throwException("No handle registered for array ID: " + arrayID);
 
-        return handle;
+        return textureHandle;
     }
 
     public TextureHandle getTextureHandleFromArrayName(String arrayName) {
@@ -316,13 +308,14 @@ public class TextureManager extends ManagerPackage {
 
         for (int tileID = 0; tileID < tileID2TextureHandle.size(); tileID++) {
 
-            TextureHandle handle = tileID2TextureHandle.get(tileID);
+            TextureHandle textureHandle = tileID2TextureHandle.get(tileID);
 
-            if (handle != null && handle.getArrayID() == arrayID)
-                textureNames.add(handle.getTileName());
+            if (textureHandle != null && textureHandle.getArrayID() == arrayID)
+                textureNames.add(textureHandle.getTileName());
         }
 
         textureNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return textureNames;
     }
 

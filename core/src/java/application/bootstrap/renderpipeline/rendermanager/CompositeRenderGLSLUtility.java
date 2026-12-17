@@ -18,6 +18,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     // Pass State \\
 
     static void beginScenePass() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_DEPTH_TEST);
         EngineContext.gl20.glDepthFunc(EngineSetting.GL_LEQUAL);
         EngineContext.gl20.glDepthMask(true);
@@ -26,6 +27,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     }
 
     static void beginUIPass(boolean premultiplied) {
+
         EngineContext.gl20.glDisable(EngineSetting.GL_DEPTH_TEST);
         EngineContext.gl20.glDepthMask(false);
         EngineContext.gl20.glEnable(EngineSetting.GL_BLEND);
@@ -34,8 +36,8 @@ class CompositeRenderGLSLUtility extends EngineUtility {
                 EngineSetting.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    // Straight color over the screen, its alpha laid over as coverage, so a transparent window reads premultiplied
     static void beginScreenPass() {
+
         EngineContext.gl20.glDisable(EngineSetting.GL_DEPTH_TEST);
         EngineContext.gl20.glDepthMask(false);
         EngineContext.gl20.glEnable(EngineSetting.GL_BLEND);
@@ -47,6 +49,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     }
 
     static void endPass() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_DEPTH_TEST);
         EngineContext.gl20.glDepthMask(true);
         EngineContext.gl20.glDisable(EngineSetting.GL_BLEND);
@@ -55,13 +58,16 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     // Upload \\
 
     static void updateInstanceVBO(int vbo, FloatBuffer data, int floatCount) {
+
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         EngineContext.gl20.glBufferSubData(EngineSetting.GL_ARRAY_BUFFER, 0, floatCount * Float.BYTES, data);
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);
     }
 
     static int createDynamicInstanceVBO(int maxInstances, int floatsPerInstance) {
+
         int vbo = EngineContext.gl20.glGenBuffer();
+
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         EngineContext.gl20.glBufferData(
                 EngineSetting.GL_ARRAY_BUFFER,
@@ -69,6 +75,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
                 null,
                 EngineSetting.GL_DYNAMIC_DRAW);
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);
+
         return vbo;
     }
 
@@ -85,11 +92,14 @@ class CompositeRenderGLSLUtility extends EngineUtility {
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, meshVBOHandle);
 
         int meshStride = 0;
+
         for (int i = 0; i < meshAttrSizes.length; i++)
             meshStride += meshAttrSizes[i];
+
         int meshStrideBytes = meshStride * Float.BYTES;
 
         int meshOffsetBytes = 0;
+
         for (int i = 0; i < meshAttrSizes.length; i++) {
             EngineContext.gl20.glEnableVertexAttribArray(i);
             EngineContext.gl20.glVertexAttribPointer(
@@ -98,15 +108,19 @@ class CompositeRenderGLSLUtility extends EngineUtility {
         }
 
         int instanceStride = 0;
+
         for (int i = 0; i < instanceAttrSizes.length; i++)
             instanceStride += instanceAttrSizes[i];
+
         int instanceStrideBytes = instanceStride * Float.BYTES;
 
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, instanceVBOHandle);
 
         int instanceOffsetBytes = 0;
+
         for (int i = 0; i < instanceAttrSizes.length; i++) {
             int location = meshAttrSizes.length + i;
+
             EngineContext.gl20.glEnableVertexAttribArray(location);
             EngineContext.gl20.glVertexAttribPointer(
                     location,
@@ -129,6 +143,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     // Draw \\
 
     static void drawElementsInstanced(int vao, int indexCount, int instanceCount) {
+
         EngineContext.gl30.glBindVertexArray(vao);
         EngineContext.gl30.glDrawElementsInstanced(
                 EngineSetting.GL_TRIANGLES, indexCount, EngineSetting.GL_UNSIGNED_SHORT, 0, instanceCount);
@@ -138,6 +153,7 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     // Scissor \\
 
     static void enableScissor(int x, int y, int w, int h) {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_SCISSOR_TEST);
         EngineContext.gl20.glScissor(x, y, w, h);
     }
@@ -155,7 +171,9 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     // UBO \\
 
     static void bindUniformBlock(int shaderProgram, String blockName, int bindingPoint) {
+
         int blockIndex = EngineContext.gl30.glGetUniformBlockIndex(shaderProgram, blockName);
+
         if (blockIndex != EngineSetting.GL_INVALID_INDEX)
             EngineContext.gl30.glUniformBlockBinding(shaderProgram, blockIndex, bindingPoint);
     }
@@ -170,8 +188,10 @@ class CompositeRenderGLSLUtility extends EngineUtility {
     }
 
     static void deleteVAO(int handle) {
+
         if (handle == 0)
             return;
+
         EngineContext.gl30.glDeleteVertexArray(handle);
     }
 }

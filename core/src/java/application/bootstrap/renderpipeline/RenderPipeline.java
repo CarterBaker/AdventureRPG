@@ -19,6 +19,7 @@ public class RenderPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(CameraManager.class);
         create(FBOManager.class);
         create(PBOManager.class);

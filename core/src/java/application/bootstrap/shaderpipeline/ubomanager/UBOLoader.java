@@ -17,12 +17,12 @@ class UBOLoader extends LoaderPackage {
     // Internal
     private File root;
     private UBOManager uboManager;
-    private UBOBuilder internalBuilder;
+    private UBOBuilder uboBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> uboName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -34,6 +34,7 @@ class UBOLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             uboName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -41,7 +42,7 @@ class UBOLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(UBOBuilder.class);
+        this.uboBuilder = create(UBOBuilder.class);
     }
 
     @Override
@@ -53,7 +54,7 @@ class UBOLoader extends LoaderPackage {
 
     @Override
     protected void load(File file) {
-        uboManager.buildBuffer(internalBuilder.parse(file));
+        uboManager.buildBuffer(uboBuilder.parse(file));
     }
 
     // On-Demand \\

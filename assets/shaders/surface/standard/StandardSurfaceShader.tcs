@@ -1,4 +1,12 @@
 #version 400 core
+
+/*
+ * Tessellation control stage of the standard surface. Each quad is one patch of four corners: a patch wholly
+ * outside the view is dropped, and every other takes the near density while the chunk owning its origin sub-block
+ * lies within the density margin of the detail radius, one vertex per edge-word entry otherwise, so patches sharing
+ * an edge always tessellate it alike. The corners' values pass through unchanged.
+ */
+
 layout(vertices = 4) out;
 
 in  vec3  tcWorldPos[];
@@ -34,14 +42,6 @@ out float teContent[];
 #include "surface/includes/SurfaceTessellationTier.glsl"
 #include "surface/includes/PatchCulling.glsl"
 
-// Tessellation-level control point. The density is resolved once per patch from the chunk that owns the
-// patch's origin sub-block, so every patch of a chunk agrees and the two perpendicular faces of one block
-// can never land in different chunks and pick different densities along the edge they share. Near levels
-// place a vertex every quarter block and far levels one per edge-word entry, so every level is a whole
-// number and every vertex falls on the quarter-block lattice; with merges capped at ten blocks the near
-// level tops out at 40 and never approaches the hardware clamp. A patch wholly outside the view is dropped
-// with zero levels before it is evaluated (see PatchCulling.glsl).
-
 void main() {
     gl_out[gl_InvocationID].gl_Position = gl_in[gl_InvocationID].gl_Position;
     teWorldPos [gl_InvocationID] = tcWorldPos [gl_InvocationID];
@@ -59,7 +59,6 @@ void main() {
     teContent  [gl_InvocationID] = tcContent  [gl_InvocationID];
 
     if (gl_InvocationID == 0) {
-
         if (isPatchOutsideView(tcWorldPos[0], tcWorldPos[1], tcWorldPos[2], tcWorldPos[3])) {
             gl_TessLevelOuter[0] = 0.0;
             gl_TessLevelOuter[1] = 0.0;
@@ -76,7 +75,7 @@ void main() {
             tcWorldPos[0], tcWorldPos[1], tcWorldPos[3], tcNormal[0]);
 
         float chunkDistSq = computeDistanceFromPlayerSq(chunkCenter);
-        float entryBlocks = tcEdgeCells[0] * SUB_BLOCK_SIZE;
+        float entryBlocks = tcEdgeCells[0] * ENGINE_SUB_BLOCK_SIZE;
 
         float levelA = getEdgeTessLevel(chunkDistSq, tcSizeA[0], entryBlocks, nearDensityMaxSqDist);
         float levelB = getEdgeTessLevel(chunkDistSq, tcSizeB[0], entryBlocks, nearDensityMaxSqDist);

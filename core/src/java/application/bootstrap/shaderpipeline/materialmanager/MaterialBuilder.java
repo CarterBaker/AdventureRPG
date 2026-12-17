@@ -34,7 +34,7 @@ class MaterialBuilder extends BuilderPackage {
     private MaterialManager materialManager;
     private TextureManager textureManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -54,28 +54,28 @@ class MaterialBuilder extends BuilderPackage {
             return;
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String shaderName = ArpgUtility.validateString(arpg, "shader");
+        String shaderName = ArpgUtility.validateString(arpg, EngineSetting.MATERIAL_KEY_SHADER);
         ShaderHandle shaderHandle = shaderManager.getShaderHandleFromShaderName(shaderName);
 
         // UBOs
         Object2ObjectOpenHashMap<String, UBOHandle> sourceUBOs = new Object2ObjectOpenHashMap<>();
 
-        if (arpg.has("ubos")) {
-            ArpgObjectStruct ubosArpg = arpg.getAsObject("ubos");
+        if (arpg.has(EngineSetting.MATERIAL_KEY_UBOS)) {
+            ArpgObjectStruct ubosArpg = arpg.getAsObject(EngineSetting.MATERIAL_KEY_UBOS);
+
             for (String uboName : ubosArpg.keySet())
                 sourceUBOs.put(uboName, uboManager.getUBOHandleFromUBOName(uboName));
         }
 
-        // Uniforms — clone all from shader, apply ARPG overrides where declared
         Object2ObjectOpenHashMap<String, UniformStruct<?>> shaderUniforms = shaderHandle.getCompiledUniforms();
         Object2ObjectOpenHashMap<String, UniformStruct<?>> uniforms = new Object2ObjectOpenHashMap<>();
 
         for (String uniformName : shaderUniforms.keySet())
             uniforms.put(uniformName, seedTileSampler(uniformName, shaderUniforms.get(uniformName).clone()));
 
-        if (arpg.has("uniforms")) {
+        if (arpg.has(EngineSetting.MATERIAL_KEY_UNIFORMS)) {
 
-            ArpgObjectStruct uniformsArpg = arpg.getAsObject("uniforms");
+            ArpgObjectStruct uniformsArpg = arpg.getAsObject(EngineSetting.MATERIAL_KEY_UNIFORMS);
 
             for (String uniformName : uniformsArpg.keySet()) {
 
@@ -89,15 +89,16 @@ class MaterialBuilder extends BuilderPackage {
                 UniformAttributeStruct<?> attribute = uniform.attribute();
 
                 if (isSamplerType(attribute.getUniformType())
-                        && uniformArpg.has("value")
-                        && uniformArpg.get("value").isValue()
-                        && !uniformArpg.get("value").getAsValue().isNumber()) {
+                        && uniformArpg.has(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE)
+                        && uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).isValue()
+                        && !uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsValue().isNumber()) {
 
-                    String textureName = uniformArpg.get("value").getAsString();
+                    String textureName = uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsString();
                     int gpuHandle = resolveTextureHandle(textureName, uniformName, materialName);
 
                     @SuppressWarnings("unchecked")
                     UniformAttributeStruct<Integer> samplerAttr = (UniformAttributeStruct<Integer>) attribute;
+
                     samplerAttr.set(gpuHandle);
                 } else {
                     UniformUtility.applyFromArpgObject(attribute, uniformName, uniformArpg);
@@ -107,16 +108,17 @@ class MaterialBuilder extends BuilderPackage {
 
         // Construct
         int materialID = materialManager.registerMaterialName(materialName);
-        MaterialData data = new MaterialData(
+        MaterialData materialData = new MaterialData(
                 materialName,
                 materialID,
                 shaderHandle,
                 sourceUBOs,
                 uniforms);
 
-        MaterialHandle handle = create(MaterialHandle.class);
-        handle.constructor(data);
-        materialManager.addMaterial(handle);
+        MaterialHandle materialHandle = create(MaterialHandle.class);
+
+        materialHandle.constructor(materialData);
+        materialManager.addMaterial(materialHandle);
     }
 
     // Sampler Resolution \\
@@ -126,16 +128,15 @@ class MaterialBuilder extends BuilderPackage {
                 || type == UniformType.SAMPLE_IMAGE_2D_ARRAY;
     }
 
-    // A tile sampler is bound to its pool by name, as a uniform block is, so no material names it
     @SuppressWarnings("unchecked")
-    private UniformStruct<?> seedTileSampler(String uniformName, UniformStruct<?> uniform) {
+    private UniformStruct<?> seedTileSampler(String uniformName, UniformStruct<?> uniformStruct) {
 
         int gpuHandle = textureManager.getTileSamplerHandle(uniformName);
 
         if (gpuHandle != EngineSetting.GL_HANDLE_NONE)
-            ((UniformAttributeStruct<Integer>) uniform.attribute()).set(gpuHandle);
+            ((UniformAttributeStruct<Integer>) uniformStruct.attribute()).set(gpuHandle);
 
-        return uniform;
+        return uniformStruct;
     }
 
     private int resolveTextureHandle(

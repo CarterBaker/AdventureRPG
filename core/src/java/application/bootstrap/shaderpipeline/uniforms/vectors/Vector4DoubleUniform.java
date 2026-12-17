@@ -39,7 +39,6 @@ public final class Vector4DoubleUniform extends UniformAttributeStruct<Vector4Do
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Vector4Double vector)
             applyValue(vector);
         else

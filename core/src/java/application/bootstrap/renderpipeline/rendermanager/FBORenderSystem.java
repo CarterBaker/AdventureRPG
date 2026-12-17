@@ -55,84 +55,263 @@ public class FBORenderSystem extends SystemPackage {
     private ObjectArrayList<FBOStandInStruct> standIns;
 
     // Scratch
-    private final Vector4 destRectScratch = new Vector4();
-    private final Vector2 resolutionScratch = new Vector2();
+    private Vector4 destinationVector4;
+    private Vector2 resolutionVector2;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
+        // Blit
         fbo2BlitModel = new Object2ObjectOpenHashMap<>();
         window2BlitQueue = new Object2ObjectOpenHashMap<>();
+
+        // Capture
         window2CaptureTarget = new Object2ObjectOpenHashMap<>();
+
+        // Stand-In
         window2StandIn = new Object2ObjectOpenHashMap<>();
         standIns = new ObjectArrayList<>();
+
+        // Scratch
+        destinationVector4 = new Vector4();
+        resolutionVector2 = new Vector2();
     }
 
     @Override
     protected void get() {
+
         meshManager = get(MeshManager.class);
         materialManager = get(MaterialManager.class);
         renderManager = get(RenderManager.class);
     }
 
-    // Accessible \\
+    // Push \\
 
-    public void pushFbo(FBOInstance fbo, int layer, WindowInstance window) {
-        pushFbo(fbo, layer, window, null, EngineSetting.SCREEN_ORDER_FOREGROUND);
+    public void pushFbo(FBOInstance fboInstance, int layer, WindowInstance windowInstance) {
+        pushFbo(fboInstance, layer, windowInstance, null, EngineSetting.SCREEN_ORDER_FOREGROUND);
     }
 
-    public void pushFbo(FBOInstance fbo, int layer, WindowInstance window, FBODestinationStruct destRect) {
-        pushFbo(fbo, layer, window, destRect, EngineSetting.SCREEN_ORDER_FOREGROUND);
+    public void pushFbo(
+            FBOInstance fboInstance,
+            int layer,
+            WindowInstance windowInstance,
+            FBODestinationStruct fboDestinationStruct) {
+        pushFbo(fboInstance, layer, windowInstance, fboDestinationStruct, EngineSetting.SCREEN_ORDER_FOREGROUND);
     }
 
-    public void pushFbo(FBOInstance fbo, int layer, WindowInstance window, int screenOrder) {
-        pushFbo(fbo, layer, window, null, screenOrder);
+    public void pushFbo(FBOInstance fboInstance, int layer, WindowInstance windowInstance, int screenOrder) {
+        pushFbo(fboInstance, layer, windowInstance, null, screenOrder);
     }
 
-    public void pushFbo(FBOInstance fbo, int layer, WindowInstance window, FBODestinationStruct destRect,
+    public void pushFbo(
+            FBOInstance fboInstance,
+            int layer,
+            WindowInstance windowInstance,
+            FBODestinationStruct fboDestinationStruct,
             int screenOrder) {
 
-        if (fbo == null || window == null)
+        if (fboInstance == null || windowInstance == null)
             return;
 
-        if (window.isWithdrawn())
+        if (windowInstance.isWithdrawn())
             return;
 
-        WindowInstance target = window.hasCompositeTarget() ? window.getCompositeTarget() : window;
+        WindowInstance targetWindowInstance = windowInstance.hasCompositeTarget()
+                ? windowInstance.getCompositeTarget() : windowInstance;
 
-        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(target);
+        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(targetWindowInstance);
+
         if (queue == null) {
             queue = new ObjectArrayList<>();
-            window2BlitQueue.put(target, queue);
+            window2BlitQueue.put(targetWindowInstance, queue);
         }
 
         if (queue.size() >= EngineSetting.MAX_RENDER_CALLS_PER_FRAME)
             return;
 
-        int sortKey = window.getZOrder() * EngineSetting.FBO_LAYER_STRIDE + layer;
+        int sortKey = windowInstance.getZOrder() * EngineSetting.FBO_LAYER_STRIDE + layer;
 
-        fbo.setPushData(window, layer, sortKey, screenOrder, resolveDestRect(window, destRect));
-        queue.add(fbo);
+        fboInstance.setPushData(
+                windowInstance, layer, sortKey, screenOrder, resolveDestRect(windowInstance, fboDestinationStruct));
+        queue.add(fboInstance);
     }
 
-    public void setBlitOverride(FBOInstance fbo, MeshData mesh, MaterialInstance material) {
-        if (fbo == null)
+    public void pushFboToTarget(
+            FBOInstance sourceFBOInstance,
+            FBOInstance targetFBOInstance,
+            int layer,
+            WindowInstance windowInstance) {
+
+        if (sourceFBOInstance == null || targetFBOInstance == null || windowInstance == null)
             return;
 
-        fbo.setBlitOverride(mesh, material);
-        fbo2BlitModel.remove(fbo);
+        renderManager.pushRenderCall(
+                bindBlitModel(sourceFBOInstance, null, windowInstance), targetFBOInstance, layer, windowInstance);
     }
 
-    public void pushBlits(WindowInstance window) {
-        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(window);
+    public FBOInstance findPushedFbo(WindowInstance windowInstance, int layer) {
+
+        WindowInstance targetWindowInstance = windowInstance.hasCompositeTarget()
+                ? windowInstance.getCompositeTarget() : windowInstance;
+        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(targetWindowInstance);
+
+        if (queue == null)
+            return null;
+
+        for (int i = 0; i < queue.size(); i++) {
+
+            FBOInstance fboInstance = queue.get(i);
+
+            if (fboInstance.getPushWindow() == windowInstance && fboInstance.getPushLayer() == layer)
+                return fboInstance;
+        }
+
+        return null;
+    }
+
+    public void withdrawPushedFbos(WindowInstance windowInstance, int fromLayer) {
+
+        WindowInstance targetWindowInstance = windowInstance.hasCompositeTarget()
+                ? windowInstance.getCompositeTarget() : windowInstance;
+        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(targetWindowInstance);
+
+        if (queue == null)
+            return;
+
+        for (int i = queue.size() - 1; i >= 0; i--) {
+
+            FBOInstance fboInstance = queue.get(i);
+
+            if (fboInstance.getPushWindow() == windowInstance && fboInstance.getPushLayer() >= fromLayer)
+                queue.remove(i);
+        }
+    }
+
+    // Capture \\
+
+    public void setCaptureTarget(WindowInstance windowInstance, FBOInstance fboInstance) {
+        window2CaptureTarget.put(windowInstance, fboInstance);
+    }
+
+    public void clearCaptureTarget(WindowInstance windowInstance) {
+        window2CaptureTarget.remove(windowInstance);
+    }
+
+    public void pushCaptures(WindowInstance windowInstance) {
+
+        if (window2CaptureTarget.isEmpty() && standIns.isEmpty())
+            return;
+
+        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(windowInstance);
+
+        if (queue == null || queue.isEmpty())
+            return;
+
+        for (int i = 0; i < queue.size(); i++) {
+
+            FBOInstance fboInstance = queue.get(i);
+            WindowInstance sourceWindowInstance = fboInstance.getPushWindow();
+            FBOStandInStruct fboStandInStruct = window2StandIn.get(sourceWindowInstance);
+            FBOInstance targetFBOInstance = fboStandInStruct != null ? fboStandInStruct.getGatherTarget()
+                    : window2CaptureTarget.get(sourceWindowInstance);
+
+            if (targetFBOInstance == null)
+                continue;
+
+            if (fboStandInStruct != null)
+                fboStandInStruct.setGathered(true);
+
+            renderManager.pushRenderCall(
+                    bindBlitModel(fboInstance, null, sourceWindowInstance),
+                    targetFBOInstance,
+                    fboInstance.getPushLayer(),
+                    sourceWindowInstance);
+        }
+
+        pushStandIns(windowInstance);
+    }
+
+    // Stand-In \\
+
+    public void setStandIn(
+            WindowInstance windowInstance,
+            FBOInstance gatherTargetFBOInstance,
+            FBOInstance fboInstance,
+            ModelInstance standInModelInstance) {
+
+        FBOStandInStruct fboStandInStruct = window2StandIn.get(windowInstance);
+
+        if (fboStandInStruct == null) {
+            fboStandInStruct = new FBOStandInStruct(windowInstance);
+            window2StandIn.put(windowInstance, fboStandInStruct);
+            standIns.add(fboStandInStruct);
+        }
+
+        fboStandInStruct.set(gatherTargetFBOInstance, fboInstance, standInModelInstance);
+    }
+
+    public void clearStandIn(WindowInstance windowInstance) {
+
+        FBOStandInStruct fboStandInStruct = window2StandIn.remove(windowInstance);
+
+        if (fboStandInStruct != null)
+            standIns.remove(fboStandInStruct);
+    }
+
+    private void pushStandIns(WindowInstance osWindowInstance) {
+        for (int i = 0; i < standIns.size(); i++) {
+
+            FBOStandInStruct fboStandInStruct = standIns.get(i);
+            WindowInstance sourceWindowInstance = fboStandInStruct.getWindow();
+            WindowInstance targetWindowInstance = sourceWindowInstance.hasCompositeTarget()
+                    ? sourceWindowInstance.getCompositeTarget() : sourceWindowInstance;
+
+            if (targetWindowInstance != osWindowInstance || !fboStandInStruct.isGathered())
+                continue;
+
+            fboStandInStruct.setGathered(false);
+            renderManager.pushRenderCall(
+                    fboStandInStruct.getStandInModel(),
+                    fboStandInStruct.getStandIn(),
+                    EngineSetting.FBO_STAND_IN_LAYER,
+                    sourceWindowInstance);
+
+            FBOInstance fboInstance = window2CaptureTarget.get(sourceWindowInstance);
+
+            if (fboInstance != null)
+                renderManager.pushRenderCall(
+                        bindBlitModel(fboStandInStruct.getStandIn(), null, sourceWindowInstance),
+                        fboInstance,
+                        EngineSetting.FBO_STAND_IN_LAYER,
+                        sourceWindowInstance);
+
+            pushFbo(fboStandInStruct.getStandIn(), EngineSetting.FBO_STAND_IN_LAYER, sourceWindowInstance);
+        }
+    }
+
+    // Blit \\
+
+    public void setBlitOverride(FBOInstance fboInstance, MeshData meshData, MaterialInstance materialInstance) {
+
+        if (fboInstance == null)
+            return;
+
+        fboInstance.setBlitOverride(meshData, materialInstance);
+        fbo2BlitModel.remove(fboInstance);
+    }
+
+    public void pushBlits(WindowInstance windowInstance) {
+
+        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(windowInstance);
 
         if (queue == null || queue.isEmpty())
             return;
 
         for (int i = 1; i < queue.size(); i++) {
-            FBOInstance entry = queue.get(i);
-            int entryKey = entry.getPushSortKey();
+            FBOInstance fboInstance = queue.get(i);
+            int entryKey = fboInstance.getPushSortKey();
             int j = i - 1;
 
             while (j >= 0 && queue.get(j).getPushSortKey() > entryKey) {
@@ -140,245 +319,117 @@ public class FBORenderSystem extends SystemPackage {
                 j--;
             }
 
-            queue.set(j + 1, entry);
+            queue.set(j + 1, fboInstance);
         }
 
         for (int i = 0; i < queue.size(); i++) {
-            FBOInstance fbo = queue.get(i);
+            FBOInstance fboInstance = queue.get(i);
 
-            if (isStoodIn(fbo))
+            if (isStoodIn(fboInstance))
                 continue;
 
-            ModelInstance model = bindBlitModel(fbo, fbo.getPushDestRect(), window);
+            ModelInstance modelInstance = bindBlitModel(fboInstance, fboInstance.getPushDestRect(), windowInstance);
 
-            renderManager.pushScreenCall(model, window, fbo.getPushScreenOrder());
+            renderManager.pushScreenCall(modelInstance, windowInstance, fboInstance.getPushScreenOrder());
         }
 
         queue.clear();
     }
 
-    public void pushFboToTarget(FBOInstance fbo, FBOInstance target, int layer, WindowInstance window) {
-
-        if (fbo == null || target == null || window == null)
-            return;
-
-        renderManager.pushRenderCall(bindBlitModel(fbo, null, window), target, layer, window);
+    public void removeBlitModel(FBOInstance fboInstance) {
+        fbo2BlitModel.remove(fboInstance);
     }
 
-    public void removeWindowResources(WindowInstance window) {
-        window2BlitQueue.remove(window);
-        clearCaptureTarget(window);
-        clearStandIn(window);
+    // Window Resources \\
+
+    public void removeWindowResources(WindowInstance windowInstance) {
+
+        window2BlitQueue.remove(windowInstance);
+        clearCaptureTarget(windowInstance);
+        clearStandIn(windowInstance);
     }
 
-    // The target the window pushed on the layer this frame, null when it pushed none there
-    public FBOInstance findPushedFbo(WindowInstance window, int layer) {
+    // Utility \\
 
-        WindowInstance target = window.hasCompositeTarget() ? window.getCompositeTarget() : window;
-        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(target);
+    private FBODestinationStruct resolveDestRect(
+            WindowInstance windowInstance,
+            FBODestinationStruct fboDestinationStruct) {
 
-        if (queue == null)
-            return null;
+        if (fboDestinationStruct != null)
+            return fboDestinationStruct;
 
-        for (int i = 0; i < queue.size(); i++) {
-
-            FBOInstance fbo = queue.get(i);
-
-            if (fbo.getPushWindow() == window && fbo.getPushLayer() == layer)
-                return fbo;
-        }
-
-        return null;
-    }
-
-    // Every target the window pushed this frame on the layer or above is taken back, so none of it is shown
-    public void withdrawPushedFbos(WindowInstance window, int fromLayer) {
-
-        WindowInstance target = window.hasCompositeTarget() ? window.getCompositeTarget() : window;
-        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(target);
-
-        if (queue == null)
-            return;
-
-        for (int i = queue.size() - 1; i >= 0; i--) {
-
-            FBOInstance fbo = queue.get(i);
-
-            if (fbo.getPushWindow() == window && fbo.getPushLayer() >= fromLayer)
-                queue.remove(i);
-        }
-    }
-
-    // Capture \\
-
-    // Every layer the window pushes from now on is also gathered into the target
-    public void setCaptureTarget(WindowInstance window, FBOInstance target) {
-        window2CaptureTarget.put(window, target);
-    }
-
-    public void clearCaptureTarget(WindowInstance window) {
-        window2CaptureTarget.remove(window);
-    }
-
-    // Queued just before the OS window's targets draw, so each capture target follows every layer it gathers, and
-    // each stand-in follows every layer its window gathered
-    public void pushCaptures(WindowInstance window) {
-
-        if (window2CaptureTarget.isEmpty() && standIns.isEmpty())
-            return;
-
-        ObjectArrayList<FBOInstance> queue = window2BlitQueue.get(window);
-
-        if (queue == null || queue.isEmpty())
-            return;
-
-        for (int i = 0; i < queue.size(); i++) {
-
-            FBOInstance fbo = queue.get(i);
-            WindowInstance source = fbo.getPushWindow();
-            FBOStandInStruct standIn = window2StandIn.get(source);
-            FBOInstance target = standIn != null ? standIn.getGatherTarget() : window2CaptureTarget.get(source);
-
-            if (target == null)
-                continue;
-
-            if (standIn != null)
-                standIn.setGathered(true);
-
-            renderManager.pushRenderCall(bindBlitModel(fbo, null, source), target, fbo.getPushLayer(), source);
-        }
-
-        pushStandIns(window);
-    }
-
-    // Stand-In \\
-
-    // From now on every layer the window pushes is gathered into the gather target instead of being shown, and the
-    // stand-in, drawn from its model once every layer is gathered, is shown and captured in their place
-    public void setStandIn(
-            WindowInstance window,
-            FBOInstance gatherTarget,
-            FBOInstance standIn,
-            ModelInstance standInModel) {
-
-        FBOStandInStruct standInStruct = window2StandIn.get(window);
-
-        if (standInStruct == null) {
-            standInStruct = new FBOStandInStruct(window);
-            window2StandIn.put(window, standInStruct);
-            standIns.add(standInStruct);
-        }
-
-        standInStruct.set(gatherTarget, standIn, standInModel);
-    }
-
-    public void clearStandIn(WindowInstance window) {
-
-        FBOStandInStruct standInStruct = window2StandIn.remove(window);
-
-        if (standInStruct != null)
-            standIns.remove(standInStruct);
-    }
-
-    // Each stand-in of a window drawing into this OS window that gathered anything is drawn, captured when its
-    // window has a capture target, and shown on the window's lowest layer
-    private void pushStandIns(WindowInstance osWindow) {
-
-        for (int i = 0; i < standIns.size(); i++) {
-
-            FBOStandInStruct standIn = standIns.get(i);
-            WindowInstance source = standIn.getWindow();
-            WindowInstance target = source.hasCompositeTarget() ? source.getCompositeTarget() : source;
-
-            if (target != osWindow || !standIn.isGathered())
-                continue;
-
-            standIn.setGathered(false);
-            renderManager.pushRenderCall(
-                    standIn.getStandInModel(), standIn.getStandIn(), EngineSetting.FBO_STAND_IN_LAYER, source);
-
-            FBOInstance capture = window2CaptureTarget.get(source);
-
-            if (capture != null)
-                renderManager.pushRenderCall(bindBlitModel(standIn.getStandIn(), null, source), capture,
-                        EngineSetting.FBO_STAND_IN_LAYER, source);
-
-            pushFbo(standIn.getStandIn(), EngineSetting.FBO_STAND_IN_LAYER, source);
-        }
-    }
-
-    // True for a layer pushed by a window something stands in for, which is gathered rather than shown
-    private boolean isStoodIn(FBOInstance fbo) {
-
-        FBOStandInStruct standIn = window2StandIn.get(fbo.getPushWindow());
-
-        return standIn != null && standIn.getStandIn() != fbo;
-    }
-
-    public void removeBlitModel(FBOInstance fbo) {
-        fbo2BlitModel.remove(fbo);
-    }
-
-    // Internal \\
-
-    private FBODestinationStruct resolveDestRect(WindowInstance window, FBODestinationStruct destRect) {
-        if (destRect != null)
-            return destRect;
-
-        if (window.hasCompositeTarget() && window.hasCompositeRect()) {
+        if (windowInstance.hasCompositeTarget() && windowInstance.hasCompositeRect()) {
             return new FBODestinationStruct(
-                    window.getCompositeX(), window.getCompositeY(),
-                    window.getCompositeW(), window.getCompositeH());
+                    windowInstance.getCompositeX(), windowInstance.getCompositeY(),
+                    windowInstance.getCompositeW(), windowInstance.getCompositeH());
         }
 
         return null;
     }
 
-    private ModelInstance bindBlitModel(FBOInstance fbo, FBODestinationStruct destRect, WindowInstance window) {
+    private ModelInstance bindBlitModel(
+            FBOInstance fboInstance,
+            FBODestinationStruct fboDestinationStruct,
+            WindowInstance windowInstance) {
 
-        ModelInstance model = resolveBlitModel(fbo);
-        MaterialInstance material = model.getMaterial();
+        ModelInstance modelInstance = resolveBlitModel(fboInstance);
+        MaterialInstance materialInstance = modelInstance.getMaterial();
 
-        if (destRect != null)
-            destRectScratch.set(destRect.x, destRect.y, destRect.width, destRect.height);
+        if (fboDestinationStruct != null)
+            destinationVector4.set(
+                    fboDestinationStruct.x,
+                    fboDestinationStruct.y,
+                    fboDestinationStruct.width,
+                    fboDestinationStruct.height);
         else
-            destRectScratch.set(
+            destinationVector4.set(
                     EngineSetting.BLIT_FULLSCREEN_SENTINEL,
                     EngineSetting.BLIT_FULLSCREEN_SENTINEL,
                     EngineSetting.BLIT_FULLSCREEN_SENTINEL,
                     EngineSetting.BLIT_FULLSCREEN_SENTINEL);
 
-        resolutionScratch.set(window.getWidth(), window.getHeight());
+        resolutionVector2.set(windowInstance.getWidth(), windowInstance.getHeight());
 
-        material.setUniform(EngineSetting.UNIFORM_SOURCE, fbo.getTextureId());
-        material.setUniform(EngineSetting.UNIFORM_DEST_RECT, destRectScratch);
-        material.setUniform(EngineSetting.UNIFORM_RESOLUTION, resolutionScratch);
+        materialInstance.setUniform(EngineSetting.UNIFORM_SOURCE, fboInstance.getTextureId());
+        materialInstance.setUniform(EngineSetting.UNIFORM_DEST_RECT, destinationVector4);
+        materialInstance.setUniform(EngineSetting.UNIFORM_RESOLUTION, resolutionVector2);
 
-        return model;
+        return modelInstance;
     }
 
-    private ModelInstance resolveBlitModel(FBOInstance fbo) {
-        ModelInstance model = fbo2BlitModel.get(fbo);
+    private ModelInstance resolveBlitModel(FBOInstance fboInstance) {
 
-        if (model != null)
-            return model;
+        ModelInstance modelInstance = fbo2BlitModel.get(fboInstance);
 
-        MeshData meshData = fbo.getBlitMeshOverride();
+        if (modelInstance != null)
+            return modelInstance;
+
+        MeshData meshData = fboInstance.getBlitMeshOverride();
+
         if (meshData == null)
             meshData = meshManager.getMeshHandleFromMeshName(EngineSetting.DEFAULT_BLIT_MESH).getMeshData();
 
-        MaterialInstance material = fbo.getBlitMaterialOverride();
-        if (material == null) {
-            material = materialManager.cloneMaterial(EngineSetting.DEFAULT_BLIT_MATERIAL);
-            material.setUniform(EngineSetting.BLIT_PREMULTIPLIED_UNIFORM, fbo.getFboData().isPremultipliedBlit());
-            material.setUniform(EngineSetting.BLIT_RESOLVE_UNIFORM, fbo.getFboData().isResolveBlit());
+        MaterialInstance materialInstance = fboInstance.getBlitMaterialOverride();
+
+        if (materialInstance == null) {
+            materialInstance = materialManager.cloneMaterial(EngineSetting.DEFAULT_BLIT_MATERIAL);
+            materialInstance.setUniform(
+                    EngineSetting.BLIT_PREMULTIPLIED_UNIFORM, fboInstance.getFboData().isPremultipliedBlit());
+            materialInstance.setUniform(EngineSetting.BLIT_RESOLVE_UNIFORM, fboInstance.getFboData().isResolveBlit());
         }
 
-        model = create(ModelInstance.class);
-        model.constructor(meshData, material);
+        modelInstance = create(ModelInstance.class);
+        modelInstance.constructor(meshData, materialInstance);
 
-        fbo2BlitModel.put(fbo, model);
+        fbo2BlitModel.put(fboInstance, modelInstance);
 
-        return model;
+        return modelInstance;
+    }
+
+    private boolean isStoodIn(FBOInstance fboInstance) {
+
+        FBOStandInStruct fboStandInStruct = window2StandIn.get(fboInstance.getPushWindow());
+
+        return fboStandInStruct != null && fboStandInStruct.getStandIn() != fboInstance;
     }
 }

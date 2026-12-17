@@ -36,6 +36,7 @@ public final class SampleUintBufferUniform extends UniformAttributeStruct<Intege
 
     @Override
     public void bindTexture(int unit) {
+
         this.textureUnit = unit;
         EngineContext.gl20.glActiveTexture(EngineSetting.GL_TEXTURE0 + unit);
         EngineContext.gl30.glBindTexture(EngineSetting.GL_TEXTURE_BUFFER, value);

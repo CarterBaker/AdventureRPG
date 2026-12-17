@@ -20,6 +20,7 @@ public class DirectionalLightStruct extends StructPackage {
     // Constructor \\
 
     public DirectionalLightStruct() {
+
         this.direction = new Vector3();
         this.color = new Vector3();
     }

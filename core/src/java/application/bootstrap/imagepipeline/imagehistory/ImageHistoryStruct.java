@@ -17,11 +17,15 @@ public class ImageHistoryStruct extends StructPackage {
     private final int[] afterColors;
 
     // Region
-    private final ImageRegionStruct region;
+    private final ImageRegionStruct imageRegionStruct;
 
     // Constructor \\
 
-    public ImageHistoryStruct(int[] pixelIndices, int[] beforeColors, int[] afterColors, ImageRegionStruct region) {
+    public ImageHistoryStruct(
+            int[] pixelIndices,
+            int[] beforeColors,
+            int[] afterColors,
+            ImageRegionStruct imageRegionStruct) {
 
         // Pixels
         this.pixelIndices = pixelIndices;
@@ -29,8 +33,8 @@ public class ImageHistoryStruct extends StructPackage {
         this.afterColors = afterColors;
 
         // Region
-        this.region = new ImageRegionStruct();
-        this.region.set(region);
+        this.imageRegionStruct = new ImageRegionStruct();
+        this.imageRegionStruct.set(imageRegionStruct);
     }
 
     // Accessible \\
@@ -52,6 +56,6 @@ public class ImageHistoryStruct extends StructPackage {
     }
 
     public ImageRegionStruct getRegion() {
-        return region;
+        return imageRegionStruct;
     }
 }

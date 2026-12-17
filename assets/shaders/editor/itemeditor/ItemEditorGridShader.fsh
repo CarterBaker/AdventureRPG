@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * The Item Editor's ground grid: thin lines at every sub-voxel and stronger ones at every block, each one pixel
+ * wide at any zoom, fading out past the item's extent.
+ */
+
 in vec2 vGrid;
 
 uniform float u_resolution;
@@ -10,10 +15,6 @@ uniform vec4  u_borderColor;
 
 out vec4 FragColor;
 
-// vGrid is floor position in block units. A line is drawn on every
-// sub-voxel boundary and a heavier line on every block boundary, both
-// measured in screen pixels. Lines fade out with distance from the blocks
-// the item is built in, u_extent of them across on x and z.
 void main() {
     vec2  cell     = vGrid * u_resolution;
     vec2  cellLine = abs(fract(cell - 0.5) - 0.5) / fwidth(cell);
@@ -28,8 +29,8 @@ void main() {
     vec4 color = mix(u_lineColor, u_borderColor, major);
     color.a   *= max(minor, major) * fade;
 
-    if (color.a < 0.01)
-    discard;
+    if (color.a <= 0.0)
+        discard;
 
     FragColor = color;
 }

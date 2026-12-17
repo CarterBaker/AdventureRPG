@@ -22,6 +22,7 @@ public final class Matrix3Uniform extends UniformAttributeStruct<Matrix3> {
     // Constructor \\
 
     public Matrix3Uniform() {
+
         super(UniformType.MATRIX3, new Matrix3());
         this.uniformBuffer = BufferUtility.newFloatBuffer(EngineSetting.MATRIX3_ELEMENT_COUNT);
     }
@@ -52,7 +53,6 @@ public final class Matrix3Uniform extends UniformAttributeStruct<Matrix3> {
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix3 matrix)
             applyValue(matrix);
         else

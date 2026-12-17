@@ -15,24 +15,25 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class FBOLoader extends LoaderPackage {
 
     /*
-     * Drives the FBO bootstrap sequence: directory walked in scan(), all ARPG
-     * descriptors queued, data registered per load() call, self-releases when
-     * the queue empties.
+     * Finds every framebuffer file under the FBO catalogue, indexing each FBO it names by the file that holds it and
+     * keeping the file's parsed tree until its load hands it to FBOBuilder, so no file is read twice. Its loads fill
+     * FBOManager at bootstrap and on request.
      */
 
     // Internal
     private File root;
-    private FBOBuilder internalBuilder;
+    private FBOBuilder fboBuilder;
     private FBOManager fboManager;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> fboName2File;
+    private Object2ObjectOpenHashMap<File, ArpgObjectStruct> file2Arpg;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(FBOBuilder.class);
+        this.fboBuilder = create(FBOBuilder.class);
     }
 
     @Override
@@ -42,21 +43,23 @@ class FBOLoader extends LoaderPackage {
 
     @Override
     protected void scan() {
+
         this.root = new File(EngineSetting.FBO_CATALOG_PATH);
         this.fboName2File = new Object2ObjectOpenHashMap<>();
+        this.file2Arpg = new Object2ObjectOpenHashMap<>();
 
         FileUtility.verifyDirectory(root, "FBO directory not found: " + root.getAbsolutePath());
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
-            ArpgObjectStruct arpgRoot = ArpgUtility.loadObject(file);
-            ArpgArrayStruct list = arpgRoot.has("fbos") ? ArpgUtility.validateArray(arpgRoot, "fbos")
-                    : new ArpgArrayStruct();
-            if (list.size() == 0 && arpgRoot.has("name"))
-                list.add(arpgRoot);
-            for (int i = 0; i < list.size(); i++) {
-                String name = ArpgUtility.validateString(list.get(i).getAsObject(), "name");
-                fboName2File.put(name, file);
-            }
+            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+            ArpgArrayStruct fbosArpg = ArpgUtility.validateArray(arpg, EngineSetting.FBO_KEY_ENTRIES);
+
+            for (int i = 0; i < fbosArpg.size(); i++)
+                fboName2File.put(ArpgUtility.validateString(
+                        fbosArpg.get(i).getAsObject(), EngineSetting.FBO_KEY_NAME), file);
+
+            file2Arpg.put(file, arpg);
+
             queueFile(file);
         }
     }
@@ -65,7 +68,9 @@ class FBOLoader extends LoaderPackage {
 
     @Override
     protected void load(File file) {
-        ObjectArrayList<FBOData> dataList = internalBuilder.buildData(file);
+
+        ObjectArrayList<FBOData> dataList = fboBuilder.buildData(file2Arpg.remove(file));
+
         for (int i = 0; i < dataList.size(); i++)
             fboManager.addFboData(dataList.get(i));
     }
@@ -73,6 +78,7 @@ class FBOLoader extends LoaderPackage {
     // On-Demand \\
 
     void request(String fboName) {
+
         File file = fboName2File.get(fboName);
 
         if (file == null)

@@ -28,7 +28,7 @@ public class TextureData extends DataPackage {
     private final int tileWidth;
     private final int tileHeight;
 
-    // UV — normalised, bottom-left origin
+    // UV
     private final float u0;
     private final float v0;
     private final float u1;
@@ -36,7 +36,7 @@ public class TextureData extends DataPackage {
 
     // Average
     private final int averageColor;
-    private final TextureRevealStruct reveal;
+    private final TextureRevealStruct textureRevealStruct;
 
     // Constructor \\
 
@@ -51,7 +51,7 @@ public class TextureData extends DataPackage {
             float u0, float v0,
             float u1, float v1,
             int averageColor,
-            TextureRevealStruct reveal) {
+            TextureRevealStruct textureRevealStruct) {
 
         this.tileName = tileName;
         this.tileID = tileID;
@@ -65,7 +65,7 @@ public class TextureData extends DataPackage {
         this.u1 = u1;
         this.v1 = v1;
         this.averageColor = averageColor;
-        this.reveal = reveal;
+        this.textureRevealStruct = textureRevealStruct;
     }
 
     // Accessible \\
@@ -89,7 +89,6 @@ public class TextureData extends DataPackage {
     public int getGpuHandle() {
         return gpuHandle;
     }
-
 
     public int getTileWidth() {
         return tileWidth;
@@ -115,12 +114,11 @@ public class TextureData extends DataPackage {
         return v1;
     }
 
-
     public int getAverageColor() {
         return averageColor;
     }
 
     public TextureRevealStruct getReveal() {
-        return reveal;
+        return textureRevealStruct;
     }
 }

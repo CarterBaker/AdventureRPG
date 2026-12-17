@@ -43,29 +43,6 @@ now sit under. Each cleanup batch moves its pipeline's notes into that pipeline'
 - **Animation Fields.** The keys of a clip, its bone channels' curves, each axis's keys and their handles (a moment and
   a value from the key), and its morph curves
 
-## Shader
-
-- **Texture Compression.** BC7 mode 6 for colour and packed maps, BC5 for normal maps, as the GPU reads them
-- **Texture Bake.** What the bake tool writes under bakedtextures/ from the sources under textures/, one definition per
-  tile (its average, reveal, fallback and extra maps) and one file per tier it fills
-- **Texture Streaming.** Fixed pools allocated once from the quality setting; slot N of a tier holds the same tile in
-  every map's array, layer 0 of each array is the reserved sentinel, and the tile lookup texture maps a tile ID to its
-  slots in two words: the base and middle tier slots, then the top tier slot, the extra layer and the fallback layer.
-  Layouts must match includes/TileTextures.glsl.
-
-## Render
-
-- **Photo Filters.** Each file's array of filters, the plain one photo mode opens on, and the matrix a filter that names
-  none lays: three rows of red, green, blue and offset, one per output channel
-- **Placement Preview.** The frame drawn round the cell or octant a piece is laid in or a blow breaks, and the ghost of
-  an item set down, glowing green where the game takes it, red where it refuses and black on what breaks; the frame's
-  bars are sub-voxels thick and it stands a share of its size proud of the cell, never on a face's plane
-
-## Image
-
-- **Images And Brushes.** The layered images, their strokes, history and maps, and the brush tips, shared by the
-  editor's painting tools and the game's design table
-
 ## Sound
 
 - **Sound.** Every sound is decoded once into 16-bit samples at no more than the sample rate cap, a spatial one
@@ -224,6 +201,9 @@ now sit under. Each cleanup batch moves its pipeline's notes into that pipeline'
 
 ## Entity
 
+- **Placement Preview.** The frame drawn round the cell or octant a piece is laid in or a blow breaks, and the ghost of
+  an item set down, glowing green where the game takes it, red where it refuses and black on what breaks; the frame's
+  bars are sub-voxels thick and it stands a share of its size proud of the cell, never on a face's plane
 - **Character Preview.** Zoom: while a slider is worked the preview closes in on the bones it moves, framing them with
   this margin and never tighter than the smallest radius; turning the view eases it back out to the whole body, and once
   the turn has stopped for the release time it eases back in and turns back to where it stood

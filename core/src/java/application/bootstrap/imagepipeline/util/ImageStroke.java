@@ -39,7 +39,6 @@ public enum ImageStroke {
 
     // Accessible \\
 
-    // True for a stroke that moves the tip's own pixels about
     public boolean isMoving() {
         return moving;
     }

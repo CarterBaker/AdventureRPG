@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * The debug UV pass's quad: the whole screen, or the rectangle in pixels the pass asks for, carrying the quad's own
+ * UV on.
+ */
+
 in vec2 a_position;
 out vec2 v_uv;
 

@@ -1,8 +1,17 @@
 #version 400 core
 
+/*
+ * Vertex stage of the standard surface: every block face of the chunk grid, drawn without a vertex buffer. Each
+ * vertex reads its quad's record from the grid's quad buffer by its vertex number, unpacks the face, size,
+ * orientation, naturalness, edge unit and content from the record's meta word, the tile and covering from its
+ * surface word, the corner's tint and the patch's edge columns, and hands them to the control stage at the corner's
+ * place in the world.
+ */
+
 #include "includes/GridCoordinateData.glsl"
 #include "includes/SettingsData.glsl"
 #include "includes/QuadRecord.glsl"
+#include "includes/PackedColor.glsl"
 #include "surface/includes/SurfaceTessellationTier.glsl"
 
 out vec3  tcWorldPos;
@@ -19,20 +28,12 @@ out vec4  tcEdgeHigh;
 out float tcCoverage;
 out float tcContent;
 
-// Places one corner of a solid quad in world space from the quad's packed record (see includes/QuadRecord.glsl),
-// three texels of four ints. Int 0 is the quad's origin sub-block. Int 1 is the geometry meta word: face index,
-// encoded face orientation, both merged extents in sub-blocks less one, the natural-block flag, the edge
-// resolution and the content its block holds above its amount's three bits, which reach the top bit. Int 2 holds the
-// coverage word in its low sixteen bits and the tile's ID in the high sixteen. The rest is a stream of twelve 24-bit
-// words: the four corner tints as exact RGB triples, then the low and the high word of each edge (A0, A1, B0, B1 in xyzw), whose four-bit
-// column codes cover one entry each across a run capped at ten entries plus one padding entry at either end. An entry
-// covers two sub-blocks on a block-resolution quad and one on a sub-block quad. A corner on the positive side of its
-// face sits one sub-block out from the origin along the normal, so the quad lies on the face it shows. Extents leave
-// here in blocks. Per-vertex displacement still happens after tessellation, since tessellation only ever sees a merged
-// quad's four real corners. The layout must match the one SurfaceEmissionBranch writes.
+const int  QUAD_SIZE_MASK         = (1 << ENGINE_GEOMETRY_META_SIZE_BITS) - 1;
+const int  QUAD_ENCODED_FACE_MASK = (1 << ENGINE_GEOMETRY_META_ENCODED_FACE_BITS) - 1;
+const uint QUAD_COVERAGE_MASK     = (1u << ENGINE_QUAD_RECORD_TILE_SHIFT) - 1u;
 
 void main() {
-    int   base   = getQuadIndex(gl_VertexID) * 3;
+    int   base   = getQuadIndex(gl_VertexID) * (ENGINE_QUAD_RECORD_SOLID_INTS / ENGINE_QUAD_RECORD_TEXEL_INTS);
     int   corner = getQuadCorner(gl_VertexID);
     uvec4 head   = texelFetch(u_quadBuffer, base);
     uvec4 middle = texelFetch(u_quadBuffer, base + 1);
@@ -40,34 +41,32 @@ void main() {
 
     int meta  = int(head.y);
     int face  = meta & QUAD_FACE_MASK;
-    int sizeA = ((meta >>  9) & 31) + 1;
-    int sizeB = ((meta >> 14) & 31) + 1;
+    int sizeA = ((meta >> ENGINE_GEOMETRY_META_SIZE_A_SHIFT) & QUAD_SIZE_MASK) + 1;
+    int sizeB = ((meta >> ENGINE_GEOMETRY_META_SIZE_B_SHIFT) & QUAD_SIZE_MASK) + 1;
 
-    ivec3 cornerSub = unpackQuadPosition(head.x) + max(QUAD_NORMALS[face], ivec3(0))
-                    + resolveQuadCornerOffset(face, corner, sizeA, sizeB);
+    ivec3 cornerSub = unpackQuadPosition(head.x) + max(FACE_NORMALS[face], ivec3(0))
+        + resolveQuadCornerOffset(face, corner, sizeA, sizeB);
 
-    vec3 worldPos  = vec3(cornerSub) * QUAD_SUB_BLOCK_SIZE;
+    vec3 worldPos  = vec3(cornerSub) * ENGINE_SUB_BLOCK_SIZE;
     worldPos.xz   += u_gridPosition;
 
     uvec4 tints    = unpackQuadWords(head.w, middle.x, middle.y);
     int   col      = int(tints[corner]);
     uint  surface  = head.z;
-    uint  tile     = surface >> 16;
+    uint  tile     = surface >> ENGINE_QUAD_RECORD_TILE_SHIFT;
 
     gl_Position = vec4(worldPos, 1.0);
     tcWorldPos  = worldPos;
-    tcNormal    = vec3(QUAD_NORMALS[face]);
+    tcNormal    = vec3(FACE_NORMALS[face]);
     tcTile      = float(tile);
-    tcOrient    = float((meta >> 3) & 63);
-    tcSizeA     = float(sizeA) * SUB_BLOCK_SIZE;
-    tcSizeB     = float(sizeB) * SUB_BLOCK_SIZE;
-    tcNatural   = float((meta >> 19) & 1);
-    tcEdgeCells = float(((meta >> 20) & 1) + 1);
-    tcColor     = vec3(float((col >> 16) & 255),
-        float((col >>  8) & 255),
-        float(col        & 255)) * (1.0 / 255.0);
+    tcOrient    = float((meta >> ENGINE_GEOMETRY_META_ENCODED_FACE_SHIFT) & QUAD_ENCODED_FACE_MASK);
+    tcSizeA     = float(sizeA) * ENGINE_SUB_BLOCK_SIZE;
+    tcSizeB     = float(sizeB) * ENGINE_SUB_BLOCK_SIZE;
+    tcNatural   = float((meta >> ENGINE_GEOMETRY_META_NATURAL_SHIFT) & 1);
+    tcEdgeCells = float(((meta >> ENGINE_GEOMETRY_META_EDGE_UNIT_SHIFT) & 1) + 1);
+    tcColor     = unpackPackedColor(col);
     tcEdgeLow   = vec4(unpackQuadWords(middle.z, middle.w, tail.x));
     tcEdgeHigh  = vec4(unpackQuadWords(tail.y, tail.z, tail.w));
-    tcCoverage  = float(surface & 65535u);
-    tcContent   = float((meta >> 21) & 2047);
+    tcCoverage  = float(surface & QUAD_COVERAGE_MASK);
+    tcContent   = float((meta >> ENGINE_GEOMETRY_META_CONTENT_SHIFT) & ENGINE_CONTENT_WORD_MASK);
 }

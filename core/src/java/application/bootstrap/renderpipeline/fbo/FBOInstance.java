@@ -18,7 +18,7 @@ public class FBOInstance extends InstancePackage {
      */
 
     // Data
-    private FBOData data;
+    private FBOData fboData;
 
     // GL Resources
     private IntArrayList framebuffers;
@@ -30,15 +30,15 @@ public class FBOInstance extends InstancePackage {
     private int height;
 
     // Blit
-    private MeshData blitMeshOverride;
-    private MaterialInstance blitMaterialOverride;
+    private MeshData blitOverrideMeshData;
+    private MaterialInstance blitOverrideMaterialInstance;
 
-    // Push data — full snapshot written at queue time, read during flush
-    private WindowInstance pushWindow;
+    // Push Data
+    private WindowInstance pushWindowInstance;
     private int pushLayer;
-    private int pushSortKey; // windowDepth * LAYER_STRIDE + layer
-    private int pushScreenOrder; // 0 = before composite, 1 = after
-    private FBODestinationStruct pushDestRect;
+    private int pushSortKey;
+    private int pushScreenOrder;
+    private FBODestinationStruct pushFBODestinationStruct;
 
     // Internal
     private FBOManager fboManager;
@@ -46,14 +46,14 @@ public class FBOInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            FBOData data,
+            FBOData fboData,
             IntArrayList framebuffers,
             IntArrayList textures,
             IntArrayList depthTextures,
             int width,
             int height) {
 
-        this.data = data;
+        this.fboData = fboData;
         this.framebuffers = framebuffers;
         this.textures = textures;
         this.depthTextures = depthTextures;
@@ -83,31 +83,33 @@ public class FBOInstance extends InstancePackage {
     }
 
     public void setSize(int width, int height) {
+
         this.width = width;
         this.height = height;
     }
 
     // Blit \\
 
-    public void setBlitOverride(MeshData mesh, MaterialInstance material) {
-        blitMeshOverride = mesh;
-        blitMaterialOverride = material;
+    public void setBlitOverride(MeshData meshData, MaterialInstance materialInstance) {
+
+        blitOverrideMeshData = meshData;
+        blitOverrideMaterialInstance = materialInstance;
     }
 
     // Push \\
 
     public void setPushData(
-            WindowInstance window,
+            WindowInstance windowInstance,
             int layer,
             int sortKey,
             int screenOrder,
-            FBODestinationStruct destRect) {
+            FBODestinationStruct fboDestinationStruct) {
 
-        pushWindow = window;
+        pushWindowInstance = windowInstance;
         pushLayer = layer;
         pushSortKey = sortKey;
         pushScreenOrder = screenOrder;
-        pushDestRect = destRect;
+        pushFBODestinationStruct = fboDestinationStruct;
     }
 
     // Accessible \\
@@ -117,7 +119,7 @@ public class FBOInstance extends InstancePackage {
     }
 
     public FBOData getFboData() {
-        return data;
+        return fboData;
     }
 
     public IntArrayList getFramebuffers() {
@@ -130,10 +132,10 @@ public class FBOInstance extends InstancePackage {
 
     public int getColorTexture(String attachmentName) {
 
-        int index = data.getColorIndex(attachmentName);
+        int index = fboData.getColorIndex(attachmentName);
 
         if (index == -1)
-            throwException("No color attachment named '" + attachmentName + "' on FBO: " + data.getName());
+            throwException("No color attachment named '" + attachmentName + "' on FBO: " + fboData.getName());
 
         return textures.getInt(index);
     }
@@ -141,7 +143,7 @@ public class FBOInstance extends InstancePackage {
     public int getDepthTexture() {
 
         if (depthTextures.isEmpty())
-            throwException("FBO has no depth attachment: " + data.getName());
+            throwException("FBO has no depth attachment: " + fboData.getName());
 
         return depthTextures.getInt(0);
     }
@@ -159,15 +161,15 @@ public class FBOInstance extends InstancePackage {
     }
 
     public MeshData getBlitMeshOverride() {
-        return blitMeshOverride;
+        return blitOverrideMeshData;
     }
 
     public MaterialInstance getBlitMaterialOverride() {
-        return blitMaterialOverride;
+        return blitOverrideMaterialInstance;
     }
 
     public WindowInstance getPushWindow() {
-        return pushWindow;
+        return pushWindowInstance;
     }
 
     public int getPushLayer() {
@@ -183,6 +185,6 @@ public class FBOInstance extends InstancePackage {
     }
 
     public FBODestinationStruct getPushDestRect() {
-        return pushDestRect;
+        return pushFBODestinationStruct;
     }
 }

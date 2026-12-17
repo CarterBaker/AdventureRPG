@@ -21,7 +21,6 @@ public class TextureCompressionUtility extends EngineUtility {
         return getBlocksAcross(width) * getBlocksAcross(height) * EngineSetting.TEXTURE_BLOCK_BYTES;
     }
 
-    // The bytes of a full chain from a square level of the given size down to one texel
     public static int getChainBytes(int size) {
 
         int bytes = 0;
@@ -44,55 +43,58 @@ public class TextureCompressionUtility extends EngineUtility {
             int height,
             byte[] out,
             int offset,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int across = getBlocksAcross(width);
         int down = getBlocksAcross(height);
 
         for (int blockY = 0; blockY < down; blockY++) {
             for (int blockX = 0; blockX < across; blockX++) {
-                gatherBlock(rgba, width, height, blockX, blockY, scratch.texels);
-                encodeBC7Block(scratch, out,
+                gatherBlock(rgba, width, height, blockX, blockY, textureCompressionScratchStruct.texels);
+                encodeBC7Block(textureCompressionScratchStruct, out,
                         offset + (blockY * across + blockX) * EngineSetting.TEXTURE_BLOCK_BYTES);
             }
         }
     }
 
-    private static void encodeBC7Block(TextureCompressionScratchStruct scratch, byte[] out, int offset) {
+    private static void encodeBC7Block(
+            TextureCompressionScratchStruct textureCompressionScratchStruct,
+            byte[] out,
+            int offset) {
 
-        resolvePrincipalAxis(scratch);
-        resolveAxisEndpoints(scratch);
+        resolvePrincipalAxis(textureCompressionScratchStruct);
+        resolveAxisEndpoints(textureCompressionScratchStruct);
 
-        long bestError = fitEndpoints(scratch);
-        keepCandidate(scratch);
+        long bestError = fitEndpoints(textureCompressionScratchStruct);
+
+        keepCandidate(textureCompressionScratchStruct);
 
         for (int pass = 0; pass < EngineSetting.TEXTURE_BC7_REFINE_PASSES && bestError > 0; pass++) {
 
-            if (!refineEndpoints(scratch))
+            if (!refineEndpoints(textureCompressionScratchStruct))
                 break;
 
-            long error = fitEndpoints(scratch);
+            long error = fitEndpoints(textureCompressionScratchStruct);
 
             if (error >= bestError)
                 break;
 
             bestError = error;
-            keepCandidate(scratch);
+            keepCandidate(textureCompressionScratchStruct);
         }
 
-        writeBC7Block(scratch, out, offset);
+        writeBC7Block(textureCompressionScratchStruct, out, offset);
     }
 
-    // The block's mean and the direction its texels spread along most, by power iteration on their covariance
-    private static void resolvePrincipalAxis(TextureCompressionScratchStruct scratch) {
+    private static void resolvePrincipalAxis(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
         int texelCount = EngineSetting.TEXTURE_BLOCK_TEXELS;
-        int[] texels = scratch.texels;
-        float[] mean = scratch.mean;
-        float[] covariance = scratch.covariance;
-        float[] axis = scratch.axis;
-        float[] next = scratch.axisNext;
+        int[] texels = textureCompressionScratchStruct.texels;
+        float[] mean = textureCompressionScratchStruct.mean;
+        float[] covariance = textureCompressionScratchStruct.covariance;
+        float[] axis = textureCompressionScratchStruct.axis;
+        float[] next = textureCompressionScratchStruct.axisNext;
 
         for (int c = 0; c < channels; c++) {
 
@@ -158,13 +160,12 @@ public class TextureCompressionUtility extends EngineUtility {
             axis[c] = length > EngineSetting.TEXTURE_BC7_FLAT_VARIANCE ? axis[c] / length : 0f;
     }
 
-    // The endpoints at the extremes of the texels' projections onto the principal axis
-    private static void resolveAxisEndpoints(TextureCompressionScratchStruct scratch) {
+    private static void resolveAxisEndpoints(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        int[] texels = scratch.texels;
-        float[] mean = scratch.mean;
-        float[] axis = scratch.axis;
+        int[] texels = textureCompressionScratchStruct.texels;
+        float[] mean = textureCompressionScratchStruct.mean;
+        float[] axis = textureCompressionScratchStruct.axis;
         float lowest = 0f;
         float highest = 0f;
 
@@ -180,34 +181,39 @@ public class TextureCompressionUtility extends EngineUtility {
         }
 
         for (int c = 0; c < channels; c++) {
-            scratch.lowEndpoint[c] = clampByte(mean[c] + axis[c] * lowest);
-            scratch.highEndpoint[c] = clampByte(mean[c] + axis[c] * highest);
+            textureCompressionScratchStruct.lowEndpoint[c] = clampByte(mean[c] + axis[c] * lowest);
+            textureCompressionScratchStruct.highEndpoint[c] = clampByte(mean[c] + axis[c] * highest);
         }
     }
 
-    // Quantizes both endpoints and picks every texel's nearest palette entry, returning the block's squared error
-    private static long fitEndpoints(TextureCompressionScratchStruct scratch) {
+    private static long fitEndpoints(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        scratch.lowParity = quantizeEndpoint(scratch.lowEndpoint, scratch.lowQuantized);
-        scratch.highParity = quantizeEndpoint(scratch.highEndpoint, scratch.highQuantized);
 
-        int[] palette = scratch.palette;
+        textureCompressionScratchStruct.lowParity = quantizeEndpoint(
+                textureCompressionScratchStruct.lowEndpoint, textureCompressionScratchStruct.lowQuantized);
+        textureCompressionScratchStruct.highParity = quantizeEndpoint(
+                textureCompressionScratchStruct.highEndpoint, textureCompressionScratchStruct.highQuantized);
+
+        int[] palette = textureCompressionScratchStruct.palette;
 
         for (int entry = 0; entry < EngineSetting.TEXTURE_BC7_INDEX_COUNT; entry++) {
 
             int weight = EngineSetting.TEXTURE_BC7_WEIGHTS[entry];
 
             for (int c = 0; c < channels; c++) {
-                int low = expandEndpoint(scratch.lowQuantized[c], scratch.lowParity);
-                int high = expandEndpoint(scratch.highQuantized[c], scratch.highParity);
+                int low = expandEndpoint(
+                        textureCompressionScratchStruct.lowQuantized[c], textureCompressionScratchStruct.lowParity);
+                int high = expandEndpoint(
+                        textureCompressionScratchStruct.highQuantized[c], textureCompressionScratchStruct.highParity);
+
                 palette[entry * channels + c] = ((EngineSetting.TEXTURE_BC7_WEIGHT_TOTAL - weight) * low
                         + weight * high + EngineSetting.TEXTURE_BC7_WEIGHT_ROUNDING)
                         >> EngineSetting.TEXTURE_BC7_WEIGHT_SHIFT;
             }
         }
 
-        int[] texels = scratch.texels;
+        int[] texels = textureCompressionScratchStruct.texels;
         long error = 0L;
 
         for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
@@ -221,6 +227,7 @@ public class TextureCompressionUtility extends EngineUtility {
 
                 for (int c = 0; c < channels; c++) {
                     int difference = texels[i * channels + c] - palette[entry * channels + c];
+
                     distance += difference * difference;
                 }
 
@@ -230,14 +237,13 @@ public class TextureCompressionUtility extends EngineUtility {
                 }
             }
 
-            scratch.indices[i] = bestEntry;
+            textureCompressionScratchStruct.indices[i] = bestEntry;
             error += bestDistance;
         }
 
         return error;
     }
 
-    // The seven-bit value per channel and the shared parity bit that land closest to the endpoint
     private static int quantizeEndpoint(float[] endpoint, int[] quantized) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
@@ -251,6 +257,7 @@ public class TextureCompressionUtility extends EngineUtility {
             for (int c = 0; c < channels; c++) {
                 int value = quantizeChannel(endpoint[c], parity);
                 float difference = expandEndpoint(value, parity) - endpoint[c];
+
                 error += difference * difference;
             }
 
@@ -267,30 +274,30 @@ public class TextureCompressionUtility extends EngineUtility {
     }
 
     private static int quantizeChannel(float value, int parity) {
-        return Math.max(0, Math.min(EngineSetting.TEXTURE_BC7_ENDPOINT_MAX, Math.round((value - parity) * 0.5f)));
+        return Math.max(
+                0, Math.min(EngineSetting.TEXTURE_BC7_ENDPOINT_MAX, Math.round((value - parity) * EngineSetting.HALF)));
     }
 
     private static int expandEndpoint(int quantized, int parity) {
         return (quantized << 1) | parity;
     }
 
-    // Least-squares endpoints for the indices just chosen, false where the indices leave them undetermined
-    private static boolean refineEndpoints(TextureCompressionScratchStruct scratch) {
+    private static boolean refineEndpoints(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        int[] texels = scratch.texels;
+        int[] texels = textureCompressionScratchStruct.texels;
         float lowSquares = 0f;
         float cross = 0f;
         float highSquares = 0f;
 
         for (int c = 0; c < channels; c++) {
-            scratch.lowEndpoint[c] = 0f;
-            scratch.highEndpoint[c] = 0f;
+            textureCompressionScratchStruct.lowEndpoint[c] = 0f;
+            textureCompressionScratchStruct.highEndpoint[c] = 0f;
         }
 
         for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
-            float weight = EngineSetting.TEXTURE_BC7_WEIGHTS[scratch.indices[i]]
+            float weight = EngineSetting.TEXTURE_BC7_WEIGHTS[textureCompressionScratchStruct.indices[i]]
                     / (float) EngineSetting.TEXTURE_BC7_WEIGHT_TOTAL;
             float inverse = 1f - weight;
 
@@ -299,8 +306,8 @@ public class TextureCompressionUtility extends EngineUtility {
             highSquares += weight * weight;
 
             for (int c = 0; c < channels; c++) {
-                scratch.lowEndpoint[c] += inverse * texels[i * channels + c];
-                scratch.highEndpoint[c] += weight * texels[i * channels + c];
+                textureCompressionScratchStruct.lowEndpoint[c] += inverse * texels[i * channels + c];
+                textureCompressionScratchStruct.highEndpoint[c] += weight * texels[i * channels + c];
             }
         }
 
@@ -311,42 +318,63 @@ public class TextureCompressionUtility extends EngineUtility {
 
         for (int c = 0; c < channels; c++) {
 
-            float lowSum = scratch.lowEndpoint[c];
-            float highSum = scratch.highEndpoint[c];
+            float lowSum = textureCompressionScratchStruct.lowEndpoint[c];
+            float highSum = textureCompressionScratchStruct.highEndpoint[c];
 
-            scratch.lowEndpoint[c] = clampByte((highSquares * lowSum - cross * highSum) / determinant);
-            scratch.highEndpoint[c] = clampByte((lowSquares * highSum - cross * lowSum) / determinant);
+            textureCompressionScratchStruct.lowEndpoint[c] = clampByte(
+                    (highSquares * lowSum - cross * highSum) / determinant);
+            textureCompressionScratchStruct.highEndpoint[c] = clampByte(
+                    (lowSquares * highSum - cross * lowSum) / determinant);
         }
 
         return true;
     }
 
-    private static void keepCandidate(TextureCompressionScratchStruct scratch) {
+    private static void keepCandidate(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
-        System.arraycopy(scratch.lowQuantized, 0, scratch.bestLowQuantized, 0, EngineSetting.COLOR_CHANNEL_COUNT);
-        System.arraycopy(scratch.highQuantized, 0, scratch.bestHighQuantized, 0, EngineSetting.COLOR_CHANNEL_COUNT);
-        System.arraycopy(scratch.indices, 0, scratch.bestIndices, 0, EngineSetting.TEXTURE_BLOCK_TEXELS);
-        scratch.bestLowParity = scratch.lowParity;
-        scratch.bestHighParity = scratch.highParity;
+        System.arraycopy(
+                textureCompressionScratchStruct.lowQuantized,
+                0,
+                textureCompressionScratchStruct.bestLowQuantized,
+                0,
+                EngineSetting.COLOR_CHANNEL_COUNT);
+        System.arraycopy(
+                textureCompressionScratchStruct.highQuantized,
+                0,
+                textureCompressionScratchStruct.bestHighQuantized,
+                0,
+                EngineSetting.COLOR_CHANNEL_COUNT);
+        System.arraycopy(
+                textureCompressionScratchStruct.indices,
+                0,
+                textureCompressionScratchStruct.bestIndices,
+                0,
+                EngineSetting.TEXTURE_BLOCK_TEXELS);
+        textureCompressionScratchStruct.bestLowParity = textureCompressionScratchStruct.lowParity;
+        textureCompressionScratchStruct.bestHighParity = textureCompressionScratchStruct.highParity;
     }
 
-    // Mode 6 bits: the header, both endpoints channel by channel, their parity bits, then the indices
-    private static void writeBC7Block(TextureCompressionScratchStruct scratch, byte[] out, int offset) {
+    private static void writeBC7Block(
+            TextureCompressionScratchStruct textureCompressionScratchStruct,
+            byte[] out,
+            int offset) {
 
-        int[] low = scratch.bestLowQuantized;
-        int[] high = scratch.bestHighQuantized;
-        int lowParity = scratch.bestLowParity;
-        int highParity = scratch.bestHighParity;
-        int[] indices = scratch.bestIndices;
+        int[] low = textureCompressionScratchStruct.bestLowQuantized;
+        int[] high = textureCompressionScratchStruct.bestHighQuantized;
+        int lowParity = textureCompressionScratchStruct.bestLowParity;
+        int highParity = textureCompressionScratchStruct.bestHighParity;
+        int[] indices = textureCompressionScratchStruct.bestIndices;
         int highestIndex = EngineSetting.TEXTURE_BC7_INDEX_COUNT - 1;
 
         if (indices[0] >= EngineSetting.TEXTURE_BC7_ANCHOR_INDEX_LIMIT) {
 
             int[] swapped = low;
+
             low = high;
             high = swapped;
 
             int parity = lowParity;
+
             lowParity = highParity;
             highParity = parity;
 
@@ -354,26 +382,29 @@ public class TextureCompressionUtility extends EngineUtility {
                 indices[i] = highestIndex - indices[i];
         }
 
-        scratch.bits[0] = 0L;
-        scratch.bits[1] = 0L;
-        scratch.bitPosition = 0;
+        textureCompressionScratchStruct.bits[0] = 0L;
+        textureCompressionScratchStruct.bits[1] = 0L;
+        textureCompressionScratchStruct.bitPosition = 0;
 
-        writeBits(scratch, EngineSetting.TEXTURE_BC7_MODE6_HEADER, EngineSetting.TEXTURE_BC7_MODE6_HEADER_BITS);
+        writeBits(
+                textureCompressionScratchStruct,
+                EngineSetting.TEXTURE_BC7_MODE6_HEADER,
+                EngineSetting.TEXTURE_BC7_MODE6_HEADER_BITS);
 
         for (int c = 0; c < EngineSetting.COLOR_CHANNEL_COUNT; c++) {
-            writeBits(scratch, low[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
-            writeBits(scratch, high[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
+            writeBits(textureCompressionScratchStruct, low[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
+            writeBits(textureCompressionScratchStruct, high[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
         }
 
-        writeBits(scratch, lowParity, 1);
-        writeBits(scratch, highParity, 1);
-        writeBits(scratch, indices[0], EngineSetting.TEXTURE_BC7_ANCHOR_INDEX_BITS);
+        writeBits(textureCompressionScratchStruct, lowParity, 1);
+        writeBits(textureCompressionScratchStruct, highParity, 1);
+        writeBits(textureCompressionScratchStruct, indices[0], EngineSetting.TEXTURE_BC7_ANCHOR_INDEX_BITS);
 
         for (int i = 1; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++)
-            writeBits(scratch, indices[i], EngineSetting.TEXTURE_BC7_INDEX_BITS);
+            writeBits(textureCompressionScratchStruct, indices[i], EngineSetting.TEXTURE_BC7_INDEX_BITS);
 
-        writeLong(scratch.bits[0], out, offset);
-        writeLong(scratch.bits[1], out, offset + Long.BYTES);
+        writeLong(textureCompressionScratchStruct.bits[0], out, offset);
+        writeLong(textureCompressionScratchStruct.bits[1], out, offset + Long.BYTES);
     }
 
     // BC5 \\
@@ -384,7 +415,7 @@ public class TextureCompressionUtility extends EngineUtility {
             int height,
             byte[] out,
             int offset,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int across = getBlocksAcross(width);
         int down = getBlocksAcross(height);
@@ -392,21 +423,26 @@ public class TextureCompressionUtility extends EngineUtility {
         for (int blockY = 0; blockY < down; blockY++) {
             for (int blockX = 0; blockX < across; blockX++) {
 
-                gatherBlock(rgba, width, height, blockX, blockY, scratch.texels);
+                gatherBlock(rgba, width, height, blockX, blockY, textureCompressionScratchStruct.texels);
+
                 int blockOffset = offset + (blockY * across + blockX) * EngineSetting.TEXTURE_BLOCK_BYTES;
 
                 for (int c = 0; c < EngineSetting.TEXTURE_BC5_CHANNELS; c++)
-                    encodeBC4Block(scratch, c, out, blockOffset + c * EngineSetting.TEXTURE_BC4_BYTES);
+                    encodeBC4Block(
+                            textureCompressionScratchStruct, c, out, blockOffset + c * EngineSetting.TEXTURE_BC4_BYTES);
             }
         }
     }
 
-    // One channel between its own extremes, eight steps apart, the larger endpoint first so all eight are used
-    private static void encodeBC4Block(TextureCompressionScratchStruct scratch, int channel, byte[] out, int offset) {
+    private static void encodeBC4Block(
+            TextureCompressionScratchStruct textureCompressionScratchStruct,
+            int channel,
+            byte[] out,
+            int offset) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
         int steps = EngineSetting.TEXTURE_BC4_INTERPOLATION_STEPS;
-        int[] texels = scratch.texels;
+        int[] texels = textureCompressionScratchStruct.texels;
         int high = 0;
         int low = EngineSetting.PACKED_COLOR_CHANNEL_MASK;
 
@@ -415,15 +451,18 @@ public class TextureCompressionUtility extends EngineUtility {
             low = Math.min(low, texels[i * channels + channel]);
         }
 
-        int[] palette = scratch.palette;
+        int[] palette = textureCompressionScratchStruct.palette;
+
         palette[0] = high;
         palette[1] = low;
 
-        for (int entry = 2; entry < EngineSetting.TEXTURE_BC4_PALETTE_SIZE; entry++)
+        for (int entry = EngineSetting.TEXTURE_BC4_INTERPOLATED_FIRST;
+                entry < EngineSetting.TEXTURE_BC4_PALETTE_SIZE;
+                entry++)
             palette[entry] = Math.round(((steps + 1 - entry) * high + (entry - 1) * low) / (float) steps);
 
         long bits = (long) high | ((long) low << Byte.SIZE);
-        int shift = Byte.SIZE * 2;
+        int shift = EngineSetting.TEXTURE_BC4_INDEX_START_BITS;
 
         for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
@@ -450,7 +489,6 @@ public class TextureCompressionUtility extends EngineUtility {
 
     // Utility \\
 
-    // A block's sixteen texels, repeating the level's edge where the block runs past it
     private static void gatherBlock(byte[] rgba, int width, int height, int blockX, int blockY, int[] texels) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
@@ -472,21 +510,24 @@ public class TextureCompressionUtility extends EngineUtility {
         }
     }
 
-    private static void writeBits(TextureCompressionScratchStruct scratch, int value, int count) {
+    private static void writeBits(
+            TextureCompressionScratchStruct textureCompressionScratchStruct,
+            int value,
+            int count) {
 
-        int position = scratch.bitPosition;
+        int position = textureCompressionScratchStruct.bitPosition;
 
         if (position < Long.SIZE) {
 
-            scratch.bits[0] |= (long) value << position;
+            textureCompressionScratchStruct.bits[0] |= (long) value << position;
 
             if (position + count > Long.SIZE)
-                scratch.bits[1] |= (long) value >>> (Long.SIZE - position);
+                textureCompressionScratchStruct.bits[1] |= (long) value >>> (Long.SIZE - position);
         } else {
-            scratch.bits[1] |= (long) value << (position - Long.SIZE);
+            textureCompressionScratchStruct.bits[1] |= (long) value << (position - Long.SIZE);
         }
 
-        scratch.bitPosition = position + count;
+        textureCompressionScratchStruct.bitPosition = position + count;
     }
 
     private static void writeLong(long value, byte[] out, int offset) {

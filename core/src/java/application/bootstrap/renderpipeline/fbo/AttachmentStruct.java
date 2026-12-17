@@ -18,6 +18,7 @@ public class AttachmentStruct extends StructPackage {
     // Constructor \\
 
     public AttachmentStruct(String name, boolean depth, int internalFormat) {
+
         this.name = name;
         this.depth = depth;
         this.internalFormat = internalFormat;

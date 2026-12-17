@@ -38,8 +38,8 @@ public class TextureArrayStruct extends StructPackage {
 
     // Tiles \\
 
-    public void registerTile(TextureTileStruct tile) {
-        tileCoordinateMap.put(tile.getName(), tile);
+    public void registerTile(TextureTileStruct textureTileStruct) {
+        tileCoordinateMap.put(textureTileStruct.getName(), textureTileStruct);
     }
 
     public Object2ObjectOpenHashMap<String, TextureTileStruct> getTileCoordinateMap() {
@@ -58,9 +58,12 @@ public class TextureArrayStruct extends StructPackage {
     // Accessible \\
 
     public BufferedImage[] getRawImageArray() {
+
         BufferedImage[] layers = new BufferedImage[textureArray.length];
+
         for (int i = 0; i < textureArray.length; i++)
             layers[i] = textureArray[i].getAtlas();
+
         return layers;
     }
 

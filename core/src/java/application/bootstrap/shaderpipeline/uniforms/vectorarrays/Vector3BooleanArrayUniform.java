@@ -47,6 +47,7 @@ public final class Vector3BooleanArrayUniform extends UniformAttributeStruct<Obj
 
         for (int i = 0; i < elementCount; i++) {
             Vector3Boolean vector = (Vector3Boolean) value[i];
+
             uniformBuffer.put(vector.x ? 1 : 0);
             uniformBuffer.put(vector.y ? 1 : 0);
             uniformBuffer.put(vector.z ? 1 : 0);

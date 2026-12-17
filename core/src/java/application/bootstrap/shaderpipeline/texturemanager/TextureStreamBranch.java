@@ -89,7 +89,7 @@ class TextureStreamBranch extends BranchPackage {
     private int uploads;
     private long uploadNanos;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -135,6 +135,7 @@ class TextureStreamBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.texturePoolBranch = get(TexturePoolBranch.class);
         this.windowManager = get(WindowManager.class);
         this.playerManager = get(PlayerManager.class);
@@ -144,7 +145,6 @@ class TextureStreamBranch extends BranchPackage {
 
     // Tiles \\
 
-    // A tile the bake filled up to the given tier count, streamed from the given tier files
     void addTile(int tileID, int tierCount, File[] tierFiles) {
 
         if (tileID > EngineSetting.TEXTURE_TILE_CAPACITY)
@@ -196,6 +196,7 @@ class TextureStreamBranch extends BranchPackage {
     }
 
     void setUserBounds(int user, float minX, float minZ, float maxX, float maxZ) {
+
         verifyUser(user);
         writeBounds(user, minX, minZ, maxX, maxZ);
     }
@@ -217,6 +218,7 @@ class TextureStreamBranch extends BranchPackage {
     private void copyTiles(int user, IntArrayList tileIDs) {
 
         IntArrayList tiles = userTiles[user];
+
         tiles.clear();
         tiles.ensureCapacity(tileIDs.size());
 
@@ -234,13 +236,13 @@ class TextureStreamBranch extends BranchPackage {
     private void writeBounds(int user, float minX, float minZ, float maxX, float maxZ) {
 
         int base = user * EngineSetting.TEXTURE_USER_BOUNDS_FLOATS;
-        userBounds[base] = minX;
-        userBounds[base + 1] = minZ;
-        userBounds[base + 2] = maxX;
-        userBounds[base + 3] = maxZ;
+
+        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_X] = minX;
+        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_Z] = minZ;
+        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_X] = maxX;
+        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_Z] = maxZ;
     }
 
-    // Adds or removes the user's references to its tiles in a band, stamping a tile whose last reference goes
     private void shiftReferences(int user, int band, int delta) {
 
         IntArrayList tiles = userTiles[user];
@@ -248,6 +250,7 @@ class TextureStreamBranch extends BranchPackage {
         for (int i = 0; i < tiles.size(); i++) {
 
             int tileID = tiles.getInt(i);
+
             tileReferences[band][tileID] += delta;
 
             if (delta < 0 && resolveDesiredTier(tileID) == EngineSetting.TEXTURE_TIER_NONE)
@@ -272,38 +275,36 @@ class TextureStreamBranch extends BranchPackage {
         recordCounters();
     }
 
-    // The main window's player, where it is heading, and how near a block must be to need each tier
     private void resolveViewer() {
 
-        WindowInstance window = windowManager.getMainWindow();
-        this.hasViewer = window != null && playerManager.hasPlayerForWindow(window.getWindowID());
+        WindowInstance windowInstance = windowManager.getMainWindow();
+
+        this.hasViewer = windowInstance != null && playerManager.hasPlayerForWindow(windowInstance.getWindowID());
 
         if (!hasViewer)
             return;
 
-        int windowID = window.getWindowID();
-        EntityInstance player = playerManager.getPlayerForWindow(windowID);
-        WorldPositionStruct position = player.getWorldPositionStruct();
-        long chunk = position.getChunkCoordinate();
-        Vector2 velocity = player.getEntityStateHandle().getHorizontalVelocity();
-        CameraInstance camera = playerManager.getCameraForWindow(windowID);
+        int windowID = windowInstance.getWindowID();
+        EntityInstance entityInstance = playerManager.getPlayerForWindow(windowID);
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        long chunk = worldPositionStruct.getChunkCoordinate();
+        Vector2 velocity = entityInstance.getEntityStateHandle().getHorizontalVelocity();
+        CameraInstance cameraInstance = playerManager.getCameraForWindow(windowID);
 
-        this.viewerX = Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + position.getPosition().x;
-        this.viewerZ = Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + position.getPosition().z;
+        this.viewerX = Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().x;
+        this.viewerZ = Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().z;
         this.aheadX = viewerX + velocity.x * EngineSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
         this.aheadZ = viewerZ + velocity.y * EngineSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
 
-        float focalPixels = window.getHeight() * 0.5f
-                / (float) Math.tan(Math.toRadians(camera.getFOV()) * 0.5);
+        float focalPixels = windowInstance.getHeight() * EngineSetting.HALF
+                / (float) Math.tan(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF);
 
         for (int band = 1; band < EngineSetting.TEXTURE_TIER_COUNT; band++)
             bandDistances[band] = focalPixels / EngineSetting.TEXTURE_TIER_SIZES[band - 1]
                     * EngineSetting.TEXTURE_STREAM_TIER_DISTANCE_BIAS;
     }
 
-    // Moves every user whose band changed, its references going with it
     private void updateBands() {
-
         for (int user = 0; user < userHigh; user++) {
 
             if (!userActive[user])
@@ -320,7 +321,6 @@ class TextureStreamBranch extends BranchPackage {
         }
     }
 
-    // A screen user wants every tier; a world user the tiers its nearer distance, now or ahead, calls for
     private int resolveBand(int user) {
 
         int top = EngineSetting.TEXTURE_TIER_COUNT - 1;
@@ -343,13 +343,14 @@ class TextureStreamBranch extends BranchPackage {
     private float measureDistance(int user, float x, float z) {
 
         int base = user * EngineSetting.TEXTURE_USER_BOUNDS_FLOATS;
-        float dx = Math.max(0f, Math.max(userBounds[base] - x, x - userBounds[base + 2]));
-        float dz = Math.max(0f, Math.max(userBounds[base + 1] - z, z - userBounds[base + 3]));
+        float dx = Math.max(0f, Math.max(userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_X] - x,
+                x - userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_X]));
+        float dz = Math.max(0f, Math.max(userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_Z] - z,
+                z - userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_Z]));
 
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
-    // The highest tier any reference asks for, held within the tile's own tiers and the quality
     private int resolveDesiredTier(int tileID) {
 
         for (int band = EngineSetting.TEXTURE_TIER_COUNT - 1; band >= 0; band--)
@@ -361,14 +362,13 @@ class TextureStreamBranch extends BranchPackage {
 
     // Loads \\
 
-    // Starts a read for every tile short of the tier it wants, every base tier before any higher one, and only as
-    // many per tier as it has slots free or a slot a less needed tile can give up
     private void requestTiers() {
 
         for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
 
             int free = texturePoolBranch.getFreeSlotCount(tier);
             int room = free > 0 ? free : (findVictim(tier) != 0 ? 1 : 0);
+
             tierRequestRoom[tier] = room - tierPendingCounts[tier];
         }
 
@@ -391,8 +391,6 @@ class TextureStreamBranch extends BranchPackage {
         warmBaseTier();
     }
 
-    // Base tier slots no reference needs are filled with tiles nothing references yet, so a tile any draw reaches
-    // without a user of its own shows its base tier; the first tile that needs such a slot takes it back
     private void warmBaseTier() {
 
         int room = texturePoolBranch.getFreeSlotCount(0) - tierPendingCounts[0];
@@ -419,20 +417,19 @@ class TextureStreamBranch extends BranchPackage {
             if (loadBusy[i])
                 continue;
 
-            TextureLoadStruct load = loads[i];
-            load.begin(tileID, tier, generation, tileTierFiles[tier][tileID]);
-            load.setFuture(executeAsync(threadHandle, load));
+            TextureLoadStruct textureLoadStruct = loads[i];
+
+            textureLoadStruct.begin(tileID, tier, generation, tileTierFiles[tier][tileID]);
+            textureLoadStruct.setFuture(executeAsync(threadHandle, textureLoadStruct));
             loadBusy[i] = true;
             tilePending[tier][tileID] = true;
             tierPendingCounts[tier]++;
-
             return true;
         }
 
         return false;
     }
 
-    // Uploads finished reads still wanted until the byte budget is spent; every read is waited on when unbounded
     private void uploadTiers(int byteBudget) {
 
         long start = System.nanoTime();
@@ -451,21 +448,20 @@ class TextureStreamBranch extends BranchPackage {
         uploadNanos += System.nanoTime() - start;
     }
 
-    // Places one finished read in its tier, returning the bytes staged
     private int finishLoad(int index) {
 
-        TextureLoadStruct load = loads[index];
-        int tileID = load.getTileID();
-        int tier = load.getTier();
+        TextureLoadStruct textureLoadStruct = loads[index];
+        int tileID = textureLoadStruct.getTileID();
+        int tier = textureLoadStruct.getTier();
         int bytes = 0;
 
-        if (load.getFailure() != null)
-            throwException("Baked texture tier could not be read: " + load.getFailure());
+        if (textureLoadStruct.getFailure() != null)
+            throwException("Baked texture tier could not be read: " + textureLoadStruct.getFailure());
 
         tilePending[tier][tileID] = false;
         tierPendingCounts[tier]--;
 
-        boolean current = load.getGeneration() == generation && tileTops[tileID] == tier - 1;
+        boolean current = textureLoadStruct.getGeneration() == generation && tileTops[tileID] == tier - 1;
         boolean needed = resolveDesiredTier(tileID) >= tier;
 
         if (current && (needed || tier == 0)) {
@@ -474,15 +470,15 @@ class TextureStreamBranch extends BranchPackage {
 
             if (slot != 0) {
 
-                texturePoolBranch.stageTier(tier, slot, load.getMaps());
+                texturePoolBranch.stageTier(tier, slot, textureLoadStruct.getMaps());
                 tileTops[tileID] = tier;
                 bytes = TextureCompressionUtility.getChainBytes(EngineSetting.TEXTURE_TIER_SIZES[tier])
-                        * load.getMaps().length;
+                        * textureLoadStruct.getMaps().length;
                 uploads++;
             }
         }
 
-        load.finish();
+        textureLoadStruct.finish();
         loadBusy[index] = false;
 
         return bytes;
@@ -490,7 +486,6 @@ class TextureStreamBranch extends BranchPackage {
 
     // Slots \\
 
-    // A slot of the tier for the tile: a free one, else one a less needed tile gives up
     private int acquireSlot(int tier, int tileID) {
 
         int slot = texturePoolBranch.placeTile(tier, tileID);
@@ -510,8 +505,6 @@ class TextureStreamBranch extends BranchPackage {
         return texturePoolBranch.placeTile(tier, tileID);
     }
 
-    // The tile holding the tier at its top that needs it least: unreferenced first, least recently released
-    // first among them, then the one wanting the lowest tier, the farthest away
     private int findVictim(int tier) {
 
         int victim = 0;
@@ -542,31 +535,31 @@ class TextureStreamBranch extends BranchPackage {
 
     // Editing \\
 
-    // A tile baked again replaces its fallback, extra and every tier it holds, in place
-    void replaceBake(int tileID, TextureBakeStruct bake) {
+    void replaceBake(int tileID, TextureBakeStruct textureBakeStruct) {
 
-        if (!isStreamed(tileID) || bake.getTierCount() != tileTierCounts[tileID])
-            throwException("A new bake of tile " + tileID + " fills " + bake.getTierCount()
+        if (!isStreamed(tileID) || textureBakeStruct.getTierCount() != tileTierCounts[tileID])
+            throwException("A new bake of tile " + tileID + " fills " + textureBakeStruct.getTierCount()
                     + " tiers where the tile streams " + tileTierCounts[tileID]);
 
         byte[][] maps = new byte[TextureMapType.TIERED_COUNT][];
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
-            maps[m] = bake.getFallbackMap(TextureMapType.VALUES[m]);
+            maps[m] = textureBakeStruct.getFallbackMap(TextureMapType.VALUES[m]);
 
         texturePoolBranch.stageFallback(texturePoolBranch.getFallbackLayer(tileID), maps);
 
-        if (bake.getExtraMap() != null) {
+        if (textureBakeStruct.getExtraMap() != null) {
 
             int layer = texturePoolBranch.getExtraLayer(tileID);
+
             texturePoolBranch.stageExtra(layer != 0 ? layer : texturePoolBranch.assignExtraLayer(tileID),
-                    bake.getExtraMap());
+                    textureBakeStruct.getExtraMap());
         }
 
         for (int tier = 0; tier <= tileTops[tileID]; tier++) {
 
             for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
-                maps[m] = bake.getTierMap(tier, TextureMapType.VALUES[m]);
+                maps[m] = textureBakeStruct.getTierMap(tier, TextureMapType.VALUES[m]);
 
             texturePoolBranch.stageTier(tier, texturePoolBranch.getTileSlot(tier, tileID), maps);
         }
@@ -577,7 +570,6 @@ class TextureStreamBranch extends BranchPackage {
 
     // Quality \\
 
-    // Reallocates the pools for a new quality; reads in flight are dropped and every tile streams in again
     void applyQuality(int quality) {
 
         texturePoolBranch.applyQuality(quality);
@@ -587,7 +579,6 @@ class TextureStreamBranch extends BranchPackage {
             tileTops[tileID] = EngineSetting.TEXTURE_TIER_NONE;
     }
 
-    // Fills every tier every user wants before play, waiting on each read in turn
     void completeStreaming() {
 
         boolean pending = true;
@@ -613,10 +604,9 @@ class TextureStreamBranch extends BranchPackage {
         texturePoolBranch.pushLookup();
     }
 
-    private void awaitLoad(TextureLoadStruct load) {
-
+    private void awaitLoad(TextureLoadStruct textureLoadStruct) {
         try {
-            load.getFuture().get();
+            textureLoadStruct.getFuture().get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throwException("Texture streaming was interrupted while filling the pools", e);

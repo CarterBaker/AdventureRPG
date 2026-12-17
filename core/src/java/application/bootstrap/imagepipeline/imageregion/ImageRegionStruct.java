@@ -26,6 +26,7 @@ public class ImageRegionStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.minX = Integer.MAX_VALUE;
         this.minY = Integer.MAX_VALUE;
         this.maxX = Integer.MIN_VALUE;
@@ -34,6 +35,7 @@ public class ImageRegionStruct extends StructPackage {
     }
 
     public void include(int x, int y) {
+
         this.minX = Math.min(minX, x);
         this.minY = Math.min(minY, y);
         this.maxX = Math.max(maxX, x);
@@ -41,18 +43,19 @@ public class ImageRegionStruct extends StructPackage {
         this.empty = false;
     }
 
-    public void include(ImageRegionStruct region) {
+    public void include(ImageRegionStruct imageRegionStruct) {
 
-        if (region.isEmpty())
+        if (imageRegionStruct.isEmpty())
             return;
 
-        include(region.getMinX(), region.getMinY());
-        include(region.getMaxX(), region.getMaxY());
+        include(imageRegionStruct.getMinX(), imageRegionStruct.getMinY());
+        include(imageRegionStruct.getMaxX(), imageRegionStruct.getMaxY());
     }
 
-    public void set(ImageRegionStruct region) {
+    public void set(ImageRegionStruct imageRegionStruct) {
+
         clear();
-        include(region);
+        include(imageRegionStruct);
     }
 
     // Accessible \\

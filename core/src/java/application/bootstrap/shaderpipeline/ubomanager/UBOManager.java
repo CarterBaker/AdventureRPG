@@ -1,10 +1,5 @@
 package application.bootstrap.shaderpipeline.ubomanager;
 
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.nio.ByteBuffer;
 
 import application.bootstrap.shaderpipeline.ubo.UBOData;
@@ -17,6 +12,11 @@ import application.bootstrap.shaderpipeline.uniforms.UniformUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 
 public class UBOManager extends ManagerPackage {
 
@@ -38,7 +38,7 @@ public class UBOManager extends ManagerPackage {
     private ObjectArrayList<UBOHandle> uboID2UBOHandle;
     private ReferenceOpenHashSet<UBOInstance> activeInstances;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -57,10 +57,10 @@ public class UBOManager extends ManagerPackage {
 
         for (int uboID = 0; uboID < uboID2UBOHandle.size(); uboID++) {
 
-            UBOHandle handle = uboID2UBOHandle.get(uboID);
+            UBOHandle uboHandle = uboID2UBOHandle.get(uboID);
 
-            if (handle != null)
-                UBOGLSLUtility.deleteUniformBuffer(handle.getGpuHandle());
+            if (uboHandle != null)
+                UBOGLSLUtility.deleteUniformBuffer(uboHandle.getGpuHandle());
         }
 
         for (UBOInstance instance : activeInstances)
@@ -73,83 +73,87 @@ public class UBOManager extends ManagerPackage {
 
     // Management \\
 
-    void buildBuffer(UBOHandle handle) {
+    void buildBuffer(UBOHandle uboHandle) {
 
-        String blockName = handle.getBlockName();
+        String blockName = uboHandle.getBlockName();
 
         if (hasUBO(blockName))
             return;
 
-        int binding = resolveBinding(handle.getRequestedBinding(), blockName);
+        int binding = resolveBinding(uboHandle.getRequestedBinding(), blockName);
         int id = RegistryUtility.registerID(
                 uboName2UBOID, uboID2UBOHandle, blockName, EngineSetting.REGISTRY_INT_ID_COUNT);
         int gpuHandle = UBOGLSLUtility.createUniformBuffer();
-        int totalSize = computeStd140BufferSize(handle.getUniformDeclarations());
+        int totalSize = computeStd140BufferSize(uboHandle.getUniformDeclarations());
 
-        handle.initRuntime(id, gpuHandle, binding, totalSize);
+        uboHandle.initRuntime(id, gpuHandle, binding, totalSize);
 
-        populateUniforms(handle);
+        populateUniforms(uboHandle);
 
         UBOGLSLUtility.allocateUniformBuffer(gpuHandle, totalSize);
         UBOGLSLUtility.bindUniformBufferBase(gpuHandle, binding);
 
-        uboID2UBOHandle.set(id, handle);
+        uboID2UBOHandle.set(id, uboHandle);
     }
 
-    public UBOInstance createUBOInstance(UBOHandle handle) {
+    public UBOInstance createUBOInstance(UBOHandle uboHandle) {
 
-        if (handle == null)
+        if (uboHandle == null)
             throwException("Cannot create UBO instance — handle is null");
 
         int newGpuHandle = UBOGLSLUtility.createUniformBuffer();
-        UBOGLSLUtility.allocateUniformBuffer(newGpuHandle, handle.getTotalSizeBytes());
-        UBOGLSLUtility.bindUniformBufferBase(newGpuHandle, handle.getBindingPoint());
 
-        UBOData clonedData = new UBOData(handle.getUBOData(), newGpuHandle);
-        UBOInstance instance = create(UBOInstance.class);
-        instance.constructor(clonedData);
-        activeInstances.add(instance);
+        UBOGLSLUtility.allocateUniformBuffer(newGpuHandle, uboHandle.getTotalSizeBytes());
+        UBOGLSLUtility.bindUniformBufferBase(newGpuHandle, uboHandle.getBindingPoint());
 
-        Object2ObjectOpenHashMap<String, UniformStruct<?>> sourceUniforms = handle.getCompiledUniforms();
-        ObjectArrayList<String> uniformKeys = handle.getUniformKeys();
+        UBOData uboData = new UBOData(uboHandle.getUBOData(), newGpuHandle);
+        UBOInstance uboInstance = create(UBOInstance.class);
+
+        uboInstance.constructor(uboData);
+        activeInstances.add(uboInstance);
+
+        Object2ObjectOpenHashMap<String, UniformStruct<?>> sourceUniforms = uboHandle.getCompiledUniforms();
+        ObjectArrayList<String> uniformKeys = uboHandle.getUniformKeys();
 
         for (int i = 0; i < uniformKeys.size(); i++) {
             String key = uniformKeys.get(i);
             UniformStruct<?> source = sourceUniforms.get(key);
             UniformAttributeStruct<?> newAttr = source.attribute().createDefault();
-            instance.addCompiledUniform(key, new UniformStruct<>(-1, source.getOffset(), newAttr));
+
+            uboInstance.addCompiledUniform(key, new UniformStruct<>(-1, source.getOffset(), newAttr));
         }
 
-        return instance;
+        return uboInstance;
     }
 
-    public void destroyInstance(UBOInstance instance) {
-        if (activeInstances.remove(instance))
-            UBOGLSLUtility.deleteUniformBuffer(instance.getGpuHandle());
+    public void destroyInstance(UBOInstance uboInstance) {
+        if (activeInstances.remove(uboInstance))
+            UBOGLSLUtility.deleteUniformBuffer(uboInstance.getGpuHandle());
     }
 
-    public void push(UBOHandle handle) {
-        ByteBuffer staging = handle.getUBOData().getStagingBuffer();
+    public void push(UBOHandle uboHandle) {
+
+        ByteBuffer staging = uboHandle.getUBOData().getStagingBuffer();
+
         staging.rewind();
-        UBOGLSLUtility.updateUniformBuffer(handle.getGpuHandle(), 0, staging);
+        UBOGLSLUtility.updateUniformBuffer(uboHandle.getGpuHandle(), 0, staging);
     }
 
-    public void push(UBOInstance instance) {
-        ByteBuffer staging = instance.getUBOData().getStagingBuffer();
+    public void push(UBOInstance uboInstance) {
+
+        ByteBuffer staging = uboInstance.getUBOData().getStagingBuffer();
+
         staging.rewind();
-        UBOGLSLUtility.updateUniformBuffer(instance.getGpuHandle(), 0, staging);
+        UBOGLSLUtility.updateUniformBuffer(uboInstance.getGpuHandle(), 0, staging);
     }
 
     public void bindBuffersForCurrentContext() {
-
-        // Shared/source UBO handles may not be re-bound every draw call.
-        // Re-assert their binding points whenever a context is made current.
         for (int uboID = 0; uboID < uboID2UBOHandle.size(); uboID++) {
 
-            UBOHandle handle = uboID2UBOHandle.get(uboID);
+            UBOHandle uboHandle = uboID2UBOHandle.get(uboID);
 
-            if (handle != null)
-                UBOGLSLUtility.bindUniformBufferBase(handle.getGpuHandle(), handle.getBindingPoint());
+            if (uboHandle != null)
+                UBOGLSLUtility.bindUniformBufferBase(uboHandle.getGpuHandle(), uboHandle.getBindingPoint());
         }
     }
 
@@ -157,7 +161,7 @@ public class UBOManager extends ManagerPackage {
 
     private int resolveBinding(int requestedBinding, String blockName) {
 
-        if (requestedBinding == UBOData.UNSPECIFIED_BINDING)
+        if (requestedBinding == EngineSetting.SHADER_UBO_UNSPECIFIED_BINDING)
             return allocateBindingPoint();
 
         if (usedBindings.contains(requestedBinding))
@@ -178,6 +182,7 @@ public class UBOManager extends ManagerPackage {
         int binding = nextAvailableBinding++;
 
         usedBindings.add(binding);
+
         return binding;
     }
 
@@ -188,26 +193,28 @@ public class UBOManager extends ManagerPackage {
         int offset = 0;
 
         for (int i = 0; i < uniformDeclarations.size(); i++) {
-            UniformData ud = uniformDeclarations.get(i);
-            offset = UniformUtility.align(offset, UniformUtility.getStd140Alignment(ud));
-            offset += UniformUtility.getStd140Size(ud);
+            UniformData uniformData = uniformDeclarations.get(i);
+
+            offset = UniformUtility.align(offset, UniformUtility.getStd140Alignment(uniformData));
+            offset += UniformUtility.getStd140Size(uniformData);
         }
 
-        return UniformUtility.align(offset, 16);
+        return UniformUtility.align(offset, EngineSetting.STD140_BLOCK_ALIGNMENT);
     }
 
-    private void populateUniforms(UBOHandle handle) {
+    private void populateUniforms(UBOHandle uboHandle) {
 
         int offset = 0;
-        ObjectArrayList<UniformData> declarations = handle.getUniformDeclarations();
+        ObjectArrayList<UniformData> declarations = uboHandle.getUniformDeclarations();
 
         for (int i = 0; i < declarations.size(); i++) {
-            UniformData ud = declarations.get(i);
-            offset = UniformUtility.align(offset, UniformUtility.getStd140Alignment(ud));
-            handle.addCompiledUniform(
-                    ud.getUniformName(),
-                    new UniformStruct<>(-1, offset, UniformUtility.createUniformAttribute(ud)));
-            offset += UniformUtility.getStd140Size(ud);
+            UniformData uniformData = declarations.get(i);
+
+            offset = UniformUtility.align(offset, UniformUtility.getStd140Alignment(uniformData));
+            uboHandle.addCompiledUniform(
+                    uniformData.getUniformName(),
+                    new UniformStruct<>(-1, offset, UniformUtility.createUniformAttribute(uniformData)));
+            offset += UniformUtility.getStd140Size(uniformData);
         }
     }
 
@@ -231,12 +238,12 @@ public class UBOManager extends ManagerPackage {
 
     public UBOHandle getUBOHandleFromUBOID(int uboID) {
 
-        UBOHandle handle = RegistryUtility.getHandle(uboID2UBOHandle, uboID);
+        UBOHandle uboHandle = RegistryUtility.getHandle(uboID2UBOHandle, uboID);
 
-        if (handle == null)
+        if (uboHandle == null)
             throwException("UBO ID not found: " + uboID);
 
-        return handle;
+        return uboHandle;
     }
 
     public UBOHandle getUBOHandleFromUBOName(String uboName) {

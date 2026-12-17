@@ -21,29 +21,67 @@ class ImageHistoryBranch extends BranchPackage {
      * write one side of a step back and move it to the other stack.
      */
 
-    // Step \\
+    // Management \\
 
-    void beginStep(ImageDocumentInstance document) {
-        document.getStepBeforeColors().clear();
-        document.getStepRegion().clear();
+    void clear(ImageDocumentInstance imageDocumentInstance) {
+
+        clearSteps(imageDocumentInstance, imageDocumentInstance.getUndoSteps());
+        clearSteps(imageDocumentInstance, imageDocumentInstance.getRedoSteps());
+        beginStep(imageDocumentInstance);
     }
 
-    void record(ImageDocumentInstance document, int pixelIndex, int beforeColor) {
+    private void pushStep(
+            ImageDocumentInstance imageDocumentInstance,
+            ObjectArrayList<ImageHistoryStruct> steps,
+            ImageHistoryStruct imageHistoryStruct) {
 
-        Int2IntOpenHashMap stepBeforeColors = document.getStepBeforeColors();
+        steps.push(imageHistoryStruct);
+        imageDocumentInstance.adjustHistoryPixels(imageHistoryStruct.getPixelCount());
+    }
+
+    private void clearSteps(ImageDocumentInstance imageDocumentInstance, ObjectArrayList<ImageHistoryStruct> steps) {
+
+        for (int i = 0; i < steps.size(); i++)
+            imageDocumentInstance.adjustHistoryPixels(-steps.get(i).getPixelCount());
+
+        steps.clear();
+    }
+
+    private void trim(ImageDocumentInstance imageDocumentInstance) {
+
+        ObjectArrayList<ImageHistoryStruct> undoSteps = imageDocumentInstance.getUndoSteps();
+
+        while (undoSteps.size() > 1
+                && (undoSteps.size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS
+                        || imageDocumentInstance.getHistoryPixels() > EngineSetting.IMAGE_HISTORY_MAX_PIXELS))
+            imageDocumentInstance.adjustHistoryPixels(-undoSteps.remove(0).getPixelCount());
+    }
+
+    // Step \\
+
+    void beginStep(ImageDocumentInstance imageDocumentInstance) {
+
+        imageDocumentInstance.getStepBeforeColors().clear();
+        imageDocumentInstance.getStepRegion().clear();
+    }
+
+    void record(ImageDocumentInstance imageDocumentInstance, int pixelIndex, int beforeColor) {
+
+        Int2IntOpenHashMap stepBeforeColors = imageDocumentInstance.getStepBeforeColors();
 
         if (stepBeforeColors.containsKey(pixelIndex))
             return;
 
         stepBeforeColors.put(pixelIndex, beforeColor);
 
-        int width = document.getWidth();
-        document.getStepRegion().include(pixelIndex % width, pixelIndex / width);
+        int width = imageDocumentInstance.getWidth();
+
+        imageDocumentInstance.getStepRegion().include(pixelIndex % width, pixelIndex / width);
     }
 
-    void commitStep(ImageDocumentInstance document) {
+    void commitStep(ImageDocumentInstance imageDocumentInstance) {
 
-        int count = document.getStepBeforeColors().size();
+        int count = imageDocumentInstance.getStepBeforeColors().size();
 
         if (count == 0)
             return;
@@ -51,9 +89,11 @@ class ImageHistoryBranch extends BranchPackage {
         int[] pixelIndices = new int[count];
         int[] beforeColors = new int[count];
         int[] afterColors = new int[count];
-        int width = document.getWidth();
-        Pixmap pixmap = document.getPixmap();
-        ObjectIterator<Int2IntMap.Entry> iterator = document.getStepBeforeColors().int2IntEntrySet().fastIterator();
+        int width = imageDocumentInstance.getWidth();
+        Pixmap pixmap = imageDocumentInstance.getPixmap();
+
+        ObjectIterator<Int2IntMap.Entry> iterator
+                = imageDocumentInstance.getStepBeforeColors().int2IntEntrySet().fastIterator();
 
         for (int i = 0; iterator.hasNext(); i++) {
 
@@ -65,25 +105,33 @@ class ImageHistoryBranch extends BranchPackage {
             afterColors[i] = pixmap.getPixel(pixelIndex % width, pixelIndex / width);
         }
 
-        clearSteps(document, document.getRedoSteps());
-        pushStep(document, document.getUndoSteps(),
-                new ImageHistoryStruct(pixelIndices, beforeColors, afterColors, document.getStepRegion()));
-        trim(document);
-        beginStep(document);
+        clearSteps(imageDocumentInstance, imageDocumentInstance.getRedoSteps());
+        pushStep(imageDocumentInstance, imageDocumentInstance.getUndoSteps(),
+                new ImageHistoryStruct(pixelIndices, beforeColors, afterColors, imageDocumentInstance.getStepRegion()));
+        trim(imageDocumentInstance);
+        beginStep(imageDocumentInstance);
     }
 
     // Undo \\
 
-    ImageRegionStruct undo(ImageDocumentInstance document) {
-        return moveStep(document, document.getUndoSteps(), document.getRedoSteps(), true);
+    ImageRegionStruct undo(ImageDocumentInstance imageDocumentInstance) {
+        return moveStep(
+                imageDocumentInstance,
+                imageDocumentInstance.getUndoSteps(),
+                imageDocumentInstance.getRedoSteps(),
+                true);
     }
 
-    ImageRegionStruct redo(ImageDocumentInstance document) {
-        return moveStep(document, document.getRedoSteps(), document.getUndoSteps(), false);
+    ImageRegionStruct redo(ImageDocumentInstance imageDocumentInstance) {
+        return moveStep(
+                imageDocumentInstance,
+                imageDocumentInstance.getRedoSteps(),
+                imageDocumentInstance.getUndoSteps(),
+                false);
     }
 
     private ImageRegionStruct moveStep(
-            ImageDocumentInstance document,
+            ImageDocumentInstance imageDocumentInstance,
             ObjectArrayList<ImageHistoryStruct> from,
             ObjectArrayList<ImageHistoryStruct> to,
             boolean before) {
@@ -91,57 +139,22 @@ class ImageHistoryBranch extends BranchPackage {
         if (from.isEmpty())
             return null;
 
-        ImageHistoryStruct step = from.pop();
-        int width = document.getWidth();
-        Pixmap pixmap = document.getPixmap();
+        ImageHistoryStruct imageHistoryStruct = from.pop();
+        int width = imageDocumentInstance.getWidth();
+        Pixmap pixmap = imageDocumentInstance.getPixmap();
 
-        for (int i = 0; i < step.getPixelCount(); i++) {
+        for (int i = 0; i < imageHistoryStruct.getPixelCount(); i++) {
 
-            int pixelIndex = step.getPixelIndex(i);
+            int pixelIndex = imageHistoryStruct.getPixelIndex(i);
 
             pixmap.drawPixel(
                     pixelIndex % width,
                     pixelIndex / width,
-                    before ? step.getBeforeColor(i) : step.getAfterColor(i));
+                    before ? imageHistoryStruct.getBeforeColor(i) : imageHistoryStruct.getAfterColor(i));
         }
 
-        to.push(step);
-        return step.getRegion();
-    }
+        to.push(imageHistoryStruct);
 
-    // Management \\
-
-    void clear(ImageDocumentInstance document) {
-        clearSteps(document, document.getUndoSteps());
-        clearSteps(document, document.getRedoSteps());
-        beginStep(document);
-    }
-
-    private void pushStep(
-            ImageDocumentInstance document,
-            ObjectArrayList<ImageHistoryStruct> steps,
-            ImageHistoryStruct step) {
-
-        steps.push(step);
-        document.adjustHistoryPixels(step.getPixelCount());
-    }
-
-    private void clearSteps(ImageDocumentInstance document, ObjectArrayList<ImageHistoryStruct> steps) {
-
-        for (int i = 0; i < steps.size(); i++)
-            document.adjustHistoryPixels(-steps.get(i).getPixelCount());
-
-        steps.clear();
-    }
-
-    // The newest step always stays, however large, so the last change can be undone
-    private void trim(ImageDocumentInstance document) {
-
-        ObjectArrayList<ImageHistoryStruct> undoSteps = document.getUndoSteps();
-
-        while (undoSteps.size() > 1
-                && (undoSteps.size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS
-                        || document.getHistoryPixels() > EngineSetting.IMAGE_HISTORY_MAX_PIXELS))
-            document.adjustHistoryPixels(-undoSteps.remove(0).getPixelCount());
+        return imageHistoryStruct.getRegion();
     }
 }

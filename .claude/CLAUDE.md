@@ -173,6 +173,11 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
   Before touching instruments, note sets, the sampler, songs, MIDI or the recorder's music side, read
   `.claude/docs/MusicPipeline.md` (design: `.claude/docs/Music.md`; the stage prompts are
   `.claude/prompts/Music1InstrumentsPrompt.md` to `Music5InGameMusicPrompt.md`).
+  Before touching shaders, UBOs, uniforms, textures and their streaming or bake, materials, sprites or full-screen
+  passes, read `.claude/docs/ShaderPipeline.md`. Before touching cameras, framebuffers, pixel readback, the render
+  queue, the draw phase or photo filters, read `.claude/docs/RenderPipeline.md`. Before touching the sun, moon or star
+  light, read `.claude/docs/LightingPipeline.md`. Before touching the image editing framework (strokes, layers, image
+  history, map generation), read `.claude/docs/ImagePipeline.md`.
   Before touching the root classes, the shared utilities under `engine/`, the kernel pipelines (threads, windows,
   input, frame rate, profiler), settings, the launcher or the entry points, read `.claude/docs/EngineCore.md`.
   Before touching kernels or any C code under `core/src/c/`, read `.claude/docs/KernelPipeline.md` (design:

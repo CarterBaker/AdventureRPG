@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * Fragment stage of an item drawn in an inventory slot, lit by one fixed light and an ambient share and tinted as
+ * the slot asks, so an item reads the same in every menu.
+ */
+
 flat in int vTile;
 in vec3 vModelPosition;
 in vec3 vPosition;
@@ -13,18 +18,11 @@ uniform vec4  u_tint;
 
 out vec4 FragColor;
 
-/*
- * Items in the inventory are lit by one fixed light in window space. The
- * facet normal comes from screen-space derivatives, since the transform
- * scales items freely. u_tint blends the lit colour toward a tint colour by
- * its alpha — greyed for hidden gear, green or red for a drop preview. Faces
- * merge across block boundaries, so the tile repeats once per block.
- */
 void main() {
     vec4 albedo = sampleBlockAlbedo(vTile, vModelPosition, vFace);
 
-    if (albedo.a < 0.01)
-    discard;
+    if (albedo.a < TILE_ALPHA_CUTOFF)
+        discard;
 
     vec3  normal   = normalize(cross(dFdx(vPosition), dFdy(vPosition)));
     float diffuse  = max(dot(normal, normalize(-u_lightDirection)), 0.0);

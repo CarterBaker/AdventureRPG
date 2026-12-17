@@ -10,6 +10,7 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.pass.PassData;
 import application.bootstrap.shaderpipeline.pass.PassHandle;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -26,10 +27,11 @@ class PassBuilder extends BuilderPackage {
     private MeshManager meshManager;
     private MaterialManager materialManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.passManager = get(PassManager.class);
         this.meshManager = get(MeshManager.class);
         this.materialManager = get(MaterialManager.class);
@@ -42,25 +44,29 @@ class PassBuilder extends BuilderPackage {
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
         int materialID = materialManager.getMaterialIDFromMaterialName(
-                ArpgUtility.validateString(arpg, "material"));
-        MaterialInstance material = materialManager.cloneMaterial(materialID);
+                ArpgUtility.validateString(arpg, EngineSetting.PASS_KEY_MATERIAL));
+        MaterialInstance materialInstance = materialManager.cloneMaterial(materialID);
 
         MeshHandle meshHandle = getMeshHandleFromArpg(arpg);
 
         int passID = passManager.registerPassName(passName);
 
         ModelInstance modelInstance = create(ModelInstance.class);
-        modelInstance.constructor(meshHandle.getMeshData(), material);
 
-        PassData data = new PassData(passName, passID, meshHandle, material, modelInstance);
-        PassHandle handle = create(PassHandle.class);
-        handle.constructor(data);
+        modelInstance.constructor(meshHandle.getMeshData(), materialInstance);
 
-        return handle;
+        PassData passData = new PassData(passName, passID, meshHandle, materialInstance, modelInstance);
+        PassHandle passHandle = create(PassHandle.class);
+
+        passHandle.constructor(passData);
+
+        return passHandle;
     }
 
     private MeshHandle getMeshHandleFromArpg(ArpgObjectStruct arpg) {
-        String meshName = ArpgUtility.getString(arpg, "mesh", "util/PlanarPass");
+
+        String meshName = ArpgUtility.getString(arpg, EngineSetting.PASS_KEY_MESH, EngineSetting.PASS_DEFAULT_MESH);
+
         return meshManager.getMeshHandleFromMeshName(meshName);
     }
 }

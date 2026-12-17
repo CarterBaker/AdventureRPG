@@ -1,4 +1,10 @@
 #version 400 core
+
+/*
+ * Vertex stage of a falling tree's bark: the felled tree's mesh is turned and moved by its model matrix as it
+ * topples, keeping its model position for the bark's shading.
+ */
+
 layout (location = 0) in vec3  aPos;
 layout (location = 1) in float aTile;
 layout (location = 2) in float aMeta;
@@ -10,7 +16,6 @@ layout (location = 5) in vec4  aEdgeHigh;
 #include "includes/WorldCurvature.glsl"
 #include "trees/includes/TreeBark.glsl"
 
-// Carries the falling piece, in blocks from the centre of its tree's root, into the world.
 uniform mat4 u_model;
 
 out vec3      vWorldPos;
@@ -28,7 +33,7 @@ void main() {
     vLocal    = aEdgeLow.xy;
     vSize     = aEdgeLow.zw;
     vTile     = int(aTile + 0.5);
-    vColor    = unpackTreeColor(aColor);
+    vColor    = unpackPackedColor(int(aColor));
     vFace     = unpackTreeFace(aMeta);
     vEdges    = unpackTreeEdges(aMeta);
 

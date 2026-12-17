@@ -22,6 +22,7 @@ public final class Matrix3DoubleUniform extends UniformAttributeStruct<Matrix3Do
     // Constructor \\
 
     public Matrix3DoubleUniform() {
+
         super(UniformType.MATRIX3_DOUBLE, new Matrix3Double());
         this.uniformBuffer = BufferUtility.newFloatBuffer(EngineSetting.MATRIX3_ELEMENT_COUNT);
     }
@@ -37,8 +38,10 @@ public final class Matrix3DoubleUniform extends UniformAttributeStruct<Matrix3Do
     protected void push(int handle, Matrix3Double value) {
 
         uniformBuffer.clear();
+
         for (int i = 0; i < EngineSetting.MATRIX3_ELEMENT_COUNT; i++)
             uniformBuffer.put((float) value.val[i]);
+
         uniformBuffer.flip();
 
         EngineContext.gl20.glUniformMatrix3fv(handle, 1, false, uniformBuffer);
@@ -53,7 +56,6 @@ public final class Matrix3DoubleUniform extends UniformAttributeStruct<Matrix3Do
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix3Double matrix)
             applyValue(matrix);
         else

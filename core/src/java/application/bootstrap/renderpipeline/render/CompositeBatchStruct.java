@@ -2,9 +2,7 @@ package application.bootstrap.renderpipeline.render;
 
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
-import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import engine.root.StructPackage;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class CompositeBatchStruct extends StructPackage {
@@ -20,40 +18,43 @@ public class CompositeBatchStruct extends StructPackage {
      * they come from. Cleared after every draw flush.
      */
 
-    private static final UBOHandle[] EMPTY_UBOS = new UBOHandle[0];
-
     // Internal
-    private MaterialInstance material;
+    private MaterialInstance materialInstance;
     private final ObjectArrayList<CompositeBufferInstance> buffers;
     private final ObjectArrayList<MaterialInstance> bufferMaterials;
     private final ObjectArrayList<MaskStruct> bufferMasks;
 
     // Cache
-    private Object2ObjectOpenHashMap<String, UBOHandle> cachedSourceMap;
-    private UBOHandle[] cachedSourceUBOs;
 
     // Constructor \\
 
     public CompositeBatchStruct() {
+
         this.buffers = new ObjectArrayList<>();
         this.bufferMaterials = new ObjectArrayList<>();
         this.bufferMasks = new ObjectArrayList<>();
     }
 
-    public void reset(MaterialInstance material) {
-        this.material = material;
+    public void reset(MaterialInstance materialInstance) {
+
+        this.materialInstance = materialInstance;
         clear();
     }
 
     // Management \\
 
-    public void add(CompositeBufferInstance buffer, MaterialInstance bufferMaterial, MaskStruct bufferMask) {
-        buffers.add(buffer);
-        bufferMaterials.add(bufferMaterial);
-        bufferMasks.add(bufferMask);
+    public void add(
+            CompositeBufferInstance compositeBufferInstance,
+            MaterialInstance bufferMaterialInstance,
+            MaskStruct bufferMaskStruct) {
+
+        buffers.add(compositeBufferInstance);
+        bufferMaterials.add(bufferMaterialInstance);
+        bufferMasks.add(bufferMaskStruct);
     }
 
     public void clear() {
+
         buffers.clear();
         bufferMaterials.clear();
         bufferMasks.clear();
@@ -66,7 +67,7 @@ public class CompositeBatchStruct extends StructPackage {
     // Accessible \\
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public ObjectArrayList<CompositeBufferInstance> getBuffers() {
@@ -81,20 +82,4 @@ public class CompositeBatchStruct extends StructPackage {
         return bufferMasks;
     }
 
-    public UBOHandle[] getCachedSourceUBOs() {
-
-        Object2ObjectOpenHashMap<String, UBOHandle> sourceUBOs = material.getSourceUBOs();
-
-        if (cachedSourceUBOs != null && sourceUBOs == cachedSourceMap)
-            return cachedSourceUBOs;
-
-        cachedSourceMap = sourceUBOs;
-
-        if (sourceUBOs == null || sourceUBOs.isEmpty())
-            cachedSourceUBOs = EMPTY_UBOS;
-        else
-            cachedSourceUBOs = sourceUBOs.values().toArray(new UBOHandle[0]);
-
-        return cachedSourceUBOs;
-    }
 }

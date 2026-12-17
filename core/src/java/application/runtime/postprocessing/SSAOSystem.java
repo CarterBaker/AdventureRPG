@@ -58,8 +58,8 @@ public class SSAOSystem extends SystemPackage {
         this.ssaoFbo = fboManager.cloneFbo(RuntimeSetting.FBO_SSAO, context.getWindow());
         this.noiseTexture = textureManager.createFloatTexture2D(
                 generateNoise(),
-                RuntimeSetting.SSAO_NOISE_SIZE,
-                RuntimeSetting.SSAO_NOISE_SIZE,
+                EngineSetting.SSAO_NOISE_SIZE,
+                EngineSetting.SSAO_NOISE_SIZE,
                 EngineSetting.GL_REPEAT,
                 EngineSetting.GL_NEAREST);
 
@@ -74,7 +74,6 @@ public class SSAOSystem extends SystemPackage {
 
         UBOHandle ssaoData = uboManager.getUBOHandleFromUBOName(RuntimeSetting.SSAO_DATA_UBO);
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_SAMPLES, generateKernel());
-        ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_KERNEL_SIZE, RuntimeSetting.SSAO_KERNEL_SIZE);
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_RADIUS, RuntimeSetting.SSAO_RADIUS);
         ssaoData.updateUniform(RuntimeSetting.UNIFORM_SSAO_BIAS, RuntimeSetting.SSAO_BIAS);
         uboManager.push(ssaoData);
@@ -100,7 +99,7 @@ public class SSAOSystem extends SystemPackage {
 
     private float[] generateNoise() {
 
-        int sampleCount = RuntimeSetting.SSAO_NOISE_SIZE * RuntimeSetting.SSAO_NOISE_SIZE;
+        int sampleCount = EngineSetting.SSAO_NOISE_SIZE * EngineSetting.SSAO_NOISE_SIZE;
         float[] noise = new float[sampleCount * RuntimeSetting.SSAO_NOISE_CHANNELS];
         int index = 0;
 
@@ -115,9 +114,9 @@ public class SSAOSystem extends SystemPackage {
 
     private Vector4[] generateKernel() {
 
-        Vector4[] kernel = new Vector4[RuntimeSetting.SSAO_KERNEL_SIZE];
+        Vector4[] kernel = new Vector4[EngineSetting.SSAO_KERNEL_SIZE];
 
-        for (int i = 0; i < RuntimeSetting.SSAO_KERNEL_SIZE; i++) {
+        for (int i = 0; i < EngineSetting.SSAO_KERNEL_SIZE; i++) {
 
             float x = randomSigned();
             float y = randomSigned();
@@ -128,7 +127,7 @@ public class SSAOSystem extends SystemPackage {
             y /= length;
             z /= length;
 
-            float t = (float) i / RuntimeSetting.SSAO_KERNEL_SIZE;
+            float t = (float) i / EngineSetting.SSAO_KERNEL_SIZE;
             float scale = RuntimeSetting.SSAO_KERNEL_MIN_SCALE + t * t * (1f - RuntimeSetting.SSAO_KERNEL_MIN_SCALE);
 
             kernel[i] = new Vector4(x * scale, y * scale, z * scale, 0f);

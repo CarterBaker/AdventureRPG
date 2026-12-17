@@ -47,6 +47,7 @@ public final class Matrix3ArrayUniform extends UniformAttributeStruct<Object[]> 
 
         for (int i = 0; i < elementCount; i++) {
             Matrix3 matrix = (Matrix3) value[i];
+
             uniformBuffer.put(matrix.val, 0, EngineSetting.MATRIX3_ELEMENT_COUNT);
         }
 
@@ -67,7 +68,6 @@ public final class Matrix3ArrayUniform extends UniformAttributeStruct<Object[]> 
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix3[] matrices)
             applyValue(matrices);
         else

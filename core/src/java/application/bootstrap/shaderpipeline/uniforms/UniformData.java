@@ -19,6 +19,7 @@ public class UniformData extends DataPackage {
     // Constructor — single \\
 
     public UniformData(UniformType uniformType, String uniformName) {
+
         this.uniformType = uniformType;
         this.uniformName = uniformName;
         this.count = 1;
@@ -27,6 +28,7 @@ public class UniformData extends DataPackage {
     // Constructor — array \\
 
     public UniformData(UniformType uniformType, String uniformName, int count) {
+
         this.uniformType = uniformType;
         this.uniformName = uniformName;
         this.count = count;

@@ -22,7 +22,7 @@ public class ImageBrushStruct extends StructPackage {
      */
 
     // Brush
-    private BrushHandle brush;
+    private BrushHandle brushHandle;
     private ImageStroke stroke;
     private int color;
     private int radius;
@@ -36,14 +36,14 @@ public class ImageBrushStruct extends StructPackage {
     // Management \\
 
     public void set(
-            BrushHandle brush,
+            BrushHandle brushHandle,
             ImageStroke stroke,
             int radius,
             float strength,
             float twist,
             boolean blending) {
 
-        this.brush = brush;
+        this.brushHandle = brushHandle;
         this.stroke = stroke;
         this.radius = radius;
         this.strength = strength;
@@ -51,19 +51,16 @@ public class ImageBrushStruct extends StructPackage {
         this.blending = blending;
     }
 
-    // Whether the image painted holds alpha, so paint lays over it and erase clears it
     public void setTransparent(boolean transparent) {
         this.transparent = transparent;
     }
 
-    // The color a painting or erasing stroke lays down; no other stroke reads it
     public void setColor(int color) {
         this.color = color;
     }
 
-    // Which way a relief stroke bends the normals, raising or carving, and the sign the map's green convention puts on
-    // the up slope; no other stroke reads them
     public void setRelief(float relief, float reliefGreen) {
+
         this.relief = relief;
         this.reliefGreen = reliefGreen;
     }
@@ -71,7 +68,7 @@ public class ImageBrushStruct extends StructPackage {
     // Accessible \\
 
     public BrushHandle getBrush() {
-        return brush;
+        return brushHandle;
     }
 
     public ImageStroke getStroke() {

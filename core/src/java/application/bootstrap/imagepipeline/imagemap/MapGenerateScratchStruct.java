@@ -46,7 +46,6 @@ public class MapGenerateScratchStruct extends StructPackage {
 
     // Management \\
 
-    // The image's pixels and brightness taken, the images grown to hold it
     public void prepare(Pixmap source) {
 
         this.width = source.getWidth();

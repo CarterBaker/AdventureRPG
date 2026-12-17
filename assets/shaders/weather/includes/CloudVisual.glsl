@@ -1,5 +1,16 @@
-#ifndef CLOUD_VISUAL_GLSL
-#define CLOUD_VISUAL_GLSL
+/*
+ * Shared cloud look for the weather pass: how much detail a surface can afford at its distance, and how a cloud's
+ * surface is painted. The look is a painted anime sky. Clouds are solid and painted in a few soft-edged tones: the
+ * light reaching the cloud gives its body color, and each tone darker mixes a larger share of the sky's own blue
+ * into it, so shade always reads as sky reflected in white cloud rather than grey. Which tone a surface takes
+ * follows how squarely it faces the light, darkened toward the column's flat base and into the creases that part
+ * one lobe from the next, so every lobe and every tier of a cumulus carries a bright sunlit crown over bands of
+ * cooler shade, and the tones depend only on the light, never on the view, so no edge glints as the camera moves.
+ * Every color comes from the same SkyColorData palette the sky pass draws: sunlight is tinted by the palette's
+ * cloud light and follows the sky's own daylight, so day cloud reads white all day long, the twilight glow and
+ * anti-solar belt wash the clouds facing them, clouds keep catching a share of sunlight through twilight while the
+ * ground below has dimmed, and distance hazes a cloud toward the sky behind it so far clouds melt into the horizon.
+ */
 
 #include "includes/SunLightData.glsl"
 #include "includes/MoonLightData.glsl"
@@ -7,32 +18,12 @@
 #include "includes/WeatherMapData.glsl"
 #include "includes/WeatherMapUtility.glsl"
 #include "sky/util/SkyColor.glsl"
-
-/*
- * Shared cloud look for the weather pass: how much detail a surface can
- * afford at its distance, and how a cloud's surface is painted. The look is a
- * painted anime sky. Clouds are solid and painted in a few soft-edged tones:
- * the light reaching the cloud gives its body color, and each tone darker
- * mixes a larger share of the sky's own blue into it, so shade always reads
- * as sky reflected in white cloud rather than grey. Which tone a surface
- * takes follows how squarely it faces the light, darkened toward the
- * column's flat base and into the creases that part one lobe from the next,
- * so every lobe and every tier of a cumulus carries a bright sunlit crown
- * over bands of cooler shade, and the tones depend only on the light, never
- * on the view, so no edge glints as the camera moves. Every color
- * comes from the same SkyColorData palette the sky pass draws: sunlight is
- * tinted by the palette's cloud light and follows the sky's own daylight, so
- * day cloud reads white all day long, the twilight glow and anti-solar belt
- * wash the clouds facing them, clouds keep catching a share of sunlight
- * through twilight while the ground below has dimmed, and distance hazes a
- * cloud toward the sky behind it so far clouds melt into the horizon.
- */
+#include "includes/Luma.glsl"
 
 const float CLOUD_VISUAL_EPSILON = 0.001;
 
 const float CLOUD_VISUAL_LOW_SUN_FLOOR      = 1.0;
 const float CLOUD_VISUAL_SKY_TINT_STRENGTH  = 0.35;
-const vec3  CLOUD_VISUAL_MOON_TINT          = vec3(0.58, 0.74, 1.00);
 const float CLOUD_VISUAL_MOON_INTENSITY_MAX = 0.18;
 const float CLOUD_VISUAL_AMBIENT_SHARE      = 0.12;
 const float CLOUD_VISUAL_HAZE_START         = 0.3;
@@ -56,10 +47,6 @@ const float CLOUD_VISUAL_BASE_SHADE_HEIGHT   = 0.4;
 const float CLOUD_VISUAL_LOD_MIN_ANGLE      = 0.006;
 const float CLOUD_VISUAL_LOD_FULL_ANGLE     = 0.024;
 
-// ── Level of Detail ────────────────────────────────────────────────────────
-
-// Fraction of a detail, such as a lobe, still larger than a pixel at this
-// distance.
 float resolveCloudDetailFade(float detailSize, float sampleDistance) {
     float angle = detailSize / max(sampleDistance, 1.0);
 
@@ -68,13 +55,6 @@ float resolveCloudDetailFade(float detailSize, float sampleDistance) {
         0.0, 1.0);
 }
 
-// ── Lighting ───────────────────────────────────────────────────────────────
-
-// Everything about the lights that is constant along one ray, resolved once
-// per ray rather than once per surface. bodyLight is the light a fully lit
-// surface is painted in, shadeTint the sky color its shade tones lean toward,
-// and sunShare how much of the light the sun rather than the moon gives, which
-// decides whose direction the tones follow.
 struct CloudLight {
     vec3  sunDir;
     vec3  moonDir;
@@ -85,7 +65,7 @@ struct CloudLight {
 };
 
 float resolveCloudLuminance(vec3 color) {
-    return dot(color, vec3(0.299, 0.587, 0.114));
+    return resolveLuma(color);
 }
 
 CloudLight resolveCloudLight(vec3 rayDir) {
@@ -97,10 +77,10 @@ CloudLight resolveCloudLight(vec3 rayDir) {
     float daylight     = max(u_sunIntensity, u_skyBlend.z);
     float sunIntensity = max(daylight, CLOUD_VISUAL_LOW_SUN_FLOOR * clamp(u_skyBlend.x, 0.0, 1.0));
     vec3  sunlight     = u_sunColor * u_skyCloudLightColor * sunIntensity;
-    vec3  moonlight    = u_moonColor * CLOUD_VISUAL_MOON_TINT * min(u_moonIntensity, CLOUD_VISUAL_MOON_INTENSITY_MAX);
+    vec3  moonlight    = u_moonColor * MOON_LIGHT_TINT * min(u_moonIntensity, CLOUD_VISUAL_MOON_INTENSITY_MAX);
     vec3  twilight     = (u_skyGlowColor * clamp(resolveSkyGlowMask(rayDir, light.sunDir) * u_skyBlend.x, 0.0, 1.0)
-    + u_skyBeltColor * clamp(resolveSkyBeltMask(rayDir, light.sunDir) * u_skyBlend.y, 0.0, 1.0))
-    * CLOUD_VISUAL_TWILIGHT_WEIGHT;
+        + u_skyBeltColor * clamp(resolveSkyBeltMask(rayDir, light.sunDir) * u_skyBlend.y, 0.0, 1.0))
+        * CLOUD_VISUAL_TWILIGHT_WEIGHT;
     vec3  ambient      = mix(u_skyHorizonColor, u_skyZenithColor, CLOUD_VISUAL_SHADE_ZENITH_SHARE);
 
     float sunLuminance  = resolveCloudLuminance(sunlight);
@@ -115,7 +95,6 @@ CloudLight resolveCloudLight(vec3 rayDir) {
     return light;
 }
 
-// A layer's albedo, constant across the layer, resolved once per layer.
 vec3 resolveCloudLayerAlbedo(int layer) {
     vec4  colorParams = u_weatherLayerColor[layer];
     float luminance   = resolveCloudLuminance(colorParams.rgb);
@@ -124,21 +103,11 @@ vec3 resolveCloudLayerAlbedo(int layer) {
     return mix(albedo, albedo * u_skyCloudColor, CLOUD_VISUAL_SKY_TINT_STRENGTH);
 }
 
-// ── Distance ───────────────────────────────────────────────────────────────
-
-// How far a cloud has faded into the distance, 0 near to 1 at the dome's
-// horizon, where the clouds reach sea level, so the horizon holds a soft band
-// of cloud melting into the sky rather than a speckle of clouds too small to
-// resolve.
 float resolveCloudHaze(float horizontalDistance) {
     float horizon = u_weatherDome.x;
     return smoothstep(horizon * CLOUD_VISUAL_HAZE_START, horizon, horizontalDistance);
 }
 
-// ── Toon ───────────────────────────────────────────────────────────────────
-
-// How squarely a surface faces the light painting it, 0 turned away to 1
-// facing it, wrapped so light reaches around a lobe's flank.
 float resolveCloudFacing(CloudLight light, vec3 normal) {
     float sunFacing  = dot(normal, light.sunDir) * 0.5 + 0.5;
     float moonFacing = dot(normal, light.moonDir) * 0.5 + 0.5;
@@ -146,8 +115,6 @@ float resolveCloudFacing(CloudLight light, vec3 normal) {
     return mix(moonFacing, sunFacing, light.sunShare);
 }
 
-// Share of the sky's color a surface takes for its light, settled onto the
-// tones with a soft edge between them, so bands read painted, not printed.
 float resolveCloudTone(float lighting) {
     float tone = CLOUD_VISUAL_TONE_SHADE;
 
@@ -161,19 +128,10 @@ float resolveCloudTone(float lighting) {
     return tone;
 }
 
-// The body color of a layer's cloud under this light with a given share of
-// the sky's color mixed in.
 vec3 paintCloudTone(CloudLight light, vec3 albedo, float tone) {
     return albedo * light.bodyLight * mix(vec3(1.0), light.shadeTint, tone);
 }
 
-// ── Shading ────────────────────────────────────────────────────────────────
-
-// Painted color of a cloud's surface. normal faces out of the cloud,
-// columnHeight runs from 0 at the column's base to 1 at its crown, crease is
-// how deep between lobes the surface lies, and fullness is the archetype's,
-// since only puffy cloud darkens toward a base and into the creases that part
-// one lobe from the next.
 vec3 shadeCloudSurface(
     CloudLight light, vec3 albedo, vec3 normal,
     float columnHeight, float crease, float fullness, float horizontalDistance) {
@@ -189,10 +147,6 @@ vec3 shadeCloudSurface(
     return mix(painted, light.hazeColor, resolveCloudHaze(horizontalDistance) * CLOUD_VISUAL_HAZE_STRENGTH);
 }
 
-// Color of the fog filling a cloud seen from inside: its body in the light
-// tone, the soft white every face of the cloud blends toward up close.
 vec3 shadeCloudFog(CloudLight light, vec3 albedo) {
     return paintCloudTone(light, albedo, CLOUD_VISUAL_TONE_LIGHT);
 }
-
-#endif

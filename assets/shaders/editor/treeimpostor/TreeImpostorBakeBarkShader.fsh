@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * The impostor bake's bark shaded exactly as the game shades it into the G-buffer, in the tree's own frame, then
+ * written as the map the bake view asks for.
+ */
+
 in vec3      vWorldPos;
 in vec3      vModelPos;
 in vec2      vLocal;
@@ -14,7 +19,6 @@ flat in int  vEdges;
 
 out vec4 FragColor;
 
-// The shared tree's wood written into one impostor map: beveled and creased exactly as the world's.
 void main() {
     vec4 albedo;
     vec4 normal;

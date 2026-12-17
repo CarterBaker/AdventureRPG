@@ -11,7 +11,8 @@ public class CurveUtility extends EngineUtility {
      * a moment by binary search, a cubic Bezier segment and its slope, the
      * share of the way along a segment at which its time reaches a moment,
      * and the slope through a key that keeps the curve from overshooting
-     * either neighbour. None of it allocates.
+     * either neighbour, and the smoothstep easing of a share. None of it
+     * allocates.
      */
 
     // Search \\
@@ -97,5 +98,11 @@ public class CurveUtility extends EngineUtility {
         double weightAfter = spanAfter + 2.0 * spanBefore;
 
         return (weightBefore + weightAfter) / (weightBefore / before + weightAfter / after);
+    }
+
+    // Easing \\
+
+    public static float smoothstep(float share) {
+        return share * share * (3f - 2f * share);
     }
 }

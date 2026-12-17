@@ -22,6 +22,7 @@ public final class Matrix2Uniform extends UniformAttributeStruct<Matrix2> {
     // Constructor \\
 
     public Matrix2Uniform() {
+
         super(UniformType.MATRIX2, new Matrix2());
         this.uniformBuffer = BufferUtility.newFloatBuffer(EngineSetting.MATRIX2_ELEMENT_COUNT);
     }
@@ -52,7 +53,6 @@ public final class Matrix2Uniform extends UniformAttributeStruct<Matrix2> {
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix2 matrix)
             applyValue(matrix);
         else

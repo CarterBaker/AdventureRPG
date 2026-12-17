@@ -1,10 +1,10 @@
 package application.bootstrap.shaderpipeline.shader;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.io.File;
 
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
 import engine.root.StructPackage;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ShaderSourceStruct extends StructPackage {
 
@@ -27,10 +27,10 @@ public class ShaderSourceStruct extends StructPackage {
     private final ObjectArrayList<UniformData> uniformDeclarations;
 
     // Assembly
-    private ShaderSourceStruct vert;
-    private ShaderSourceStruct frag;
-    private ShaderSourceStruct tcs;
-    private ShaderSourceStruct tes;
+    private ShaderSourceStruct vertShaderSourceStruct;
+    private ShaderSourceStruct fragShaderSourceStruct;
+    private ShaderSourceStruct tcsShaderSourceStruct;
+    private ShaderSourceStruct tesShaderSourceStruct;
     private int patchVertexCount;
 
     private final ObjectArrayList<ShaderSourceStruct> flattenedIncludes;
@@ -54,38 +54,38 @@ public class ShaderSourceStruct extends StructPackage {
         this.version = version;
     }
 
-    public void addDirectInclude(ShaderSourceStruct include) {
-        directIncludes.add(include);
+    public void addDirectInclude(ShaderSourceStruct shaderSourceStruct) {
+        directIncludes.add(shaderSourceStruct);
     }
 
     public void addBufferBlockName(String blockName) {
         bufferBlockNames.add(blockName);
     }
 
-    public void addUniformDeclaration(UniformData uniform) {
-        uniformDeclarations.add(uniform);
+    public void addUniformDeclaration(UniformData uniformData) {
+        uniformDeclarations.add(uniformData);
     }
 
     // Assembly Phase \\
 
-    public void setVert(ShaderSourceStruct vert) {
-        this.vert = vert;
+    public void setVert(ShaderSourceStruct vertShaderSourceStruct) {
+        this.vertShaderSourceStruct = vertShaderSourceStruct;
     }
 
-    public void setFrag(ShaderSourceStruct frag) {
-        this.frag = frag;
+    public void setFrag(ShaderSourceStruct fragShaderSourceStruct) {
+        this.fragShaderSourceStruct = fragShaderSourceStruct;
     }
 
-    public void setTES(ShaderSourceStruct tes) {
-        this.tes = tes;
+    public void setTES(ShaderSourceStruct tesShaderSourceStruct) {
+        this.tesShaderSourceStruct = tesShaderSourceStruct;
     }
 
-    public void setTCS(ShaderSourceStruct tcs) {
-        this.tcs = tcs;
+    public void setTCS(ShaderSourceStruct tcsShaderSourceStruct) {
+        this.tcsShaderSourceStruct = tcsShaderSourceStruct;
     }
 
-    public void addFlattenedInclude(ShaderSourceStruct include) {
-        flattenedIncludes.add(include);
+    public void addFlattenedInclude(ShaderSourceStruct shaderSourceStruct) {
+        flattenedIncludes.add(shaderSourceStruct);
     }
 
     public void setPatchVertexCount(int count) {
@@ -123,19 +123,19 @@ public class ShaderSourceStruct extends StructPackage {
     }
 
     public ShaderSourceStruct getVert() {
-        return vert;
+        return vertShaderSourceStruct;
     }
 
     public ShaderSourceStruct getFrag() {
-        return frag;
+        return fragShaderSourceStruct;
     }
 
     public ShaderSourceStruct getTES() {
-        return tes;
+        return tesShaderSourceStruct;
     }
 
     public ShaderSourceStruct getTCS() {
-        return tcs;
+        return tcsShaderSourceStruct;
     }
 
     public ObjectArrayList<ShaderSourceStruct> getFlattenedIncludes() {

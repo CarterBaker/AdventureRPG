@@ -1,5 +1,7 @@
-#ifndef CAMERA_DATA_GLSL
-#define CAMERA_DATA_GLSL
+/*
+ * The camera UBO, filled every frame by CameraBufferSystem: the drawing camera's matrices and their inverses, its
+ * position, field of view, viewport and clip planes.
+ */
 
 layout(std140) uniform CameraData {
     mat4 u_projection;
@@ -13,5 +15,3 @@ layout(std140) uniform CameraData {
     float u_nearPlane;
     float u_farPlane;
 };
-
-#endif

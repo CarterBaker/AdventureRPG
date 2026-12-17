@@ -34,9 +34,9 @@ public class TextureTileSetStruct extends StructPackage {
             add(tileIDs[i]);
     }
 
-    public void addAll(TextureTileSetStruct other) {
-        for (int i = 0; i < other.tileIDs.size(); i++)
-            add(other.tileIDs.getInt(i));
+    public void addAll(TextureTileSetStruct otherTextureTileSetStruct) {
+        for (int i = 0; i < otherTextureTileSetStruct.tileIDs.size(); i++)
+            add(otherTextureTileSetStruct.tileIDs.getInt(i));
     }
 
     public void clear() {
@@ -44,6 +44,7 @@ public class TextureTileSetStruct extends StructPackage {
     }
 
     public void release() {
+
         tileIDs.clear();
         tileIDs.trim();
     }

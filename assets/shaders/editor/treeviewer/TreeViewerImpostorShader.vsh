@@ -1,10 +1,15 @@
 #version 400 core
+
+/*
+ * The Tree Viewer's impostor stage: one quad about the tree's centre turned to face the camera, carrying the three
+ * atlas frames nearest the view and their blend weights, as the game's impostor instances do.
+ */
+
 layout (location = 0) in vec3 aPos;
 
 #include "includes/CameraData.glsl"
 #include "trees/includes/TreeImpostor.glsl"
 
-// Where the impostor's sphere stands over the root, its radius, and its species' layer.
 uniform float u_impostorCenterY;
 uniform float u_impostorRadius;
 uniform float u_impostorLayer;
@@ -16,8 +21,6 @@ flat out vec2  vFrameC;
 flat out vec3  vWeights;
 flat out float vLayer;
 
-// The impostor in the Tree Viewer: its quad faces the camera and blends the three frames nearest the way it is seen,
-// as the world's instances do, never turned.
 void main() {
     vec3 center = vec3(0.0, u_impostorCenterY, 0.0);
     vec3 facing = normalize(u_cameraPosition - center);

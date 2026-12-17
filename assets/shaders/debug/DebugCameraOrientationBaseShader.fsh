@@ -1,59 +1,53 @@
 #version 330 core
-in vec3 v_dir;
-in vec2 v_screenPos;
-out vec4 fragColor;
+
+/*
+ * The debug pass that paints the sky behind the camera orientation read-out: a checkerboard over the sphere of view
+ * directions, tinted warm toward positive X and up, cool toward negative X and down, with the three great circles
+ * where each world axis is zero traced in its axis color, so which way the camera faces reads at a glance.
+ */
 
 #include "includes/CameraData.glsl"
 
+in vec3 v_dir;
+in vec2 v_screenPos;
+
+out vec4 fragColor;
+
+const float BASE_CHECKER_SIZE  = 0.3;
+const float BASE_DARK          = 0.2;
+const float BASE_LIGHT         = 0.4;
+const float BASE_DARK_TINT     = 0.3;
+const float BASE_LIGHT_TINT    = 0.5;
+const float BASE_LINE_WIDTH    = 0.005;
+const float BASE_LINE_STRENGTH = 0.8;
+
+vec3 tintByDirection(float shade, float tint, vec3 direction) {
+    vec3 color = vec3(shade);
+
+    color.r  += max(0.0, direction.x) * tint;
+    color.gb += max(0.0, -direction.x) * tint;
+    color.g  += max(0.0, direction.y) * tint;
+    color.rb += max(0.0, -direction.y) * tint;
+
+    return color;
+}
+
 void main() {
-    vec3 dir = normalize(v_dir);
+    vec3  direction = normalize(v_dir);
+    float phi       = atan(direction.z, direction.x);
+    float theta     = acos(clamp(direction.y, -1.0, 1.0));
+    float checker   = mod(floor(phi / BASE_CHECKER_SIZE) + floor(theta / BASE_CHECKER_SIZE), 2.0);
+    vec3  color     = mix(tintByDirection(BASE_DARK, BASE_DARK_TINT, direction),
+        tintByDirection(BASE_LIGHT, BASE_LIGHT_TINT, direction), checker);
 
-    // Background checkerboard using spherical coordinates
-    float phi = atan(dir.z, dir.x);
-    float theta = acos(clamp(dir.y, -1.0, 1.0));
-    float checkerSize = 0.3;
-    float checker1 = mod(floor(phi / checkerSize) + floor(theta / checkerSize), 2.0);
+    if (abs(direction.z) <= BASE_LINE_WIDTH)
+        color = mix(color, vec3(0.0, 0.0, 1.0), BASE_LINE_STRENGTH);
 
-    // Background colors based on direction
-    vec3 color1 = vec3(0.2);
-    vec3 color2 = vec3(0.4);
+    if (abs(direction.y) <= BASE_LINE_WIDTH)
+        color = mix(color, vec3(0.0, 1.0, 0.0), BASE_LINE_STRENGTH);
 
-    // Color based on world axes
-    color1.r += max(0.0, dir.x) * 0.3;    // +X = red
-    color1.gb += max(0.0, -dir.x) * 0.3;  // -X = cyan
-    color1.g += max(0.0, dir.y) * 0.3;    // +Y = green
-    color1.rb += max(0.0, -dir.y) * 0.3;  // -Y = magenta
+    if (abs(direction.x) <= BASE_LINE_WIDTH)
+        color = mix(color, vec3(1.0, 0.0, 0.0), BASE_LINE_STRENGTH);
 
-    color2.r += max(0.0, dir.x) * 0.5;
-    color2.gb += max(0.0, -dir.x) * 0.5;
-    color2.g += max(0.0, dir.y) * 0.5;
-    color2.rb += max(0.0, -dir.y) * 0.5;
-
-    vec3 bgColor = mix(color1, color2, checker1);
-
-    float lineWidth = 0.005;
-
-    // Great circles for each axis plane
-    // XY plane (Z=0) - Blue circle
-    float zDist = abs(dir.z);
-    float zCircle = step(zDist, lineWidth);
-    if (zCircle > 0.5) {
-        bgColor = mix(bgColor, vec3(0.0, 0.0, 1.0), 0.8);
-    }
-
-    // XZ plane (Y=0) - Green circle
-    float yDist = abs(dir.y);
-    float yCircle = step(yDist, lineWidth);
-    if (yCircle > 0.5) {
-        bgColor = mix(bgColor, vec3(0.0, 1.0, 0.0), 0.8);
-    }
-
-    // YZ plane (X=0) - Red circle
-    float xDist = abs(dir.x);
-    float xCircle = step(xDist, lineWidth);
-    if (xCircle > 0.5) {
-        bgColor = mix(bgColor, vec3(1.0, 0.0, 0.0), 0.8);
-    }
-
-    fragColor = vec4(bgColor, 1.0);
+    fragColor = vec4(color, 1.0);
 }

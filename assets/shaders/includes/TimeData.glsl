@@ -1,16 +1,16 @@
-#ifndef TIME_DATA_GLSL
-#define TIME_DATA_GLSL
+/*
+ * The time UBO, filled per grid from its clock: the time of day and year, the shaders' own running clock and frame
+ * time, the day's random value and the hour, minute and day.
+ */
 
 layout(std140) uniform TimeData {
-    float u_timeOfDay;           // 0.0 to 1.0
-    float u_timeOfYear;          // 0.0 to 1.0
-    float u_rawTimeOfDay;        // unbent time
-    float u_time;                // elapsed time in seconds
-    float u_randomNoiseFromDay;  // daily noise seed
-    float u_deltaTime;           // frame delta
+    float u_timeOfDay;
+    float u_timeOfYear;
+    float u_rawTimeOfDay;
+    float u_time;
+    float u_randomNoiseFromDay;
+    float u_deltaTime;
     int u_currentHour;
     int u_currentMinute;
     int u_currentDay;
 };
-
-#endif

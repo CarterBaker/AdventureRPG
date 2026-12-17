@@ -67,6 +67,6 @@ public class TextureCompressionScratchStruct extends StructPackage {
         this.bestIndices = new int[EngineSetting.TEXTURE_BLOCK_TEXELS];
 
         // Bits
-        this.bits = new long[2];
+        this.bits = new long[EngineSetting.TEXTURE_BLOCK_LONGS];
     }
 }

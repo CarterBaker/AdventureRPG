@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * Fragment stage of the sky dome: the sky's color for the direction, varied by a slow noise that changes from day
+ * to day, the stars and moon behind the sun, and a fine dither against banding.
+ */
+
 in  vec3 v_dir;
 out vec4 fragColor;
 
@@ -12,16 +17,6 @@ out vec4 fragColor;
 #include "sky/util/SkyStars.glsl"
 #include "sky/util/SkyMoon.glsl"
 #include "sky/util/SkySun.glsl"
-
-/*
- * Fullscreen sky dome. The dome, twilight glow, anti-solar belt, and sun
- * halo all come from resolveSkyColor(), the same function the clouds use
- * for their haze, so clouds melt into exactly this sky. Slow rotating noise
- * nudges the gradient for a little life. The fixed stars, the moon and the
- * sun are painted over it in that order, nearest last, each sized to one
- * screen pixel's angle so they stay crisp at any resolution, and a sub-bit
- * dither keeps the long soft gradients free of banding.
- */
 
 const float SKY_NOISE_GRADIENT_SHIFT = 0.18;
 const float SKY_NOISE_TINT           = 0.015;

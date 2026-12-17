@@ -22,6 +22,7 @@ public class AliasStruct extends StructPackage {
     // Constructor \\
 
     public AliasStruct(String aliasType, Color defaultColor, TextureMapType mapType, int channel) {
+
         this.aliasType = aliasType;
         this.defaultColor = defaultColor;
         this.mapType = mapType;

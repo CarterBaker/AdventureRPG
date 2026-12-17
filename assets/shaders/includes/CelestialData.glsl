@@ -1,12 +1,12 @@
-#ifndef CELESTIAL_DATA_GLSL
-#define CELESTIAL_DATA_GLSL
+/*
+ * The celestial UBO, filled per grid from its calendar: the star field's rotation and the sun's and moon's apparent
+ * size and flattening near the horizon.
+ */
 
 layout(std140) uniform CelestialData {
-    mat4  u_starRotation;  // world space into the star sphere, +Z the north celestial pole
-    float u_sunScale;      // the sun's apparent size from its calendar star's distance
-    float u_moonScale;     // the moon's apparent size from its orbit, 0.0 with no moon
-    float u_sunSquash;     // the sun disc's height over its width, flattened by refraction near the horizon
-    float u_moonSquash;    // the moon disc's height over its width, flattened by refraction near the horizon
+    mat4  u_starRotation;
+    float u_sunScale;
+    float u_moonScale;
+    float u_sunSquash;
+    float u_moonSquash;
 };
-
-#endif

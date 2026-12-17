@@ -14,7 +14,7 @@ public class SpriteData extends DataPackage {
      * tiled when false.
      */
 
-    // Identity — shared, never copied
+    // Identity
     private final String name;
     private final int gpuHandle;
     private final int width;
@@ -25,9 +25,9 @@ public class SpriteData extends DataPackage {
     private final float borderTop;
     private final boolean stretch;
 
-    // Per-instance state
+    // Per Instance State
     private final ModelInstance modelInstance;
-    private final UBOInstance sliceData;
+    private final UBOInstance uboInstance;
 
     // Constructor — handle \\
 
@@ -53,24 +53,24 @@ public class SpriteData extends DataPackage {
         this.borderTop = borderTop;
         this.stretch = stretch;
         this.modelInstance = modelInstance;
-        this.sliceData = null;
+        this.uboInstance = null;
     }
 
     // Constructor — instance \\
 
-    public SpriteData(SpriteData source, ModelInstance modelInstance, UBOInstance sliceData) {
+    public SpriteData(SpriteData spriteData, ModelInstance modelInstance, UBOInstance uboInstance) {
 
-        this.name = source.name;
-        this.gpuHandle = source.gpuHandle;
-        this.width = source.width;
-        this.height = source.height;
-        this.borderLeft = source.borderLeft;
-        this.borderBottom = source.borderBottom;
-        this.borderRight = source.borderRight;
-        this.borderTop = source.borderTop;
-        this.stretch = source.stretch;
+        this.name = spriteData.name;
+        this.gpuHandle = spriteData.gpuHandle;
+        this.width = spriteData.width;
+        this.height = spriteData.height;
+        this.borderLeft = spriteData.borderLeft;
+        this.borderBottom = spriteData.borderBottom;
+        this.borderRight = spriteData.borderRight;
+        this.borderTop = spriteData.borderTop;
+        this.stretch = spriteData.stretch;
         this.modelInstance = modelInstance;
-        this.sliceData = sliceData;
+        this.uboInstance = uboInstance;
     }
 
     // Accessible \\
@@ -116,7 +116,7 @@ public class SpriteData extends DataPackage {
     }
 
     public UBOInstance getSliceData() {
-        return sliceData;
+        return uboInstance;
     }
 
     public boolean hasSlice() {

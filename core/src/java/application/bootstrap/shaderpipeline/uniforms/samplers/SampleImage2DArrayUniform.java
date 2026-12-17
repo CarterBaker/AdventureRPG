@@ -35,6 +35,7 @@ public final class SampleImage2DArrayUniform extends UniformAttributeStruct<Inte
 
     @Override
     public void bindTexture(int unit) {
+
         this.textureUnit = unit;
         EngineContext.gl20.glActiveTexture(EngineSetting.GL_TEXTURE0 + unit);
         EngineContext.gl30.glBindTexture(EngineSetting.GL_TEXTURE_2D_ARRAY, value);

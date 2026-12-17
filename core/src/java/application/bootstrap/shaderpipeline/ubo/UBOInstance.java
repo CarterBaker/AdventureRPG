@@ -26,8 +26,8 @@ public class UBOInstance extends InstancePackage {
 
     // Runtime Phase \\
 
-    public void addCompiledUniform(String name, UniformStruct<?> uniform) {
-        uboData.addCompiledUniform(name, uniform);
+    public void addCompiledUniform(String name, UniformStruct<?> uniformStruct) {
+        uboData.addCompiledUniform(name, uniformStruct);
     }
 
     // Utility \\

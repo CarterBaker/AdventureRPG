@@ -26,8 +26,8 @@ public class UBOHandle extends HandlePackage {
 
     // Source Phase \\
 
-    public void addUniformDeclaration(UniformData uniform) {
-        uboData.addUniformDeclaration(uniform);
+    public void addUniformDeclaration(UniformData uniformData) {
+        uboData.addUniformDeclaration(uniformData);
     }
 
     // Runtime Phase \\
@@ -36,8 +36,8 @@ public class UBOHandle extends HandlePackage {
         uboData.initRuntime(bufferID, gpuHandle, bindingPoint, totalSizeBytes);
     }
 
-    public void addCompiledUniform(String name, UniformStruct<?> uniform) {
-        uboData.addCompiledUniform(name, uniform);
+    public void addCompiledUniform(String name, UniformStruct<?> uniformStruct) {
+        uboData.addCompiledUniform(name, uniformStruct);
     }
 
     // Utility \\

@@ -14,48 +14,52 @@ public class FBOStandInStruct extends StructPackage {
      */
 
     // Window
-    private final WindowInstance window;
+    private final WindowInstance windowInstance;
 
     // Targets
-    private FBOInstance gatherTarget;
-    private FBOInstance standIn;
-    private ModelInstance standInModel;
+    private FBOInstance gatherTargetFBOInstance;
+    private FBOInstance standInFBOInstance;
+    private ModelInstance standInModelInstance;
 
     // Frame
     private boolean gathered;
 
     // Constructor \\
 
-    public FBOStandInStruct(WindowInstance window) {
+    public FBOStandInStruct(WindowInstance windowInstance) {
 
         // Window
-        this.window = window;
+        this.windowInstance = windowInstance;
     }
 
     // Management \\
 
-    public void set(FBOInstance gatherTarget, FBOInstance standIn, ModelInstance standInModel) {
-        this.gatherTarget = gatherTarget;
-        this.standIn = standIn;
-        this.standInModel = standInModel;
+    public void set(
+            FBOInstance gatherTargetFBOInstance,
+            FBOInstance standInFBOInstance,
+            ModelInstance standInModelInstance) {
+
+        this.gatherTargetFBOInstance = gatherTargetFBOInstance;
+        this.standInFBOInstance = standInFBOInstance;
+        this.standInModelInstance = standInModelInstance;
     }
 
     // Accessible \\
 
     public WindowInstance getWindow() {
-        return window;
+        return windowInstance;
     }
 
     public FBOInstance getGatherTarget() {
-        return gatherTarget;
+        return gatherTargetFBOInstance;
     }
 
     public FBOInstance getStandIn() {
-        return standIn;
+        return standInFBOInstance;
     }
 
     public ModelInstance getStandInModel() {
-        return standInModel;
+        return standInModelInstance;
     }
 
     public boolean isGathered() {

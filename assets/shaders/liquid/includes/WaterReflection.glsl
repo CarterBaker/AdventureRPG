@@ -1,21 +1,16 @@
-#ifndef WATER_REFLECTION_GLSL
-#define WATER_REFLECTION_GLSL
+/*
+ * Cheap reflections without a second scene render. The sky along a reflected direction is the analytic sky,
+ * replaced wherever that direction is on screen by the sky and clouds the window actually drew there, so clouds,
+ * sun and sunset all show in the water. Scene geometry is found by a short screen-space march along the reflected
+ * ray with a bisection on the first hit, faded out toward the screen edge and with distance; where it misses, the
+ * sky shows.
+ */
 
 #include "includes/CameraData.glsl"
 #include "includes/SunLightData.glsl"
 #include "sky/util/SkyColor.glsl"
 #include "liquid/includes/WaterSceneData.glsl"
 
-/*
- * Cheap reflections without a second scene render. The sky along a reflected direction is the analytic sky,
- * replaced wherever that direction is on screen by the sky and clouds the window actually drew there, so
- * clouds, sun and sunset all show in the water. Scene geometry is found by a short screen-space march along
- * the reflected ray with a bisection on the first hit, faded out toward the screen edge and with distance;
- * where it misses, the sky shows.
- */
-
-// The sky and cloud targets, read where a reflected direction lands on screen, and the cloud target's
-// distances, which lay the clouds standing in front of the water over it (CloudComposite).
 uniform sampler2D u_waterSkyColor;
 uniform sampler2D u_waterCloudColor;
 uniform sampler2D u_waterCloudDistance;
@@ -44,13 +39,13 @@ vec3 sampleWaterSky(vec3 dir) {
     vec4 clip   = u_projection * vec4(mat3(u_view) * skyDir, 0.0);
 
     if (clip.w <= 0.0)
-    return sky;
+        return sky;
 
     vec2  uv   = clip.xy / clip.w * 0.5 + 0.5;
     float fade = resolveScreenEdgeFade(uv);
 
     if (fade <= 0.0)
-    return sky;
+        return sky;
 
     vec3 drawnSky = textureLod(u_waterSkyColor, uv, 0.0).rgb;
     vec4 cloud    = textureLod(u_waterCloudColor, uv, 0.0);
@@ -62,24 +57,22 @@ bool projectToScreen(vec3 viewPos, out vec2 uv) {
     vec4 clip = u_projection * vec4(viewPos, 1.0);
 
     if (clip.w <= 0.0)
-    return false;
+        return false;
 
     uv = clip.xy / clip.w * 0.5 + 0.5;
 
     return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
 }
 
-// How far a view-space point lies behind the opaque scene at its pixel, negative in front of it.
 float resolveBehindScene(vec3 viewPos, vec2 uv) {
     float depth = sampleWaterSceneDepth(uv);
 
     if (depth >= 1.0)
-    return -1.0;
+        return -1.0;
 
     return reconstructWaterViewPos(uv, depth).z - viewPos.z;
 }
 
-// rgb = reflected scene color, a = how much of it to use.
 vec4 traceWaterReflection(vec3 viewPos, vec3 viewDir) {
     vec3  previous = viewPos;
     vec3  ray      = viewPos;
@@ -87,18 +80,17 @@ vec4 traceWaterReflection(vec3 viewPos, vec3 viewDir) {
     vec2  uv;
 
     for (int i = 0; i < WATER_SSR_STEPS; i++) {
-
         previous  = ray;
         ray      += viewDir * stepSize;
         stepSize *= WATER_SSR_STEP_GROWTH;
 
         if (!projectToScreen(ray, uv))
-        return vec4(0.0);
+            return vec4(0.0);
 
         float behind = resolveBehindScene(ray, uv);
 
         if (behind <= 0.0 || behind > max(WATER_SSR_THICKNESS_BLOCKS, stepSize))
-        continue;
+            continue;
 
         vec3 front = previous;
         vec3 back  = ray;
@@ -108,16 +100,16 @@ vec4 traceWaterReflection(vec3 viewPos, vec3 viewDir) {
             vec2 middleUV;
 
             if (!projectToScreen(middle, middleUV))
-            break;
+                break;
 
             if (resolveBehindScene(middle, middleUV) > 0.0)
-            back = middle;
+                back = middle;
             else
-            front = middle;
+                front = middle;
         }
 
         if (!projectToScreen(back, uv))
-        return vec4(0.0);
+            return vec4(0.0);
 
         float reach = 1.0 - float(i) / float(WATER_SSR_STEPS);
 
@@ -126,5 +118,3 @@ vec4 traceWaterReflection(vec3 viewPos, vec3 viewDir) {
 
     return vec4(0.0);
 }
-
-#endif

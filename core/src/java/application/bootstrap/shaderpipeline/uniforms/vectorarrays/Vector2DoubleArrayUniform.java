@@ -47,6 +47,7 @@ public final class Vector2DoubleArrayUniform extends UniformAttributeStruct<Obje
 
         for (int i = 0; i < elementCount; i++) {
             Vector2Double vector = (Vector2Double) value[i];
+
             uniformBuffer.put((float) vector.x);
             uniformBuffer.put((float) vector.y);
         }

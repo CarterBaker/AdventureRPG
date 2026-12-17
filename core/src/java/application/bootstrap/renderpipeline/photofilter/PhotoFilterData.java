@@ -67,12 +67,15 @@ public class PhotoFilterData extends DataPackage {
         return displayName;
     }
 
-    // One output channel's row of the matrix — red, green, blue in, then the offset — written into a vector
     public Vector4 writeRow(int channel, Vector4 out) {
 
         int offset = channel * EngineSetting.VECTOR4_COMPONENT_COUNT;
 
-        return out.set(matrix[offset], matrix[offset + 1], matrix[offset + 2], matrix[offset + 3]);
+        return out.set(
+                matrix[offset + EngineSetting.AXIS_X],
+                matrix[offset + EngineSetting.AXIS_Y],
+                matrix[offset + EngineSetting.AXIS_Z],
+                matrix[offset + EngineSetting.AXIS_W]);
     }
 
     public float getContrast() {

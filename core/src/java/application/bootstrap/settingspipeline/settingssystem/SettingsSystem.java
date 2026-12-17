@@ -68,16 +68,11 @@ public class SettingsSystem extends SystemPackage {
         this.postProcessUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.POST_PROCESS_UBO);
 
         refreshRanges();
-        pushEngineSettings();
         pushRenderSettings();
         applyPostProcessing();
     }
 
     // Settings \\
-
-    private void pushEngineSettings() {
-        renderSettingsUBOHandle.updateUniform(EngineSetting.UNIFORM_CHUNK_SIZE, (float) EngineSetting.CHUNK_SIZE);
-    }
 
     private void pushRenderSettings() {
 

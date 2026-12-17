@@ -40,6 +40,7 @@ public class TextureLoadStruct extends StructPackage implements Runnable {
     // Request \\
 
     public void begin(int tileID, int tier, int generation, File file) {
+
         this.tileID = tileID;
         this.tier = tier;
         this.generation = generation;
@@ -56,7 +57,6 @@ public class TextureLoadStruct extends StructPackage implements Runnable {
 
     @Override
     public void run() {
-
         try {
 
             ArpgObjectStruct arpg = ArpgUtility.readObject(file);
@@ -70,7 +70,6 @@ public class TextureLoadStruct extends StructPackage implements Runnable {
         }
     }
 
-    // Releases the maps once they are uploaded or dropped, so nothing outlives the upload
     public void finish() {
 
         for (int m = 0; m < maps.length; m++)

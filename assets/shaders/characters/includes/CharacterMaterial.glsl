@@ -1,19 +1,21 @@
-#ifndef CHARACTER_MATERIAL_GLSL
-#define CHARACTER_MATERIAL_GLSL
+/*
+ * A character's material maps, read from its tile: the normal map bends the smooth normal through a tangent frame
+ * rebuilt from screen-space derivatives (the mesh carries no tangents), AO darkens, metallic and roughness shape
+ * the highlight, emissive makes texels glow, and the tint mask says which texels take the player's colors. Ambient
+ * occlusion and metallic come from the tile's material map, roughness, the tint mask and emissive from its extra
+ * set. Fine detail fades out between CHARACTER_DETAIL_FADE_START of the Character Detail distance and all of it.
+ * The frame is resolved once per fragment, in uniform control flow, so overlays sampled inside branches take its
+ * derivatives explicitly.
+ */
 
 #include "includes/TileTextures.glsl"
 #include "includes/SettingsData.glsl"
 #include "includes/MaterialSpecular.glsl"
 
-// A character's material maps, read from its tile: the normal map bends the smooth normal
-// through a tangent frame rebuilt from screen-space derivatives (the mesh carries no tangents), AO darkens, metallic
-// and roughness shape the highlight, emissive makes texels glow, and the tint mask says which texels take the player's
-// colors. Ambient occlusion and metallic come from the tile's material map, roughness, the tint mask and emissive from
-// its extra set. Fine detail fades out between CHARACTER_DETAIL_FADE_START of the Character Detail distance and all of
-// it. The frame is resolved once per fragment, in uniform control flow, so overlays sampled inside branches take its
-// derivatives explicitly.
-
 const float CHARACTER_DETAIL_FADE_START = 0.75;
+const float CHARACTER_DETAIL_REACH_MIN  = 0.001;
+const float CHARACTER_TANGENT_MIN_SQ   = 1e-20;
+const float CHARACTER_DERIVATIVE_MIN   = 1e-6;
 
 struct CharacterFrame {
     mat3  basis;
@@ -33,13 +35,11 @@ struct CharacterMaterial {
 };
 
 float resolveCharacterDetail(vec3 viewPosition) {
-    float reach = max(u_characterDetail, 0.001);
+    float reach = max(u_characterDetail, CHARACTER_DETAIL_REACH_MIN);
 
     return 1.0 - smoothstep(reach * CHARACTER_DETAIL_FADE_START, reach, length(viewPosition));
 }
 
-// The tangent frame of the corner UVs about the smooth normal (the cotangent frame), the UVs' screen derivatives, how
-// many UV units span a block there, and how much fine detail the distance allows
 CharacterFrame resolveCharacterFrame(vec3 normal, vec3 viewPosition, vec2 uv) {
     CharacterFrame frame;
     vec3 dp1 = dFdx(viewPosition);
@@ -50,12 +50,12 @@ CharacterFrame resolveCharacterFrame(vec3 normal, vec3 viewPosition, vec2 uv) {
     vec3 dp1perp = cross(normal, dp1);
     vec3 tangent = dp2perp * duv1.x + dp1perp * duv2.x;
     vec3 bitangent = dp2perp * duv1.y + dp1perp * duv2.y;
-    float scale = inversesqrt(max(max(dot(tangent, tangent), dot(bitangent, bitangent)), 1e-20));
+    float scale = inversesqrt(max(max(dot(tangent, tangent), dot(bitangent, bitangent)), CHARACTER_TANGENT_MIN_SQ));
 
     frame.basis      = mat3(tangent * scale, bitangent * scale, normal);
     frame.uvDx       = duv1;
     frame.uvDy       = duv2;
-    frame.uvPerMeter = length(duv1) / max(length(dp1), 1e-6);
+    frame.uvPerMeter = length(duv1) / max(length(dp1), CHARACTER_DERIVATIVE_MIN);
     frame.detail     = resolveCharacterDetail(viewPosition);
 
     return frame;
@@ -77,14 +77,10 @@ CharacterMaterial sampleCharacterMaterial(TileRead tile, vec2 uv, CharacterFrame
     return material;
 }
 
-// The player's colors reach only the texels the tint mask allows; the rest keep the texture's own color
 vec3 resolveCharacterAlbedo(vec3 base, vec3 shaded, CharacterMaterial material) {
     return mix(base, shaded, material.tint);
 }
 
-// The zone's highlight shaped by the material's roughness and metalness (MaterialSpecular)
 float resolveCharacterSpecular(float zoneSpecular, CharacterMaterial material) {
     return resolveMaterialSpecular(zoneSpecular, material.metallic, material.roughness);
 }
-
-#endif

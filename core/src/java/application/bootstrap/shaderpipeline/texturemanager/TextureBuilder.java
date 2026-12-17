@@ -25,7 +25,7 @@ class TextureBuilder extends BuilderPackage {
     // Internal
     private TextureManager textureManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -66,7 +66,7 @@ class TextureBuilder extends BuilderPackage {
                 ? ArpgUtility.validateBytes(arpg, EngineSetting.TEXTURE_BAKE_KEY_EXTRA)
                 : null;
 
-        TextureData data = new TextureData(
+        TextureData textureData = new TextureData(
                 tileName, textureManager.registerTileName(tileName),
                 textureManager.registerArrayName(arrayName), arrayName,
                 EngineSetting.GL_HANDLE_NONE,
@@ -75,8 +75,9 @@ class TextureBuilder extends BuilderPackage {
                 ArpgUtility.validateInt(arpg, EngineSetting.TEXTURE_BAKE_KEY_AVERAGE),
                 TextureBakeUtility.readReveal(ArpgUtility.validateObject(arpg, EngineSetting.TEXTURE_BAKE_KEY_REVEAL)));
 
-        TextureHandle handle = create(TextureHandle.class);
-        handle.constructor(data);
-        textureManager.addStreamedTile(handle, tierFiles, tierCount, fallbackMaps, extraMap);
+        TextureHandle textureHandle = create(TextureHandle.class);
+
+        textureHandle.constructor(textureData);
+        textureManager.addStreamedTile(textureHandle, tierFiles, tierCount, fallbackMaps, extraMap);
     }
 }

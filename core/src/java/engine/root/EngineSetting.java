@@ -1,5 +1,7 @@
 package engine.root;
 
+import java.util.regex.Pattern;
+
 import engine.graphics.color.Color;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 
@@ -139,6 +141,7 @@ public class EngineSetting {
     public static final int AXIS_X = 0;
     public static final int AXIS_Y = 1;
     public static final int AXIS_Z = 2;
+    public static final int AXIS_W = 3;
     public static final String[] AXIS_KEYS = { "x", "y", "z" };
     public static final int BOX_INT_STRIDE = 6;
     public static final int BOX_MAX_X = 3;
@@ -199,6 +202,8 @@ public class EngineSetting {
     public static final float HALF_TURN_DEGREES = 180f;
     public static final float HALF = 0.5f;
     public static final float CLIP_SPACE_SPAN = 2f;
+    public static final float SIGNED_UNIT_SPAN = 2f;
+    public static final int RADIUS_SIDES = 2;
     public static final int RECT_X = 0;
     public static final int RECT_Y = 1;
     public static final int RECT_WIDTH = 2;
@@ -735,6 +740,13 @@ public class EngineSetting {
     public static final int GEOMETRY_META_ENCODED_FACE_BITS = 6;
     public static final int GEOMETRY_META_FACE_BITS = 3;
     public static final int GEOMETRY_META_SIZE_BITS = 5;
+    public static final int GEOMETRY_META_ENCODED_FACE_SHIFT = GEOMETRY_META_FACE_BITS;
+    public static final int GEOMETRY_META_SIZE_A_SHIFT = GEOMETRY_META_ENCODED_FACE_SHIFT
+            + GEOMETRY_META_ENCODED_FACE_BITS;
+    public static final int GEOMETRY_META_SIZE_B_SHIFT = GEOMETRY_META_SIZE_A_SHIFT + GEOMETRY_META_SIZE_BITS;
+    public static final int GEOMETRY_META_NATURAL_SHIFT = GEOMETRY_META_SIZE_B_SHIFT + GEOMETRY_META_SIZE_BITS;
+    public static final int GEOMETRY_META_EDGE_UNIT_SHIFT = GEOMETRY_META_NATURAL_SHIFT + 1;
+    public static final int GEOMETRY_META_CONTENT_SHIFT = GEOMETRY_META_EDGE_UNIT_SHIFT + 1;
     public static final int SUB_BLOCK_MASK_EMPTY = 0;
     public static final int SUB_BLOCK_OCTANT_COUNT = SUB_BLOCK_DIVISIONS * SUB_BLOCK_DIVISIONS
             * SUB_BLOCK_DIVISIONS;
@@ -742,6 +754,16 @@ public class EngineSetting {
     public static final int SUB_BLOCK_MASK_REFUSED = -1;
     public static final float SUB_BLOCK_SIZE = BLOCK_SIZE / SUB_BLOCK_DIVISIONS;
     public static final float SUB_BLOCK_SMOOTHING_THRESHOLD_BLOCKS = 0.5f;
+
+    // Sub Cell Sample
+    public static final int SUB_CELL_COLUMN_BEHIND_EMPTY = 0;
+    public static final int SUB_CELL_COLUMN_BEHIND_SAME = 1;
+    public static final int SUB_CELL_COLUMN_BEHIND_NATURAL = 2;
+    public static final int SUB_CELL_COLUMN_BEHIND_ARTIFICIAL = 3;
+    public static final int SUB_CELL_COLUMN_FRONT_EMPTY = 0;
+    public static final int SUB_CELL_COLUMN_FRONT_NATURAL = 1;
+    public static final int SUB_CELL_COLUMN_FRONT_ARTIFICIAL = 2;
+    public static final int SUB_CELL_COLUMN_FRONT_SHIFT = 2;
 
     // Quad Records
     public static final String QUAD_VAO = "util/vao/QuadVAO";
@@ -850,6 +872,11 @@ public class EngineSetting {
     public static final float SUB_VOXEL_WALL_EDGE_SNAP = 0.25f;
     public static final String[] SUB_VOXEL_WALL_AXIS_KEYS = { "x", "y", "z" };
 
+    // Rendering Pipeline
+    public static final int COMPOSITE_BUFFER_INITIAL_CAPACITY = 64;
+    public static final float MESH_UV_EDGE_INSET_TEXELS = 0.05f;
+    public static final int[] QUAD_INDEX_CORNERS = { 0, 1, 2, 2, 3, 0 };
+
     // Animation \\
 
     // Rig Springs
@@ -926,7 +953,57 @@ public class EngineSetting {
     public static final float DEFAULT_ANIMATION_NODE_DELAY = 0f;
     public static final float DEFAULT_ANIMATION_NODE_RATE = 1f;
 
+    // Photo Filters
+    public static final String ANIMATION_POSE_FOLDER = "poses";
+
     // Shader \\
+
+    // Shader Builder
+    public static final String SHADER_KEY_VERT = "vert";
+    public static final String SHADER_KEY_FRAG = "frag";
+    public static final String SHADER_KEY_TCS = "tcs";
+    public static final String SHADER_KEY_TES = "tes";
+    public static final String SHADER_GLSL_VERSION_DIRECTIVE = "#version";
+    public static final String SHADER_GLSL_INCLUDE_DIRECTIVE = "#include";
+    public static final String SHADER_GLSL_DEFINE_DIRECTIVE = "#define ";
+    public static final String SHADER_GLSL_SETTING_PREFIX = "ENGINE_";
+    public static final String SHADER_GLSL_UNIFORM = "uniform";
+    public static final String SHADER_GLSL_STRUCT = "struct";
+    public static final String SHADER_GLSL_LAYOUT = "layout";
+    public static final String SHADER_GLSL_VERTICES = "vertices";
+    public static final String SHADER_GLSL_OUT = "out";
+    public static final char SHADER_GLSL_STATEMENT_END = ';';
+    public static final char SHADER_GLSL_BLOCK_OPEN = '{';
+    public static final char SHADER_GLSL_BLOCK_CLOSE = '}';
+    public static final char SHADER_GLSL_ARRAY_OPEN = '[';
+    public static final char SHADER_GLSL_ARRAY_CLOSE = ']';
+    public static final char SHADER_GLSL_NAME_SEPARATOR = ',';
+    public static final char SHADER_GLSL_ASSIGN = '=';
+    public static final String SHADER_GLSL_ARRAY_FIRST_ELEMENT = "[0]";
+    public static final String SHADER_GLSL_LINE_COMMENT = "//";
+    public static final String SHADER_GLSL_BLOCK_COMMENT_OPEN = "/*";
+    public static final String SHADER_GLSL_BLOCK_COMMENT_CLOSE = "*/";
+    public static final String SHADER_GLSL_LINE_SEPARATOR = "\n";
+    public static final String SHADER_GLSL_INCLUDE_SEPARATOR = "\n\n";
+    public static final String SHADER_GLSL_QUOTE = "\"";
+    public static final String SHADER_GLSL_ANGLE_OPEN = "<";
+    public static final String SHADER_GLSL_ANGLE_CLOSE = ">";
+    public static final Pattern SHADER_GLSL_UNIFORM_SAMPLE_PATTERN = Pattern.compile(".*\\buniform\\s+\\w+\\s+\\w+.*");
+    public static final Pattern SHADER_GLSL_LAYOUT_QUALIFIER_PATTERN = Pattern.compile("\\(.*?\\)");
+    public static final Pattern SHADER_GLSL_UNIFORM_KEYWORD_PATTERN = Pattern.compile("\\buniform\\b");
+    public static final Pattern SHADER_GLSL_DIRECTIVE_LINE_PATTERN = Pattern.compile("(?m)^\\s*#(?:version|include)\\s+.*$");
+    public static final Pattern SHADER_GLSL_BLANK_RUN_PATTERN = Pattern.compile("\n{3,}");
+    public static final Pattern SHADER_GLSL_SETTING_TOKEN_PATTERN = Pattern.compile("\\bENGINE_(\\w+)");
+    public static final Pattern SHADER_GLSL_DIRECTIVE_PREFIX_PATTERN = Pattern.compile("^\\s*#\\w+\\s*");
+
+    // UBO Builder
+    public static final String UBO_KEY_BLOCK_NAME = "blockName";
+    public static final String UBO_KEY_BINDING = "binding";
+    public static final String UBO_KEY_UNIFORMS = "uniforms";
+    public static final String UBO_KEY_UNIFORM_NAME = "name";
+    public static final String UBO_KEY_UNIFORM_TYPE = "type";
+    public static final String UBO_KEY_UNIFORM_COUNT = "count";
+    public static final int STD140_BLOCK_ALIGNMENT = 16;
 
     // Texture Compression
     public static final int GL_COMPRESSED_RGBA_BPTC_UNORM = 0x8E8C;
@@ -954,6 +1031,9 @@ public class EngineSetting {
     public static final int TEXTURE_BC4_PALETTE_SIZE = 1 << TEXTURE_BC4_INDEX_BITS;
     public static final int TEXTURE_BC4_INTERPOLATION_STEPS = TEXTURE_BC4_PALETTE_SIZE - 1;
     public static final int TEXTURE_BC5_CHANNELS = 2;
+    public static final int TEXTURE_BC4_INTERPOLATED_FIRST = 2;
+    public static final int TEXTURE_BC4_INDEX_START_BITS = Byte.SIZE * 2;
+    public static final int TEXTURE_BLOCK_LONGS = TEXTURE_BLOCK_BYTES / Long.BYTES;
 
     // Texture Bake
     public static final String BAKED_TEXTURE_PATH = "bakedtextures";
@@ -985,6 +1065,10 @@ public class EngineSetting {
     public static final String TEXTURE_ALIAS_KEY_MAP = "map";
     public static final String TEXTURE_ALIAS_KEY_CHANNEL = "channel";
     public static final String TEXTURE_ALIAS_KEY_ALIASES = "aliases";
+    public static final long TEXTURE_POWER_OF_TWO_ROUNDING = 2L;
+    public static final int TEXTURE_MIP_REDUCTION = 2;
+    public static final int TEXTURE_MIP_BOX_SHIFT = 2;
+    public static final int TEXTURE_MIP_BOX_ROUNDING = 2;
 
     // Texture Streaming
     public static final int[] TEXTURE_TIER_SLOTS = { 1024, 256, 64 };
@@ -1002,7 +1086,6 @@ public class EngineSetting {
     public static final int TEXTURE_STREAM_MAX_UPLOADS_PER_FLUSH = 64;
     public static final int TEXTURE_STREAM_USER_CAPACITY = 16384;
     public static final int TEXTURE_USER_BOUNDS_FLOATS = 4;
-    public static final float TEXTURE_ENTITY_REACH_BLOCKS = 1f;
     public static final float TEXTURE_STREAM_PREFETCH_SECONDS = 1.5f;
     public static final float TEXTURE_STREAM_TIER_DISTANCE_BIAS = 1.5f;
     public static final String TEXTURE_STREAM_THREAD_NAME = GENERAL_THREAD_NAME;
@@ -1024,99 +1107,92 @@ public class EngineSetting {
     public static final int TEXTURE_SINGLE_SAMPLER_COUNT = 2;
     public static final int TEXTURE_SAMPLER_COUNT = (TEXTURE_TIER_COUNT + 1) * TEXTURE_FALLBACK_SAMPLER_NAMES.length
             + TEXTURE_SINGLE_SAMPLER_COUNT;
+    public static final int TEXTURE_LOOKUP_TOP_TIER = 2;
+    public static final int TEXTURE_USER_BOUNDS_MIN_X = 0;
+    public static final int TEXTURE_USER_BOUNDS_MIN_Z = 1;
+    public static final int TEXTURE_USER_BOUNDS_MAX_X = 2;
+    public static final int TEXTURE_USER_BOUNDS_MAX_Z = 3;
+
+    // Material Builder
+    public static final String MATERIAL_KEY_SHADER = "shader";
+    public static final String MATERIAL_KEY_UBOS = "ubos";
+    public static final String MATERIAL_KEY_UNIFORMS = "uniforms";
+    public static final String MATERIAL_KEY_UNIFORM_VALUE = "value";
+
+    // Sprite Builder
+    public static final String SPRITE_KEY_BORDER = "border";
+    public static final String SPRITE_KEY_STRETCH = "stretch";
+    public static final int SPRITE_BORDER_LEFT = 0;
+    public static final int SPRITE_BORDER_BOTTOM = 1;
+    public static final int SPRITE_BORDER_RIGHT = 2;
+    public static final int SPRITE_BORDER_TOP = 3;
+    public static final int SPRITE_BORDER_COUNT = 4;
+
+    // Pass Builder
+    public static final String PASS_KEY_MATERIAL = "material";
+    public static final String PASS_KEY_MESH = "mesh";
+    public static final String PASS_DEFAULT_MESH = "util/PlanarPass";
 
     // Render \\
 
-    // Camera Shake
-    public static final float CAMERA_SHAKE_DECAY = 1.6f;
-    public static final float CAMERA_SHAKE_FREQUENCY = 14f;
-    public static final float CAMERA_SHAKE_HIT_HEALTH_MIN = 0.01f;
-    public static final float CAMERA_SHAKE_HIT_TRAUMA_MIN = 0.4f;
-    public static final float CAMERA_SHAKE_HIT_TRAUMA_PER_HEALTH = 2f;
-    public static final float CAMERA_SHAKE_LAND_SPEED_MAX = 20f;
-    public static final float CAMERA_SHAKE_LAND_SPEED_MIN = 6f;
-    public static final float CAMERA_SHAKE_LAND_TRAUMA = 0.8f;
-    public static final float CAMERA_SHAKE_MAX_PITCH_DEGREES = 3f;
-    public static final float CAMERA_SHAKE_MAX_ROLL_DEGREES = 5f;
-    public static final float CAMERA_SHAKE_MAX_YAW_DEGREES = 3f;
-    public static final float CAMERA_SHAKE_RECOIL_TRAUMA = 0.45f;
-    public static final long CAMERA_SHAKE_SEED_PITCH = 2L;
-    public static final long CAMERA_SHAKE_SEED_ROLL = 3L;
-    public static final long CAMERA_SHAKE_SEED_YAW = 1L;
-    public static final float CAMERA_SHAKE_STAGGER_TRAUMA = 0.65f;
-    public static final float CAMERA_SHAKE_TIME_PERIOD = 1000f;
+    // FBO Builder
+    public static final String FBO_KEY_ENTRIES = "fbos";
+    public static final String FBO_KEY_NAME = "name";
+    public static final String FBO_KEY_SIZING_STRATEGY = "sizingStrategy";
+    public static final String FBO_DEFAULT_SIZING_STRATEGY = "WINDOW_RELATIVE";
+    public static final String FBO_KEY_WIDTH = "width";
+    public static final String FBO_KEY_HEIGHT = "height";
+    public static final String FBO_KEY_PREMULTIPLIED_BLEND = "premultipliedBlend";
+    public static final String FBO_KEY_PREMULTIPLIED_BLIT = "premultipliedBlit";
+    public static final String FBO_KEY_RESOLVE_BLIT = "resolveBlit";
+    public static final String FBO_KEY_RESOLUTION_SCALE = "resolutionScale";
+    public static final String FBO_KEY_ATTACHMENTS = "attachments";
+    public static final String FBO_KEY_ATTACHMENT_TYPE = "type";
+    public static final String FBO_KEY_ATTACHMENT_FORMAT = "format";
+    public static final String FBO_KEY_ATTACHMENT_NAME = "name";
+    public static final String FBO_ATTACHMENT_TYPE_COLOR = "color";
+    public static final String FBO_ATTACHMENT_TYPE_DEPTH = "depth";
+    public static final String FBO_DEFAULT_COLOR_FORMAT = "RGBA8";
+    public static final String FBO_DEFAULT_DEPTH_FORMAT = "DEPTH32F";
+    public static final String[] FBO_FORMAT_NAMES = { "RGBA8", "RGBA16F", "RGB16F", "RGB8", "DEPTH32F" };
+    public static final int[] FBO_FORMAT_VALUES = { GL_RGBA8, GL_RGBA16F, GL_RGB16F, GL_RGB8, GL_DEPTH_COMPONENT32F };
+    public static final String FBO_KEY_CLEAR_COLOR = "clearColor";
 
     // Rendering Pipeline
     public static final float BLIT_FULLSCREEN_SENTINEL = -1f;
     public static final String BLIT_PREMULTIPLIED_UNIFORM = "u_premultiplied";
     public static final String BLIT_RESOLVE_UNIFORM = "u_resolve";
     public static final String CAMERA_DATA_UBO = "CameraData";
-    public static final String CELESTIAL_DATA_UBO = "CelestialData";
-    public static final int COMPOSITE_BUFFER_INITIAL_CAPACITY = 64;
     public static final int COMPOSITE_UPLOAD_VERSION_UNINITIALIZED = INDEX_NOT_FOUND;
     public static final String DEFAULT_BLIT_MATERIAL = "util/BlitMaterial";
     public static final String DEFAULT_BLIT_MESH = "util/BlitMesh";
-    public static final int DEFAULT_BLOCK_DIRECTION = 4;
     public static final float DEFAULT_FBO_RESOLUTION_SCALE = 1.0f;
-    public static final float FRUSTUM_ALWAYS_VISIBLE_DIST_SQ = 4.5f;
-    public static final float FRUSTUM_CHUNK_BLEED_SCALE = 0.75f;
-    public static final float FRUSTUM_HALF_PI = (float) (Math.PI / 2f);
-    public static final float FRUSTUM_MIN_BLEED = 0.1f;
-    public static final float FRUSTUM_PI = (float) Math.PI;
-    public static final float FRUSTUM_PITCH_MIN_DIST_SQ = 25f;
-    public static final float FRUSTUM_PITCH_POWER_ANGLE = 1f;
-    public static final float FRUSTUM_PITCH_POWER_DISTANCE = 6f;
-    public static final float FRUSTUM_TWO_PI = (float) (Math.PI * 2f);
     public static final int GL_TESS_CONTROL_SHADER = 0x8E88;
     public static final int GL_TESS_EVALUATION_SHADER = 0x8E87;
-    public static final String GRID_COORDINATE_UBO = "GridCoordinateData";
     public static final int MAX_RENDER_CALLS_PER_FRAME = 16384;
-    public static final float MESH_UV_EDGE_INSET_TEXELS = 0.05f;
     public static final int MESH_VERT_LIMIT = 32767;
-    public static final String MOON_LIGHT_UBO = "MoonLightData";
     public static final String ORTHO_DATA_UBO = "OrthoData";
-    public static final String PLAYER_POSITION_UBO = "PlayerPositionData";
     public static final int QUAD_INDEX_COUNT = 6;
-    public static final int[] QUAD_INDEX_CORNERS = { 0, 1, 2, 2, 3, 0 };
-    public static final int QUAD_TRIANGLE_COUNT = 2;
     public static final int QUAD_VERTEX_COUNT = 4;
     public static final String SHADER_ALIAS_ALBEDO = "Albedo";
     public static final float SHADER_ALIAS_DEFAULT_ALPHA = 1.0f;
     public static final String SHADER_ALIAS_GROWTH = "Growth";
     public static final int SHADER_UBO_UNSPECIFIED_BINDING = INDEX_NOT_FOUND;
     public static final String SPRITE_COLOR_UNIFORM = "u_color";
-    public static final Color SPRITE_DEFAULT_COLOR = new Color(1.0f, 1.0f, 1.0f, 1.0f);
     public static final String SPRITE_DEFAULT_MATERIAL = "sprites/StandardSpriteMaterial";
     public static final String SPRITE_DEFAULT_MESH = "sprites/SpriteMesh";
     public static final String SPRITE_STRETCH_UNIFORM = "u_stretch";
-    public static final String SUN_LIGHT_UBO = "SunLightData";
     public static final int TRIANGLE_INDEX_COUNT = 3;
     public static final int TRIANGLE_VERTEX_COUNT = 3;
-    public static final String UBO_TIME_DATA_NAME = "TimeData";
-    public static final String WORLD_SHAPE_UBO = "WorldShapeData";
 
     // Camera
-    public static final float CAMERA_EYE_BLEND_DISTANCE = 1f;
-    public static final float CAMERA_EYE_FORWARD = 0.13f;
     public static final float CAMERA_FAR_PLANE = 10000f;
-    public static final float CAMERA_FIRST_PERSON_BEND_SHARE = 0.45f;
-    public static final float CAMERA_FIRST_PERSON_THRESHOLD = 0.1f;
-    public static final float CAMERA_FIRST_PERSON_TWIST_SHARE = 0.15f;
     public static final float CAMERA_MAX_PITCH_DEGREES = 89f;
     public static final float CAMERA_MIN_FOV_DEGREES = 1f;
     public static final float CAMERA_MAX_FOV_DEGREES = 179f;
     public static final float CAMERA_MIN_VIEWPORT_DIMENSION = 1f;
     public static final float CAMERA_NEAR_PLANE = 0.1f;
-    public static final float CAMERA_ZOOM_DEFAULT = 4f;
-    public static final float CAMERA_ZOOM_MAX = 6f;
-    public static final float CAMERA_ZOOM_MIN = 0f;
-    public static final float CAMERA_ZOOM_SCROLL_SPEED = 0.75f;
-    public static final float CAMERA_ZOOM_SMOOTHING = 10f;
     public static final float CHARACTER_PREVIEW_CENTER_HEIGHT = 0.5f;
-    public static final float CHARACTER_PREVIEW_DISTANCE = 2.1f;
-    public static final float CHARACTER_PREVIEW_FOCUS_HEIGHT = 0.55f;
-    public static final float CHARACTER_PREVIEW_LATERAL_OFFSET = 0.26f;
-    public static final float CHARACTER_PREVIEW_LIFT = 0.2f;
 
     // Post Processing
     public static final String UNIFORM_ANTI_ALIASING = "u_antiAliasing";
@@ -1135,25 +1211,26 @@ public class EngineSetting {
     public static final String UNIFORM_SATURATION = "u_saturation";
     public static final String UNIFORM_VIGNETTE = "u_vignette";
 
+    // SSAO
+    public static final int SSAO_KERNEL_SIZE = 64;
+    public static final int SSAO_NOISE_SIZE = 4;
+
     // Photo Filters
     public static final String PHOTO_FILTER_ENTRIES = "photo_filters";
     public static final String PHOTO_FILTER_PLAIN = "none";
-    public static final float PHOTO_CAMERA_REACH_BLOCKS = 12f;
-    public static final String ANIMATION_POSE_FOLDER = "poses";
     public static final float[] PHOTO_FILTER_IDENTITY = {
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,
             0f, 0f, 1f, 0f };
-
-    // Placement Preview
-    public static final String PLACEMENT_PREVIEW_VALID_MATERIAL = "placement/PlacementValidMaterial";
-    public static final String PLACEMENT_PREVIEW_REFUSED_MATERIAL = "placement/PlacementRefusedMaterial";
-    public static final String PLACEMENT_PREVIEW_BREAK_MATERIAL = "placement/PlacementBreakMaterial";
-    public static final String PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL = "placement/PlacementGhostValidMaterial";
-    public static final String PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL = "placement/PlacementGhostRefusedMaterial";
-    public static final int PLACEMENT_PREVIEW_FRAME_THICKNESS = 1;
-    public static final float PLACEMENT_PREVIEW_FRAME_GROWTH = 0.02f;
-    public static final int PLACEMENT_PREVIEW_RENDER_DEPTH = 0;
+    public static final String PHOTO_FILTER_KEY_NAME = "name";
+    public static final String PHOTO_FILTER_KEY_DISPLAY_NAME = "display_name";
+    public static final String PHOTO_FILTER_KEY_CONTRAST = "contrast";
+    public static final float PHOTO_FILTER_DEFAULT_CONTRAST = 1f;
+    public static final String PHOTO_FILTER_KEY_VIGNETTE = "vignette";
+    public static final float PHOTO_FILTER_DEFAULT_VIGNETTE = 0f;
+    public static final String PHOTO_FILTER_KEY_GRAIN = "grain";
+    public static final float PHOTO_FILTER_DEFAULT_GRAIN = 0f;
+    public static final String PHOTO_FILTER_KEY_MATRIX = "matrix";
 
     // Image \\
 
@@ -1197,7 +1274,6 @@ public class EngineSetting {
     public static final String IMAGE_FILE_KEY_VISIBLE = "visible";
     public static final String IMAGE_FILE_KEY_WIDTH = "width";
     public static final String IMAGE_FORMAT = "png";
-    public static final String IMAGE_FILE_EXTENSION = "." + IMAGE_FORMAT;
     public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
     public static final int IMAGE_HISTORY_MAX_STEPS = 64;
     public static final String IMAGE_LAYER_BACKGROUND = "Background";
@@ -1211,6 +1287,9 @@ public class EngineSetting {
     public static final float MAP_GENERATE_MAX_DIELECTRIC_SPECULAR = 0.08f;
     public static final float MAP_GENERATE_MIN_GLOW_SOFTNESS = 0.001f;
     public static final float MAP_GENERATE_TOGGLE_ON = 0.5f;
+    public static final float IMAGE_SOBEL_CENTER_WEIGHT = 2f;
+    public static final float IMAGE_OCCLUSION_STRENGTH_SCALE = 2f;
+    public static final float IMAGE_LAPLACIAN_NEIGHBOURS = 4f;
 
     // Sound \\
 
@@ -1805,6 +1884,9 @@ public class EngineSetting {
     public static final float CONTAINER_RAY_EPSILON = 1e-4f;
     public static final String CONTAINER_TEXTURE_NONE = "";
 
+    // Rendering Pipeline
+    public static final int DEFAULT_BLOCK_DIRECTION = 4;
+
     // Loot \\
 
     // Loot
@@ -2018,6 +2100,9 @@ public class EngineSetting {
     public static final float DEFAULT_VEHICLE_RUDDER_RATE_DEGREES = 15f;
     public static final float DEFAULT_VEHICLE_SAIL_FORCE = 20f;
     public static final float DEFAULT_VEHICLE_SWAY_DRAG = 0.1f;
+
+    // Rendering Pipeline
+    public static final int QUAD_TRIANGLE_COUNT = 2;
 
     // Shipwright \\
 
@@ -2759,6 +2844,9 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_TEXT_UNSAVED_CHANGES = " has unsaved changes. Save them before going on?";
     public static final String SHIPWRIGHT_TEXT_WINDOW = "Window";
 
+    // Images And Brushes
+    public static final String IMAGE_FILE_EXTENSION = "." + IMAGE_FORMAT;
+
     // Entity \\
 
     // Character Preview
@@ -2784,7 +2872,6 @@ public class EngineSetting {
     public static final String BLOCK_ORIENTATION_MAP_DATA_UBO = "BlockOrientationMapData";
     public static final String SLICE_DATA_UBO = "SliceData";
     public static final String UNIFORM_BORDER = "u_border";
-    public static final String UNIFORM_CHUNK_SIZE = "u_chunkSize";
     public static final String UNIFORM_CURRENT_DAY = "u_currentDay";
     public static final String UNIFORM_CURRENT_HOUR = "u_currentHour";
     public static final String UNIFORM_CURRENT_MINUTE = "u_currentMinute";
@@ -3165,6 +3252,60 @@ public class EngineSetting {
     public static final int PATH_WAYPOINT_CAPACITY = 64;
     public static final float PATH_WAYPOINT_REACH_BLOCKS = 0.35f;
 
+    // Texture Streaming
+    public static final float TEXTURE_ENTITY_REACH_BLOCKS = 1f;
+
+    // Camera Shake
+    public static final float CAMERA_SHAKE_DECAY = 1.6f;
+    public static final float CAMERA_SHAKE_FREQUENCY = 14f;
+    public static final float CAMERA_SHAKE_HIT_HEALTH_MIN = 0.01f;
+    public static final float CAMERA_SHAKE_HIT_TRAUMA_MIN = 0.4f;
+    public static final float CAMERA_SHAKE_HIT_TRAUMA_PER_HEALTH = 2f;
+    public static final float CAMERA_SHAKE_LAND_SPEED_MAX = 20f;
+    public static final float CAMERA_SHAKE_LAND_SPEED_MIN = 6f;
+    public static final float CAMERA_SHAKE_LAND_TRAUMA = 0.8f;
+    public static final float CAMERA_SHAKE_MAX_PITCH_DEGREES = 3f;
+    public static final float CAMERA_SHAKE_MAX_ROLL_DEGREES = 5f;
+    public static final float CAMERA_SHAKE_MAX_YAW_DEGREES = 3f;
+    public static final float CAMERA_SHAKE_RECOIL_TRAUMA = 0.45f;
+    public static final long CAMERA_SHAKE_SEED_PITCH = 2L;
+    public static final long CAMERA_SHAKE_SEED_ROLL = 3L;
+    public static final long CAMERA_SHAKE_SEED_YAW = 1L;
+    public static final float CAMERA_SHAKE_STAGGER_TRAUMA = 0.65f;
+    public static final float CAMERA_SHAKE_TIME_PERIOD = 1000f;
+
+    // Rendering Pipeline
+    public static final String PLAYER_POSITION_UBO = "PlayerPositionData";
+
+    // Camera
+    public static final float CAMERA_EYE_BLEND_DISTANCE = 1f;
+    public static final float CAMERA_EYE_FORWARD = 0.13f;
+    public static final float CAMERA_FIRST_PERSON_BEND_SHARE = 0.45f;
+    public static final float CAMERA_FIRST_PERSON_THRESHOLD = 0.1f;
+    public static final float CAMERA_FIRST_PERSON_TWIST_SHARE = 0.15f;
+    public static final float CAMERA_ZOOM_DEFAULT = 4f;
+    public static final float CAMERA_ZOOM_MAX = 6f;
+    public static final float CAMERA_ZOOM_MIN = 0f;
+    public static final float CAMERA_ZOOM_SCROLL_SPEED = 0.75f;
+    public static final float CAMERA_ZOOM_SMOOTHING = 10f;
+    public static final float CHARACTER_PREVIEW_DISTANCE = 2.1f;
+    public static final float CHARACTER_PREVIEW_FOCUS_HEIGHT = 0.55f;
+    public static final float CHARACTER_PREVIEW_LATERAL_OFFSET = 0.26f;
+    public static final float CHARACTER_PREVIEW_LIFT = 0.2f;
+
+    // Photo Filters
+    public static final float PHOTO_CAMERA_REACH_BLOCKS = 12f;
+
+    // Placement Preview
+    public static final String PLACEMENT_PREVIEW_VALID_MATERIAL = "placement/PlacementValidMaterial";
+    public static final String PLACEMENT_PREVIEW_REFUSED_MATERIAL = "placement/PlacementRefusedMaterial";
+    public static final String PLACEMENT_PREVIEW_BREAK_MATERIAL = "placement/PlacementBreakMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_VALID_MATERIAL = "placement/PlacementGhostValidMaterial";
+    public static final String PLACEMENT_PREVIEW_GHOST_REFUSED_MATERIAL = "placement/PlacementGhostRefusedMaterial";
+    public static final int PLACEMENT_PREVIEW_FRAME_THICKNESS = 1;
+    public static final float PLACEMENT_PREVIEW_FRAME_GROWTH = 0.02f;
+    public static final int PLACEMENT_PREVIEW_RENDER_DEPTH = 0;
+
     // World \\
 
     // Globe
@@ -3199,6 +3340,7 @@ public class EngineSetting {
     public static final float DEFAULT_WORLD_ROTATION_SPEED = 1.0f;
     public static final int ENCODED_FACE_NATURAL_FULL_OFFSET = 24;
     public static final int ENCODED_FACE_SPIN_COUNT = 4;
+    public static final int ENCODED_ORIENTATION_COUNT = SUB_VOXEL_FACE_COUNT * ENCODED_FACE_SPIN_COUNT;
     public static final int FULL_TICK_INTERVAL_FRAMES = 60;
     public static final int FULL_TICK_PHASE_FRAMES = 0;
     public static final int GRID_SLOTS_SCAN_PER_FRAME = 32;
@@ -4535,6 +4677,26 @@ public class EngineSetting {
     public static final long AWAY_LIFE_STAGE_SALT = 0x1F83D9ABFB41BD6BL;
     public static final long AWAY_LIFE_TURN_SALT = 0x9B05688C2B3E6C1FL;
 
+    // Rendering Pipeline
+    public static final String CELESTIAL_DATA_UBO = "CelestialData";
+    public static final float FRUSTUM_ALWAYS_VISIBLE_DIST_SQ = 4.5f;
+    public static final float FRUSTUM_CHUNK_BLEED_SCALE = 0.75f;
+    public static final float FRUSTUM_HALF_PI = (float) (Math.PI / 2f);
+    public static final float FRUSTUM_MIN_BLEED = 0.1f;
+    public static final float FRUSTUM_PI = (float) Math.PI;
+    public static final float FRUSTUM_PITCH_MIN_DIST_SQ = 25f;
+    public static final float FRUSTUM_PITCH_POWER_ANGLE = 1f;
+    public static final float FRUSTUM_PITCH_POWER_DISTANCE = 6f;
+    public static final float FRUSTUM_TWO_PI = (float) (Math.PI * 2f);
+    public static final String GRID_COORDINATE_UBO = "GridCoordinateData";
+    public static final String MOON_LIGHT_UBO = "MoonLightData";
+    public static final String SUN_LIGHT_UBO = "SunLightData";
+    public static final String UBO_TIME_DATA_NAME = "TimeData";
+    public static final String WORLD_SHAPE_UBO = "WorldShapeData";
+
+    // Sky & Atmosphere
+    public static final String SKY_COLOR_UBO = "SkyColorData";
+
     // Content \\
 
     // Contents
@@ -4653,6 +4815,30 @@ public class EngineSetting {
     public static final double MILLIS_PER_SECOND = 1000.0;
     public static final float MILLIS_PER_SECOND_FLOAT = 1000f;
 
+    // Lighting
+    public static final int CELESTIAL_KEPLER_ITERATIONS = 6;
+    public static final double CELESTIAL_CELSIUS_TO_KELVIN = 273.15;
+    public static final double CELESTIAL_REFRACTION_SCALE = 1.02;
+    public static final double CELESTIAL_REFRACTION_LIFT = 10.3;
+    public static final double CELESTIAL_REFRACTION_OFFSET = 5.11;
+    public static final double CELESTIAL_REFRACTION_REFERENCE_KELVIN = 283.0;
+    public static final double CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES = -1.9;
+    public static final double CELESTIAL_REFRACTION_FADE_DEGREES = 3.0;
+    public static final double CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES = 0.5;
+    public static final double CELESTIAL_REFRACTION_SQUASH_MIN = 0.5;
+    public static final double CELESTIAL_AIR_MASS_SCALE = 0.50572;
+    public static final double CELESTIAL_AIR_MASS_OFFSET_DEGREES = 6.07995;
+    public static final double CELESTIAL_AIR_MASS_EXPONENT = -1.6364;
+    public static final double CELESTIAL_AIR_CLEAR_TRANSMITTANCE = 0.7;
+    public static final double CELESTIAL_AIR_TRANSMITTANCE_EXPONENT = 0.678;
+    public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
+    public static final float DEFAULT_MOON_DISTANCE = 60.3f;
+    public static final float DEFAULT_MOON_RADIUS = 0.2727f;
+    public static final float DEFAULT_STAR_ECCENTRICITY = 0.0167f;
+    public static final float DEFAULT_STAR_EQUINOX = 0.0f;
+    public static final float DEFAULT_STAR_PERIHELION = 0.0f;
+    public static final float MOON_MAX_INCLINATION_DEGREES = 90f;
+
     // Weather \\
 
     // Weather
@@ -4690,6 +4876,9 @@ public class EngineSetting {
     public static final int WEATHER_MAP_LAYERS_PER_COMPONENT = 4;
     public static final int WEATHER_MAP_MAX_LAYERS = 8;
     public static final int WEATHER_MAP_RESOLUTION = 24;
+    public static final int WEATHER_MAP_CELL_COUNT = WEATHER_MAP_RESOLUTION * WEATHER_MAP_RESOLUTION;
+    public static final int WEATHER_MAP_PRECIPITATION_VECTORS = WEATHER_MAP_MAX_LAYERS
+            / WEATHER_MAP_LAYERS_PER_COMPONENT;
     public static final int WEATHER_MAP_RETAIN_MARGIN_CELLS = 1;
     public static final int WEATHER_MAP_SHAPE_PERIOD_MAX_CELLS = 16;
     public static final String WEATHER_MAP_UBO = "WeatherMapData";
@@ -4767,6 +4956,8 @@ public class EngineSetting {
     public static final int PRECIPITATION_HEIGHTS_PER_INT = 2;
     public static final int PRECIPITATION_INTS_PER_VECTOR = 4;
     public static final int PRECIPITATION_MAP_SIZE = 64;
+    public static final int PRECIPITATION_COLUMN_VECTORS = PRECIPITATION_MAP_SIZE * PRECIPITATION_MAP_SIZE
+            / (PRECIPITATION_HEIGHTS_PER_INT * PRECIPITATION_INTS_PER_VECTOR);
     public static final int PRECIPITATION_REFRESH_PER_FRAME = 128;
     public static final float PRECIPITATION_SNOW_BLEND_RANGE = 1.5f;
     public static final float PRECIPITATION_SNOW_TEMPERATURE = 0.5f;
@@ -4795,6 +4986,85 @@ public class EngineSetting {
     public static final float DEFAULT_SEASON_WIND_VARIANCE = 1.0f;
     public static final float SEASON_BLEND_RECOMPUTE_EPSILON = 0.00001f;
 
+    // Sky & Atmosphere
+    public static final float SKY_BELT_ELEVATION_END = 0.10f;
+    public static final float SKY_BELT_ELEVATION_PEAK = -0.07f;
+    public static final float SKY_BELT_ELEVATION_START = -0.24f;
+    public static final float SKY_CLOUD_COLOR_ACCENT_STRENGTH = 0.7f;
+    public static final float SKY_DAILY_BELT_HUE_DEGREES = 34.0f;
+    public static final float SKY_DAILY_BELT_STRENGTH_RANGE = 0.50f;
+    public static final float SKY_DAILY_CLOUD_HUE_DEGREES = 18.0f;
+    public static final float SKY_DAILY_COLD_CRISP_BIAS = 0.5f;
+    public static final float SKY_DAILY_COLD_HUE_BIAS_DEGREES = 12.0f;
+    public static final float SKY_DAILY_CRISP_CLARITY = 0.20f;
+    public static final float SKY_DAILY_DOME_HUE_DEGREES = 9.0f;
+    public static final float SKY_DAILY_DUST_GLOW_BOOST = 0.45f;
+    public static final float SKY_DAILY_DUST_HAZE = 0.25f;
+    public static final float SKY_DAILY_GLOW_HUE_DEGREES = 28.0f;
+    public static final float SKY_DAILY_GLOW_STRENGTH_RANGE = 0.40f;
+    public static final float SKY_DAILY_HOT_DUST_BIAS = 0.5f;
+    public static final float SKY_DAILY_HOT_HUE_BIAS_DEGREES = 6.0f;
+    public static final float SKY_DAILY_SATURATION_RANGE = 0.20f;
+    public static final long SKY_DAILY_STREAM_AIR = 9L;
+    public static final long SKY_DAILY_STREAM_BELT_HUE = 3L;
+    public static final long SKY_DAILY_STREAM_BELT_STRENGTH = 8L;
+    public static final long SKY_DAILY_STREAM_CLOUD_HUE = 5L;
+    public static final long SKY_DAILY_STREAM_DOME_HUE = 4L;
+    public static final long SKY_DAILY_STREAM_GLOW_HUE = 2L;
+    public static final long SKY_DAILY_STREAM_GLOW_STRENGTH = 7L;
+    public static final long SKY_DAILY_STREAM_SATURATION = 6L;
+    public static final float SKY_DAYLIGHT_ELEVATION_END = 0.35f;
+    public static final float SKY_DAYLIGHT_ELEVATION_START = -0.08f;
+    public static final float SKY_FOG_COLOR_LIFT = 0.04f;
+    public static final float SKY_FOG_GLOW_TRANSFER = 0.35f;
+    public static final float SKY_GLOW_ELEVATION_END = 0.30f;
+    public static final float SKY_GLOW_ELEVATION_PEAK = -0.02f;
+    public static final float SKY_GLOW_ELEVATION_START = -0.30f;
+    public static final float SKY_HAZE_LIFT = 0.35f;
+    public static final float SKY_HUE_AXIS_INVERSE_ROOT = 0.57735027f;
+    public static final float SKY_HUMIDITY_HAZE = 0.20f;
+    public static final float SKY_OVERCAST_CLOUD_SHADE = 0.35f;
+    public static final float SKY_OVERCAST_COVERAGE_WEIGHT = 0.8f;
+    public static final float SKY_OVERCAST_DESATURATION = 0.75f;
+    public static final float SKY_OVERCAST_DIMMING = 0.30f;
+    public static final float SKY_OVERCAST_GLOW_DAMPING = 0.85f;
+    public static final float SKY_OVERCAST_PRECIPITATION_WEIGHT = 0.6f;
+    public static final float[] SKY_PHASE_ELEVATIONS = { -0.30f, -0.08f, 0.06f, 0.35f };
+    public static final String[] SKY_PHASE_NAMES = { "night", "twilight", "golden", "day" };
+    public static final float SKY_TEMPERATURE_ACCENT_STRENGTH = 0.55f;
+    public static final float SKY_TEMPERATURE_COLD_ACCENT_B = 0.88f;
+    public static final float SKY_TEMPERATURE_COLD_ACCENT_G = 0.75f;
+    public static final float SKY_TEMPERATURE_COLD_ACCENT_R = 0.95f;
+    public static final float SKY_TEMPERATURE_COLD_BELT_BOOST = 0.6f;
+    public static final float SKY_TEMPERATURE_COLD_CLARITY = 0.15f;
+    public static final float SKY_TEMPERATURE_COLD_REFERENCE = -10.0f;
+    public static final float SKY_TEMPERATURE_HOT_ACCENT_B = 0.18f;
+    public static final float SKY_TEMPERATURE_HOT_ACCENT_G = 0.55f;
+    public static final float SKY_TEMPERATURE_HOT_ACCENT_R = 1.00f;
+    public static final float SKY_TEMPERATURE_HOT_GLOW_BOOST = 0.35f;
+    public static final float SKY_TEMPERATURE_HOT_HAZE = 0.30f;
+    public static final float SKY_TEMPERATURE_HOT_REFERENCE = 30.0f;
+    public static final float SKY_TEMPERATURE_MILD_REFERENCE = 12.0f;
+    public static final String UNIFORM_SKY_BELT_COLOR = "u_skyBeltColor";
+    public static final String UNIFORM_SKY_BLEND = "u_skyBlend";
+    public static final String UNIFORM_SKY_ATMOSPHERE = "u_skyAtmosphere";
+    public static final float SKY_ALTITUDE_HORIZON_EXPONENT = 0.5f;
+    public static final float SKY_ALTITUDE_BAND_EXPONENT = 0.5f;
+    public static final float SKY_ALTITUDE_BAND_MIN = 0.05f;
+    public static final float SKY_HAZE_HUMIDITY_SHARE = 0.5f;
+    public static final float SKY_HAZE_REFERENCE = 0.3f;
+    public static final float SKY_HAZE_HALO_GAIN = 2.0f;
+    public static final float SKY_HAZE_MIN = 0.5f;
+    public static final float SKY_HAZE_LOW_SUN_ELEVATION = 0.35f;
+    public static final float SKY_HAZE_LOW_SUN_GAIN = 1.0f;
+    public static final String UNIFORM_SKY_CLOUD_COLOR = "u_skyCloudColor";
+    public static final String UNIFORM_SKY_CLOUD_LIGHT_COLOR = "u_skyCloudLightColor";
+    public static final String UNIFORM_SKY_CLOUD_SHADOW_COLOR = "u_skyCloudShadowColor";
+    public static final String UNIFORM_SKY_FOG_COLOR = "u_skyFogColor";
+    public static final String UNIFORM_SKY_GLOW_COLOR = "u_skyGlowColor";
+    public static final String UNIFORM_SKY_HORIZON_COLOR = "u_skyHorizonColor";
+    public static final String UNIFORM_SKY_ZENITH_COLOR = "u_skyZenithColor";
+
     // Ocean \\
 
     // Ocean & Tide
@@ -4821,6 +5091,8 @@ public class EngineSetting {
     public static final float OCEAN_TURBULENCE_STRENGTH_EPSILON = 0.01f;
     public static final int OCEAN_TURBULENCE_STRENGTHS_PER_VECTOR = 4;
     public static final int OCEAN_TURBULENCE_UBO_MAX_ENTRIES = 16;
+    public static final int OCEAN_TURBULENCE_STRENGTH_VECTORS = OCEAN_TURBULENCE_UBO_MAX_ENTRIES
+            / OCEAN_TURBULENCE_STRENGTHS_PER_VECTOR;
     public static final float OCEAN_TURBULENCE_WEATHER_CELL_RADIUS_RATIO = 1.0f;
     public static final float OCEAN_TURBULENCE_WEATHER_FADE_START_RATIO = 0.5f;
     public static final float OCEAN_TURBULENCE_WEATHER_RANGE_CELLS = 2.0f;
@@ -4838,6 +5110,8 @@ public class EngineSetting {
     public static final float OCEAN_EXPOSURE_START_FRACTION = 0.15f;
     public static final byte OCEAN_EXPOSURE_UNKNOWN = -1;
     public static final int OCEAN_EXPOSURE_VALUES_PER_VECTOR = 4;
+    public static final int OCEAN_EXPOSURE_VECTOR_COUNT = OCEAN_EXPOSURE_GRID_SIZE * OCEAN_EXPOSURE_GRID_SIZE
+            / OCEAN_EXPOSURE_VALUES_PER_VECTOR;
 
     // Ocean Sea State
     public static final double OCEAN_NOISE_GRADIENT_SCALE = 2.0 / 4294967295.0;
@@ -4882,6 +5156,7 @@ public class EngineSetting {
     public static final int OCEAN_HULL_STATIONS = 16;
     public static final int OCEAN_HULL_VECTORS_PER_ENTRY = OCEAN_HULL_HEADER_VECTORS
             + OCEAN_HULL_STATIONS / VECTOR4_COMPONENT_COUNT;
+    public static final int OCEAN_HULL_VECTOR_COUNT = OCEAN_HULL_MAX_ENTRIES * OCEAN_HULL_VECTORS_PER_ENTRY;
 
     // Ocean Tessellation
     public static final int OCEAN_TESSELLATION_FADE_CHUNKS = 2;
@@ -4958,33 +5233,11 @@ public class EngineSetting {
     // Lighting \\
 
     // Lighting
-    public static final int CELESTIAL_KEPLER_ITERATIONS = 6;
-    public static final double CELESTIAL_CELSIUS_TO_KELVIN = 273.15;
-    public static final double CELESTIAL_REFRACTION_SCALE = 1.02;
-    public static final double CELESTIAL_REFRACTION_LIFT = 10.3;
-    public static final double CELESTIAL_REFRACTION_OFFSET = 5.11;
-    public static final double CELESTIAL_REFRACTION_REFERENCE_KELVIN = 283.0;
-    public static final double CELESTIAL_REFRACTION_MIN_ALTITUDE_DEGREES = -1.9;
-    public static final double CELESTIAL_REFRACTION_FADE_DEGREES = 3.0;
-    public static final double CELESTIAL_REFRACTION_SQUASH_STEP_DEGREES = 0.5;
-    public static final double CELESTIAL_REFRACTION_SQUASH_MIN = 0.5;
-    public static final double CELESTIAL_AIR_MASS_SCALE = 0.50572;
-    public static final double CELESTIAL_AIR_MASS_OFFSET_DEGREES = 6.07995;
-    public static final double CELESTIAL_AIR_MASS_EXPONENT = -1.6364;
-    public static final double CELESTIAL_AIR_CLEAR_TRANSMITTANCE = 0.7;
-    public static final double CELESTIAL_AIR_TRANSMITTANCE_EXPONENT = 0.678;
-    public static final float CELESTIAL_POLE_MAX_ELEVATION_DEGREES = 90f;
-    public static final float DEFAULT_MOON_DISTANCE = 60.3f;
-    public static final float DEFAULT_MOON_RADIUS = 0.2727f;
-    public static final float DEFAULT_STAR_ECCENTRICITY = 0.0167f;
-    public static final float DEFAULT_STAR_EQUINOX = 0.0f;
-    public static final float DEFAULT_STAR_PERIHELION = 0.0f;
     public static final float MOON_BRIGHTNESS_BASE = 0.7f;
     public static final float MOON_BRIGHTNESS_LUNAR_SCALE = 0.3f;
     public static final float MOON_COLOR_B = 1.0f;
     public static final float MOON_COLOR_G = 0.85f;
     public static final float MOON_COLOR_R = 0.75f;
-    public static final float MOON_MAX_INCLINATION_DEGREES = 90f;
     public static final float MOON_MAX_INTENSITY = 0.25f;
     public static final float MOON_PHASE_MAX = 0.95f;
     public static final float MOON_PHASE_MIN = 0.05f;
@@ -5002,87 +5255,9 @@ public class EngineSetting {
 
     // Sky & Atmosphere
     public static final double DEGREES_PER_FULL_ROTATION = 360.0;
-    public static final float SKY_BELT_ELEVATION_END = 0.10f;
-    public static final float SKY_BELT_ELEVATION_PEAK = -0.07f;
-    public static final float SKY_BELT_ELEVATION_START = -0.24f;
-    public static final float SKY_CLOUD_COLOR_ACCENT_STRENGTH = 0.7f;
-    public static final String SKY_COLOR_UBO = "SkyColorData";
-    public static final float SKY_DAILY_BELT_HUE_DEGREES = 34.0f;
-    public static final float SKY_DAILY_BELT_STRENGTH_RANGE = 0.50f;
-    public static final float SKY_DAILY_CLOUD_HUE_DEGREES = 18.0f;
-    public static final float SKY_DAILY_COLD_CRISP_BIAS = 0.5f;
-    public static final float SKY_DAILY_COLD_HUE_BIAS_DEGREES = 12.0f;
-    public static final float SKY_DAILY_CRISP_CLARITY = 0.20f;
-    public static final float SKY_DAILY_DOME_HUE_DEGREES = 9.0f;
-    public static final float SKY_DAILY_DUST_GLOW_BOOST = 0.45f;
-    public static final float SKY_DAILY_DUST_HAZE = 0.25f;
-    public static final float SKY_DAILY_GLOW_HUE_DEGREES = 28.0f;
-    public static final float SKY_DAILY_GLOW_STRENGTH_RANGE = 0.40f;
-    public static final float SKY_DAILY_HOT_DUST_BIAS = 0.5f;
-    public static final float SKY_DAILY_HOT_HUE_BIAS_DEGREES = 6.0f;
-    public static final float SKY_DAILY_SATURATION_RANGE = 0.20f;
-    public static final long SKY_DAILY_STREAM_AIR = 9L;
-    public static final long SKY_DAILY_STREAM_BELT_HUE = 3L;
-    public static final long SKY_DAILY_STREAM_BELT_STRENGTH = 8L;
-    public static final long SKY_DAILY_STREAM_CLOUD_HUE = 5L;
-    public static final long SKY_DAILY_STREAM_DOME_HUE = 4L;
-    public static final long SKY_DAILY_STREAM_GLOW_HUE = 2L;
-    public static final long SKY_DAILY_STREAM_GLOW_STRENGTH = 7L;
-    public static final long SKY_DAILY_STREAM_SATURATION = 6L;
-    public static final float SKY_DAYLIGHT_ELEVATION_END = 0.35f;
-    public static final float SKY_DAYLIGHT_ELEVATION_START = -0.08f;
-    public static final float SKY_FOG_COLOR_LIFT = 0.04f;
-    public static final float SKY_FOG_GLOW_TRANSFER = 0.35f;
-    public static final float SKY_GLOW_ELEVATION_END = 0.30f;
-    public static final float SKY_GLOW_ELEVATION_PEAK = -0.02f;
-    public static final float SKY_GLOW_ELEVATION_START = -0.30f;
-    public static final float SKY_HAZE_LIFT = 0.35f;
-    public static final float SKY_HUE_AXIS_INVERSE_ROOT = 0.57735027f;
-    public static final float SKY_HUMIDITY_HAZE = 0.20f;
     public static final float SKY_LUMINANCE_B = 0.0722f;
     public static final float SKY_LUMINANCE_G = 0.7152f;
     public static final float SKY_LUMINANCE_R = 0.2126f;
-    public static final float SKY_OVERCAST_CLOUD_SHADE = 0.35f;
-    public static final float SKY_OVERCAST_COVERAGE_WEIGHT = 0.8f;
-    public static final float SKY_OVERCAST_DESATURATION = 0.75f;
-    public static final float SKY_OVERCAST_DIMMING = 0.30f;
-    public static final float SKY_OVERCAST_GLOW_DAMPING = 0.85f;
-    public static final float SKY_OVERCAST_PRECIPITATION_WEIGHT = 0.6f;
-    public static final float[] SKY_PHASE_ELEVATIONS = { -0.30f, -0.08f, 0.06f, 0.35f };
-    public static final String[] SKY_PHASE_NAMES = { "night", "twilight", "golden", "day" };
-    public static final float SKY_TEMPERATURE_ACCENT_STRENGTH = 0.55f;
-    public static final float SKY_TEMPERATURE_COLD_ACCENT_B = 0.88f;
-    public static final float SKY_TEMPERATURE_COLD_ACCENT_G = 0.75f;
-    public static final float SKY_TEMPERATURE_COLD_ACCENT_R = 0.95f;
-    public static final float SKY_TEMPERATURE_COLD_BELT_BOOST = 0.6f;
-    public static final float SKY_TEMPERATURE_COLD_CLARITY = 0.15f;
-    public static final float SKY_TEMPERATURE_COLD_REFERENCE = -10.0f;
-    public static final float SKY_TEMPERATURE_HOT_ACCENT_B = 0.18f;
-    public static final float SKY_TEMPERATURE_HOT_ACCENT_G = 0.55f;
-    public static final float SKY_TEMPERATURE_HOT_ACCENT_R = 1.00f;
-    public static final float SKY_TEMPERATURE_HOT_GLOW_BOOST = 0.35f;
-    public static final float SKY_TEMPERATURE_HOT_HAZE = 0.30f;
-    public static final float SKY_TEMPERATURE_HOT_REFERENCE = 30.0f;
-    public static final float SKY_TEMPERATURE_MILD_REFERENCE = 12.0f;
-    public static final String UNIFORM_SKY_BELT_COLOR = "u_skyBeltColor";
-    public static final String UNIFORM_SKY_BLEND = "u_skyBlend";
-    public static final String UNIFORM_SKY_ATMOSPHERE = "u_skyAtmosphere";
-    public static final float SKY_ALTITUDE_HORIZON_EXPONENT = 0.5f;
-    public static final float SKY_ALTITUDE_BAND_EXPONENT = 0.5f;
-    public static final float SKY_ALTITUDE_BAND_MIN = 0.05f;
-    public static final float SKY_HAZE_HUMIDITY_SHARE = 0.5f;
-    public static final float SKY_HAZE_REFERENCE = 0.3f;
-    public static final float SKY_HAZE_HALO_GAIN = 2.0f;
-    public static final float SKY_HAZE_MIN = 0.5f;
-    public static final float SKY_HAZE_LOW_SUN_ELEVATION = 0.35f;
-    public static final float SKY_HAZE_LOW_SUN_GAIN = 1.0f;
-    public static final String UNIFORM_SKY_CLOUD_COLOR = "u_skyCloudColor";
-    public static final String UNIFORM_SKY_CLOUD_LIGHT_COLOR = "u_skyCloudLightColor";
-    public static final String UNIFORM_SKY_CLOUD_SHADOW_COLOR = "u_skyCloudShadowColor";
-    public static final String UNIFORM_SKY_FOG_COLOR = "u_skyFogColor";
-    public static final String UNIFORM_SKY_GLOW_COLOR = "u_skyGlowColor";
-    public static final String UNIFORM_SKY_HORIZON_COLOR = "u_skyHorizonColor";
-    public static final String UNIFORM_SKY_ZENITH_COLOR = "u_skyZenithColor";
 
     // Menu \\
 
@@ -5152,6 +5327,9 @@ public class EngineSetting {
     public static final String MENU_HIERARCHY = "util/Hierarchy/Hierarchy";
     public static final float MENU_SCROLL_PIXELS = 48f;
     public static final float MENU_THEME_ALPHA_DEFAULT = 1.0f;
+
+    // Rendering Pipeline
+    public static final Color SPRITE_DEFAULT_COLOR = new Color(1.0f, 1.0f, 1.0f, 1.0f);
 
     // Save \\
 

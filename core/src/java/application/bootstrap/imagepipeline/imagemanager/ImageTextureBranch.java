@@ -2,9 +2,9 @@ package application.bootstrap.imagepipeline.imagemanager;
 
 import java.nio.ByteBuffer;
 
-import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.memory.BufferUtility;
@@ -22,7 +22,7 @@ class ImageTextureBranch extends BranchPackage {
     // Internal
     private TextureManager textureManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -31,33 +31,32 @@ class ImageTextureBranch extends BranchPackage {
 
     // Upload \\
 
-    void upload(ImageDocumentInstance document) {
+    void upload(ImageDocumentInstance imageDocumentInstance) {
 
-        if (!document.isTextureRequested())
+        if (!imageDocumentInstance.isTextureRequested())
             return;
 
-        ImageRegionStruct region = document.getUploadRegion();
+        ImageRegionStruct imageRegionStruct = imageDocumentInstance.getUploadRegion();
 
-        if (document.getTexture() == 0) {
+        if (imageDocumentInstance.getTexture() == 0) {
 
-            document.setTexture(textureManager.createTexture2D(
-                    document.getWidth(),
-                    document.getHeight(),
+            imageDocumentInstance.setTexture(textureManager.createTexture2D(
+                    imageDocumentInstance.getWidth(),
+                    imageDocumentInstance.getHeight(),
                     EngineSetting.GL_CLAMP_TO_EDGE,
                     EngineSetting.GL_NEAREST));
 
-            region.include(0, 0);
-            region.include(document.getWidth() - 1, document.getHeight() - 1);
+            imageRegionStruct.include(0, 0);
+            imageRegionStruct.include(imageDocumentInstance.getWidth() - 1, imageDocumentInstance.getHeight() - 1);
         }
 
-        if (region.isEmpty())
+        if (imageRegionStruct.isEmpty())
             return;
 
-        // Whole rows, so the region is one contiguous run of the image's pixels
-        int rowBytes = document.getWidth() * EngineSetting.COLOR_CHANNEL_COUNT;
-        int offset = region.getMinY() * rowBytes;
-        int length = region.getHeight() * rowBytes;
-        ByteBuffer pixels = document.getPixmap().getPixels().duplicate();
+        int rowBytes = imageDocumentInstance.getWidth() * EngineSetting.COLOR_CHANNEL_COUNT;
+        int offset = imageRegionStruct.getMinY() * rowBytes;
+        int length = imageRegionStruct.getHeight() * rowBytes;
+        ByteBuffer pixels = imageDocumentInstance.getPixmap().getPixels().duplicate();
         ByteBuffer rows = BufferUtility.newByteBuffer(length);
 
         pixels.clear();
@@ -65,15 +64,19 @@ class ImageTextureBranch extends BranchPackage {
         rows.put(pixels);
 
         textureManager.updateTexture2D(
-                document.getTexture(), 0, region.getMinY(), document.getWidth(), region.getHeight(), rows);
-        region.clear();
+                imageDocumentInstance.getTexture(),
+                0,
+                imageRegionStruct.getMinY(),
+                imageDocumentInstance.getWidth(),
+                imageRegionStruct.getHeight(),
+                rows);
+        imageRegionStruct.clear();
     }
 
     // Dispose \\
 
-    void delete(ImageDocumentInstance document) {
-
-        if (document.getTexture() != 0)
-            textureManager.deleteTexture2D(document.getTexture());
+    void delete(ImageDocumentInstance imageDocumentInstance) {
+        if (imageDocumentInstance.getTexture() != 0)
+            textureManager.deleteTexture2D(imageDocumentInstance.getTexture());
     }
 }

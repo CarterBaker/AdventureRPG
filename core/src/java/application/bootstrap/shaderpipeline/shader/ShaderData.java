@@ -48,8 +48,8 @@ public class ShaderData extends DataPackage {
 
     // Management \\
 
-    void addCompiledUniform(String name, UniformStruct<?> uniform) {
-        compiledUniforms.put(name, uniform);
+    void addCompiledUniform(String name, UniformStruct<?> uniformStruct) {
+        compiledUniforms.put(name, uniformStruct);
     }
 
     void addCompiledUBOBlockName(String blockName) {

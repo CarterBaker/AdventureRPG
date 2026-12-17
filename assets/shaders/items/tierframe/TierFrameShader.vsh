@@ -1,9 +1,12 @@
 #version 330 core
+
+/*
+ * Vertex stage of the frame drawn round an item's slot to show its tier, a quad placed by its model matrix in the
+ * menu's projection.
+ */
+
 in vec2 a_position;
 
-// u_model stretches the unit quad over a slot in window pixels, pushed far
-// back in depth so every icon draws in front of it; u_projection maps those
-// pixels to clip space.
 uniform mat4 u_projection;
 uniform mat4 u_model;
 

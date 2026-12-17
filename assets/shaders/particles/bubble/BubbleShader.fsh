@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * A bubble's picture, faded by its age, hidden behind what stands in front of it and softened where it meets a
+ * surface, and lit by the sky as every particle is.
+ */
+
 in vec2  vUV;
 in float vFade;
 in vec3  vWorldPos;
@@ -11,9 +16,6 @@ uniform sampler2D u_bubbleTexture;
 
 out vec4 fragColor;
 
-// A bubble drawn from its picture, a faint middle under a bright rim and highlight, lit by the sky that reaches down
-// through the water, hidden behind the scene and the surface and faded where it meets them, written premultiplied.
-
 const float BUBBLE_SOFT = 0.1;
 
 void main() {
@@ -23,7 +25,7 @@ void main() {
         * resolveParticleVisibility(resolveParticleScreen(vClip), distance, BUBBLE_SOFT);
 
     if (alpha <= 0.0)
-    discard;
+        discard;
 
     fragColor = vec4(picture.rgb * resolveParticleLight() * alpha, alpha);
 }

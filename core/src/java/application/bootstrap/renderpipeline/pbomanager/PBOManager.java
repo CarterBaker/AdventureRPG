@@ -21,6 +21,8 @@ public class PBOManager extends ManagerPackage {
 
     private WindowManager windowManager;
 
+    // Internal \\
+
     @Override
     protected void get() {
         this.windowManager = get(WindowManager.class);
@@ -28,108 +30,122 @@ public class PBOManager extends ManagerPackage {
 
     // Creation \\
 
-    public PBOInstance createPbo(WindowInstance window, int width, int height) {
+    public PBOInstance createPbo(WindowInstance windowInstance, int width, int height) {
 
-        WindowInstance previous = windowManager.getContextWindow();
-        internal.windowPlatform.makeContextCurrent(window);
+        WindowInstance previousWindowInstance = windowManager.getContextWindow();
+
+        internal.windowPlatform.makeContextCurrent(windowInstance);
 
         int pboA = PBOGLSLUtility.genPackBuffer();
         int pboB = PBOGLSLUtility.genPackBuffer();
+
         allocateBoth(pboA, pboB, width, height);
 
-        if (previous != null)
-            internal.windowPlatform.makeContextCurrent(previous);
+        if (previousWindowInstance != null)
+            internal.windowPlatform.makeContextCurrent(previousWindowInstance);
         else
             internal.windowPlatform.restoreMainContext();
 
-        PBOInstance instance = create(PBOInstance.class);
-        instance.constructor(pboA, pboB, window, width, height);
+        PBOInstance pboInstance = create(PBOInstance.class);
 
-        return instance;
+        pboInstance.constructor(pboA, pboB, windowInstance, width, height);
+
+        return pboInstance;
     }
 
     // Capture \\
 
-    public boolean capture(PBOInstance pbo, WindowInstance window, int width, int height, ByteBuffer destination) {
+    public boolean capture(
+            PBOInstance pboInstance,
+            WindowInstance windowInstance,
+            int width,
+            int height,
+            ByteBuffer destination) {
 
-        reconcile(pbo, window, width, height);
+        reconcile(pboInstance, windowInstance, width, height);
 
-        int retrieveSlot = 1 - pbo.getWriteSlot();
-        boolean hasFrame = pbo.getPending()[retrieveSlot];
+        int retrieveSlot = 1 - pboInstance.getWriteSlot();
+        boolean hasFrame = pboInstance.getPending()[retrieveSlot];
 
         if (hasFrame)
-            retrieveSlot(pbo, retrieveSlot, destination);
+            retrieveSlot(pboInstance, retrieveSlot, destination);
 
-        queueSlot(pbo, pbo.getWriteSlot());
-        pbo.getPending()[pbo.getWriteSlot()] = true;
-        pbo.advanceWriteSlot();
+        queueSlot(pboInstance, pboInstance.getWriteSlot());
+        pboInstance.getPending()[pboInstance.getWriteSlot()] = true;
+        pboInstance.advanceWriteSlot();
 
         return hasFrame;
     }
 
-    // The render target's color as it last drew — the read queued now is retrieved by the next capture or retrieve
-    public boolean captureFbo(PBOInstance pbo, WindowInstance window, FBOInstance fbo, ByteBuffer destination) {
+    public boolean captureFbo(
+            PBOInstance pboInstance,
+            WindowInstance windowInstance,
+            FBOInstance fboInstance,
+            ByteBuffer destination) {
 
-        reconcile(pbo, window, fbo.getWidth(), fbo.getHeight());
+        reconcile(pboInstance, windowInstance, fboInstance.getWidth(), fboInstance.getHeight());
 
-        int retrieveSlot = 1 - pbo.getWriteSlot();
-        boolean hasFrame = pbo.getPending()[retrieveSlot];
+        int retrieveSlot = 1 - pboInstance.getWriteSlot();
+        boolean hasFrame = pboInstance.getPending()[retrieveSlot];
 
         if (hasFrame)
-            retrieveSlot(pbo, retrieveSlot, destination);
+            retrieveSlot(pboInstance, retrieveSlot, destination);
 
-        PBOGLSLUtility.bindPackBuffer(pbo.getPboHandles()[pbo.getWriteSlot()]);
-        PBOGLSLUtility.queueFramebufferRead(fbo.getFramebuffers().getInt(0), pbo.getWidth(), pbo.getHeight());
+        PBOGLSLUtility.bindPackBuffer(pboInstance.getPboHandles()[pboInstance.getWriteSlot()]);
+        PBOGLSLUtility.queueFramebufferRead(
+                fboInstance.getFramebuffers().getInt(0), pboInstance.getWidth(), pboInstance.getHeight());
         PBOGLSLUtility.unbindPackBuffer();
-        pbo.getPending()[pbo.getWriteSlot()] = true;
-        pbo.advanceWriteSlot();
+        pboInstance.getPending()[pboInstance.getWriteSlot()] = true;
+        pboInstance.advanceWriteSlot();
 
         return hasFrame;
     }
 
-    public void queue(PBOInstance pbo, WindowInstance window, int width, int height) {
+    public void queue(PBOInstance pboInstance, WindowInstance windowInstance, int width, int height) {
 
-        reconcile(pbo, window, width, height);
+        reconcile(pboInstance, windowInstance, width, height);
 
-        queueSlot(pbo, pbo.getWriteSlot());
-        pbo.getPending()[pbo.getWriteSlot()] = true;
-        pbo.advanceWriteSlot();
+        queueSlot(pboInstance, pboInstance.getWriteSlot());
+        pboInstance.getPending()[pboInstance.getWriteSlot()] = true;
+        pboInstance.advanceWriteSlot();
     }
 
-    public boolean tryRetrieve(PBOInstance pbo, ByteBuffer destination) {
+    public boolean tryRetrieve(PBOInstance pboInstance, ByteBuffer destination) {
 
-        int retrieveSlot = 1 - pbo.getWriteSlot();
+        int retrieveSlot = 1 - pboInstance.getWriteSlot();
 
-        if (!pbo.getPending()[retrieveSlot])
+        if (!pboInstance.getPending()[retrieveSlot])
             return false;
 
-        retrieveSlot(pbo, retrieveSlot, destination);
+        retrieveSlot(pboInstance, retrieveSlot, destination);
 
         return true;
     }
 
-    // Internal \\
+    // Utility \\
 
-    private void reconcile(PBOInstance pbo, WindowInstance window, int width, int height) {
+    private void reconcile(PBOInstance pboInstance, WindowInstance windowInstance, int width, int height) {
 
-        boolean windowChanged = pbo.getAllocatedWindow() != window;
+        boolean windowChanged = pboInstance.getAllocatedWindow() != windowInstance;
 
-        if (!windowChanged && pbo.getWidth() == width && pbo.getHeight() == height)
+        if (!windowChanged && pboInstance.getWidth() == width && pboInstance.getHeight() == height)
             return;
 
         if (windowChanged) {
-            pbo.setPboHandles(PBOGLSLUtility.genPackBuffer(), PBOGLSLUtility.genPackBuffer());
-            pbo.setAllocatedWindow(window);
+            pboInstance.setPboHandles(PBOGLSLUtility.genPackBuffer(), PBOGLSLUtility.genPackBuffer());
+            pboInstance.setAllocatedWindow(windowInstance);
         }
 
-        allocateBoth(pbo.getPboHandles()[0], pbo.getPboHandles()[1], width, height);
-        pbo.setSize(width, height);
-        pbo.getPending()[0] = false;
-        pbo.getPending()[1] = false;
+        allocateBoth(pboInstance.getPboHandles()[0], pboInstance.getPboHandles()[1], width, height);
+        pboInstance.setSize(width, height);
+        pboInstance.getPending()[0] = false;
+        pboInstance.getPending()[1] = false;
     }
 
     private void allocateBoth(int pboA, int pboB, int width, int height) {
+
         int byteCount = width * height * EngineSetting.BYTES_PER_PIXEL_BGRA;
+
         PBOGLSLUtility.bindPackBuffer(pboA);
         PBOGLSLUtility.allocatePackBuffer(byteCount);
         PBOGLSLUtility.bindPackBuffer(pboB);
@@ -137,17 +153,20 @@ public class PBOManager extends ManagerPackage {
         PBOGLSLUtility.unbindPackBuffer();
     }
 
-    private void queueSlot(PBOInstance pbo, int slot) {
-        PBOGLSLUtility.bindPackBuffer(pbo.getPboHandles()[slot]);
-        PBOGLSLUtility.queueRead(pbo.getWidth(), pbo.getHeight());
+    private void queueSlot(PBOInstance pboInstance, int slot) {
+
+        PBOGLSLUtility.bindPackBuffer(pboInstance.getPboHandles()[slot]);
+        PBOGLSLUtility.queueRead(pboInstance.getWidth(), pboInstance.getHeight());
         PBOGLSLUtility.unbindPackBuffer();
     }
 
-    private void retrieveSlot(PBOInstance pbo, int slot, ByteBuffer destination) {
-        int byteCount = pbo.getWidth() * pbo.getHeight() * EngineSetting.BYTES_PER_PIXEL_BGRA;
-        PBOGLSLUtility.bindPackBuffer(pbo.getPboHandles()[slot]);
+    private void retrieveSlot(PBOInstance pboInstance, int slot, ByteBuffer destination) {
+
+        int byteCount = pboInstance.getWidth() * pboInstance.getHeight() * EngineSetting.BYTES_PER_PIXEL_BGRA;
+
+        PBOGLSLUtility.bindPackBuffer(pboInstance.getPboHandles()[slot]);
         PBOGLSLUtility.retrieve(byteCount, destination);
         PBOGLSLUtility.unbindPackBuffer();
-        pbo.getPending()[slot] = false;
+        pboInstance.getPending()[slot] = false;
     }
 }

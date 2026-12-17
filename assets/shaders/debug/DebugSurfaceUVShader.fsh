@@ -1,19 +1,15 @@
 #version 330 core
 
+/*
+ * The debug surface UV pass colors each face by its UV in red and green and by its texture layer in blue, so seams
+ * and stretched UVs show at a glance.
+ */
+
 in vec2 vTexCoord;
 in float vLayerIndex;
 
 out vec4 FragColor;
 
-// Optional: scale UVs for visibility
-const float uvScale = 1.0;
-
 void main() {
-    // Show U as red, V as green
-    vec3 uvColor = vec3(vTexCoord.x * uvScale, vTexCoord.y * uvScale, 0.0);
-
-    // Optional: overlay layer index as blue channel
-    uvColor.b = fract(vLayerIndex); // or just 0 if no valid layer
-
-    FragColor = vec4(uvColor, 1.0);
+    FragColor = vec4(vTexCoord, fract(vLayerIndex), 1.0);
 }

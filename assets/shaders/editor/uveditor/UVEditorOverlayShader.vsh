@@ -1,4 +1,13 @@
 #version 330 core
+
+/*
+ * The UV Editor's wire overlay: the islands' edges and corners drawn over the canvas in UV space, each a quad whose
+ * corners are pushed out on screen, a line's across itself to its width in pixels and a point's by its own offset,
+ * the same way the character view widens its wires.
+ */
+
+#include "editor/includes/OverlayLine.glsl"
+
 layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec3 aOther;
 layout(location = 2) in vec2 aShape;
@@ -9,19 +18,13 @@ uniform vec2 u_viewSize;
 
 out vec4 vColor;
 
-// aPos is a point in UV, mapped to the window by u_uvToClip (scale x, scale y, offset x, offset y). A dot's corner
-// sits aShape pixels off it; a line's side sits aShape.x pixels across the line toward aOther, its aShape.y zero,
-// so both keep their size on screen however far the view is zoomed.
 void main() {
     vec2 clip   = aPos.xy * u_uvToClip.xy + u_uvToClip.zw;
     vec2 offset = aShape;
 
     if (aShape.y == 0.0) {
-        vec2  other     = aOther.xy * u_uvToClip.xy + u_uvToClip.zw;
-        vec2  direction = (other - clip) * u_viewSize;
-        float span      = length(direction);
-        vec2  across    = span > 0.0 ? vec2(-direction.y, direction.x) / span : vec2(0.0, 1.0);
-        offset = across * aShape.x;
+        vec2 other = aOther.xy * u_uvToClip.xy + u_uvToClip.zw;
+        offset = resolveOverlayAcross((other - clip) * u_viewSize, aShape.x);
     }
 
     vColor      = aColor;

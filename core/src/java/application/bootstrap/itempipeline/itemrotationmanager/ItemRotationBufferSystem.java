@@ -65,7 +65,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
 
     private void buildRotations() {
 
-        this.rotations = new Matrix4[24];
+        this.rotations = new Matrix4[EngineSetting.ENCODED_ORIENTATION_COUNT];
         this.cellRotations = new int[rotations.length * cellRotationStride];
 
         for (Direction3Vector face : Direction3Vector.VALUES) {

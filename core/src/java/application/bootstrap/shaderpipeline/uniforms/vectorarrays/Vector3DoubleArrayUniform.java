@@ -47,6 +47,7 @@ public final class Vector3DoubleArrayUniform extends UniformAttributeStruct<Obje
 
         for (int i = 0; i < elementCount; i++) {
             Vector3Double vector = (Vector3Double) value[i];
+
             uniformBuffer.put((float) vector.x);
             uniformBuffer.put((float) vector.y);
             uniformBuffer.put((float) vector.z);

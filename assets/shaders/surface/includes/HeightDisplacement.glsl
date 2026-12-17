@@ -1,19 +1,17 @@
-#ifndef HEIGHT_DISPLACEMENT_GLSL
-#define HEIGHT_DISPLACEMENT_GLSL
+/*
+ * Height-map displacement for the near ring. The caller supplies one weight already folded from natural-block
+ * eligibility, distance fade and the surface-boundary gradient, so displacement is exactly zero on every edge cell
+ * where the surface ends and only the bevel survives at a seam. A second window carries it to zero at every block
+ * boundary as well: the map repeats once per block and neighbouring blocks of a natural surface draw a different
+ * spin of the tile, so without it the height would step at every block line inside a merged quad. The height is
+ * read at the mip level the vertex spacing calls for, so a coarse patch never aliases a fine map, and relief is
+ * measured from the tile's own mean height, its one-texel mip, so a tile with no height map displaces nothing and
+ * an authored map whose mean sits off half never sinks or raises a whole block. Displacement rides the flat
+ * geometric normal, never the bevelled one.
+ */
 
 #include "includes/TileTextures.glsl"
-
-// Height-map displacement for the near ring. The caller supplies a single weight already folded from
-// natural-block eligibility, distance fade, and the surface-boundary gradient, so displacement is exactly
-// zero on every edge cell where the surface ends and only the bevel survives at a seam. A second window
-// carries it to zero at every unit block boundary as well: the map repeats once per block, and adjacent
-// blocks of a natural surface draw a different spin of the tile, so without that window the sampled height
-// steps discontinuously at every internal block line and cracks the surface inside a single merged quad. The
-// height is read at the mip level the vertex spacing calls for, so a coarse patch never aliases a fine map.
-// Relief is measured from the tile's own mean height, its one-texel mip, the midlevel a displacement map is
-// neutral at: a tile with no height map reads the alias default of zero everywhere and so displaces nothing,
-// and an authored map whose mean sits off half never sinks or raises a whole block against the window holding
-// its edges. Displacement rides the flat geometric normal, never the beveled one.
+#include "surface/includes/SurfaceTessellationTier.glsl"
 
 const float HEIGHT_DISPLACE_SCALE    = 0.12;
 const float HEIGHT_BLOCK_EDGE_MARGIN = 0.25;
@@ -25,20 +23,20 @@ float heightBlockWindow(vec3 localPos, vec3 normal) {
 
     vec2 cell = fract(planar);
     vec2 window = smoothstep(0.0, HEIGHT_BLOCK_EDGE_MARGIN, cell)
-    * (1.0 - smoothstep(1.0 - HEIGHT_BLOCK_EDGE_MARGIN, 1.0, cell));
+        * (1.0 - smoothstep(1.0 - HEIGHT_BLOCK_EDGE_MARGIN, 1.0, cell));
 
     return window.x * window.y;
 }
 
 vec3 applyHeightDisplacement(
     vec3 worldPos, vec3 basePos, vec3 normal, int tileID, vec2 uv, float spacing, float weight) {
-    if (weight <= 0.001)
-    return worldPos;
+    if (weight <= DETAIL_WEIGHT_EPSILON)
+        return worldPos;
 
     float window = heightBlockWindow(basePos, normal);
 
-    if (window <= 0.001)
-    return worldPos;
+    if (window <= DETAIL_WEIGHT_EPSILON)
+        return worldPos;
 
     float    footprint = spacing * TILE_BASE_SIZE;
     TileRead tile      = resolveTileRead(tileID, footprint);
@@ -47,5 +45,3 @@ vec3 applyHeightDisplacement(
 
     return worldPos + normal * ((h - midlevel) * HEIGHT_DISPLACE_SCALE * weight * window);
 }
-
-#endif

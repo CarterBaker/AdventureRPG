@@ -35,8 +35,8 @@ public class CameraManager extends ManagerPackage {
 
     // Buffer \\
 
-    public void pushCamera(WindowInstance window) {
-        cameraBufferSystem.pushForWindow(window);
+    public void pushCamera(WindowInstance windowInstance) {
+        cameraBufferSystem.pushForWindow(windowInstance);
     }
 
     // Accessible \\

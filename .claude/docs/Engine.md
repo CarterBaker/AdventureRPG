@@ -132,13 +132,17 @@ follows. Read it before writing or changing any Java code. The layout of the cod
 - **The math library defines its own numbers.** A number that defines the math itself, such as a matrix's element
   layout or a published noise algorithm's primes, skews and gradient tables, is part of that algorithm. It stays in
   `engine/util/mathematics/` as a named `private static final`. Every tuning value is still a setting.
-- **Shader constants come from data too.** A tuning value a shader uses reaches it through a UBO filled from settings
-  or data, never as a literal in GLSL. Only mathematical identities stay inline (see Shaders).
+- **Shader values have one source each** (owner's decision). A system's frame or state value reaches a shader in
+  that system's UBO, a player setting in the settings UBO, and an engine constant Java also uses as an `ENGINE_<NAME>`
+  token injected from `EngineSetting`, never typed again in GLSL. A look value only one shader or include uses is a
+  named `const` at the top of the file that owns it, a value several share lives once in their shared include, and
+  mathematical identities stay inline. The full rules are in `.claude/docs/ShaderPipeline.md`, Shaders.
 
 ## Shaders
 
-- **Data reaches shaders through UBOs.** Everything a shader reads per frame or per material is written to a UBO
-  (`assets/ubos/`, `UBOManager`) and read from it; loose uniforms are only for what truly varies per draw.
+- **Data reaches shaders through UBOs.** Everything a system writes per frame is written to its UBO
+  (`assets/ubos/`, `UBOManager`) and read from it; a material's values are its uniforms, and loose uniforms are only
+  for what truly varies per draw.
 - **Shaders are compartmentalized like the Java.** One job to a shader file. Shared code lives once in
   `assets/shaders/includes/` and is included, never copied. Shader files follow the same naming
   and folder rules as every other asset.

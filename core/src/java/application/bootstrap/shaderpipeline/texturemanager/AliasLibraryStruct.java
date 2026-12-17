@@ -21,6 +21,7 @@ public class AliasLibraryStruct extends StructPackage {
     // Constructor \\
 
     public AliasLibraryStruct() {
+
         this.aliases = new ObjectArrayList<>();
         this.aliasName2AliasIndex = new Object2IntOpenHashMap<>();
         this.aliasName2AliasIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
@@ -28,11 +29,12 @@ public class AliasLibraryStruct extends StructPackage {
 
     // Management \\
 
-    void addAlias(AliasStruct alias, ObjectArrayList<String> names) {
+    void addAlias(AliasStruct aliasStruct, ObjectArrayList<String> names) {
 
         int index = aliases.size();
-        aliases.add(alias);
-        aliasName2AliasIndex.put(alias.getAliasType().toLowerCase(), index);
+
+        aliases.add(aliasStruct);
+        aliasName2AliasIndex.put(aliasStruct.getAliasType().toLowerCase(), index);
 
         for (int i = 0; i < names.size(); i++)
             aliasName2AliasIndex.put(names.get(i).toLowerCase(), index);
@@ -48,10 +50,10 @@ public class AliasLibraryStruct extends StructPackage {
         return aliases.get(index);
     }
 
-    // The alias a name selects, null when none does
     public AliasStruct findAlias(String name) {
 
         int index = aliasName2AliasIndex.getInt(name.toLowerCase());
+
         return index != EngineSetting.INDEX_NOT_FOUND ? aliases.get(index) : null;
     }
 }

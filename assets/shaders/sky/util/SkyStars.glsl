@@ -1,5 +1,13 @@
-#ifndef SKY_STARS_GLSL
-#define SKY_STARS_GLSL
+/*
+ * The fixed stars. Every star keeps one place on the star sphere and the sphere turns with the calendar, so
+ * constellations hold their shapes and the sky can be steered by: the bright pole star stands still due north at
+ * the observer's latitude, a dimmer one marks the south pole, and the rest wheel around them through the night and
+ * drift with the seasons. Stars are dealt from a cube of cells laid over the sphere, a dense field of faint points
+ * and a sparse field of bright ones drawn as cartoon stars, each with its own brightness, color and twinkle.
+ * Twinkling grows toward the horizon where the air is thickest, faint stars drown first in moonlight, and all of
+ * them fade as the sky brightens or clouds over. The stars themselves are dealt by StarField, which the editor's
+ * space view shares.
+ */
 
 #include "sky/util/StarField.glsl"
 #include "includes/TimeData.glsl"
@@ -7,24 +15,14 @@
 #include "includes/MoonLightData.glsl"
 #include "includes/CelestialData.glsl"
 #include "sky/util/SkyBodies.glsl"
-
-/*
- * The fixed stars. Every star keeps one place on the star sphere and the
- * sphere turns with the calendar, so constellations hold their shapes and
- * the sky can be steered by: the bright pole star stands still due north at
- * the observer's latitude, a dimmer one marks the south pole, and the rest
- * wheel around them through the night and drift with the seasons. Stars are
- * dealt from a cube of cells laid over the sphere — a dense field of faint
- * points and a sparse field of bright ones drawn as cartoon stars — each
- * with its own brightness, color and twinkle. Twinkling grows toward the
- * horizon where the air is thickest, faint stars drown first in moonlight,
- * and all of them fade as the sky brightens or clouds over. The stars
- * themselves are dealt by StarField, which the editor's space view shares.
- */
+#include "includes/Angles.glsl"
 
 uniform sampler2D u_starTexture;
 
-const float SKY_STAR_TAU                = 6.2831853;
+const float SKY_STAR_TWINKLE_SPEED_SPREAD   = 7.13;
+const float SKY_STAR_TWINKLE_PHASE_SPREAD   = 13.0;
+const float SKY_STAR_TWINKLE_BASE_SHARE     = 0.6;
+const float SKY_STAR_TWINKLE_OVERTONE_PHASE = 1.91;
 const float SKY_STAR_FIELD_RADIUS       = 0.0008;
 const float SKY_STAR_FIELD_PIXEL_SHARE  = 0.6;
 const float SKY_STAR_FIELD_FALLOFF      = 4.0;
@@ -60,11 +58,6 @@ const float SKY_STAR_EXTINCTION_FLOOR   = 0.25;
 const float SKY_STAR_MOON_WASHOUT       = 3.0;
 const float SKY_STAR_OVERCAST_FADE      = 1.0;
 
-// ── Visibility ─────────────────────────────────────────────────────────────
-
-// How much starlight survives along a direction: none by day or under full
-// cloud, thinned near the horizon where the light crosses the most air, and
-// shining by day too once the camera climbs above the air that lights the sky.
 float resolveStarVisibility(vec3 dir) {
     float dark  = 1.0 - smoothstep(SKY_STAR_DAYLIGHT_START, SKY_STAR_DAYLIGHT_END, u_skyBlend.z * u_skyAtmosphere.w);
     float clear = clamp(1.0 - u_skyBlend.w * SKY_STAR_OVERCAST_FADE, 0.0, 1.0);
@@ -73,7 +66,6 @@ float resolveStarVisibility(vec3 dir) {
     return dark * clear * air * resolveSkyBodyHorizon(dir);
 }
 
-// How strongly stars twinkle along a direction: most near the horizon.
 float resolveStarTwinkleAmount(vec3 dir) {
     return mix(
         SKY_STAR_TWINKLE_HORIZON,
@@ -81,22 +73,17 @@ float resolveStarTwinkleAmount(vec3 dir) {
         smoothstep(0.0, SKY_STAR_TWINKLE_HEIGHT, dir.y));
 }
 
-// ── Character ──────────────────────────────────────────────────────────────
-
 float resolveStarTwinkle(float seed, float amount) {
-    float speed = mix(SKY_STAR_TWINKLE_SPEED_MIN, SKY_STAR_TWINKLE_SPEED_MAX, fract(seed * 7.13));
-    float phase = seed * SKY_STAR_TAU * 13.0;
-    float wave  = 0.6 * sin(u_time * speed + phase)
-                + 0.4 * sin(u_time * speed * SKY_STAR_TWINKLE_OVERTONE + phase * 1.91);
+    float speed = mix(SKY_STAR_TWINKLE_SPEED_MIN, SKY_STAR_TWINKLE_SPEED_MAX,
+        fract(seed * SKY_STAR_TWINKLE_SPEED_SPREAD));
+    float phase = seed * TWO_PI * SKY_STAR_TWINKLE_PHASE_SPREAD;
+    float wave  = SKY_STAR_TWINKLE_BASE_SHARE * sin(u_time * speed + phase)
+        + (1.0 - SKY_STAR_TWINKLE_BASE_SHARE)
+        * sin(u_time * speed * SKY_STAR_TWINKLE_OVERTONE + phase * SKY_STAR_TWINKLE_OVERTONE_PHASE);
 
     return max(1.0 + amount * wave, 0.0);
 }
 
-// ── Faint Field ────────────────────────────────────────────────────────────
-
-// Light from the faint field along a sphere direction. A point narrower than
-// a pixel is widened to one with its light kept, so it never flickers out
-// between pixels.
 vec3 resolveStarFieldLight(vec3 sphereDir, float pixelAngle, float twinkleAmount) {
     float seed;
     vec4  star = dealStar(
@@ -112,16 +99,12 @@ vec3 resolveStarFieldLight(vec3 sphereDir, float pixelAngle, float twinkleAmount
     float washout   = clamp(1.0 - u_moonIntensity * SKY_STAR_MOON_WASHOUT * (1.0 - magnitude), 0.0, 1.0);
 
     return resolveStarColor(seed) * magnitude * energy * energy * exp(-offset * offset)
-         * resolveStarTwinkle(seed, twinkleAmount) * washout * SKY_STAR_FIELD_GAIN;
+        * resolveStarTwinkle(seed, twinkleAmount) * washout * SKY_STAR_FIELD_GAIN;
 }
 
-// ── Bright Stars ───────────────────────────────────────────────────────────
-
-// One cartoon star centred on a sphere direction, turned a little on its own
-// seed, swelling and glowing with its twinkle.
 vec3 drawStarPicture(
-        vec3 color, vec3 dir, vec3 starSphereDir, float radius, float seed,
-        float pixelAngle, float visibility, float twinkleAmount) {
+    vec3 color, vec3 dir, vec3 starSphereDir, float radius, float seed,
+    float pixelAngle, float visibility, float twinkleAmount) {
     vec3  starDir = transpose(mat3(u_starRotation)) * starSphereDir;
     float twinkle = resolveStarTwinkle(seed, twinkleAmount);
     float size    = radius * (1.0 + SKY_STAR_BRIGHT_PULSE * (twinkle - 1.0));
@@ -134,7 +117,7 @@ vec3 drawStarPicture(
     vec3 starColor = mix(vec3(1.0), resolveStarColor(seed), SKY_STAR_BRIGHT_TINT);
 
     color += starColor * SKY_STAR_BRIGHT_GLOW * twinkle * visibility
-           * exp(-reach * reach / (SKY_STAR_BRIGHT_GLOW_SPREAD * SKY_STAR_BRIGHT_GLOW_SPREAD));
+        * exp(-reach * reach / (SKY_STAR_BRIGHT_GLOW_SPREAD * SKY_STAR_BRIGHT_GLOW_SPREAD));
 
     if (reach > SKY_STAR_BRIGHT_REACH)
         return color;
@@ -145,9 +128,8 @@ vec3 drawStarPicture(
     return layerSkyBodyPicture(color, picture, starColor, visibility);
 }
 
-// The bright star of the cell a sphere direction falls in, then both poles.
 vec3 drawBrightStars(
-        vec3 color, vec3 dir, vec3 sphereDir, float pixelAngle, float visibility, float twinkleAmount) {
+    vec3 color, vec3 dir, vec3 sphereDir, float pixelAngle, float visibility, float twinkleAmount) {
     float seed;
     vec4  star = dealStar(
         resolveStarCubeFace(sphereDir), SKY_STAR_BRIGHT_CELLS, SKY_STAR_BRIGHT_DENSITY, SKY_STAR_BRIGHT_SALT, seed);
@@ -166,8 +148,6 @@ vec3 drawBrightStars(
         pixelAngle, visibility, twinkleAmount);
 }
 
-// ── Stars ──────────────────────────────────────────────────────────────────
-
 vec3 drawStars(vec3 color, vec3 dir, float pixelAngle) {
     float visibility = resolveStarVisibility(dir);
 
@@ -181,5 +161,3 @@ vec3 drawStars(vec3 color, vec3 dir, float pixelAngle) {
 
     return drawBrightStars(color, dir, sphereDir, pixelAngle, visibility, twinkleAmount);
 }
-
-#endif

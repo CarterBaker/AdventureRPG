@@ -23,20 +23,22 @@ public class MaskStruct extends StructPackage {
     // Mutation \\
 
     public void set(int x, int y, int w, int h) {
+
         this.x = x;
         this.y = y;
         this.w = w;
         this.h = h;
     }
 
-    public void set(MaskStruct other) {
-        set(other.x, other.y, other.w, other.h);
+    public void set(MaskStruct otherMaskStruct) {
+        set(otherMaskStruct.x, otherMaskStruct.y, otherMaskStruct.w, otherMaskStruct.h);
     }
 
     // Comparison \\
 
-    public boolean matches(MaskStruct other) {
-        return other != null && x == other.x && y == other.y && w == other.w && h == other.h;
+    public boolean matches(MaskStruct otherMaskStruct) {
+        return otherMaskStruct != null && x == otherMaskStruct.x && y == otherMaskStruct.y && w == otherMaskStruct.w
+                && h == otherMaskStruct.h;
     }
 
     // Accessible \\

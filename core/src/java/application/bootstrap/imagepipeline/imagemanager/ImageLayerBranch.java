@@ -19,32 +19,33 @@ class ImageLayerBranch extends BranchPackage {
 
     // Composite \\
 
-    void composite(ImageLayerStackStruct stack, int minX, int minY, int maxX, int maxY) {
+    void composite(ImageLayerStackStruct imageLayerStackStruct, int minX, int minY, int maxX, int maxY) {
 
-        Pixmap composite = stack.getComposite();
-        boolean baseAlphaKept = stack.isBaseAlphaKept();
+        Pixmap composite = imageLayerStackStruct.getComposite();
+        boolean baseAlphaKept = imageLayerStackStruct.isBaseAlphaKept();
         int first = baseAlphaKept ? 1 : 0;
 
         for (int y = minY; y <= maxY; y++)
             for (int x = minX; x <= maxX; x++) {
 
-                int flat = baseAlphaKept ? stack.getLayer(0).getPixmap().getPixel(x, y) : 0;
+                int flat = baseAlphaKept ? imageLayerStackStruct.getLayer(0).getPixmap().getPixel(x, y) : 0;
 
-                for (int l = first; l < stack.getLayerCount(); l++) {
+                for (int l = first; l < imageLayerStackStruct.getLayerCount(); l++) {
 
-                    if (!stack.isLayerVisible(l))
+                    if (!imageLayerStackStruct.isLayerVisible(l))
                         continue;
 
-                    int over = stack.getLayer(l).getPixmap().getPixel(x, y);
+                    int over = imageLayerStackStruct.getLayer(l).getPixmap().getPixel(x, y);
 
                     flat = baseAlphaKept
                             ? ImageColorUtility.mix(
                                     flat,
                                     over | EngineSetting.PACKED_COLOR_CHANNEL_MASK,
                                     (over & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                                            / EngineSetting.COLOR_CHANNEL_BYTE_MAX * stack.getOpacity(l),
+                                            / EngineSetting.COLOR_CHANNEL_BYTE_MAX
+                                            * imageLayerStackStruct.getOpacity(l),
                                     false)
-                            : ImageColorUtility.over(flat, over, stack.getOpacity(l));
+                            : ImageColorUtility.over(flat, over, imageLayerStackStruct.getOpacity(l));
                 }
 
                 composite.drawPixel(x, y, flat);

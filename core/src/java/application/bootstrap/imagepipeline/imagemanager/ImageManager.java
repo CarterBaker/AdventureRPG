@@ -46,9 +46,9 @@ public class ImageManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<ImageRegionStruct>>> imageName2EditListeners;
 
     // Scratch
-    private ImageRegionStruct editRegion;
+    private ImageRegionStruct editImageRegionStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,13 +67,33 @@ public class ImageManager extends ManagerPackage {
         this.imageName2EditListeners = new Object2ObjectOpenHashMap<>();
 
         // Scratch
-        this.editRegion = new ImageRegionStruct();
+        this.editImageRegionStruct = new ImageRegionStruct();
     }
 
     @Override
     protected void dispose() {
         for (ImageDocumentInstance document : imageName2ImageDocument.values())
             imageTextureBranch.delete(document);
+    }
+
+    // Management \\
+
+    public ImageDocumentInstance openImage(String imageName, File file, Pixmap pixmap, boolean wrapping) {
+
+        ImageDocumentInstance imageDocumentInstance = imageName2ImageDocument.get(imageName);
+
+        if (imageDocumentInstance != null)
+            return imageDocumentInstance;
+
+        imageDocumentInstance = create(ImageDocumentInstance.class);
+        imageDocumentInstance.constructor(imageName, file, pixmap, wrapping);
+        imageName2ImageDocument.put(imageName, imageDocumentInstance);
+
+        return imageDocumentInstance;
+    }
+
+    public void addEditListener(String imageName, Consumer<ImageRegionStruct> listener) {
+        imageName2EditListeners.computeIfAbsent(imageName, name -> new ObjectArrayList<>()).add(listener);
     }
 
     // Update \\
@@ -84,292 +104,290 @@ public class ImageManager extends ManagerPackage {
             imageTextureBranch.upload(document);
     }
 
-    // Management \\
-
-    public ImageDocumentInstance openImage(String imageName, File file, Pixmap pixmap, boolean wrapping) {
-
-        ImageDocumentInstance document = imageName2ImageDocument.get(imageName);
-
-        if (document != null)
-            return document;
-
-        document = create(ImageDocumentInstance.class);
-        document.constructor(imageName, file, pixmap, wrapping);
-        imageName2ImageDocument.put(imageName, document);
-
-        return document;
-    }
-
-    public void addEditListener(String imageName, Consumer<ImageRegionStruct> listener) {
-        imageName2EditListeners.computeIfAbsent(imageName, name -> new ObjectArrayList<>()).add(listener);
-    }
-
     // Strokes \\
 
-    public void beginStroke(ImageDocumentInstance document, int x, int y, ImageBrushStruct brush) {
+    public void beginStroke(
+            ImageDocumentInstance imageDocumentInstance,
+            int x,
+            int y,
+            ImageBrushStruct imageBrushStruct) {
 
-        endStroke(document);
-        imageHistoryBranch.beginStep(document);
-        document.beginStroke(x, y);
+        endStroke(imageDocumentInstance);
+        imageHistoryBranch.beginStep(imageDocumentInstance);
+        imageDocumentInstance.beginStroke(x, y);
 
-        editRegion.clear();
-        imageEditBranch.stamp(document, x, y, brush, editRegion);
-        notifyEdited(document, editRegion);
+        editImageRegionStruct.clear();
+        imageEditBranch.stamp(imageDocumentInstance, x, y, imageBrushStruct, editImageRegionStruct);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
     }
 
-    public void continueStroke(ImageDocumentInstance document, int x, int y, ImageBrushStruct brush) {
+    public void continueStroke(
+            ImageDocumentInstance imageDocumentInstance,
+            int x,
+            int y,
+            ImageBrushStruct imageBrushStruct) {
 
-        if (!document.isStroking() || (x == document.getStrokeX() && y == document.getStrokeY()))
+        if (!imageDocumentInstance.isStroking()
+                || (x == imageDocumentInstance.getStrokeX() && y == imageDocumentInstance.getStrokeY()))
             return;
 
-        editRegion.clear();
-        imageEditBranch.stroke(document, x, y, brush, editRegion);
-        notifyEdited(document, editRegion);
+        editImageRegionStruct.clear();
+        imageEditBranch.stroke(imageDocumentInstance, x, y, imageBrushStruct, editImageRegionStruct);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
     }
 
-    public void endStroke(ImageDocumentInstance document) {
+    public void endStroke(ImageDocumentInstance imageDocumentInstance) {
 
-        if (!document.isStroking())
+        if (!imageDocumentInstance.isStroking())
             return;
 
-        document.endStroke();
-        imageHistoryBranch.commitStep(document);
+        imageDocumentInstance.endStroke();
+        imageHistoryBranch.commitStep(imageDocumentInstance);
     }
 
-    public void fill(ImageDocumentInstance document, int x, int y, int color) {
+    public void fill(ImageDocumentInstance imageDocumentInstance, int x, int y, int color) {
 
-        endStroke(document);
-        imageHistoryBranch.beginStep(document);
+        endStroke(imageDocumentInstance);
+        imageHistoryBranch.beginStep(imageDocumentInstance);
 
-        editRegion.clear();
-        imageEditBranch.fill(document, x, y, color, editRegion);
-        imageHistoryBranch.commitStep(document);
-        notifyEdited(document, editRegion);
+        editImageRegionStruct.clear();
+        imageEditBranch.fill(imageDocumentInstance, x, y, color, editImageRegionStruct);
+        imageHistoryBranch.commitStep(imageDocumentInstance);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
     }
 
-    // A picture pressed onto the document as one undo step, centred at the point, sized and turned
     public void press(
-            ImageDocumentInstance document,
+            ImageDocumentInstance imageDocumentInstance,
             Pixmap picture,
             int x,
             int y,
             float scale,
             float turnDegrees) {
 
-        endStroke(document);
-        imageHistoryBranch.beginStep(document);
+        endStroke(imageDocumentInstance);
+        imageHistoryBranch.beginStep(imageDocumentInstance);
 
-        editRegion.clear();
-        imageEditBranch.press(document, picture, x, y, scale, turnDegrees, editRegion);
-        imageHistoryBranch.commitStep(document);
-        notifyEdited(document, editRegion);
+        editImageRegionStruct.clear();
+        imageEditBranch.press(imageDocumentInstance, picture, x, y, scale, turnDegrees, editImageRegionStruct);
+        imageHistoryBranch.commitStep(imageDocumentInstance);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
     }
 
-    // A stroke whose tool works out every pixel itself, one undo step however many stamps it lays
-    public void beginPaint(ImageDocumentInstance document) {
+    public void beginPaint(ImageDocumentInstance imageDocumentInstance) {
 
-        endStroke(document);
-        imageHistoryBranch.beginStep(document);
-        document.beginStroke(0, 0);
-        editRegion.clear();
+        endStroke(imageDocumentInstance);
+        imageHistoryBranch.beginStep(imageDocumentInstance);
+        imageDocumentInstance.beginStroke(0, 0);
+        editImageRegionStruct.clear();
     }
 
-    public void paintPixel(ImageDocumentInstance document, int x, int y, int color) {
-        imageEditBranch.writePixel(document, x, y, color, editRegion);
+    public void paintPixel(ImageDocumentInstance imageDocumentInstance, int x, int y, int color) {
+        imageEditBranch.writePixel(imageDocumentInstance, x, y, color, editImageRegionStruct);
     }
 
-    // The pixels painted since the last flush handed on, as a stamp of a stroke is shown
-    public void flushPaint(ImageDocumentInstance document) {
+    public void flushPaint(ImageDocumentInstance imageDocumentInstance) {
 
-        notifyEdited(document, editRegion);
-        editRegion.clear();
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
+        editImageRegionStruct.clear();
     }
 
-    public int pickColor(ImageDocumentInstance document, int x, int y) {
-        return imageEditBranch.readPixel(document, x, y);
+    public int pickColor(ImageDocumentInstance imageDocumentInstance, int x, int y) {
+        return imageEditBranch.readPixel(imageDocumentInstance, x, y);
     }
 
     // History \\
 
-    public boolean undo(ImageDocumentInstance document) {
+    public boolean undo(ImageDocumentInstance imageDocumentInstance) {
 
-        endStroke(document);
+        endStroke(imageDocumentInstance);
 
-        ImageRegionStruct region = imageHistoryBranch.undo(document);
+        ImageRegionStruct imageRegionStruct = imageHistoryBranch.undo(imageDocumentInstance);
 
-        if (region == null)
+        if (imageRegionStruct == null)
             return false;
 
-        notifyEdited(document, region);
+        notifyEdited(imageDocumentInstance, imageRegionStruct);
+
         return true;
     }
 
-    public boolean redo(ImageDocumentInstance document) {
+    public boolean redo(ImageDocumentInstance imageDocumentInstance) {
 
-        endStroke(document);
+        endStroke(imageDocumentInstance);
 
-        ImageRegionStruct region = imageHistoryBranch.redo(document);
+        ImageRegionStruct imageRegionStruct = imageHistoryBranch.redo(imageDocumentInstance);
 
-        if (region == null)
+        if (imageRegionStruct == null)
             return false;
 
-        notifyEdited(document, region);
+        notifyEdited(imageDocumentInstance, imageRegionStruct);
+
         return true;
     }
 
     // Disk \\
 
-    public boolean saveImage(ImageDocumentInstance document) {
+    public boolean saveImage(ImageDocumentInstance imageDocumentInstance) {
 
-        endStroke(document);
+        endStroke(imageDocumentInstance);
 
-        if (!imageLibraryBranch.save(document))
+        if (!imageLibraryBranch.save(imageDocumentInstance))
             return false;
 
-        document.markSaved();
+        imageDocumentInstance.markSaved();
+
         return true;
     }
 
-    public boolean reloadImage(ImageDocumentInstance document) {
+    public boolean reloadImage(ImageDocumentInstance imageDocumentInstance) {
 
-        endStroke(document);
+        endStroke(imageDocumentInstance);
 
-        if (!imageLibraryBranch.reload(document))
+        if (!imageLibraryBranch.reload(imageDocumentInstance))
             return false;
 
-        imageHistoryBranch.clear(document);
+        imageHistoryBranch.clear(imageDocumentInstance);
 
-        editRegion.clear();
-        editRegion.include(0, 0);
-        editRegion.include(document.getWidth() - 1, document.getHeight() - 1);
-        notifyEdited(document, editRegion);
+        editImageRegionStruct.clear();
+        editImageRegionStruct.include(0, 0);
+        editImageRegionStruct.include(imageDocumentInstance.getWidth() - 1, imageDocumentInstance.getHeight() - 1);
+        notifyEdited(imageDocumentInstance, editImageRegionStruct);
 
-        document.markSaved();
+        imageDocumentInstance.markSaved();
+
         return true;
     }
 
-    // Pixels flattened by their owner written to a file, as an image saves
     public boolean writeImage(File file, Pixmap pixmap) {
         return imageLibraryBranch.write(file, pixmap);
     }
 
-    // Pixels as the bytes of an image file, for a file that holds images inside it; null when they cannot be
     public byte[] encodeImage(Pixmap pixmap) {
         return imageLibraryBranch.encode(pixmap);
     }
 
-    // The pixels of an image file's bytes, RGBA8888; null when they are not an image
     public Pixmap decodeImage(byte[] bytes) {
         return imageLibraryBranch.decode(bytes);
     }
 
-    // A document no tool edits any longer let go, with its texture and listeners
     public void closeImage(String imageName) {
 
-        ImageDocumentInstance document = imageName2ImageDocument.remove(imageName);
+        ImageDocumentInstance imageDocumentInstance = imageName2ImageDocument.remove(imageName);
 
         imageName2EditListeners.remove(imageName);
 
-        if (document != null)
-            imageTextureBranch.delete(document);
+        if (imageDocumentInstance != null)
+            imageTextureBranch.delete(imageDocumentInstance);
     }
 
     // Layers \\
 
-    // A rectangle of a layered image laid flat into its composite
-    public void compositeLayers(ImageLayerStackStruct stack, int minX, int minY, int maxX, int maxY) {
-        imageLayerBranch.composite(stack, minX, minY, maxX, maxY);
+    public void compositeLayers(ImageLayerStackStruct imageLayerStackStruct, int minX, int minY, int maxX, int maxY) {
+        imageLayerBranch.composite(imageLayerStackStruct, minX, minY, maxX, maxY);
     }
 
-    public void compositeLayers(ImageLayerStackStruct stack) {
-        imageLayerBranch.composite(stack, 0, 0, stack.getWidth() - 1, stack.getHeight() - 1);
+    public void compositeLayers(ImageLayerStackStruct imageLayerStackStruct) {
+        imageLayerBranch.composite(
+                imageLayerStackStruct,
+                0,
+                0,
+                imageLayerStackStruct.getWidth() - 1,
+                imageLayerStackStruct.getHeight() - 1);
     }
 
     // Layered \\
 
-    // A layered image made at a size, its composite open and no layer yet
-    public ImageLayeredInstance createLayered(String imageName, File file, String documentPrefix, int width, int height) {
+    public ImageLayeredInstance createLayered(
+            String imageName,
+            File file,
+            String documentPrefix,
+            int width,
+            int height) {
 
-        ImageLayeredInstance layered = create(ImageLayeredInstance.class);
+        ImageLayeredInstance imageLayeredInstance = create(ImageLayeredInstance.class);
 
-        layered.constructor(imageName, file, documentPrefix, width, height);
-        imageLayeredBranch.openComposite(layered);
+        imageLayeredInstance.constructor(imageName, file, documentPrefix, width, height);
+        imageLayeredBranch.openComposite(imageLayeredInstance);
 
-        return layered;
+        return imageLayeredInstance;
     }
 
-    // The document a layered image made by its owner, as the Image Editor makes its own, is shown through
-    public void openComposite(ImageLayeredInstance layered) {
-        imageLayeredBranch.openComposite(layered);
+    public void openComposite(ImageLayeredInstance imageLayeredInstance) {
+        imageLayeredBranch.openComposite(imageLayeredInstance);
     }
 
     public ImageDocumentInstance openLayer(
-            ImageLayeredInstance layered,
+            ImageLayeredInstance imageLayeredInstance,
             Pixmap pixmap,
             String layerName,
             float opacity,
             boolean visible) {
-        return imageLayeredBranch.openLayer(layered, pixmap, layerName, opacity, visible);
+        return imageLayeredBranch.openLayer(imageLayeredInstance, pixmap, layerName, opacity, visible);
     }
 
-    public void recompositeAll(ImageLayeredInstance layered) {
-        imageLayeredBranch.recompositeAll(layered);
+    public void recompositeAll(ImageLayeredInstance imageLayeredInstance) {
+        imageLayeredBranch.recompositeAll(imageLayeredInstance);
     }
 
-    public boolean addLayer(ImageLayeredInstance layered) {
-        return imageLayeredBranch.addLayer(layered);
+    public boolean addLayer(ImageLayeredInstance imageLayeredInstance) {
+        return imageLayeredBranch.addLayer(imageLayeredInstance);
     }
 
-    public boolean removeLayer(ImageLayeredInstance layered) {
-        return imageLayeredBranch.removeLayer(layered);
+    public boolean removeLayer(ImageLayeredInstance imageLayeredInstance) {
+        return imageLayeredBranch.removeLayer(imageLayeredInstance);
     }
 
-    public boolean moveLayer(ImageLayeredInstance layered, int direction) {
-        return imageLayeredBranch.moveLayer(layered, direction);
+    public boolean moveLayer(ImageLayeredInstance imageLayeredInstance, int direction) {
+        return imageLayeredBranch.moveLayer(imageLayeredInstance, direction);
     }
 
-    public boolean selectLayer(ImageLayeredInstance layered, int layerIndex) {
-        return imageLayeredBranch.selectLayer(layered, layerIndex);
+    public boolean selectLayer(ImageLayeredInstance imageLayeredInstance, int layerIndex) {
+        return imageLayeredBranch.selectLayer(imageLayeredInstance, layerIndex);
     }
 
-    public boolean toggleLayerVisible(ImageLayeredInstance layered, int layerIndex) {
-        return imageLayeredBranch.toggleLayerVisible(layered, layerIndex);
+    public boolean toggleLayerVisible(ImageLayeredInstance imageLayeredInstance, int layerIndex) {
+        return imageLayeredBranch.toggleLayerVisible(imageLayeredInstance, layerIndex);
     }
 
-    public void setLayerOpacity(ImageLayeredInstance layered, float opacity) {
-        imageLayeredBranch.setOpacity(layered, opacity);
+    public void setLayerOpacity(ImageLayeredInstance imageLayeredInstance, float opacity) {
+        imageLayeredBranch.setOpacity(imageLayeredInstance, opacity);
     }
 
-    public void renameLayer(ImageLayeredInstance layered, String layerName) {
-        imageLayeredBranch.renameLayer(layered, layerName);
+    public void renameLayer(ImageLayeredInstance imageLayeredInstance, String layerName) {
+        imageLayeredBranch.renameLayer(imageLayeredInstance, layerName);
     }
 
-    public int findLayer(ImageLayeredInstance layered, String documentName) {
-        return imageLayeredBranch.findLayer(layered, documentName);
+    public int findLayer(ImageLayeredInstance imageLayeredInstance, String documentName) {
+        return imageLayeredBranch.findLayer(imageLayeredInstance, documentName);
     }
 
-    public void markLayeredSaved(ImageLayeredInstance layered) {
-        imageLayeredBranch.markSaved(layered);
+    public void markLayeredSaved(ImageLayeredInstance imageLayeredInstance) {
+        imageLayeredBranch.markSaved(imageLayeredInstance);
     }
 
-    public boolean recordStep(ImageLayeredInstance layered, ImageDocumentInstance document, int revisionBefore) {
-        return imageLayeredBranch.recordStep(layered, document, revisionBefore);
+    public boolean recordStep(
+            ImageLayeredInstance imageLayeredInstance,
+            ImageDocumentInstance imageDocumentInstance,
+            int revisionBefore) {
+        return imageLayeredBranch.recordStep(imageLayeredInstance, imageDocumentInstance, revisionBefore);
     }
 
-    public boolean stepHistory(ImageLayeredInstance layered, boolean back) {
-        return imageLayeredBranch.stepHistory(layered, back);
+    public boolean stepHistory(ImageLayeredInstance imageLayeredInstance, boolean back) {
+        return imageLayeredBranch.stepHistory(imageLayeredInstance, back);
     }
 
-    public void closeLayeredDocument(ImageLayeredInstance layered, ImageDocumentInstance document) {
-        imageLayeredBranch.closeDocument(layered, document);
+    public void closeLayeredDocument(
+            ImageLayeredInstance imageLayeredInstance,
+            ImageDocumentInstance imageDocumentInstance) {
+        imageLayeredBranch.closeDocument(imageLayeredInstance, imageDocumentInstance);
     }
 
-    public void closeLayered(ImageLayeredInstance layered) {
-        imageLayeredBranch.closeLayers(layered);
+    public void closeLayered(ImageLayeredInstance imageLayeredInstance) {
+        imageLayeredBranch.closeLayers(imageLayeredInstance);
     }
 
-    public String toDocumentName(ImageLayeredInstance layered, String part) {
-        return imageLayeredBranch.toDocumentName(layered, part);
+    public String toDocumentName(ImageLayeredInstance imageLayeredInstance, String part) {
+        return imageLayeredBranch.toDocumentName(imageLayeredInstance, part);
     }
 
     public int readLayeredWidth(ArpgObjectStruct arpg) {
@@ -380,50 +398,49 @@ public class ImageManager extends ManagerPackage {
         return imageLayeredBranch.readHeight(arpg);
     }
 
-    public boolean readLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
-        return imageLayeredBranch.readLayers(layered, arpg);
+    public boolean readLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
+        return imageLayeredBranch.readLayers(imageLayeredInstance, arpg);
     }
 
-    public Pixmap decodeLayer(ImageLayeredInstance layered, byte[] bytes) {
-        return imageLayeredBranch.decode(layered, bytes);
+    public Pixmap decodeLayer(ImageLayeredInstance imageLayeredInstance, byte[] bytes) {
+        return imageLayeredBranch.decode(imageLayeredInstance, bytes);
     }
 
-    public boolean writeLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
-        return imageLayeredBranch.writeLayers(layered, arpg);
+    public boolean writeLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
+        return imageLayeredBranch.writeLayers(imageLayeredInstance, arpg);
     }
 
     // Maps \\
 
-    // A map worked out of an image by the map's settings, RGBA8888 rows top first, the image's size
     public void generateMap(ImageMap map, Pixmap source, float[] settings, int[] out) {
         imageMapBranch.generate(map, source, settings, out);
     }
 
     // Texture \\
 
-    // The texture is made and kept current only once a view asks for it; zero until its first upload
-    public int useTexture(ImageDocumentInstance document) {
+    public int useTexture(ImageDocumentInstance imageDocumentInstance) {
 
-        document.requestTexture();
-        return document.getTexture();
+        imageDocumentInstance.requestTexture();
+
+        return imageDocumentInstance.getTexture();
     }
 
     // Utility \\
 
-    private void notifyEdited(ImageDocumentInstance document, ImageRegionStruct region) {
+    private void notifyEdited(ImageDocumentInstance imageDocumentInstance, ImageRegionStruct imageRegionStruct) {
 
-        if (region.isEmpty())
+        if (imageRegionStruct.isEmpty())
             return;
 
-        document.markEdited();
-        document.queueUpload(region);
+        imageDocumentInstance.markEdited();
+        imageDocumentInstance.queueUpload(imageRegionStruct);
 
         ObjectArrayList<Consumer<ImageRegionStruct>> listeners = imageName2EditListeners.get(
-                document.getImageName());
+                imageDocumentInstance.getImageName());
 
         if (listeners != null)
             for (int i = 0; i < listeners.size(); i++)
-                listeners.get(i).accept(region);
+                listeners.get(i).accept(imageRegionStruct);
     }
 
     // Accessible \\
@@ -434,11 +451,11 @@ public class ImageManager extends ManagerPackage {
 
     public ImageDocumentInstance getImage(String imageName) {
 
-        ImageDocumentInstance document = imageName2ImageDocument.get(imageName);
+        ImageDocumentInstance imageDocumentInstance = imageName2ImageDocument.get(imageName);
 
-        if (document == null)
+        if (imageDocumentInstance == null)
             throwException("No image named '" + imageName + "' is open.");
 
-        return document;
+        return imageDocumentInstance;
     }
 }

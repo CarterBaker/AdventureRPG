@@ -36,13 +36,14 @@ public class NaturalLightManager extends ManagerPackage {
     private StarSphereSystem starSphereSystem;
 
     // Scratch
-    private final DirectionalLightStruct sunLight = new DirectionalLightStruct();
-    private final DirectionalLightStruct moonLight = new DirectionalLightStruct();
+    private final DirectionalLightStruct sunDirectionalLightStruct = new DirectionalLightStruct();
+    private final DirectionalLightStruct moonDirectionalLightStruct = new DirectionalLightStruct();
 
     // Internal \\
 
     @Override
     protected void create() {
+
         this.sunLightSystem = create(SunLightSystem.class);
         this.moonLightSystem = create(MoonLightSystem.class);
         this.starSphereSystem = create(StarSphereSystem.class);
@@ -50,6 +51,7 @@ public class NaturalLightManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
@@ -68,73 +70,73 @@ public class NaturalLightManager extends ManagerPackage {
 
     // Per-Grid Lighting \\
 
-    private void updateGridLighting(GridInstance grid) {
+    private void updateGridLighting(GridInstance gridInstance) {
 
-        ClockInstance clockInstance = grid.getClockInstance();
+        ClockInstance clockInstance = gridInstance.getClockInstance();
 
         sunLightSystem.update(clockInstance);
         moonLightSystem.update(clockInstance);
         starSphereSystem.update(clockInstance);
 
-        sunLight.setDirection(
+        sunDirectionalLightStruct.setDirection(
                 sunLightSystem.getDirection().x,
                 sunLightSystem.getDirection().y,
                 sunLightSystem.getDirection().z);
-        sunLight.setColor(
+        sunDirectionalLightStruct.setColor(
                 sunLightSystem.getColor().x,
                 sunLightSystem.getColor().y,
                 sunLightSystem.getColor().z);
-        sunLight.setIntensity(sunLightSystem.getIntensity());
+        sunDirectionalLightStruct.setIntensity(sunLightSystem.getIntensity());
 
-        moonLight.setDirection(
+        moonDirectionalLightStruct.setDirection(
                 moonLightSystem.getDirection().x,
                 moonLightSystem.getDirection().y,
                 moonLightSystem.getDirection().z);
-        moonLight.setColor(
+        moonDirectionalLightStruct.setColor(
                 moonLightSystem.getColor().x,
                 moonLightSystem.getColor().y,
                 moonLightSystem.getColor().z);
-        moonLight.setIntensity(moonLightSystem.getIntensity());
+        moonDirectionalLightStruct.setIntensity(moonLightSystem.getIntensity());
 
-        pushLight(sunLight, grid.getSunLightUBO(),
+        pushLight(sunDirectionalLightStruct, gridInstance.getSunLightUBO(),
                 EngineSetting.UNIFORM_SUN_DIRECTION,
                 EngineSetting.UNIFORM_SUN_INTENSITY,
                 EngineSetting.UNIFORM_SUN_COLOR);
 
-        pushLight(moonLight, grid.getMoonLightUBO(),
+        pushLight(moonDirectionalLightStruct, gridInstance.getMoonLightUBO(),
                 EngineSetting.UNIFORM_MOON_DIRECTION,
                 EngineSetting.UNIFORM_MOON_INTENSITY,
                 EngineSetting.UNIFORM_MOON_COLOR);
 
-        pushCelestial(grid.getCelestialDataUBO(), clockInstance);
+        pushCelestial(gridInstance.getCelestialDataUBO(), clockInstance);
     }
 
     // Push \\
 
     private void pushLight(
-            DirectionalLightStruct light,
-            UBOInstance ubo,
+            DirectionalLightStruct directionalLightStruct,
+            UBOInstance uboInstance,
             String directionName,
             String intensityName,
             String colorName) {
 
-        ubo.updateUniform(directionName, light.getDirection());
-        ubo.updateUniform(intensityName, light.getIntensity());
-        ubo.updateUniform(colorName, light.getColor());
-        uboManager.push(ubo);
+        uboInstance.updateUniform(directionName, directionalLightStruct.getDirection());
+        uboInstance.updateUniform(intensityName, directionalLightStruct.getIntensity());
+        uboInstance.updateUniform(colorName, directionalLightStruct.getColor());
+        uboManager.push(uboInstance);
     }
 
-    private void pushCelestial(UBOInstance ubo, ClockInstance clockInstance) {
+    private void pushCelestial(UBOInstance uboInstance, ClockInstance clockInstance) {
 
         ClockHandle clockHandle = clockManager.getClockHandle();
 
-        ubo.updateUniform(EngineSetting.UNIFORM_STAR_ROTATION, starSphereSystem.getRotation());
-        ubo.updateUniform(
+        uboInstance.updateUniform(EngineSetting.UNIFORM_STAR_ROTATION, starSphereSystem.getRotation());
+        uboInstance.updateUniform(
                 EngineSetting.UNIFORM_SUN_SCALE,
                 (float) (clockHandle.getCalendarHandle().getStarApparentScale() / clockHandle.getSolarDistance()));
-        ubo.updateUniform(EngineSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
-        ubo.updateUniform(EngineSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
-        ubo.updateUniform(EngineSetting.UNIFORM_MOON_SQUASH, clockInstance.getMoonSquash());
-        uboManager.push(ubo);
+        uboInstance.updateUniform(EngineSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
+        uboInstance.updateUniform(EngineSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
+        uboInstance.updateUniform(EngineSetting.UNIFORM_MOON_SQUASH, clockInstance.getMoonSquash());
+        uboManager.push(uboInstance);
     }
 }

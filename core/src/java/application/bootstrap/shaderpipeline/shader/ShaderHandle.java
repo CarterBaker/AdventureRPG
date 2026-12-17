@@ -25,8 +25,8 @@ public class ShaderHandle extends HandlePackage {
 
     // Management \\
 
-    public void addCompiledUniform(String name, UniformStruct<?> uniform) {
-        shaderData.addCompiledUniform(name, uniform);
+    public void addCompiledUniform(String name, UniformStruct<?> uniformStruct) {
+        shaderData.addCompiledUniform(name, uniformStruct);
     }
 
     public void addCompiledUBOBlockName(String blockName) {

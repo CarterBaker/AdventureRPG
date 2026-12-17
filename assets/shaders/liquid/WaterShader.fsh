@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * Fragment stage of voxel water: each fragment is resolved against the scene depth and any dry hull, then shaded by
+ * the shared water shading with its flow and fall, its foam lines sharpened by their screen gradients.
+ */
+
 in vec3  vWorldPos;
 flat in vec3 vFaceNormal;
 in float vTidal;
@@ -11,16 +16,13 @@ out vec4 FragColor;
 
 #include "liquid/includes/WaterShading.glsl"
 
-// The voxel sea: liquid faces of loaded chunks, tessellated and displaced by the tide and waves, shaded by
-// WaterShading.glsl.
-
 void main() {
     WaterSurface surface;
 
     WaterFragment fragment = WaterFragment(vWorldPos, vFaceNormal, vTidal, vOceanState, vFlow, vFall);
 
     if (!resolveWaterSurface(fragment, gl_FragCoord.xyz, surface))
-    discard;
+        discard;
 
     vec3 foamEdges = max(fwidth(surface.foamValues), vec3(WATER_FOAM_EDGE_MIN));
 

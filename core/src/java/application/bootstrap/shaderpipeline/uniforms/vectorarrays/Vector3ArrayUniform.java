@@ -47,6 +47,7 @@ public final class Vector3ArrayUniform extends UniformAttributeStruct<Object[]> 
 
         for (int i = 0; i < elementCount; i++) {
             Vector3 vector = (Vector3) value[i];
+
             uniformBuffer.put(vector.x);
             uniformBuffer.put(vector.y);
             uniformBuffer.put(vector.z);
@@ -69,7 +70,6 @@ public final class Vector3ArrayUniform extends UniformAttributeStruct<Object[]> 
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Vector3[] vectors)
             applyValue(vectors);
         else

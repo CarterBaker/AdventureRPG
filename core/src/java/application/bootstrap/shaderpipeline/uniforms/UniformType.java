@@ -1,10 +1,26 @@
 package application.bootstrap.shaderpipeline.uniforms;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.nio.ByteBuffer;
 
-import engine.util.mathematics.matrices.*;
-import engine.util.mathematics.vectors.*;
+import engine.util.mathematics.matrices.Matrix2;
+import engine.util.mathematics.matrices.Matrix2Double;
+import engine.util.mathematics.matrices.Matrix3;
+import engine.util.mathematics.matrices.Matrix3Double;
+import engine.util.mathematics.matrices.Matrix4;
+import engine.util.mathematics.matrices.Matrix4Double;
+import engine.util.mathematics.vectors.Vector2;
+import engine.util.mathematics.vectors.Vector2Boolean;
+import engine.util.mathematics.vectors.Vector2Double;
+import engine.util.mathematics.vectors.Vector2Int;
+import engine.util.mathematics.vectors.Vector3;
+import engine.util.mathematics.vectors.Vector3Boolean;
+import engine.util.mathematics.vectors.Vector3Double;
+import engine.util.mathematics.vectors.Vector3Int;
+import engine.util.mathematics.vectors.Vector4;
+import engine.util.mathematics.vectors.Vector4Boolean;
+import engine.util.mathematics.vectors.Vector4Double;
+import engine.util.mathematics.vectors.Vector4Int;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 public enum UniformType {
 
@@ -142,11 +158,11 @@ public enum UniformType {
         public void writeElement(ByteBuffer buffer, Object value) {
             float[] m = ((Matrix2) value).val;
             buffer.putFloat(m[0]);
-            buffer.putFloat(m[1]); // col 0
+            buffer.putFloat(m[1]);
             buffer.putFloat(0f);
             buffer.putFloat(0f);
             buffer.putFloat(m[2]);
-            buffer.putFloat(m[3]); // col 1
+            buffer.putFloat(m[3]);
             buffer.putFloat(0f);
             buffer.putFloat(0f);
         }
@@ -157,15 +173,15 @@ public enum UniformType {
             buffer.putFloat(m[0]);
             buffer.putFloat(m[1]);
             buffer.putFloat(m[2]);
-            buffer.putFloat(0f); // col 0
+            buffer.putFloat(0f);
             buffer.putFloat(m[3]);
             buffer.putFloat(m[4]);
             buffer.putFloat(m[5]);
-            buffer.putFloat(0f); // col 1
+            buffer.putFloat(0f);
             buffer.putFloat(m[6]);
             buffer.putFloat(m[7]);
             buffer.putFloat(m[8]);
-            buffer.putFloat(0f); // col 2
+            buffer.putFloat(0f);
         }
     },
     MATRIX4("mat4", 16, 64) {
@@ -178,11 +194,11 @@ public enum UniformType {
         public void writeElement(ByteBuffer buffer, Object value) {
             double[] m = ((Matrix2Double) value).val;
             buffer.putDouble(m[0]);
-            buffer.putDouble(m[1]); // col 0
+            buffer.putDouble(m[1]);
             buffer.putDouble(0d);
             buffer.putDouble(0d);
             buffer.putDouble(m[2]);
-            buffer.putDouble(m[3]); // col 1
+            buffer.putDouble(m[3]);
             buffer.putDouble(0d);
             buffer.putDouble(0d);
         }
@@ -193,15 +209,15 @@ public enum UniformType {
             buffer.putDouble(m[0]);
             buffer.putDouble(m[1]);
             buffer.putDouble(m[2]);
-            buffer.putDouble(0d); // col 0
+            buffer.putDouble(0d);
             buffer.putDouble(m[3]);
             buffer.putDouble(m[4]);
             buffer.putDouble(m[5]);
-            buffer.putDouble(0d); // col 1
+            buffer.putDouble(0d);
             buffer.putDouble(m[6]);
             buffer.putDouble(m[7]);
             buffer.putDouble(m[8]);
-            buffer.putDouble(0d); // col 2
+            buffer.putDouble(0d);
         }
     },
     MATRIX4_DOUBLE("dmat4", 32, 128) {
@@ -240,6 +256,7 @@ public enum UniformType {
     private final int std140Size;
 
     UniformType(String glslName, int std140Alignment, int std140Size) {
+
         this.glslName = glslName;
         this.std140Alignment = std140Alignment;
         this.std140Size = std140Size;

@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.zip.CRC32C;
-
 import javax.imageio.ImageIO;
 
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
@@ -46,18 +45,19 @@ public class TextureBakeUtility extends EngineUtility {
 
         FileUtility.verifyDirectory(aliasRoot, "Alias root directory not found: " + aliasRoot.getAbsolutePath());
 
-        AliasLibraryStruct library = new AliasLibraryStruct();
+        AliasLibraryStruct aliasLibraryStruct = new AliasLibraryStruct();
         ObjectArrayList<File> aliasFiles = FileUtility.collectFilesShallow(aliasRoot,
                 EngineSetting.ARPG_FILE_EXTENSIONS);
+
         aliasFiles.sort(null);
 
         for (int i = 0; i < aliasFiles.size(); i++)
-            loadAlias(aliasFiles.get(i), library);
+            loadAlias(aliasFiles.get(i), aliasLibraryStruct);
 
-        return library;
+        return aliasLibraryStruct;
     }
 
-    private static void loadAlias(File file, AliasLibraryStruct library) {
+    private static void loadAlias(File file, AliasLibraryStruct aliasLibraryStruct) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         ArpgArrayStruct colorArray = ArpgUtility.validateArray(arpg, EngineSetting.TEXTURE_ALIAS_KEY_DEFAULT_COLOR,
@@ -71,27 +71,30 @@ public class TextureBakeUtility extends EngineUtility {
             throwException("Alias '" + file.getName() + "' fills channels past its map: channel " + channel);
 
         Color defaultColor = new Color(
-                colorArray.get(0).getAsFloat(),
-                colorArray.get(1).getAsFloat(),
-                colorArray.get(2).getAsFloat(),
+                colorArray.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
+                colorArray.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
+                colorArray.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat(),
                 EngineSetting.SHADER_ALIAS_DEFAULT_ALPHA);
         ObjectArrayList<String> names = new ObjectArrayList<>(namesArray.size());
 
         for (int i = 0; i < namesArray.size(); i++)
             names.add(namesArray.get(i).getAsString());
 
-        library.addAlias(new AliasStruct(FileUtility.getFileName(file), defaultColor, mapType, channel), names);
+        aliasLibraryStruct.addAlias(
+                new AliasStruct(FileUtility.getFileName(file), defaultColor, mapType, channel), names);
     }
 
     // Sources \\
 
-    // Every tile under the texture root, pack by pack, each pack's tiles in name order
-    public static ObjectArrayList<TextureSourceStruct> collectSources(File textureRoot, AliasLibraryStruct library) {
+    public static ObjectArrayList<TextureSourceStruct> collectSources(
+            File textureRoot,
+            AliasLibraryStruct aliasLibraryStruct) {
 
         FileUtility.verifyDirectory(textureRoot, "Texture root directory not found: " + textureRoot.getAbsolutePath());
 
         ObjectArrayList<TextureSourceStruct> sources = new ObjectArrayList<>();
         ObjectArrayList<File> directories = FileUtility.collectAllSubdirectories(textureRoot);
+
         directories.sort(null);
 
         for (int d = 0; d < directories.size(); d++) {
@@ -106,9 +109,10 @@ public class TextureBakeUtility extends EngineUtility {
             imageFiles.sort(null);
 
             for (int i = 0; i < imageFiles.size(); i++)
-                addSourceImage(imageFiles.get(i), packName, library, tileName2Source);
+                addSourceImage(imageFiles.get(i), packName, aliasLibraryStruct, tileName2Source);
 
             ObjectArrayList<String> tileNames = new ObjectArrayList<>(tileName2Source.keySet());
+
             tileNames.sort(null);
 
             for (int i = 0; i < tileNames.size(); i++)
@@ -121,32 +125,34 @@ public class TextureBakeUtility extends EngineUtility {
     private static void addSourceImage(
             File file,
             String packName,
-            AliasLibraryStruct library,
+            AliasLibraryStruct aliasLibraryStruct,
             Object2ObjectLinkedOpenHashMap<String, TextureSourceStruct> tileName2Source) {
 
         String[] parts = FileUtility.splitFileNameByUnderscore(FileUtility.getFileName(file));
-        AliasStruct alias = library.findAlias(parts[1]);
+        AliasStruct aliasStruct = aliasLibraryStruct.findAlias(parts[1]);
 
-        if (alias == null)
+        if (aliasStruct == null)
             throwException("Alias: " + parts[1] + " could not be found in the system (" + file + ")");
 
         String tileName = toTileName(packName, parts[0]);
-        TextureSourceStruct source = tileName2Source.get(tileName);
+        TextureSourceStruct textureSourceStruct = tileName2Source.get(tileName);
 
-        if (source == null) {
-            source = new TextureSourceStruct(tileName);
-            tileName2Source.put(tileName, source);
+        if (textureSourceStruct == null) {
+            textureSourceStruct = new TextureSourceStruct(tileName);
+            tileName2Source.put(tileName, textureSourceStruct);
         }
 
-        for (int i = 0; i < source.getSourceCount(); i++)
-            if (source.getAlias(i) == alias)
-                throwException("Tile '" + tileName + "' has two images for alias " + alias.getAliasType());
+        for (int i = 0; i < textureSourceStruct.getSourceCount(); i++)
+            if (textureSourceStruct.getAlias(i) == aliasStruct)
+                throwException("Tile '" + tileName + "' has two images for alias " + aliasStruct.getAliasType());
 
-        source.addSource(file, alias);
+        textureSourceStruct.addSource(file, aliasStruct);
     }
 
-    // The source images of one tile, found in its pack's folder by the tile's name
-    public static TextureSourceStruct collectTileSource(File textureRoot, String tileName, AliasLibraryStruct library) {
+    public static TextureSourceStruct collectTileSource(
+            File textureRoot,
+            String tileName,
+            AliasLibraryStruct aliasLibraryStruct) {
 
         int separator = tileName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR);
         String packName = tileName.substring(0, separator);
@@ -161,25 +167,27 @@ public class TextureBakeUtility extends EngineUtility {
         for (int i = 0; i < imageFiles.size(); i++)
             if (FileUtility.splitFileNameByUnderscore(FileUtility.getFileName(imageFiles.get(i)))[0]
                     .equals(instanceName))
-                addSourceImage(imageFiles.get(i), packName, library, tileName2Source);
+                addSourceImage(imageFiles.get(i), packName, aliasLibraryStruct, tileName2Source);
 
-        TextureSourceStruct source = tileName2Source.get(tileName);
-        return source != null ? source : new TextureSourceStruct(tileName);
+        TextureSourceStruct textureSourceStruct = tileName2Source.get(tileName);
+
+        return textureSourceStruct != null ? textureSourceStruct : new TextureSourceStruct(tileName);
     }
 
     public static String toTileName(String packName, String instanceName) {
         return packName + EngineSetting.TEXTURE_TILE_NAME_SEPARATOR + instanceName;
     }
 
-    // The checksum of the bake format and every source file of a tile, names and bytes alike
-    public static long computeChecksum(TextureSourceStruct source) {
+    public static long computeChecksum(TextureSourceStruct textureSourceStruct) {
 
         CRC32C checksum = new CRC32C();
+
         checksum.update(EngineSetting.TEXTURE_BAKE_VERSION);
 
-        for (int i = 0; i < source.getSourceCount(); i++) {
+        for (int i = 0; i < textureSourceStruct.getSourceCount(); i++) {
 
-            File file = source.getFile(i);
+            File file = textureSourceStruct.getFile(i);
+
             checksum.update(file.getName().getBytes(StandardCharsets.UTF_8));
 
             try {
@@ -192,7 +200,6 @@ public class TextureBakeUtility extends EngineUtility {
         return checksum.getValue();
     }
 
-    // Whether the tile's baked files exist and were baked from exactly these sources
     public static boolean isBaked(File bakeRoot, String tileName, long checksum) {
 
         ArpgObjectStruct arpg = ArpgUtility.tryLoadObject(resolveDefinitionFile(bakeRoot, tileName));
@@ -213,32 +220,38 @@ public class TextureBakeUtility extends EngineUtility {
     // Bake \\
 
     public static TextureBakeStruct bakeSource(
-            TextureSourceStruct source,
-            AliasLibraryStruct library,
+            TextureSourceStruct textureSourceStruct,
+            AliasLibraryStruct aliasLibraryStruct,
             long checksum,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
-        BufferedImage[] images = new BufferedImage[source.getSourceCount()];
-        AliasStruct[] aliases = new AliasStruct[source.getSourceCount()];
+        BufferedImage[] images = new BufferedImage[textureSourceStruct.getSourceCount()];
+        AliasStruct[] aliases = new AliasStruct[textureSourceStruct.getSourceCount()];
 
         for (int i = 0; i < images.length; i++) {
-            images[i] = readImage(source.getFile(i));
-            aliases[i] = source.getAlias(i);
+            images[i] = readImage(textureSourceStruct.getFile(i));
+            aliases[i] = textureSourceStruct.getAlias(i);
         }
 
-        return bakeImages(source.getTileName(), images, aliases, library, checksum, scratch);
+        return bakeImages(
+                textureSourceStruct.getTileName(),
+                images,
+                aliases,
+                aliasLibraryStruct,
+                checksum,
+                textureCompressionScratchStruct);
     }
 
     public static TextureBakeStruct bakeImages(
             String tileName,
             BufferedImage[] images,
             AliasStruct[] aliases,
-            AliasLibraryStruct library,
+            AliasLibraryStruct aliasLibraryStruct,
             long checksum,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int size = resolveTileSize(images);
-        byte[][] packed = packMaps(images, aliases, library, size);
+        byte[][] packed = packMaps(images, aliases, aliasLibraryStruct, size);
         byte[][][] tierMaps = new byte[EngineSetting.TEXTURE_TIER_COUNT][][];
         byte[][] fallbackMaps = new byte[TextureMapType.TIERED_COUNT][];
         byte[] extraMap = null;
@@ -253,7 +266,8 @@ public class TextureBakeUtility extends EngineUtility {
             byte[][] chain = buildChain(packed[m], size, mapType);
 
             if (!mapType.isTiered()) {
-                extraMap = compressChain(chain, size, EngineSetting.TEXTURE_EXTRA_SIZE, mapType, scratch);
+                extraMap = compressChain(
+                        chain, size, EngineSetting.TEXTURE_EXTRA_SIZE, mapType, textureCompressionScratchStruct);
                 continue;
             }
 
@@ -266,42 +280,49 @@ public class TextureBakeUtility extends EngineUtility {
                     tierMaps[tier] = new byte[TextureMapType.TIERED_COUNT][];
 
                 tierMaps[tier][m] = compressChain(chain, size, EngineSetting.TEXTURE_TIER_SIZES[tier], mapType,
-                        scratch);
+                        textureCompressionScratchStruct);
             }
 
-            fallbackMaps[m] = compressChain(chain, size, EngineSetting.TEXTURE_FALLBACK_SIZE, mapType, scratch);
+            fallbackMaps[m] = compressChain(
+                    chain, size, EngineSetting.TEXTURE_FALLBACK_SIZE, mapType, textureCompressionScratchStruct);
         }
 
-        BufferedImage albedo = findImage(images, aliases, library.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO));
-        BufferedImage growth = findImage(images, aliases, library.findAlias(EngineSetting.SHADER_ALIAS_GROWTH));
+        BufferedImage albedo = findImage(
+                images, aliases, aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO));
+        BufferedImage growth = findImage(
+                images, aliases, aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_GROWTH));
 
         return new TextureBakeStruct(
                 tileName,
                 checksum,
                 size,
-                resolveAverageColor(albedo, library),
-                resolveReveal(albedo, growth, size, library),
+                resolveAverageColor(albedo, aliasLibraryStruct),
+                resolveReveal(albedo, growth, size, aliasLibraryStruct),
                 tierMaps,
                 fallbackMaps,
                 extraMap);
     }
 
-    // The extra map every alias of the extra set fills with its default, for the sentinel layer a tile with no
-    // extra maps reads
-    public static byte[] bakeDefaultExtra(AliasLibraryStruct library, TextureCompressionScratchStruct scratch) {
+    public static byte[] bakeDefaultExtra(
+            AliasLibraryStruct aliasLibraryStruct,
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int size = EngineSetting.TEXTURE_EXTRA_SIZE;
         byte[] map = new byte[size * size * EngineSetting.COLOR_CHANNEL_COUNT];
 
-        for (int a = 0; a < library.getAliasCount(); a++)
-            if (library.getAlias(a).getMapType() == TextureMapType.EXTRA)
-                fillDefault(map, library.getAlias(a));
+        for (int a = 0; a < aliasLibraryStruct.getAliasCount(); a++)
+            if (aliasLibraryStruct.getAlias(a).getMapType() == TextureMapType.EXTRA)
+                fillDefault(map, aliasLibraryStruct.getAlias(a));
 
-        return compressChain(buildChain(map, size, TextureMapType.EXTRA), size, size, TextureMapType.EXTRA, scratch);
+        return compressChain(
+                buildChain(map, size, TextureMapType.EXTRA),
+                size,
+                size,
+                TextureMapType.EXTRA,
+                textureCompressionScratchStruct);
     }
 
     public static BufferedImage readImage(File file) {
-
         try {
 
             BufferedImage image = ImageIO.read(file);
@@ -315,16 +336,15 @@ public class TextureBakeUtility extends EngineUtility {
         }
     }
 
-    private static BufferedImage findImage(BufferedImage[] images, AliasStruct[] aliases, AliasStruct alias) {
+    private static BufferedImage findImage(BufferedImage[] images, AliasStruct[] aliases, AliasStruct aliasStruct) {
 
         for (int i = 0; i < images.length; i++)
-            if (aliases[i] == alias)
+            if (aliases[i] == aliasStruct)
                 return images[i];
 
         return null;
     }
 
-    // The power of two nearest the largest image side, held within the tiers
     private static int resolveTileSize(BufferedImage[] images) {
 
         int size = EngineSetting.TEXTURE_TIER_BASE_SIZE;
@@ -338,16 +358,16 @@ public class TextureBakeUtility extends EngineUtility {
     private static int toNearestPowerOfTwo(int value) {
 
         int lower = Integer.highestOneBit(Math.max(value, 1));
-        return (long) value * value >= 2L * lower * lower ? lower << 1 : lower;
+
+        return (long) value * value >= EngineSetting.TEXTURE_POWER_OF_TWO_ROUNDING * lower * lower ? lower << 1 : lower;
     }
 
     // Packing \\
 
-    // Every map at the tile's size, each channel holding its alias's image or, where none, its default
     private static byte[][] packMaps(
             BufferedImage[] images,
             AliasStruct[] aliases,
-            AliasLibraryStruct library,
+            AliasLibraryStruct aliasLibraryStruct,
             int size) {
 
         byte[][] packed = new byte[TextureMapType.VALUES.length][];
@@ -360,13 +380,13 @@ public class TextureBakeUtility extends EngineUtility {
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
             packed[m] = new byte[bytes];
 
-        for (int a = 0; a < library.getAliasCount(); a++) {
+        for (int a = 0; a < aliasLibraryStruct.getAliasCount(); a++) {
 
-            AliasStruct alias = library.getAlias(a);
-            byte[] map = packed[alias.getMapType().ordinal()];
+            AliasStruct aliasStruct = aliasLibraryStruct.getAlias(a);
+            byte[] map = packed[aliasStruct.getMapType().ordinal()];
 
             if (map != null)
-                fillDefault(map, alias);
+                fillDefault(map, aliasStruct);
         }
 
         for (int i = 0; i < images.length; i++)
@@ -380,20 +400,19 @@ public class TextureBakeUtility extends EngineUtility {
         return packed;
     }
 
-    private static void fillDefault(byte[] map, AliasStruct alias) {
+    private static void fillDefault(byte[] map, AliasStruct aliasStruct) {
 
-        Color color = alias.getAliasColor();
+        Color color = aliasStruct.getAliasColor();
         int[] channels = { color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha() };
-        int first = alias.getChannel();
-        int count = alias.getMapType().getSourceChannels();
+        int first = aliasStruct.getChannel();
+        int count = aliasStruct.getMapType().getSourceChannels();
 
         for (int t = 0; t < map.length; t += EngineSetting.COLOR_CHANNEL_COUNT)
             for (int c = 0; c < count; c++)
                 map[t + first + c] = (byte) channels[c];
     }
 
-    // One image resampled into its alias's channels, its top row written last so rows run bottom first
-    private static void packImage(BufferedImage image, AliasStruct alias, byte[] map, int size) {
+    private static void packImage(BufferedImage image, AliasStruct aliasStruct, byte[] map, int size) {
 
         int width = image.getWidth();
         int height = image.getHeight();
@@ -402,10 +421,10 @@ public class TextureBakeUtility extends EngineUtility {
         int[] argb = image.getRGB(0, 0, width, height, null, 0, width);
 
         for (int t = 0; t < argb.length; t++) {
-            source[t * channels] = PackedColorUtility.red(argb[t]);
-            source[t * channels + 1] = PackedColorUtility.green(argb[t]);
-            source[t * channels + 2] = PackedColorUtility.blue(argb[t]);
-            source[t * channels + 3] = (argb[t] >>> EngineSetting.PACKED_COLOR_ALPHA_SHIFT)
+            source[t * channels + EngineSetting.RGBA_RED_OFFSET] = PackedColorUtility.red(argb[t]);
+            source[t * channels + EngineSetting.RGBA_GREEN_OFFSET] = PackedColorUtility.green(argb[t]);
+            source[t * channels + EngineSetting.RGBA_BLUE_OFFSET] = PackedColorUtility.blue(argb[t]);
+            source[t * channels + EngineSetting.RGBA_ALPHA_OFFSET] = argb[t] >>> EngineSetting.PACKED_COLOR_ALPHA_SHIFT
                     & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
         }
 
@@ -423,8 +442,8 @@ public class TextureBakeUtility extends EngineUtility {
                 accumulateAxis(rows, x * channels, size * channels, height, y, size, resampled,
                         (y * size + x) * channels);
 
-        int first = alias.getChannel();
-        int count = alias.getMapType().getSourceChannels();
+        int first = aliasStruct.getChannel();
+        int count = aliasStruct.getMapType().getSourceChannels();
 
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -438,7 +457,6 @@ public class TextureBakeUtility extends EngineUtility {
         }
     }
 
-    // The texels one destination texel covers along an axis: the nearest when enlarging, an area average otherwise
     private static void accumulateAxis(
             float[] source,
             int sourceBase,
@@ -453,7 +471,8 @@ public class TextureBakeUtility extends EngineUtility {
 
         if (targetLength >= sourceLength) {
 
-            int nearest = Math.min(sourceLength - 1, (int) ((targetIndex + 0.5f) * sourceLength / targetLength));
+            int nearest = Math.min(
+                    sourceLength - 1, (int) ((targetIndex + EngineSetting.HALF) * sourceLength / targetLength));
 
             for (int c = 0; c < channels; c++)
                 target[targetBase + c] = source[sourceBase + nearest * sourceStep + c];
@@ -480,10 +499,10 @@ public class TextureBakeUtility extends EngineUtility {
 
     // Mips \\
 
-    // The map and every halving of it down to a single texel
     private static byte[][] buildChain(byte[] top, int size, TextureMapType mapType) {
 
         byte[][] chain = new byte[Integer.numberOfTrailingZeros(size) + 1][];
+
         chain[0] = top;
 
         float coverage = mapType.isCoveragePreserved() && hasPartialAlpha(top)
@@ -503,26 +522,27 @@ public class TextureBakeUtility extends EngineUtility {
 
     private static byte[] downsample(byte[] level, int size, boolean normalized) {
 
-        int half = size >> 1;
+        int half = size / EngineSetting.TEXTURE_MIP_REDUCTION;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
+        int rowStride = size * channels;
         byte[] next = new byte[half * half * channels];
 
         for (int y = 0; y < half; y++) {
             for (int x = 0; x < half; x++) {
 
                 int to = (y * half + x) * channels;
+                int from = (y * EngineSetting.TEXTURE_MIP_REDUCTION * size + x * EngineSetting.TEXTURE_MIP_REDUCTION)
+                        * channels;
 
                 for (int c = 0; c < channels; c++) {
 
-                    int sum = (level[((y * 2) * size + x * 2) * channels + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                            + (level[((y * 2) * size + x * 2 + 1) * channels + c]
-                                    & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                            + (level[((y * 2 + 1) * size + x * 2) * channels + c]
-                                    & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                            + (level[((y * 2 + 1) * size + x * 2 + 1) * channels + c]
-                                    & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
+                    int sum = (level[from + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                            + (level[from + channels + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                            + (level[from + rowStride + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                            + (level[from + rowStride + channels + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
 
-                    next[to + c] = (byte) ((sum + 2) >> 2);
+                    next[to + c] = (byte) ((sum + EngineSetting.TEXTURE_MIP_BOX_ROUNDING)
+                            >> EngineSetting.TEXTURE_MIP_BOX_SHIFT);
                 }
 
                 if (normalized)
@@ -533,21 +553,28 @@ public class TextureBakeUtility extends EngineUtility {
         return next;
     }
 
-    // A tangent-space normal stored as unsigned bytes, rescaled to unit length
     private static void normalizeTexel(byte[] map, int offset) {
 
         float max = EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float x = (map[offset] & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / max * 2f - 1f;
-        float y = (map[offset + 1] & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / max * 2f - 1f;
-        float z = (map[offset + 2] & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / max * 2f - 1f;
+        float x = toSignedUnit(map[offset + EngineSetting.AXIS_X], max);
+        float y = toSignedUnit(map[offset + EngineSetting.AXIS_Y], max);
+        float z = toSignedUnit(map[offset + EngineSetting.AXIS_Z], max);
         float length = (float) Math.sqrt(x * x + y * y + z * z);
 
         if (length <= 0f)
             return;
 
-        map[offset] = (byte) Math.round((x / length * 0.5f + 0.5f) * max);
-        map[offset + 1] = (byte) Math.round((y / length * 0.5f + 0.5f) * max);
-        map[offset + 2] = (byte) Math.round((z / length * 0.5f + 0.5f) * max);
+        map[offset + EngineSetting.AXIS_X] = toUnsignedByte(x / length, max);
+        map[offset + EngineSetting.AXIS_Y] = toUnsignedByte(y / length, max);
+        map[offset + EngineSetting.AXIS_Z] = toUnsignedByte(z / length, max);
+    }
+
+    private static float toSignedUnit(byte channel, float max) {
+        return (channel & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / max * EngineSetting.SIGNED_UNIT_SPAN - 1f;
+    }
+
+    private static byte toUnsignedByte(float signedUnit, float max) {
+        return (byte) Math.round((signedUnit * EngineSetting.HALF + EngineSetting.HALF) * max);
     }
 
     private static boolean hasPartialAlpha(byte[] map) {
@@ -559,7 +586,6 @@ public class TextureBakeUtility extends EngineUtility {
         return false;
     }
 
-    // The share of texels whose scaled alpha clears the cutout
     private static float measureCoverage(byte[] map, float scale) {
 
         int texels = map.length / EngineSetting.COLOR_CHANNEL_COUNT;
@@ -573,7 +599,6 @@ public class TextureBakeUtility extends EngineUtility {
         return covered / (float) texels;
     }
 
-    // Scales a mip's alpha so its cutout shows the same share of texels the full-size map does
     private static void preserveCoverage(byte[] map, float coverage) {
 
         float low = 0f;
@@ -581,7 +606,7 @@ public class TextureBakeUtility extends EngineUtility {
 
         for (int step = 0; step < EngineSetting.TEXTURE_COVERAGE_SEARCH_STEPS; step++) {
 
-            float middle = (low + high) * 0.5f;
+            float middle = (low + high) * EngineSetting.HALF;
 
             if (measureCoverage(map, middle) < coverage)
                 low = middle;
@@ -596,13 +621,12 @@ public class TextureBakeUtility extends EngineUtility {
 
     // Compression \\
 
-    // The chain from the level of the given size down, block-compressed back to back
     private static byte[] compressChain(
             byte[][] chain,
             int size,
             int levelSize,
             TextureMapType mapType,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         byte[] out = new byte[TextureCompressionUtility.getChainBytes(levelSize)];
         int offset = 0;
@@ -611,9 +635,11 @@ public class TextureBakeUtility extends EngineUtility {
         for (int edge = levelSize; edge >= 1; edge >>= 1, level++) {
 
             if (mapType.isTwoChannel())
-                TextureCompressionUtility.encodeBC5(chain[level], edge, edge, out, offset, scratch);
+                TextureCompressionUtility.encodeBC5(
+                        chain[level], edge, edge, out, offset, textureCompressionScratchStruct);
             else
-                TextureCompressionUtility.encodeBC7(chain[level], edge, edge, out, offset, scratch);
+                TextureCompressionUtility.encodeBC7(
+                        chain[level], edge, edge, out, offset, textureCompressionScratchStruct);
 
             offset += TextureCompressionUtility.getLevelBytes(edge, edge);
         }
@@ -623,10 +649,9 @@ public class TextureBakeUtility extends EngineUtility {
 
     // Average Color \\
 
-    // The albedo's average weighted by coverage, so a cutout's transparent texels never darken it
-    private static int resolveAverageColor(BufferedImage albedo, AliasLibraryStruct library) {
+    private static int resolveAverageColor(BufferedImage albedo, AliasLibraryStruct aliasLibraryStruct) {
 
-        Color fallback = library.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor();
+        Color fallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor();
         int fallbackColor = PackedColorUtility.pack(fallback.getRed(), fallback.getGreen(), fallback.getBlue());
 
         if (albedo == null)
@@ -658,16 +683,14 @@ public class TextureBakeUtility extends EngineUtility {
 
     // Reveal \\
 
-    // A covering's full draw texel for texel: shown once its growth is reached and its alpha clears the cutoff,
-    // tinted as far as its chroma allows, measured over the albedo's texels with the growth map read at each
     private static TextureRevealStruct resolveReveal(
             BufferedImage albedo,
             BufferedImage growth,
             int size,
-            AliasLibraryStruct library) {
+            AliasLibraryStruct aliasLibraryStruct) {
 
-        int albedoFallback = library.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor().getRGB();
-        int growthFallback = library.findAlias(EngineSetting.SHADER_ALIAS_GROWTH).getAliasColor().getRGB();
+        int albedoFallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor().getRGB();
+        int growthFallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_GROWTH).getAliasColor().getRGB();
         BufferedImage measured = albedo != null ? albedo : growth;
         int width = measured != null ? measured.getWidth() : size;
         int height = measured != null ? measured.getHeight() : size;
@@ -696,6 +719,7 @@ public class TextureBakeUtility extends EngineUtility {
                 int growthValue = PackedColorUtility.red(growth != null
                         ? growth.getRGB(x * growth.getWidth() / width, y * growth.getHeight() / height)
                         : growthFallback);
+
                 firstShownCounts[(growthValue * levelMax + channelMax - 1) / channelMax]++;
 
                 float tintWeight = resolveTintWeight(argb);
@@ -736,7 +760,6 @@ public class TextureBakeUtility extends EngineUtility {
                         (float) (tintableBlue / shown)));
     }
 
-    // How far a texel takes a biome's tint, full while unsaturated and none once its chroma clears the band
     private static float resolveTintWeight(int argb) {
 
         int max = Math.max(PackedColorUtility.red(argb),
@@ -761,14 +784,20 @@ public class TextureBakeUtility extends EngineUtility {
                 tileName);
     }
 
-    // Writes the definition and every tier file of a bake, each read back and compared, and returns the files
-    public static ObjectArrayList<File> writeBake(File bakeRoot, TextureBakeStruct bake) {
+    public static ObjectArrayList<File> writeBake(File bakeRoot, TextureBakeStruct textureBakeStruct) {
 
         ObjectArrayList<File> files = new ObjectArrayList<>();
-        writeVerified(resolveDefinitionFile(bakeRoot, bake.getTileName()), toDefinitionArpg(bake), files);
 
-        for (int tier = 0; tier < bake.getTierCount(); tier++)
-            writeVerified(resolveTierFile(bakeRoot, bake.getTileName(), tier), toMapsArpg(bake, tier), files);
+        writeVerified(
+                resolveDefinitionFile(bakeRoot, textureBakeStruct.getTileName()),
+                toDefinitionArpg(textureBakeStruct),
+                files);
+
+        for (int tier = 0; tier < textureBakeStruct.getTierCount(); tier++)
+            writeVerified(
+                    resolveTierFile(bakeRoot, textureBakeStruct.getTileName(), tier),
+                    toMapsArpg(textureBakeStruct, tier),
+                    files);
 
         return files;
     }
@@ -783,50 +812,51 @@ public class TextureBakeUtility extends EngineUtility {
         files.add(file);
     }
 
-    private static ArpgObjectStruct toDefinitionArpg(TextureBakeStruct bake) {
+    private static ArpgObjectStruct toDefinitionArpg(TextureBakeStruct textureBakeStruct) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SOURCE, bake.getSourceChecksum());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SIZE, bake.getSize());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_AVERAGE, bake.getAverageColor());
-        arpg.add(EngineSetting.TEXTURE_BAKE_KEY_REVEAL, toRevealArpg(bake.getReveal()));
+
+        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SOURCE, textureBakeStruct.getSourceChecksum());
+        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SIZE, textureBakeStruct.getSize());
+        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_AVERAGE, textureBakeStruct.getAverageColor());
+        arpg.add(EngineSetting.TEXTURE_BAKE_KEY_REVEAL, toRevealArpg(textureBakeStruct.getReveal()));
 
         ArpgObjectStruct fallback = new ArpgObjectStruct();
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
             fallback.addProperty(ArpgUtility.toEnumName(TextureMapType.VALUES[m]),
-                    bake.getFallbackMap(TextureMapType.VALUES[m]));
+                    textureBakeStruct.getFallbackMap(TextureMapType.VALUES[m]));
 
         arpg.add(EngineSetting.TEXTURE_BAKE_KEY_FALLBACK, fallback);
 
-        if (bake.getExtraMap() != null)
-            arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_EXTRA, bake.getExtraMap());
+        if (textureBakeStruct.getExtraMap() != null)
+            arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_EXTRA, textureBakeStruct.getExtraMap());
 
         return arpg;
     }
 
-    private static ArpgObjectStruct toRevealArpg(TextureRevealStruct reveal) {
+    private static ArpgObjectStruct toRevealArpg(TextureRevealStruct textureRevealStruct) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
         ArpgArrayStruct shares = new ArpgArrayStruct();
 
         for (int level = 0; level <= EngineSetting.COVERAGE_LEVEL_MAX; level++)
-            shares.add(reveal.getLevelShare(level));
+            shares.add(textureRevealStruct.getLevelShare(level));
 
         arpg.add(EngineSetting.TEXTURE_BAKE_KEY_SHARES, shares);
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_COLOR, reveal.getRevealColor());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_TINTABLE, reveal.getTintableColor());
+        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_COLOR, textureRevealStruct.getRevealColor());
+        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_TINTABLE, textureRevealStruct.getTintableColor());
 
         return arpg;
     }
 
-    private static ArpgObjectStruct toMapsArpg(TextureBakeStruct bake, int tier) {
+    private static ArpgObjectStruct toMapsArpg(TextureBakeStruct textureBakeStruct, int tier) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
             arpg.addProperty(ArpgUtility.toEnumName(TextureMapType.VALUES[m]),
-                    bake.getTierMap(tier, TextureMapType.VALUES[m]));
+                    textureBakeStruct.getTierMap(tier, TextureMapType.VALUES[m]));
 
         return arpg;
     }
@@ -848,7 +878,6 @@ public class TextureBakeUtility extends EngineUtility {
                 ArpgUtility.validateInt(revealArpg, EngineSetting.TEXTURE_BAKE_KEY_TINTABLE));
     }
 
-    // One map's chain from a definition's fallback or a tier file, by the map's name
     public static byte[] readMap(ArpgObjectStruct mapsArpg, TextureMapType mapType) {
         return ArpgUtility.validateBytes(mapsArpg, ArpgUtility.toEnumName(mapType));
     }

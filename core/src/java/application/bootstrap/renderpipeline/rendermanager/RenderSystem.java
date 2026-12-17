@@ -54,7 +54,7 @@ class RenderSystem extends SystemPackage {
     // Skinned VAO Cache
     private Int2ObjectOpenHashMap<Object2IntOpenHashMap<SkinnedBufferInstance>> windowID2SkinnedVAOCache;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -63,6 +63,7 @@ class RenderSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.compositeRenderSystem = get(CompositeRenderSystem.class);
         this.vaoManager = get(VAOManager.class);
         this.cameraManager = get(CameraManager.class);
@@ -72,215 +73,240 @@ class RenderSystem extends SystemPackage {
 
     // Draw \\
 
-    void drawToMappedTargets(WindowInstance window) {
+    void drawToMappedTargets(WindowInstance osWindowInstance) {
 
-        compositeRenderSystem.deleteRetiredVAOs(window);
+        compositeRenderSystem.deleteRetiredVAOs(osWindowInstance);
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = osWindowInstance.getRenderQueueHandle();
 
-        if (queue == null)
+        if (renderQueueHandle == null)
             return;
 
-        Object[] fboObjects = queue.queuedFbos.elements();
-        int fboCount = queue.queuedFbos.size();
+        Object[] fboObjects = renderQueueHandle.queuedFbos.elements();
+        int fboCount = renderQueueHandle.queuedFbos.size();
 
         for (int f = 0; f < fboCount; f++) {
-            FBOInstance target = (FBOInstance) fboObjects[f];
-            if (target == null)
+            FBOInstance targetFBOInstance = (FBOInstance) fboObjects[f];
+
+            if (targetFBOInstance == null)
                 continue;
 
-            WindowInstance fboWindow = queue.fbo2Window.get(target);
-            if (fboWindow != null)
-                cameraManager.pushCamera(fboWindow);
+            WindowInstance windowInstance = renderQueueHandle.fbo2Window.get(targetFBOInstance);
 
-            profilerManager.beginGpuPass(window, target.getFboData().getName());
-            bindTarget(window, target);
+            if (windowInstance != null)
+                cameraManager.pushCamera(windowInstance);
+
+            profilerManager.beginGpuPass(osWindowInstance, targetFBOInstance.getFboData().getName());
+            bindTarget(osWindowInstance, targetFBOInstance);
             RenderGLSLUtility.enableDepth();
 
-            if (target.getFboData().isPremultipliedBlend())
+            if (targetFBOInstance.getFboData().isPremultipliedBlend())
                 RenderGLSLUtility.enablePremultipliedBlending();
             else
                 RenderGLSLUtility.enableBlending();
 
             RenderGLSLUtility.disableCulling();
-            Color clearColor = target.getFboData().getClearColor();
+
+            Color clearColor = targetFBOInstance.getFboData().getClearColor();
+
             RenderGLSLUtility.clearBuffer(clearColor.r, clearColor.g, clearColor.b, clearColor.a);
             RenderGLSLUtility.clearDepthBuffer();
 
-            drawDepthSortedBatches(queue, target, window);
-            drawSkinnedBatches(queue, target, window);
+            drawDepthSortedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance);
+            drawSkinnedBatches(renderQueueHandle, targetFBOInstance, osWindowInstance);
 
-            compositeRenderSystem.draw(queue, target, window);
-            target.unbind();
-            profilerManager.endGpuScope(window);
+            compositeRenderSystem.draw(renderQueueHandle, targetFBOInstance, osWindowInstance);
+            targetFBOInstance.unbind();
+            profilerManager.endGpuScope(osWindowInstance);
         }
 
-        queue.rewindFrame();
+        renderQueueHandle.rewindFrame();
     }
 
-    void drawToTarget(WindowInstance window, FBOInstance target) {
+    void drawToTarget(WindowInstance windowInstance, FBOInstance fboInstance) {
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null)
+        if (renderQueueHandle == null)
             return;
 
-        profilerManager.beginGpuPass(window, EngineSetting.PROFILER_GPU_SCREEN_PASS);
-        bindTarget(window, target);
+        profilerManager.beginGpuPass(windowInstance, EngineSetting.PROFILER_GPU_SCREEN_PASS);
+        bindTarget(windowInstance, fboInstance);
         RenderGLSLUtility.enableDepth();
         RenderGLSLUtility.enableScreenBlending();
         RenderGLSLUtility.disableCulling();
-        RenderGLSLUtility.clearBuffer(0f, 0f, 0f, resolveScreenClearAlpha(window));
+        RenderGLSLUtility.clearBuffer(0f, 0f, 0f, resolveScreenClearAlpha(windowInstance));
         RenderGLSLUtility.clearDepthBuffer();
 
-        drawScreenPass(queue, window, EngineSetting.SCREEN_ORDER_BACKGROUND);
-        compositeRenderSystem.drawScreen(queue, window);
-        drawScreenPass(queue, window, EngineSetting.SCREEN_ORDER_FOREGROUND);
+        drawScreenPass(renderQueueHandle, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
+        compositeRenderSystem.drawScreen(renderQueueHandle, windowInstance);
+        drawScreenPass(renderQueueHandle, windowInstance, EngineSetting.SCREEN_ORDER_FOREGROUND);
 
-        queue.rewindFrame();
+        renderQueueHandle.rewindFrame();
 
-        if (target != null)
-            target.unbind();
+        if (fboInstance != null)
+            fboInstance.unbind();
 
-        profilerManager.endGpuScope(window);
+        profilerManager.endGpuScope(windowInstance);
     }
 
-    private void drawDepthSortedBatches(RenderQueueHandle queue, FBOInstance fbo, WindowInstance window) {
-        IntArrayList depthOrder = queue.fbo2DepthOrder.get(fbo);
-        Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> depth2BatchList = queue.fbo2Depth2BatchList.get(fbo);
+    private void drawDepthSortedBatches(
+            RenderQueueHandle renderQueueHandle,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+
+        IntArrayList depthOrder = renderQueueHandle.fbo2DepthOrder.get(fboInstance);
+
+        Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> depth2BatchList
+                = renderQueueHandle.fbo2Depth2BatchList.get(fboInstance);
 
         if (depthOrder == null || depth2BatchList == null)
             return;
 
         for (int i = 0; i < depthOrder.size(); i++) {
             int depth = depthOrder.getInt(i);
-            drawBatches(depth2BatchList.get(depth), window);
+
+            drawBatches(depth2BatchList.get(depth), windowInstance);
         }
     }
 
-    private void drawScreenPass(RenderQueueHandle queue, WindowInstance window, int order) {
-        ObjectArrayList<RenderBatchStruct> batchList = queue.screenOrder2BatchList.get(order);
+    private void drawScreenPass(RenderQueueHandle renderQueueHandle, WindowInstance windowInstance, int order) {
+
+        ObjectArrayList<RenderBatchStruct> batchList = renderQueueHandle.screenOrder2BatchList.get(order);
+
         if (batchList == null)
             return;
+
         RenderGLSLUtility.disableDepth();
         RenderGLSLUtility.enableScreenBlending();
-        drawBatches(batchList, window);
+        drawBatches(batchList, windowInstance);
         RenderGLSLUtility.enableDepth();
     }
 
-    private float resolveScreenClearAlpha(WindowInstance window) {
-        return internal.windowPlatform.isTransparent(window)
+    private float resolveScreenClearAlpha(WindowInstance windowInstance) {
+        return internal.windowPlatform.isTransparent(windowInstance)
                 ? EngineSetting.SCREEN_CLEAR_ALPHA_TRANSPARENT
                 : EngineSetting.SCREEN_CLEAR_ALPHA_OPAQUE;
     }
 
-    private void drawBatches(ObjectArrayList<RenderBatchStruct> batchList, WindowInstance window) {
+    private void drawBatches(ObjectArrayList<RenderBatchStruct> batchList, WindowInstance windowInstance) {
+
         if (batchList == null)
             return;
 
         Object[] batchElements = batchList.elements();
         int batchCount = batchList.size();
 
-        MaskStruct activeMask = null;
+        MaskStruct activeMaskStruct = null;
 
         for (int b = 0; b < batchCount; b++) {
 
-            RenderBatchStruct batch = (RenderBatchStruct) batchElements[b];
+            RenderBatchStruct renderBatchStruct = (RenderBatchStruct) batchElements[b];
 
-            if (batch.isEmpty())
+            if (renderBatchStruct.isEmpty())
                 continue;
 
-            MaterialInstance representative = batch.getRepresentativeMaterial();
-            profilerManager.beginGpuBatch(window, representative.getShaderHandle().getShaderName());
-            bindMaterial(representative);
-            bindSourceUBOs(batch);
+            MaterialInstance materialInstance = renderBatchStruct.getRepresentativeMaterial();
 
-            boolean tessellated = representative.usesTessellation();
+            profilerManager.beginGpuBatch(windowInstance, materialInstance.getShaderHandle().getShaderName());
+            bindMaterial(materialInstance);
+            bindSourceUBOs(renderBatchStruct);
+
+            boolean tessellated = materialInstance.usesTessellation();
+
             if (tessellated)
-                RenderGLSLUtility.setPatchVertices(representative.getPatchVertexCount());
+                RenderGLSLUtility.setPatchVertices(materialInstance.getPatchVertexCount());
 
-            ObjectArrayList<RenderCallStruct> renderCalls = batch.getRenderCalls();
+            ObjectArrayList<RenderCallStruct> renderCalls = renderBatchStruct.getRenderCalls();
             Object[] callElements = renderCalls.elements();
             int callCount = renderCalls.size();
 
             for (int i = 0; i < callCount; i++) {
 
-                RenderCallStruct renderCall = (RenderCallStruct) callElements[i];
-                MaskStruct callMask = renderCall.getMask();
+                RenderCallStruct renderCallStruct = (RenderCallStruct) callElements[i];
+                MaskStruct callMaskStruct = renderCallStruct.getMask();
 
-                if (callMask == null ? activeMask != null : !callMask.matches(activeMask)) {
-                    if (callMask != null)
+                if (callMaskStruct == null ? activeMaskStruct != null : !callMaskStruct.matches(activeMaskStruct)) {
+                    if (callMaskStruct != null)
                         RenderGLSLUtility.enableScissor(
-                                callMask.getX(), callMask.getY(),
-                                callMask.getW(), callMask.getH());
+                                callMaskStruct.getX(), callMaskStruct.getY(),
+                                callMaskStruct.getW(), callMaskStruct.getH());
                     else
                         RenderGLSLUtility.disableScissor();
-                    activeMask = callMask;
+
+                    activeMaskStruct = callMaskStruct;
                 }
 
-                pushInstanceUBOs(renderCall);
-                pushInstanceUniforms(renderCall);
-                drawBatchedRenderCall(renderCall, window, tessellated);
+                pushInstanceUBOs(renderCallStruct);
+                pushInstanceUniforms(renderCallStruct);
+                drawBatchedRenderCall(renderCallStruct, windowInstance, tessellated);
             }
 
-            batch.clear();
-            profilerManager.endGpuScope(window);
+            renderBatchStruct.clear();
+            profilerManager.endGpuScope(windowInstance);
         }
 
-        if (activeMask != null)
+        if (activeMaskStruct != null)
             RenderGLSLUtility.disableScissor();
     }
 
-    private void bindTarget(WindowInstance window, FBOInstance target) {
-        if (target == null) {
-            internal.windowPlatform.makeContextCurrent(window);
+    private void bindTarget(WindowInstance windowInstance, FBOInstance fboInstance) {
+
+        if (fboInstance == null) {
+            internal.windowPlatform.makeContextCurrent(windowInstance);
             RenderGLSLUtility.unbindFramebuffer();
-            RenderGLSLUtility.setViewport(window.getWidth(), window.getHeight());
+            RenderGLSLUtility.setViewport(windowInstance.getWidth(), windowInstance.getHeight());
             return;
         }
 
-        target.bind();
+        fboInstance.bind();
     }
 
-    private void bindMaterial(MaterialInstance material) {
-        RenderGLSLUtility.useShader(material.getShaderHandle().getGpuHandle());
+    private void bindMaterial(MaterialInstance materialInstance) {
+        RenderGLSLUtility.useShader(materialInstance.getShaderHandle().getGpuHandle());
     }
 
-    private void bindSourceUBOs(RenderBatchStruct batch) {
+    private void bindSourceUBOs(RenderBatchStruct renderBatchStruct) {
 
-        UBOHandle[] handles = batch.getCachedSourceUBOs();
-        ShaderHandle shader = batch.getRepresentativeMaterial().getShaderHandle();
+        UBOHandle[] handles = renderBatchStruct.getRepresentativeMaterial().getSourceUBOArray();
+        ShaderHandle shaderHandle = renderBatchStruct.getRepresentativeMaterial().getShaderHandle();
 
         for (int i = 0; i < handles.length; i++) {
-            UBOHandle ubo = handles[i];
-            bindUBO(shader, ubo.getBlockName(), ubo.getBindingPoint(), ubo.getGpuHandle());
+            UBOHandle uboHandle = handles[i];
+
+            bindUBO(shaderHandle, uboHandle.getBlockName(), uboHandle.getBindingPoint(), uboHandle.getGpuHandle());
         }
     }
 
-    private void pushInstanceUBOs(RenderCallStruct renderCall) {
+    private void pushInstanceUBOs(RenderCallStruct renderCallStruct) {
 
-        UBOInstance[] instances = renderCall.getCachedInstanceUBOs();
-        int instanceCount = renderCall.getCachedInstanceUBOCount();
-        ShaderHandle shader = renderCall.getMaterialInstance().getShaderHandle();
+        UBOInstance[] instances = renderCallStruct.getCachedInstanceUBOs();
+        int instanceCount = renderCallStruct.getCachedInstanceUBOCount();
+        ShaderHandle shaderHandle = renderCallStruct.getMaterialInstance().getShaderHandle();
 
         for (int i = 0; i < instanceCount; i++) {
-            UBOInstance ubo = instances[i];
-            bindUBO(shader, ubo.getBlockName(), ubo.getBindingPoint(), ubo.getGpuHandle());
+            UBOInstance uboInstance = instances[i];
+
+            bindUBO(
+                    shaderHandle,
+                    uboInstance.getBlockName(),
+                    uboInstance.getBindingPoint(),
+                    uboInstance.getGpuHandle());
         }
     }
 
-    private void bindUBO(ShaderHandle shader, String blockName, int bindingPoint, int gpuHandle) {
+    private void bindUBO(ShaderHandle shaderHandle, String blockName, int bindingPoint, int gpuHandle) {
 
-        if (shader.claimBlockBinding(bindingPoint))
-            RenderGLSLUtility.bindUniformBlockToProgram(shader.getGpuHandle(), blockName, bindingPoint);
+        if (shaderHandle.claimBlockBinding(bindingPoint))
+            RenderGLSLUtility.bindUniformBlockToProgram(shaderHandle.getGpuHandle(), blockName, bindingPoint);
 
         RenderGLSLUtility.bindUniformBuffer(bindingPoint, gpuHandle);
     }
 
-    private void pushInstanceUniforms(RenderCallStruct renderCall) {
+    private void pushInstanceUniforms(RenderCallStruct renderCallStruct) {
 
-        UniformStruct<?>[] uniforms = renderCall.getCachedUniforms();
-        int uniformCount = renderCall.getCachedUniformCount();
+        UniformStruct<?>[] uniforms = renderCallStruct.getCachedUniforms();
+        int uniformCount = renderCallStruct.getCachedUniformCount();
         int textureUnit = 0;
 
         for (int i = 0; i < uniformCount; i++) {
@@ -292,17 +318,19 @@ class RenderSystem extends SystemPackage {
                 RenderGLSLUtility.bindSamplerUniform(uniform.getUniformHandle(), textureUnit);
                 textureUnit++;
             }
-
             else
                 uniform.push();
         }
     }
 
-    private void drawBatchedRenderCall(RenderCallStruct renderCall, WindowInstance window, boolean tessellated) {
+    private void drawBatchedRenderCall(
+            RenderCallStruct renderCallStruct,
+            WindowInstance windowInstance,
+            boolean tessellated) {
 
-        ModelInstance model = renderCall.getModelInstance();
-        MeshData meshData = model.getMeshData();
-        int vao = vaoManager.getVAOForWindow(meshData, window.getWindowID());
+        ModelInstance modelInstance = renderCallStruct.getModelInstance();
+        MeshData meshData = modelInstance.getMeshData();
+        int vao = vaoManager.getVAOForWindow(meshData, windowInstance.getWindowID());
 
         RenderGLSLUtility.bindVAO(vao);
 
@@ -313,129 +341,144 @@ class RenderSystem extends SystemPackage {
             triangles = meshData.getVertexCount() / EngineSetting.QUAD_VERTEX_COUNT
                     * (EngineSetting.QUAD_INDEX_COUNT / EngineSetting.TRIANGLE_VERTEX_COUNT);
         } else {
-            RenderGLSLUtility.drawElements(model.getIndexCount(), model.getIndexType());
-            triangles = model.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT;
+            RenderGLSLUtility.drawElements(modelInstance.getIndexCount(), modelInstance.getIndexType());
+            triangles = modelInstance.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT;
         }
 
         RenderGLSLUtility.unbindVAO();
-        profilerManager.recordDraw(window, triangles);
+        profilerManager.recordDraw(windowInstance, triangles);
     }
 
     // Submit \\
 
     void pushRenderCall(
             ModelInstance modelInstance,
-            FBOInstance fbo,
+            FBOInstance fboInstance,
             int depth,
-            MaskStruct mask,
-            WindowInstance window) {
+            MaskStruct maskStruct,
+            WindowInstance windowInstance) {
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null || queue.isRenderBufferFull() || fbo == null)
+        if (renderQueueHandle == null || renderQueueHandle.isRenderBufferFull() || fboInstance == null)
             return;
 
-        RenderCallStruct renderCall = queue.nextCall();
-        renderCall.init(modelInstance, mask);
+        RenderCallStruct renderCallStruct = renderQueueHandle.nextCall();
 
-        MaterialInstance material = modelInstance.getMaterial();
-        int materialID = material.getMaterialID();
+        renderCallStruct.init(modelInstance, maskStruct);
+
+        MaterialInstance materialInstance = modelInstance.getMaterial();
+        int materialID = materialInstance.getMaterialID();
 
         Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>> depth2MaterialBatches =
-                queue.fbo2Depth2MaterialBatches.get(fbo);
+                renderQueueHandle.fbo2Depth2MaterialBatches.get(fboInstance);
+
         if (depth2MaterialBatches == null) {
-            depth2MaterialBatches = queue.acquireDepthBatchMap();
-            queue.fbo2Depth2MaterialBatches.put(fbo, depth2MaterialBatches);
-            queue.fbo2Depth2BatchList.put(fbo, queue.acquireDepthBatchListMap());
-            queue.fbo2DepthOrder.put(fbo, queue.acquireDepthOrder());
-            ensureFboQueued(queue, fbo, window);
+            depth2MaterialBatches = renderQueueHandle.acquireDepthBatchMap();
+            renderQueueHandle.fbo2Depth2MaterialBatches.put(fboInstance, depth2MaterialBatches);
+            renderQueueHandle.fbo2Depth2BatchList.put(fboInstance, renderQueueHandle.acquireDepthBatchListMap());
+            renderQueueHandle.fbo2DepthOrder.put(fboInstance, renderQueueHandle.acquireDepthOrder());
+            ensureFboQueued(renderQueueHandle, fboInstance, windowInstance);
         }
 
         Int2ObjectOpenHashMap<RenderBatchStruct> materialBatches = depth2MaterialBatches.get(depth);
-        if (materialBatches == null) {
-            materialBatches = queue.acquireMaterialBatchMap();
-            depth2MaterialBatches.put(depth, materialBatches);
-            queue.fbo2Depth2BatchList.get(fbo).put(depth, queue.acquireBatchList());
 
-            IntArrayList depths = queue.fbo2DepthOrder.get(fbo);
+        if (materialBatches == null) {
+            materialBatches = renderQueueHandle.acquireMaterialBatchMap();
+            depth2MaterialBatches.put(depth, materialBatches);
+            renderQueueHandle.fbo2Depth2BatchList.get(fboInstance).put(depth, renderQueueHandle.acquireBatchList());
+
+            IntArrayList depths = renderQueueHandle.fbo2DepthOrder.get(fboInstance);
             int index = 0;
+
             while (index < depths.size() && depths.getInt(index) < depth)
                 index++;
+
             depths.add(index, depth);
         }
 
-        RenderBatchStruct batch = materialBatches.get(materialID);
-        if (batch == null) {
-            batch = queue.acquireRenderBatch(material);
-            materialBatches.put(materialID, batch);
-            queue.fbo2Depth2BatchList.get(fbo).get(depth).add(batch);
+        RenderBatchStruct renderBatchStruct = materialBatches.get(materialID);
+
+        if (renderBatchStruct == null) {
+            renderBatchStruct = renderQueueHandle.acquireRenderBatch(materialInstance);
+            materialBatches.put(materialID, renderBatchStruct);
+            renderQueueHandle.fbo2Depth2BatchList.get(fboInstance).get(depth).add(renderBatchStruct);
         }
 
-        batch.addRenderCall(renderCall);
+        renderBatchStruct.addRenderCall(renderCallStruct);
     }
 
-    void pushScreenCall(ModelInstance modelInstance, MaskStruct mask, WindowInstance window, int order) {
+    void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, WindowInstance windowInstance, int order) {
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null || queue.isRenderBufferFull())
+        if (renderQueueHandle == null || renderQueueHandle.isRenderBufferFull())
             return;
 
-        RenderCallStruct renderCall = queue.nextCall();
-        renderCall.init(modelInstance, mask);
+        RenderCallStruct renderCallStruct = renderQueueHandle.nextCall();
 
-        MaterialInstance material = modelInstance.getMaterial();
-        int materialID = material.getMaterialID();
+        renderCallStruct.init(modelInstance, maskStruct);
 
-        Int2ObjectOpenHashMap<RenderBatchStruct> materialBatches = queue.screenOrder2MaterialBatches.get(order);
+        MaterialInstance materialInstance = modelInstance.getMaterial();
+        int materialID = materialInstance.getMaterialID();
+
+        Int2ObjectOpenHashMap<RenderBatchStruct> materialBatches
+                = renderQueueHandle.screenOrder2MaterialBatches.get(order);
+
         if (materialBatches == null) {
-            materialBatches = queue.acquireMaterialBatchMap();
-            queue.screenOrder2MaterialBatches.put(order, materialBatches);
-            queue.screenOrder2BatchList.put(order, queue.acquireBatchList());
+            materialBatches = renderQueueHandle.acquireMaterialBatchMap();
+            renderQueueHandle.screenOrder2MaterialBatches.put(order, materialBatches);
+            renderQueueHandle.screenOrder2BatchList.put(order, renderQueueHandle.acquireBatchList());
 
-            IntArrayList orders = queue.screenDepthOrder;
+            IntArrayList orders = renderQueueHandle.screenDepthOrder;
             int index = 0;
+
             while (index < orders.size() && orders.getInt(index) < order)
                 index++;
+
             orders.add(index, order);
         }
 
-        RenderBatchStruct batch = materialBatches.get(materialID);
-        if (batch == null) {
-            batch = queue.acquireRenderBatch(material);
-            materialBatches.put(materialID, batch);
-            queue.screenOrder2BatchList.get(order).add(batch);
+        RenderBatchStruct renderBatchStruct = materialBatches.get(materialID);
+
+        if (renderBatchStruct == null) {
+            renderBatchStruct = renderQueueHandle.acquireRenderBatch(materialInstance);
+            materialBatches.put(materialID, renderBatchStruct);
+            renderQueueHandle.screenOrder2BatchList.get(order).add(renderBatchStruct);
         }
 
-        batch.addRenderCall(renderCall);
+        renderBatchStruct.addRenderCall(renderCallStruct);
     }
 
     void pushCompositeCall(
-            MaterialInstance material,
-            CompositeBufferInstance buffer,
-            MaskStruct mask,
-            FBOInstance fbo,
-            WindowInstance window) {
-        compositeRenderSystem.submit(material, buffer, mask, fbo, window);
+            MaterialInstance materialInstance,
+            CompositeBufferInstance compositeBufferInstance,
+            MaskStruct maskStruct,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+        compositeRenderSystem.submit(
+                materialInstance, compositeBufferInstance, maskStruct, fboInstance, windowInstance);
     }
 
-    void releaseCompositeBuffer(CompositeBufferInstance buffer) {
-        compositeRenderSystem.releaseBuffer(buffer);
+    void releaseCompositeBuffer(CompositeBufferInstance compositeBufferInstance) {
+        compositeRenderSystem.releaseBuffer(compositeBufferInstance);
     }
 
-    void removeWindowResources(WindowInstance window) {
-        compositeRenderSystem.removeWindow(window);
-        removeSkinnedVAOs(window);
+    void removeWindowResources(WindowInstance windowInstance) {
+
+        compositeRenderSystem.removeWindow(windowInstance);
+        removeSkinnedVAOs(windowInstance);
     }
 
-    private void removeSkinnedVAOs(WindowInstance window) {
+    private void removeSkinnedVAOs(WindowInstance windowInstance) {
 
-        Object2IntOpenHashMap<SkinnedBufferInstance> buffer2VAO = windowID2SkinnedVAOCache.remove(window.getWindowID());
+        Object2IntOpenHashMap<SkinnedBufferInstance> buffer2VAO
+                = windowID2SkinnedVAOCache.remove(windowInstance.getWindowID());
 
         if (buffer2VAO == null)
             return;
 
-        internal.windowPlatform.makeContextCurrent(window.getGLWindow());
+        internal.windowPlatform.makeContextCurrent(windowInstance.getGLWindow());
 
         IntIterator iterator = buffer2VAO.values().iterator();
 
@@ -449,71 +492,80 @@ class RenderSystem extends SystemPackage {
 
     void pushSkinnedCall(
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             Matrix4 modelMatrix,
-            SkinnedAppearanceStruct appearance,
+            SkinnedAppearanceStruct skinnedAppearanceStruct,
             Matrix4[] skinningMatrices,
-            FBOInstance fbo,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null || fbo == null)
+        if (renderQueueHandle == null || fboInstance == null)
             return;
 
-        SkinnedBufferInstance skinnedBuffer = skinnedBufferManager.getSkinnedBuffer(meshHandle, material);
-        skinnedBuffer.addInstance(modelMatrix, appearance, skinningMatrices);
+        SkinnedBufferInstance skinnedBufferInstance = skinnedBufferManager.getSkinnedBuffer(
+                meshHandle, materialInstance);
 
-        ensureSkinnedBatchQueued(queue, fbo, skinnedBuffer, material, window);
+        skinnedBufferInstance.addInstance(modelMatrix, skinnedAppearanceStruct, skinningMatrices);
+
+        ensureSkinnedBatchQueued(
+                renderQueueHandle, fboInstance, skinnedBufferInstance, materialInstance, windowInstance);
     }
 
     private void ensureSkinnedBatchQueued(
-            RenderQueueHandle queue,
-            FBOInstance fbo,
-            SkinnedBufferInstance skinnedBuffer,
-            MaterialInstance material,
-            WindowInstance window) {
+            RenderQueueHandle renderQueueHandle,
+            FBOInstance fboInstance,
+            SkinnedBufferInstance skinnedBufferInstance,
+            MaterialInstance materialInstance,
+            WindowInstance windowInstance) {
 
-        ObjectArrayList<SkinnedBatchStruct> batches = queue.fbo2SkinnedBatchList.get(fbo);
+        ObjectArrayList<SkinnedBatchStruct> batches = renderQueueHandle.fbo2SkinnedBatchList.get(fboInstance);
 
         if (batches == null) {
-            batches = queue.acquireSkinnedBatchList();
-            queue.fbo2SkinnedBatchList.put(fbo, batches);
+            batches = renderQueueHandle.acquireSkinnedBatchList();
+            renderQueueHandle.fbo2SkinnedBatchList.put(fboInstance, batches);
         }
 
         Object[] elements = batches.elements();
         int count = batches.size();
 
         for (int i = 0; i < count; i++)
-            if (((SkinnedBatchStruct) elements[i]).getSkinnedBuffer() == skinnedBuffer)
+            if (((SkinnedBatchStruct) elements[i]).getSkinnedBuffer() == skinnedBufferInstance)
                 return;
 
-        batches.add(queue.acquireSkinnedBatch(skinnedBuffer, material));
-        ensureFboQueued(queue, fbo, window);
+        batches.add(renderQueueHandle.acquireSkinnedBatch(skinnedBufferInstance, materialInstance));
+        ensureFboQueued(renderQueueHandle, fboInstance, windowInstance);
     }
 
-    void ensureTargetQueued(FBOInstance fbo, WindowInstance window) {
+    void ensureTargetQueued(FBOInstance fboInstance, WindowInstance windowInstance) {
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null || fbo == null)
+        if (renderQueueHandle == null || fboInstance == null)
             return;
 
-        ensureFboQueued(queue, fbo, window);
+        ensureFboQueued(renderQueueHandle, fboInstance, windowInstance);
     }
 
-    private void ensureFboQueued(RenderQueueHandle queue, FBOInstance fbo, WindowInstance window) {
+    private void ensureFboQueued(
+            RenderQueueHandle renderQueueHandle,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (queue.queuedFbos.contains(fbo))
+        if (renderQueueHandle.queuedFbos.contains(fboInstance))
             return;
 
-        queue.queuedFbos.add(fbo);
-        queue.fbo2Window.put(fbo, window);
+        renderQueueHandle.queuedFbos.add(fboInstance);
+        renderQueueHandle.fbo2Window.put(fboInstance, windowInstance);
     }
 
-    private void drawSkinnedBatches(RenderQueueHandle queue, FBOInstance fbo, WindowInstance window) {
+    private void drawSkinnedBatches(
+            RenderQueueHandle renderQueueHandle,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        ObjectArrayList<SkinnedBatchStruct> batches = queue.fbo2SkinnedBatchList.get(fbo);
+        ObjectArrayList<SkinnedBatchStruct> batches = renderQueueHandle.fbo2SkinnedBatchList.get(fboInstance);
 
         if (batches == null || batches.isEmpty())
             return;
@@ -523,56 +575,61 @@ class RenderSystem extends SystemPackage {
 
         for (int i = 0; i < count; i++) {
 
-            SkinnedBatchStruct batch = (SkinnedBatchStruct) elements[i];
-            SkinnedBufferInstance skinnedBuffer = batch.getSkinnedBuffer();
+            SkinnedBatchStruct skinnedBatchStruct = (SkinnedBatchStruct) elements[i];
+            SkinnedBufferInstance skinnedBufferInstance = skinnedBatchStruct.getSkinnedBuffer();
 
-            if (skinnedBuffer.isEmpty())
+            if (skinnedBufferInstance.isEmpty())
                 continue;
 
-            skinnedBufferManager.upload(skinnedBuffer);
+            skinnedBufferManager.upload(skinnedBufferInstance);
 
-            MaterialInstance material = batch.getMaterial();
-            material.setUniform(EngineSetting.UNIFORM_BONE_PALETTE, skinnedBuffer.getPaletteTexture());
-            material.setUniform(EngineSetting.UNIFORM_MORPH_TARGETS, skinnedBuffer.getMeshHandle().getMorphTexture());
-            material.setUniform(EngineSetting.UNIFORM_APPEARANCE_BASE, skinnedBuffer.getAppearanceBase());
-            material.setUniform(EngineSetting.UNIFORM_MORPH_BASE, skinnedBuffer.getMorphBase());
+            MaterialInstance materialInstance = skinnedBatchStruct.getMaterial();
 
-            profilerManager.beginGpuBatch(window, material.getShaderHandle().getShaderName());
-            bindSkinnedMaterial(batch, material);
+            materialInstance.setUniform(EngineSetting.UNIFORM_BONE_PALETTE, skinnedBufferInstance.getPaletteTexture());
+            materialInstance.setUniform(
+                    EngineSetting.UNIFORM_MORPH_TARGETS, skinnedBufferInstance.getMeshHandle().getMorphTexture());
+            materialInstance.setUniform(
+                    EngineSetting.UNIFORM_APPEARANCE_BASE, skinnedBufferInstance.getAppearanceBase());
+            materialInstance.setUniform(EngineSetting.UNIFORM_MORPH_BASE, skinnedBufferInstance.getMorphBase());
 
-            int vao = getOrCreateSkinnedVAO(skinnedBuffer, window);
+            profilerManager.beginGpuBatch(windowInstance, materialInstance.getShaderHandle().getShaderName());
+            bindSkinnedMaterial(skinnedBatchStruct, materialInstance);
+
+            int vao = getOrCreateSkinnedVAO(skinnedBufferInstance, windowInstance);
 
             RenderGLSLUtility.bindVAO(vao);
             RenderGLSLUtility.drawElementsInstanced(
-                    skinnedBuffer.getMeshHandle().getIndexCount(),
-                    skinnedBuffer.getMeshHandle().getIndexType(),
-                    skinnedBuffer.getInstanceCount());
+                    skinnedBufferInstance.getMeshHandle().getIndexCount(),
+                    skinnedBufferInstance.getMeshHandle().getIndexType(),
+                    skinnedBufferInstance.getInstanceCount());
             RenderGLSLUtility.unbindVAO();
 
-            profilerManager.recordDraw(window, skinnedBuffer.getMeshHandle().getIndexCount()
-                    / EngineSetting.TRIANGLE_VERTEX_COUNT * skinnedBuffer.getInstanceCount());
-            profilerManager.endGpuScope(window);
+            profilerManager.recordDraw(windowInstance, skinnedBufferInstance.getMeshHandle().getIndexCount()
+                    / EngineSetting.TRIANGLE_VERTEX_COUNT * skinnedBufferInstance.getInstanceCount());
+            profilerManager.endGpuScope(windowInstance);
         }
     }
 
-    private void bindSkinnedMaterial(SkinnedBatchStruct batch, MaterialInstance material) {
+    private void bindSkinnedMaterial(SkinnedBatchStruct skinnedBatchStruct, MaterialInstance materialInstance) {
 
-        ShaderHandle shader = material.getShaderHandle();
-        RenderGLSLUtility.useShader(shader.getGpuHandle());
+        ShaderHandle shaderHandle = materialInstance.getShaderHandle();
 
-        UBOHandle[] handles = batch.getCachedSourceUBOs();
+        RenderGLSLUtility.useShader(shaderHandle.getGpuHandle());
+
+        UBOHandle[] handles = skinnedBatchStruct.getMaterial().getSourceUBOArray();
 
         for (int i = 0; i < handles.length; i++) {
-            UBOHandle ubo = handles[i];
-            bindUBO(shader, ubo.getBlockName(), ubo.getBindingPoint(), ubo.getGpuHandle());
+            UBOHandle uboHandle = handles[i];
+
+            bindUBO(shaderHandle, uboHandle.getBlockName(), uboHandle.getBindingPoint(), uboHandle.getGpuHandle());
         }
 
-        pushMaterialUniforms(material);
+        pushMaterialUniforms(materialInstance);
     }
 
-    private void pushMaterialUniforms(MaterialInstance material) {
+    private void pushMaterialUniforms(MaterialInstance materialInstance) {
 
-        var keys = material.getUniformKeys();
+        var keys = materialInstance.getUniformKeys();
 
         if (keys == null || keys.isEmpty())
             return;
@@ -581,22 +638,21 @@ class RenderSystem extends SystemPackage {
 
         for (int i = 0; i < keys.size(); i++) {
 
-            UniformStruct<?> uniform = material.getUniform(keys.get(i));
+            UniformStruct<?> uniform = materialInstance.getUniform(keys.get(i));
 
             if (uniform.attribute().isSampler()) {
                 uniform.attribute().bindTexture(textureUnit);
                 RenderGLSLUtility.bindSamplerUniform(uniform.getUniformHandle(), textureUnit);
                 textureUnit++;
             }
-
             else
                 uniform.push();
         }
     }
 
-    private int getOrCreateSkinnedVAO(SkinnedBufferInstance skinnedBuffer, WindowInstance window) {
+    private int getOrCreateSkinnedVAO(SkinnedBufferInstance skinnedBufferInstance, WindowInstance windowInstance) {
 
-        int windowID = window.getWindowID();
+        int windowID = windowInstance.getWindowID();
         Object2IntOpenHashMap<SkinnedBufferInstance> buffer2VAO = windowID2SkinnedVAOCache.get(windowID);
 
         if (buffer2VAO == null) {
@@ -605,19 +661,19 @@ class RenderSystem extends SystemPackage {
             windowID2SkinnedVAOCache.put(windowID, buffer2VAO);
         }
 
-        int vao = buffer2VAO.getInt(skinnedBuffer);
+        int vao = buffer2VAO.getInt(skinnedBufferInstance);
 
         if (vao != 0)
             return vao;
 
         vao = RenderGLSLUtility.createInstancedVAO(
-                skinnedBuffer.getMeshHandle().getVertexHandle(),
-                skinnedBuffer.getMeshHandle().getMeshData().getVAOData(),
-                skinnedBuffer.getMeshHandle().getIndexHandle(),
-                skinnedBuffer.getInstanceVBO(),
+                skinnedBufferInstance.getMeshHandle().getVertexHandle(),
+                skinnedBufferInstance.getMeshHandle().getMeshData().getVAOData(),
+                skinnedBufferInstance.getMeshHandle().getIndexHandle(),
+                skinnedBufferInstance.getInstanceVBO(),
                 EngineSetting.SKINNED_INSTANCE_ATTRIBUTE_SIZES);
 
-        buffer2VAO.put(skinnedBuffer, vao);
+        buffer2VAO.put(skinnedBufferInstance, vao);
 
         return vao;
     }

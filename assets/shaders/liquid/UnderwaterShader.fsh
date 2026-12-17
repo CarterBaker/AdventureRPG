@@ -1,5 +1,11 @@
 #version 330 core
 
+/*
+ * The full-screen pass laid over the scene while the camera is under water. The scene is read through a gentle
+ * sway, lit by the light that reaches its depth and fogged by the thickness of water to it, and open water with
+ * nothing behind it takes the fog at its full reach.
+ */
+
 in vec2 v_screenPos;
 out vec4 fragColor;
 
@@ -7,15 +13,6 @@ out vec4 fragColor;
 #include "liquid/includes/OceanSurface.glsl"
 #include "liquid/includes/WaterLight.glsl"
 #include "liquid/includes/WaterSceneData.glsl"
-
-/*
- * Drawn only while the camera is under the water, before the water surface, into the water target. Every
- * pixel of the lit scene is pulled toward the deep-water color with the distance it is seen through, tinted
- * and dimmed with the camera's depth below the surface, and swayed by a gentle current. Ground below the
- * surface catches the same drifting caustics shallow water shows from above, and nothing is seen past the
- * murk where the scene is empty. The water surface then draws over this from below, and the bubbles breathed out
- * under it are particles of their own (BubbleSystem).
- */
 
 const float UNDERWATER_SWAY_STRENGTH  = 0.0025;
 const float UNDERWATER_SWAY_FREQUENCY = 22.0;
@@ -35,7 +32,7 @@ void main() {
     vec3 color;
 
     if (depth >= 1.0)
-    color = applyUnderwaterFog(vec3(0.0), UNDERWATER_OPEN_DISTANCE, cameraDepth);
+        color = applyUnderwaterFog(vec3(0.0), UNDERWATER_OPEN_DISTANCE, cameraDepth);
     else {
         vec3 viewPos  = reconstructWaterViewPos(swayUV, depth);
         vec3 worldPos = viewToWorld(viewPos);
@@ -43,7 +40,7 @@ void main() {
         color = sampleWaterSceneColor(swayUV);
 
         if (worldPos.y < u_oceanCamera.y)
-        color *= 1.0 + sampleWaterCaustics(resolveOceanLattice(worldPos.xz), u_oceanCamera.y - worldPos.y);
+            color *= 1.0 + sampleWaterCaustics(resolveOceanLattice(worldPos.xz), u_oceanCamera.y - worldPos.y);
 
         color = applyUnderwaterFog(color, length(viewPos), cameraDepth);
     }

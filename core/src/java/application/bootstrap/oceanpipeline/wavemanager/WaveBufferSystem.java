@@ -64,10 +64,8 @@ class WaveBufferSystem extends SystemPackage {
         // Buffer
         this.waves = allocate(EngineSetting.OCEAN_WAVE_COUNT);
         this.cells = allocate(EngineSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES);
-        this.strengths = allocate(
-                EngineSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES / EngineSetting.OCEAN_TURBULENCE_STRENGTHS_PER_VECTOR);
-        this.exposure = allocate(EngineSetting.OCEAN_EXPOSURE_GRID_SIZE * EngineSetting.OCEAN_EXPOSURE_GRID_SIZE
-                / EngineSetting.OCEAN_EXPOSURE_VALUES_PER_VECTOR);
+        this.strengths = allocate(EngineSetting.OCEAN_TURBULENCE_STRENGTH_VECTORS);
+        this.exposure = allocate(EngineSetting.OCEAN_EXPOSURE_VECTOR_COUNT);
         this.surface = new Vector4();
         this.waveScale = new Vector4(
                 EngineSetting.OCEAN_WAVE_CHOP_AMPLITUDE_PER_SEA_STATE,
@@ -94,7 +92,7 @@ class WaveBufferSystem extends SystemPackage {
                 EngineSetting.OCEAN_TESSELLATION_MID_RADIUS_CHUNKS,
                 EngineSetting.OCEAN_TESSELLATION_FAR_RADIUS_CHUNKS,
                 EngineSetting.OCEAN_TESSELLATION_FADE_CHUNKS);
-        this.hulls = allocate(EngineSetting.OCEAN_HULL_MAX_ENTRIES * EngineSetting.OCEAN_HULL_VECTORS_PER_ENTRY);
+        this.hulls = allocate(EngineSetting.OCEAN_HULL_VECTOR_COUNT);
     }
 
     @Override

@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * The ambient occlusion pass: each texel's position is rebuilt from depth and its occlusion gathered from the
+ * kernel about its normal.
+ */
+
 in  vec2 v_texCoord;
 out vec4 fragColor;
 

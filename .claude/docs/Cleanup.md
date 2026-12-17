@@ -36,7 +36,8 @@ from delivery 217.
 | # | Batch | Folders (under `core/src/java/` unless noted) | Lines | Status |
 |---|---|---|---|---|
 | 1 | Engine core | `engine/` (all), `application/kernel/` (all), `application/bootstrap/settingspipeline`, `launcher/`, `lwjgl3/src/java/`, `core/src/c/` | 32k | Done (218) |
-| 2 | Rendering | `shaderpipeline`, `renderpipeline`, `lightingpipeline`, `imagepipeline`, and every shader under `assets/shaders/` (15k lines of GLSL) | 21k | Not started |
+| 2 | Rendering | `shaderpipeline`, `renderpipeline`, `lightingpipeline`, `imagepipeline` | 21k | Done (219) |
+| 2b | Shaders | every shader under `assets/shaders/` (233 files, 14.8k lines of GLSL at delivery 218) | 15k | Done (219) |
 | 3 | Geometry | `geometrypipeline`, `animationpipeline`, and the meshers moved in from other pipelines (Open findings, Mesh) | 19k | Not started |
 | 4 | World: streaming and blocks | `worldpipeline`: `world*`, `grid*`, `gridslot`, `chunk`, `subchunk`, `macrochunk`, `megachunk`, `*streammanager`, `block*`, `covering*`, `worldtickmanager`, `worldspawn`, `worldrendermanager`, `liquidmanager`; `oceanpipeline`; the `worldpipeline/util` files they use | 24k | Not started |
 | 5 | World: generation | `worldpipeline`: `worldgenerationmanager`, `biome*`, `cavebiome*`, `river*`, `tree*`; `mappipeline`; their `util` files | 28k | Not started |
@@ -101,6 +102,40 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
 - **Variables not named for their type:** 5,778 at delivery 217 (`EntityInstance player`, `WindowInstance window`,
   `RiggedMeshStruct mesh`, ...). Each batch renames its own.
 - **Constants in logic:** 5,624 numbers and 3,418 name, key or path strings at delivery 217. Each batch moves its own.
+- **GLSL mirrors of Java enums (batches 7 and 13).** `CharacterAppearance.glsl` numbers its colors, details and mask
+  modes in the order of the Java enums `SkinnedColor`, `SkinnedDetail` and `SkinnedMaskMode`, and its
+  `CHARACTER_OVERLAY_COUNT` (12) counts their overlays. `ENGINE_` tokens read only `EngineSetting` fields, so when
+  the character pipeline is cleaned its counts and ordinals become `EngineSetting` ints the enums and the GLSL both
+  read.
+- **Packers' literals (batches 3, 4, 8, 9).** The GLSL now unpacks every packed vertex and UBO through `ENGINE_`
+  tokens, but some Java packers still write with their own numbers (`BlockBufferSystem`, `ItemRotationBufferSystem`,
+  the tree and vehicle mesh packers): each batch moves its packer onto the same `EngineSetting` fields.
+- **Unused debug shaders (batch 15).** `debug/DebugSurfaceShader` and `debug/DebugSurfaceUVShader` are named only by
+  their materials, which nothing loads; the runtime batch decides whether a debug view uses them or they go.
+- **Parameters (every batch).** `SyntaxLint`'s N02 checks fields and locals only; the rule covers parameters too.
+  Batch 2 renamed its own (348); batch 1's folders still hold about 150 (`WindowInstance window` in 96 places). Each
+  batch renames its own parameters by hand; batch 1's are picked up by whichever batch next edits the file.
+- **Constants moved home (batches 3, 4, 7, 8, 9, 10).** Batch 2 moved 165 constants out of the rendering headers into
+  the pipeline that alone uses them, keeping their labels, appended at the end of its header: Entity 42 (camera shake,
+  camera zoom, character preview, placement preview), Weather 77 (sky), Calendar 22 (celestial), World 16 (frustum,
+  UBO names), Geometry 3, and one each to Item, Vehicle, Menu, Animation and Shipwright. Each batch sorts them under
+  its header in class order.
+- **Constants still under rendering headers (batches 8, 15, 16).** Used outside any one pipeline, so left where they
+  are: the brush tips under Image's Images And Brushes (23, `brushpipeline`, batch 8: move them under a `// Brush \`
+  header), the post-processing uniforms under Render (15, `settingspipeline`), and the camera limits and a few shared
+  values (`CAMERA_NEAR_PLANE`, `CAMERA_FAR_PLANE`, `CAMERA_*_FOV_DEGREES`, `TRIANGLE_INDEX_COUNT`,
+  `DEGREES_PER_FULL_ROTATION`, `MESH_VERT_LIMIT`, `UNIFORM_TEXTURE_ANISOTROPY`, `IMAGE_LAYER_BACKGROUND`) used by
+  runtime or editor code: the runtime batches move each to the context Setting that alone uses it, or keep it in
+  `EngineSetting` when shared. `TEXTURE_SINGLE_SAMPLER_COUNT` is used by nothing but another constant.
+- **Shared math (each batch).** `CurveUtility.smoothstep` and `RandomUtility.xorshift` are the engine's one
+  smoothstep and one xorshift. Private copies remain in `RecordingSampleUtility`, `OceanWaveUtility`,
+  `AnimationStateHandle`, `TerrainShapeUtility`, `BiomeFieldUtility`, `TerrainCarveUtility`, `SkyColorUtility` (the
+  two-edge form) and `BrushThumbnailBranch` (xorshift): each batch routes its own through them.
+- **Structs (batch 2 review).** Rendering's Structs are frame pools, thread hand-offs, bootstrap parse records or the
+  uniform family, which the chain cannot hold (`RenderCallStruct`, `RenderBatchStruct`, `TextureLoadStruct`,
+  `ShaderSourceStruct`, ...), so they stay. Two hold data a manager hands out and are worth a look when their users
+  are cleaned: `FBOStandInStruct` (batch 15, the recorder and photo mode set stand-ins) and `ImageLayerStackStruct`
+  (batch 11, the Image Editor), each a candidate Instance.
 
 ## Lint baseline
 
@@ -116,3 +151,4 @@ heaviest areas: `worldpipeline` 4,176, `charactereditorpipeline` 2,398, `engine/
 | Delivery | Batch | Notes |
 |---|---|---|
 | 218 | Rules and engine core | `CLAUDE.md` lists every owner rule. `Syntax.md` replaces `Style.md` with the measured blank-line rules and the master section order. `Engine.md` is engine rules only, its save and world design moved to `Save.md` and `World.md` and its editor viewport rules to `Editor.md`. `Performance.md` holds the owner's standard. `SyntaxLint.py` checks and fixes the syntax rules. This tracker. Batch 1: its folders at zero lint findings. `BranchPackage` extends `SystemPackage`. `StartupHelper` became `StartupUtility` (the dead Windows block dropped). The old-folder relocation at launch is gone. Every literal in the batch moved to `EngineSetting`, which now has one header to a pipeline. Explanatory comments removed, names brought to their types, sections in the master order. `SyntaxLint` gained S13 and the message rules. Guides: `.claude/docs/EngineCore.md`, `docs/EngineCore.docx`. |
+| 219 | Rendering and shaders | Batch 2: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. Literals moved to `EngineSetting` (shader, UBO, material, sprite, pass, FBO and photo filter keys, GLSL tokens and precompiled patterns) under a label for each class that reads them, and constants other pipelines alone use moved to them. FBO files must hold an `fbos` array; the format `DEPTH24` is `DEPTH32F` (what it always made) in `FBOs.arpg` and its schema, and an unknown format fails at load. FBO files are read once. Material uniforms take only `value`; a material's source UBOs are one shared array, not a per-batch copy (three batch caches removed), which also fixed an array uniform built as the wrong element type. Sprite companions are read once. `CurveUtility.smoothstep` and the new `RandomUtility.xorshift` added. Explanatory comments removed, sections in the master order (`FBORenderSystem` regrouped). Guides: `.claude/docs/ShaderPipeline.md`, `RenderPipeline.md`, `LightingPipeline.md`, `ImagePipeline.md`, `docs/Rendering.docx`. Batch 2b: every shader file has one paragraph at its top and no other comments, 4-space indents and 120 columns. Every value has one source: engine constants shared with Java are `ENGINE_<NAME>` tokens injected from `EngineSetting` by `ShaderSettingUtility` (UBO array counts name their setting too), look values are named consts in the file that owns them, and values several shaders use live once in a shared include (`Angles`, `FaceDirection`, `PackedColor`, `OrderedDither`, `Luma`, `RotatedGrid`, `ScreenPass`, `MaterialSpecular`'s reflectance and specular power, the moon tint, the calm-wind heading, the tile alpha cutoff, the cloud sun visibility). Repeated code moved into includes, among them eight new editor includes (`GlobeFace`, `GlobeView`, `BrushTip`, `WorldMapOverlay`, `MarkerShape`, `CanvasBackdrop`, `OverlayLine`, `ViewerLight`, which replaced `TreeViewerLight`), and identical stage files collapsed into shared `util/` stages (13 files deleted). A missing include now fails loudly. The vitality shader's `noise3`, a reserved GLSL name, became the shared value noise. All 148 stages compile clean. 238 files, 12.9k lines. Guides: `.claude/docs/ShaderPipeline.md` (Shaders, Traps), `Engine.md` (shader values), `docs/Rendering.docx` (a shaders chapter). |

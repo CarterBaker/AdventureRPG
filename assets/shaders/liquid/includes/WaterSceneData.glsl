@@ -1,10 +1,10 @@
-#ifndef WATER_SCENE_DATA_GLSL
-#define WATER_SCENE_DATA_GLSL
+/*
+ * The lit opaque scene water draws over, and its depth. Water is drawn forward after deferred lighting, so it
+ * refracts this frame's lit scene and tests itself against the opaque depth by hand.
+ */
 
 #include "includes/CameraData.glsl"
 
-// The lit opaque scene water draws over, and its depth. Water is drawn forward after deferred lighting, so it
-// refracts this frame's lit scene and tests itself against the opaque depth by hand.
 uniform sampler2D u_waterSceneColor;
 uniform sampler2D u_waterSceneDepth;
 
@@ -28,5 +28,3 @@ vec3 reconstructWaterViewPos(vec2 uv, float depth) {
 vec3 viewToWorld(vec3 viewPos) {
     return (u_inverseView * vec4(viewPos, 1.0)).xyz;
 }
-
-#endif

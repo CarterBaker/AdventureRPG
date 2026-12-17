@@ -5,28 +5,27 @@ import java.io.File;
 import javax.imageio.ImageIO;
 
 import engine.root.BuilderPackage;
-import engine.util.arpg.ArpgArrayStruct;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
 class SpriteBuilder extends BuilderPackage {
 
     /*
-     * Loads raw images from disk and parses companion border ARPG files.
-     * Image loading and border parsing are separated so SpriteLoader owns
-     * the full SpriteData construction with all fields available. A companion
-     * may set "stretch": true so the sliced center scales instead of tiling —
-     * for artwork with gradients that must span the whole element.
+     * Reads a sprite's image and its companion file, read once per sprite, for SpriteLoader to build the sprite
+     * from. The companion's border gives the nine-slice margins, and its stretch switch scales the sliced centre
+     * instead of tiling it, for artwork whose gradient must span the whole element.
      */
 
     // Load \\
 
     BufferedImage loadImage(File file) {
-
         try {
             BufferedImage image = ImageIO.read(file);
+
             if (image == null)
                 throwException("Image file could not be read: " + file.getAbsolutePath());
+
             return image;
         } catch (Exception e) {
             throwException("Failed to load sprite image: " + file.getAbsolutePath(), e);
@@ -34,34 +33,25 @@ class SpriteBuilder extends BuilderPackage {
         }
     }
 
-    float[] parseCompanionBorder(File imageFile) {
-
-        ArpgObjectStruct arpg = loadCompanionArpg(imageFile);
-
-        if (arpg == null || !arpg.has("border"))
-            return new float[] { 0, 0, 0, 0 };
-
-        ArpgArrayStruct b = arpg.getAsArray("border");
-
-        return new float[] {
-                b.get(0).getAsFloat(),
-                b.get(1).getAsFloat(),
-                b.get(2).getAsFloat(),
-                b.get(3).getAsFloat()
-        };
-    }
-
-    boolean parseCompanionStretch(File imageFile) {
-
-        ArpgObjectStruct arpg = loadCompanionArpg(imageFile);
-
-        return arpg != null && ArpgUtility.getBoolean(arpg, "stretch", false);
-    }
-
-    private ArpgObjectStruct loadCompanionArpg(File imageFile) {
+    ArpgObjectStruct loadCompanionArpg(File imageFile) {
 
         File arpgFile = ArpgUtility.resolveCompanionFile(imageFile);
 
         return arpgFile.exists() ? ArpgUtility.loadObject(arpgFile) : null;
+    }
+
+    // Build \\
+
+    float parseBorder(ArpgObjectStruct arpg, int side) {
+
+        if (arpg == null || !arpg.has(EngineSetting.SPRITE_KEY_BORDER))
+            return 0f;
+
+        return ArpgUtility.validateArray(arpg, EngineSetting.SPRITE_KEY_BORDER, EngineSetting.SPRITE_BORDER_COUNT)
+                .get(side).getAsFloat();
+    }
+
+    boolean parseStretch(ArpgObjectStruct arpg) {
+        return arpg != null && ArpgUtility.getBoolean(arpg, EngineSetting.SPRITE_KEY_STRETCH, false);
     }
 }

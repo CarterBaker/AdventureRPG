@@ -1,4 +1,10 @@
 #version 330 core
+
+/*
+ * The quad a pass over the sphere of view directions draws on the far plane, carrying the world direction each
+ * pixel's ray looks along.
+ */
+
 #include "includes/CameraData.glsl"
 
 in vec3 a_position;

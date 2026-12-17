@@ -47,6 +47,7 @@ public final class Matrix4DoubleArrayUniform extends UniformAttributeStruct<Obje
 
         for (int i = 0; i < elementCount; i++) {
             Matrix4Double matrix = (Matrix4Double) value[i];
+
             for (int j = 0; j < EngineSetting.MATRIX4_ELEMENT_COUNT; j++)
                 uniformBuffer.put((float) matrix.val[j]);
         }
@@ -68,7 +69,6 @@ public final class Matrix4DoubleArrayUniform extends UniformAttributeStruct<Obje
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Matrix4Double[] matrices)
             applyValue(matrices);
         else

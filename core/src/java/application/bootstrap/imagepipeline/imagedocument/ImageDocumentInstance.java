@@ -2,9 +2,9 @@ package application.bootstrap.imagepipeline.imagedocument;
 
 import java.io.File;
 
-import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.imagepipeline.imagehistory.ImageHistoryStruct;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
+import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -34,16 +34,16 @@ public class ImageDocumentInstance extends InstancePackage {
     private Pixmap pixmap;
     private boolean wrapping;
 
-    // Cube — the side of one face, none for a flat image, the face edits are anchored on and scratch to fold with
+    // Cube
     private int cubeFaceTexels;
     private int anchorFace;
-    private GlobeTexelStruct cubeTexel;
+    private GlobeTexelStruct globeTexelStruct;
     private Vector3Double cubeDirection;
 
     // GPU
     private int texture;
     private boolean textureRequested;
-    private ImageRegionStruct uploadRegion;
+    private ImageRegionStruct uploadImageRegionStruct;
 
     // Stroke
     private boolean stroking;
@@ -52,7 +52,7 @@ public class ImageDocumentInstance extends InstancePackage {
 
     // History
     private Int2IntOpenHashMap stepBeforeColors;
-    private ImageRegionStruct stepRegion;
+    private ImageRegionStruct stepImageRegionStruct;
     private ObjectArrayList<ImageHistoryStruct> undoSteps;
     private ObjectArrayList<ImageHistoryStruct> redoSteps;
     private long historyPixels;
@@ -67,15 +67,15 @@ public class ImageDocumentInstance extends InstancePackage {
     protected void create() {
 
         // GPU
-        this.uploadRegion = new ImageRegionStruct();
+        this.uploadImageRegionStruct = new ImageRegionStruct();
 
         // Cube
-        this.cubeTexel = new GlobeTexelStruct();
+        this.globeTexelStruct = new GlobeTexelStruct();
         this.cubeDirection = new Vector3Double();
 
         // History
         this.stepBeforeColors = new Int2IntOpenHashMap();
-        this.stepRegion = new ImageRegionStruct();
+        this.stepImageRegionStruct = new ImageRegionStruct();
         this.undoSteps = new ObjectArrayList<>();
         this.redoSteps = new ObjectArrayList<>();
     }
@@ -97,15 +97,13 @@ public class ImageDocumentInstance extends InstancePackage {
 
     // Cube \\
 
-    // The image read as cube map faces side by side, each faceTexels square, its edges joined across the cube
     public void setCubeFaces(int faceTexels) {
+
         this.cubeFaceTexels = faceTexels;
         this.wrapping = false;
     }
 
-    // Edits anchored on the face holding an image column, a column past either end held to the faces there are
     public void anchorCube(int imageX) {
-
         if (cubeFaceTexels > 0)
             this.anchorFace = Math.max(0, Math.min(EngineSetting.GLOBE_FACE_COUNT - 1,
                     Math.floorDiv(imageX, cubeFaceTexels)));
@@ -121,18 +119,20 @@ public class ImageDocumentInstance extends InstancePackage {
         this.texture = texture;
     }
 
-    public void queueUpload(ImageRegionStruct region) {
-        uploadRegion.include(region);
+    public void queueUpload(ImageRegionStruct imageRegionStruct) {
+        uploadImageRegionStruct.include(imageRegionStruct);
     }
 
     // Stroke \\
 
     public void beginStroke(int x, int y) {
+
         this.stroking = true;
         moveStroke(x, y);
     }
 
     public void moveStroke(int x, int y) {
+
         this.strokeX = x;
         this.strokeY = y;
     }
@@ -200,7 +200,7 @@ public class ImageDocumentInstance extends InstancePackage {
     }
 
     public GlobeTexelStruct getCubeTexel() {
-        return cubeTexel;
+        return globeTexelStruct;
     }
 
     public Vector3Double getCubeDirection() {
@@ -216,7 +216,7 @@ public class ImageDocumentInstance extends InstancePackage {
     }
 
     public ImageRegionStruct getUploadRegion() {
-        return uploadRegion;
+        return uploadImageRegionStruct;
     }
 
     public boolean isStroking() {
@@ -236,7 +236,7 @@ public class ImageDocumentInstance extends InstancePackage {
     }
 
     public ImageRegionStruct getStepRegion() {
-        return stepRegion;
+        return stepImageRegionStruct;
     }
 
     public ObjectArrayList<ImageHistoryStruct> getUndoSteps() {

@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * The impostor bake's leaves shaded exactly as the game shades them into the G-buffer, in the tree's own frame, cut
+ * where the sprig has no leaf, then written as the map the bake view asks for.
+ */
+
 in vec3       vWorldPos;
 in vec2       vCard;
 flat in vec3  vCenter;
@@ -15,7 +20,6 @@ flat in vec3  vColor;
 
 out vec4 FragColor;
 
-// The shared tree's leaves written into one impostor map: cut from their sprigs and domed exactly as the world's.
 void main() {
     vec4 albedo;
     vec4 normal;
@@ -24,7 +28,7 @@ void main() {
     if (!shadeTreeLeaf(
         vWorldPos, vCard, vCenter, vRadii, vCardRadii, vUnderside, vSeed, vTile, vColor, mat3(1.0),
         albedo, normal, material))
-    discard;
+        discard;
 
     FragColor = resolveTreeImpostorBake(albedo, normal, material);
 }

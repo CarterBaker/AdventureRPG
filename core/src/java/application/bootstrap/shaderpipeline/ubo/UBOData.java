@@ -1,7 +1,5 @@
 package application.bootstrap.shaderpipeline.ubo;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.nio.ByteBuffer;
 
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
@@ -9,6 +7,8 @@ import application.bootstrap.shaderpipeline.uniforms.UniformStruct;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
 import engine.util.memory.BufferUtility;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class UBOData extends DataPackage {
 
@@ -18,8 +18,6 @@ public class UBOData extends DataPackage {
      * UBOHandle or UBOInstance for the full session — nothing is discarded.
      * uniformKeys mirrors compiledUniforms for zero-allocation iteration.
      */
-
-    public static final int UNSPECIFIED_BINDING = EngineSetting.SHADER_UBO_UNSPECIFIED_BINDING;
 
     // Source
     private final String blockName;
@@ -48,29 +46,30 @@ public class UBOData extends DataPackage {
 
     // Constructor — instance deep copy \\
 
-    public UBOData(UBOData source, int newGpuHandle) {
+    public UBOData(UBOData uboData, int newGpuHandle) {
 
-        this.blockName = source.blockName;
-        this.requestedBinding = source.requestedBinding;
-        this.uniformDeclarations = source.uniformDeclarations;
+        this.blockName = uboData.blockName;
+        this.requestedBinding = uboData.requestedBinding;
+        this.uniformDeclarations = uboData.uniformDeclarations;
         this.bufferID = EngineSetting.INDEX_NOT_FOUND;
         this.gpuHandle = newGpuHandle;
-        this.bindingPoint = source.bindingPoint;
-        this.totalSizeBytes = source.totalSizeBytes;
-        this.stagingBuffer = BufferUtility.newByteBuffer(source.totalSizeBytes);
+        this.bindingPoint = uboData.bindingPoint;
+        this.totalSizeBytes = uboData.totalSizeBytes;
+        this.stagingBuffer = BufferUtility.newByteBuffer(uboData.totalSizeBytes);
         this.compiledUniforms = new Object2ObjectOpenHashMap<>();
-        this.uniformKeys = new ObjectArrayList<>(source.uniformKeys);
+        this.uniformKeys = new ObjectArrayList<>(uboData.uniformKeys);
     }
 
     // Source Phase \\
 
-    void addUniformDeclaration(UniformData uniform) {
-        uniformDeclarations.add(uniform);
+    void addUniformDeclaration(UniformData uniformData) {
+        uniformDeclarations.add(uniformData);
     }
 
     // Runtime Phase \\
 
     void initRuntime(int bufferID, int gpuHandle, int bindingPoint, int totalSizeBytes) {
+
         this.bufferID = bufferID;
         this.gpuHandle = gpuHandle;
         this.bindingPoint = bindingPoint;
@@ -78,8 +77,9 @@ public class UBOData extends DataPackage {
         this.stagingBuffer = BufferUtility.newByteBuffer(totalSizeBytes);
     }
 
-    void addCompiledUniform(String name, UniformStruct<?> uniform) {
-        compiledUniforms.put(name, uniform);
+    void addCompiledUniform(String name, UniformStruct<?> uniformStruct) {
+
+        compiledUniforms.put(name, uniformStruct);
         uniformKeys.add(name);
     }
 
@@ -93,6 +93,7 @@ public class UBOData extends DataPackage {
         uniform.attribute().setObject(value);
 
         ByteBuffer data = uniform.attribute().getByteBuffer();
+
         data.rewind();
         stagingBuffer.position(uniform.getOffset());
         stagingBuffer.put(data);

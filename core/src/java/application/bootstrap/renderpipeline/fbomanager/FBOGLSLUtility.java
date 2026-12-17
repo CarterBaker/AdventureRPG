@@ -56,6 +56,7 @@ class FBOGLSLUtility extends EngineUtility {
     }
 
     static void texParameterLinear() {
+
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MIN_FILTER,
                 EngineSetting.GL_LINEAR);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MAG_FILTER,
@@ -66,11 +67,13 @@ class FBOGLSLUtility extends EngineUtility {
                 EngineSetting.GL_CLAMP_TO_EDGE);
     }
 
-    // Texture — Color \\
+    // Texture Image \\
 
     static void texImage2DColor(int internalFormat, int width, int height) {
+
         int baseFormat = resolveColorBaseFormat(internalFormat);
         int dataType = resolveColorDataType(internalFormat);
+
         EngineContext.gl20.glTexImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, internalFormat,
                 width, height, 0, baseFormat, dataType, null);
@@ -83,6 +86,7 @@ class FBOGLSLUtility extends EngineUtility {
     }
 
     static void texParameterNearest() {
+
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MIN_FILTER,
                 EngineSetting.GL_NEAREST);
         EngineContext.gl20.glTexParameteri(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_TEXTURE_MAG_FILTER,
@@ -93,9 +97,7 @@ class FBOGLSLUtility extends EngineUtility {
                 EngineSetting.GL_CLAMP_TO_EDGE);
     }
 
-    // Texture Unit \\
-
-    // Framebuffer — Attachments \\
+    // Attachments \\
 
     static void framebufferTexture2DColor(int texture, int colorIndex) {
         EngineContext.gl30.glFramebufferTexture2D(
@@ -112,9 +114,12 @@ class FBOGLSLUtility extends EngineUtility {
     }
 
     static void drawBuffers(int colorCount) {
+
         int[] buffers = new int[colorCount];
+
         for (int i = 0; i < colorCount; i++)
             buffers[i] = EngineSetting.GL_COLOR_ATTACHMENT0 + i;
+
         EngineContext.gl30.glDrawBuffers(buffers);
     }
 
@@ -127,8 +132,10 @@ class FBOGLSLUtility extends EngineUtility {
     // Resize \\
 
     static void resizeColorTexture(int texture, int internalFormat, int width, int height) {
+
         int baseFormat = resolveColorBaseFormat(internalFormat);
         int dataType = resolveColorDataType(internalFormat);
+
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, texture);
         EngineContext.gl20.glTexImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, internalFormat,
@@ -158,6 +165,7 @@ class FBOGLSLUtility extends EngineUtility {
     // Write \\
 
     static void writeColorTexture(int texture, int width, int height, ByteBuffer bgraPixels) {
+
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, texture);
         EngineContext.gl20.glTexSubImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, 0, 0,
@@ -165,17 +173,21 @@ class FBOGLSLUtility extends EngineUtility {
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, EngineSetting.GL_HANDLE_NONE);
     }
 
-    // Internal \\
+    // Utility \\
 
     private static int resolveColorBaseFormat(int internalFormat) {
+
         if (internalFormat == EngineSetting.GL_RGB8 || internalFormat == EngineSetting.GL_RGB16F)
             return EngineSetting.GL_RGB;
+
         return EngineSetting.GL_RGBA;
     }
 
     private static int resolveColorDataType(int internalFormat) {
+
         if (internalFormat == EngineSetting.GL_RGBA16F || internalFormat == EngineSetting.GL_RGB16F)
             return EngineSetting.GL_FLOAT;
+
         return EngineSetting.GL_UNSIGNED_BYTE;
     }
 }

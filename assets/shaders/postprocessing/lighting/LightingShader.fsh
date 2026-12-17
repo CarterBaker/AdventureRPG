@@ -1,5 +1,11 @@
-// LightingShader.fsh
 #version 330 core
+
+/*
+ * The deferred lighting pass. Every opaque texel of the geometry buffer is lit by the sun and moon through their
+ * banded toon light, the sky's ambient and its reflection, painted surfaces through the painted look, and the
+ * shadow the clouds cast; then outlines are drawn and the atmosphere's fog laid over it.
+ */
+
 in  vec2 v_texCoord;
 out vec4 fragColor;
 
@@ -16,13 +22,18 @@ out vec4 fragColor;
 #include "postprocessing/lighting/includes/PaintedLighting.glsl"
 #include "postprocessing/lighting/includes/SkyReflection.glsl"
 #include "weather/includes/CloudComposite.glsl"
+#include "includes/MaterialSpecular.glsl"
 
-// The weather pass's cloud color and distance targets (CloudComposite).
 uniform sampler2D u_cloudColor;
 uniform sampler2D u_cloudDistance;
 
 const float LIGHTING_DISTANCE_EPSILON = 0.001;
-const float LIGHTING_DIELECTRIC_REFLECTANCE = 0.04;
+
+const float LIGHTING_SKY_AMBIENT_LOW    = 0.12;
+const float LIGHTING_SKY_AMBIENT_HIGH   = 0.62;
+const float LIGHTING_NIGHT_AMBIENT     = 0.05;
+const float LIGHTING_MOON_INTENSITY_MAX = 0.18;
+const float LIGHTING_MOON_SPECULAR     = 0.25;
 
 void main() {
     float depth = texture(u_gDepth, v_texCoord).r;
@@ -50,8 +61,7 @@ void main() {
     float ssaoAO = texture(u_ssaoTex, v_texCoord).r;
     float ao     = vertAO * ssaoAO;
 
-    // A metal reflects in its own colour and scatters no diffuse light; a dielectric reflects a little white
-    vec3 specColor = mix(vec3(LIGHTING_DIELECTRIC_REFLECTANCE), albedo, metallic);
+    vec3 specColor = mix(vec3(MATERIAL_DIELECTRIC_REFLECTANCE), albedo, metallic);
     vec3 diffuse   = albedo * (1.0 - metallic);
 
     vec3 fragPosView  = reconstructViewPos(v_texCoord);
@@ -60,65 +70,57 @@ void main() {
 
     float skyFacing  = dot(normal, vec3(0.0, 1.0, 0.0));
     float skyFactor  = skyFacing * 0.5 + 0.5;
-    float skyMax     = mix(0.12, 0.62, skyFactor);
+    float skyMax     = mix(LIGHTING_SKY_AMBIENT_LOW, LIGHTING_SKY_AMBIENT_HIGH, skyFactor);
     float dayFactor  = clamp(u_sunIntensity, 0.0, 1.0);
-    float skyAmbient = skyMax * mix(0.05, 1.0, dayFactor) * ao;
+    float skyAmbient = skyMax * mix(LIGHTING_NIGHT_AMBIENT, 1.0, dayFactor) * ao;
 
     vec3  sunDirWorld = normalize(u_sunDirection);
     vec3  sunDirView  = normalize(mat3(u_view) * sunDirWorld);
     float sunDiff     = max(dot(normalView, sunDirView), 0.0);
     vec3  sunHalf     = normalize(viewDir + sunDirView);
-    float specPower   = mix(4.0, 256.0, specular);
+    float specPower   = resolveSpecularPower(specular);
     float sunSpec     = pow(max(dot(normalView, sunHalf), 0.0), specPower) * specular;
 
     vec3 sunContrib = u_sunColor * u_sunIntensity * sunVisibility
-    * (diffuse * sunDiff + specColor * sunSpec);
+        * (diffuse * sunDiff + specColor * sunSpec);
 
     vec3  moonDirView = normalize(mat3(u_view) * u_moonDirection);
     float moonDiff    = max(dot(normalView, moonDirView), 0.0);
-    float moonInt     = min(u_moonIntensity, 0.18);
-    vec3  moonTint    = vec3(0.58, 0.74, 1.00);
+    float moonInt     = min(u_moonIntensity, LIGHTING_MOON_INTENSITY_MAX);
     vec3  moonHalf    = normalize(viewDir + moonDirView);
-    float moonSpec    = pow(max(dot(normalView, moonHalf), 0.0), specPower) * specular * 0.25;
+    float moonSpec    = pow(max(dot(normalView, moonHalf), 0.0), specPower) * specular * LIGHTING_MOON_SPECULAR;
 
-    vec3 moonContrib = u_moonColor * moonTint * moonInt
-    * (diffuse * moonDiff + specColor * moonSpec);
+    vec3 moonContrib = u_moonColor * MOON_LIGHT_TINT * moonInt
+        * (diffuse * moonDiff + specColor * moonSpec);
 
-    // Painted macro terrain is lit in a backdrop's flat tones; a character, marked by its smooth normal, in toon tones
-    // with a rim; everything else as before
     bool smoothSurface = isSmoothNormal(storedNormal) && painted < 0.5;
     vec3 lit = painted > 0.5
         ? resolvePaintedLight(diffuse, sunDiff, sunVisibility, moonDiff, skyAmbient,
-                              u_sunColor * u_sunIntensity, u_moonColor * moonTint * moonInt)
+        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * moonInt)
         : smoothSurface
-            ? resolveToonLight(diffuse, normalView, viewDir, sunDiff, sunVisibility, sunSpec, moonDiff, skyAmbient,
-                               u_sunColor * u_sunIntensity, u_moonColor * moonTint * moonInt)
-            : diffuse * skyAmbient + sunContrib + moonContrib;
+        ? resolveToonLight(diffuse, normalView, viewDir, sunDiff, sunVisibility, sunSpec, moonDiff, skyAmbient,
+        u_sunColor * u_sunIntensity, u_moonColor * MOON_LIGHT_TINT * moonInt)
+        : diffuse * skyAmbient + sunContrib + moonContrib;
 
     vec3  toFragment   = fragPosWorld - u_cameraPosition;
     float fragDistance = length(toFragment);
     vec3  fragDir      = toFragment / max(fragDistance, LIGHTING_DISTANCE_EPSILON);
 
     if (smoothSurface)
-    lit += resolveSkyReflection(normal, -fragDir, specular, ao) * (1.0 - metallic)
-        + resolveCorneaHighlight(normalView, sunHalf, specular, u_sunColor * u_sunIntensity * sunVisibility);
+        lit += resolveSkyReflection(normal, -fragDir, specular, ao) * (1.0 - metallic)
+            + resolveCorneaHighlight(normalView, sunHalf, specular, u_sunColor * u_sunIntensity * sunVisibility);
 
-    // Any metal mirrors the sky in its own colour, and an emissive texel gives off its own light whatever lights it
     lit += resolveMetalReflection(normal, -fragDir, specular, ao, albedo) * metallic
         + albedo * emissive;
 
     float litAmount = clamp(sunDiff + moonDiff * 0.5, 0.0, 1.0);
 
-    // Ink outlines on the lit surface, beneath the fog and clouds laid over it.
     lit = applyOutline(lit, resolveOutline(ivec2(gl_FragCoord.xy), depth, normalView, fragDistance));
 
-    // Painted terrain layers back into the horizon's haze before the fog
     lit = applyPaintedHaze(lit, fragDistance, painted);
 
     lit = applyAtmosphericFog(lit, fragPosWorld, fragDir, litAmount);
 
-    // Cloud standing between the camera and this fragment, and the fog of a
-    // cloud the camera stands in, exactly as the weather pass drew them.
     lit = compositeCloudScene(u_cloudColor, u_cloudDistance, v_texCoord, lit, fragDistance);
 
     fragColor = vec4(lit, 1.0);

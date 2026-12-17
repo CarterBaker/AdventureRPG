@@ -1,5 +1,9 @@
 #version 330 core
 
+/*
+ * A sprite's quad placed by its transform in the menus' orthographic space.
+ */
+
 #include "includes/OrthoData.glsl"
 
 layout (location = 0) in vec2 a_position;

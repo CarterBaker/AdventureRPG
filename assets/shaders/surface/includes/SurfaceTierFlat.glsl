@@ -1,15 +1,8 @@
-#ifndef SURFACE_TIER_FLAT_GLSL
-#define SURFACE_TIER_FLAT_GLSL
-
 /*
- * Flat tier — albedo only, raw per-face vertex normal (no normal-map
- * sample), no AO/specular sample. Every fragment runs it first: it is the
- * whole material beyond the detail radius, and the albedo and fallback the
- * detail tier blends from within it.
- *
- * Returns false if the fragment should be discarded. The actual 'discard'
- * call has to happen in main(), not here — NVIDIA's compiler (error C7608)
- * rejects 'discard' inside any function that has 'out' parameters.
+ * The flat tier: albedo only, the face's own normal and no ambient occlusion or specular read. Every fragment runs
+ * it first: it is the whole material beyond the detail radius, and the albedo the detail tier blends from within
+ * it. It answers false where the fragment is to be discarded, and the caller discards in main, since a discard
+ * inside a function with out parameters is refused by some drivers.
  */
 
 const float FLAT_TIER_SPECULAR = 0.0;
@@ -25,8 +18,9 @@ bool shadeSurfaceFlat(
     out float outSpecular,
     out float outAO) {
     vec4 albedo = sampleTileAlbedo(tile, face.uv, face.dx, face.dy);
-    if (albedo.a < 0.01)
-    return false;
+
+    if (albedo.a < TILE_ALPHA_CUTOFF)
+        return false;
 
     outAlbedo     = albedo.rgb;
     outNormalView = normalize(mat3(viewMat) * worldNormal);
@@ -34,5 +28,3 @@ bool shadeSurfaceFlat(
     outAO         = FLAT_TIER_AO;
     return true;
 }
-
-#endif

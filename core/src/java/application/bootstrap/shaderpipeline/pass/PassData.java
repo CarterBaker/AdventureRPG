@@ -18,11 +18,11 @@ public class PassData extends DataPackage {
     private final String passName;
     private final int passID;
 
-    // Shared — never cloned
+    // Shared
     private final MeshHandle meshHandle;
 
-    // Per-instance state
-    private final MaterialInstance material;
+    // Per Instance State
+    private final MaterialInstance materialInstance;
     private final ModelInstance modelInstance;
 
     // Constructor \\
@@ -31,20 +31,20 @@ public class PassData extends DataPackage {
             String passName,
             int passID,
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             ModelInstance modelInstance) {
 
         this.passName = passName;
         this.passID = passID;
         this.meshHandle = meshHandle;
-        this.material = material;
+        this.materialInstance = materialInstance;
         this.modelInstance = modelInstance;
     }
 
     // Utility \\
 
     public <T> void setUniform(String uniformName, T value) {
-        material.setUniform(uniformName, value);
+        materialInstance.setUniform(uniformName, value);
     }
 
     // Accessible \\
@@ -62,7 +62,7 @@ public class PassData extends DataPackage {
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public ModelInstance getModelInstance() {

@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * The World Editor's Heights layer over its flat image: the height image read for the view's square and shown as
+ * grey over the biomes, as bright as the ground stands high, at the overlay's share.
+ */
+
 in vec2 vQuadUV;
 
 uniform sampler2D u_tileTexture;
@@ -8,9 +13,6 @@ uniform float     u_overlayAlpha;
 
 out vec4 FragColor;
 
-// Lays the height layer over the world image, texel for texel, as the black
-// and white heightmap it is: black the lowest ground, white the highest. It
-// stays partly see-through so the biomes beneath line up with every level.
 void main() {
     vec2  quad  = vec2(vQuadUV.x, 1.0 - vQuadUV.y);
     vec2  uv    = mix(u_uvRect.xy, u_uvRect.zw, quad);

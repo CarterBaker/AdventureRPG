@@ -1,11 +1,5 @@
 package application.bootstrap.renderpipeline.rendermanager;
 
-import application.bootstrap.shaderpipeline.shader.ShaderHandle;
-import engine.util.memory.BufferUtility;
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.nio.FloatBuffer;
 
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
@@ -14,12 +8,18 @@ import application.bootstrap.renderpipeline.render.CompositeBatchStruct;
 import application.bootstrap.renderpipeline.render.MaskStruct;
 import application.bootstrap.renderpipeline.render.RenderQueueHandle;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
+import application.bootstrap.shaderpipeline.shader.ShaderHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.uniforms.UniformStruct;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.memory.BufferUtility;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class CompositeRenderSystem extends SystemPackage {
 
@@ -38,10 +38,10 @@ public class CompositeRenderSystem extends SystemPackage {
     private ProfilerManager profilerManager;
 
     // Per Window GPU Cache
-    private Object2ObjectOpenHashMap<WindowInstance, //
+    private Object2ObjectOpenHashMap<WindowInstance,
             Object2ObjectOpenHashMap<CompositeBufferInstance, WindowBufferGpuState>> window2BufferGpuState;
 
-    // Retired — vertex arrays of released buffers, awaiting their own window's context
+    // Retired
     private Object2ObjectOpenHashMap<WindowInstance, IntArrayList> window2RetiredVAOs;
 
     // Upload Scratch
@@ -51,6 +51,7 @@ public class CompositeRenderSystem extends SystemPackage {
 
     @Override
     protected void create() {
+
         this.window2BufferGpuState = new Object2ObjectOpenHashMap<>();
         this.window2RetiredVAOs = new Object2ObjectOpenHashMap<>();
     }
@@ -63,141 +64,146 @@ public class CompositeRenderSystem extends SystemPackage {
     // Submit \\
 
     public void submit(
-            MaterialInstance material,
-            CompositeBufferInstance buffer,
-            MaskStruct mask,
-            FBOInstance fbo,
-            WindowInstance window) {
+            MaterialInstance materialInstance,
+            CompositeBufferInstance compositeBufferInstance,
+            MaskStruct maskStruct,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        if (buffer.isEmpty())
+        if (compositeBufferInstance.isEmpty())
             return;
 
-        RenderQueueHandle queue = window.getRenderQueueHandle();
+        RenderQueueHandle renderQueueHandle = windowInstance.getRenderQueueHandle();
 
-        if (queue == null)
+        if (renderQueueHandle == null)
             return;
 
-        int id = material.getMaterialID();
-        CompositeBatchStruct batch;
+        int id = materialInstance.getMaterialID();
+        CompositeBatchStruct compositeBatchStruct;
 
-        if (fbo == null) {
-            batch = queue.screenCompositeMaterialBatches.get(id);
+        if (fboInstance == null) {
+            compositeBatchStruct = renderQueueHandle.screenCompositeMaterialBatches.get(id);
 
-            if (batch == null) {
-                batch = queue.acquireCompositeBatch(material);
-                queue.screenCompositeMaterialBatches.put(id, batch);
-                queue.screenCompositeBatchList.add(batch);
+            if (compositeBatchStruct == null) {
+                compositeBatchStruct = renderQueueHandle.acquireCompositeBatch(materialInstance);
+                renderQueueHandle.screenCompositeMaterialBatches.put(id, compositeBatchStruct);
+                renderQueueHandle.screenCompositeBatchList.add(compositeBatchStruct);
             }
         } else {
-            Int2ObjectOpenHashMap<CompositeBatchStruct> materialBatches = queue.fbo2CompositeMaterialBatches.get(fbo);
+            Int2ObjectOpenHashMap<CompositeBatchStruct> materialBatches
+                    = renderQueueHandle.fbo2CompositeMaterialBatches.get(fboInstance);
 
             if (materialBatches == null) {
-                materialBatches = queue.acquireCompositeBatchMap();
-                queue.fbo2CompositeMaterialBatches.put(fbo, materialBatches);
-                queue.fbo2CompositeBatchList.put(fbo, queue.acquireCompositeBatchList());
-                queue.compositeFbos.add(fbo);
+                materialBatches = renderQueueHandle.acquireCompositeBatchMap();
+                renderQueueHandle.fbo2CompositeMaterialBatches.put(fboInstance, materialBatches);
+                renderQueueHandle.fbo2CompositeBatchList.put(
+                        fboInstance, renderQueueHandle.acquireCompositeBatchList());
+                renderQueueHandle.compositeFbos.add(fboInstance);
             }
 
-            batch = materialBatches.get(id);
+            compositeBatchStruct = materialBatches.get(id);
 
-            if (batch == null) {
-                batch = queue.acquireCompositeBatch(material);
-                materialBatches.put(id, batch);
-                queue.fbo2CompositeBatchList.get(fbo).add(batch);
+            if (compositeBatchStruct == null) {
+                compositeBatchStruct = renderQueueHandle.acquireCompositeBatch(materialInstance);
+                materialBatches.put(id, compositeBatchStruct);
+                renderQueueHandle.fbo2CompositeBatchList.get(fboInstance).add(compositeBatchStruct);
             }
         }
 
-        batch.add(buffer, material, mask);
+        compositeBatchStruct.add(compositeBufferInstance, materialInstance, maskStruct);
     }
 
     // Draw \\
 
-    public void draw(RenderQueueHandle queue, FBOInstance fbo, WindowInstance window) {
-        ObjectArrayList<CompositeBatchStruct> batches = fbo == null
-                ? queue.screenCompositeBatchList
-                : queue.fbo2CompositeBatchList.get(fbo);
+    public void draw(RenderQueueHandle renderQueueHandle, FBOInstance fboInstance, WindowInstance windowInstance) {
+
+        ObjectArrayList<CompositeBatchStruct> batches = fboInstance == null
+                ? renderQueueHandle.screenCompositeBatchList
+                : renderQueueHandle.fbo2CompositeBatchList.get(fboInstance);
 
         if (batches == null || batches.isEmpty())
             return;
 
-        if (fbo == null)
+        if (fboInstance == null)
             CompositeRenderGLSLUtility.beginScreenPass();
-        else if (!fbo.getDepthTextures().isEmpty())
+        else if (!fboInstance.getDepthTextures().isEmpty())
             CompositeRenderGLSLUtility.beginScenePass();
         else
-            CompositeRenderGLSLUtility.beginUIPass(fbo.getFboData().isPremultipliedBlend());
+            CompositeRenderGLSLUtility.beginUIPass(fboInstance.getFboData().isPremultipliedBlend());
 
         Object[] batchElements = batches.elements();
         int batchCount = batches.size();
-        MaskStruct activeMask = null;
+        MaskStruct activeMaskStruct = null;
 
         for (int i = 0; i < batchCount; i++) {
 
-            CompositeBatchStruct batch = (CompositeBatchStruct) batchElements[i];
+            CompositeBatchStruct compositeBatchStruct = (CompositeBatchStruct) batchElements[i];
 
-            if (batch.isEmpty())
+            if (compositeBatchStruct.isEmpty())
                 continue;
 
-            profilerManager.beginGpuBatch(window, batch.getMaterial().getShaderHandle().getShaderName());
-            bindMaterial(batch);
+            profilerManager.beginGpuBatch(
+                    windowInstance, compositeBatchStruct.getMaterial().getShaderHandle().getShaderName());
+            bindMaterial(compositeBatchStruct);
 
-            ObjectArrayList<CompositeBufferInstance> buffers = batch.getBuffers();
+            ObjectArrayList<CompositeBufferInstance> buffers = compositeBatchStruct.getBuffers();
             Object[] bufferElements = buffers.elements();
-            Object[] materialElements = batch.getBufferMaterials().elements();
-            Object[] maskElements = batch.getBufferMasks().elements();
+            Object[] materialElements = compositeBatchStruct.getBufferMaterials().elements();
+            Object[] maskElements = compositeBatchStruct.getBufferMasks().elements();
             int bufferCount = buffers.size();
-            MaterialInstance pushedMaterial = null;
+            MaterialInstance materialInstance = null;
 
             for (int j = 0; j < bufferCount; j++) {
 
-                MaterialInstance bufferMaterial = (MaterialInstance) materialElements[j];
+                MaterialInstance bufferMaterialInstance = (MaterialInstance) materialElements[j];
 
-                if (bufferMaterial != pushedMaterial) {
-                    pushUniforms(bufferMaterial);
-                    pushedMaterial = bufferMaterial;
+                if (bufferMaterialInstance != materialInstance) {
+                    pushUniforms(bufferMaterialInstance);
+                    materialInstance = bufferMaterialInstance;
                 }
 
-                activeMask = applyMask((MaskStruct) maskElements[j], activeMask);
-                drawBuffer((CompositeBufferInstance) bufferElements[j], window);
+                activeMaskStruct = applyMask((MaskStruct) maskElements[j], activeMaskStruct);
+                drawBuffer((CompositeBufferInstance) bufferElements[j], windowInstance);
             }
 
-            batch.clear();
-            profilerManager.endGpuScope(window);
+            compositeBatchStruct.clear();
+            profilerManager.endGpuScope(windowInstance);
         }
 
-        if (activeMask != null)
+        if (activeMaskStruct != null)
             CompositeRenderGLSLUtility.disableScissor();
 
         CompositeRenderGLSLUtility.endPass();
     }
 
-    private MaskStruct applyMask(MaskStruct mask, MaskStruct activeMask) {
+    private MaskStruct applyMask(MaskStruct maskStruct, MaskStruct activeMaskStruct) {
 
-        if (mask == null ? activeMask == null : mask.matches(activeMask))
-            return activeMask;
+        if (maskStruct == null ? activeMaskStruct == null : maskStruct.matches(activeMaskStruct))
+            return activeMaskStruct;
 
-        if (mask != null)
-            CompositeRenderGLSLUtility.enableScissor(mask.getX(), mask.getY(), mask.getW(), mask.getH());
+        if (maskStruct != null)
+            CompositeRenderGLSLUtility.enableScissor(
+                    maskStruct.getX(), maskStruct.getY(), maskStruct.getW(), maskStruct.getH());
         else
             CompositeRenderGLSLUtility.disableScissor();
 
-        return mask;
+        return maskStruct;
     }
 
-    public void drawScreen(RenderQueueHandle queue, WindowInstance window) {
-        draw(queue, null, window);
+    public void drawScreen(RenderQueueHandle renderQueueHandle, WindowInstance windowInstance) {
+        draw(renderQueueHandle, null, windowInstance);
     }
 
     // Upload and Draw \\
 
-    private void drawBuffer(CompositeBufferInstance buffer, WindowInstance window) {
+    private void drawBuffer(CompositeBufferInstance compositeBufferInstance, WindowInstance windowInstance) {
 
-        if (buffer.isEmpty())
+        if (compositeBufferInstance.isEmpty())
             return;
 
-        WindowBufferGpuState gpuState = getOrCreateGpuState(buffer, window);
+        WindowBufferGpuState gpuState = getOrCreateGpuState(compositeBufferInstance, windowInstance);
 
-        if (gpuState.maxInstances < buffer.getMaxInstances()) {
+        if (gpuState.maxInstances < compositeBufferInstance.getMaxInstances()) {
             CompositeRenderGLSLUtility.deleteBuffer(gpuState.instanceVBO);
             CompositeRenderGLSLUtility.deleteVAO(gpuState.compositeVAO);
             gpuState.instanceVBO = EngineSetting.GL_HANDLE_NONE;
@@ -205,30 +211,32 @@ public class CompositeRenderSystem extends SystemPackage {
             gpuState.uploadedVersion = EngineSetting.COMPOSITE_UPLOAD_VERSION_UNINITIALIZED;
         }
 
-        ensureGpuObjects(buffer, gpuState);
-        upload(buffer, gpuState);
+        ensureGpuObjects(compositeBufferInstance, gpuState);
+        upload(compositeBufferInstance, gpuState);
 
         CompositeRenderGLSLUtility.drawElementsInstanced(
                 gpuState.compositeVAO,
-                buffer.getIndexCount(),
-                buffer.getInstanceCount());
+                compositeBufferInstance.getIndexCount(),
+                compositeBufferInstance.getInstanceCount());
 
         profilerManager.recordDraw(
-                window,
-                buffer.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT * buffer.getInstanceCount());
+                windowInstance,
+                compositeBufferInstance.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT
+                        * compositeBufferInstance.getInstanceCount());
     }
 
-    private void upload(CompositeBufferInstance buffer, WindowBufferGpuState gpuState) {
+    private void upload(CompositeBufferInstance compositeBufferInstance, WindowBufferGpuState gpuState) {
 
-        int cpuVersion = buffer.getCompositeBufferData().getCpuVersion();
+        int cpuVersion = compositeBufferInstance.getCompositeBufferData().getCpuVersion();
 
         if (gpuState.uploadedVersion == cpuVersion)
             return;
 
-        int floatCount = buffer.getInstanceCount() * buffer.getFloatsPerInstance();
+        int floatCount = compositeBufferInstance.getInstanceCount() * compositeBufferInstance.getFloatsPerInstance();
+
         uploadBuffer = BufferUtility.ensureCapacity(uploadBuffer, floatCount);
 
-        uploadBuffer.put(buffer.getInstanceData(), 0, floatCount);
+        uploadBuffer.put(compositeBufferInstance.getInstanceData(), 0, floatCount);
         uploadBuffer.flip();
 
         CompositeRenderGLSLUtility.updateInstanceVBO(gpuState.instanceVBO, uploadBuffer, floatCount);
@@ -237,93 +245,97 @@ public class CompositeRenderSystem extends SystemPackage {
 
     // Bind \\
 
-    private void bindMaterial(CompositeBatchStruct batch) {
+    private void bindMaterial(CompositeBatchStruct compositeBatchStruct) {
 
-        MaterialInstance material = batch.getMaterial();
-        ShaderHandle shader = material.getShaderHandle();
+        MaterialInstance materialInstance = compositeBatchStruct.getMaterial();
+        ShaderHandle shaderHandle = materialInstance.getShaderHandle();
 
-        CompositeRenderGLSLUtility.useShader(shader.getGpuHandle());
+        CompositeRenderGLSLUtility.useShader(shaderHandle.getGpuHandle());
 
-        UBOHandle[] sourceUBOs = batch.getCachedSourceUBOs();
+        UBOHandle[] sourceUBOs = compositeBatchStruct.getMaterial().getSourceUBOArray();
 
         for (int i = 0; i < sourceUBOs.length; i++) {
 
-            UBOHandle ubo = sourceUBOs[i];
+            UBOHandle uboHandle = sourceUBOs[i];
 
-            if (shader.claimBlockBinding(ubo.getBindingPoint()))
+            if (shaderHandle.claimBlockBinding(uboHandle.getBindingPoint()))
                 CompositeRenderGLSLUtility.bindUniformBlock(
-                        shader.getGpuHandle(),
-                        ubo.getBlockName(),
-                        ubo.getBindingPoint());
+                        shaderHandle.getGpuHandle(),
+                        uboHandle.getBlockName(),
+                        uboHandle.getBindingPoint());
 
-            CompositeRenderGLSLUtility.bindUniformBuffer(ubo.getBindingPoint(), ubo.getGpuHandle());
+            CompositeRenderGLSLUtility.bindUniformBuffer(uboHandle.getBindingPoint(), uboHandle.getGpuHandle());
         }
     }
 
-    private void pushUniforms(MaterialInstance material) {
+    private void pushUniforms(MaterialInstance materialInstance) {
 
-        ObjectArrayList<String> uniformKeys = material.getUniformKeys();
+        ObjectArrayList<String> uniformKeys = materialInstance.getUniformKeys();
         int textureUnit = 0;
 
         for (int i = 0; i < uniformKeys.size(); i++) {
-            UniformStruct<?> uniform = material.getUniform(uniformKeys.get(i));
+            UniformStruct<?> uniform = materialInstance.getUniform(uniformKeys.get(i));
+
             if (uniform.attribute().isSampler()) {
                 uniform.attribute().bindTexture(textureUnit);
                 textureUnit++;
             }
+
             uniform.push();
         }
     }
 
-    private void ensureGpuObjects(CompositeBufferInstance buffer, WindowBufferGpuState gpuState) {
+    private void ensureGpuObjects(CompositeBufferInstance compositeBufferInstance, WindowBufferGpuState gpuState) {
 
         if (gpuState.instanceVBO != EngineSetting.GL_HANDLE_NONE
                 && gpuState.compositeVAO != EngineSetting.GL_HANDLE_NONE)
             return;
 
         gpuState.instanceVBO = CompositeRenderGLSLUtility.createDynamicInstanceVBO(
-                buffer.getMaxInstances(),
-                buffer.getFloatsPerInstance());
+                compositeBufferInstance.getMaxInstances(),
+                compositeBufferInstance.getFloatsPerInstance());
         gpuState.compositeVAO = CompositeRenderGLSLUtility.createInstancedVAO(
-                buffer.getMeshHandle().getVertexHandle(),
-                buffer.getMeshHandle().getAttrSizes(),
-                buffer.getMeshHandle().getIndexHandle(),
+                compositeBufferInstance.getMeshHandle().getVertexHandle(),
+                compositeBufferInstance.getMeshHandle().getAttrSizes(),
+                compositeBufferInstance.getMeshHandle().getIndexHandle(),
                 gpuState.instanceVBO,
-                buffer.getInstanceAttrSizes());
-        gpuState.maxInstances = buffer.getMaxInstances();
+                compositeBufferInstance.getInstanceAttrSizes());
+        gpuState.maxInstances = compositeBufferInstance.getMaxInstances();
     }
 
-    private WindowBufferGpuState getOrCreateGpuState(CompositeBufferInstance buffer, WindowInstance window) {
+    private WindowBufferGpuState getOrCreateGpuState(
+            CompositeBufferInstance compositeBufferInstance,
+            WindowInstance windowInstance) {
 
         Object2ObjectOpenHashMap<CompositeBufferInstance, WindowBufferGpuState> buffer2State = window2BufferGpuState
-                .get(window);
+                .get(windowInstance);
 
         if (buffer2State == null) {
             buffer2State = new Object2ObjectOpenHashMap<>();
-            window2BufferGpuState.put(window, buffer2State);
+            window2BufferGpuState.put(windowInstance, buffer2State);
         }
 
-        WindowBufferGpuState gpuState = buffer2State.get(buffer);
+        WindowBufferGpuState gpuState = buffer2State.get(compositeBufferInstance);
 
         if (gpuState != null)
             return gpuState;
 
         gpuState = new WindowBufferGpuState();
-        buffer2State.put(buffer, gpuState);
+        buffer2State.put(compositeBufferInstance, gpuState);
+
         return gpuState;
     }
 
     // Release \\
 
-    // The buffer's instance data goes at once; each vertex array waits for the context of the window that drew it
-    public void releaseBuffer(CompositeBufferInstance buffer) {
+    public void releaseBuffer(CompositeBufferInstance compositeBufferInstance) {
 
         var iterator = window2BufferGpuState.object2ObjectEntrySet().fastIterator();
 
         while (iterator.hasNext()) {
 
             var entry = iterator.next();
-            WindowBufferGpuState gpuState = entry.getValue().remove(buffer);
+            WindowBufferGpuState gpuState = entry.getValue().remove(compositeBufferInstance);
 
             if (gpuState == null)
                 continue;
@@ -333,25 +345,24 @@ public class CompositeRenderSystem extends SystemPackage {
         }
     }
 
-    private void retireVAO(WindowInstance window, int vao) {
+    private void retireVAO(WindowInstance windowInstance, int vao) {
 
         if (vao == EngineSetting.GL_HANDLE_NONE)
             return;
 
-        IntArrayList retiredVAOs = window2RetiredVAOs.get(window);
+        IntArrayList retiredVAOs = window2RetiredVAOs.get(windowInstance);
 
         if (retiredVAOs == null) {
             retiredVAOs = new IntArrayList();
-            window2RetiredVAOs.put(window, retiredVAOs);
+            window2RetiredVAOs.put(windowInstance, retiredVAOs);
         }
 
         retiredVAOs.add(vao);
     }
 
-    // Called with the window's context current
-    public void deleteRetiredVAOs(WindowInstance window) {
+    public void deleteRetiredVAOs(WindowInstance windowInstance) {
 
-        IntArrayList retiredVAOs = window2RetiredVAOs.get(window);
+        IntArrayList retiredVAOs = window2RetiredVAOs.get(windowInstance);
 
         if (retiredVAOs == null || retiredVAOs.isEmpty())
             return;
@@ -362,14 +373,13 @@ public class CompositeRenderSystem extends SystemPackage {
         retiredVAOs.clear();
     }
 
-    // Called with the window's context current, as it leaves the engine
-    public void removeWindow(WindowInstance window) {
+    public void removeWindow(WindowInstance windowInstance) {
 
-        deleteRetiredVAOs(window);
-        window2RetiredVAOs.remove(window);
+        deleteRetiredVAOs(windowInstance);
+        window2RetiredVAOs.remove(windowInstance);
 
         Object2ObjectOpenHashMap<CompositeBufferInstance, WindowBufferGpuState> buffer2State = window2BufferGpuState
-                .remove(window);
+                .remove(windowInstance);
 
         if (buffer2State == null)
             return;

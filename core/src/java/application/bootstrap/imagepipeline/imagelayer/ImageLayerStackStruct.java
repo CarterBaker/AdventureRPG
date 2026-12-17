@@ -26,7 +26,7 @@ public class ImageLayerStackStruct extends StructPackage {
     private final int height;
     private final boolean baseAlphaKept;
 
-    // Layers — bottom first; the number the next layer is named by
+    // Layers
     private final ObjectArrayList<ImageDocumentInstance> layers;
     private final ObjectArrayList<String> layerNames;
     private final FloatArrayList opacities;
@@ -36,7 +36,7 @@ public class ImageLayerStackStruct extends StructPackage {
     private boolean layersChanged;
     private int layerRevision;
 
-    // Composite — the flattened image
+    // Composite
     private final Pixmap composite;
 
     // Constructor \\
@@ -60,12 +60,17 @@ public class ImageLayerStackStruct extends StructPackage {
 
     // Layers \\
 
-    public void addLayer(ImageDocumentInstance layer, String layerName, float opacity) {
-        addLayer(layer, layerName, opacity, true);
+    public void addLayer(ImageDocumentInstance imageDocumentInstance, String layerName, float opacity) {
+        addLayer(imageDocumentInstance, layerName, opacity, true);
     }
 
-    public void addLayer(ImageDocumentInstance layer, String layerName, float opacity, boolean visible) {
-        layers.add(layer);
+    public void addLayer(
+            ImageDocumentInstance imageDocumentInstance,
+            String layerName,
+            float opacity,
+            boolean visible) {
+
+        layers.add(imageDocumentInstance);
         layerNames.add(layerName);
         opacities.add(opacity);
         visibilities.add(visible);
@@ -74,14 +79,15 @@ public class ImageLayerStackStruct extends StructPackage {
     }
 
     public ImageDocumentInstance removeLayer(int layerIndex) {
+
         opacities.removeFloat(layerIndex);
         visibilities.removeBoolean(layerIndex);
         layerNames.remove(layerIndex);
         layerRevision++;
+
         return layers.remove(layerIndex);
     }
 
-    // A layer taken from its place and set at another, the layer painted following it
     public void moveLayer(int layerIndex, int targetIndex) {
 
         layers.add(targetIndex, layers.remove(layerIndex));
@@ -97,16 +103,19 @@ public class ImageLayerStackStruct extends StructPackage {
     }
 
     public void setLayerName(int layerIndex, String layerName) {
+
         layerNames.set(layerIndex, layerName);
         layerRevision++;
     }
 
     public void setActiveLayer(int activeLayer) {
+
         this.activeLayer = activeLayer;
         layerRevision++;
     }
 
     public void setLayerVisible(int layerIndex, boolean visible) {
+
         visibilities.set(layerIndex, visible);
         layerRevision++;
     }
@@ -119,7 +128,6 @@ public class ImageLayerStackStruct extends StructPackage {
         this.layersChanged = layersChanged;
     }
 
-    // Whether anything painted or layered has not yet been saved
     public boolean isDirty() {
 
         if (layersChanged)
@@ -142,7 +150,6 @@ public class ImageLayerStackStruct extends StructPackage {
         return height;
     }
 
-    // True where the base keeps its own alpha and the layers above only colour it
     public boolean isBaseAlphaKept() {
         return baseAlphaKept;
     }

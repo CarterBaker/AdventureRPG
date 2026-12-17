@@ -37,7 +37,7 @@ public class BlockBufferSystem extends SystemPackage {
 
         UBOHandle ubo = uboManager.getUBOHandleFromUBOName(EngineSetting.BLOCK_ORIENTATION_MAP_DATA_UBO);
 
-        Vector2[] faceOrientations = new Vector2[24];
+        Vector2[] faceOrientations = new Vector2[EngineSetting.ENCODED_ORIENTATION_COUNT];
 
         for (Direction3Vector face : Direction3Vector.VALUES) {
 

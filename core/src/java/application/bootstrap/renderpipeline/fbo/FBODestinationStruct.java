@@ -15,7 +15,10 @@ public class FBODestinationStruct extends StructPackage {
     public float width;
     public float height;
 
+    // Constructor \\
+
     public FBODestinationStruct(float x, float y, float width, float height) {
+
         this.x = x;
         this.y = y;
         this.width = width;

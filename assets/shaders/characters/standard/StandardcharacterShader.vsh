@@ -1,13 +1,20 @@
 #version 330 core
 
+/*
+ * Vertex stage of every skinned character, one instance to a character: the vertex's morphs are added from the
+ * instance's morph weights, its hair and cloth swayed by the wind, and it is skinned by up to four bones read from
+ * the instance's row of the bone palette, then moved by the instance's model matrix, curved toward the horizon and
+ * projected, handing on its zone, masks and the instance for the appearance the fragment stage paints.
+ */
+
 layout(location = 0) in vec3 a_position;
-layout(location = 1) in vec2 a_uv;            // the corner's place across its tile
+layout(location = 1) in vec2 a_uv;
 layout(location = 2) in vec4 a_boneIndices;
 layout(location = 3) in vec4 a_boneWeights;
-layout(location = 4) in vec3 a_normal;          // smooth normal MeshBuilder bakes, on either side of the face
-layout(location = 5) in vec2 a_morph;           // first morph entry of the vertex, entry count
-layout(location = 6) in vec2 a_detail;          // zone, tile
-layout(location = 7) in vec4 a_masks;           // freckles, blush, lips, liner
+layout(location = 4) in vec3 a_normal;
+layout(location = 5) in vec2 a_morph;
+layout(location = 6) in vec2 a_detail;
+layout(location = 7) in vec4 a_masks;
 layout(location = 8) in mat4 a_instanceModel;
 
 #include "includes/CameraData.glsl"
@@ -19,10 +26,10 @@ layout(location = 8) in mat4 a_instanceModel;
 uniform sampler2D u_morphTargets;
 uniform int u_morphBase;
 
-out vec2 v_uv;                                  // the corner's place across its tile
+out vec2 v_uv;
 out vec3 v_viewPosition;
 out vec3 v_viewNormal;
-out vec3 v_surfacePosition;                     // bind-pose position after morphs, where skin detail is fixed
+out vec3 v_surfacePosition;
 out vec4 v_masks;
 out float v_maskWeight;
 flat out int v_zone;
@@ -30,7 +37,7 @@ flat out int v_instance;
 flat out int v_tile;
 
 mat4 fetchBoneMatrix(int boneIndex) {
-    int baseX = boneIndex * 3;
+    int baseX = boneIndex * ENGINE_SKINNED_BONE_TEXELS_PER_BONE;
 
     vec4 row0 = texelFetch(u_bonePalette, ivec2(baseX,     gl_InstanceID), 0);
     vec4 row1 = texelFetch(u_bonePalette, ivec2(baseX + 1, gl_InstanceID), 0);
@@ -43,31 +50,30 @@ mat4 fetchBoneMatrix(int boneIndex) {
         row0.w, row1.w, row2.w, 1.0);
 }
 
-// The vertex's morph entries, each a delta scaled by its morph's weight in this instance's palette row
 vec3 applyMorphs(vec3 position) {
     int start = int(a_morph.x + 0.5);
     int end   = start + int(a_morph.y + 0.5);
 
     if (end <= start)
-    return position;
+        return position;
 
     int width = textureSize(u_morphTargets, 0).x;
 
     for (int i = start; i < end; i++) {
         vec4 entry   = texelFetch(u_morphTargets, ivec2(i % width, i / width), 0);
         int  morph   = int(entry.w + 0.5);
-        vec4 weights = texelFetch(u_bonePalette, ivec2(u_morphBase + morph / 4, gl_InstanceID), 0);
+        int  column  = u_morphBase + morph / ENGINE_SKINNED_MORPH_WEIGHTS_PER_TEXEL;
+        vec4 weights = texelFetch(u_bonePalette, ivec2(column, gl_InstanceID), 0);
 
-        position += entry.xyz * weights[morph % 4];
+        position += entry.xyz * weights[morph % ENGINE_SKINNED_MORPH_WEIGHTS_PER_TEXEL];
     }
 
     return position;
 }
 
-// How much of this vertex the masked bones move, 0 when the draw masks nothing (CharacterHidden.glsl).
 float resolveMaskWeight() {
     if (fetchMaskMode(gl_InstanceID) == CHARACTER_MASK_NONE)
-    return 0.0;
+        return 0.0;
 
     float weight = 0.0;
 
@@ -79,7 +85,6 @@ float resolveMaskWeight() {
     return weight;
 }
 
-// How much of this vertex the bones its rig's spring chains simulate carry
 float resolveSpringWeight() {
     float weight = 0.0;
 
@@ -93,10 +98,10 @@ float resolveSpringWeight() {
 
 void main() {
     mat4 skin =
-    a_boneWeights.x * fetchBoneMatrix(int(a_boneIndices.x)) +
-    a_boneWeights.y * fetchBoneMatrix(int(a_boneIndices.y)) +
-    a_boneWeights.z * fetchBoneMatrix(int(a_boneIndices.z)) +
-    a_boneWeights.w * fetchBoneMatrix(int(a_boneIndices.w));
+        a_boneWeights.x * fetchBoneMatrix(int(a_boneIndices.x)) +
+        a_boneWeights.y * fetchBoneMatrix(int(a_boneIndices.y)) +
+        a_boneWeights.z * fetchBoneMatrix(int(a_boneIndices.z)) +
+        a_boneWeights.w * fetchBoneMatrix(int(a_boneIndices.w));
 
     vec3 morphedPosition = applyMorphs(a_position);
     vec4 worldPosition   = a_instanceModel * (skin * vec4(morphedPosition, 1.0));

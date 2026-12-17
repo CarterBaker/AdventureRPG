@@ -22,9 +22,9 @@ public class ImageLayeredInstance extends InstancePackage {
     private File file;
     private String documentPrefix;
 
-    // Image — the layers, and the document their flattened result is shown through
-    private ImageLayerStackStruct stack;
-    private ImageDocumentInstance composite;
+    // Image
+    private ImageLayerStackStruct imageLayerStackStruct;
+    private ImageDocumentInstance compositeImageDocumentInstance;
 
     // History
     private ObjectArrayList<ImageDocumentInstance> undoDocuments;
@@ -50,20 +50,19 @@ public class ImageLayeredInstance extends InstancePackage {
         this.documentPrefix = documentPrefix;
 
         // Image
-        this.stack = new ImageLayerStackStruct(width, height, false);
+        this.imageLayerStackStruct = new ImageLayerStackStruct(width, height, false);
     }
 
     // Image \\
 
-    public void setComposite(ImageDocumentInstance composite) {
-        this.composite = composite;
+    public void setComposite(ImageDocumentInstance compositeImageDocumentInstance) {
+        this.compositeImageDocumentInstance = compositeImageDocumentInstance;
     }
 
     // State \\
 
-    // Whether anything painted or layered has not yet been saved
     public boolean isDirty() {
-        return stack.isDirty();
+        return imageLayerStackStruct.isDirty();
     }
 
     // Accessible \\
@@ -81,19 +80,19 @@ public class ImageLayeredInstance extends InstancePackage {
     }
 
     public ImageLayerStackStruct getStack() {
-        return stack;
+        return imageLayerStackStruct;
     }
 
     public ImageDocumentInstance getComposite() {
-        return composite;
+        return compositeImageDocumentInstance;
     }
 
     public int getWidth() {
-        return stack.getWidth();
+        return imageLayerStackStruct.getWidth();
     }
 
     public int getHeight() {
-        return stack.getHeight();
+        return imageLayerStackStruct.getHeight();
     }
 
     public ObjectArrayList<ImageDocumentInstance> getUndoDocuments() {

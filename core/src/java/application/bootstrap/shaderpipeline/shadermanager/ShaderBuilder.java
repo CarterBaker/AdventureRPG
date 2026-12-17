@@ -1,7 +1,6 @@
 package application.bootstrap.shaderpipeline.shadermanager;
 
 import java.io.File;
-import java.nio.file.Path;
 
 import application.bootstrap.shaderpipeline.shader.ShaderSourceStruct;
 import application.bootstrap.shaderpipeline.shader.ShaderType;
@@ -11,6 +10,7 @@ import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
+import engine.util.io.FileUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class ShaderBuilder extends BuilderPackage {
@@ -22,50 +22,53 @@ class ShaderBuilder extends BuilderPackage {
      */
 
     // Internal
-    private ShaderLoader internalLoader;
+    private ShaderLoader shaderLoader;
     private File root;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
-        this.internalLoader = get(ShaderLoader.class);
+
+        this.shaderLoader = get(ShaderLoader.class);
         this.root = new File(EngineSetting.SHADER_PATH);
     }
 
     // Parse \\
 
-    void parseShaderFile(ShaderSourceStruct source) {
+    void parseShaderFile(ShaderSourceStruct shaderSourceStruct) {
 
-        String rawText = ShaderParserUtility.convertFileToRawText(source.getShaderFile());
+        String rawText = ShaderParserUtility.convertFileToRawText(shaderSourceStruct.getShaderFile());
         ObjectArrayList<String> lines = ShaderParserUtility.convertRawTextToArray(rawText);
 
-        source.setVersion(parseVersionInfo(lines));
+        shaderSourceStruct.setVersion(parseVersionInfo(lines));
 
-        if (source.getShaderType() == ShaderType.TCS) {
+        if (shaderSourceStruct.getShaderType() == ShaderType.TCS) {
 
             int count = parsePatchVertexCount(lines);
 
             if (count > 0)
-                source.setPatchVertexCount(count);
+                shaderSourceStruct.setPatchVertexCount(count);
         }
 
-        parseUniforms(source, lines);
-        parseIncludes(source, lines);
+        parseUniforms(shaderSourceStruct, lines);
+        parseIncludes(shaderSourceStruct, lines);
     }
 
     // Version \\
 
     private String parseVersionInfo(ObjectArrayList<String> lines) {
+
         for (int i = 0; i < lines.size(); i++)
-            if (ShaderParserUtility.lineStartsWith(lines.get(i), "#version"))
+            if (ShaderParserUtility.lineStartsWith(lines.get(i), EngineSetting.SHADER_GLSL_VERSION_DIRECTIVE))
                 return lines.get(i);
+
         return null;
     }
 
     // Uniforms \\
 
-    private void parseUniforms(ShaderSourceStruct source, ObjectArrayList<String> lines) {
+    private void parseUniforms(ShaderSourceStruct shaderSourceStruct, ObjectArrayList<String> lines) {
 
         boolean insideBlock = false;
         String currentBlockName = null;
@@ -84,8 +87,8 @@ class ShaderBuilder extends BuilderPackage {
 
                 if (currentBlockName != null) {
                     insideBlock = true;
-                    braceDepth = ShaderParserUtility.countCharInString(line, '{') -
-                            ShaderParserUtility.countCharInString(line, '}');
+                    braceDepth = ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_OPEN)
+                            - ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_CLOSE);
                 }
 
                 continue;
@@ -93,12 +96,13 @@ class ShaderBuilder extends BuilderPackage {
 
             if (insideBlock) {
 
-                braceDepth += ShaderParserUtility.countCharInString(line, '{') -
-                        ShaderParserUtility.countCharInString(line, '}');
+                braceDepth += ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_OPEN)
+                        - ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_CLOSE);
 
                 if (braceDepth <= 0) {
                     if (currentBlockName != null)
-                        source.addBufferBlockName(currentBlockName);
+                        shaderSourceStruct.addBufferBlockName(currentBlockName);
+
                     currentBlockName = null;
                     insideBlock = false;
                 }
@@ -106,61 +110,63 @@ class ShaderBuilder extends BuilderPackage {
                 continue;
             }
 
-            if (line.contains("uniform")) {
+            if (line.contains(EngineSetting.SHADER_GLSL_UNIFORM)) {
 
                 String fullDeclaration = line;
 
-                while (!fullDeclaration.endsWith(";") && i + 1 < lines.size()) {
+                while (fullDeclaration.charAt(fullDeclaration.length() - 1) != EngineSetting.SHADER_GLSL_STATEMENT_END
+                        && i + 1 < lines.size()) {
                     i++;
+
                     String next = lines.get(i).trim();
+
                     if (!next.isEmpty())
                         fullDeclaration += " " + next;
                 }
 
-                parseUniformDeclaration(fullDeclaration, source);
+                parseUniformDeclaration(fullDeclaration, shaderSourceStruct);
             }
         }
     }
 
     private boolean isUniformBlockStart(String line) {
-        return line.contains("uniform") &&
-                line.contains("{") &&
-                !line.contains(";") &&
-                !line.matches(".*\\buniform\\s+\\w+\\s+\\w+.*");
+        return line.contains(EngineSetting.SHADER_GLSL_UNIFORM)
+                && line.indexOf(EngineSetting.SHADER_GLSL_BLOCK_OPEN) != EngineSetting.INDEX_NOT_FOUND
+                && line.indexOf(EngineSetting.SHADER_GLSL_STATEMENT_END) == EngineSetting.INDEX_NOT_FOUND
+                && !EngineSetting.SHADER_GLSL_UNIFORM_SAMPLE_PATTERN.matcher(line).matches();
     }
 
     private String parseUniformBlockName(String line) {
-
         try {
 
-            int uniformIdx = line.indexOf("uniform");
-            int braceIdx = line.indexOf("{");
+            int uniformIdx = line.indexOf(EngineSetting.SHADER_GLSL_UNIFORM);
+            int braceIdx = line.indexOf(EngineSetting.SHADER_GLSL_BLOCK_OPEN);
 
-            if (uniformIdx == -1 || braceIdx == -1)
+            if (uniformIdx == EngineSetting.INDEX_NOT_FOUND || braceIdx == EngineSetting.INDEX_NOT_FOUND)
                 return null;
 
-            String blockName = line.substring(uniformIdx + 7, braceIdx).trim();
-            blockName = blockName.replaceAll("\\(.*?\\)", "").trim();
+            String blockName = line.substring(uniformIdx + EngineSetting.SHADER_GLSL_UNIFORM.length(), braceIdx).trim();
 
+            blockName = EngineSetting.SHADER_GLSL_LAYOUT_QUALIFIER_PATTERN.matcher(blockName).replaceAll("").trim();
             return blockName.isEmpty() ? null : blockName;
         } catch (Exception e) {
             return throwException("Failed to parse uniform block name: " + line, e);
         }
     }
 
-    private void parseUniformDeclaration(String declaration, ShaderSourceStruct source) {
+    private void parseUniformDeclaration(String declaration, ShaderSourceStruct shaderSourceStruct) {
 
-        declaration = declaration.replace(";", "").trim();
+        declaration = declaration.replace(String.valueOf(EngineSetting.SHADER_GLSL_STATEMENT_END), "").trim();
 
-        if (declaration.isEmpty() ||
-                declaration.equals("}") ||
-                declaration.startsWith("struct"))
+        if (declaration.isEmpty()
+                || declaration.equals(String.valueOf(EngineSetting.SHADER_GLSL_BLOCK_CLOSE))
+                || declaration.startsWith(EngineSetting.SHADER_GLSL_STRUCT))
             return;
 
-        if (!declaration.contains("uniform"))
+        if (!declaration.contains(EngineSetting.SHADER_GLSL_UNIFORM))
             return;
 
-        declaration = declaration.replaceFirst("\\buniform\\b", "").trim();
+        declaration = EngineSetting.SHADER_GLSL_UNIFORM_KEYWORD_PATTERN.matcher(declaration).replaceFirst("").trim();
 
         int lastDelimiter = ShaderParserUtility.findLastTypeDelimiter(declaration);
 
@@ -175,15 +181,15 @@ class ShaderBuilder extends BuilderPackage {
         if (uniformType == null)
             return;
 
-        parseVariableNames(namesStr, uniformType, source);
+        parseVariableNames(namesStr, uniformType, shaderSourceStruct);
     }
 
     private void parseVariableNames(
             String namesStr,
             UniformType uniformType,
-            ShaderSourceStruct source) {
+            ShaderSourceStruct shaderSourceStruct) {
 
-        String[] names = namesStr.split(",");
+        String[] names = namesStr.split(String.valueOf(EngineSetting.SHADER_GLSL_NAME_SEPARATOR));
 
         for (int i = 0; i < names.length; i++) {
 
@@ -195,12 +201,13 @@ class ShaderBuilder extends BuilderPackage {
             int arrayCount = 1;
             String variableName = name;
 
-            if (name.contains("[")) {
+            int bracketStart = name.indexOf(EngineSetting.SHADER_GLSL_ARRAY_OPEN);
 
-                int bracketStart = name.indexOf("[");
-                int bracketEnd = name.indexOf("]");
+            if (bracketStart != EngineSetting.INDEX_NOT_FOUND) {
 
-                if (bracketStart != -1 && bracketEnd > bracketStart) {
+                int bracketEnd = name.indexOf(EngineSetting.SHADER_GLSL_ARRAY_CLOSE);
+
+                if (bracketEnd > bracketStart) {
 
                     String countStr = name.substring(bracketStart + 1, bracketEnd).trim();
 
@@ -216,27 +223,30 @@ class ShaderBuilder extends BuilderPackage {
                 }
             }
 
-            source.addUniformDeclaration(new UniformData(uniformType, variableName, arrayCount));
+            shaderSourceStruct.addUniformDeclaration(new UniformData(uniformType, variableName, arrayCount));
         }
     }
 
     // Includes \\
 
-    private void parseIncludes(ShaderSourceStruct source, ObjectArrayList<String> lines) {
-
+    private void parseIncludes(ShaderSourceStruct parentShaderSourceStruct, ObjectArrayList<String> lines) {
         for (int i = 0; i < lines.size(); i++) {
 
             String line = lines.get(i);
 
-            if (ShaderParserUtility.lineStartsWith(line, "#include")) {
+            if (ShaderParserUtility.lineStartsWith(line, EngineSetting.SHADER_GLSL_INCLUDE_DIRECTIVE)) {
 
-                String includePath = ShaderParserUtility.extractPayloadAfterToken(line, "#include");
+                String includePath = ShaderParserUtility.extractPayloadAfterDirective(line);
 
-                if (includePath != null && !includePath.isEmpty()) {
-                    ShaderSourceStruct include = internalLoader.getSourceStruct(includePath);
-                    if (include != null)
-                        source.addDirectInclude(include);
-                }
+                ShaderSourceStruct shaderSourceStruct = includePath == null || includePath.isEmpty()
+                        ? null
+                        : shaderLoader.getSourceStruct(includePath);
+
+                if (shaderSourceStruct == null)
+                    throwException("Shader include not found in "
+                            + parentShaderSourceStruct.getShaderName() + ": " + line.trim());
+
+                parentShaderSourceStruct.addDirectInclude(shaderSourceStruct);
             }
         }
     }
@@ -245,95 +255,99 @@ class ShaderBuilder extends BuilderPackage {
 
     ShaderSourceStruct buildAssembly(File arpgFile) {
 
-        Path rootPath = root.toPath();
-        String relativePath = rootPath.relativize(arpgFile.toPath()).toString().replace("\\", "/");
-        String extension = "." + EngineSetting.ARPG_FILE_EXTENSION;
-        String shaderName = relativePath.endsWith(extension)
-                ? relativePath.substring(0, relativePath.length() - extension.length())
-                : relativePath;
+        String shaderName = FileUtility.getPathWithFileNameWithoutExtension(root, arpgFile);
 
         ArpgObjectStruct obj = ArpgUtility.loadObject(arpgFile);
-        ShaderSourceStruct vertSource = internalLoader.getSourceStruct(obj.get("vert").getAsString());
-        ShaderSourceStruct fragSource = internalLoader.getSourceStruct(obj.get("frag").getAsString());
-        ShaderSourceStruct tcsSource = null, tesSource = null;
+        ShaderSourceStruct vertShaderSourceStruct = shaderLoader.getSourceStruct(
+                ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_VERT));
+        ShaderSourceStruct fragShaderSourceStruct = shaderLoader.getSourceStruct(
+                ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_FRAG));
+        ShaderSourceStruct tcsShaderSourceStruct = null, tesSource = null;
 
-        if (vertSource == null || fragSource == null)
+        if (vertShaderSourceStruct == null || fragShaderSourceStruct == null)
             throwException("ARPG error: " + arpgFile.getName() + " — vert or frag file not found.");
 
-        if (vertSource.getShaderType() != ShaderType.VERT || fragSource.getShaderType() != ShaderType.FRAG)
+        if (vertShaderSourceStruct.getShaderType() != ShaderType.VERT
+                || fragShaderSourceStruct.getShaderType() != ShaderType.FRAG)
             throwException("ARPG error: " + arpgFile.getName() + " — vert/frag type mismatch.");
 
-        if (obj.has("tcs")) {
+        if (obj.has(EngineSetting.SHADER_KEY_TCS)) {
 
-            tcsSource = internalLoader.getSourceStruct(obj.get("tcs").getAsString());
-            if (tcsSource == null || tcsSource.getShaderType() != ShaderType.TCS)
+            tcsShaderSourceStruct = shaderLoader.getSourceStruct(
+                    ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_TCS));
+
+            if (tcsShaderSourceStruct == null || tcsShaderSourceStruct.getShaderType() != ShaderType.TCS)
                 throwException("ARPG error: " + arpgFile.getName() + " — invalid tcs.");
         }
 
-        if (obj.has("tes")) {
+        if (obj.has(EngineSetting.SHADER_KEY_TES)) {
 
-            tesSource = internalLoader.getSourceStruct(obj.get("tes").getAsString());
+            tesSource = shaderLoader.getSourceStruct(ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_TES));
+
             if (tesSource == null || tesSource.getShaderType() != ShaderType.TES)
                 throwException("ARPG error: " + arpgFile.getName() + " — invalid tes.");
         }
 
-        ShaderSourceStruct assembly = new ShaderSourceStruct(ShaderType.PROGRAM, shaderName, null);
-        assembly.setVert(vertSource);
-        assembly.setFrag(fragSource);
-        assembly.setTCS(tcsSource);
-        assembly.setTES(tesSource);
+        ShaderSourceStruct shaderSourceStruct = new ShaderSourceStruct(ShaderType.PROGRAM, shaderName, null);
 
-        if (tcsSource != null)
-            assembly.setPatchVertexCount(tcsSource.getPatchVertexCount());
+        shaderSourceStruct.setVert(vertShaderSourceStruct);
+        shaderSourceStruct.setFrag(fragShaderSourceStruct);
+        shaderSourceStruct.setTCS(tcsShaderSourceStruct);
+        shaderSourceStruct.setTES(tesSource);
 
-        return collectIncludes(assembly);
+        if (tcsShaderSourceStruct != null)
+            shaderSourceStruct.setPatchVertexCount(tcsShaderSourceStruct.getPatchVertexCount());
+
+        return collectIncludes(shaderSourceStruct);
     }
 
-    private ShaderSourceStruct collectIncludes(ShaderSourceStruct assembly) {
+    private ShaderSourceStruct collectIncludes(ShaderSourceStruct shaderSourceStruct) {
 
-        collectStageIncludes(assembly, assembly.getVert());
+        collectStageIncludes(shaderSourceStruct, shaderSourceStruct.getVert());
 
-        if (assembly.getTCS() != null)
-            collectStageIncludes(assembly, assembly.getTCS());
+        if (shaderSourceStruct.getTCS() != null)
+            collectStageIncludes(shaderSourceStruct, shaderSourceStruct.getTCS());
 
-        if (assembly.getTES() != null)
-            collectStageIncludes(assembly, assembly.getTES());
+        if (shaderSourceStruct.getTES() != null)
+            collectStageIncludes(shaderSourceStruct, shaderSourceStruct.getTES());
 
-        collectStageIncludes(assembly, assembly.getFrag());
+        collectStageIncludes(shaderSourceStruct, shaderSourceStruct.getFrag());
 
-        return assembly;
+        return shaderSourceStruct;
     }
 
-    private void collectStageIncludes(ShaderSourceStruct assembly, ShaderSourceStruct stage) {
+    private void collectStageIncludes(
+            ShaderSourceStruct shaderSourceStruct,
+            ShaderSourceStruct stageShaderSourceStruct) {
 
-        if (stage.getFlattenedIncludes().isEmpty())
-            collectPostOrder(stage, stage, new ObjectArrayList<>());
+        if (stageShaderSourceStruct.getFlattenedIncludes().isEmpty())
+            collectPostOrder(stageShaderSourceStruct, stageShaderSourceStruct, new ObjectArrayList<>());
 
-        ObjectArrayList<ShaderSourceStruct> stageIncludes = stage.getFlattenedIncludes();
+        ObjectArrayList<ShaderSourceStruct> stageIncludes = stageShaderSourceStruct.getFlattenedIncludes();
 
         for (int i = 0; i < stageIncludes.size(); i++)
-            if (!assembly.getFlattenedIncludes().contains(stageIncludes.get(i)))
-                assembly.addFlattenedInclude(stageIncludes.get(i));
+            if (!shaderSourceStruct.getFlattenedIncludes().contains(stageIncludes.get(i)))
+                shaderSourceStruct.addFlattenedInclude(stageIncludes.get(i));
     }
 
     private void collectPostOrder(
-            ShaderSourceStruct target,
-            ShaderSourceStruct source,
+            ShaderSourceStruct targetShaderSourceStruct,
+            ShaderSourceStruct shaderSourceStruct,
             ObjectArrayList<ShaderSourceStruct> visited) {
 
-        if (visited.contains(source))
+        if (visited.contains(shaderSourceStruct))
             return;
 
-        visited.add(source);
+        visited.add(shaderSourceStruct);
 
-        ObjectArrayList<ShaderSourceStruct> directIncludes = source.getDirectIncludes();
+        ObjectArrayList<ShaderSourceStruct> directIncludes = shaderSourceStruct.getDirectIncludes();
 
         for (int i = 0; i < directIncludes.size(); i++)
-            collectPostOrder(target, directIncludes.get(i), visited);
+            collectPostOrder(targetShaderSourceStruct, directIncludes.get(i), visited);
 
-        if (source.getShaderType() == ShaderType.INCLUDE &&
-                !target.getFlattenedIncludes().contains(source))
-            target.addFlattenedInclude(source);
+        if (shaderSourceStruct.getShaderType() == ShaderType.INCLUDE &&
+                !targetShaderSourceStruct.getFlattenedIncludes().contains(shaderSourceStruct))
+            targetShaderSourceStruct.addFlattenedInclude(shaderSourceStruct);
     }
 
     private int parsePatchVertexCount(ObjectArrayList<String> lines) {
@@ -342,24 +356,26 @@ class ShaderBuilder extends BuilderPackage {
 
             String line = lines.get(i).trim();
 
-            if (line.contains("layout") && line.contains("vertices") && line.contains("out")) {
+            if (line.contains(EngineSetting.SHADER_GLSL_LAYOUT)
+                    && line.contains(EngineSetting.SHADER_GLSL_VERTICES)
+                    && line.contains(EngineSetting.SHADER_GLSL_OUT)) {
 
-                int verticesIdx = line.indexOf("vertices");
-                String after = line.substring(verticesIdx + "vertices".length()).trim();
+                int verticesIdx = line.indexOf(EngineSetting.SHADER_GLSL_VERTICES);
+                String after = line.substring(verticesIdx + EngineSetting.SHADER_GLSL_VERTICES.length()).trim();
 
-                if (after.startsWith("=")) {
+                if (!after.isEmpty() && after.charAt(0) == EngineSetting.SHADER_GLSL_ASSIGN) {
 
                     String rest = after.substring(1).trim();
-                    StringBuilder num = new StringBuilder();
+                    StringBuilder stringBuilder = new StringBuilder();
 
                     for (int j = 0; j < rest.length(); j++)
                         if (Character.isDigit(rest.charAt(j)))
-                            num.append(rest.charAt(j));
+                            stringBuilder.append(rest.charAt(j));
                         else
                             break;
 
-                    if (num.length() > 0)
-                        return Integer.parseInt(num.toString());
+                    if (stringBuilder.length() > 0)
+                        return Integer.parseInt(stringBuilder.toString());
                 }
             }
         }

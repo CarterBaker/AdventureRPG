@@ -23,10 +23,11 @@ public class MaterialData extends DataPackage {
     private final int materialID;
     private final ShaderHandle shaderHandle;
 
-    // Source UBOs — shared reference, never cloned
+    // Source UBOs
     private final Object2ObjectOpenHashMap<String, UBOHandle> sourceUBOs;
+    private final UBOHandle[] sourceUBOArray;
 
-    // Per-instance state — deep-copied on clone
+    // Per Instance State
     private final Object2ObjectOpenHashMap<String, UniformStruct<?>> uniforms;
     private final ObjectArrayList<String> uniformKeys;
     private final Int2ObjectOpenHashMap<UBOInstance> instanceUBOs;
@@ -44,6 +45,7 @@ public class MaterialData extends DataPackage {
         this.materialID = materialID;
         this.shaderHandle = shaderHandle;
         this.sourceUBOs = sourceUBOs;
+        this.sourceUBOArray = sourceUBOs.values().toArray(new UBOHandle[sourceUBOs.size()]);
         this.uniforms = uniforms;
         this.uniformKeys = new ObjectArrayList<>(uniforms.keySet());
         this.instanceUBOs = new Int2ObjectOpenHashMap<>();
@@ -51,29 +53,31 @@ public class MaterialData extends DataPackage {
 
     // Constructor — clone \\
 
-    public MaterialData(MaterialData source) {
+    public MaterialData(MaterialData materialData) {
 
-        // Identity — shared, never copied
-        this.materialName = source.materialName;
-        this.materialID = source.materialID;
-        this.shaderHandle = source.shaderHandle;
-        this.sourceUBOs = source.sourceUBOs;
+        // Identity
+        this.materialName = materialData.materialName;
+        this.materialID = materialData.materialID;
+        this.shaderHandle = materialData.shaderHandle;
+        this.sourceUBOs = materialData.sourceUBOs;
+        this.sourceUBOArray = materialData.sourceUBOArray;
 
-        // Per-instance state — deep copy
-        this.uniforms = new Object2ObjectOpenHashMap<>(source.uniforms.size());
-        this.uniformKeys = new ObjectArrayList<>(source.uniformKeys);
+        // Per Instance State
+        this.uniforms = new Object2ObjectOpenHashMap<>(materialData.uniforms.size());
+        this.uniformKeys = new ObjectArrayList<>(materialData.uniformKeys);
         this.instanceUBOs = new Int2ObjectOpenHashMap<>();
 
-        for (int i = 0; i < source.uniformKeys.size(); i++) {
-            String key = source.uniformKeys.get(i);
-            this.uniforms.put(key, source.uniforms.get(key).clone());
+        for (int i = 0; i < materialData.uniformKeys.size(); i++) {
+            String key = materialData.uniformKeys.get(i);
+
+            this.uniforms.put(key, materialData.uniforms.get(key).clone());
         }
     }
 
     // Utility \\
 
-    public void setUBO(UBOInstance ubo) {
-        instanceUBOs.put(ubo.getBindingPoint(), ubo);
+    public void setUBO(UBOInstance uboInstance) {
+        instanceUBOs.put(uboInstance.getBindingPoint(), uboInstance);
     }
 
     @SuppressWarnings("unchecked")
@@ -103,6 +107,10 @@ public class MaterialData extends DataPackage {
 
     public Object2ObjectOpenHashMap<String, UBOHandle> getSourceUBOs() {
         return sourceUBOs;
+    }
+
+    public UBOHandle[] getSourceUBOArray() {
+        return sourceUBOArray;
     }
 
     public Int2ObjectOpenHashMap<UBOInstance> getInstanceUBOs() {

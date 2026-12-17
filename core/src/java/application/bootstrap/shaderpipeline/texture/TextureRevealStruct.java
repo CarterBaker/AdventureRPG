@@ -22,6 +22,7 @@ public class TextureRevealStruct extends StructPackage {
     // Constructor \\
 
     public TextureRevealStruct(float[] levelShares, int revealColor, int tintableColor) {
+
         this.levelShares = levelShares;
         this.revealColor = revealColor;
         this.tintableColor = tintableColor;

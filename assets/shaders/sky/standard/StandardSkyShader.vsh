@@ -1,5 +1,10 @@
 #version 330 core
 
+/*
+ * Vertex stage of the sky dome: each vertex hands on its direction from the camera, and the dome is drawn at the
+ * far plane.
+ */
+
 in vec3 a_position;
 out vec3 v_dir;
 

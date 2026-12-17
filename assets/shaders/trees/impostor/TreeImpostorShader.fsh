@@ -1,5 +1,11 @@
 #version 400 core
 
+/*
+ * Fragment stage of tree impostors: the three nearest baked frames are blended, a texel below the cutoff or still
+ * fading in or out by the trees' dither is discarded, and the baked normal, turned back by the tree's turn, goes to
+ * the geometry buffer with the cloud shadow over it.
+ */
+
 in vec3       vWorldPos;
 in vec2       vQuad;
 flat in vec2  vFrameA;
@@ -21,25 +27,20 @@ layout(location = 1) out vec4 gNormal;
 layout(location = 2) out vec4 gMaterial;
 layout(location = 3) out vec4 gSurface;
 
-// A far tree's impostor written into the G-buffer as its tree would be: the albedo, darkened by the occlusion it was
-// baked with, blended from the three nearest frames and cut out where they show no tree, the baked normal turned with
-// the tree into view space, and the sky's shade at its own place; it rises in or falls away through the trees'
-// dither while its fade runs.
-
 void main() {
     if (isTreeImpostorFaded(vFade.x, vFade.y))
-    discard;
+        discard;
 
     vec4 albedo = sampleTreeImpostor(u_impostorAlbedo, vQuad, vFrameA, vFrameB, vFrameC, vWeights, vLayer);
 
-    if (albedo.a < TREE_IMPOSTOR_CUTOFF)
-    discard;
+    if (albedo.a < ENGINE_TREE_IMPOSTOR_CUTOFF)
+        discard;
 
     vec3 baked  = sampleTreeImpostor(u_impostorNormal, vQuad, vFrameA, vFrameB, vFrameC, vWeights, vLayer).xyz;
     vec3 normal = turnTreeImpostor(baked * 2.0 - 1.0, vTurn);
 
     gAlbedo   = vec4(albedo.rgb, 1.0);
     gNormal   = vec4(normalize(mat3(u_view) * normal), 1.0);
-    gMaterial = vec4(resolveTreeSunVisibility(vWorldPos), TREE_IMPOSTOR_SPECULAR, 1.0, 1.0);
+    gMaterial = vec4(resolveCloudSunVisibility(vWorldPos), TREE_IMPOSTOR_SPECULAR, 1.0, 1.0);
     gSurface  = GBUFFER_SURFACE_NONE;
 }

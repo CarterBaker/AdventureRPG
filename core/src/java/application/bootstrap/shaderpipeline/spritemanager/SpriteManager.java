@@ -37,7 +37,7 @@ public class SpriteManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> spriteName2SpriteID;
     private ObjectArrayList<SpriteHandle> spriteID2SpriteHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -50,6 +50,7 @@ public class SpriteManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.materialManager = get(MaterialManager.class);
         this.modelManager = get(ModelManager.class);
         this.uboManager = get(UBOManager.class);
@@ -60,10 +61,10 @@ public class SpriteManager extends ManagerPackage {
 
         for (int spriteID = 0; spriteID < spriteID2SpriteHandle.size(); spriteID++) {
 
-            SpriteHandle handle = spriteID2SpriteHandle.get(spriteID);
+            SpriteHandle spriteHandle = spriteID2SpriteHandle.get(spriteID);
 
-            if (handle != null)
-                SpriteGLSLUtility.deleteSprite(handle.getGpuHandle());
+            if (spriteHandle != null)
+                SpriteGLSLUtility.deleteSprite(spriteHandle.getGpuHandle());
         }
 
         RegistryUtility.clearPalette(spriteName2SpriteID, spriteID2SpriteHandle);
@@ -71,9 +72,13 @@ public class SpriteManager extends ManagerPackage {
 
     // Management \\
 
-    void addSpriteHandle(String spriteName, SpriteHandle handle) {
+    void addSpriteHandle(String spriteName, SpriteHandle spriteHandle) {
         RegistryUtility.registerHandle(
-                spriteName2SpriteID, spriteID2SpriteHandle, spriteName, handle, EngineSetting.REGISTRY_INT_ID_COUNT);
+                spriteName2SpriteID,
+                spriteID2SpriteHandle,
+                spriteName,
+                spriteHandle,
+                EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
     // Accessible \\
@@ -104,12 +109,12 @@ public class SpriteManager extends ManagerPackage {
 
     public SpriteHandle getSpriteHandleFromSpriteID(int spriteID) {
 
-        SpriteHandle handle = RegistryUtility.getHandle(spriteID2SpriteHandle, spriteID);
+        SpriteHandle spriteHandle = RegistryUtility.getHandle(spriteID2SpriteHandle, spriteID);
 
-        if (handle == null)
+        if (spriteHandle == null)
             throwException("Sprite ID not found: " + spriteID);
 
-        return handle;
+        return spriteHandle;
     }
 
     public SpriteHandle getSpriteHandleFromSpriteName(String spriteName) {
@@ -118,43 +123,45 @@ public class SpriteManager extends ManagerPackage {
 
     public SpriteInstance cloneSprite(String spriteName) {
 
-        SpriteHandle handle = getSpriteHandleFromSpriteName(spriteName);
+        SpriteHandle spriteHandle = getSpriteHandleFromSpriteName(spriteName);
 
-        SpriteLoader loader = (SpriteLoader) internalLoader;
+        SpriteLoader spriteLoader = (SpriteLoader) internalLoader;
 
-        MaterialInstance material = materialManager.cloneMaterial(loader.getDefaultMaterialID());
-        material.setUniform(EngineSetting.UNIFORM_SPRITE, handle.getGpuHandle());
+        MaterialInstance materialInstance = materialManager.cloneMaterial(spriteLoader.getDefaultMaterialID());
 
-        UBOHandle sliceHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SLICE_DATA_UBO);
-        UBOInstance sliceData = uboManager.createUBOInstance(sliceHandle);
+        materialInstance.setUniform(EngineSetting.UNIFORM_SPRITE, spriteHandle.getGpuHandle());
 
-        sliceData.updateUniform(EngineSetting.UNIFORM_BORDER, new Vector4(
-                handle.getBorderLeft(),
-                handle.getBorderBottom(),
-                handle.getBorderRight(),
-                handle.getBorderTop()));
-        sliceData.updateUniform(EngineSetting.UNIFORM_TEX_SIZE, new Vector2(
-                (float) handle.getWidth(),
-                (float) handle.getHeight()));
-        sliceData.updateUniform(EngineSetting.SPRITE_STRETCH_UNIFORM, handle.isStretch() ? 1f : 0f);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SLICE_DATA_UBO);
+        UBOInstance uboInstance = uboManager.createUBOInstance(uboHandle);
 
-        uboManager.push(sliceData);
+        uboInstance.updateUniform(EngineSetting.UNIFORM_BORDER, new Vector4(
+                spriteHandle.getBorderLeft(),
+                spriteHandle.getBorderBottom(),
+                spriteHandle.getBorderRight(),
+                spriteHandle.getBorderTop()));
+        uboInstance.updateUniform(EngineSetting.UNIFORM_TEX_SIZE, new Vector2(
+                (float) spriteHandle.getWidth(),
+                (float) spriteHandle.getHeight()));
+        uboInstance.updateUniform(EngineSetting.SPRITE_STRETCH_UNIFORM, spriteHandle.isStretch() ? 1f : 0f);
 
-        material.setUBO(sliceData);
+        uboManager.push(uboInstance);
+
+        materialInstance.setUBO(uboInstance);
 
         ModelInstance modelInstance = modelManager.createModel(
-                loader.getDefaultMeshHandle(),
-                material);
+                spriteLoader.getDefaultMeshHandle(),
+                materialInstance);
 
-        SpriteData clonedData = new SpriteData(
-                handle.getSpriteData(),
+        SpriteData spriteData = new SpriteData(
+                spriteHandle.getSpriteData(),
                 modelInstance,
-                sliceData);
+                uboInstance);
 
-        SpriteInstance instance = create(SpriteInstance.class);
-        instance.constructor(clonedData);
+        SpriteInstance spriteInstance = create(SpriteInstance.class);
 
-        return instance;
+        spriteInstance.constructor(spriteData);
+
+        return spriteInstance;
     }
 
     public void releaseSprite(SpriteInstance spriteInstance) {

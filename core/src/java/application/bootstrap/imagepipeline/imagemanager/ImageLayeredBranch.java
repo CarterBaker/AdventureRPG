@@ -32,13 +32,13 @@ class ImageLayeredBranch extends BranchPackage {
     private ImageManager imageManager;
 
     // Scratch
-    private ImageRegionStruct regionScratch;
+    private ImageRegionStruct scratchImageRegionStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.regionScratch = new ImageRegionStruct();
+        this.scratchImageRegionStruct = new ImageRegionStruct();
     }
 
     @Override
@@ -48,200 +48,198 @@ class ImageLayeredBranch extends BranchPackage {
 
     // Open \\
 
-    // The document the image's flattened layers are shown through
-    void openComposite(ImageLayeredInstance layered) {
-        layered.setComposite(imageManager.openImage(
-                toDocumentName(layered, EngineSetting.IMAGE_DOCUMENT_COMPOSITE),
-                layered.getFile(),
-                layered.getStack().getComposite(),
+    void openComposite(ImageLayeredInstance imageLayeredInstance) {
+        imageLayeredInstance.setComposite(imageManager.openImage(
+                toDocumentName(imageLayeredInstance, EngineSetting.IMAGE_DOCUMENT_COMPOSITE),
+                imageLayeredInstance.getFile(),
+                imageLayeredInstance.getStack().getComposite(),
                 false));
     }
 
-    // A layer on top of the stack as an image document, laid flat into the composite whenever anything changes it
     ImageDocumentInstance openLayer(
-            ImageLayeredInstance layered,
+            ImageLayeredInstance imageLayeredInstance,
             Pixmap pixmap,
             String layerName,
             float opacity,
             boolean visible) {
 
-        ImageLayerStackStruct stack = layered.getStack();
-        String imageName = toDocumentName(layered, EngineSetting.IMAGE_DOCUMENT_LAYER + stack.getNextLayerNumber());
-        ImageDocumentInstance layer = imageManager.openImage(imageName, layered.getFile(), pixmap, false);
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        String imageName = toDocumentName(
+                imageLayeredInstance, EngineSetting.IMAGE_DOCUMENT_LAYER + imageLayerStackStruct.getNextLayerNumber());
+        ImageDocumentInstance imageDocumentInstance = imageManager.openImage(
+                imageName, imageLayeredInstance.getFile(), pixmap, false);
 
         imageManager.addEditListener(imageName, region -> recomposite(
-                layered, region.getMinX(), region.getMinY(), region.getMaxX(), region.getMaxY()));
-        stack.addLayer(layer, layerName, opacity, visible);
+                imageLayeredInstance, region.getMinX(), region.getMinY(), region.getMaxX(), region.getMaxY()));
+        imageLayerStackStruct.addLayer(imageDocumentInstance, layerName, opacity, visible);
 
-        return layer;
+        return imageDocumentInstance;
     }
 
     // Composite \\
 
-    void recomposite(ImageLayeredInstance layered, int minX, int minY, int maxX, int maxY) {
+    void recomposite(ImageLayeredInstance imageLayeredInstance, int minX, int minY, int maxX, int maxY) {
 
-        imageManager.compositeLayers(layered.getStack(), minX, minY, maxX, maxY);
-        regionScratch.clear();
-        regionScratch.include(minX, minY);
-        regionScratch.include(maxX, maxY);
-        layered.getComposite().queueUpload(regionScratch);
+        imageManager.compositeLayers(imageLayeredInstance.getStack(), minX, minY, maxX, maxY);
+        scratchImageRegionStruct.clear();
+        scratchImageRegionStruct.include(minX, minY);
+        scratchImageRegionStruct.include(maxX, maxY);
+        imageLayeredInstance.getComposite().queueUpload(scratchImageRegionStruct);
     }
 
-    void recompositeAll(ImageLayeredInstance layered) {
-        recomposite(layered, 0, 0, layered.getWidth() - 1, layered.getHeight() - 1);
+    void recompositeAll(ImageLayeredInstance imageLayeredInstance) {
+        recomposite(
+                imageLayeredInstance, 0, 0, imageLayeredInstance.getWidth() - 1, imageLayeredInstance.getHeight() - 1);
     }
 
     // Layers \\
 
-    // A clear layer on top, picked; false when the image holds as many layers as it may
-    boolean addLayer(ImageLayeredInstance layered) {
+    boolean addLayer(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        if (stack.getLayerCount() >= EngineSetting.IMAGE_MAX_LAYERS)
+        if (imageLayerStackStruct.getLayerCount() >= EngineSetting.IMAGE_MAX_LAYERS)
             return false;
 
-        openLayer(layered, new Pixmap(layered.getWidth(), layered.getHeight(), Pixmap.Format.RGBA8888),
-                EngineSetting.IMAGE_LAYER_NAME + stack.getNextLayerNumber(), 1f, true);
-        stack.setActiveLayer(stack.getLayerCount() - 1);
-        changed(layered);
+        openLayer(imageLayeredInstance, new Pixmap(
+                imageLayeredInstance.getWidth(), imageLayeredInstance.getHeight(), Pixmap.Format.RGBA8888),
+                EngineSetting.IMAGE_LAYER_NAME + imageLayerStackStruct.getNextLayerNumber(), 1f, true);
+        imageLayerStackStruct.setActiveLayer(imageLayerStackStruct.getLayerCount() - 1);
+        changed(imageLayeredInstance);
 
         return true;
     }
 
-    // The layer picked removed with its history, the one below it picked next; false for the last layer, which stays
-    boolean removeLayer(ImageLayeredInstance layered) {
+    boolean removeLayer(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct stack = layered.getStack();
-        int layerIndex = stack.getActiveLayer();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        int layerIndex = imageLayerStackStruct.getActiveLayer();
 
-        if (stack.getLayerCount() <= 1)
+        if (imageLayerStackStruct.getLayerCount() <= 1)
             return false;
 
-        closeDocument(layered, stack.removeLayer(layerIndex));
-        stack.setActiveLayer(Math.max(0, layerIndex - 1));
-        changed(layered);
+        closeDocument(imageLayeredInstance, imageLayerStackStruct.removeLayer(layerIndex));
+        imageLayerStackStruct.setActiveLayer(Math.max(0, layerIndex - 1));
+        changed(imageLayeredInstance);
 
         return true;
     }
 
-    // The layer painted moved a place up the stack, or down for a negative step — false at either end
-    boolean moveLayer(ImageLayeredInstance layered, int direction) {
+    boolean moveLayer(ImageLayeredInstance imageLayeredInstance, int direction) {
 
-        ImageLayerStackStruct stack = layered.getStack();
-        int layerIndex = stack.getActiveLayer();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        int layerIndex = imageLayerStackStruct.getActiveLayer();
         int targetIndex = layerIndex + direction;
 
-        if (targetIndex < 0 || targetIndex >= stack.getLayerCount())
+        if (targetIndex < 0 || targetIndex >= imageLayerStackStruct.getLayerCount())
             return false;
 
-        stack.moveLayer(layerIndex, targetIndex);
-        changed(layered);
+        imageLayerStackStruct.moveLayer(layerIndex, targetIndex);
+        changed(imageLayeredInstance);
 
         return true;
     }
 
-    // False for an index no layer stands at
-    boolean selectLayer(ImageLayeredInstance layered, int layerIndex) {
+    boolean selectLayer(ImageLayeredInstance imageLayeredInstance, int layerIndex) {
 
-        if (layerIndex < 0 || layerIndex >= layered.getStack().getLayerCount())
+        if (layerIndex < 0 || layerIndex >= imageLayeredInstance.getStack().getLayerCount())
             return false;
 
-        layered.getStack().setActiveLayer(layerIndex);
+        imageLayeredInstance.getStack().setActiveLayer(layerIndex);
 
         return true;
     }
 
-    boolean toggleLayerVisible(ImageLayeredInstance layered, int layerIndex) {
+    boolean toggleLayerVisible(ImageLayeredInstance imageLayeredInstance, int layerIndex) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        if (layerIndex < 0 || layerIndex >= stack.getLayerCount())
+        if (layerIndex < 0 || layerIndex >= imageLayerStackStruct.getLayerCount())
             return false;
 
-        stack.setLayerVisible(layerIndex, !stack.isLayerVisible(layerIndex));
-        changed(layered);
+        imageLayerStackStruct.setLayerVisible(layerIndex, !imageLayerStackStruct.isLayerVisible(layerIndex));
+        changed(imageLayeredInstance);
 
         return true;
     }
 
-    void setOpacity(ImageLayeredInstance layered, float opacity) {
+    void setOpacity(ImageLayeredInstance imageLayeredInstance, float opacity) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        stack.setOpacity(stack.getActiveLayer(), Math.clamp(opacity, 0f, 1f));
-        changed(layered);
+        imageLayerStackStruct.setOpacity(imageLayerStackStruct.getActiveLayer(), Math.clamp(opacity, 0f, 1f));
+        changed(imageLayeredInstance);
     }
 
-    void renameLayer(ImageLayeredInstance layered, String layerName) {
+    void renameLayer(ImageLayeredInstance imageLayeredInstance, String layerName) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        stack.setLayerName(stack.getActiveLayer(), layerName.strip());
-        stack.markLayersChanged(true);
+        imageLayerStackStruct.setLayerName(imageLayerStackStruct.getActiveLayer(), layerName.strip());
+        imageLayerStackStruct.markLayersChanged(true);
     }
 
-    // The layer whose document carries the name given, INDEX_NOT_FOUND for none
-    int findLayer(ImageLayeredInstance layered, String documentName) {
+    int findLayer(ImageLayeredInstance imageLayeredInstance, String documentName) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < stack.getLayerCount(); i++)
-            if (stack.getLayer(i).getImageName().equals(documentName))
+        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
+            if (imageLayerStackStruct.getLayer(i).getImageName().equals(documentName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // A change to the stack: laid flat again and marked unsaved
-    private void changed(ImageLayeredInstance layered) {
-        layered.getStack().markLayersChanged(true);
-        recompositeAll(layered);
+    private void changed(ImageLayeredInstance imageLayeredInstance) {
+
+        imageLayeredInstance.getStack().markLayersChanged(true);
+        recompositeAll(imageLayeredInstance);
     }
 
     // Saved \\
 
-    // Every layer and the stack marked as saved
-    void markSaved(ImageLayeredInstance layered) {
+    void markSaved(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < stack.getLayerCount(); i++)
-            stack.getLayer(i).markSaved();
+        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
+            imageLayerStackStruct.getLayer(i).markSaved();
 
-        stack.markLayersChanged(false);
+        imageLayerStackStruct.markLayersChanged(false);
     }
 
     // History \\
 
-    // A document painted since its revision stood at the one given becomes the image's newest undo step; false when
-    // it was not painted
-    boolean recordStep(ImageLayeredInstance layered, ImageDocumentInstance document, int revisionBefore) {
+    boolean recordStep(
+            ImageLayeredInstance imageLayeredInstance,
+            ImageDocumentInstance imageDocumentInstance,
+            int revisionBefore) {
 
-        if (document.getRevision() == revisionBefore)
+        if (imageDocumentInstance.getRevision() == revisionBefore)
             return false;
 
-        layered.getUndoDocuments().add(document);
-        layered.getRedoDocuments().clear();
+        imageLayeredInstance.getUndoDocuments().add(imageDocumentInstance);
+        imageLayeredInstance.getRedoDocuments().clear();
 
-        while (layered.getUndoDocuments().size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
-            layered.getUndoDocuments().remove(0);
+        while (imageLayeredInstance.getUndoDocuments().size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
+            imageLayeredInstance.getUndoDocuments().remove(0);
 
         return true;
     }
 
-    // The newest step undone, or the newest undone step redone, across every document; false when none was
-    boolean stepHistory(ImageLayeredInstance layered, boolean back) {
+    boolean stepHistory(ImageLayeredInstance imageLayeredInstance, boolean back) {
 
-        ObjectArrayList<ImageDocumentInstance> from = back ? layered.getUndoDocuments() : layered.getRedoDocuments();
-        ObjectArrayList<ImageDocumentInstance> to = back ? layered.getRedoDocuments() : layered.getUndoDocuments();
+        ObjectArrayList<ImageDocumentInstance> from = back ? imageLayeredInstance.getUndoDocuments()
+                : imageLayeredInstance.getRedoDocuments();
+        ObjectArrayList<ImageDocumentInstance> to = back ? imageLayeredInstance.getRedoDocuments()
+                : imageLayeredInstance.getUndoDocuments();
 
         while (!from.isEmpty()) {
 
-            ImageDocumentInstance document = from.pop();
+            ImageDocumentInstance imageDocumentInstance = from.pop();
 
-            if (back ? imageManager.undo(document) : imageManager.redo(document)) {
-                to.push(document);
+            if (back ? imageManager.undo(imageDocumentInstance) : imageManager.redo(imageDocumentInstance)) {
+                to.push(imageDocumentInstance);
                 return true;
             }
         }
@@ -251,28 +249,26 @@ class ImageLayeredBranch extends BranchPackage {
 
     // Close \\
 
-    // A document no longer held, let go with its undo steps
-    void closeDocument(ImageLayeredInstance layered, ImageDocumentInstance document) {
-        layered.getUndoDocuments().removeIf(step -> step == document);
-        layered.getRedoDocuments().removeIf(step -> step == document);
-        imageManager.closeImage(document.getImageName());
+    void closeDocument(ImageLayeredInstance imageLayeredInstance, ImageDocumentInstance imageDocumentInstance) {
+
+        imageLayeredInstance.getUndoDocuments().removeIf(step -> step == imageDocumentInstance);
+        imageLayeredInstance.getRedoDocuments().removeIf(step -> step == imageDocumentInstance);
+        imageManager.closeImage(imageDocumentInstance.getImageName());
     }
 
-    // Every layer and the composite let go, as the image closes
-    void closeLayers(ImageLayeredInstance layered) {
+    void closeLayers(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < stack.getLayerCount(); i++)
-            imageManager.closeImage(stack.getLayer(i).getImageName());
+        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
+            imageManager.closeImage(imageLayerStackStruct.getLayer(i).getImageName());
 
-        if (layered.getComposite() != null)
-            imageManager.closeImage(layered.getComposite().getImageName());
+        if (imageLayeredInstance.getComposite() != null)
+            imageManager.closeImage(imageLayeredInstance.getComposite().getImageName());
     }
 
     // File \\
 
-    // The size a file records, zero where it records none
     int readWidth(ArpgObjectStruct arpg) {
         return ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_WIDTH, 0);
     }
@@ -281,78 +277,81 @@ class ImageLayeredBranch extends BranchPackage {
         return ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_HEIGHT, 0);
     }
 
-    // The layers of a file laid into an image made at the file's size; false when a layer will not decode
-    boolean readLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
+    boolean readLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
         ArpgArrayStruct layerArray = ArpgUtility.validateArray(arpg, EngineSetting.IMAGE_FILE_KEY_LAYERS);
 
         for (int i = 0; i < layerArray.size(); i++) {
 
             ArpgObjectStruct layerArpg = layerArray.get(i).getAsObject();
-            Pixmap pixmap = decode(layered, ArpgUtility.validateBytes(layerArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS));
+            Pixmap pixmap = decode(
+                    imageLayeredInstance, ArpgUtility.validateBytes(layerArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS));
 
             if (pixmap == null)
                 return false;
 
             openLayer(
-                    layered,
+                    imageLayeredInstance,
                     pixmap,
                     ArpgUtility.validateString(layerArpg, EngineSetting.IMAGE_FILE_KEY_NAME),
                     ArpgUtility.validateFloat(layerArpg, EngineSetting.IMAGE_FILE_KEY_OPACITY),
                     ArpgUtility.validateBoolean(layerArpg, EngineSetting.IMAGE_FILE_KEY_VISIBLE));
         }
 
-        if (stack.getLayerCount() == 0)
+        if (imageLayerStackStruct.getLayerCount() == 0)
             return false;
 
-        stack.setActiveLayer(Math.clamp(
-                ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0), 0, stack.getLayerCount() - 1));
-        stack.setNextLayerNumber(Math.max(
-                stack.getNextLayerNumber(),
-                ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, stack.getNextLayerNumber())));
+        imageLayerStackStruct.setActiveLayer(Math.clamp(
+                ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0),
+                0,
+                imageLayerStackStruct.getLayerCount() - 1));
+        imageLayerStackStruct.setNextLayerNumber(Math.max(
+                imageLayerStackStruct.getNextLayerNumber(),
+                ArpgUtility.getInt(
+                        arpg, EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber())));
 
         return true;
     }
 
-    // A file's image bytes as pixels, refused where they are not an image of the layered image's size
-    Pixmap decode(ImageLayeredInstance layered, byte[] bytes) {
+    Pixmap decode(ImageLayeredInstance imageLayeredInstance, byte[] bytes) {
 
         Pixmap pixmap = imageManager.decodeImage(bytes);
 
         if (pixmap == null)
             return null;
 
-        if (pixmap.getWidth() == layered.getWidth() && pixmap.getHeight() == layered.getHeight())
+        if (pixmap.getWidth() == imageLayeredInstance.getWidth()
+                && pixmap.getHeight() == imageLayeredInstance.getHeight())
             return pixmap;
 
         pixmap.dispose();
-        errorLog("An image layer does not match its image's size: " + layered.getFile().getAbsolutePath());
+        errorLog("An image layer does not match its image's size: " + imageLayeredInstance.getFile().getAbsolutePath());
+
         return null;
     }
 
-    // The size and layers written into a file's object; false when a layer cannot be encoded
-    boolean writeLayers(ImageLayeredInstance layered, ArpgObjectStruct arpg) {
+    boolean writeLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
 
-        ImageLayerStackStruct stack = layered.getStack();
+        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
         ArpgArrayStruct layerArray = new ArpgArrayStruct();
 
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_WIDTH, layered.getWidth());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_HEIGHT, layered.getHeight());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, stack.getActiveLayer());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, stack.getNextLayerNumber());
+        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_WIDTH, imageLayeredInstance.getWidth());
+        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_HEIGHT, imageLayeredInstance.getHeight());
+        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, imageLayerStackStruct.getActiveLayer());
+        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber());
 
-        for (int i = 0; i < stack.getLayerCount(); i++) {
+        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++) {
 
             ArpgObjectStruct layerArpg = new ArpgObjectStruct();
-            byte[] pixels = imageManager.encodeImage(stack.getLayer(i).getPixmap());
+            byte[] pixels = imageManager.encodeImage(imageLayerStackStruct.getLayer(i).getPixmap());
 
             if (pixels == null)
                 return false;
 
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NAME, stack.getLayerName(i));
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_OPACITY, stack.getOpacity(i));
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_VISIBLE, stack.isLayerVisible(i));
+            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NAME, imageLayerStackStruct.getLayerName(i));
+            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_OPACITY, imageLayerStackStruct.getOpacity(i));
+            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_VISIBLE, imageLayerStackStruct.isLayerVisible(i));
             layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_PIXELS, pixels);
             layerArray.add(layerArpg);
         }
@@ -364,8 +363,8 @@ class ImageLayeredBranch extends BranchPackage {
 
     // Utility \\
 
-    // A document's name in ImageManager, unique to its image: the image's prefix, its name and the part it shows
-    String toDocumentName(ImageLayeredInstance layered, String part) {
-        return layered.getDocumentPrefix() + layered.getImageName() + EngineSetting.IMAGE_DOCUMENT_SEPARATOR + part;
+    String toDocumentName(ImageLayeredInstance imageLayeredInstance, String part) {
+        return imageLayeredInstance.getDocumentPrefix() + imageLayeredInstance.getImageName()
+                + EngineSetting.IMAGE_DOCUMENT_SEPARATOR + part;
     }
 }

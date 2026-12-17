@@ -4,9 +4,11 @@ import java.io.File;
 
 import application.bootstrap.shaderpipeline.ubo.UBOData;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
+import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
 import application.bootstrap.shaderpipeline.uniforms.UniformType;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -16,13 +18,14 @@ class UBOBuilder extends BuilderPackage {
     /*
      * Parses UBO ARPG descriptors into UBOHandles during bootstrap. Checks the
      * manager palette before creating anything — if the block is already registered
-     * the existing handle is returned immediately and nothing is allocated.
+     * the existing handle is returned immediately and nothing is allocated. Array
+     * counts name the EngineSetting that sizes them.
      */
 
     // Internal
     private UBOManager uboManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -34,52 +37,44 @@ class UBOBuilder extends BuilderPackage {
     UBOHandle parse(File file) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String blockName = ArpgUtility.validateString(arpg, "blockName");
+        String blockName = ArpgUtility.validateString(arpg, EngineSetting.UBO_KEY_BLOCK_NAME);
 
         if (uboManager.hasUBO(blockName))
             return uboManager.getUBOHandleFromUBOName(blockName);
 
-        int binding = arpg.has("binding")
-                ? arpg.get("binding").getAsInt()
-                : UBOData.UNSPECIFIED_BINDING;
+        int binding = ArpgUtility.getInt(
+                arpg, EngineSetting.UBO_KEY_BINDING, EngineSetting.SHADER_UBO_UNSPECIFIED_BINDING);
 
-        UBOData data = new UBOData(blockName, binding);
-        UBOHandle handle = create(UBOHandle.class);
-        handle.constructor(data);
+        UBOData uboData = new UBOData(blockName, binding);
+        UBOHandle uboHandle = create(UBOHandle.class);
 
-        parseUniforms(arpg, handle, blockName);
+        uboHandle.constructor(uboData);
 
-        return handle;
+        parseUniforms(arpg, uboHandle, blockName);
+
+        return uboHandle;
     }
 
-    private void parseUniforms(ArpgObjectStruct arpg, UBOHandle handle, String blockName) {
+    private void parseUniforms(ArpgObjectStruct arpg, UBOHandle uboHandle, String blockName) {
 
-        if (!arpg.has("uniforms"))
-            throwException("UBO '" + blockName + "' ARPG is missing required 'uniforms' array");
+        ArpgArrayStruct uniformsArpg = ArpgUtility.validateArray(arpg, EngineSetting.UBO_KEY_UNIFORMS);
 
-        ArpgArrayStruct array = arpg.getAsArray("uniforms");
+        for (int i = 0; i < uniformsArpg.size(); i++) {
 
-        for (int i = 0; i < array.size(); i++) {
+            ArpgObjectStruct uniformArpg = uniformsArpg.get(i).getAsObject();
+            String name = ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_NAME);
+            String type = ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_TYPE);
+            int count = ArpgUtility.hasString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_COUNT)
+                    ? ShaderSettingUtility.resolveInt(
+                            ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_COUNT))
+                    : 1;
 
-            ArpgObjectStruct entry = array.get(i).getAsObject();
-
-            if (!entry.has("name"))
-                throwException("UBO '" + blockName + "' uniform entry [" + i + "] missing 'name'");
-
-            if (!entry.has("type"))
-                throwException("UBO '" + blockName + "' uniform entry [" + i + "] missing 'type'");
-
-            String name = entry.get("name").getAsString();
-            String type = entry.get("type").getAsString();
-            int count = entry.has("count") ? entry.get("count").getAsInt() : 1;
-
-            handle.addUniformDeclaration(
+            uboHandle.addUniformDeclaration(
                     new UniformData(parseUniformType(blockName, name, type), name, count));
         }
     }
 
     private UniformType parseUniformType(String blockName, String uniformName, String raw) {
-
         try {
             return UniformType.valueOf(raw);
         } catch (IllegalArgumentException e) {

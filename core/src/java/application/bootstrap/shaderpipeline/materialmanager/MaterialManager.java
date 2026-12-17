@@ -22,7 +22,7 @@ public class MaterialManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> materialName2MaterialID;
     private ObjectArrayList<MaterialHandle> materialID2MaterialHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -41,8 +41,8 @@ public class MaterialManager extends ManagerPackage {
                 EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    void addMaterial(MaterialHandle handle) {
-        materialID2MaterialHandle.set(handle.getMaterialID(), handle);
+    void addMaterial(MaterialHandle materialHandle) {
+        materialID2MaterialHandle.set(materialHandle.getMaterialID(), materialHandle);
     }
 
     // On-Demand \\
@@ -70,12 +70,12 @@ public class MaterialManager extends ManagerPackage {
 
     public MaterialHandle getMaterialHandleFromMaterialID(int materialID) {
 
-        MaterialHandle handle = RegistryUtility.getHandle(materialID2MaterialHandle, materialID);
+        MaterialHandle materialHandle = RegistryUtility.getHandle(materialID2MaterialHandle, materialID);
 
-        if (handle == null)
+        if (materialHandle == null)
             throwException("No handle registered for material ID: " + materialID);
 
-        return handle;
+        return materialHandle;
     }
 
     public MaterialHandle getMaterialHandleFromMaterialName(String materialName) {
@@ -83,18 +83,24 @@ public class MaterialManager extends ManagerPackage {
     }
 
     public MaterialInstance cloneMaterial(String materialName) {
-        MaterialHandle handle = getMaterialHandleFromMaterialName(materialName);
-        MaterialData clonedData = new MaterialData(handle.getMaterialData());
-        MaterialInstance instance = create(MaterialInstance.class);
-        instance.constructor(clonedData);
-        return instance;
+
+        MaterialHandle materialHandle = getMaterialHandleFromMaterialName(materialName);
+        MaterialData materialData = new MaterialData(materialHandle.getMaterialData());
+        MaterialInstance materialInstance = create(MaterialInstance.class);
+
+        materialInstance.constructor(materialData);
+
+        return materialInstance;
     }
 
     public MaterialInstance cloneMaterial(int materialID) {
-        MaterialHandle handle = getMaterialHandleFromMaterialID(materialID);
-        MaterialData clonedData = new MaterialData(handle.getMaterialData());
-        MaterialInstance instance = create(MaterialInstance.class);
-        instance.constructor(clonedData);
-        return instance;
+
+        MaterialHandle materialHandle = getMaterialHandleFromMaterialID(materialID);
+        MaterialData materialData = new MaterialData(materialHandle.getMaterialData());
+        MaterialInstance materialInstance = create(MaterialInstance.class);
+
+        materialInstance.constructor(materialData);
+
+        return materialInstance;
     }
 }

@@ -47,6 +47,7 @@ public final class Vector2IntArrayUniform extends UniformAttributeStruct<Object[
 
         for (int i = 0; i < elementCount; i++) {
             Vector2Int vector = (Vector2Int) value[i];
+
             uniformBuffer.put(vector.x);
             uniformBuffer.put(vector.y);
         }

@@ -1,4 +1,11 @@
 #version 400 core
+
+/*
+ * Vertex stage of tree bark in the chunk grid: each bark vertex is moved into the grid's frame, lifted onto the
+ * macro ground where its chunk stands far, and hands on its place on its quad, the quad's size, its tile, tint,
+ * face, edge kinds and the cover chunk that may take it over.
+ */
+
 layout (location = 0) in vec3  aPos;
 layout (location = 1) in float aTile;
 layout (location = 2) in float aMeta;
@@ -23,10 +30,6 @@ flat out int  vFace;
 flat out int  vEdges;
 flat out int  vCover;
 
-// Wood standing in a chunk: positions are the chunk's own, placed by the grid slot it is drawn in. A macro tile's
-// far tree is placed by the tile's own position the same way, stands on its macro ground and names the chunk its
-// tree roots in (TreeFar).
-
 void main() {
     vWorldPos = vec3(aPos.x + u_gridPosition.x, aPos.y, aPos.z + u_gridPosition.y);
     vWorldPos += resolveTreeFarLift(vWorldPos);
@@ -34,7 +37,7 @@ void main() {
     vLocal    = aEdgeLow.xy;
     vSize     = aEdgeLow.zw;
     vTile     = int(aTile + 0.5);
-    vColor    = unpackTreeColor(aColor);
+    vColor    = unpackPackedColor(int(aColor));
     vFace     = unpackTreeFace(aMeta);
     vEdges    = unpackTreeEdges(aMeta);
     vCover    = int(aCover + 0.5);

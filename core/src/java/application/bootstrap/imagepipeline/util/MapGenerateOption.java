@@ -59,6 +59,7 @@ public enum MapGenerateOption {
     // Constructor \\
 
     MapGenerateOption(String label, float min, float max, float step, float defaultValue, boolean toggle) {
+
         this.label = label;
         this.min = min;
         this.max = max;
@@ -93,7 +94,6 @@ public enum MapGenerateOption {
         return toggle;
     }
 
-    // Every setting at its default, indexed by ordinal, as a map starts
     public static float[] createDefaults() {
 
         float[] values = new float[VALUES.length];
@@ -104,7 +104,6 @@ public enum MapGenerateOption {
         return values;
     }
 
-    // This setting's value among a map's settings, and whether a switch there is on
     public float get(float[] values) {
         return values[ordinal()];
     }
@@ -113,7 +112,6 @@ public enum MapGenerateOption {
         return values[ordinal()] >= EngineSetting.MAP_GENERATE_TOGGLE_ON;
     }
 
-    // A value held to the range and laid on the step
     public float clamp(float value) {
         return Math.clamp(min + Math.round((value - min) / step) * step, min, max);
     }

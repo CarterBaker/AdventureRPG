@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * The Tree Viewer's leaves, shaded exactly as the game shades them into the G-buffer, cut where the sprig has no
+ * leaf, and lit by the editor viewers' light with their own occlusion.
+ */
+
 in vec3       vWorldPos;
 in vec2       vCard;
 flat in vec3  vCenter;
@@ -11,14 +16,12 @@ flat in int   vTile;
 flat in vec3  vColor;
 
 #include "trees/includes/TreeLeafSprig.glsl"
-#include "editor/treeviewer/TreeViewerLight.glsl"
+#include "editor/includes/ViewerLight.glsl"
 
-// The tier's place along the viewer's row; the clusters never turn.
 uniform mat4 u_model;
 
 out vec4 FragColor;
 
-// Leaves in the Tree Viewer: cut from their sprigs and domed exactly as the world's, then lit here.
 void main() {
     vec4 albedo;
     vec4 normal;
@@ -27,7 +30,7 @@ void main() {
     if (!shadeTreeLeaf(
         vWorldPos, vCard, vCenter, vRadii, vCardRadii, vUnderside, vSeed, vTile, vColor, mat3(u_model),
         albedo, normal, material))
-    discard;
+        discard;
 
-    FragColor = vec4(albedo.rgb * resolveTreeViewerLight(normal.xyz, material.z), 1.0);
+    FragColor = vec4(albedo.rgb * resolveViewerLight(normal.xyz, material.z), 1.0);
 }

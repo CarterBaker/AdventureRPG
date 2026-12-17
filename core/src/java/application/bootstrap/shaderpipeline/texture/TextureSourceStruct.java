@@ -24,6 +24,7 @@ public class TextureSourceStruct extends StructPackage {
     // Constructor \\
 
     public TextureSourceStruct(String tileName) {
+
         this.tileName = tileName;
         this.files = new ObjectArrayList<>();
         this.aliases = new ObjectArrayList<>();
@@ -31,9 +32,10 @@ public class TextureSourceStruct extends StructPackage {
 
     // Management \\
 
-    public void addSource(File file, AliasStruct alias) {
+    public void addSource(File file, AliasStruct aliasStruct) {
+
         files.add(file);
-        aliases.add(alias);
+        aliases.add(aliasStruct);
     }
 
     // Accessible \\

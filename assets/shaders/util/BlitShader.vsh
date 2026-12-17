@@ -1,9 +1,14 @@
 #version 330 core
+
+/*
+ * The blit's quad: the whole target, or the rectangle in pixels the blit asks for, carrying the source's UV on.
+ */
+
 layout (location = 0) in vec2 aPos;
 layout (location = 1) in vec2 aTexCoord;
 
-uniform vec4 u_destRect;   // x, y, w, h in pixels — negative sentinel = fullscreen
-uniform vec2 u_resolution; // OS window width, height
+uniform vec4 u_destRect;
+uniform vec2 u_resolution;
 
 out vec2 v_uv;
 
@@ -13,7 +18,6 @@ void main() {
     vec2 pos;
 
     if (u_destRect.x < 0.0) {
-        // Fullscreen — remap unit quad [0,1] to NDC [-1,1]
         pos = aPos * 2.0 - 1.0;
     } else {
         float ndcX = (u_destRect.x / u_resolution.x) * 2.0 - 1.0;

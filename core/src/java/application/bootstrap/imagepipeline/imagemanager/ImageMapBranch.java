@@ -14,19 +14,20 @@ class ImageMapBranch extends BranchPackage {
      */
 
     // Scratch
-    private MapGenerateScratchStruct scratch;
+    private MapGenerateScratchStruct mapGenerateScratchStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.scratch = new MapGenerateScratchStruct();
+        this.mapGenerateScratchStruct = new MapGenerateScratchStruct();
     }
 
     // Generate \\
 
     void generate(ImageMap map, Pixmap source, float[] settings, int[] out) {
-        scratch.prepare(source);
-        map.getGenerator().generate(scratch, settings, out);
+
+        mapGenerateScratchStruct.prepare(source);
+        map.getGenerator().generate(mapGenerateScratchStruct, settings, out);
     }
 }

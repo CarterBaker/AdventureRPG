@@ -1,4 +1,10 @@
 #version 330 core
+
+/*
+ * Vertex stage of a painted item held or worn by a character: the item's painted mesh is placed by its model matrix
+ * at the hand or slot it hangs from, curved toward the horizon and projected.
+ */
+
 layout(location = 0) in vec3  aPos;
 layout(location = 1) in vec3  aNormal;
 layout(location = 2) in vec2  aUV;
@@ -7,7 +13,6 @@ layout(location = 3) in float aTile;
 #include "includes/CameraData.glsl"
 #include "includes/WorldCurvature.glsl"
 
-// Carries the painted item onto its anchor on the posed character.
 uniform mat4 u_model;
 
 out vec2 vUV;

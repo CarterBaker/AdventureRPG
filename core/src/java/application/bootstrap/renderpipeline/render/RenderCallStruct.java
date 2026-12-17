@@ -24,7 +24,7 @@ public class RenderCallStruct extends StructPackage {
     // Internal
     private ModelInstance modelInstance;
     private MaterialInstance materialInstance;
-    private final MaskStruct mask = new MaskStruct();
+    private final MaskStruct maskStruct = new MaskStruct();
     private boolean masked;
 
     // Snapshot
@@ -36,14 +36,14 @@ public class RenderCallStruct extends StructPackage {
 
     // Init \\
 
-    public void init(ModelInstance modelInstance, MaskStruct mask) {
+    public void init(ModelInstance modelInstance, MaskStruct maskStruct) {
 
         this.modelInstance = modelInstance;
         this.materialInstance = modelInstance.getMaterial();
-        this.masked = mask != null;
+        this.masked = maskStruct != null;
 
         if (masked)
-            this.mask.set(mask);
+            this.maskStruct.set(maskStruct);
 
         snapshotUniforms();
         snapshotInstanceUBOs();
@@ -79,8 +79,8 @@ public class RenderCallStruct extends StructPackage {
             instanceUBOs.values().forEach(instanceUBOCollector);
     }
 
-    private void collectInstanceUBO(UBOInstance ubo) {
-        cachedInstanceUBOs[cachedInstanceUBOCount++] = ubo;
+    private void collectInstanceUBO(UBOInstance uboInstance) {
+        cachedInstanceUBOs[cachedInstanceUBOCount++] = uboInstance;
     }
 
     // Accessible \\
@@ -110,7 +110,7 @@ public class RenderCallStruct extends StructPackage {
     }
 
     public MaskStruct getMask() {
-        return masked ? mask : null;
+        return masked ? maskStruct : null;
     }
 
     public boolean hasMask() {

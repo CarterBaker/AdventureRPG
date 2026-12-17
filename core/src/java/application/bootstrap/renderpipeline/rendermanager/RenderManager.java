@@ -50,8 +50,11 @@ public class RenderManager extends ManagerPackage {
     // Window Draw Steps
     private ObjectArrayList<WindowDrawStep> windowDrawSteps;
 
+    // Internal \\
+
     @Override
     protected void create() {
+
         this.windowDrawSteps = new ObjectArrayList<>();
         create(CompositeRenderSystem.class);
         this.renderSystem = create(RenderSystem.class);
@@ -59,6 +62,7 @@ public class RenderManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.cameraManager = get(CameraManager.class);
         this.windowManager = get(WindowManager.class);
         this.uboManager = get(UBOManager.class);
@@ -82,59 +86,63 @@ public class RenderManager extends ManagerPackage {
             return;
         }
 
-        // Pass 1 — logical windows queue into their OS window; no render work here.
-
-        // Pass 2 — OS windows: correct camera, full queue, composite blits, swap.
         for (int i = 0; i < count; i++) {
-            WindowInstance window = (WindowInstance) elements[i];
-            if (!window.hasNativeHandle())
+            WindowInstance windowInstance = (WindowInstance) elements[i];
+
+            if (!windowInstance.hasNativeHandle())
                 continue;
-            internal.windowPlatform.makeContextCurrent(window);
-            internal.windowPlatform.syncWindowSize(window);
-            windowManager.beginRenderWindow(window);
-            draw(window);
-            internal.windowPlatform.swapBuffers(window);
+
+            internal.windowPlatform.makeContextCurrent(windowInstance);
+            internal.windowPlatform.syncWindowSize(windowInstance);
+            windowManager.beginRenderWindow(windowInstance);
+            draw(windowInstance);
+            internal.windowPlatform.swapBuffers(windowInstance);
         }
 
         windowManager.endRenderWindow();
         internal.windowPlatform.restoreMainContext();
     }
 
-    public void draw(WindowInstance window) {
-        profilerManager.beginGpuFrame(window);
+    public void draw(WindowInstance windowInstance) {
+
+        profilerManager.beginGpuFrame(windowInstance);
         uboManager.bindBuffersForCurrentContext();
-        prepareWindow(window);
-        cameraManager.pushCamera(window);
-        fboManager.resizeWindowRelative(window, window.getWidth(), window.getHeight());
-        fboRenderSystem.pushCaptures(window);
-        renderSystem.drawToMappedTargets(window);
-        fboRenderSystem.pushBlits(window);
-        drawFinal(window);
-        profilerManager.endGpuScope(window);
+        prepareWindow(windowInstance);
+        cameraManager.pushCamera(windowInstance);
+        fboManager.resizeWindowRelative(windowInstance, windowInstance.getWidth(), windowInstance.getHeight());
+        fboRenderSystem.pushCaptures(windowInstance);
+        renderSystem.drawToMappedTargets(windowInstance);
+        fboRenderSystem.pushBlits(windowInstance);
+        drawFinal(windowInstance);
+        profilerManager.endGpuScope(windowInstance);
     }
 
-    public void draw(FBOInstance target) {
-        WindowInstance window = resolveDefaultWindow();
-        if (window == null)
+    public void draw(FBOInstance fboInstance) {
+
+        WindowInstance windowInstance = resolveDefaultWindow();
+
+        if (windowInstance == null)
             return;
 
         uboManager.bindBuffersForCurrentContext();
-        prepareWindow(window);
-        cameraManager.pushCamera(window);
-        fboManager.resizeWindowRelative(window, window.getWidth(), window.getHeight());
-        renderSystem.drawToMappedTargets(window);
-        fboRenderSystem.pushBlits(window);
-        renderSystem.drawToTarget(window, target);
+        prepareWindow(windowInstance);
+        cameraManager.pushCamera(windowInstance);
+        fboManager.resizeWindowRelative(windowInstance, windowInstance.getWidth(), windowInstance.getHeight());
+        renderSystem.drawToMappedTargets(windowInstance);
+        fboRenderSystem.pushBlits(windowInstance);
+        renderSystem.drawToTarget(windowInstance, fboInstance);
     }
 
-    public void drawFinal(WindowInstance window) {
-        renderSystem.drawToTarget(window, null);
+    public void drawFinal(WindowInstance windowInstance) {
+        renderSystem.drawToTarget(windowInstance, null);
     }
 
     public void drawFinal() {
-        WindowInstance window = resolveDefaultWindow();
-        if (window != null)
-            drawFinal(window);
+
+        WindowInstance windowInstance = resolveDefaultWindow();
+
+        if (windowInstance != null)
+            drawFinal(windowInstance);
     }
 
     // Window Draw Steps \\
@@ -143,9 +151,9 @@ public class RenderManager extends ManagerPackage {
         windowDrawSteps.add(windowDrawStep);
     }
 
-    private void prepareWindow(WindowInstance window) {
+    private void prepareWindow(WindowInstance windowInstance) {
 
-        int windowID = window.getWindowID();
+        int windowID = windowInstance.getWindowID();
 
         for (int i = 0; i < windowDrawSteps.size(); i++)
             windowDrawSteps.get(i).prepare(windowID);
@@ -153,86 +161,100 @@ public class RenderManager extends ManagerPackage {
 
     // Render Calls \\
 
-    public void pushRenderCall(ModelInstance modelInstance, FBOInstance fbo, int depth) {
-        renderSystem.pushRenderCall(modelInstance, fbo, depth, null, resolveDefaultWindow());
+    public void pushRenderCall(ModelInstance modelInstance, FBOInstance fboInstance, int depth) {
+        renderSystem.pushRenderCall(modelInstance, fboInstance, depth, null, resolveDefaultWindow());
     }
 
-    public void pushRenderCall(ModelInstance modelInstance, FBOInstance fbo, int depth, MaskStruct mask) {
-        renderSystem.pushRenderCall(modelInstance, fbo, depth, mask, resolveDefaultWindow());
-    }
-
-    public void pushRenderCall(ModelInstance modelInstance, FBOInstance fbo, int depth, WindowInstance window) {
-        renderSystem.pushRenderCall(modelInstance, fbo, depth, null, window);
+    public void pushRenderCall(ModelInstance modelInstance, FBOInstance fboInstance, int depth, MaskStruct maskStruct) {
+        renderSystem.pushRenderCall(modelInstance, fboInstance, depth, maskStruct, resolveDefaultWindow());
     }
 
     public void pushRenderCall(
             ModelInstance modelInstance,
-            FBOInstance fbo,
+            FBOInstance fboInstance,
             int depth,
-            MaskStruct mask,
-            WindowInstance window) {
-        renderSystem.pushRenderCall(modelInstance, fbo, depth, mask, window);
+            WindowInstance windowInstance) {
+        renderSystem.pushRenderCall(modelInstance, fboInstance, depth, null, windowInstance);
+    }
+
+    public void pushRenderCall(
+            ModelInstance modelInstance,
+            FBOInstance fboInstance,
+            int depth,
+            MaskStruct maskStruct,
+            WindowInstance windowInstance) {
+        renderSystem.pushRenderCall(modelInstance, fboInstance, depth, maskStruct, windowInstance);
     }
 
     public void pushScreenCall(ModelInstance modelInstance) {
         renderSystem.pushScreenCall(modelInstance, null, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, WindowInstance window) {
-        renderSystem.pushScreenCall(modelInstance, null, window, EngineSetting.SCREEN_ORDER_BACKGROUND);
+    public void pushScreenCall(ModelInstance modelInstance, WindowInstance windowInstance) {
+        renderSystem.pushScreenCall(modelInstance, null, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, MaskStruct mask) {
-        renderSystem.pushScreenCall(modelInstance, mask, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);
+    public void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct) {
+        renderSystem.pushScreenCall(
+                modelInstance, maskStruct, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, MaskStruct mask, WindowInstance window) {
-        renderSystem.pushScreenCall(modelInstance, mask, window, EngineSetting.SCREEN_ORDER_BACKGROUND);
+    public void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, WindowInstance windowInstance) {
+        renderSystem.pushScreenCall(modelInstance, maskStruct, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
     }
 
     public void pushScreenCall(ModelInstance modelInstance, int order) {
         renderSystem.pushScreenCall(modelInstance, null, resolveDefaultWindow(), order);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, WindowInstance window, int order) {
-        renderSystem.pushScreenCall(modelInstance, null, window, order);
+    public void pushScreenCall(ModelInstance modelInstance, WindowInstance windowInstance, int order) {
+        renderSystem.pushScreenCall(modelInstance, null, windowInstance, order);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, MaskStruct mask, int order) {
-        renderSystem.pushScreenCall(modelInstance, mask, resolveDefaultWindow(), order);
+    public void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, int order) {
+        renderSystem.pushScreenCall(modelInstance, maskStruct, resolveDefaultWindow(), order);
     }
 
-    public void pushScreenCall(ModelInstance modelInstance, MaskStruct mask, WindowInstance window, int order) {
-        renderSystem.pushScreenCall(modelInstance, mask, window, order);
-    }
-
-    public void pushCompositeCall(MaterialInstance material, CompositeBufferInstance buffer, FBOInstance fbo) {
-        renderSystem.pushCompositeCall(material, buffer, null, fbo, resolveDefaultWindow());
-    }
-
-    public void pushCompositeCall(
-            MaterialInstance material,
-            CompositeBufferInstance buffer,
-            FBOInstance fbo,
-            WindowInstance window) {
-        renderSystem.pushCompositeCall(material, buffer, null, fbo, window);
+    public void pushScreenCall(
+            ModelInstance modelInstance,
+            MaskStruct maskStruct,
+            WindowInstance windowInstance,
+            int order) {
+        renderSystem.pushScreenCall(modelInstance, maskStruct, windowInstance, order);
     }
 
     public void pushCompositeCall(
-            MaterialInstance material,
-            CompositeBufferInstance buffer,
-            MaskStruct mask,
-            FBOInstance fbo,
-            WindowInstance window) {
-        renderSystem.pushCompositeCall(material, buffer, mask, fbo, window);
+            MaterialInstance materialInstance,
+            CompositeBufferInstance compositeBufferInstance,
+            FBOInstance fboInstance) {
+        renderSystem.pushCompositeCall(
+                materialInstance, compositeBufferInstance, null, fboInstance, resolveDefaultWindow());
     }
 
-    public void releaseCompositeBuffer(CompositeBufferInstance buffer) {
-        renderSystem.releaseCompositeBuffer(buffer);
+    public void pushCompositeCall(
+            MaterialInstance materialInstance,
+            CompositeBufferInstance compositeBufferInstance,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+        renderSystem.pushCompositeCall(materialInstance, compositeBufferInstance, null, fboInstance, windowInstance);
     }
 
-    public void ensureFboRendered(FBOInstance fbo, WindowInstance window) {
-        renderSystem.ensureTargetQueued(fbo, window);
+    public void pushCompositeCall(
+            MaterialInstance materialInstance,
+            CompositeBufferInstance compositeBufferInstance,
+            MaskStruct maskStruct,
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+        renderSystem.pushCompositeCall(
+                materialInstance, compositeBufferInstance, maskStruct, fboInstance, windowInstance);
+    }
+
+    public void releaseCompositeBuffer(CompositeBufferInstance compositeBufferInstance) {
+        renderSystem.releaseCompositeBuffer(compositeBufferInstance);
+    }
+
+    public void ensureFboRendered(FBOInstance fboInstance, WindowInstance windowInstance) {
+        renderSystem.ensureTargetQueued(fboInstance, windowInstance);
     }
 
     // Skinned Calls \\
@@ -243,63 +265,79 @@ public class RenderManager extends ManagerPackage {
 
     public void pushSkinnedCall(
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             Matrix4 modelMatrix,
-            SkinnedAppearanceStruct appearance,
+            SkinnedAppearanceStruct skinnedAppearanceStruct,
             Matrix4[] skinningMatrices,
-            FBOInstance fbo) {
+            FBOInstance fboInstance) {
         renderSystem.pushSkinnedCall(
-                meshHandle, material, modelMatrix, appearance, skinningMatrices, fbo, resolveDefaultWindow());
+                meshHandle,
+                materialInstance,
+                modelMatrix,
+                skinnedAppearanceStruct,
+                skinningMatrices,
+                fboInstance,
+                resolveDefaultWindow());
     }
 
     public void pushSkinnedCall(
             MeshHandle meshHandle,
-            MaterialInstance material,
+            MaterialInstance materialInstance,
             Matrix4 modelMatrix,
-            SkinnedAppearanceStruct appearance,
+            SkinnedAppearanceStruct skinnedAppearanceStruct,
             Matrix4[] skinningMatrices,
-            FBOInstance fbo,
-            WindowInstance window) {
-        renderSystem.pushSkinnedCall(meshHandle, material, modelMatrix, appearance, skinningMatrices, fbo, window);
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
+        renderSystem.pushSkinnedCall(
+                meshHandle,
+                materialInstance,
+                modelMatrix,
+                skinnedAppearanceStruct,
+                skinningMatrices,
+                fboInstance,
+                windowInstance);
     }
 
     // Window Resources \\
 
-    public void resizeWindowResources(WindowInstance window) {
-        fboManager.resizeWindowRelative(window, window.getWidth(), window.getHeight());
+    public void resizeWindowResources(WindowInstance windowInstance) {
+        fboManager.resizeWindowRelative(windowInstance, windowInstance.getWidth(), windowInstance.getHeight());
     }
 
-    public void migrateWindowResources(WindowInstance window, WindowInstance previousGLWindow) {
-        fboManager.migrateWindowFbos(window, previousGLWindow);
+    public void migrateWindowResources(WindowInstance windowInstance, WindowInstance previousGLWindowInstance) {
+        fboManager.migrateWindowFbos(windowInstance, previousGLWindowInstance);
     }
 
-    public void removeWindowResources(WindowInstance window) {
+    public void removeWindowResources(WindowInstance windowInstance) {
 
-        renderSystem.removeWindowResources(window);
-        fboRenderSystem.removeWindowResources(window);
-        fboManager.releaseWindowFbos(window);
+        renderSystem.removeWindowResources(windowInstance);
+        fboRenderSystem.removeWindowResources(windowInstance);
+        fboManager.releaseWindowFbos(windowInstance);
 
-        if (window.hasNativeHandle())
-            removeProfilerResources(window);
+        if (windowInstance.hasNativeHandle())
+            removeProfilerResources(windowInstance);
     }
 
-    private void removeProfilerResources(WindowInstance window) {
-        internal.windowPlatform.makeContextCurrent(window);
-        profilerManager.removeGpuWindow(window);
+    private void removeProfilerResources(WindowInstance windowInstance) {
+
+        internal.windowPlatform.makeContextCurrent(windowInstance);
+        profilerManager.removeGpuWindow(windowInstance);
         internal.windowPlatform.restoreMainContext();
     }
 
-    // Internal \\
+    // Utility \\
 
     private WindowInstance resolveDefaultWindow() {
 
-        WindowInstance renderWindow = windowManager.getRenderWindow();
-        if (renderWindow != null)
-            return renderWindow.getGLWindow();
+        WindowInstance windowInstance = windowManager.getRenderWindow();
 
-        WindowInstance contextWindow = windowManager.getContextWindow();
-        if (contextWindow != null)
-            return contextWindow.getGLWindow();
+        if (windowInstance != null)
+            return windowInstance.getGLWindow();
+
+        WindowInstance contextWindowInstance = windowManager.getContextWindow();
+
+        if (contextWindowInstance != null)
+            return contextWindowInstance.getGLWindow();
 
         return windowManager.getMainWindow();
     }

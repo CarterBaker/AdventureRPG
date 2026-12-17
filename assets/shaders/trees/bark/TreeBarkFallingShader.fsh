@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * Fragment stage of a falling tree's bark, shaded as standing bark is with its normals turned by the tree's model
+ * matrix.
+ */
+
 in vec3      vWorldPos;
 in vec3      vModelPos;
 in vec2      vLocal;
@@ -12,7 +17,6 @@ flat in int  vEdges;
 #include "trees/includes/TreeBarkShading.glsl"
 #include "includes/GBufferSurface.glsl"
 
-// The same transform the vertices fell by, so the rounded wood turns with them.
 uniform mat4 u_model;
 
 layout(location = 0) out vec4 gAlbedo;

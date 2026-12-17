@@ -25,6 +25,8 @@ public class PassManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> passName2PassID;
     private ObjectArrayList<PassHandle> passID2PassHandle;
 
+    // Internal \\
+
     @Override
     protected void create() {
 
@@ -44,8 +46,8 @@ public class PassManager extends ManagerPackage {
                 passName2PassID, passID2PassHandle, passName, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    void addPassHandle(PassHandle handle) {
-        passID2PassHandle.set(handle.getPassID(), handle);
+    void addPassHandle(PassHandle passHandle) {
+        passID2PassHandle.set(passHandle.getPassID(), passHandle);
     }
 
     public void request(String passName) {
@@ -66,12 +68,12 @@ public class PassManager extends ManagerPackage {
 
     public PassHandle getPassHandleFromPassID(int passID) {
 
-        PassHandle handle = RegistryUtility.getHandle(passID2PassHandle, passID);
+        PassHandle passHandle = RegistryUtility.getHandle(passID2PassHandle, passID);
 
-        if (handle == null)
+        if (passHandle == null)
             throwException("Pass ID not found: " + passID);
 
-        return handle;
+        return passHandle;
     }
 
     public PassHandle getPassHandleFromPassName(String passName) {
@@ -80,24 +82,26 @@ public class PassManager extends ManagerPackage {
 
     public PassInstance clonePass(int passID) {
 
-        PassHandle handle = getPassHandleFromPassID(passID);
-        MaterialInstance clonedMaterial = materialManager.cloneMaterial(
-                handle.getMaterial().getMaterialID());
+        PassHandle passHandle = getPassHandleFromPassID(passID);
+        MaterialInstance materialInstance = materialManager.cloneMaterial(
+                passHandle.getMaterial().getMaterialID());
 
         ModelInstance modelInstance = create(ModelInstance.class);
-        modelInstance.constructor(handle.getMeshHandle().getMeshData(), clonedMaterial);
 
-        PassData clonedData = new PassData(
-                handle.getPassName(),
-                handle.getPassID(),
-                handle.getMeshHandle(),
-                clonedMaterial,
+        modelInstance.constructor(passHandle.getMeshHandle().getMeshData(), materialInstance);
+
+        PassData passData = new PassData(
+                passHandle.getPassName(),
+                passHandle.getPassID(),
+                passHandle.getMeshHandle(),
+                materialInstance,
                 modelInstance);
 
-        PassInstance instance = create(PassInstance.class);
-        instance.constructor(clonedData);
+        PassInstance passInstance = create(PassInstance.class);
 
-        return instance;
+        passInstance.constructor(passData);
+
+        return passInstance;
     }
 
     public PassInstance clonePass(String passName) {

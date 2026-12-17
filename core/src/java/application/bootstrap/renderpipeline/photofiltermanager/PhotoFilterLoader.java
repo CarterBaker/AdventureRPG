@@ -24,12 +24,12 @@ class PhotoFilterLoader extends LoaderPackage {
     // Internal
     private File root;
     private PhotoFilterManager photoFilterManager;
-    private PhotoFilterBuilder internalBuilder;
+    private PhotoFilterBuilder photoFilterBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> photoFilterName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +47,7 @@ class PhotoFilterLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(PhotoFilterBuilder.class);
+        this.photoFilterBuilder = create(PhotoFilterBuilder.class);
     }
 
     @Override
@@ -55,25 +55,12 @@ class PhotoFilterLoader extends LoaderPackage {
         this.photoFilterManager = get(PhotoFilterManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct photoFilterArray = ArpgUtility.validateArray(
-                ArpgUtility.loadObject(file), EngineSetting.PHOTO_FILTER_ENTRIES);
-
-        for (int i = 0; i < photoFilterArray.size(); i++) {
-            ArpgObjectStruct photoFilterArpg = photoFilterArray.get(i).getAsObject();
-            photoFilterName2File.put(ArpgUtility.validateString(photoFilterArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<PhotoFilterHandle> photoFilters = internalBuilder.build(file);
+        ObjectArrayList<PhotoFilterHandle> photoFilters = photoFilterBuilder.build(file);
 
         for (int i = 0; i < photoFilters.size(); i++)
             photoFilterManager.addPhotoFilterHandle(photoFilters.get(i));
@@ -89,5 +76,20 @@ class PhotoFilterLoader extends LoaderPackage {
             throwException("On-demand photo filter load failed — no file found for: \"" + photoFilterName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct photoFilterArray = ArpgUtility.validateArray(
+                ArpgUtility.loadObject(file), EngineSetting.PHOTO_FILTER_ENTRIES);
+
+        for (int i = 0; i < photoFilterArray.size(); i++) {
+            ArpgObjectStruct photoFilterArpg = photoFilterArray.get(i).getAsObject();
+
+            photoFilterName2File.put(
+                    ArpgUtility.validateString(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_NAME), file);
+        }
     }
 }

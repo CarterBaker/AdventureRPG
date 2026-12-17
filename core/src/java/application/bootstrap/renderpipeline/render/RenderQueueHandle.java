@@ -25,9 +25,9 @@ public class RenderQueueHandle extends HandlePackage {
 
     private RenderCallStruct[] renderCallBuffer;
     int renderCallCursor;
-    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>>> //
+    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>>>
             fbo2Depth2MaterialBatches;
-    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>>> //
+    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>>>
             fbo2Depth2BatchList;
     public Object2ObjectOpenHashMap<FBOInstance, IntArrayList> fbo2DepthOrder;
     public ObjectArrayList<FBOInstance> queuedFbos;
@@ -35,7 +35,7 @@ public class RenderQueueHandle extends HandlePackage {
     public Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>> screenOrder2MaterialBatches;
     public Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> screenOrder2BatchList;
     public IntArrayList screenDepthOrder;
-    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<CompositeBatchStruct>> //
+    public Object2ObjectOpenHashMap<FBOInstance, Int2ObjectOpenHashMap<CompositeBatchStruct>>
             fbo2CompositeMaterialBatches;
     public Object2ObjectOpenHashMap<FBOInstance, ObjectArrayList<CompositeBatchStruct>> fbo2CompositeBatchList;
     public ObjectArrayList<FBOInstance> compositeFbos;
@@ -56,10 +56,15 @@ public class RenderQueueHandle extends HandlePackage {
     private ObjectArrayList<ObjectArrayList<CompositeBatchStruct>> compositeBatchListPool;
     private ObjectArrayList<ObjectArrayList<SkinnedBatchStruct>> skinnedBatchListPool;
 
+    // Constructor \\
+
     public void constructor() {
+
         this.renderCallBuffer = new RenderCallStruct[EngineSetting.MAX_RENDER_CALLS_PER_FRAME];
+
         for (int i = 0; i < renderCallBuffer.length; i++)
             renderCallBuffer[i] = new RenderCallStruct();
+
         this.fbo2Depth2MaterialBatches = new Object2ObjectOpenHashMap<>();
         this.fbo2Depth2BatchList = new Object2ObjectOpenHashMap<>();
         this.fbo2DepthOrder = new Object2ObjectOpenHashMap<>();
@@ -130,30 +135,39 @@ public class RenderQueueHandle extends HandlePackage {
 
     // Acquire \\
 
-    public RenderBatchStruct acquireRenderBatch(MaterialInstance material) {
+    public RenderBatchStruct acquireRenderBatch(MaterialInstance materialInstance) {
 
-        ObjectArrayList<RenderBatchStruct> pool = materialID2RenderBatchPool.get(material.getMaterialID());
-        RenderBatchStruct batch = pool == null || pool.isEmpty() ? new RenderBatchStruct() : pool.pop();
+        ObjectArrayList<RenderBatchStruct> pool = materialID2RenderBatchPool.get(materialInstance.getMaterialID());
+        RenderBatchStruct renderBatchStruct = pool == null || pool.isEmpty() ? new RenderBatchStruct() : pool.pop();
 
-        batch.reset(material);
-        return batch;
+        renderBatchStruct.reset(materialInstance);
+
+        return renderBatchStruct;
     }
 
-    public CompositeBatchStruct acquireCompositeBatch(MaterialInstance material) {
+    public CompositeBatchStruct acquireCompositeBatch(MaterialInstance materialInstance) {
 
-        ObjectArrayList<CompositeBatchStruct> pool = materialID2CompositeBatchPool.get(material.getMaterialID());
-        CompositeBatchStruct batch = pool == null || pool.isEmpty() ? new CompositeBatchStruct() : pool.pop();
+        ObjectArrayList<CompositeBatchStruct> pool
+                = materialID2CompositeBatchPool.get(materialInstance.getMaterialID());
 
-        batch.reset(material);
-        return batch;
+        CompositeBatchStruct compositeBatchStruct = pool == null || pool.isEmpty() ? new CompositeBatchStruct()
+                : pool.pop();
+
+        compositeBatchStruct.reset(materialInstance);
+
+        return compositeBatchStruct;
     }
 
-    public SkinnedBatchStruct acquireSkinnedBatch(SkinnedBufferInstance skinnedBuffer, MaterialInstance material) {
+    public SkinnedBatchStruct acquireSkinnedBatch(
+            SkinnedBufferInstance skinnedBufferInstance,
+            MaterialInstance materialInstance) {
 
-        SkinnedBatchStruct batch = skinnedBatchPool.isEmpty() ? new SkinnedBatchStruct() : skinnedBatchPool.pop();
+        SkinnedBatchStruct skinnedBatchStruct = skinnedBatchPool.isEmpty() ? new SkinnedBatchStruct()
+                : skinnedBatchPool.pop();
 
-        batch.reset(skinnedBuffer, material);
-        return batch;
+        skinnedBatchStruct.reset(skinnedBufferInstance, materialInstance);
+
+        return skinnedBatchStruct;
     }
 
     public Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>> acquireDepthBatchMap() {
@@ -190,16 +204,17 @@ public class RenderQueueHandle extends HandlePackage {
 
     // Recycle \\
 
-    // Every depth a target used is in its depth order, and every batch is in exactly one depth's list
-    private void recycleTarget(FBOInstance fbo) {
+    private void recycleTarget(FBOInstance fboInstance) {
 
         Int2ObjectOpenHashMap<Int2ObjectOpenHashMap<RenderBatchStruct>> depth2MaterialBatches =
-                fbo2Depth2MaterialBatches.get(fbo);
+                fbo2Depth2MaterialBatches.get(fboInstance);
 
         if (depth2MaterialBatches != null) {
 
-            Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> depth2BatchList = fbo2Depth2BatchList.get(fbo);
-            IntArrayList depthOrder = fbo2DepthOrder.get(fbo);
+            Int2ObjectOpenHashMap<ObjectArrayList<RenderBatchStruct>> depth2BatchList
+                    = fbo2Depth2BatchList.get(fboInstance);
+
+            IntArrayList depthOrder = fbo2DepthOrder.get(fboInstance);
 
             for (int i = 0; i < depthOrder.size(); i++)
                 recycleDepth(depth2MaterialBatches, depth2BatchList, depthOrder.getInt(i));
@@ -212,7 +227,7 @@ public class RenderQueueHandle extends HandlePackage {
             depthOrderPool.push(depthOrder);
         }
 
-        ObjectArrayList<SkinnedBatchStruct> skinnedBatches = fbo2SkinnedBatchList.get(fbo);
+        ObjectArrayList<SkinnedBatchStruct> skinnedBatches = fbo2SkinnedBatchList.get(fboInstance);
 
         if (skinnedBatches == null)
             return;
@@ -241,9 +256,9 @@ public class RenderQueueHandle extends HandlePackage {
         materialBatchMapPool.push(materialBatches);
     }
 
-    private void recycleRenderBatch(RenderBatchStruct batch) {
+    private void recycleRenderBatch(RenderBatchStruct renderBatchStruct) {
 
-        int materialID = batch.getRepresentativeMaterial().getMaterialID();
+        int materialID = renderBatchStruct.getRepresentativeMaterial().getMaterialID();
         ObjectArrayList<RenderBatchStruct> pool = materialID2RenderBatchPool.get(materialID);
 
         if (pool == null) {
@@ -251,14 +266,14 @@ public class RenderQueueHandle extends HandlePackage {
             materialID2RenderBatchPool.put(materialID, pool);
         }
 
-        batch.clear();
-        pool.push(batch);
+        renderBatchStruct.clear();
+        pool.push(renderBatchStruct);
     }
 
-    private void recycleCompositeTarget(FBOInstance fbo) {
+    private void recycleCompositeTarget(FBOInstance fboInstance) {
 
-        Int2ObjectOpenHashMap<CompositeBatchStruct> materialBatches = fbo2CompositeMaterialBatches.get(fbo);
-        ObjectArrayList<CompositeBatchStruct> batchList = fbo2CompositeBatchList.get(fbo);
+        Int2ObjectOpenHashMap<CompositeBatchStruct> materialBatches = fbo2CompositeMaterialBatches.get(fboInstance);
+        ObjectArrayList<CompositeBatchStruct> batchList = fbo2CompositeBatchList.get(fboInstance);
 
         recycleCompositeBatches(batchList);
         batchList.clear();
@@ -268,11 +283,10 @@ public class RenderQueueHandle extends HandlePackage {
     }
 
     private void recycleCompositeBatches(ObjectArrayList<CompositeBatchStruct> batchList) {
-
         for (int i = 0; i < batchList.size(); i++) {
 
-            CompositeBatchStruct batch = batchList.get(i);
-            int materialID = batch.getMaterial().getMaterialID();
+            CompositeBatchStruct compositeBatchStruct = batchList.get(i);
+            int materialID = compositeBatchStruct.getMaterial().getMaterialID();
             ObjectArrayList<CompositeBatchStruct> pool = materialID2CompositeBatchPool.get(materialID);
 
             if (pool == null) {
@@ -280,8 +294,8 @@ public class RenderQueueHandle extends HandlePackage {
                 materialID2CompositeBatchPool.put(materialID, pool);
             }
 
-            batch.clear();
-            pool.push(batch);
+            compositeBatchStruct.clear();
+            pool.push(compositeBatchStruct);
         }
     }
 }

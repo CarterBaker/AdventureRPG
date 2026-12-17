@@ -39,7 +39,6 @@ public final class Vector3BooleanUniform extends UniformAttributeStruct<Vector3B
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Vector3Boolean vector)
             applyValue(vector);
         else

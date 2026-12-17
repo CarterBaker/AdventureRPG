@@ -1,8 +1,8 @@
-#ifndef BLOCK_ORIENTATION_MAP_DATA_GLSL
-#define BLOCK_ORIENTATION_MAP_DATA_GLSL
+/*
+ * The block orientation UBO, filled once by BlockBufferSystem: for each encoded orientation, its face's axis mode
+ * and spin, indexed face by face then spin by spin.
+ */
 
 layout(std140) uniform BlockOrientationMapData {
-    vec2 u_faceOrientations[24];  // x = axisMode (0=XZ, 1=ZY, 2=XY), y = spin (0-3)
+    vec2 u_faceOrientations[ENGINE_ENCODED_ORIENTATION_COUNT];
 };
-
-#endif

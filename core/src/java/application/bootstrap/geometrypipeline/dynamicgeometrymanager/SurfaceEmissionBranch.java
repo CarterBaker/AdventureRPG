@@ -81,14 +81,14 @@ class SurfaceEmissionBranch extends BranchPackage {
         this.edgeWordBits = edgeBitsPerCell * EngineSetting.GEOMETRY_EDGE_CELLS_PER_WORD;
         this.edgeWordMask = (1 << edgeWordBits) - 1;
         this.faceBits = EngineSetting.GEOMETRY_META_FACE_BITS;
-        this.encodedFaceShift = faceBits;
+        this.encodedFaceShift = EngineSetting.GEOMETRY_META_ENCODED_FACE_SHIFT;
         this.encodedFaceMask = (1 << EngineSetting.GEOMETRY_META_ENCODED_FACE_BITS) - 1;
         this.sizeMask = (1 << EngineSetting.GEOMETRY_META_SIZE_BITS) - 1;
-        this.sizeAShift = encodedFaceShift + EngineSetting.GEOMETRY_META_ENCODED_FACE_BITS;
-        this.sizeBShift = sizeAShift + EngineSetting.GEOMETRY_META_SIZE_BITS;
-        this.naturalShift = sizeBShift + EngineSetting.GEOMETRY_META_SIZE_BITS;
-        this.edgeUnitShift = naturalShift + 1;
-        this.contentShift = edgeUnitShift + 1;
+        this.sizeAShift = EngineSetting.GEOMETRY_META_SIZE_A_SHIFT;
+        this.sizeBShift = EngineSetting.GEOMETRY_META_SIZE_B_SHIFT;
+        this.naturalShift = EngineSetting.GEOMETRY_META_NATURAL_SHIFT;
+        this.edgeUnitShift = EngineSetting.GEOMETRY_META_EDGE_UNIT_SHIFT;
+        this.contentShift = EngineSetting.GEOMETRY_META_CONTENT_SHIFT;
         this.tileShift = EngineSetting.QUAD_RECORD_TILE_SHIFT;
     }
 
@@ -405,6 +405,6 @@ class SurfaceEmissionBranch extends BranchPackage {
         int ib = Math.round(Math.min(Math.max(b, EngineSetting.COLOR_CHANNEL_MIN), EngineSetting.COLOR_CHANNEL_MAX)
                 * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
 
-        return (ir << 16) | (ig << 8) | ib;
+        return (ir << EngineSetting.PACKED_COLOR_RED_SHIFT) | (ig << EngineSetting.PACKED_COLOR_GREEN_SHIFT) | ib;
     }
 }

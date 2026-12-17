@@ -33,7 +33,7 @@ public class SpriteInstance extends InstancePackage {
         spriteData.getModelInstance().getMaterial().setUniform(EngineSetting.SPRITE_COLOR_UNIFORM, color);
     }
 
-    // Texture \
+    // Texture \\
 
     public void setTexture(int gpuHandle) {
         spriteData.getModelInstance().getMaterial().setUniform(EngineSetting.UNIFORM_SPRITE, gpuHandle);

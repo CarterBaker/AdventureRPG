@@ -18,71 +18,75 @@ public class MaterialHandle extends HandlePackage {
      */
 
     // Internal
-    private MaterialData data;
+    private MaterialData materialData;
 
     // Constructor \\
 
-    public void constructor(MaterialData data) {
-        this.data = data;
+    public void constructor(MaterialData materialData) {
+        this.materialData = materialData;
     }
 
     // Utility \\
 
-    public void setUBO(UBOInstance ubo) {
-        data.setUBO(ubo);
+    public void setUBO(UBOInstance uboInstance) {
+        materialData.setUBO(uboInstance);
     }
 
     public <T> void setUniform(String uniformName, T value) {
-        data.setUniform(uniformName, value);
+        materialData.setUniform(uniformName, value);
     }
 
     // Accessible \\
 
     public MaterialData getMaterialData() {
-        return data;
+        return materialData;
     }
 
     public String getMaterialName() {
-        return data.getMaterialName();
+        return materialData.getMaterialName();
     }
 
     public int getMaterialID() {
-        return data.getMaterialID();
+        return materialData.getMaterialID();
     }
 
     public ShaderHandle getShaderHandle() {
-        return data.getShaderHandle();
+        return materialData.getShaderHandle();
     }
 
     public Object2ObjectOpenHashMap<String, UBOHandle> getSourceUBOs() {
-        return data.getSourceUBOs();
+        return materialData.getSourceUBOs();
+    }
+
+    public UBOHandle[] getSourceUBOArray() {
+        return materialData.getSourceUBOArray();
     }
 
     public Int2ObjectOpenHashMap<UBOInstance> getInstanceUBOs() {
-        return data.getInstanceUBOs();
+        return materialData.getInstanceUBOs();
     }
 
     public UBOInstance getInstanceUBO(int bindingPoint) {
-        return data.getInstanceUBO(bindingPoint);
+        return materialData.getInstanceUBO(bindingPoint);
     }
 
     public Object2ObjectOpenHashMap<String, UniformStruct<?>> getUniforms() {
-        return data.getUniforms();
+        return materialData.getUniforms();
     }
 
     public ObjectArrayList<String> getUniformKeys() {
-        return data.getUniformKeys();
+        return materialData.getUniformKeys();
     }
 
     public UniformStruct<?> getUniform(String uniformName) {
-        return data.getUniform(uniformName);
+        return materialData.getUniform(uniformName);
     }
 
     public boolean usesTessellation() {
-        return data.usesTessellation();
+        return materialData.usesTessellation();
     }
 
     public int getPatchVertexCount() {
-        return data.getPatchVertexCount();
+        return materialData.getPatchVertexCount();
     }
 }

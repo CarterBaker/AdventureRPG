@@ -23,6 +23,7 @@ class UBOGLSLUtility extends EngineUtility {
     }
 
     static void allocateUniformBuffer(int buffer, int sizeBytes) {
+
         EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, buffer);
         EngineContext.gl30.glBufferData(EngineSetting.GL_UNIFORM_BUFFER, sizeBytes, null,
                 EngineSetting.GL_DYNAMIC_DRAW);
@@ -36,6 +37,7 @@ class UBOGLSLUtility extends EngineUtility {
     // UBO Upload \\
 
     static void updateUniformBuffer(int buffer, int offset, ByteBuffer data) {
+
         EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, buffer);
         EngineContext.gl30.glBufferSubData(EngineSetting.GL_UNIFORM_BUFFER, offset, data.remaining(), data);
         EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, 0);
@@ -44,7 +46,9 @@ class UBOGLSLUtility extends EngineUtility {
     // UBO Deletion \\
 
     static void deleteUniformBuffer(int buffer) {
+
         IntBuffer buf = BufferUtility.newIntBuffer(1);
+
         buf.put(buffer).flip();
         EngineContext.gl30.glDeleteBuffers(1, buf);
     }

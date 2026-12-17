@@ -25,7 +25,7 @@ public class ShaderManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> shaderName2ShaderID;
     private ObjectArrayList<ShaderHandle> shaderID2ShaderHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -46,10 +46,10 @@ public class ShaderManager extends ManagerPackage {
 
         for (int shaderID = 0; shaderID < shaderID2ShaderHandle.size(); shaderID++) {
 
-            ShaderHandle handle = shaderID2ShaderHandle.get(shaderID);
+            ShaderHandle shaderHandle = shaderID2ShaderHandle.get(shaderID);
 
-            if (handle != null)
-                ShaderGLSLUtility.deleteShaderProgram(handle.getGpuHandle());
+            if (shaderHandle != null)
+                ShaderGLSLUtility.deleteShaderProgram(shaderHandle.getGpuHandle());
         }
 
         RegistryUtility.clearPalette(shaderName2ShaderID, shaderID2ShaderHandle);
@@ -62,15 +62,16 @@ public class ShaderManager extends ManagerPackage {
                 shaderName2ShaderID, shaderID2ShaderHandle, shaderName, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    void addShaderHandle(ShaderHandle handle) {
-        shaderID2ShaderHandle.set(handle.getShaderID(), handle);
+    void addShaderHandle(ShaderHandle shaderHandle) {
+        shaderID2ShaderHandle.set(shaderHandle.getShaderID(), shaderHandle);
     }
 
-    void bindShaderToUBO(ShaderHandle shader, String blockName) {
-        UBOHandle ubo = uboManager.getUBOHandleFromUBOName(blockName);
+    void bindShaderToUBO(ShaderHandle shaderHandle, String blockName) {
 
-        if (shader.claimBlockBinding(ubo.getBindingPoint()))
-            ShaderGLSLUtility.bindUniformBlock(shader.getGpuHandle(), blockName, ubo.getBindingPoint());
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(blockName);
+
+        if (shaderHandle.claimBlockBinding(uboHandle.getBindingPoint()))
+            ShaderGLSLUtility.bindUniformBlock(shaderHandle.getGpuHandle(), blockName, uboHandle.getBindingPoint());
     }
 
     // Accessible \\
@@ -93,12 +94,12 @@ public class ShaderManager extends ManagerPackage {
 
     public ShaderHandle getShaderHandleFromShaderID(int shaderID) {
 
-        ShaderHandle handle = RegistryUtility.getHandle(shaderID2ShaderHandle, shaderID);
+        ShaderHandle shaderHandle = RegistryUtility.getHandle(shaderID2ShaderHandle, shaderID);
 
-        if (handle == null)
+        if (shaderHandle == null)
             throwException("Shader ID not found: " + shaderID);
 
-        return handle;
+        return shaderHandle;
     }
 
     public ShaderHandle getShaderHandleFromShaderName(String shaderName) {

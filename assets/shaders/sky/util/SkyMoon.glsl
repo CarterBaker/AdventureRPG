@@ -1,20 +1,15 @@
-#ifndef SKY_MOON_GLSL
-#define SKY_MOON_GLSL
+/*
+ * The moon: its picture is wrapped onto a ball and lit by the true sun, so every phase, the thin crescent beside
+ * the sun, the half moon a quarter of the sky away, the full moon opposite, and the tilt of its lit edge come
+ * straight from where the two stand. The unlit side shows the sky behind the air in front of it, faintly lit at
+ * night by light thrown back from the world, so the moon hides the stars it passes. A full moon that slips into the
+ * world's shadow darkens and reddens. Its size follows its orbit, and it pales by day. Near the horizon the air
+ * flattens it by refraction.
+ */
 
 #include "includes/SkyColorData.glsl"
 #include "includes/CelestialData.glsl"
 #include "sky/util/SkyBodies.glsl"
-
-/*
- * The moon: its picture is wrapped onto a ball and lit by the true sun, so
- * every phase — the thin crescent beside the sun, the half moon a quarter of
- * the sky away, the full moon opposite — and the tilt of its lit edge come
- * straight from where the two stand. The unlit side shows the sky behind the
- * air in front of it, faintly lit at night by light thrown back from the
- * world, so the moon hides the stars it passes. A full moon that slips into
- * the world's shadow darkens and reddens. Its size follows its orbit, and it
- * pales by day. Near the horizon the air flattens it by refraction.
- */
 
 uniform sampler2D u_moonTexture;
 
@@ -29,16 +24,10 @@ const vec3  SKY_MOON_ECLIPSE_TINT    = vec3(0.80, 0.32, 0.18);
 const float SKY_MOON_ECLIPSE_DIMMING = 0.70;
 const float SKY_MOON_OVERCAST_FADE   = 0.80;
 
-// ── Shadow ─────────────────────────────────────────────────────────────────
-
-// How deep the moon sits in the world's shadow, which lies exactly opposite
-// the sun.
 float resolveMoonEclipse(vec3 moonDir, vec3 sunDir) {
     float fromAntiSun = acos(clamp(dot(moonDir, -sunDir), -1.0, 1.0));
     return 1.0 - smoothstep(SKY_MOON_SHADOW_INNER, SKY_MOON_SHADOW_OUTER, fromAntiSun);
 }
-
-// ── Moon ───────────────────────────────────────────────────────────────────
 
 vec3 drawMoon(vec3 color, vec3 sky, vec3 dir, vec3 moonDir, vec3 sunDir, float pixelAngle) {
     float radius = SKY_MOON_RADIUS * u_moonScale;
@@ -66,7 +55,7 @@ vec3 drawMoon(vec3 color, vec3 sky, vec3 dir, vec3 moonDir, vec3 sunDir, float p
     float daylight = clamp(u_skyBlend.z, 0.0, 1.0);
 
     vec3 litSide  = picture.rgb * mix(vec3(1.0), SKY_MOON_ECLIPSE_TINT, eclipse)
-                  * (1.0 - eclipse * SKY_MOON_ECLIPSE_DIMMING);
+        * (1.0 - eclipse * SKY_MOON_ECLIPSE_DIMMING);
     litSide       = mix(litSide, mix(sky, litSide, SKY_MOON_DAY_PALENESS), daylight);
     vec3 darkSide = sky + SKY_MOON_EARTHSHINE * picture.rgb * (1.0 - daylight);
 
@@ -75,5 +64,3 @@ vec3 drawMoon(vec3 color, vec3 sky, vec3 dir, vec3 moonDir, vec3 sunDir, float p
 
     return mix(color, mix(darkSide, litSide, lit), cover);
 }
-
-#endif

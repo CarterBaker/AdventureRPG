@@ -1,5 +1,9 @@
 #version 330 core
 
+/*
+ * A glyph of text: a quad placed and sized in pixels on screen, carrying its place in the font atlas on.
+ */
+
 layout (location = 0) in vec2 a_localPos;
 layout (location = 1) in vec2 a_screenPos;
 layout (location = 2) in vec2 a_screenSize;

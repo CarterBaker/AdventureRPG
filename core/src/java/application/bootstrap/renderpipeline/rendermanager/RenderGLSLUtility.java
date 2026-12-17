@@ -3,13 +3,12 @@ package application.bootstrap.renderpipeline.rendermanager;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
-import org.lwjgl.glfw.GLFW;
-
 import application.bootstrap.geometrypipeline.vao.VAOData;
 import application.bootstrap.geometrypipeline.vaomanager.VAOAttributeUtility;
 import engine.root.EngineContext;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import org.lwjgl.glfw.GLFW;
 
 class RenderGLSLUtility extends EngineUtility {
 
@@ -24,6 +23,7 @@ class RenderGLSLUtility extends EngineUtility {
     // Buffer \\
 
     static void clearBuffer(float r, float g, float b, float a) {
+
         EngineContext.gl20.glClearColor(r, g, b, a);
         EngineContext.gl20.glClear(EngineSetting.GL_COLOR_BUFFER_BIT | EngineSetting.GL_DEPTH_BUFFER_BIT);
     }
@@ -43,26 +43,28 @@ class RenderGLSLUtility extends EngineUtility {
     // Depth \\
 
     static void enableDepth() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_DEPTH_TEST);
         EngineContext.gl20.glDepthFunc(EngineSetting.GL_LEQUAL);
         EngineContext.gl20.glDepthMask(true);
     }
 
     static void disableDepth() {
+
         EngineContext.gl20.glDepthMask(false);
         EngineContext.gl20.glDisable(EngineSetting.GL_DEPTH_TEST);
     }
 
-    // Toggles depth writes only, leaving the depth test/func untouched.
     // Blending \\
 
     static void enableBlending() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_BLEND);
         EngineContext.gl20.glBlendFunc(EngineSetting.GL_SRC_ALPHA, EngineSetting.GL_ONE_MINUS_SRC_ALPHA);
     }
 
-    // Straight color over the screen, its alpha laid over as coverage, so a transparent window reads premultiplied
     static void enableScreenBlending() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_BLEND);
         EngineContext.gl20.glBlendFuncSeparate(
                 EngineSetting.GL_SRC_ALPHA,
@@ -72,6 +74,7 @@ class RenderGLSLUtility extends EngineUtility {
     }
 
     static void enablePremultipliedBlending() {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_BLEND);
         EngineContext.gl20.glBlendFunc(EngineSetting.GL_ONE, EngineSetting.GL_ONE_MINUS_SRC_ALPHA);
     }
@@ -85,6 +88,7 @@ class RenderGLSLUtility extends EngineUtility {
     // Scissor \\
 
     static void enableScissor(int x, int y, int w, int h) {
+
         EngineContext.gl20.glEnable(EngineSetting.GL_SCISSOR_TEST);
         EngineContext.gl20.glScissor(x, y, w, h);
     }
@@ -127,12 +131,15 @@ class RenderGLSLUtility extends EngineUtility {
     }
 
     static void bindUniformBlockToProgram(int shaderProgram, String blockName, int bindingPoint) {
+
         int blockIndex = EngineContext.gl30.glGetUniformBlockIndex(shaderProgram, blockName);
+
         if (blockIndex != EngineSetting.GL_INVALID_INDEX)
             EngineContext.gl30.glUniformBlockBinding(shaderProgram, blockIndex, bindingPoint);
     }
 
     static void updateUniformBuffer(int gpuHandle, int offset, ByteBuffer data) {
+
         EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, gpuHandle);
         EngineContext.gl30.glBufferSubData(EngineSetting.GL_UNIFORM_BUFFER, offset, data.remaining(), data);
         EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, EngineSetting.GL_HANDLE_NONE);
@@ -160,7 +167,7 @@ class RenderGLSLUtility extends EngineUtility {
 
     static int createInstancedVAO(
             int meshVBOHandle,
-            VAOData meshLayout,
+            VAOData meshLayoutVAOData,
             int meshIBOHandle,
             int instanceVBOHandle,
             int[] instanceAttrSizes) {
@@ -170,20 +177,24 @@ class RenderGLSLUtility extends EngineUtility {
         EngineContext.gl30.glBindVertexArray(vao);
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, meshVBOHandle);
 
-        VAOAttributeUtility.pointAttributes(meshLayout);
+        VAOAttributeUtility.pointAttributes(meshLayoutVAOData);
 
-        int meshAttributeCount = meshLayout.getAttrSizes().length;
+        int meshAttributeCount = meshLayoutVAOData.getAttrSizes().length;
 
         int instanceStride = 0;
+
         for (int i = 0; i < instanceAttrSizes.length; i++)
             instanceStride += instanceAttrSizes[i];
+
         int instanceStrideBytes = instanceStride * Float.BYTES;
 
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, instanceVBOHandle);
 
         int instanceOffsetBytes = 0;
+
         for (int i = 0; i < instanceAttrSizes.length; i++) {
             int location = meshAttributeCount + i;
+
             EngineContext.gl20.glEnableVertexAttribArray(location);
             EngineContext.gl20.glVertexAttribPointer(
                     location, instanceAttrSizes[i], EngineSetting.GL_FLOAT, false,
@@ -220,6 +231,7 @@ class RenderGLSLUtility extends EngineUtility {
         int size = maxInstances * floatsPerInstance * Float.BYTES;
 
         int vbo = EngineContext.gl20.glGenBuffer();
+
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         EngineContext.gl20.glBufferData(EngineSetting.GL_ARRAY_BUFFER, size, null, EngineSetting.GL_DYNAMIC_DRAW);
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);
@@ -228,6 +240,7 @@ class RenderGLSLUtility extends EngineUtility {
     }
 
     static void updateInstanceVBO(int vbo, FloatBuffer data, int floatCount) {
+
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         EngineContext.gl20.glBufferSubData(EngineSetting.GL_ARRAY_BUFFER, 0, floatCount * Float.BYTES, data);
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);

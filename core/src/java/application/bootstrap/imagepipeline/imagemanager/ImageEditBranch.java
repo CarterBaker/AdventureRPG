@@ -1,6 +1,5 @@
 package application.bootstrap.imagepipeline.imagemanager;
 
-import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
@@ -8,11 +7,13 @@ import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.worldpipeline.util.GlobeUtility;
 import engine.assets.image.Pixmap;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.RandomUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 class ImageEditBranch extends BranchPackage {
@@ -36,8 +37,9 @@ class ImageEditBranch extends BranchPackage {
      * clipped on any other; on a cube map image they are read on the plane of
      * the face an edit is anchored on, run on past its edges onto the faces
      * beyond, and a stroke from one face to another is drawn on the plane of
-     * the face it leaves, so a brush crosses every seam as one stroke. Every pixel that actually changes is recorded for
-     * undo and grows the caller's region.
+     * the face it leaves, so a brush crosses every seam as one stroke. Every
+     * pixel that actually changes is recorded for undo and grows the caller's
+     * region.
      */
 
     // Internal
@@ -50,12 +52,12 @@ class ImageEditBranch extends BranchPackage {
     private int[] neighbourCounts;
     private int randomState;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int side = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS * 2 + 1;
+        int side = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS * EngineSetting.RADIUS_SIDES + 1;
 
         this.fillStack = new IntArrayList();
         this.tipPixels = new IntArrayList();
@@ -71,36 +73,34 @@ class ImageEditBranch extends BranchPackage {
 
     // Brush \\
 
-    // A stamp every spacing from where the stroke stands toward a pixel, the stroke left on its last stamp; on a cube
-    // map image the pixel is laid on the plane of the face the stroke stands on, and each stamp put on the pixel it
-    // truly is
     void stroke(
-            ImageDocumentInstance document,
+            ImageDocumentInstance imageDocumentInstance,
             int toX,
             int toY,
-            ImageBrushStruct brush,
-            ImageRegionStruct region) {
+            ImageBrushStruct imageBrushStruct,
+            ImageRegionStruct imageRegionStruct) {
 
-        int fromX = document.getStrokeX();
-        int fromY = document.getStrokeY();
+        int fromX = imageDocumentInstance.getStrokeX();
+        int fromY = imageDocumentInstance.getStrokeY();
         int targetX = toX;
         int targetY = toY;
 
-        if (document.isCube()) {
+        if (imageDocumentInstance.isCube()) {
 
-            if (!unfoldOntoStroke(document, toX, toY)) {
-                stamp(document, toX, toY, brush, region);
-                document.moveStroke(toX, toY);
+            if (!unfoldOntoStroke(imageDocumentInstance, toX, toY)) {
+                stamp(imageDocumentInstance, toX, toY, imageBrushStruct, imageRegionStruct);
+                imageDocumentInstance.moveStroke(toX, toY);
                 return;
             }
 
-            targetX = (int) Math.floor(document.getCubeTexel().getX()) + document.getAnchorFace()
-                    * document.getCubeFaceTexels();
-            targetY = (int) Math.floor(document.getCubeTexel().getY());
+            targetX = (int) Math.floor(imageDocumentInstance.getCubeTexel().getX())
+                    + imageDocumentInstance.getAnchorFace()
+                    * imageDocumentInstance.getCubeFaceTexels();
+            targetY = (int) Math.floor(imageDocumentInstance.getCubeTexel().getY());
         }
 
         float length = (float) Math.hypot(targetX - fromX, targetY - fromY);
-        float spacing = BrushUtility.resolveSpacing(brush.getBrush(), brush.getRadius());
+        float spacing = BrushUtility.resolveSpacing(imageBrushStruct.getBrush(), imageBrushStruct.getRadius());
         int stamps = (int) (length / spacing);
 
         for (int i = 1; i <= stamps; i++) {
@@ -108,63 +108,61 @@ class ImageEditBranch extends BranchPackage {
             float t = i * spacing / length;
             int x = Math.round(fromX + (targetX - fromX) * t);
             int y = Math.round(fromY + (targetY - fromY) * t);
-            int index = toStrokePixel(document, fromX, x, y);
+            int index = toStrokePixel(imageDocumentInstance, fromX, x, y);
 
             if (index == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            int pixelX = index % document.getWidth();
-            int pixelY = index / document.getWidth();
+            int pixelX = index % imageDocumentInstance.getWidth();
+            int pixelY = index / imageDocumentInstance.getWidth();
 
-            stamp(document, pixelX, pixelY, brush, region);
-            document.moveStroke(pixelX, pixelY);
+            stamp(imageDocumentInstance, pixelX, pixelY, imageBrushStruct, imageRegionStruct);
+            imageDocumentInstance.moveStroke(pixelX, pixelY);
         }
     }
 
-    // The pixel a stroke reaches laid on the plane of the face the stroke stands on, left in the document's texel
-    private boolean unfoldOntoStroke(ImageDocumentInstance document, int toX, int toY) {
+    private boolean unfoldOntoStroke(ImageDocumentInstance imageDocumentInstance, int toX, int toY) {
 
-        document.anchorCube(document.getStrokeX());
+        imageDocumentInstance.anchorCube(imageDocumentInstance.getStrokeX());
 
         return GlobeUtility.unfoldImageTexel(
-                document.getCubeFaceTexels(),
-                document.getAnchorFace(),
+                imageDocumentInstance.getCubeFaceTexels(),
+                imageDocumentInstance.getAnchorFace(),
                 toX + EngineSetting.PIXEL_CENTER_OFFSET,
                 toY + EngineSetting.PIXEL_CENTER_OFFSET,
-                document.getCubeDirection(),
-                document.getCubeTexel());
+                imageDocumentInstance.getCubeDirection(),
+                imageDocumentInstance.getCubeTexel());
     }
 
-    // A point along a stroke as the pixel it truly is, read on the plane of the face the stroke left from
-    private int toStrokePixel(ImageDocumentInstance document, int fromX, int x, int y) {
+    private int toStrokePixel(ImageDocumentInstance imageDocumentInstance, int fromX, int x, int y) {
 
-        document.anchorCube(fromX);
+        imageDocumentInstance.anchorCube(fromX);
 
-        return toPixelIndex(document, x, y);
+        return toPixelIndex(imageDocumentInstance, x, y);
     }
 
-    // A moving stroke reads the tip's pixels before any is written, so Swirl and Scatter move what was there
     void stamp(
-            ImageDocumentInstance document,
+            ImageDocumentInstance imageDocumentInstance,
             int centerX,
             int centerY,
-            ImageBrushStruct brush,
-            ImageRegionStruct region) {
+            ImageBrushStruct imageBrushStruct,
+            ImageRegionStruct imageRegionStruct) {
 
-        BrushHandle tip = brush.getBrush();
-        int radius = brush.getRadius();
+        BrushHandle brushHandle = imageBrushStruct.getBrush();
+        int radius = imageBrushStruct.getRadius();
         float reach = radius + EngineSetting.IMAGE_BRUSH_EDGE_PIXELS;
-        float density = tip.getValue(BrushField.DENSITY);
+        float density = brushHandle.getValue(BrushField.DENSITY);
 
-        document.anchorCube(centerX);
+        imageDocumentInstance.anchorCube(centerX);
 
-        if (brush.getStroke().isMoving())
-            captureTip(document, centerX, centerY, radius);
+        if (imageBrushStruct.getStroke().isMoving())
+            captureTip(imageDocumentInstance, centerX, centerY, radius);
 
         for (int dy = -radius; dy <= radius; dy++) {
             for (int dx = -radius; dx <= radius; dx++) {
 
-                float strength = BrushUtility.resolveCoverage(tip, dx, -dy, reach) * brush.getStrength();
+                float strength = BrushUtility.resolveCoverage(brushHandle, dx, -dy, reach)
+                        * imageBrushStruct.getStrength();
 
                 if (strength <= 0f || nextRandom() >= density)
                     continue;
@@ -172,67 +170,72 @@ class ImageEditBranch extends BranchPackage {
                 int x = centerX + dx;
                 int y = centerY + dy;
 
-                writePixel(document, x, y, resolveColor(document, brush, x, y, dx, dy, strength), region);
+                writePixel(
+                        imageDocumentInstance,
+                        x,
+                        y,
+                        resolveColor(imageDocumentInstance, imageBrushStruct, x, y, dx, dy, strength),
+                        imageRegionStruct);
             }
         }
     }
 
-    private void captureTip(ImageDocumentInstance document, int centerX, int centerY, int radius) {
+    private void captureTip(ImageDocumentInstance imageDocumentInstance, int centerX, int centerY, int radius) {
 
         tipPixels.clear();
 
         for (int dy = -radius; dy <= radius; dy++)
             for (int dx = -radius; dx <= radius; dx++)
-                tipPixels.add(readPixel(document, centerX + dx, centerY + dy));
+                tipPixels.add(readPixel(imageDocumentInstance, centerX + dx, centerY + dy));
     }
 
     private int resolveColor(
-            ImageDocumentInstance document,
-            ImageBrushStruct brush,
+            ImageDocumentInstance imageDocumentInstance,
+            ImageBrushStruct imageBrushStruct,
             int x,
             int y,
             int dx,
             int dy,
             float strength) {
 
-        int before = readPixel(document, x, y);
-        boolean blending = brush.isBlending();
+        int before = readPixel(imageDocumentInstance, x, y);
+        boolean blending = imageBrushStruct.isBlending();
 
-        return switch (brush.getStroke()) {
-            case PAINT -> brush.isTransparent()
-                    ? ImageColorUtility.over(before, brush.getColor(), strength)
-                    : blend(before, brush.getColor(), strength, blending);
-            case ERASE -> brush.isTransparent()
+        return switch (imageBrushStruct.getStroke()) {
+            case PAINT -> imageBrushStruct.isTransparent()
+                    ? ImageColorUtility.over(before, imageBrushStruct.getColor(), strength)
+                    : blend(before, imageBrushStruct.getColor(), strength, blending);
+            case ERASE -> imageBrushStruct.isTransparent()
                     ? ImageColorUtility.wear(before, strength)
-                    : blend(before, brush.getColor(), strength, blending);
+                    : blend(before, imageBrushStruct.getColor(), strength, blending);
             case SMOOTH -> blend(
                     before,
-                    blending ? averagePixel(document, x, y) : commonestPixel(document, x, y),
+                    blending ? averagePixel(imageDocumentInstance, x, y) : commonestPixel(imageDocumentInstance, x, y),
                     strength,
                     blending);
-            case SWIRL -> swirlPixel(document, brush, x - dx, y - dy, dx, dy, strength);
+            case SWIRL -> swirlPixel(imageDocumentInstance, imageBrushStruct, x - dx, y - dy, dx, dy, strength);
             case SCATTER -> blend(before, tipPixels.getInt(randomIndex(tipPixels.size())), strength, false);
             case RAISE -> shiftPixel(before, strength, blending);
             case LOWER -> shiftPixel(before, -strength, blending);
-            case RELIEF -> reliefPixel(before, brush, dx, dy);
+            case RELIEF -> reliefPixel(before, imageBrushStruct, dx, dy);
         };
     }
 
-    // A tangent-space normal bent by the slope of the bump the tip presses, read off the tip's coverage either side
-    // of the pixel and scaled by its radius, so a wide tip raises a broad bump; added in slope space and laid back
-    // as a unit normal, its alpha kept
-    private int reliefPixel(int before, ImageBrushStruct brush, int dx, int dy) {
+    private int reliefPixel(int before, ImageBrushStruct imageBrushStruct, int dx, int dy) {
 
-        BrushHandle tip = brush.getBrush();
-        float reach = brush.getRadius() + EngineSetting.IMAGE_BRUSH_EDGE_PIXELS;
-        float scale = brush.getRelief() * brush.getStrength() * brush.getRadius() * EngineSetting.IMAGE_RELIEF_SLOPE;
-        float slopeX = (BrushUtility.resolveCoverage(tip, dx + 1, -dy, reach)
-                - BrushUtility.resolveCoverage(tip, dx - 1, -dy, reach)) * 0.5f * scale;
-        float slopeY = (BrushUtility.resolveCoverage(tip, dx, 1 - dy, reach)
-                - BrushUtility.resolveCoverage(tip, dx, -1 - dy, reach)) * 0.5f * scale * brush.getReliefGreen();
-        float nx = ImageColorUtility.toChannel(before, 0) / EngineSetting.COLOR_CHANNEL_BYTE_MAX * 2f - 1f;
-        float ny = ImageColorUtility.toChannel(before, 1) / EngineSetting.COLOR_CHANNEL_BYTE_MAX * 2f - 1f;
-        float nz = Math.max(ImageColorUtility.toChannel(before, 2) / EngineSetting.COLOR_CHANNEL_BYTE_MAX * 2f - 1f,
+        BrushHandle brushHandle = imageBrushStruct.getBrush();
+        float reach = imageBrushStruct.getRadius() + EngineSetting.IMAGE_BRUSH_EDGE_PIXELS;
+        float scale = imageBrushStruct.getRelief() * imageBrushStruct.getStrength() * imageBrushStruct.getRadius()
+                * EngineSetting.IMAGE_RELIEF_SLOPE * EngineSetting.HALF;
+        float slopeX = (BrushUtility.resolveCoverage(brushHandle, dx + 1, -dy, reach)
+                - BrushUtility.resolveCoverage(brushHandle, dx - 1, -dy, reach)) * scale;
+        float slopeY = (BrushUtility.resolveCoverage(brushHandle, dx, 1 - dy, reach)
+                - BrushUtility.resolveCoverage(brushHandle, dx, -1 - dy, reach)) * scale
+                        * imageBrushStruct.getReliefGreen();
+        float nx = toNormalComponent(ImageColorUtility.toChannel(before, EngineSetting.RGBA_RED_OFFSET));
+        float ny = toNormalComponent(ImageColorUtility.toChannel(before, EngineSetting.RGBA_GREEN_OFFSET));
+        float nz = Math.max(
+                toNormalComponent(ImageColorUtility.toChannel(before, EngineSetting.RGBA_BLUE_OFFSET)),
                 EngineSetting.IMAGE_RELIEF_MIN_Z);
         float sx = nx / nz - slopeX;
         float sy = ny / nz - slopeY;
@@ -245,12 +248,14 @@ class ImageEditBranch extends BranchPackage {
                 | (before & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
     }
 
-    private int toNormalChannel(float component) {
-        return Math.round((component * 0.5f + 0.5f) * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+    private float toNormalComponent(int channel) {
+        return channel / EngineSetting.COLOR_CHANNEL_BYTE_MAX * EngineSetting.SIGNED_UNIT_SPAN - 1f;
     }
 
-    // Every channel moved by a share of the raise levels and held to its range, the fraction of a level taken with
-    // that chance; the alpha kept, and an image that cannot blend left as it is
+    private int toNormalChannel(float component) {
+        return Math.round((component * EngineSetting.HALF + EngineSetting.HALF) * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+    }
+
     private int shiftPixel(int before, float share, boolean blending) {
 
         if (!blending)
@@ -268,7 +273,6 @@ class ImageEditBranch extends BranchPackage {
                 | (before & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
     }
 
-    // Faded by strength where the image blends, otherwise taken whole with strength as its chance
     private int blend(int before, int target, float strength, boolean blending) {
 
         if (!blending)
@@ -278,35 +282,33 @@ class ImageEditBranch extends BranchPackage {
                 | (before & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
     }
 
-    // The pixel the tip's twist carries here, turned further the stronger the tip is at this pixel
     private int swirlPixel(
-            ImageDocumentInstance document,
-            ImageBrushStruct brush,
+            ImageDocumentInstance imageDocumentInstance,
+            ImageBrushStruct imageBrushStruct,
             int centerX,
             int centerY,
             int dx,
             int dy,
             float strength) {
 
-        double angle = -Math.toRadians(brush.getTwist()) * strength;
+        double angle = -Math.toRadians(imageBrushStruct.getTwist()) * strength;
         double cos = Math.cos(angle);
         double sin = Math.sin(angle);
         int sourceX = (int) Math.round(dx * cos - dy * sin);
         int sourceY = (int) Math.round(dx * sin + dy * cos);
-        int radius = brush.getRadius();
+        int radius = imageBrushStruct.getRadius();
 
         if (Math.abs(sourceX) <= radius && Math.abs(sourceY) <= radius)
             return readTip(radius, sourceX, sourceY);
 
-        return readPixel(document, centerX + sourceX, centerY + sourceY);
+        return readPixel(imageDocumentInstance, centerX + sourceX, centerY + sourceY);
     }
 
     private int readTip(int radius, int dx, int dy) {
-        return tipPixels.getInt((dy + radius) * (radius * 2 + 1) + dx + radius);
+        return tipPixels.getInt((dy + radius) * (radius * EngineSetting.RADIUS_SIDES + 1) + dx + radius);
     }
 
-    // Each color channel averaged over the pixel's square, keeping the pixel's own alpha; pixels are RGBA8888
-    private int averagePixel(ImageDocumentInstance document, int x, int y) {
+    private int averagePixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
         int reach = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS;
         float red = 0f;
@@ -317,7 +319,7 @@ class ImageEditBranch extends BranchPackage {
         for (int dy = -reach; dy <= reach; dy++) {
             for (int dx = -reach; dx <= reach; dx++) {
 
-                int color = readPixel(document, x + dx, y + dy) >>> Byte.SIZE;
+                int color = readPixel(imageDocumentInstance, x + dx, y + dy) >>> Byte.SIZE;
 
                 red += PackedColorUtility.red(color);
                 green += PackedColorUtility.green(color);
@@ -327,14 +329,13 @@ class ImageEditBranch extends BranchPackage {
         }
 
         return (PackedColorUtility.pack(red / count, green / count, blue / count) << Byte.SIZE)
-                | (readPixel(document, x, y) & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
+                | (readPixel(imageDocumentInstance, x, y) & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
     }
 
-    // The color found most often in the pixel's square, the pixel's own winning a tie
-    private int commonestPixel(ImageDocumentInstance document, int x, int y) {
+    private int commonestPixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
         int reach = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS;
-        int own = readPixel(document, x, y);
+        int own = readPixel(imageDocumentInstance, x, y);
         int distinct = 0;
         int commonest = own;
         int commonestCount = 0;
@@ -342,7 +343,7 @@ class ImageEditBranch extends BranchPackage {
         for (int dy = -reach; dy <= reach; dy++) {
             for (int dx = -reach; dx <= reach; dx++) {
 
-                int color = readPixel(document, x + dx, y + dy);
+                int color = readPixel(imageDocumentInstance, x + dx, y + dy);
                 int slot = 0;
 
                 while (slot < distinct && neighbourColors[slot] != color)
@@ -367,12 +368,9 @@ class ImageEditBranch extends BranchPackage {
 
     // Random \\
 
-    // A xorshift step, uniform in [0, 1); brushes need no stronger randomness and allocate nothing
     private float nextRandom() {
 
-        randomState ^= randomState << 13;
-        randomState ^= randomState >>> 17;
-        randomState ^= randomState << 5;
+        randomState = RandomUtility.xorshift(randomState);
 
         return (randomState >>> Byte.SIZE) * EngineSetting.IMAGE_BRUSH_RANDOM_SCALE;
     }
@@ -383,17 +381,22 @@ class ImageEditBranch extends BranchPackage {
 
     // Fill \\
 
-    void fill(ImageDocumentInstance document, int x, int y, int color, ImageRegionStruct region) {
+    void fill(
+            ImageDocumentInstance imageDocumentInstance,
+            int x,
+            int y,
+            int color,
+            ImageRegionStruct imageRegionStruct) {
 
-        document.anchorCube(x);
+        imageDocumentInstance.anchorCube(x);
 
-        int start = toPixelIndex(document, x, y);
+        int start = toPixelIndex(imageDocumentInstance, x, y);
 
         if (start == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        int width = document.getWidth();
-        Pixmap pixmap = document.getPixmap();
+        int width = imageDocumentInstance.getWidth();
+        Pixmap pixmap = imageDocumentInstance.getPixmap();
         int target = pixmap.getPixel(start % width, start / width);
 
         if (target == color)
@@ -411,44 +414,43 @@ class ImageEditBranch extends BranchPackage {
             if (pixmap.getPixel(pixelX, pixelY) != target)
                 continue;
 
-            writePixel(document, pixelX, pixelY, color, region);
-            document.anchorCube(pixelX);
-            pushFillNeighbor(document, pixelX + 1, pixelY, target);
-            pushFillNeighbor(document, pixelX - 1, pixelY, target);
-            pushFillNeighbor(document, pixelX, pixelY + 1, target);
-            pushFillNeighbor(document, pixelX, pixelY - 1, target);
+            writePixel(imageDocumentInstance, pixelX, pixelY, color, imageRegionStruct);
+            imageDocumentInstance.anchorCube(pixelX);
+            pushFillNeighbor(imageDocumentInstance, pixelX + 1, pixelY, target);
+            pushFillNeighbor(imageDocumentInstance, pixelX - 1, pixelY, target);
+            pushFillNeighbor(imageDocumentInstance, pixelX, pixelY + 1, target);
+            pushFillNeighbor(imageDocumentInstance, pixelX, pixelY - 1, target);
         }
     }
 
-    private void pushFillNeighbor(ImageDocumentInstance document, int x, int y, int target) {
+    private void pushFillNeighbor(ImageDocumentInstance imageDocumentInstance, int x, int y, int target) {
 
-        int index = toPixelIndex(document, x, y);
+        int index = toPixelIndex(imageDocumentInstance, x, y);
 
         if (index != EngineSetting.INDEX_NOT_FOUND
-                && document.getPixmap().getPixel(index % document.getWidth(), index / document.getWidth()) == target)
+                && imageDocumentInstance.getPixmap().getPixel(
+                        index % imageDocumentInstance.getWidth(), index / imageDocumentInstance.getWidth()) == target)
             fillStack.add(index);
     }
 
     // Pixels \\
 
-    // A picture pressed over the image, its centre at the point, sized by the scale and turned by the angle in
-    // degrees, each pixel laid over what lies beneath by its own alpha, nearest pixel
     void press(
-            ImageDocumentInstance document,
+            ImageDocumentInstance imageDocumentInstance,
             Pixmap picture,
             int centerX,
             int centerY,
             float scale,
             float turnDegrees,
-            ImageRegionStruct region) {
+            ImageRegionStruct imageRegionStruct) {
 
-        document.anchorCube(centerX);
+        imageDocumentInstance.anchorCube(centerX);
 
         float radians = (float) Math.toRadians(turnDegrees);
         float cos = (float) Math.cos(radians);
         float sin = (float) Math.sin(radians);
-        float halfWidth = picture.getWidth() * 0.5f;
-        float halfHeight = picture.getHeight() * 0.5f;
+        float halfWidth = picture.getWidth() * EngineSetting.HALF;
+        float halfHeight = picture.getHeight() * EngineSetting.HALF;
         int reach = (int) Math.ceil(Math.sqrt(halfWidth * halfWidth + halfHeight * halfHeight) * scale);
 
         for (int y = centerY - reach; y <= centerY + reach; y++)
@@ -465,11 +467,15 @@ class ImageEditBranch extends BranchPackage {
                 int color = picture.getPixel(u, v);
 
                 if ((color & EngineSetting.PACKED_COLOR_CHANNEL_MASK) != 0)
-                    writePixel(document, x, y, over(color, readPixel(document, x, y)), region);
+                    writePixel(
+                            imageDocumentInstance,
+                            x,
+                            y,
+                            over(color, readPixel(imageDocumentInstance, x, y)),
+                            imageRegionStruct);
             }
     }
 
-    // One RGBA pixel laid over another by its alpha, the standard over operator
     private static int over(int source, int target) {
 
         int mask = EngineSetting.PACKED_COLOR_CHANNEL_MASK;
@@ -494,55 +500,61 @@ class ImageEditBranch extends BranchPackage {
         return Math.round((source & mask) * alpha + (target & mask) * (1f - alpha));
     }
 
-    void writePixel(ImageDocumentInstance document, int x, int y, int color, ImageRegionStruct region) {
+    void writePixel(
+            ImageDocumentInstance imageDocumentInstance,
+            int x,
+            int y,
+            int color,
+            ImageRegionStruct imageRegionStruct) {
 
-        int index = toPixelIndex(document, x, y);
+        int index = toPixelIndex(imageDocumentInstance, x, y);
 
         if (index == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        int width = document.getWidth();
+        int width = imageDocumentInstance.getWidth();
         int pixelX = index % width;
         int pixelY = index / width;
-        Pixmap pixmap = document.getPixmap();
+        Pixmap pixmap = imageDocumentInstance.getPixmap();
         int before = pixmap.getPixel(pixelX, pixelY);
 
         if (before == color)
             return;
 
-        imageHistoryBranch.record(document, index, before);
+        imageHistoryBranch.record(imageDocumentInstance, index, before);
         pixmap.drawPixel(pixelX, pixelY, color);
-        region.include(pixelX, pixelY);
+        imageRegionStruct.include(pixelX, pixelY);
     }
 
-    // An edge pixel stands in for any point past it on an image that does not wrap; a cube map image reads past a
-    // face's edge onto the face beyond
-    int readPixel(ImageDocumentInstance document, int x, int y) {
+    int readPixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        if (document.isCube()) {
+        if (imageDocumentInstance.isCube()) {
 
-            int index = toPixelIndex(document, x, y);
+            int index = toPixelIndex(imageDocumentInstance, x, y);
 
-            return document.getPixmap().getPixel(index % document.getWidth(), index / document.getWidth());
+            return imageDocumentInstance.getPixmap().getPixel(
+                    index % imageDocumentInstance.getWidth(), index / imageDocumentInstance.getWidth());
         }
 
-        int width = document.getWidth();
-        int height = document.getHeight();
-        int pixelX = document.isWrapping() ? Math.floorMod(x, width) : Math.max(0, Math.min(width - 1, x));
-        int pixelY = document.isWrapping() ? Math.floorMod(y, height) : Math.max(0, Math.min(height - 1, y));
+        int width = imageDocumentInstance.getWidth();
+        int height = imageDocumentInstance.getHeight();
+        int pixelX = imageDocumentInstance.isWrapping() ? Math.floorMod(x, width) : Math.max(0, Math.min(width - 1, x));
+        int pixelY = imageDocumentInstance.isWrapping()
+                ? Math.floorMod(y, height)
+                : Math.max(0, Math.min(height - 1, y));
 
-        return document.getPixmap().getPixel(pixelX, pixelY);
+        return imageDocumentInstance.getPixmap().getPixel(pixelX, pixelY);
     }
 
-    private int toPixelIndex(ImageDocumentInstance document, int x, int y) {
+    private int toPixelIndex(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        int width = document.getWidth();
-        int height = document.getHeight();
+        int width = imageDocumentInstance.getWidth();
+        int height = imageDocumentInstance.getHeight();
 
-        if (document.isCube())
-            return toCubePixelIndex(document, x, y);
+        if (imageDocumentInstance.isCube())
+            return toCubePixelIndex(imageDocumentInstance, x, y);
 
-        if (document.isWrapping())
+        if (imageDocumentInstance.isWrapping())
             return Math.floorMod(y, height) * width + Math.floorMod(x, width);
 
         if (x < 0 || y < 0 || x >= width || y >= height)
@@ -551,14 +563,13 @@ class ImageEditBranch extends BranchPackage {
         return y * width + x;
     }
 
-    // A pixel on the plane of the anchored face, past its edges the pixel of the face beyond
-    private int toCubePixelIndex(ImageDocumentInstance document, int x, int y) {
+    private int toCubePixelIndex(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        int faceTexels = document.getCubeFaceTexels();
-        int face = document.getAnchorFace();
+        int faceTexels = imageDocumentInstance.getCubeFaceTexels();
+        int face = imageDocumentInstance.getAnchorFace();
         long pixel = GlobeUtility.resolveImagePixel(
-                faceTexels, face, x - face * faceTexels, y, document.getCubeTexel());
+                faceTexels, face, x - face * faceTexels, y, imageDocumentInstance.getCubeTexel());
 
-        return Coordinate2Long.unpackY(pixel) * document.getWidth() + Coordinate2Long.unpackX(pixel);
+        return Coordinate2Long.unpackY(pixel) * imageDocumentInstance.getWidth() + Coordinate2Long.unpackX(pixel);
     }
 }

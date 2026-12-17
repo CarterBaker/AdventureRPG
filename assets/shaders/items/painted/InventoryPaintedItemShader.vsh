@@ -1,11 +1,15 @@
 #version 330 core
+
+/*
+ * Vertex stage of a painted item drawn in an inventory slot, placed by its model matrix in the slot's own
+ * projection.
+ */
+
 layout(location = 0) in vec3  aPos;
 layout(location = 1) in vec3  aNormal;
 layout(location = 2) in vec2  aUV;
 layout(location = 3) in float aTile;
 
-// u_model carries the item into window pixels, y up and depth toward the
-// viewer; u_projection maps those pixels to clip space.
 uniform mat4 u_projection;
 uniform mat4 u_model;
 

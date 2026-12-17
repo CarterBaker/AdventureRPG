@@ -64,7 +64,7 @@ class WeatherMapBufferSystem extends SystemPackage {
         int maxLayers = EngineSetting.WEATHER_MAP_MAX_LAYERS;
 
         // Cells
-        this.cells = new Vector4Int[EngineSetting.WEATHER_MAP_RESOLUTION * EngineSetting.WEATHER_MAP_RESOLUTION];
+        this.cells = new Vector4Int[EngineSetting.WEATHER_MAP_CELL_COUNT];
 
         for (int i = 0; i < cells.length; i++)
             cells[i] = new Vector4Int();
@@ -76,7 +76,7 @@ class WeatherMapBufferSystem extends SystemPackage {
         this.layerShape = allocate(maxLayers);
         this.layerNoise = allocate(maxLayers);
         this.layerSurface = allocate(maxLayers);
-        this.layerPrecipitation = allocate(maxLayers / EngineSetting.WEATHER_MAP_LAYERS_PER_COMPONENT);
+        this.layerPrecipitation = allocate(EngineSetting.WEATHER_MAP_PRECIPITATION_VECTORS);
 
         // Scratch
         this.cellCoverage = new float[maxLayers];

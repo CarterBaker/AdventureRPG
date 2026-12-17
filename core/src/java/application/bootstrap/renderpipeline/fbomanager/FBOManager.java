@@ -26,7 +26,7 @@ public class FBOManager extends ManagerPackage {
      */
 
     // Internal
-    private FBOBuilder internalBuilder;
+    private FBOBuilder fboBuilder;
     private WindowManager windowManager;
     private FBORenderSystem fboRenderSystem;
 
@@ -43,13 +43,14 @@ public class FBOManager extends ManagerPackage {
     // Clone Tracking
     private Object2ObjectOpenHashMap<WindowInstance, ObjectArrayList<FBOInstance>> window2ClonedInstances;
 
-    // Release — keyed by the OS window whose context owns the framebuffers
+    // Release
     private Object2ObjectOpenHashMap<WindowInstance, ObjectArrayList<FBOInstance>> glWindow2PendingReleases;
 
     // Internal \\
 
     @Override
     protected void create() {
+
         this.fboName2Data = new Object2ObjectOpenHashMap<>();
         this.fboName2Instance = new Object2ObjectOpenHashMap<>();
         this.orderedFboData = new ObjectArrayList<>();
@@ -61,7 +62,8 @@ public class FBOManager extends ManagerPackage {
 
     @Override
     protected void get() {
-        this.internalBuilder = get(FBOBuilder.class);
+
+        this.fboBuilder = get(FBOBuilder.class);
         this.windowManager = get(WindowManager.class);
         this.fboRenderSystem = get(FBORenderSystem.class);
     }
@@ -71,32 +73,41 @@ public class FBOManager extends ManagerPackage {
         flushPendingReleases();
     }
 
-    void addFboData(FBOData data) {
-        String name = data.getName();
+    // Management \\
+
+    void addFboData(FBOData fboData) {
+
+        String name = fboData.getName();
 
         if (fboName2Data.containsKey(name))
             return;
 
-        fboName2Data.put(name, data);
-        orderedFboData.add(data);
+        fboName2Data.put(name, fboData);
+        orderedFboData.add(fboData);
+    }
+
+    // On-Demand \\
+
+    public void request(String fboName) {
+        ((FBOLoader) internalLoader).request(fboName);
     }
 
     // Bind \\
 
-    public void bind(FBOInstance fbo) {
+    public void bind(FBOInstance fboInstance) {
 
-        if (fbo == null) {
+        if (fboInstance == null) {
             unbind();
             return;
         }
 
-        if (fbo.getFramebuffers().isEmpty()) {
+        if (fboInstance.getFramebuffers().isEmpty()) {
             unbind();
             return;
         }
 
-        FBOGLSLUtility.bindFramebuffer(fbo.getFramebuffers().getInt(0));
-        FBOGLSLUtility.setViewport(fbo.getWidth(), fbo.getHeight());
+        FBOGLSLUtility.bindFramebuffer(fboInstance.getFramebuffers().getInt(0));
+        FBOGLSLUtility.setViewport(fboInstance.getWidth(), fboInstance.getHeight());
     }
 
     public void unbind() {
@@ -105,137 +116,106 @@ public class FBOManager extends ManagerPackage {
 
     // Resize \\
 
-    public void resize(FBOInstance fbo, int width, int height) {
+    public void resize(FBOInstance fboInstance, int width, int height) {
 
-        if (fbo == null || width <= 0 || height <= 0)
+        if (fboInstance == null || width <= 0 || height <= 0)
             return;
 
-        if (fbo.getWidth() == width && fbo.getHeight() == height)
+        if (fboInstance.getWidth() == width && fboInstance.getHeight() == height)
             return;
 
-        ObjectArrayList<AttachmentStruct> attachments = fbo.getFboData().getAttachments();
+        ObjectArrayList<AttachmentStruct> attachments = fboInstance.getFboData().getAttachments();
         int colorIndex = 0;
 
         for (int i = 0; i < attachments.size(); i++) {
-            AttachmentStruct attachment = attachments.get(i);
+            AttachmentStruct attachmentStruct = attachments.get(i);
 
-            if (attachment.isDepth()) {
-                if (!fbo.getDepthTextures().isEmpty())
-                    FBOGLSLUtility.resizeDepthTexture(fbo.getDepthTextures().getInt(0), width, height);
+            if (attachmentStruct.isDepth()) {
+                if (!fboInstance.getDepthTextures().isEmpty())
+                    FBOGLSLUtility.resizeDepthTexture(fboInstance.getDepthTextures().getInt(0), width, height);
             }
-
             else {
 
-                if (colorIndex < fbo.getTextures().size())
+                if (colorIndex < fboInstance.getTextures().size())
                     FBOGLSLUtility.resizeColorTexture(
-                            fbo.getTextures().getInt(colorIndex),
-                            attachment.getInternalFormat(),
+                            fboInstance.getTextures().getInt(colorIndex),
+                            attachmentStruct.getInternalFormat(),
                             width, height);
+
                 colorIndex++;
             }
         }
 
-        fbo.setSize(width, height);
-    }
-
-    // Write \\
-
-    // BGRA pixels into the target's first color attachment, the target sized to them first, in the window's context
-    public void writeColor(FBOInstance fbo, int width, int height, ByteBuffer bgraPixels, WindowInstance window) {
-
-        WindowInstance previous = enterContext(window);
-
-        resize(fbo, width, height);
-        FBOGLSLUtility.writeColorTexture(fbo.getTextures().getInt(0), width, height, bgraPixels);
-        exitContext(previous);
+        fboInstance.setSize(width, height);
     }
 
     public void resize(String name, int width, int height) {
         resize(getFbo(name), width, height);
     }
 
-    public void resizeWindowRelative(WindowInstance window, int width, int height) {
-        if (!window.hasNativeHandle()) {
-            // Logical windows resize only their own tracked FBOs; global ones belong to the OS window
-            resizeTracked(window, width, height);
+    public void resizeWindowRelative(WindowInstance windowInstance, int width, int height) {
+        if (!windowInstance.hasNativeHandle()) {
+            resizeTracked(windowInstance, width, height);
         } else {
-            // OS windows resize both global FBOs and their own tracked instances.
             resizeTracked(null, width, height);
-            resizeTracked(window, width, height);
+            resizeTracked(windowInstance, width, height);
         }
     }
 
-    // Accessible \\
+    // Write \\
 
-    public FBOInstance getFbo(String name) {
-        FBOInstance instance = fboName2Instance.get(name);
+    public void writeColor(
+            FBOInstance fboInstance,
+            int width,
+            int height,
+            ByteBuffer bgraPixels,
+            WindowInstance windowInstance) {
 
-        if (instance != null)
-            return instance;
+        WindowInstance previousWindowInstance = enterContext(windowInstance);
 
-        FBOData data = resolveFboData(name);
-        instance = internalBuilder.buildInstance(data);
-        fboName2Instance.put(name, instance);
-
-        if (data.getSizingStrategy() == FBOSizingStrategy.WINDOW_RELATIVE)
-            track(window2RelativeInstances, instance, null);
-
-        return instance;
-    }
-
-    public FBOInstance cloneFbo(String name, WindowInstance window) {
-        FBOData data = resolveFboData(name);
-
-        WindowInstance previous = enterContext(window);
-        FBOInstance instance = internalBuilder.buildInstance(data);
-        exitContext(previous);
-
-        track(window2ClonedInstances, instance, window);
-
-        if (data.getSizingStrategy() == FBOSizingStrategy.WINDOW_RELATIVE)
-            track(window2RelativeInstances, instance, window);
-
-        return instance;
+        resize(fboInstance, width, height);
+        FBOGLSLUtility.writeColorTexture(fboInstance.getTextures().getInt(0), width, height, bgraPixels);
+        exitContext(previousWindowInstance);
     }
 
     // Migration \\
 
-    public void migrateWindowFbos(WindowInstance window, WindowInstance previousGLWindow) {
+    public void migrateWindowFbos(WindowInstance windowInstance, WindowInstance previousGLWindowInstance) {
 
-        ObjectArrayList<FBOInstance> instances = window2ClonedInstances.get(window);
+        ObjectArrayList<FBOInstance> instances = window2ClonedInstances.get(windowInstance);
 
-        if (instances == null || previousGLWindow == window.getGLWindow())
+        if (instances == null || previousGLWindowInstance == windowInstance.getGLWindow())
             return;
 
-        WindowInstance previous = windowManager.getContextWindow();
-        deleteFramebuffers(previousGLWindow, instances);
-        internal.windowPlatform.makeContextCurrent(window.getGLWindow());
+        WindowInstance previousWindowInstance = windowManager.getContextWindow();
+        deleteFramebuffers(previousGLWindowInstance, instances);
+        internal.windowPlatform.makeContextCurrent(windowInstance.getGLWindow());
 
         for (int i = 0; i < instances.size(); i++) {
-            FBOInstance instance = instances.get(i);
-            instance.getFramebuffers().add(internalBuilder.buildFramebuffer(
-                    instance.getFboData(), instance.getTextures(), instance.getDepthTextures()));
+            FBOInstance fboInstance = instances.get(i);
+            fboInstance.getFramebuffers().add(fboBuilder.buildFramebuffer(
+                    fboInstance.getFboData(), fboInstance.getTextures(), fboInstance.getDepthTextures()));
         }
 
-        exitContext(previous);
+        exitContext(previousWindowInstance);
     }
 
     // Release \\
 
-    public void releaseWindowFbos(WindowInstance window) {
+    public void releaseWindowFbos(WindowInstance windowInstance) {
 
-        ObjectArrayList<FBOInstance> instances = window2ClonedInstances.remove(window);
-        window2RelativeInstances.remove(window);
+        ObjectArrayList<FBOInstance> instances = window2ClonedInstances.remove(windowInstance);
+        window2RelativeInstances.remove(windowInstance);
 
         if (instances == null)
             return;
 
-        WindowInstance glWindow = window.getGLWindow();
-        ObjectArrayList<FBOInstance> pending = glWindow2PendingReleases.get(glWindow);
+        WindowInstance glWindowInstance = windowInstance.getGLWindow();
+        ObjectArrayList<FBOInstance> pending = glWindow2PendingReleases.get(glWindowInstance);
 
         if (pending == null) {
             pending = new ObjectArrayList<>();
-            glWindow2PendingReleases.put(glWindow, pending);
+            glWindow2PendingReleases.put(glWindowInstance, pending);
         }
 
         pending.addAll(instances);
@@ -246,7 +226,7 @@ public class FBOManager extends ManagerPackage {
         if (glWindow2PendingReleases.isEmpty())
             return;
 
-        WindowInstance previous = windowManager.getContextWindow();
+        WindowInstance previousWindowInstance = windowManager.getContextWindow();
 
         for (Object2ObjectOpenHashMap.Entry<WindowInstance, ObjectArrayList<FBOInstance>> entry
                 : glWindow2PendingReleases.object2ObjectEntrySet()) {
@@ -255,15 +235,15 @@ public class FBOManager extends ManagerPackage {
         }
 
         glWindow2PendingReleases.clear();
-        exitContext(previous);
+        exitContext(previousWindowInstance);
     }
 
-    private void deleteFramebuffers(WindowInstance glWindow, ObjectArrayList<FBOInstance> instances) {
+    private void deleteFramebuffers(WindowInstance windowInstance, ObjectArrayList<FBOInstance> instances) {
 
-        boolean contextAlive = glWindow.hasNativeHandle();
+        boolean contextAlive = windowInstance.hasNativeHandle();
 
         if (contextAlive)
-            internal.windowPlatform.makeContextCurrent(glWindow);
+            internal.windowPlatform.makeContextCurrent(windowInstance);
 
         for (int i = 0; i < instances.size(); i++) {
 
@@ -281,42 +261,40 @@ public class FBOManager extends ManagerPackage {
 
         for (int i = 0; i < instances.size(); i++) {
 
-            FBOInstance instance = instances.get(i);
+            FBOInstance fboInstance = instances.get(i);
 
-            for (int j = 0; j < instance.getTextures().size(); j++)
-                FBOGLSLUtility.deleteTexture(instance.getTextures().getInt(j));
+            for (int j = 0; j < fboInstance.getTextures().size(); j++)
+                FBOGLSLUtility.deleteTexture(fboInstance.getTextures().getInt(j));
 
-            for (int j = 0; j < instance.getDepthTextures().size(); j++)
-                FBOGLSLUtility.deleteTexture(instance.getDepthTextures().getInt(j));
+            for (int j = 0; j < fboInstance.getDepthTextures().size(); j++)
+                FBOGLSLUtility.deleteTexture(fboInstance.getDepthTextures().getInt(j));
 
-            instance.getTextures().clear();
-            instance.getDepthTextures().clear();
-            fboRenderSystem.removeBlitModel(instance);
+            fboInstance.getTextures().clear();
+            fboInstance.getDepthTextures().clear();
+            fboRenderSystem.removeBlitModel(fboInstance);
         }
     }
 
-    public void request(String fboName) {
-        ((FBOLoader) internalLoader).request(fboName);
-    }
-
-    // Internal \\
+    // Utility \\
 
     private FBOData resolveFboData(String name) {
-        FBOData data = fboName2Data.get(name);
 
-        if (data == null) {
+        FBOData fboData = fboName2Data.get(name);
+
+        if (fboData == null) {
             request(name);
-            data = fboName2Data.get(name);
+            fboData = fboName2Data.get(name);
         }
 
-        if (data == null)
+        if (fboData == null)
             throwException("FBO not found in catalog: " + name);
 
-        return data;
+        return fboData;
     }
 
-    private void resizeTracked(WindowInstance window, int width, int height) {
-        ObjectArrayList<FBOInstance> instances = window2RelativeInstances.get(window);
+    private void resizeTracked(WindowInstance windowInstance, int width, int height) {
+
+        ObjectArrayList<FBOInstance> instances = window2RelativeInstances.get(windowInstance);
 
         if (instances == null)
             return;
@@ -325,37 +303,74 @@ public class FBOManager extends ManagerPackage {
         int count = instances.size();
 
         for (int i = 0; i < count; i++) {
-            FBOInstance instance = (FBOInstance) elements[i];
-            FBOData data = instance.getFboData();
-            resize(instance, data.scaleWindowDimension(width), data.scaleWindowDimension(height));
+            FBOInstance fboInstance = (FBOInstance) elements[i];
+            FBOData fboData = fboInstance.getFboData();
+
+            resize(fboInstance, fboData.scaleWindowDimension(width), fboData.scaleWindowDimension(height));
         }
     }
 
     private void track(
             Object2ObjectOpenHashMap<WindowInstance, ObjectArrayList<FBOInstance>> window2Instances,
-            FBOInstance instance,
-            WindowInstance window) {
+            FBOInstance fboInstance,
+            WindowInstance windowInstance) {
 
-        ObjectArrayList<FBOInstance> instances = window2Instances.get(window);
+        ObjectArrayList<FBOInstance> instances = window2Instances.get(windowInstance);
 
         if (instances == null) {
             instances = new ObjectArrayList<>();
-            window2Instances.put(window, instances);
+            window2Instances.put(windowInstance, instances);
         }
 
-        instances.add(instance);
+        instances.add(fboInstance);
     }
 
-    private WindowInstance enterContext(WindowInstance window) {
-        WindowInstance previous = windowManager.getContextWindow();
-        internal.windowPlatform.makeContextCurrent(window.getGLWindow());
-        return previous;
+    private WindowInstance enterContext(WindowInstance windowInstance) {
+
+        WindowInstance previousWindowInstance = windowManager.getContextWindow();
+
+        internal.windowPlatform.makeContextCurrent(windowInstance.getGLWindow());
+
+        return previousWindowInstance;
     }
 
-    private void exitContext(WindowInstance previous) {
-        if (previous != null)
-            internal.windowPlatform.makeContextCurrent(previous.getGLWindow());
+    private void exitContext(WindowInstance previousWindowInstance) {
+        if (previousWindowInstance != null)
+            internal.windowPlatform.makeContextCurrent(previousWindowInstance.getGLWindow());
         else
             internal.windowPlatform.restoreMainContext();
+    }
+
+    // Accessible \\
+
+    public FBOInstance getFbo(String name) {
+        FBOInstance fboInstance = fboName2Instance.get(name);
+
+        if (fboInstance != null)
+            return fboInstance;
+
+        FBOData fboData = resolveFboData(name);
+        fboInstance = fboBuilder.buildInstance(fboData);
+        fboName2Instance.put(name, fboInstance);
+
+        if (fboData.getSizingStrategy() == FBOSizingStrategy.WINDOW_RELATIVE)
+            track(window2RelativeInstances, fboInstance, null);
+
+        return fboInstance;
+    }
+
+    public FBOInstance cloneFbo(String name, WindowInstance windowInstance) {
+        FBOData fboData = resolveFboData(name);
+
+        WindowInstance previousWindowInstance = enterContext(windowInstance);
+        FBOInstance fboInstance = fboBuilder.buildInstance(fboData);
+        exitContext(previousWindowInstance);
+
+        track(window2ClonedInstances, fboInstance, windowInstance);
+
+        if (fboData.getSizingStrategy() == FBOSizingStrategy.WINDOW_RELATIVE)
+            track(window2RelativeInstances, fboInstance, windowInstance);
+
+        return fboInstance;
     }
 }

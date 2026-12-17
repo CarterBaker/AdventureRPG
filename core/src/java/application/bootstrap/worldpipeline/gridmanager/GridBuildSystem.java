@@ -213,7 +213,6 @@ class GridBuildSystem extends SystemPackage {
         UBOInstance settingsData = gridInstance.getSettingsDataUBO();
 
         settingsData.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) gridInstance.getRenderDistance());
-        settingsData.updateUniform(EngineSetting.UNIFORM_CHUNK_SIZE, (float) chunkSize);
         settingsData.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
         settingsData.updateUniform(EngineSetting.UNIFORM_TEXTURE_ANISOTROPY, textureManager.getTextureAnisotropy());
         uboManager.push(settingsData);

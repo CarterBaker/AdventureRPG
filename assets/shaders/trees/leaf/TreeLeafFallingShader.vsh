@@ -1,4 +1,10 @@
 #version 400 core
+
+/*
+ * Vertex stage of a falling tree's leaves: the cards are turned and moved by the felled tree's model matrix as it
+ * topples and swayed by the wind as standing leaves are.
+ */
+
 layout (location = 0) in vec3  aPos;
 layout (location = 1) in float aTile;
 layout (location = 2) in float aMeta;
@@ -10,7 +16,6 @@ layout (location = 5) in vec4  aEdgeHigh;
 #include "includes/WorldCurvature.glsl"
 #include "trees/includes/TreeLeaf.glsl"
 
-// Carries the falling piece, in blocks from the centre of its tree's root, into the world.
 uniform mat4 u_model;
 
 out vec3       vWorldPos;
@@ -22,8 +27,6 @@ flat out float vUnderside;
 flat out float vSeed;
 flat out int   vTile;
 flat out vec3  vColor;
-
-// A falling cluster's cards turn with the piece about the cluster's own centre, so the sheaf falls whole.
 
 void main() {
     vec2 radii = vec2(aEdgeLow.w, aEdgeHigh.x);
@@ -37,7 +40,7 @@ void main() {
     vUnderside = resolveTreeLeafCardUnderside(card);
     vSeed      = resolveTreeLeafCardSeed(aEdgeHigh.y, card);
     vTile      = int(aTile + 0.5);
-    vColor     = unpackTreeColor(aColor);
+    vColor     = unpackPackedColor(int(aColor));
 
     gl_Position = u_viewProjection * vec4(curveToHorizon(vWorldPos), 1.0);
 }

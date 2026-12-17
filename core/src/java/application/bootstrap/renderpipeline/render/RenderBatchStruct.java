@@ -1,9 +1,7 @@
 package application.bootstrap.renderpipeline.render;
 
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
-import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import engine.root.StructPackage;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class RenderBatchStruct extends StructPackage {
@@ -17,15 +15,11 @@ public class RenderBatchStruct extends StructPackage {
      * every draw flush.
      */
 
-    private static final UBOHandle[] EMPTY_UBOS = new UBOHandle[0];
-
     // Internal
-    private MaterialInstance representativeMaterial;
+    private MaterialInstance materialInstance;
     private final ObjectArrayList<RenderCallStruct> renderCalls;
 
     // Cache
-    private Object2ObjectOpenHashMap<String, UBOHandle> cachedSourceMap;
-    private UBOHandle[] cachedSourceUBOs;
 
     // Constructor \\
 
@@ -33,15 +27,16 @@ public class RenderBatchStruct extends StructPackage {
         this.renderCalls = new ObjectArrayList<>();
     }
 
-    public void reset(MaterialInstance material) {
-        this.representativeMaterial = material;
+    public void reset(MaterialInstance materialInstance) {
+
+        this.materialInstance = materialInstance;
         this.renderCalls.clear();
     }
 
     // Management \\
 
-    public void addRenderCall(RenderCallStruct renderCall) {
-        renderCalls.add(renderCall);
+    public void addRenderCall(RenderCallStruct renderCallStruct) {
+        renderCalls.add(renderCallStruct);
     }
 
     public void clear() {
@@ -55,27 +50,10 @@ public class RenderBatchStruct extends StructPackage {
     // Accessible \\
 
     public MaterialInstance getRepresentativeMaterial() {
-        return representativeMaterial;
+        return materialInstance;
     }
 
     public ObjectArrayList<RenderCallStruct> getRenderCalls() {
         return renderCalls;
-    }
-
-    public UBOHandle[] getCachedSourceUBOs() {
-
-        Object2ObjectOpenHashMap<String, UBOHandle> sourceUBOs = representativeMaterial.getSourceUBOs();
-
-        if (cachedSourceUBOs != null && sourceUBOs == cachedSourceMap)
-            return cachedSourceUBOs;
-
-        cachedSourceMap = sourceUBOs;
-
-        if (sourceUBOs == null || sourceUBOs.isEmpty())
-            cachedSourceUBOs = EMPTY_UBOS;
-        else
-            cachedSourceUBOs = sourceUBOs.values().toArray(new UBOHandle[0]);
-
-        return cachedSourceUBOs;
     }
 }

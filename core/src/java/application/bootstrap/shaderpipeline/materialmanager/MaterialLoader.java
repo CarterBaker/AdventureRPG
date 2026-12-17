@@ -18,12 +18,12 @@ class MaterialLoader extends LoaderPackage {
     // Internal
     private File root;
     private MaterialManager materialManager;
-    private MaterialBuilder internalBuilder;
+    private MaterialBuilder materialBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> materialName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -36,6 +36,7 @@ class MaterialLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String materialName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             materialName2File.put(materialName, file);
             queueFile(file);
         }
@@ -43,7 +44,7 @@ class MaterialLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(MaterialBuilder.class);
+        this.materialBuilder = create(MaterialBuilder.class);
     }
 
     @Override
@@ -59,7 +60,7 @@ class MaterialLoader extends LoaderPackage {
         String materialName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
 
         try {
-            internalBuilder.build(file, materialName);
+            materialBuilder.build(file, materialName);
         } catch (RuntimeException e) {
             throwException("Failed to process material file: " + file.getAbsolutePath(), e);
         }

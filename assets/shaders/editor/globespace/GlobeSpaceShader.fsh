@@ -1,13 +1,19 @@
 #version 330 core
 
+/*
+ * The space round a globe world in the World Editor and the World Map, drawn after the globe with the globe's own
+ * rays and to scale: the game's own star field turned by the sidereal clock, the sun at its true direction and
+ * apparent size with its glare, the moon at its distance and radius lit in its phase and eclipsed in the world's
+ * shadow, and the air over the globe single-scattered by Rayleigh and Mie, marched along each ray and toward the
+ * sun, then exposed. Each body is drawn only while its layer's eye is open.
+ */
+
 #include "sky/util/StarField.glsl"
+#include "includes/Angles.glsl"
+#include "editor/includes/GlobeView.glsl"
 
 in vec2 vQuadUV;
 
-uniform vec3 u_globeCamera;
-uniform vec3 u_globeForward;
-uniform vec3 u_globeRight;
-uniform vec3 u_globeUp;
 uniform float u_pixelAngle;
 
 uniform float u_showStars;
@@ -42,19 +48,6 @@ uniform vec3  u_moonEclipseTint;
 
 out vec4 FragColor;
 
-// A globe world seen from space, worked to scale in globe radii, drawn once over the window after the globe itself
-// with the very ray the globe's shader and the pick ray cast. Stars are the game's own catalogue (StarField) on the
-// star sphere, turned by the world's sidereal time so the pole star stands over the north pole; the sun is a disc of
-// its true apparent size at its true direction with a glare around it; the moon is a ball at its true distance and
-// size, always turning the same face to the world as a tidally locked moon does, lit by the sun so its phase shows
-// from wherever the camera stands, and darkened and reddened where it passes through the world's shadow. The
-// atmosphere is single scattering through a shell of air (Rayleigh and Mie, each thinning with height by its own
-// scale height, taken from the world's, and each as clear straight up as Earth's air), lit by the sun and shadowed
-// by the world, which gives the blue limb, the bright day side haze and the red ring of sunsets around the
-// terminator. Where the ray meets the globe only the air in front of it is laid over, so the globe beneath shows
-// through.
-
-const float PI                  = 3.14159265;
 const int   PRIMARY_STEPS       = 16;
 const int   LIGHT_STEPS         = 6;
 const float RAYLEIGH_PHASE      = 0.05968310;
@@ -62,10 +55,10 @@ const float STAR_FIELD_RADIUS   = 0.0008;
 const float STAR_BRIGHT_RADIUS  = 0.0016;
 const float STAR_FIELD_FALLOFF  = 4.0;
 const float NO_HIT              = 1e30;
+const float STAR_PIXEL_SHARE    = 0.6;
+const float SUN_LIMB_DARKENING  = 0.4;
+const float MOON_FACING_BIAS    = 1e-4;
 
-// ── Geometry ───────────────────────────────────────────────────────────────
-
-// The near and far distances along a ray at which it crosses a sphere, both NO_HIT when it misses
 vec2 crossSphere(vec3 origin, vec3 ray, vec3 center, float radius) {
     vec3  offset = origin - center;
     float along  = dot(offset, ray);
@@ -79,7 +72,6 @@ vec2 crossSphere(vec3 origin, vec3 ray, vec3 center, float radius) {
     return vec2(-along - root, -along + root);
 }
 
-// The distance at which a ray first strikes a ball ahead of its origin, NO_HIT when it does not
 float strikeSphere(vec3 origin, vec3 ray, vec3 center, float radius) {
     vec2 cross = crossSphere(origin, ray, center, radius);
 
@@ -89,10 +81,6 @@ float strikeSphere(vec3 origin, vec3 ray, vec3 center, float radius) {
     return cross.y >= 0.0 && cross.y < NO_HIT ? 0.0 : NO_HIT;
 }
 
-// ── Stars ──────────────────────────────────────────────────────────────────
-
-// A direction in the globe's frame, north +Y and longitudes east of +Z, turned onto the star sphere, whose +Z is the
-// north celestial pole and +X the vernal equinox
 vec3 toStarSphere(vec3 direction) {
     float c = cos(u_siderealTurn);
     float s = sin(u_siderealTurn);
@@ -107,7 +95,7 @@ vec3 starLight(vec3 sphereDir, float cells, float density, float salt, float rad
     if (star.w <= 0.0)
         return vec3(0.0);
 
-    float spread = max(radius, u_pixelAngle * 0.6);
+    float spread = max(radius, u_pixelAngle * STAR_PIXEL_SHARE);
     float energy = radius / spread;
     float offset = length(sphereDir - star.xyz) / spread;
 
@@ -118,25 +106,20 @@ vec3 drawStars(vec3 ray) {
     vec3 sphereDir = toStarSphere(ray);
 
     return (starLight(sphereDir, SKY_STAR_FIELD_CELLS, SKY_STAR_FIELD_DENSITY, SKY_STAR_FIELD_SALT, STAR_FIELD_RADIUS)
-          + starLight(sphereDir, SKY_STAR_BRIGHT_CELLS, SKY_STAR_BRIGHT_DENSITY, SKY_STAR_BRIGHT_SALT,
-                      STAR_BRIGHT_RADIUS)) * u_starGain;
+        + starLight(sphereDir, SKY_STAR_BRIGHT_CELLS, SKY_STAR_BRIGHT_DENSITY, SKY_STAR_BRIGHT_SALT,
+        STAR_BRIGHT_RADIUS)) * u_starGain;
 }
-
-// ── Sun ────────────────────────────────────────────────────────────────────
 
 vec3 drawSun(vec3 ray) {
     float apart = acos(clamp(dot(ray, u_sunDirection), -1.0, 1.0));
     float disc  = max(u_sunRadius, u_pixelAngle);
     float limb  = clamp(apart / disc, 0.0, 1.0);
-    float body  = (1.0 - smoothstep(1.0 - u_pixelAngle / disc, 1.0, limb)) * (1.0 - 0.4 * limb * limb);
+    float body  = (1.0 - smoothstep(1.0 - u_pixelAngle / disc, 1.0, limb)) * (1.0 - SUN_LIMB_DARKENING * limb * limb);
     float glare = u_sunGlow * exp(-apart / (disc * u_sunGlowSpread));
 
     return u_sunColor * (body * u_sunIntensity + glare);
 }
 
-// ── Moon ───────────────────────────────────────────────────────────────────
-
-// How far into the world's shadow a point stands: 1 deep in it, the edge softened by the sun's own width
 float worldShadow(vec3 point) {
     float along = dot(point, u_sunDirection);
 
@@ -153,7 +136,7 @@ vec3 drawMoon(vec3 point) {
     vec3  facing  = normalize(-u_moonCenter);
     vec3  right   = normalize(cross(vec3(0.0, 1.0, 0.0), facing));
     vec3  up      = cross(facing, right);
-    vec2  plane   = vec2(dot(normal, right), dot(normal, up)) * sign(dot(normal, facing) + 1e-4);
+    vec2  plane   = vec2(dot(normal, right), dot(normal, up)) * sign(dot(normal, facing) + MOON_FACING_BIAS);
     vec3  picture = texture(u_moonTexture, 0.5 + 0.5 * plane * u_moonPictureFill).rgb;
     float lit     = max(dot(normal, u_sunDirection), 0.0);
     float shadow  = worldShadow(point);
@@ -162,9 +145,6 @@ vec3 drawMoon(vec3 point) {
     return sunlit * u_moonBrightness + picture * u_moonEarthshine;
 }
 
-// ── Atmosphere ─────────────────────────────────────────────────────────────
-
-// The air's optical depth from a point toward the sun, Rayleigh in x and Mie in y; negative when the world blocks it
 vec2 sunwardDepth(vec3 point) {
     if (strikeSphere(point, u_sunDirection, vec3(0.0), 1.0) < NO_HIT)
         return vec2(-1.0);
@@ -180,8 +160,6 @@ vec2 sunwardDepth(vec3 point) {
     return depth;
 }
 
-// Light the air scatters toward the camera along a ray up to a distance (rgb) and how much of what lies behind it
-// still shows through (a)
 vec4 scatterAir(vec3 origin, vec3 ray, float limit) {
     vec2 shell = crossSphere(origin, ray, vec3(0.0), 1.0 + u_atmosphereHeight);
 
@@ -224,14 +202,12 @@ vec4 scatterAir(vec3 origin, vec3 ray, float limit) {
     float g          = u_mieAnisotropy;
     float phaseR     = RAYLEIGH_PHASE * (1.0 + cosine * cosine);
     float phaseM     = 3.0 / (8.0 * PI) * ((1.0 - g * g) * (1.0 + cosine * cosine))
-                     / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * cosine, 1.5));
+        / ((2.0 + g * g) * pow(1.0 + g * g - 2.0 * g * cosine, 1.5));
     vec3  light      = u_sunIntensity * (rayleigh * scatterR * phaseR + mie * scatterM * phaseM);
     vec3  throughput = exp(-(extinctionR * viewDepth.x + extinctionM * viewDepth.y));
 
     return vec4(light, dot(throughput, vec3(1.0 / 3.0)));
 }
-
-// ── Main ───────────────────────────────────────────────────────────────────
 
 vec3 expose(vec3 light) {
     return vec3(1.0) - exp(-light * u_exposure);
@@ -239,7 +215,7 @@ vec3 expose(vec3 light) {
 
 void main() {
     vec2  ndc   = vQuadUV * 2.0 - 1.0;
-    vec3  ray   = normalize(u_globeForward + ndc.x * u_globeRight + ndc.y * u_globeUp);
+    vec3  ray   = resolveGlobeRay(ndc);
     float globe = strikeSphere(u_globeCamera, ray, vec3(0.0), 1.0);
     float moon  = u_showMoon > 0.5 ? strikeSphere(u_globeCamera, ray, u_moonCenter, u_moonRadius) : NO_HIT;
     vec4  air   = u_showAtmosphere > 0.5 ? scatterAir(u_globeCamera, ray, min(globe, moon)) : vec4(0.0, 0.0, 0.0, 1.0);

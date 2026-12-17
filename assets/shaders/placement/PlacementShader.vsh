@@ -1,4 +1,10 @@
 #version 330 core
+
+/*
+ * Vertex stage of the placement ghost, the preview of a block, octant or piece of furniture about to be placed: its
+ * mesh is set by its model matrix, curved toward the horizon and projected.
+ */
+
 layout(location = 0) in vec3  aPos;
 layout(location = 1) in float aNorIndex;
 layout(location = 2) in float aTile;
@@ -6,7 +12,6 @@ layout(location = 2) in float aTile;
 #include "includes/CameraData.glsl"
 #include "includes/WorldCurvature.glsl"
 
-// Carries the preview's one-block cube, a frame or an item's ghost, to where it stands relative to the viewer.
 uniform mat4 u_model;
 
 out vec3 vViewPosition;

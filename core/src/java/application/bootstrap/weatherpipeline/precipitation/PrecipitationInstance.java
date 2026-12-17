@@ -33,8 +33,7 @@ public class PrecipitationInstance extends InstancePackage {
 
         int mapSize = EngineSetting.PRECIPITATION_MAP_SIZE;
         int columnCount = mapSize * mapSize;
-        int vectorCount = columnCount
-                / (EngineSetting.PRECIPITATION_HEIGHTS_PER_INT * EngineSetting.PRECIPITATION_INTS_PER_VECTOR);
+        int vectorCount = EngineSetting.PRECIPITATION_COLUMN_VECTORS;
 
         // Map
         this.columnKeyX = new int[columnCount];

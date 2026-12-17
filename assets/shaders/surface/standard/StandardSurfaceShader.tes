@@ -1,4 +1,13 @@
 #version 400 core
+
+/*
+ * Tessellation evaluation stage of the standard surface. Each tessellated vertex is snapped to the quarter-block
+ * lattice and, on natural faces within the detail radius, rounded by the bevel, moved by the natural noise and the
+ * edge warp and raised by the height map, every offset a pure function of position so neighbouring patches meet
+ * exactly. Its normal is found by evaluating the displaced surface a short step along each tangent, and the result
+ * is curved toward the horizon and projected.
+ */
+
 layout(quads, equal_spacing, ccw) in;
 
 in vec3  teWorldPos[];
@@ -35,31 +44,16 @@ flat out float vContent;
 #include "surface/includes/Bevel.glsl"
 #include "surface/includes/HeightDisplacement.glsl"
 
-// Terrain tessellation evaluation. What closes every seam is that nothing here depends on which patch is
-// evaluating a vertex. The tessellated position is snapped to the quarter-block lattice every vertex ideally
-// lies on, so a vertex shared by two patches of different sizes starts from bit-identical input; the patch's
-// tangents are exact axis signs, so its local coordinates are exact too; and the bevel and the weight of every
-// detail layer come from the window of sub-blocks around the vertex (see Bevel.glsl), which every patch
-// touching it rebuilds identically from its own edge columns. Natural distortion and height relief therefore
-// fade to exactly zero wherever two surfaces meet, and the only displacement surviving there is the bevel,
-// itself a pure function of the vertex. On top of all of it the edge warp moves every natural vertex by one
-// offset sampled at its snapped position (see NearTerrainNoise.glsl): since every patch sharing the vertex moves
-// it identically, straight natural edges and corners bend into irregular ones without a crack, and the same
-// lattice gives physics the offset to stand and stop on. An artificial patch is never displaced, and every
-// natural neighbour fades flat against it. All of it rides the detail strength, which fades to nothing at the detail
-// radius (see SurfaceTessellationTier.glsl). Geometric normals come from finite differences in block units, taken
-// only where displacement actually runs, so a ten-block quad and a half-block quad shade to the same gradient.
-
 const float HEIGHT_FD_EPSILON_BLOCKS = 0.02;
+const float DERIVATIVE_EPSILON       = 1e-6;
 
 vec3 evalDisplacedSurface(
     vec3 baseWorldPos,
     vec3 tangentA, vec3 tangentB, vec3 normal,
     int sizeASub, int sizeBSub, int cellsPerEntry,
     float vertexSpacing, float nearStrength) {
-
-    if (nearStrength <= 0.001 || teNatural[0] < 0.5)
-    return baseWorldPos;
+    if (nearStrength <= DETAIL_WEIGHT_EPSILON || teNatural[0] < 0.5)
+        return baseWorldPos;
 
     SurfaceWindow window = buildSurfaceWindow(
         baseWorldPos, teWorldPos[0],
@@ -87,15 +81,14 @@ vec3 evalDisplacedSurface(
 }
 
 void main() {
-
     float u = gl_TessCoord.x;
     float v = gl_TessCoord.y;
 
     float sizeA = teSizeA[0];
     float sizeB = teSizeB[0];
 
-    int sizeASub      = int(round(sizeA / SUB_BLOCK_SIZE));
-    int sizeBSub      = int(round(sizeB / SUB_BLOCK_SIZE));
+    int sizeASub      = int(round(sizeA / ENGINE_SUB_BLOCK_SIZE));
+    int sizeBSub      = int(round(sizeB / ENGINE_SUB_BLOCK_SIZE));
     int cellsPerEntry = int(round(teEdgeCells[0]));
     float vertexSpacing = max(sizeA / max(gl_TessLevelInner[0], 1.0), sizeB / max(gl_TessLevelInner[1], 1.0));
 
@@ -106,15 +99,14 @@ void main() {
 
     vec3 baseWorldPos = snapToTessellationLattice(
         mix(mix(teWorldPos[0], teWorldPos[1], u),
-            mix(teWorldPos[3], teWorldPos[2], u), v));
+        mix(teWorldPos[3], teWorldPos[2], u), v));
 
     float nearStrength = getDetailStrength(baseWorldPos);
 
     vec3 worldPos = evalDisplacedSurface(
         baseWorldPos, tangentA, tangentB, normal, sizeASub, sizeBSub, cellsPerEntry, vertexSpacing, nearStrength);
 
-    if (nearStrength > 0.001 && teNatural[0] >= 0.5) {
-
+    if (nearStrength > DETAIL_WEIGHT_EPSILON && teNatural[0] >= 0.5) {
         float posA = dot(baseWorldPos - origin, tangentA);
         float posB = dot(baseWorldPos - origin, tangentB);
 
@@ -138,10 +130,10 @@ void main() {
         vec3 derivativeA = (posAlongA - worldPos) / stepA;
         vec3 derivativeB = (posAlongB - worldPos) / stepB;
 
-        if (length(derivativeA) > 1e-6 && length(derivativeB) > 1e-6) {
+        if (length(derivativeA) > DERIVATIVE_EPSILON && length(derivativeB) > DERIVATIVE_EPSILON) {
             vec3 fdNormal = normalize(cross(derivativeA, derivativeB));
             if (dot(fdNormal, normal) < 0.0)
-            fdNormal = -fdNormal;
+                fdNormal = -fdNormal;
             normal = fdNormal;
         }
     }
@@ -152,7 +144,7 @@ void main() {
     vTile       = teTile[0];
     vOrient     = teOrient[0];
     vColor      = mix(mix(teColor[0], teColor[1], u),
-                      mix(teColor[3], teColor[2], u), v);
+        mix(teColor[3], teColor[2], u), v);
     vCoverage   = teCoverage[0];
     vContent    = teContent[0];
 

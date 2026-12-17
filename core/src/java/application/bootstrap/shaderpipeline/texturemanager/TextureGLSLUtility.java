@@ -23,10 +23,13 @@ class TextureGLSLUtility extends EngineUtility {
     // Texture 2D \\
 
     static int createFloatTexture2D(float[] pixels, int width, int height, int wrapMode, int filterMode) {
+
         FloatBuffer buffer = BufferUtility.newFloatBuffer(pixels.length);
+
         buffer.put(pixels).flip();
 
         int handle = EngineContext.gl20.glGenTexture();
+
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
         EngineContext.gl20.glTexImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_RGB32F,
@@ -65,7 +68,6 @@ class TextureGLSLUtility extends EngineUtility {
         return handle;
     }
 
-    // RGBA8 rows are always four-byte aligned, so any region uploads under the default unpack alignment
     static void updateTexture2D(int handle, int x, int y, int width, int height, ByteBuffer pixels) {
 
         pixels.position(0);
@@ -89,7 +91,6 @@ class TextureGLSLUtility extends EngineUtility {
         return handle;
     }
 
-    // Gives a compressed array storage for every mip of the given square size, filtered trilinearly and repeating
     static void allocateCompressedArray(int handle, int format, int size, int layers, float anisotropy) {
 
         GL40 gl = EngineContext.gl40;
@@ -124,14 +125,12 @@ class TextureGLSLUtility extends EngineUtility {
         gl.glBindTexture(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_HANDLE_NONE);
     }
 
-    // Anisotropy one means none, so a driver without the extension is never asked for it
     private static void applyAnisotropy(GL40 gl, float anisotropy) {
         if (anisotropy > 1f)
             gl.glTexParameterf(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_TEXTURE_MAX_ANISOTROPY,
                     anisotropy);
     }
 
-    // One layer's whole chain from the bound unpack buffer, its levels back to back from the given offset
     static void uploadCompressedLayer(int handle, int format, int size, int layer, long offset) {
 
         GL40 gl = EngineContext.gl40;
@@ -142,6 +141,7 @@ class TextureGLSLUtility extends EngineUtility {
         for (int level = 0, edge = size; edge >= 1; level++, edge >>= 1) {
 
             int bytes = TextureCompressionUtility.getLevelBytes(edge, edge);
+
             gl.glCompressedTexSubImage3D(EngineSetting.GL_TEXTURE_2D_ARRAY, level, 0, 0, layer, edge, edge, 1,
                     format, bytes, position);
             position += bytes;
@@ -150,7 +150,6 @@ class TextureGLSLUtility extends EngineUtility {
         gl.glBindTexture(EngineSetting.GL_TEXTURE_2D_ARRAY, EngineSetting.GL_HANDLE_NONE);
     }
 
-    // The tile lookup: two unsigned words per texel, read with texelFetch only
     static int createLookupTexture(int width, int height, IntBuffer words) {
 
         int handle = generateTexture();
@@ -171,7 +170,6 @@ class TextureGLSLUtility extends EngineUtility {
         return handle;
     }
 
-    // Rows of the lookup replaced, the words positioned at the first row's first texel
     static void updateLookupRows(int handle, int firstRow, int rows, int width, IntBuffer words) {
 
         EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, handle);
@@ -186,8 +184,8 @@ class TextureGLSLUtility extends EngineUtility {
         return EngineContext.gl20.glGenBuffer();
     }
 
-    // Orphans the buffer's old storage, fills it from the staged bytes and leaves it bound for the uploads that read it
     static void bindStaged(int buffer, int capacity, ByteBuffer staged) {
+
         EngineContext.gl20.glBindBuffer(EngineSetting.GL_PIXEL_UNPACK_BUFFER, buffer);
         EngineContext.gl20.glBufferData(EngineSetting.GL_PIXEL_UNPACK_BUFFER, capacity, null,
                 EngineSetting.GL_STREAM_DRAW);

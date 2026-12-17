@@ -21,7 +21,7 @@ public class TextureBakeStruct extends StructPackage {
 
     // Far
     private final int averageColor;
-    private final TextureRevealStruct reveal;
+    private final TextureRevealStruct textureRevealStruct;
 
     // Maps
     private final byte[][][] tierMaps;
@@ -35,7 +35,7 @@ public class TextureBakeStruct extends StructPackage {
             long sourceChecksum,
             int size,
             int averageColor,
-            TextureRevealStruct reveal,
+            TextureRevealStruct textureRevealStruct,
             byte[][][] tierMaps,
             byte[][] fallbackMaps,
             byte[] extraMap) {
@@ -47,7 +47,7 @@ public class TextureBakeStruct extends StructPackage {
 
         // Far
         this.averageColor = averageColor;
-        this.reveal = reveal;
+        this.textureRevealStruct = textureRevealStruct;
 
         // Maps
         this.tierMaps = tierMaps;
@@ -69,7 +69,6 @@ public class TextureBakeStruct extends StructPackage {
         return size;
     }
 
-    // How many tiers the tile fills, every tier up to its own size
     public int getTierCount() {
 
         int count = 0;
@@ -85,7 +84,7 @@ public class TextureBakeStruct extends StructPackage {
     }
 
     public TextureRevealStruct getReveal() {
-        return reveal;
+        return textureRevealStruct;
     }
 
     public byte[] getTierMap(int tier, TextureMapType mapType) {

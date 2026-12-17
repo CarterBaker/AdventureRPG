@@ -17,12 +17,12 @@ class PassLoader extends LoaderPackage {
     // Internal
     private File root;
     private PassManager passManager;
-    private PassBuilder internalBuilder;
+    private PassBuilder passBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> passName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -34,6 +34,7 @@ class PassLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             passName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -41,7 +42,7 @@ class PassLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(PassBuilder.class);
+        this.passBuilder = create(PassBuilder.class);
     }
 
     @Override
@@ -53,8 +54,10 @@ class PassLoader extends LoaderPackage {
 
     @Override
     protected void load(File file) {
+
         String passName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        passManager.addPassHandle(internalBuilder.build(file, passName));
+
+        passManager.addPassHandle(passBuilder.build(file, passName));
     }
 
     // On-Demand \\

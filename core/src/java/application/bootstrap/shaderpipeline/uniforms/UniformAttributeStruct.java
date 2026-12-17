@@ -29,6 +29,7 @@ public abstract class UniformAttributeStruct<T> extends StructPackage {
     // Constructor — array \\
 
     protected UniformAttributeStruct(UniformType type, int count, T defaultValue) {
+
         this.type = type;
         this.count = count;
         this.value = defaultValue;
@@ -39,20 +40,22 @@ public abstract class UniformAttributeStruct<T> extends StructPackage {
 
         if (count <= 1)
             return type.getStd140Size();
+
         return UniformUtility.align(type.getStd140Size(), EngineSetting.STD140_ARRAY_STRIDE_ALIGNMENT) * count;
     }
 
     // UBO \\
 
     public final ByteBuffer getByteBuffer() {
+
         uboBuffer.clear();
         writeToBuffer(uboBuffer, value);
         uboBuffer.flip();
+
         return uboBuffer;
     }
 
     protected final void writeToBuffer(ByteBuffer buffer, T value) {
-
         if (count == 1) {
             type.writeElement(buffer, value);
         } else {
@@ -62,7 +65,9 @@ public abstract class UniformAttributeStruct<T> extends StructPackage {
             for (Object element : elements) {
 
                 int start = buffer.position();
+
                 type.writeElement(buffer, element);
+
                 int padding = stride - (buffer.position() - start);
 
                 for (int i = 0; i < padding; i++)
@@ -94,8 +99,11 @@ public abstract class UniformAttributeStruct<T> extends StructPackage {
 
     @SuppressWarnings("unchecked")
     public UniformAttributeStruct<T> clone() {
+
         UniformAttributeStruct<T> copy = (UniformAttributeStruct<T>) createDefault();
+
         copy.applyValue(value);
+
         return copy;
     }
 

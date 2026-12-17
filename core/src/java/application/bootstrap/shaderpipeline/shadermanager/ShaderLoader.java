@@ -28,16 +28,16 @@ class ShaderLoader extends LoaderPackage {
     // Internal
     private File root;
     private ShaderManager shaderManager;
-    private ShaderBuilder internalBuilder;
+    private ShaderBuilder shaderBuilder;
 
-    // Source Registry — bootstrap only, GCs with loader
+    // Source Registry
     private ObjectArrayList<ShaderSourceStruct> glslSources;
     private Object2ObjectOpenHashMap<String, ShaderSourceStruct> glslKey2Source;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> shaderName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -55,7 +55,7 @@ class ShaderLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ShaderBuilder.class);
+        this.shaderBuilder = create(ShaderBuilder.class);
     }
 
     @Override
@@ -66,7 +66,27 @@ class ShaderLoader extends LoaderPackage {
     @Override
     protected void awake() {
         for (int i = 0; i < glslSources.size(); i++)
-            internalBuilder.parseShaderFile(glslSources.get(i));
+            shaderBuilder.parseShaderFile(glslSources.get(i));
+    }
+
+    // Load \\
+
+    @Override
+    protected void load(File file) {
+        shaderManager.addShaderHandle(
+                assembleShader(shaderBuilder.buildAssembly(file)));
+    }
+
+    // On-Demand \\
+
+    void request(String shaderName) {
+
+        File file = shaderName2File.get(shaderName);
+
+        if (file == null)
+            throwException("On-demand shader load failed — not found in scan registry: \"" + shaderName + "\"");
+
+        request(file);
     }
 
     // Categorize \\
@@ -80,6 +100,7 @@ class ShaderLoader extends LoaderPackage {
 
         if (EngineSetting.ARPG_FILE_EXTENSIONS.contains(extension)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             shaderName2File.put(resourceName, file);
             queueFile(file);
             return;
@@ -102,140 +123,125 @@ class ShaderLoader extends LoaderPackage {
             throwException("Unrecognized shader extension: " + file.getName());
 
         String key = FileUtility.getPathWithFileNameWithExtension(root, file);
-        ShaderSourceStruct source = new ShaderSourceStruct(
+        ShaderSourceStruct shaderSourceStruct = new ShaderSourceStruct(
                 shaderType,
                 FileUtility.getFileName(file),
                 file);
 
-        glslSources.add(source);
-        glslKey2Source.put(key, source);
-    }
-
-    // Load \\
-
-    @Override
-    protected void load(File file) {
-        shaderManager.addShaderHandle(
-                assembleShader(internalBuilder.buildAssembly(file)));
-    }
-
-    // On-Demand \\
-
-    void request(String shaderName) {
-
-        File file = shaderName2File.get(shaderName);
-
-        if (file == null)
-            throwException("On-demand shader load failed — not found in scan registry: \"" + shaderName + "\"");
-
-        request(file);
+        glslSources.add(shaderSourceStruct);
+        glslKey2Source.put(key, shaderSourceStruct);
     }
 
     // Assemble \\
 
-    private ShaderHandle assembleShader(ShaderSourceStruct assembly) {
+    private ShaderHandle assembleShader(ShaderSourceStruct shaderSourceStruct) {
 
-        int shaderID = shaderManager.registerShaderName(assembly.getShaderName());
-        int gpuHandle = ShaderGLSLUtility.createShaderProgram(assembly);
+        int shaderID = shaderManager.registerShaderName(shaderSourceStruct.getShaderName());
+        int gpuHandle = ShaderGLSLUtility.createShaderProgram(shaderSourceStruct);
 
-        boolean usesTessellation = assembly.getTCS() != null && assembly.getTES() != null;
-        int patchVertexCount = usesTessellation ? assembly.getPatchVertexCount() : 0;
+        boolean usesTessellation = shaderSourceStruct.getTCS() != null && shaderSourceStruct.getTES() != null;
+        int patchVertexCount = usesTessellation ? shaderSourceStruct.getPatchVertexCount() : 0;
 
         if (usesTessellation && patchVertexCount <= 0)
-            throwException("Tessellated shader '" + assembly.getShaderName()
+            throwException("Tessellated shader '" + shaderSourceStruct.getShaderName()
                     + "' — TCS file is missing 'layout(vertices = N) out;'");
 
-        ShaderData data = new ShaderData(
-                assembly.getShaderName(),
+        ShaderData shaderData = new ShaderData(
+                shaderSourceStruct.getShaderName(),
                 shaderID,
                 gpuHandle,
                 usesTessellation,
                 patchVertexCount);
 
-        ShaderHandle shader = create(ShaderHandle.class);
-        shader.constructor(data);
+        ShaderHandle shaderHandle = create(ShaderHandle.class);
 
-        assembleBuffers(shader, assembly);
-        assembleUniforms(shader, assembly);
+        shaderHandle.constructor(shaderData);
 
-        return shader;
+        assembleBuffers(shaderHandle, shaderSourceStruct);
+        assembleUniforms(shaderHandle, shaderSourceStruct);
+
+        return shaderHandle;
     }
 
     // Buffers \\
 
-    private void assembleBuffers(ShaderHandle shader, ShaderSourceStruct assembly) {
+    private void assembleBuffers(ShaderHandle shaderHandle, ShaderSourceStruct shaderSourceStruct) {
 
-        addBuffersFromSource(shader, assembly.getVert());
+        addBuffersFromSource(shaderHandle, shaderSourceStruct.getVert());
 
-        if (assembly.getTCS() != null)
-            addBuffersFromSource(shader, assembly.getTCS());
-        if (assembly.getTES() != null)
-            addBuffersFromSource(shader, assembly.getTES());
+        if (shaderSourceStruct.getTCS() != null)
+            addBuffersFromSource(shaderHandle, shaderSourceStruct.getTCS());
 
-        addBuffersFromSource(shader, assembly.getFrag());
-        ObjectArrayList<ShaderSourceStruct> includes = assembly.getFlattenedIncludes();
+        if (shaderSourceStruct.getTES() != null)
+            addBuffersFromSource(shaderHandle, shaderSourceStruct.getTES());
+
+        addBuffersFromSource(shaderHandle, shaderSourceStruct.getFrag());
+
+        ObjectArrayList<ShaderSourceStruct> includes = shaderSourceStruct.getFlattenedIncludes();
 
         for (int i = 0; i < includes.size(); i++)
-            addBuffersFromSource(shader, includes.get(i));
+            addBuffersFromSource(shaderHandle, includes.get(i));
     }
 
-    private void addBuffersFromSource(ShaderHandle shader, ShaderSourceStruct source) {
+    private void addBuffersFromSource(ShaderHandle shaderHandle, ShaderSourceStruct shaderSourceStruct) {
 
-        ObjectArrayList<String> blockNames = source.getBufferBlockNames();
+        ObjectArrayList<String> blockNames = shaderSourceStruct.getBufferBlockNames();
 
         for (int i = 0; i < blockNames.size(); i++) {
-            shaderManager.bindShaderToUBO(shader, blockNames.get(i));
-            shader.addCompiledUBOBlockName(blockNames.get(i));
+            shaderManager.bindShaderToUBO(shaderHandle, blockNames.get(i));
+            shaderHandle.addCompiledUBOBlockName(blockNames.get(i));
         }
     }
 
     // Uniforms \\
 
-    private void assembleUniforms(ShaderHandle shader, ShaderSourceStruct assembly) {
+    private void assembleUniforms(ShaderHandle shaderHandle, ShaderSourceStruct shaderSourceStruct) {
 
-        addUniformsFromSource(shader, assembly.getVert());
+        addUniformsFromSource(shaderHandle, shaderSourceStruct.getVert());
 
-        if (assembly.getTCS() != null)
-            addUniformsFromSource(shader, assembly.getTCS());
-        if (assembly.getTES() != null)
-            addUniformsFromSource(shader, assembly.getTES());
-        addUniformsFromSource(shader, assembly.getFrag());
+        if (shaderSourceStruct.getTCS() != null)
+            addUniformsFromSource(shaderHandle, shaderSourceStruct.getTCS());
 
-        ObjectArrayList<ShaderSourceStruct> includes = assembly.getFlattenedIncludes();
+        if (shaderSourceStruct.getTES() != null)
+            addUniformsFromSource(shaderHandle, shaderSourceStruct.getTES());
+
+        addUniformsFromSource(shaderHandle, shaderSourceStruct.getFrag());
+
+        ObjectArrayList<ShaderSourceStruct> includes = shaderSourceStruct.getFlattenedIncludes();
 
         for (int i = 0; i < includes.size(); i++)
-            addUniformsFromSource(shader, includes.get(i));
+            addUniformsFromSource(shaderHandle, includes.get(i));
     }
 
-    private void addUniformsFromSource(ShaderHandle shader, ShaderSourceStruct source) {
+    private void addUniformsFromSource(ShaderHandle shaderHandle, ShaderSourceStruct shaderSourceStruct) {
 
-        ObjectArrayList<UniformData> declarations = source.getUniformDeclarations();
+        ObjectArrayList<UniformData> declarations = shaderSourceStruct.getUniformDeclarations();
 
         for (int i = 0; i < declarations.size(); i++)
-            addUniform(shader, declarations.get(i));
+            addUniform(shaderHandle, declarations.get(i));
     }
 
-    private void addUniform(ShaderHandle shader, UniformData uniformData) {
+    private void addUniform(ShaderHandle shaderHandle, UniformData uniformData) {
 
         String queryName = uniformData.getCount() > 1
-                ? uniformData.getUniformName() + "[0]"
+                ? uniformData.getUniformName() + EngineSetting.SHADER_GLSL_ARRAY_FIRST_ELEMENT
                 : uniformData.getUniformName();
 
-        int location = ShaderGLSLUtility.getUniformLocation(shader.getGpuHandle(), queryName);
+        int location = ShaderGLSLUtility.getUniformLocation(shaderHandle.getGpuHandle(), queryName);
         UniformAttributeStruct<?> attribute = UniformUtility.createUniformAttribute(uniformData);
         UniformStruct<?> uniform = new UniformStruct<>(location, attribute);
 
-        shader.addCompiledUniform(uniformData.getUniformName(), uniform);
+        shaderHandle.addCompiledUniform(uniformData.getUniformName(), uniform);
     }
 
     // Utility \\
 
     ShaderSourceStruct getSourceStruct(String key) {
 
-        ShaderSourceStruct result = glslKey2Source.get(key);
+        ShaderSourceStruct shaderSourceStruct = glslKey2Source.get(key);
 
-        if (result != null)
-            return result;
+        if (shaderSourceStruct != null)
+            return shaderSourceStruct;
 
         for (int i = 0; i < glslSources.size(); i++)
             if (glslSources.get(i).getShaderName().equals(key))

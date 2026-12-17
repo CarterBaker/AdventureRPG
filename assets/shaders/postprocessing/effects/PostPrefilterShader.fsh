@@ -1,5 +1,11 @@
 #version 330 core
 
+/*
+ * The first pass of the post effects, at a reduced size: each texel gathers the scene's focus distance for the
+ * depth of field and the share of its color bright enough to bloom, softened through a knee so the bloom rises
+ * smoothly from the threshold.
+ */
+
 in vec2 v_texCoord;
 layout(location = 0) out vec4 o_focus;
 layout(location = 1) out vec4 o_bloom;
@@ -7,17 +13,6 @@ layout(location = 1) out vec4 o_bloom;
 #include "includes/PostProcessData.glsl"
 #include "postprocessing/effects/includes/PostFocus.glsl"
 
-/*
- * Halves the composited scene for the blur pass. Each half-resolution pixel
- * takes the average of the four scene pixels it covers, and the circle of
- * confusion of the nearest of them, so a foreground edge keeps its own blur
- * instead of borrowing the background's; only a pixel covering nothing but
- * sky stays sharp as the sky, and clouds keep sharp what they hide. The
- * bright parts of the scene are drawn out beside it for bloom, rising softly
- * over a knee rather than cutting in at the threshold.
- */
-
-// The composited scene of every layer.
 uniform sampler2D u_sceneColor;
 
 const float BLOOM_THRESHOLD = 0.72;

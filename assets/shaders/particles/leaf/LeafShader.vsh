@@ -1,10 +1,18 @@
 #version 330 core
-layout (location = 0) in vec3 aPos;      // a corner of the card, -1 to 1 across and along, z unused
-layout (location = 1) in vec4 aInstance0; // place (x and z from the player's chunk), age in seconds
-layout (location = 2) in vec4 aInstance1; // color, seed
-layout (location = 3) in vec4 aInstance2; // settled 0 to 1, fade 0 to 1, size in blocks, spin a second
+
+/*
+ * A falling leaf: a quad spinning, flipping and rocking as it falls, swaying and lifting along a heading of its own
+ * by its seed, and lying flat at its own turn once it settles on the ground. Its shade follows how flat it lies, so
+ * a leaf seen edge on darkens.
+ */
+
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec4 aInstance0;
+layout (location = 2) in vec4 aInstance1;
+layout (location = 3) in vec4 aInstance2;
 
 #include "particles/includes/ParticleScene.glsl"
+#include "includes/Angles.glsl"
 
 out vec2  vUV;
 out vec3  vColor;
@@ -13,14 +21,6 @@ out float vFade;
 out vec3  vWorldPos;
 out vec4  vClip;
 
-/*
- * One leaf, a flat card turning in the world as a falling leaf does: it rocks to and fro like a pendulum, rising a
- * little at each end of its swing, spins about the upright, and now and then flips over along its length. Once it has
- * come to rest it eases into lying flat on the ground at the turn its seed gave it. A leaf facing the sky is lit
- * fully, one standing on edge a little darker, as the cartoon shades a card.
- */
-
-const float LEAF_TWO_PI      = 6.28318531;
 const float LEAF_SWAY_RATE   = 2.1;
 const float LEAF_SWAY        = 0.32;
 const float LEAF_SWAY_LIFT   = 0.12;
@@ -53,7 +53,7 @@ void main() {
     float airborne = 1.0 - settled;
     float size     = aInstance2.z;
     float spin     = aInstance2.w;
-    float phase    = seed * LEAF_TWO_PI;
+    float phase    = seed * TWO_PI;
 
     float sway    = sin(age * LEAF_SWAY_RATE + phase);
     vec3  rocking = vec3(cos(phase), 0.0, sin(phase));

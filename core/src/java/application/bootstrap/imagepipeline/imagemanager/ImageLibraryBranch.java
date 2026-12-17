@@ -1,6 +1,5 @@
 package application.bootstrap.imagepipeline.imagemanager;
 
-import engine.root.EngineSetting;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -8,13 +7,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-
 import javax.imageio.ImageIO;
 
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 
 class ImageLibraryBranch extends BranchPackage {
 
@@ -31,8 +30,8 @@ class ImageLibraryBranch extends BranchPackage {
 
     // Save \\
 
-    boolean save(ImageDocumentInstance document) {
-        return write(document.getFile(), document.getPixmap());
+    boolean save(ImageDocumentInstance imageDocumentInstance) {
+        return write(imageDocumentInstance.getFile(), imageDocumentInstance.getPixmap());
     }
 
     boolean write(File file, Pixmap pixmap) {
@@ -61,9 +60,9 @@ class ImageLibraryBranch extends BranchPackage {
 
     // Reload \\
 
-    boolean reload(ImageDocumentInstance document) {
+    boolean reload(ImageDocumentInstance imageDocumentInstance) {
 
-        File file = document.getFile();
+        File file = imageDocumentInstance.getFile();
         BufferedImage image;
 
         try {
@@ -73,12 +72,15 @@ class ImageLibraryBranch extends BranchPackage {
             return false;
         }
 
-        if (image == null || image.getWidth() != document.getWidth() || image.getHeight() != document.getHeight()) {
+        if (image == null
+                || image.getWidth() != imageDocumentInstance.getWidth()
+                || image.getHeight() != imageDocumentInstance.getHeight()) {
             errorLog("Image no longer matches the open image's size: " + file.getAbsolutePath());
             return false;
         }
 
-        PixmapUtility.copyPixels(PixmapUtility.fromBufferedImage(image, false), document.getPixmap());
+        PixmapUtility.copyPixels(PixmapUtility.fromBufferedImage(image, false), imageDocumentInstance.getPixmap());
+
         return true;
     }
 
@@ -103,7 +105,6 @@ class ImageLibraryBranch extends BranchPackage {
     }
 
     Pixmap decode(byte[] bytes) {
-
         try {
 
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));

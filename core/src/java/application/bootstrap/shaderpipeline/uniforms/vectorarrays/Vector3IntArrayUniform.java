@@ -47,6 +47,7 @@ public final class Vector3IntArrayUniform extends UniformAttributeStruct<Object[
 
         for (int i = 0; i < elementCount; i++) {
             Vector3Int vector = (Vector3Int) value[i];
+
             uniformBuffer.put(vector.x);
             uniformBuffer.put(vector.y);
             uniformBuffer.put(vector.z);

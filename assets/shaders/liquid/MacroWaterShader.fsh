@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * Fragment stage of the distant sea plane, drawn only over open sea that the chunk grid does not already draw, and
+ * shaded by the same water shading as the voxel sea without flow or fall.
+ */
+
 in vec3  vWorldPos;
 flat in vec3 vFaceNormal;
 in float vTidal;
@@ -10,20 +15,16 @@ out vec4 FragColor;
 #include "includes/MacroWaterData.glsl"
 #include "liquid/includes/WaterShading.glsl"
 
-// The distant sea plane, cut per pixel before any shading: it shows only where the open water mask says the
-// sea stands over the terrain, so a dry basin below sea level stays dry, and never over a chunk the grid draws
-// itself, whose own water takes over there. What remains is shaded exactly as the voxel sea is.
-
 void main() {
     if (!isMacroWaterOpen(vWorldPos.xz) || isDrawnByChunkGridAround(vWorldPos.xz))
-    discard;
+        discard;
 
     WaterSurface surface;
 
     WaterFragment fragment = WaterFragment(vWorldPos, vFaceNormal, vTidal, vOceanState, 0.0, 0.0);
 
     if (!resolveWaterSurface(fragment, gl_FragCoord.xyz, surface))
-    discard;
+        discard;
 
     vec3 foamEdges = max(fwidth(surface.foamValues), vec3(WATER_FOAM_EDGE_MIN));
 

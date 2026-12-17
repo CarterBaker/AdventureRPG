@@ -21,8 +21,8 @@ class CameraBufferSystem extends SystemPackage {
     private UBOManager uboManager;
 
     // UBOs
-    private UBOHandle cameraDataUBO;
-    private UBOHandle orthoDataUBO;
+    private UBOHandle cameraDataUBOHandle;
+    private UBOHandle orthoDataUBOHandle;
 
     // Internal \\
 
@@ -33,49 +33,55 @@ class CameraBufferSystem extends SystemPackage {
 
     @Override
     protected void awake() {
-        this.cameraDataUBO = uboManager.getUBOHandleFromUBOName(EngineSetting.CAMERA_DATA_UBO);
-        this.orthoDataUBO = uboManager.getUBOHandleFromUBOName(EngineSetting.ORTHO_DATA_UBO);
+
+        this.cameraDataUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.CAMERA_DATA_UBO);
+        this.orthoDataUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.ORTHO_DATA_UBO);
     }
 
     // Push \\
 
-    void pushForWindow(WindowInstance window) {
-        pushPerspective(window);
-        pushOrtho(window);
+    void pushForWindow(WindowInstance windowInstance) {
+
+        pushPerspective(windowInstance);
+        pushOrtho(windowInstance);
     }
 
     // Perspective \\
 
-    private void pushPerspective(WindowInstance window) {
+    private void pushPerspective(WindowInstance windowInstance) {
 
-        CameraInstance camera = window.getActiveCamera();
+        CameraInstance cameraInstance = windowInstance.getActiveCamera();
 
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_PROJECTION, camera.getProjection());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_VIEW, camera.getView());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_INVERSE_PROJECTION, camera.getInverseProjection());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_INVERSE_VIEW, camera.getInverseView());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_VIEW_PROJECTION, camera.getViewProjection());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_POSITION, camera.getPosition());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_FOV, camera.getFOV());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_VIEWPORT, camera.getViewport());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_NEAR_PLANE, camera.getNearPlane());
-        cameraDataUBO.updateUniform(EngineSetting.UNIFORM_CAM_FAR_PLANE, camera.getFarPlane());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_PROJECTION, cameraInstance.getProjection());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_VIEW, cameraInstance.getView());
+        cameraDataUBOHandle.updateUniform(
+                EngineSetting.UNIFORM_CAM_INVERSE_PROJECTION, cameraInstance.getInverseProjection());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_INVERSE_VIEW, cameraInstance.getInverseView());
+        cameraDataUBOHandle.updateUniform(
+                EngineSetting.UNIFORM_CAM_VIEW_PROJECTION, cameraInstance.getViewProjection());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_POSITION, cameraInstance.getPosition());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_FOV, cameraInstance.getFOV());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_VIEWPORT, cameraInstance.getViewport());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_NEAR_PLANE, cameraInstance.getNearPlane());
+        cameraDataUBOHandle.updateUniform(EngineSetting.UNIFORM_CAM_FAR_PLANE, cameraInstance.getFarPlane());
 
-        uboManager.push(cameraDataUBO);
+        uboManager.push(cameraDataUBOHandle);
     }
 
     // Ortho \\
 
-    private void pushOrtho(WindowInstance window) {
+    private void pushOrtho(WindowInstance windowInstance) {
 
-        OrthographicCameraInstance ortho = window.getOrthoCamera();
+        OrthographicCameraInstance orthographicCameraInstance = windowInstance.getOrthoCamera();
 
-        if (ortho == null)
+        if (orthographicCameraInstance == null)
             return;
 
-        orthoDataUBO.updateUniform(EngineSetting.UNIFORM_ORTHO_PROJECTION, ortho.getProjection());
-        orthoDataUBO.updateUniform(EngineSetting.UNIFORM_ORTHO_SCREEN_SIZE, ortho.getScreenSize());
+        orthoDataUBOHandle.updateUniform(
+                EngineSetting.UNIFORM_ORTHO_PROJECTION, orthographicCameraInstance.getProjection());
+        orthoDataUBOHandle.updateUniform(
+                EngineSetting.UNIFORM_ORTHO_SCREEN_SIZE, orthographicCameraInstance.getScreenSize());
 
-        uboManager.push(orthoDataUBO);
+        uboManager.push(orthoDataUBOHandle);
     }
 }

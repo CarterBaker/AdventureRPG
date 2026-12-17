@@ -1,5 +1,11 @@
 #version 330 core
 
+/*
+ * The spray's shape by its kind: a lumpy blob with a rim, a ring of foam hollow in the middle, or a soft round puff
+ * of mist, each with its own color, opacity and edge, faded by its age, hidden behind what stands in front of it
+ * and lit by the sky.
+ */
+
 in vec2  vUV;
 in float vKind;
 in float vSeed;
@@ -8,15 +14,10 @@ in vec3  vWorldPos;
 in vec4  vClip;
 
 #include "particles/includes/ParticleScene.glsl"
+#include "includes/Angles.glsl"
 
 out vec4 fragColor;
 
-// A particle of a fall's spray drawn as a cartoon shape with no picture, each kind from its row of the tables: a
-// splash a solid droplet with a hard edge and a bluer rim, foam a soft rounded patch, a little uneven and thinner in
-// its middle, mist a faint soft puff. All are lit by the sky, hidden behind the scene and the surface and faded where they meet them, written
-// premultiplied.
-
-const float SPRAY_TWO_PI         = 6.28318531;
 const float SPRAY_LUMP_LOBES     = 3.0;
 const float SPRAY_HOLLOW_START   = 0.12;
 const float SPRAY_HOLLOW_END     = 0.38;
@@ -33,7 +34,7 @@ const float SPRAY_SOFT[3]        = float[](0.05, 0.03, 0.8);
 void main() {
     int   kind     = int(vKind + 0.5);
     float angle    = atan(vUV.y, vUV.x);
-    float radius   = length(vUV) * (1.0 + SPRAY_LUMP[kind] * sin(angle * SPRAY_LUMP_LOBES + vSeed * SPRAY_TWO_PI));
+    float radius   = length(vUV) * (1.0 + SPRAY_LUMP[kind] * sin(angle * SPRAY_LUMP_LOBES + vSeed * TWO_PI));
     float shape    = 1.0 - smoothstep(SPRAY_EDGE_START[kind], SPRAY_EDGE_END[kind], radius);
     float hollow   = 1.0 - SPRAY_HOLLOW[kind] * (1.0 - smoothstep(SPRAY_HOLLOW_START, SPRAY_HOLLOW_END, radius));
     float distance = length(vWorldPos - u_cameraPosition);
@@ -41,7 +42,7 @@ void main() {
         * resolveParticleVisibility(resolveParticleScreen(vClip), distance, SPRAY_SOFT[kind]);
 
     if (alpha <= 0.0)
-    discard;
+        discard;
 
     float rim   = smoothstep(SPRAY_HOLLOW_START, SPRAY_EDGE_END[kind], radius) * SPRAY_RIM[kind];
     vec3  color = mix(SPRAY_COLOR[kind], SPRAY_RIM_COLOR, rim) * resolveParticleLight();

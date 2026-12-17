@@ -24,7 +24,7 @@ public class PhotoFilterManager extends ManagerPackage {
     // Engine Photo Filters
     private short plainPhotoFilterID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -63,6 +63,12 @@ public class PhotoFilterManager extends ManagerPackage {
         photoFilterID2PhotoFilterHandle.set(photoFilterID, photoFilterHandle);
     }
 
+    // Engine Photo Filters \\
+
+    public short getPlainPhotoFilterID() {
+        return plainPhotoFilterID;
+    }
+
     // Accessible \\
 
     public boolean hasPhotoFilter(String photoFilterName) {
@@ -83,30 +89,22 @@ public class PhotoFilterManager extends ManagerPackage {
 
     public PhotoFilterHandle getPhotoFilterHandleFromPhotoFilterID(short photoFilterID) {
 
-        PhotoFilterHandle handle = RegistryUtility.getHandle(photoFilterID2PhotoFilterHandle, photoFilterID);
+        PhotoFilterHandle photoFilterHandle = RegistryUtility.getHandle(photoFilterID2PhotoFilterHandle, photoFilterID);
 
-        if (handle == null)
+        if (photoFilterHandle == null)
             throwException("Photo filter ID not found: " + photoFilterID);
 
-        return handle;
+        return photoFilterHandle;
     }
 
-    // How many filters the palette holds, the sentinel slot left out; their IDs run from 1 to this
     public int getPhotoFilterCount() {
         return photoFilterID2PhotoFilterHandle.size() - 1;
     }
 
-    // The filter a number of places after another in palette order, round from the last to the first
     public short stepPhotoFilterID(short photoFilterID, int direction) {
 
         int count = photoFilterID2PhotoFilterHandle.size() - 1;
 
         return (short) (Math.floorMod(photoFilterID - 1 + direction, count) + 1);
-    }
-
-    // Engine Photo Filters \\
-
-    public short getPlainPhotoFilterID() {
-        return plainPhotoFilterID;
     }
 }

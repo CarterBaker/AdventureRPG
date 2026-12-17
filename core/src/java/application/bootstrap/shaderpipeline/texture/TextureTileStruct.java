@@ -26,6 +26,7 @@ public class TextureTileStruct extends AtlasTileData {
     // Constructor \\
 
     public TextureTileStruct(String name, String atlas, int aliasCount) {
+
         this.name = name;
         this.atlas = atlas;
         this.imageLayers = new BufferedImage[aliasCount];
@@ -59,7 +60,6 @@ public class TextureTileStruct extends AtlasTileData {
         for (int i = 0; i < imageLayers.length; i++)
             imageLayers[i] = null;
     }
-
 
     // Accessible \\
 

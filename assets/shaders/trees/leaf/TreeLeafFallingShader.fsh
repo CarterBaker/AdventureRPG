@@ -1,5 +1,10 @@
 #version 400 core
 
+/*
+ * Fragment stage of a falling tree's leaves, drawing each card's sprig as standing leaves do with its normals
+ * turned by the tree's model matrix.
+ */
+
 in vec3       vWorldPos;
 in vec2       vCard;
 flat in vec3  vCenter;
@@ -13,7 +18,6 @@ flat in vec3  vColor;
 #include "trees/includes/TreeLeafSprig.glsl"
 #include "includes/GBufferSurface.glsl"
 
-// The same transform the vertices fell by, so a cluster's dome of light turns with it.
 uniform mat4 u_model;
 
 layout(location = 0) out vec4 gAlbedo;
@@ -27,5 +31,5 @@ void main() {
     if (!shadeTreeLeaf(
         vWorldPos, vCard, vCenter, vRadii, vCardRadii, vUnderside, vSeed, vTile, vColor, mat3(u_model),
         gAlbedo, gNormal, gMaterial))
-    discard;
+        discard;
 }

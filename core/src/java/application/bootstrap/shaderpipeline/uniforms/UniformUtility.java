@@ -1,19 +1,76 @@
 package application.bootstrap.shaderpipeline.uniforms;
 
-import application.bootstrap.shaderpipeline.uniforms.matrices.*;
-import application.bootstrap.shaderpipeline.uniforms.matrixarrays.*;
-import application.bootstrap.shaderpipeline.uniforms.samplers.*;
-import application.bootstrap.shaderpipeline.uniforms.scalararrays.*;
-import application.bootstrap.shaderpipeline.uniforms.scalars.*;
-import application.bootstrap.shaderpipeline.uniforms.vectorarrays.*;
-import application.bootstrap.shaderpipeline.uniforms.vectors.*;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix2DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix2Uniform;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix3DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix3Uniform;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix4DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix4Uniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix2ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix2DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix3ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix3DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix4ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.matrixarrays.Matrix4DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.samplers.SampleImage2DArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.samplers.SampleImage2DUniform;
+import application.bootstrap.shaderpipeline.uniforms.samplers.SampleUintBufferUniform;
+import application.bootstrap.shaderpipeline.uniforms.samplers.SampleUintImage2DUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalararrays.BooleanArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalararrays.DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalararrays.FloatArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalararrays.IntegerArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalars.BooleanUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalars.DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalars.FloatUniform;
+import application.bootstrap.shaderpipeline.uniforms.scalars.IntegerUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector2ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector2BooleanArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector2DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector2IntArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector3ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector3BooleanArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector3DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector3IntArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector4ArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector4BooleanArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector4DoubleArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectorarrays.Vector4IntArrayUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector2BooleanUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector2DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector2IntUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector2Uniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector3BooleanUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector3DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector3IntUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector3Uniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector4BooleanUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector4DoubleUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector4IntUniform;
+import application.bootstrap.shaderpipeline.uniforms.vectors.Vector4Uniform;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
-import engine.util.mathematics.matrices.*;
-import engine.util.mathematics.vectors.*;
+import engine.util.mathematics.matrices.Matrix2;
+import engine.util.mathematics.matrices.Matrix2Double;
+import engine.util.mathematics.matrices.Matrix3;
+import engine.util.mathematics.matrices.Matrix3Double;
+import engine.util.mathematics.matrices.Matrix4;
+import engine.util.mathematics.matrices.Matrix4Double;
+import engine.util.mathematics.vectors.Vector2;
+import engine.util.mathematics.vectors.Vector2Boolean;
+import engine.util.mathematics.vectors.Vector2Double;
+import engine.util.mathematics.vectors.Vector2Int;
+import engine.util.mathematics.vectors.Vector3;
+import engine.util.mathematics.vectors.Vector3Boolean;
+import engine.util.mathematics.vectors.Vector3Double;
+import engine.util.mathematics.vectors.Vector3Int;
+import engine.util.mathematics.vectors.Vector4;
+import engine.util.mathematics.vectors.Vector4Boolean;
+import engine.util.mathematics.vectors.Vector4Double;
+import engine.util.mathematics.vectors.Vector4Int;
 
 public final class UniformUtility extends EngineUtility {
 
@@ -28,27 +85,32 @@ public final class UniformUtility extends EngineUtility {
         return ((offset + alignment - 1) / alignment) * alignment;
     }
 
-    public static int getStd140Alignment(UniformData ud) {
-        if (ud.getCount() > 1)
-            return 16;
-        return ud.getUniformType().getStd140Alignment();
+    public static int getStd140Alignment(UniformData uniformData) {
+
+        if (uniformData.getCount() > 1)
+            return EngineSetting.STD140_ARRAY_STRIDE_ALIGNMENT;
+
+        return uniformData.getUniformType().getStd140Alignment();
     }
 
-    public static int getStd140Size(UniformData ud) {
-        int base = ud.getUniformType().getStd140Size();
-        if (ud.getCount() > 1)
-            return align(base, EngineSetting.STD140_ARRAY_STRIDE_ALIGNMENT) * ud.getCount();
+    public static int getStd140Size(UniformData uniformData) {
+
+        int base = uniformData.getUniformType().getStd140Size();
+
+        if (uniformData.getCount() > 1)
+            return align(base, EngineSetting.STD140_ARRAY_STRIDE_ALIGNMENT) * uniformData.getCount();
+
         return base;
     }
 
     // Attribute Creation \\
 
-    public static UniformAttributeStruct<?> createUniformAttribute(UniformData ud) {
+    public static UniformAttributeStruct<?> createUniformAttribute(UniformData uniformData) {
 
-        int count = ud.getCount();
+        int count = uniformData.getCount();
         boolean isArray = count > 1;
 
-        return switch (ud.getUniformType()) {
+        return switch (uniformData.getUniformType()) {
             case FLOAT -> isArray ? new FloatArrayUniform(count) : new FloatUniform();
             case DOUBLE -> isArray ? new DoubleArrayUniform(count) : new DoubleUniform();
             case INT -> isArray ? new IntegerArrayUniform(count) : new IntegerUniform();
@@ -76,369 +138,235 @@ public final class UniformUtility extends EngineUtility {
             case SAMPLE_IMAGE_2D_ARRAY -> new SampleImage2DArrayUniform();
             case SAMPLE_UINT_BUFFER -> new SampleUintBufferUniform();
             default -> {
-                throwException("Unsupported uniform type: " + ud.getUniformType());
+                throwException("Unsupported uniform type: " + uniformData.getUniformType());
                 yield null;
             }
         };
     }
 
-    // Apply — ARPG Object \\
+    // Apply \\
 
     public static void applyFromArpgObject(
-            UniformAttributeStruct<?> attribute,
+            UniformAttributeStruct<?> uniformAttributeStruct,
             String uniformName,
-            ArpgObjectStruct uniformData) {
+            ArpgObjectStruct uniformArpg) {
 
-        if (!uniformData.has("value"))
-            throwException("UniformStruct '" + uniformName + "' missing required 'value' field");
+        if (!uniformArpg.has(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE))
+            throwException("Uniform '" + uniformName + "' is missing its required value");
 
-        String type = uniformData.has("type")
-                ? uniformData.get("type").getAsString()
-                : attribute.getUniformType().name();
+        ArpgElementStruct valueElement = uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE);
 
-        ArpgElementStruct value = uniformData.get("value");
-        boolean isArray = uniformData.has("count");
-
-        if (isArray)
-            applyArray(attribute, type, value);
+        if (uniformAttributeStruct.getCount() > 1)
+            applyArray(uniformAttributeStruct, valueElement);
         else
-            applySingle(attribute, type, value);
+            applySingle(uniformAttributeStruct, valueElement);
     }
 
-    // Apply — Single \\
-
-    @SuppressWarnings("unchecked")
-    public static void applySingle(UniformAttributeStruct<?> attribute, String type, ArpgElementStruct value) {
-        switch (type) {
-            case "FLOAT" -> ((UniformAttributeStruct<Float>) attribute).set(value.getAsFloat());
-            case "DOUBLE" -> ((UniformAttributeStruct<Double>) attribute).set(value.getAsDouble());
-            case "INT" -> ((UniformAttributeStruct<Integer>) attribute).set(value.getAsInt());
-            case "BOOL" -> ((UniformAttributeStruct<Boolean>) attribute).set(value.getAsBoolean());
-            case "VECTOR2" -> ((UniformAttributeStruct<Vector2>) attribute).set(parseVector2(value.getAsArray()));
-            case "VECTOR2_DOUBLE" ->
-                ((UniformAttributeStruct<Vector2Double>) attribute).set(parseVector2Double(value.getAsArray()));
-            case "VECTOR2_INT" ->
-                ((UniformAttributeStruct<Vector2Int>) attribute).set(parseVector2Int(value.getAsArray()));
-            case "VECTOR2_BOOLEAN" ->
-                ((UniformAttributeStruct<Vector2Boolean>) attribute).set(parseVector2Boolean(value.getAsArray()));
-            case "VECTOR3" -> ((UniformAttributeStruct<Vector3>) attribute).set(parseVector3(value.getAsArray()));
-            case "VECTOR3_DOUBLE" ->
-                ((UniformAttributeStruct<Vector3Double>) attribute).set(parseVector3Double(value.getAsArray()));
-            case "VECTOR3_INT" ->
-                ((UniformAttributeStruct<Vector3Int>) attribute).set(parseVector3Int(value.getAsArray()));
-            case "VECTOR3_BOOLEAN" ->
-                ((UniformAttributeStruct<Vector3Boolean>) attribute).set(parseVector3Boolean(value.getAsArray()));
-            case "VECTOR4" -> ((UniformAttributeStruct<Vector4>) attribute).set(parseVector4(value.getAsArray()));
-            case "VECTOR4_DOUBLE" ->
-                ((UniformAttributeStruct<Vector4Double>) attribute).set(parseVector4Double(value.getAsArray()));
-            case "VECTOR4_INT" ->
-                ((UniformAttributeStruct<Vector4Int>) attribute).set(parseVector4Int(value.getAsArray()));
-            case "VECTOR4_BOOLEAN" ->
-                ((UniformAttributeStruct<Vector4Boolean>) attribute).set(parseVector4Boolean(value.getAsArray()));
-            case "MATRIX2" -> ((UniformAttributeStruct<Matrix2>) attribute).set(parseMatrix2(value.getAsArray()));
-            case "MATRIX3" -> ((UniformAttributeStruct<Matrix3>) attribute).set(parseMatrix3(value.getAsArray()));
-            case "MATRIX4" -> ((UniformAttributeStruct<Matrix4>) attribute).set(parseMatrix4(value.getAsArray()));
-            case "MATRIX2_DOUBLE" ->
-                ((UniformAttributeStruct<Matrix2Double>) attribute).set(parseMatrix2Double(value.getAsArray()));
-            case "MATRIX3_DOUBLE" ->
-                ((UniformAttributeStruct<Matrix3Double>) attribute).set(parseMatrix3Double(value.getAsArray()));
-            case "MATRIX4_DOUBLE" ->
-                ((UniformAttributeStruct<Matrix4Double>) attribute).set(parseMatrix4Double(value.getAsArray()));
-            default -> {
-                throwException("Unsupported uniform type: " + type);
-            }
-        }
+    private static void applySingle(UniformAttributeStruct<?> uniformAttributeStruct, ArpgElementStruct valueElement) {
+        uniformAttributeStruct.setObject(parseElement(uniformAttributeStruct.getUniformType(), valueElement));
     }
 
-    // Apply — Array \\
-
-    @SuppressWarnings("unchecked")
-    public static void applyArray(UniformAttributeStruct<?> attribute, String type, ArpgElementStruct valueElement) {
+    private static void applyArray(UniformAttributeStruct<?> uniformAttributeStruct, ArpgElementStruct valueElement) {
 
         if (!valueElement.isArray())
             throwException("Array uniform value must be an ARPG array");
 
-        ArpgArrayStruct array = valueElement.getAsArray();
+        ArpgArrayStruct valueArray = valueElement.getAsArray();
+        int count = uniformAttributeStruct.getCount();
 
-        switch (type) {
-            case "FLOAT" -> {
-                float[] v = new float[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = array.get(i).getAsFloat();
-                ((UniformAttributeStruct<float[]>) attribute).set(v);
-            }
-            case "DOUBLE" -> {
-                double[] v = new double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = array.get(i).getAsDouble();
-                ((UniformAttributeStruct<double[]>) attribute).set(v);
-            }
-            case "INT" -> {
-                Integer[] v = new Integer[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = array.get(i).getAsInt();
-                ((UniformAttributeStruct<Integer[]>) attribute).set(v);
-            }
-            case "BOOL" -> {
-                Boolean[] v = new Boolean[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = array.get(i).getAsBoolean();
-                ((UniformAttributeStruct<Boolean[]>) attribute).set(v);
-            }
-            case "VECTOR2" -> {
-                Vector2[] v = new Vector2[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector2(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector2[]>) attribute).set(v);
-            }
-            case "VECTOR3" -> {
-                Vector3[] v = new Vector3[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector3(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector3[]>) attribute).set(v);
-            }
-            case "VECTOR4" -> {
-                Vector4[] v = new Vector4[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector4(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector4[]>) attribute).set(v);
-            }
-            case "VECTOR2_DOUBLE" -> {
-                Vector2Double[] v = new Vector2Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector2Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector2Double[]>) attribute).set(v);
-            }
-            case "VECTOR3_DOUBLE" -> {
-                Vector3Double[] v = new Vector3Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector3Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector3Double[]>) attribute).set(v);
-            }
-            case "VECTOR4_DOUBLE" -> {
-                Vector4Double[] v = new Vector4Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector4Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector4Double[]>) attribute).set(v);
-            }
-            case "VECTOR2_INT" -> {
-                Vector2Int[] v = new Vector2Int[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector2Int(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector2Int[]>) attribute).set(v);
-            }
-            case "VECTOR3_INT" -> {
-                Vector3Int[] v = new Vector3Int[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector3Int(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector3Int[]>) attribute).set(v);
-            }
-            case "VECTOR4_INT" -> {
-                Vector4Int[] v = new Vector4Int[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector4Int(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector4Int[]>) attribute).set(v);
-            }
-            case "VECTOR2_BOOLEAN" -> {
-                Vector2Boolean[] v = new Vector2Boolean[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector2Boolean(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector2Boolean[]>) attribute).set(v);
-            }
-            case "VECTOR3_BOOLEAN" -> {
-                Vector3Boolean[] v = new Vector3Boolean[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector3Boolean(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector3Boolean[]>) attribute).set(v);
-            }
-            case "VECTOR4_BOOLEAN" -> {
-                Vector4Boolean[] v = new Vector4Boolean[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseVector4Boolean(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Vector4Boolean[]>) attribute).set(v);
-            }
-            case "MATRIX2" -> {
-                Matrix2[] v = new Matrix2[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix2(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix2[]>) attribute).set(v);
-            }
-            case "MATRIX3" -> {
-                Matrix3[] v = new Matrix3[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix3(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix3[]>) attribute).set(v);
-            }
-            case "MATRIX4" -> {
-                Matrix4[] v = new Matrix4[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix4(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix4[]>) attribute).set(v);
-            }
-            case "MATRIX2_DOUBLE" -> {
-                Matrix2Double[] v = new Matrix2Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix2Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix2Double[]>) attribute).set(v);
-            }
-            case "MATRIX3_DOUBLE" -> {
-                Matrix3Double[] v = new Matrix3Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix3Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix3Double[]>) attribute).set(v);
-            }
-            case "MATRIX4_DOUBLE" -> {
-                Matrix4Double[] v = new Matrix4Double[array.size()];
-                for (int i = 0; i < array.size(); i++)
-                    v[i] = parseMatrix4Double(array.get(i).getAsArray());
-                ((UniformAttributeStruct<Matrix4Double[]>) attribute).set(v);
-            }
-            default -> throwException("Unsupported uniform array type: " + type);
-        }
+        validateCount(valueArray, count);
+
+        UniformType uniformType = uniformAttributeStruct.getUniformType();
+        Object[] elements = new Object[count];
+
+        for (int i = 0; i < count; i++)
+            elements[i] = parseElement(uniformType, valueArray.get(i));
+
+        uniformAttributeStruct.setObject(elements);
     }
 
-    // Parse — Vector2 \\
-
-    public static Vector2 parseVector2(ArpgArrayStruct array) {
-        if (array.size() != 2)
-            throwException("Vector2 requires 2 values, got " + array.size());
-        return new Vector2(array.get(0).getAsFloat(), array.get(1).getAsFloat());
+    private static Object parseElement(UniformType uniformType, ArpgElementStruct valueElement) {
+        return switch (uniformType) {
+            case FLOAT -> valueElement.getAsFloat();
+            case DOUBLE -> valueElement.getAsDouble();
+            case INT -> valueElement.getAsInt();
+            case BOOL -> valueElement.getAsBoolean();
+            case VECTOR2 -> parseVector2(valueElement.getAsArray());
+            case VECTOR2_DOUBLE -> parseVector2Double(valueElement.getAsArray());
+            case VECTOR2_INT -> parseVector2Int(valueElement.getAsArray());
+            case VECTOR2_BOOLEAN -> parseVector2Boolean(valueElement.getAsArray());
+            case VECTOR3 -> parseVector3(valueElement.getAsArray());
+            case VECTOR3_DOUBLE -> parseVector3Double(valueElement.getAsArray());
+            case VECTOR3_INT -> parseVector3Int(valueElement.getAsArray());
+            case VECTOR3_BOOLEAN -> parseVector3Boolean(valueElement.getAsArray());
+            case VECTOR4 -> parseVector4(valueElement.getAsArray());
+            case VECTOR4_DOUBLE -> parseVector4Double(valueElement.getAsArray());
+            case VECTOR4_INT -> parseVector4Int(valueElement.getAsArray());
+            case VECTOR4_BOOLEAN -> parseVector4Boolean(valueElement.getAsArray());
+            case MATRIX2 -> new Matrix2(parseFloats(valueElement.getAsArray(), EngineSetting.MATRIX2_ELEMENT_COUNT));
+            case MATRIX3 -> new Matrix3(parseFloats(valueElement.getAsArray(), EngineSetting.MATRIX3_ELEMENT_COUNT));
+            case MATRIX4 -> new Matrix4(parseFloats(valueElement.getAsArray(), EngineSetting.MATRIX4_ELEMENT_COUNT));
+            case MATRIX2_DOUBLE ->
+                new Matrix2Double(parseDoubles(valueElement.getAsArray(), EngineSetting.MATRIX2_ELEMENT_COUNT));
+            case MATRIX3_DOUBLE ->
+                new Matrix3Double(parseDoubles(valueElement.getAsArray(), EngineSetting.MATRIX3_ELEMENT_COUNT));
+            case MATRIX4_DOUBLE ->
+                new Matrix4Double(parseDoubles(valueElement.getAsArray(), EngineSetting.MATRIX4_ELEMENT_COUNT));
+            default -> {
+                throwException("Unsupported uniform type: " + uniformType);
+                yield null;
+            }
+        };
     }
 
-    public static Vector2Double parseVector2Double(ArpgArrayStruct array) {
-        if (array.size() != 2)
-            throwException("Vector2Double requires 2 values, got " + array.size());
-        return new Vector2Double(array.get(0).getAsDouble(), array.get(1).getAsDouble());
+    // Parse \\
+
+    private static Vector2 parseVector2(ArpgArrayStruct arpgArrayStruct) {
+
+        float[] values = parseFloats(arpgArrayStruct, EngineSetting.VECTOR2_COMPONENT_COUNT);
+
+        return new Vector2(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y]);
     }
 
-    public static Vector2Int parseVector2Int(ArpgArrayStruct array) {
-        if (array.size() != 2)
-            throwException("Vector2Int requires 2 values, got " + array.size());
-        return new Vector2Int(array.get(0).getAsInt(), array.get(1).getAsInt());
+    private static Vector2Double parseVector2Double(ArpgArrayStruct arpgArrayStruct) {
+
+        double[] values = parseDoubles(arpgArrayStruct, EngineSetting.VECTOR2_COMPONENT_COUNT);
+
+        return new Vector2Double(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y]);
     }
 
-    public static Vector2Boolean parseVector2Boolean(ArpgArrayStruct array) {
-        if (array.size() != 2)
-            throwException("Vector2Boolean requires 2 values, got " + array.size());
-        return new Vector2Boolean(array.get(0).getAsBoolean(), array.get(1).getAsBoolean());
+    private static Vector2Int parseVector2Int(ArpgArrayStruct arpgArrayStruct) {
+
+        int[] values = parseInts(arpgArrayStruct, EngineSetting.VECTOR2_COMPONENT_COUNT);
+
+        return new Vector2Int(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y]);
     }
 
-    // Parse — Vector3 \\
+    private static Vector2Boolean parseVector2Boolean(ArpgArrayStruct arpgArrayStruct) {
 
-    public static Vector3 parseVector3(ArpgArrayStruct array) {
-        if (array.size() != 3)
-            throwException("Vector3 requires 3 values, got " + array.size());
-        return new Vector3(array.get(0).getAsFloat(), array.get(1).getAsFloat(), array.get(2).getAsFloat());
+        boolean[] values = parseBooleans(arpgArrayStruct, EngineSetting.VECTOR2_COMPONENT_COUNT);
+
+        return new Vector2Boolean(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y]);
     }
 
-    public static Vector3Double parseVector3Double(ArpgArrayStruct array) {
-        if (array.size() != 3)
-            throwException("Vector3Double requires 3 values, got " + array.size());
-        return new Vector3Double(array.get(0).getAsDouble(), array.get(1).getAsDouble(), array.get(2).getAsDouble());
+    private static Vector3 parseVector3(ArpgArrayStruct arpgArrayStruct) {
+
+        float[] values = parseFloats(arpgArrayStruct, EngineSetting.VECTOR3_COMPONENT_COUNT);
+
+        return new Vector3(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y], values[EngineSetting.AXIS_Z]);
     }
 
-    public static Vector3Int parseVector3Int(ArpgArrayStruct array) {
-        if (array.size() != 3)
-            throwException("Vector3Int requires 3 values, got " + array.size());
-        return new Vector3Int(array.get(0).getAsInt(), array.get(1).getAsInt(), array.get(2).getAsInt());
+    private static Vector3Double parseVector3Double(ArpgArrayStruct arpgArrayStruct) {
+
+        double[] values = parseDoubles(arpgArrayStruct, EngineSetting.VECTOR3_COMPONENT_COUNT);
+
+        return new Vector3Double(
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y], values[EngineSetting.AXIS_Z]);
     }
 
-    public static Vector3Boolean parseVector3Boolean(ArpgArrayStruct array) {
-        if (array.size() != 3)
-            throwException("Vector3Boolean requires 3 values, got " + array.size());
+    private static Vector3Int parseVector3Int(ArpgArrayStruct arpgArrayStruct) {
+
+        int[] values = parseInts(arpgArrayStruct, EngineSetting.VECTOR3_COMPONENT_COUNT);
+
+        return new Vector3Int(values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y], values[EngineSetting.AXIS_Z]);
+    }
+
+    private static Vector3Boolean parseVector3Boolean(ArpgArrayStruct arpgArrayStruct) {
+
+        boolean[] values = parseBooleans(arpgArrayStruct, EngineSetting.VECTOR3_COMPONENT_COUNT);
+
         return new Vector3Boolean(
-                array.get(0).getAsBoolean(),
-                array.get(1).getAsBoolean(),
-                array.get(2).getAsBoolean());
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y], values[EngineSetting.AXIS_Z]);
     }
 
-    // Parse — Vector4 \\
+    private static Vector4 parseVector4(ArpgArrayStruct arpgArrayStruct) {
 
-    public static Vector4 parseVector4(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Vector4 requires 4 values, got " + array.size());
+        float[] values = parseFloats(arpgArrayStruct, EngineSetting.VECTOR4_COMPONENT_COUNT);
+
         return new Vector4(
-                array.get(0).getAsFloat(), array.get(1).getAsFloat(),
-                array.get(2).getAsFloat(), array.get(3).getAsFloat());
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y],
+                values[EngineSetting.AXIS_Z], values[EngineSetting.AXIS_W]);
     }
 
-    public static Vector4Double parseVector4Double(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Vector4Double requires 4 values, got " + array.size());
+    private static Vector4Double parseVector4Double(ArpgArrayStruct arpgArrayStruct) {
+
+        double[] values = parseDoubles(arpgArrayStruct, EngineSetting.VECTOR4_COMPONENT_COUNT);
+
         return new Vector4Double(
-                array.get(0).getAsDouble(), array.get(1).getAsDouble(),
-                array.get(2).getAsDouble(), array.get(3).getAsDouble());
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y],
+                values[EngineSetting.AXIS_Z], values[EngineSetting.AXIS_W]);
     }
 
-    public static Vector4Int parseVector4Int(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Vector4Int requires 4 values, got " + array.size());
+    private static Vector4Int parseVector4Int(ArpgArrayStruct arpgArrayStruct) {
+
+        int[] values = parseInts(arpgArrayStruct, EngineSetting.VECTOR4_COMPONENT_COUNT);
+
         return new Vector4Int(
-                array.get(0).getAsInt(), array.get(1).getAsInt(),
-                array.get(2).getAsInt(), array.get(3).getAsInt());
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y],
+                values[EngineSetting.AXIS_Z], values[EngineSetting.AXIS_W]);
     }
 
-    public static Vector4Boolean parseVector4Boolean(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Vector4Boolean requires 4 values, got " + array.size());
+    private static Vector4Boolean parseVector4Boolean(ArpgArrayStruct arpgArrayStruct) {
+
+        boolean[] values = parseBooleans(arpgArrayStruct, EngineSetting.VECTOR4_COMPONENT_COUNT);
+
         return new Vector4Boolean(
-                array.get(0).getAsBoolean(), array.get(1).getAsBoolean(),
-                array.get(2).getAsBoolean(), array.get(3).getAsBoolean());
+                values[EngineSetting.AXIS_X], values[EngineSetting.AXIS_Y],
+                values[EngineSetting.AXIS_Z], values[EngineSetting.AXIS_W]);
     }
 
-    // Parse — Matrix \\
+    // Utility \\
 
-    public static Matrix2 parseMatrix2(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Matrix2 requires 4 values, got " + array.size());
-        float[] v = new float[4];
-        for (int i = 0; i < 4; i++)
-            v[i] = array.get(i).getAsFloat();
-        return new Matrix2(v);
+    private static void validateCount(ArpgArrayStruct arpgArrayStruct, int count) {
+        if (arpgArrayStruct.size() != count)
+            throwException("Uniform value requires " + count + " values, got " + arpgArrayStruct.size());
     }
 
-    public static Matrix3 parseMatrix3(ArpgArrayStruct array) {
-        if (array.size() != 9)
-            throwException("Matrix3 requires 9 values, got " + array.size());
-        float[] v = new float[9];
-        for (int i = 0; i < 9; i++)
-            v[i] = array.get(i).getAsFloat();
-        return new Matrix3(v);
+    private static float[] parseFloats(ArpgArrayStruct arpgArrayStruct, int count) {
+
+        validateCount(arpgArrayStruct, count);
+
+        float[] values = new float[count];
+
+        for (int i = 0; i < count; i++)
+            values[i] = arpgArrayStruct.get(i).getAsFloat();
+
+        return values;
     }
 
-    public static Matrix4 parseMatrix4(ArpgArrayStruct array) {
-        if (array.size() != 16)
-            throwException("Matrix4 requires 16 values, got " + array.size());
-        float[] v = new float[16];
-        for (int i = 0; i < 16; i++)
-            v[i] = array.get(i).getAsFloat();
-        return new Matrix4(v);
+    private static double[] parseDoubles(ArpgArrayStruct arpgArrayStruct, int count) {
+
+        validateCount(arpgArrayStruct, count);
+
+        double[] values = new double[count];
+
+        for (int i = 0; i < count; i++)
+            values[i] = arpgArrayStruct.get(i).getAsDouble();
+
+        return values;
     }
 
-    public static Matrix2Double parseMatrix2Double(ArpgArrayStruct array) {
-        if (array.size() != 4)
-            throwException("Matrix2Double requires 4 values, got " + array.size());
-        double[] v = new double[4];
-        for (int i = 0; i < 4; i++)
-            v[i] = array.get(i).getAsDouble();
-        return new Matrix2Double(v);
+    private static int[] parseInts(ArpgArrayStruct arpgArrayStruct, int count) {
+
+        validateCount(arpgArrayStruct, count);
+
+        int[] values = new int[count];
+
+        for (int i = 0; i < count; i++)
+            values[i] = arpgArrayStruct.get(i).getAsInt();
+
+        return values;
     }
 
-    public static Matrix3Double parseMatrix3Double(ArpgArrayStruct array) {
-        if (array.size() != 9)
-            throwException("Matrix3Double requires 9 values, got " + array.size());
-        double[] v = new double[9];
-        for (int i = 0; i < 9; i++)
-            v[i] = array.get(i).getAsDouble();
-        return new Matrix3Double(v);
-    }
+    private static boolean[] parseBooleans(ArpgArrayStruct arpgArrayStruct, int count) {
 
-    public static Matrix4Double parseMatrix4Double(ArpgArrayStruct array) {
-        if (array.size() != 16)
-            throwException("Matrix4Double requires 16 values, got " + array.size());
-        double[] v = new double[16];
-        for (int i = 0; i < 16; i++)
-            v[i] = array.get(i).getAsDouble();
-        return new Matrix4Double(v);
+        validateCount(arpgArrayStruct, count);
+
+        boolean[] values = new boolean[count];
+
+        for (int i = 0; i < count; i++)
+            values[i] = arpgArrayStruct.get(i).getAsBoolean();
+
+        return values;
     }
 }

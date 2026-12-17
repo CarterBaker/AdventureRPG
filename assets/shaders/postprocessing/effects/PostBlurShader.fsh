@@ -1,5 +1,11 @@
 #version 330 core
 
+/*
+ * The blur pass of the post effects, at a reduced size: a golden-angle disc gathers the depth of field around each
+ * texel, each sample weighted by how far its own blur reaches so sharp ground never bleeds into a blurred
+ * background, and a separate wide gather spreads the bloom.
+ */
+
 in vec2 v_texCoord;
 layout(location = 0) out vec4 o_depthOfField;
 layout(location = 1) out vec4 o_bloom;
@@ -7,19 +13,6 @@ layout(location = 1) out vec4 o_bloom;
 #include "includes/PostProcessData.glsl"
 #include "postprocessing/effects/includes/PostBlurRadius.glsl"
 
-/*
- * Gathers the depth of field and the bloom at half resolution. The depth of
- * field samples a golden-angle disc as wide as the widest blur; a sample
- * reaches this pixel only when its own blur is wide enough to cover the
- * distance between them, and a sample behind this pixel may spread no
- * further than this pixel's own blur allows, so a sharp subject never takes
- * on the blurred background behind it while a blurred foreground still
- * spills softly over it. How much blurred foreground covers the pixel rides
- * in alpha for the composite. Bloom gathers a wide disc with weights falling
- * off toward its rim.
- */
-
-// The prefilter's half-resolution scene, circle of confusion in alpha, and its bright parts.
 uniform sampler2D u_prefilterFocus;
 uniform sampler2D u_prefilterBloom;
 
@@ -32,7 +25,6 @@ const int   BLOOM_SAMPLE_COUNT      = 16;
 const float BLOOM_RADIUS_FRACTION   = 0.03;
 const float BLOOM_RIM_FALLOFF       = 0.75;
 
-// A point of a golden-angle disc of unit radius, spread evenly over its area.
 vec2 resolveDiscOffset(int index, int count) {
     float radius = sqrt((float(index) + 0.5) / float(count));
     float theta  = float(index) * GOLDEN_ANGLE;
@@ -53,7 +45,7 @@ vec4 gatherDepthOfField(vec2 texel, float maxRadius) {
         bool  behind     = tap.a > center.a;
 
         if (behind)
-        sampleSize = min(sampleSize, centerSize * DOF_BACKGROUND_CLAMP);
+            sampleSize = min(sampleSize, centerSize * DOF_BACKGROUND_CLAMP);
 
         float distance = length(offset);
         float reach    = smoothstep(distance - DOF_REACH_SOFTNESS, distance + DOF_REACH_SOFTNESS, sampleSize);
@@ -62,7 +54,7 @@ vec4 gatherDepthOfField(vec2 texel, float maxRadius) {
         total += 1.0;
 
         if (!behind)
-        coverage += reach * clamp(-tap.a * DOF_NEAR_COVERAGE_SCALE, 0.0, 1.0);
+            coverage += reach * clamp(-tap.a * DOF_NEAR_COVERAGE_SCALE, 0.0, 1.0);
     }
 
     return vec4(color / total, clamp(coverage / float(DOF_SAMPLE_COUNT) * DOF_NEAR_COVERAGE_SCALE, 0.0, 1.0));

@@ -23,7 +23,7 @@ public enum TextureMapType {
     EXTRA(EngineSetting.TEXTURE_SCALAR_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
             false, false, false);
 
-    // Values — the tiered maps come first, so their ordinals index every tier's arrays
+    // Values
     public static final TextureMapType[] VALUES = values();
     public static final int TIERED_COUNT = EXTRA.ordinal();
 
@@ -37,6 +37,7 @@ public enum TextureMapType {
     // Constructor \\
 
     TextureMapType(int sourceChannels, int glFormat, boolean tiered, boolean normalized, boolean coveragePreserved) {
+
         this.sourceChannels = sourceChannels;
         this.glFormat = glFormat;
         this.tiered = tiered;
@@ -46,7 +47,6 @@ public enum TextureMapType {
 
     // Accessible \\
 
-    // How many channels of an image an alias of this map fills, from its first
     public int getSourceChannels() {
         return sourceChannels;
     }
@@ -59,17 +59,14 @@ public enum TextureMapType {
         return glFormat == EngineSetting.GL_COMPRESSED_RG_RGTC2;
     }
 
-    // Whether the map fills every tier's pool, or only the extra set
     public boolean isTiered() {
         return tiered;
     }
 
-    // Whether texels are unit vectors, renormalized at every mip
     public boolean isNormalized() {
         return normalized;
     }
 
-    // Whether mips keep the share of texels the cutout shows
     public boolean isCoveragePreserved() {
         return coveragePreserved;
     }

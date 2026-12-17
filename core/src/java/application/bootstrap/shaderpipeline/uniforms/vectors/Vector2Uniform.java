@@ -39,7 +39,6 @@ public final class Vector2Uniform extends UniformAttributeStruct<Vector2> {
 
     @Override
     protected void applyObject(Object value) {
-
         if (value instanceof Vector2 vector)
             applyValue(vector);
         else

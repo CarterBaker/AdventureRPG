@@ -25,8 +25,8 @@ public class PassInstance extends InstancePackage {
 
     // Utility \\
 
-    public void setUBO(UBOInstance ubo) {
-        passData.getMaterial().setUBO(ubo);
+    public void setUBO(UBOInstance uboInstance) {
+        passData.getMaterial().setUBO(uboInstance);
     }
 
     public <T> void setUniform(String uniformName, T value) {

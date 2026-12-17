@@ -28,16 +28,6 @@ class SubCellSampleBranch extends BranchPackage {
      * mesh at block resolution.
      */
 
-    // Column Codes — must match surface/includes/Bevel.glsl
-    static final int COLUMN_BEHIND_EMPTY = 0;
-    static final int COLUMN_BEHIND_SAME = 1;
-    static final int COLUMN_BEHIND_NATURAL = 2;
-    static final int COLUMN_BEHIND_ARTIFICIAL = 3;
-    static final int COLUMN_FRONT_EMPTY = 0;
-    static final int COLUMN_FRONT_NATURAL = 1;
-    static final int COLUMN_FRONT_ARTIFICIAL = 2;
-    static final int COLUMN_FRONT_SHIFT = 2;
-
     // The octant a whole front cell is sampled at, its lowest corner
     private static final int FRONT_OCTANT = 0;
 
@@ -330,25 +320,30 @@ class SubCellSampleBranch extends BranchPackage {
                 behindZ + faceDirection.z);
 
         if (behindBlockHandle == null || frontBlockHandle == null)
-            return COLUMN_BEHIND_ARTIFICIAL | (COLUMN_FRONT_EMPTY << COLUMN_FRONT_SHIFT);
+            return EngineSetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL
+                    | (EngineSetting.SUB_CELL_COLUMN_FRONT_EMPTY << EngineSetting.SUB_CELL_COLUMN_FRONT_SHIFT);
 
-        int behindState = COLUMN_BEHIND_EMPTY;
+        int behindState = EngineSetting.SUB_CELL_COLUMN_BEHIND_EMPTY;
 
         if (behindBlockHandle.getGeometry() == blockHandle.getGeometry()) {
 
             if (isSameSurface(rotationPaletteHandle, behindX, behindY, behindZ,
                     behindBlockHandle, blockHandle, orientation))
-                behindState = COLUMN_BEHIND_SAME;
+                behindState = EngineSetting.SUB_CELL_COLUMN_BEHIND_SAME;
             else
-                behindState = behindBlockHandle.isNatural() ? COLUMN_BEHIND_NATURAL : COLUMN_BEHIND_ARTIFICIAL;
+                behindState = behindBlockHandle.isNatural()
+                        ? EngineSetting.SUB_CELL_COLUMN_BEHIND_NATURAL
+                        : EngineSetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL;
         }
 
-        int frontState = COLUMN_FRONT_EMPTY;
+        int frontState = EngineSetting.SUB_CELL_COLUMN_FRONT_EMPTY;
 
         if (frontBlockHandle.getGeometry() == blockHandle.getGeometry())
-            frontState = frontBlockHandle.isNatural() ? COLUMN_FRONT_NATURAL : COLUMN_FRONT_ARTIFICIAL;
+            frontState = frontBlockHandle.isNatural()
+                    ? EngineSetting.SUB_CELL_COLUMN_FRONT_NATURAL
+                    : EngineSetting.SUB_CELL_COLUMN_FRONT_ARTIFICIAL;
 
-        return behindState | (frontState << COLUMN_FRONT_SHIFT);
+        return behindState | (frontState << EngineSetting.SUB_CELL_COLUMN_FRONT_SHIFT);
     }
 
     private boolean isSameSurface(
