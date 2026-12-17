@@ -186,7 +186,6 @@ gradlew lwjgl3:arpg --args="encode draft.json assets/clouds/standard/Mist.arpg" 
 gradlew lwjgl3:arpg --args="convert <directory>"   seal every .json below the directory, then delete the .json
 gradlew lwjgl3:arpg --args="export <directory>"    write a .json copy beside every .arpg (for bulk edits)
 gradlew lwjgl3:arpg --args="verify <file-or-dir>"  open every .arpg and report failures (non-zero exit on any)
-gradlew lwjgl3:arpg --args="compact <directory>"   rewrite every quad-entry mesh below it in the compact layout
 ```
 
 Wrap a path containing spaces in single quotes inside `--args`

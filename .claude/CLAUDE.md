@@ -32,8 +32,11 @@ apply in full.
 - **`render()` is a regular update phase,** timed late for pushing draw calls. It does not render anything at once.
 - **Constructors are `constructor()` methods.** The engine makes Java constructors impossible for its classes; this
   is a known quirk and the correct form.
-- **Everything that belongs together lives together:** all mesh is the geometry pipeline's (each kind a branch there),
-  all shaders the shader pipeline's, all saving the save pipeline's.
+- **Every job has one home pipeline, and lives there.** Mesh is only the example: all mesh is the geometry pipeline's
+  (each kind a branch there), the shader and render machinery the shader and render pipelines', all saving the save
+  pipeline's, and so on for every kind of work. A feature pipeline keeps only its bridges to them: its own render
+  systems that submit its draws and its own UBO writers (owner's decision). Code found doing another pipeline's job
+  moves to that pipeline.
 
 **Data** (`.claude/docs/Engine.md`, `.claude/docs/ARPG.md`)
 
@@ -173,6 +176,9 @@ library instrument, see `.claude/docs/MusicPipeline.md`; `EditorSmoke.sh` starts
   Before touching instruments, note sets, the sampler, songs, MIDI or the recorder's music side, read
   `.claude/docs/MusicPipeline.md` (design: `.claude/docs/Music.md`; the stage prompts are
   `.claude/prompts/Music1InstrumentsPrompt.md` to `Music5InGameMusicPrompt.md`).
+  Before touching meshes, rigs, VAOs, VBOs, IBOs, sub-voxels, the world's generated geometry, quad records or the
+  composite and skinned buffers, read `.claude/docs/GeometryPipeline.md`. Before touching animation clips, their curves
+  or their sampling, read `.claude/docs/AnimationPipeline.md`.
   Before touching shaders, UBOs, uniforms, textures and their streaming or bake, materials, sprites or full-screen
   passes, read `.claude/docs/ShaderPipeline.md`. Before touching cameras, framebuffers, pixel readback, the render
   queue, the draw phase or photo filters, read `.claude/docs/RenderPipeline.md`. Before touching the sun, moon or star

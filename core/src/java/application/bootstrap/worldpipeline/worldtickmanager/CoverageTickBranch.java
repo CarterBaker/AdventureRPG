@@ -43,10 +43,6 @@ public class CoverageTickBranch extends BranchPackage {
      * tick never stalls a frame however much ground it grows.
      */
 
-    private static final Direction3Vector[] LATERAL_DIRECTIONS = {
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST
-    };
-
     // Internal
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
@@ -272,11 +268,11 @@ public class CoverageTickBranch extends BranchPackage {
             int cellSalt) {
 
         int reach = EngineSetting.COVERAGE_SPREAD_REACH_Y;
-        Direction3Vector direction = LATERAL_DIRECTIONS[rollIndex(
+        Direction3Vector direction = Direction3Vector.LATERAL[rollIndex(
                 EngineSetting.COVERAGE_SPREAD_DIRECTION_SALT,
                 cellIndex,
                 cellSalt,
-                LATERAL_DIRECTIONS.length)];
+                Direction3Vector.LATERAL.length)];
         int targetY = worldY + rollIndex(EngineSetting.COVERAGE_SPREAD_HEIGHT_SALT, cellIndex, cellSalt, reach * 2 + 1)
                 - reach;
 
@@ -384,7 +380,7 @@ public class CoverageTickBranch extends BranchPackage {
         if (!coveringHandle.hasSide())
             return false;
 
-        for (Direction3Vector direction : LATERAL_DIRECTIONS) {
+        for (Direction3Vector direction : Direction3Vector.LATERAL) {
 
             if (ChunkCoordinateUtility.isAtEdge(packedXYZ, direction))
                 return true;

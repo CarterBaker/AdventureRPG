@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.entitymanager.EntityRenderSystem;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -224,7 +224,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
     private void addSphere(Matrix4 worldMatrix, float size, Vector4 color, boolean selected) {
 
         sizeScratch.set(size, size, size);
-        RigMathUtility.setScale(matrixScratchA, sizeScratch);
+        TransformUtility.setScale(matrixScratchA, sizeScratch);
         markerScratch.set(worldMatrix).multiply(matrixScratchA);
 
         pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_SPHERE, selected, color);
@@ -244,7 +244,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
     public void addWorldMarker(Matrix4 worldMatrix, float size, boolean selected) {
 
         sizeScratch.set(size, size, size);
-        RigMathUtility.setScale(matrixScratchA, sizeScratch);
+        TransformUtility.setScale(matrixScratchA, sizeScratch);
         markerScratch.set(worldMatrix).multiply(matrixScratchA);
 
         pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);
@@ -253,7 +253,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
     // A box of a size in blocks centred where a matrix places it, turned with it
     public void addWorldBoxMarker(Matrix4 worldMatrix, Vector3 size) {
 
-        RigMathUtility.setScale(matrixScratchA, size);
+        TransformUtility.setScale(matrixScratchA, size);
         markerScratch.set(worldMatrix).multiply(matrixScratchA);
 
         pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, false, markerColor);
@@ -344,7 +344,7 @@ public class CharacterViewRenderSystem extends SystemPackage {
 
         AnimationStateHandle pose = characterViewPoseSystem.getAnimationStateHandle();
 
-        RigMathUtility.composeLocal(position, rotation, size, localScratch, matrixScratchA, matrixScratchB);
+        TransformUtility.composeLocal(position, rotation, size, localScratch, matrixScratchA, matrixScratchB);
         markerScratch.set(pose.getSkinningMatrix(boneIndex)).multiply(localScratch);
 
         pushMarker(EditorSetting.CHARACTER_VIEW_MARKER_CUBE, selected, markerColor);

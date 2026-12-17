@@ -5,6 +5,7 @@ import java.io.File;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -23,7 +24,7 @@ public class IBOBuilder extends BuilderPackage {
     // Internal
     private IBOManager iboManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -48,13 +49,14 @@ public class IBOBuilder extends BuilderPackage {
         if (hasQuadEntries(arpg))
             return;
 
-        if (!arpg.has("ibo") || arpg.get("ibo").isNull())
+        if (!arpg.has(EngineSetting.MESH_KEY_IBO) || arpg.get(EngineSetting.MESH_KEY_IBO).isNull())
             return;
 
-        ArpgElementStruct iboEl = arpg.get("ibo");
+        ArpgElementStruct iboEl = arpg.get(EngineSetting.MESH_KEY_IBO);
 
         if (iboEl.isValue() && iboEl.getAsValue().isString()) {
             String refName = iboEl.getAsString();
+
             resolveRef(refName, resourceName, file, registry, vaoInstance);
             iboManager.registerIBO(resourceName, iboManager.getIBOHandleDirect(refName));
             return;
@@ -87,10 +89,10 @@ public class IBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct refArpg = ArpgUtility.loadObject(refFile);
 
-        if (!refArpg.has("ibo") || refArpg.get("ibo").isNull())
+        if (!refArpg.has(EngineSetting.MESH_KEY_IBO) || refArpg.get(EngineSetting.MESH_KEY_IBO).isNull())
             throwException("Referenced IBO file '" + refName + "' has no 'ibo' field.");
 
-        ArpgElementStruct refEl = refArpg.get("ibo");
+        ArpgElementStruct refEl = refArpg.get(EngineSetting.MESH_KEY_IBO);
 
         if (!refEl.isArray())
             throwException("Referenced IBO '" + refName + "' must contain an index array.");
@@ -113,8 +115,10 @@ public class IBOBuilder extends BuilderPackage {
 
         for (ArpgElementStruct indexEl : indicesArray) {
             int value = indexEl.getAsInt();
-            if (value < 0 || value > 0xFFFF)
+
+            if (value < 0 || value > EngineSetting.UNSIGNED_SHORT_MASK)
                 throwException("Index out of 16-bit range: " + value + " in file: " + file.getName());
+
             indices[index++] = (short) value;
         }
 
@@ -128,10 +132,10 @@ public class IBOBuilder extends BuilderPackage {
 
     private boolean hasQuadEntries(ArpgObjectStruct arpg) {
 
-        if (!arpg.has("vbo") || arpg.get("vbo").isNull())
+        if (!arpg.has(EngineSetting.MESH_KEY_VBO) || arpg.get(EngineSetting.MESH_KEY_VBO).isNull())
             return false;
 
-        ArpgElementStruct vboEl = arpg.get("vbo");
+        ArpgElementStruct vboEl = arpg.get(EngineSetting.MESH_KEY_VBO);
 
         if (!vboEl.isArray())
             return false;

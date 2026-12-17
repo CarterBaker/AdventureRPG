@@ -26,7 +26,6 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
     // Read \\
 
-    // Every curve of a bone's track, one slot per axis of each channel, null where it keys none
     public static CurveStruct[] readTrack(
             ArpgObjectStruct trackArpg,
             CurveEnds ends,
@@ -72,34 +71,36 @@ public class AnimationCurveArpgUtility extends EngineUtility {
                         + channel.getField() + ", which is no axis, in " + sourceName);
 
             String curveName = boneName + " " + channel.getField() + " " + axisName;
-            CurveStruct curve = new CurveStruct(ends);
+            CurveStruct curveStruct = new CurveStruct(ends);
 
-            readCurve(channelArpg.getAsArray(axisName), curve, curveName, sourceName);
-            curves[channel.toSlot(axis)] = curve;
+            readCurve(channelArpg.getAsArray(axisName), curveStruct, curveName, sourceName);
+            curves[channel.toSlot(axis)] = curveStruct;
             keyed = true;
         }
 
         return keyed;
     }
 
-    // A curve's keys laid in order and its handles resolved; refused when empty or out of order
-    public static void readCurve(ArpgArrayStruct keysArpg, CurveStruct curve, String curveName, String sourceName) {
+    public static void readCurve(
+            ArpgArrayStruct keysArpg,
+            CurveStruct curveStruct,
+            String curveName,
+            String sourceName) {
 
         if (keysArpg.isEmpty())
             throwException("Curve \"" + curveName + "\" has no keys in " + sourceName);
 
         for (int i = 0; i < keysArpg.size(); i++)
-            readKey(keysArpg.get(i).getAsObject(), curve);
+            readKey(keysArpg.get(i).getAsObject(), curveStruct);
 
-        if (!curve.isOrdered())
+        if (!curveStruct.isOrdered())
             throwException("Curve \"" + curveName
                     + "\" is out of order — keys must be strictly increasing in time. Source: " + sourceName);
 
-        curve.resolveHandles();
+        curveStruct.resolveHandles();
     }
 
-    // A key read whole: its moment and value, its mode, and the handles an aligned or free key carries
-    private static void readKey(ArpgObjectStruct keyArpg, CurveStruct curve) {
+    private static void readKey(ArpgObjectStruct keyArpg, CurveStruct curveStruct) {
 
         float time = ArpgUtility.validateFloat(keyArpg, EngineSetting.ANIMATION_FIELD_TIME);
 
@@ -110,7 +111,7 @@ public class AnimationCurveArpgUtility extends EngineUtility {
                 keyArpg, EngineSetting.ANIMATION_FIELD_MODE, CurveKeyMode.class, CurveKeyMode.AUTO);
 
         if (!mode.holdsHandles()) {
-            curve.appendKey(time, value, mode, 0f, 0.0, 0f, 0.0);
+            curveStruct.appendKey(time, value, mode, 0f, 0.0, 0f, 0.0);
             return;
         }
 
@@ -119,7 +120,7 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         ArpgArrayStruct out = ArpgUtility.validateArray(
                 keyArpg, EngineSetting.ANIMATION_FIELD_OUT, EngineSetting.ANIMATION_HANDLE_LENGTH);
 
-        curve.appendKey(
+        curveStruct.appendKey(
                 time,
                 value,
                 mode,
@@ -140,7 +141,6 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
     // Write \\
 
-    // A bone's track as a clip's ARPG holds it: every channel that keys an axis, every axis that holds keys
     public static ArpgObjectStruct writeTrack(CurveStruct[] curves) {
 
         ArpgObjectStruct trackArpg = new ArpgObjectStruct();
@@ -151,10 +151,10 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
             for (int axis = 0; axis < AnimationChannel.AXIS_COUNT; axis++) {
 
-                CurveStruct curve = curves[channel.toSlot(axis)];
+                CurveStruct curveStruct = curves[channel.toSlot(axis)];
 
-                if (curve != null && !curve.isEmpty())
-                    channelArpg.add(EngineSetting.ANIMATION_AXIS_NAMES[axis], writeCurve(curve));
+                if (curveStruct != null && !curveStruct.isEmpty())
+                    channelArpg.add(EngineSetting.ANIMATION_AXIS_NAMES[axis], writeCurve(curveStruct));
             }
 
             if (!channelArpg.isEmpty())
@@ -164,23 +164,23 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         return trackArpg;
     }
 
-    public static ArpgArrayStruct writeCurve(CurveStruct curve) {
+    public static ArpgArrayStruct writeCurve(CurveStruct curveStruct) {
 
         ArpgArrayStruct keysArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < curve.size(); i++)
-            keysArpg.add(writeKey(curve, i));
+        for (int i = 0; i < curveStruct.size(); i++)
+            keysArpg.add(writeKey(curveStruct, i));
 
         return keysArpg;
     }
 
-    private static ArpgObjectStruct writeKey(CurveStruct curve, int index) {
+    private static ArpgObjectStruct writeKey(CurveStruct curveStruct, int index) {
 
         ArpgObjectStruct keyArpg = new ArpgObjectStruct();
-        CurveKeyMode mode = curve.getMode(index);
+        CurveKeyMode mode = curveStruct.getMode(index);
 
-        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_TIME, curve.getTime(index));
-        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_VALUE, curve.getValue(index));
+        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_TIME, curveStruct.getTime(index));
+        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_VALUE, curveStruct.getValue(index));
 
         if (mode != CurveKeyMode.AUTO)
             keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_MODE, ArpgUtility.toEnumName(mode));
@@ -188,8 +188,10 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         if (!mode.holdsHandles())
             return keyArpg;
 
-        keyArpg.add(EngineSetting.ANIMATION_FIELD_IN, writeHandle(curve.getInTime(index), curve.getInValue(index)));
-        keyArpg.add(EngineSetting.ANIMATION_FIELD_OUT, writeHandle(curve.getOutTime(index), curve.getOutValue(index)));
+        keyArpg.add(EngineSetting.ANIMATION_FIELD_IN,
+                writeHandle(curveStruct.getInTime(index), curveStruct.getInValue(index)));
+        keyArpg.add(EngineSetting.ANIMATION_FIELD_OUT,
+                writeHandle(curveStruct.getOutTime(index), curveStruct.getOutValue(index)));
 
         return keyArpg;
     }
@@ -206,7 +208,6 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
     // Utility \\
 
-    // The latest key across every curve of a track, 0 for none
     public static float resolveEndTime(CurveStruct[] curves) {
 
         float endTime = 0f;
@@ -218,7 +219,6 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         return endTime;
     }
 
-    // How a clip's curves run at their ends: round the seam while it loops, easing into its holds otherwise
     public static CurveEnds resolveEnds(boolean looping) {
         return looping ? CurveEnds.CYCLIC : CurveEnds.CLAMPED;
     }

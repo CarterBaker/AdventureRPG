@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.macrostreammanager;
 
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
-import application.bootstrap.worldpipeline.macrochunk.MacroStandInStruct;
+import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;

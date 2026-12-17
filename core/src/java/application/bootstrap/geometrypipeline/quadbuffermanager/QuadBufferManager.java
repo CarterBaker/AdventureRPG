@@ -31,7 +31,7 @@ public class QuadBufferManager extends ManagerPackage {
     private IBOData emptyIBOData;
     private Vector3 zeroBounds;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,54 +52,55 @@ public class QuadBufferManager extends ManagerPackage {
 
     public QuadBufferInstance createQuadBuffer(IntArrayList records, int stride) {
 
-        // The buffer is bound and given storage before the texture views it, since a name never bound is no object
         int bufferHandle = QuadBufferGLSLUtility.createBuffer();
         int capacityInts = QuadBufferGLSLUtility.upload(bufferHandle, 0, records.elements(), records.size());
         int textureHandle = QuadBufferGLSLUtility.createTexture(bufferHandle, resolveFormat(stride));
 
-        QuadBufferData data = new QuadBufferData(bufferHandle, textureHandle);
-        data.setCapacityInts(capacityInts);
-        data.setMeshData(buildMeshData(bufferHandle, records.size() / stride * EngineSetting.QUAD_VERTEX_COUNT));
+        QuadBufferData quadBufferData = new QuadBufferData(bufferHandle, textureHandle);
+
+        quadBufferData.setCapacityInts(capacityInts);
+        quadBufferData.setMeshData(buildMeshData(bufferHandle,
+                records.size() / stride * EngineSetting.QUAD_VERTEX_COUNT));
 
         QuadBufferInstance quadBufferInstance = create(QuadBufferInstance.class);
-        quadBufferInstance.constructor(data);
+
+        quadBufferInstance.constructor(quadBufferData);
 
         return quadBufferInstance;
     }
 
     public void upload(QuadBufferInstance quadBufferInstance, IntArrayList records, int stride) {
 
-        QuadBufferData data = quadBufferInstance.getQuadBufferData();
+        QuadBufferData quadBufferData = quadBufferInstance.getQuadBufferData();
         int vertexCount = records.size() / stride * EngineSetting.QUAD_VERTEX_COUNT;
 
-        data.setCapacityInts(QuadBufferGLSLUtility.upload(
-                data.getBufferHandle(),
-                data.getCapacityInts(),
+        quadBufferData.setCapacityInts(QuadBufferGLSLUtility.upload(
+                quadBufferData.getBufferHandle(),
+                quadBufferData.getCapacityInts(),
                 records.elements(),
                 records.size()));
 
-        MeshData meshData = data.getMeshData();
+        MeshData meshData = quadBufferData.getMeshData();
 
         if (meshData == null || meshData.getVertexCount() != vertexCount)
-            data.setMeshData(buildMeshData(data.getBufferHandle(), vertexCount));
+            quadBufferData.setMeshData(buildMeshData(quadBufferData.getBufferHandle(), vertexCount));
     }
 
-    // A pooled buffer gives its storage back until its next records arrive
     public void empty(QuadBufferInstance quadBufferInstance) {
 
-        QuadBufferData data = quadBufferInstance.getQuadBufferData();
+        QuadBufferData quadBufferData = quadBufferInstance.getQuadBufferData();
 
-        QuadBufferGLSLUtility.empty(data.getBufferHandle());
-        data.setCapacityInts(0);
+        QuadBufferGLSLUtility.empty(quadBufferData.getBufferHandle());
+        quadBufferData.setCapacityInts(0);
     }
 
     // Removal \\
 
     public void removeQuadBuffer(QuadBufferInstance quadBufferInstance) {
 
-        QuadBufferData data = quadBufferInstance.getQuadBufferData();
+        QuadBufferData quadBufferData = quadBufferInstance.getQuadBufferData();
 
-        QuadBufferGLSLUtility.delete(data.getBufferHandle(), data.getTextureHandle());
+        QuadBufferGLSLUtility.delete(quadBufferData.getBufferHandle(), quadBufferData.getTextureHandle());
     }
 
     // Utility \\

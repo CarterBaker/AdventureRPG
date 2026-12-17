@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import engine.root.DataPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -31,8 +32,7 @@ public class RigData extends DataPackage {
     // Identity
     private final String rigName;
 
-    // Leader — the rig this one follows and how many of its first bones it shares, null and none for a rig of its own
-    private final RigHandle leaderRig;
+    private final RigHandle leaderRigHandle;
     private final int sharedBoneCount;
 
     // Bones
@@ -42,21 +42,16 @@ public class RigData extends DataPackage {
     // IK
     private final RigIkChainStruct[] ikChains;
 
-    // Springs — the chains, the chain each bone belongs to, every bone a chain's turn reaches, parents first, and
-    // every chain bone as a bone mask
     private final RigSpringChainStruct[] springChains;
     private final int[] bone2SpringChain;
     private final int[] springCarriedBones;
-    private final SkinnedBoneMaskStruct springBoneMask;
+    private final SkinnedBoneMaskStruct springSkinnedBoneMaskStruct;
 
-    // Colliders — the shapes bones carry, which spring chains are kept out of
     private final RigColliderStruct[] colliders;
 
-    // Parts — in the order the rig names them; the clips struck as editor poses
     private final RigPartStruct[] parts;
     private final String[] poseNames;
 
-    // Bind Pose — baked
     private final Matrix4[] bindWorldMatrices;
     private final Matrix4[] bindWorldInverseMatrices;
 
@@ -71,14 +66,14 @@ public class RigData extends DataPackage {
             RigColliderStruct[] colliders,
             RigPartStruct[] parts,
             String[] poseNames,
-            RigHandle leaderRig,
+            RigHandle leaderRigHandle,
             int sharedBoneCount) {
 
         // Identity
         this.rigName = rigName;
 
         // Leader
-        this.leaderRig = leaderRig;
+        this.leaderRigHandle = leaderRigHandle;
         this.sharedBoneCount = sharedBoneCount;
 
         // Bones
@@ -92,11 +87,11 @@ public class RigData extends DataPackage {
         this.springChains = springChains;
         this.bone2SpringChain = resolveSpringChains(bones.length, springChains);
         this.springCarriedBones = resolveSpringCarried(bones.length, springChains);
-        this.springBoneMask = new SkinnedBoneMaskStruct();
+        this.springSkinnedBoneMaskStruct = new SkinnedBoneMaskStruct();
 
         for (int i = 0; i < bones.length; i++)
             if (bone2SpringChain[i] != EngineSetting.INDEX_NOT_FOUND)
-                springBoneMask.addBone(i);
+                springSkinnedBoneMaskStruct.addBone(i);
 
         // Colliders
         this.colliders = colliders;
@@ -105,7 +100,6 @@ public class RigData extends DataPackage {
         this.parts = parts;
         this.poseNames = poseNames;
 
-        // Bind Pose — baked
         this.bindWorldMatrices = new Matrix4[bones.length];
         this.bindWorldInverseMatrices = new Matrix4[bones.length];
         bakeBindPose();
@@ -122,12 +116,14 @@ public class RigData extends DataPackage {
 
         for (int i = 0; i < bones.length; i++) {
 
-            RigBoneStruct bone = bones[i];
-            RigMathUtility.composeLocal(bone.getPosition(), bone.getRotation(), unitScale, local, scratchA, scratchB);
+            RigBoneStruct rigBoneStruct = bones[i];
 
-            Matrix4 world = bone.isRoot()
+            TransformUtility.composeLocal(rigBoneStruct.getPosition(), rigBoneStruct.getRotation(), unitScale, local,
+                    scratchA, scratchB);
+
+            Matrix4 world = rigBoneStruct.isRoot()
                     ? new Matrix4(local)
-                    : new Matrix4(bindWorldMatrices[bone.getParentIndex()]).multiply(local);
+                    : new Matrix4(bindWorldMatrices[rigBoneStruct.getParentIndex()]).multiply(local);
 
             bindWorldMatrices[i] = world;
             bindWorldInverseMatrices[i] = new Matrix4(world).inverse();
@@ -139,6 +135,7 @@ public class RigData extends DataPackage {
     private static int[] resolveSpringChains(int boneCount, RigSpringChainStruct[] springChains) {
 
         int[] chains = new int[boneCount];
+
         Arrays.fill(chains, EngineSetting.INDEX_NOT_FOUND);
 
         for (int c = 0; c < springChains.length; c++)
@@ -148,15 +145,14 @@ public class RigData extends DataPackage {
         return chains;
     }
 
-    // Every bone the turn of some chain's bone carries, in rig order so parents come before children
     private static int[] resolveSpringCarried(int boneCount, RigSpringChainStruct[] springChains) {
 
         boolean[] carried = new boolean[boneCount];
         int count = 0;
 
-        for (RigSpringChainStruct chain : springChains)
-            for (int j = 0; j < chain.getBoneCount(); j++)
-                for (int bone : chain.getCarried(j))
+        for (RigSpringChainStruct rigSpringChainStruct : springChains)
+            for (int j = 0; j < rigSpringChainStruct.getBoneCount(); j++)
+                for (int bone : rigSpringChainStruct.getCarried(j))
                     if (!carried[bone]) {
                         carried[bone] = true;
                         count++;
@@ -174,48 +170,46 @@ public class RigData extends DataPackage {
 
     // Structure \\
 
-    // True when another rig holds the same bones by name, in the same order, under the same parents, and the same
-    // spring chains of the same bones, following the same leader, every live pose and simulation being laid out by them
-    public boolean hasSameStructure(RigData other) {
+    public boolean hasSameStructure(RigData otherRigData) {
 
-        if (other.bones.length != bones.length || other.springChains.length != springChains.length
-                || other.leaderRig != leaderRig || other.sharedBoneCount != sharedBoneCount)
+        if (otherRigData.bones.length != bones.length || otherRigData.springChains.length != springChains.length
+                || otherRigData.leaderRigHandle != leaderRigHandle || otherRigData.sharedBoneCount != sharedBoneCount)
             return false;
 
         for (int i = 0; i < bones.length; i++)
-            if (!bones[i].getName().equals(other.bones[i].getName())
-                    || bones[i].getParentIndex() != other.bones[i].getParentIndex())
+            if (!bones[i].getName().equals(otherRigData.bones[i].getName())
+                    || bones[i].getParentIndex() != otherRigData.bones[i].getParentIndex())
                 return false;
 
         for (int c = 0; c < springChains.length; c++)
-            if (!hasSameBones(springChains[c], other.springChains[c]))
+            if (!hasSameBones(springChains[c], otherRigData.springChains[c]))
                 return false;
 
         return true;
     }
 
-    // True when another rig keeps this one's first bones by name and parent at the same places, whatever follows them,
-    // so everything laid out by those bones still reads them where it did
-    public boolean keepsBones(RigData other, int keptCount) {
+    public boolean keepsBones(RigData otherRigData, int keptCount) {
 
-        if (other.bones.length < keptCount || bones.length < keptCount)
+        if (otherRigData.bones.length < keptCount || bones.length < keptCount)
             return false;
 
         for (int i = 0; i < keptCount; i++)
-            if (!bones[i].getName().equals(other.bones[i].getName())
-                    || bones[i].getParentIndex() != other.bones[i].getParentIndex())
+            if (!bones[i].getName().equals(otherRigData.bones[i].getName())
+                    || bones[i].getParentIndex() != otherRigData.bones[i].getParentIndex())
                 return false;
 
         return true;
     }
 
-    private static boolean hasSameBones(RigSpringChainStruct a, RigSpringChainStruct b) {
+    private static boolean hasSameBones(
+            RigSpringChainStruct firstRigSpringChainStruct,
+            RigSpringChainStruct secondRigSpringChainStruct) {
 
-        if (a.getBoneCount() != b.getBoneCount())
+        if (firstRigSpringChainStruct.getBoneCount() != secondRigSpringChainStruct.getBoneCount())
             return false;
 
-        for (int j = 0; j < a.getBoneCount(); j++)
-            if (a.getBone(j) != b.getBone(j))
+        for (int j = 0; j < firstRigSpringChainStruct.getBoneCount(); j++)
+            if (firstRigSpringChainStruct.getBone(j) != secondRigSpringChainStruct.getBone(j))
                 return false;
 
         return true;
@@ -228,7 +222,7 @@ public class RigData extends DataPackage {
     }
 
     public RigHandle getLeaderRig() {
-        return leaderRig;
+        return leaderRigHandle;
     }
 
     public int getSharedBoneCount() {
@@ -283,7 +277,6 @@ public class RigData extends DataPackage {
         return springChains[chainIndex];
     }
 
-    // The spring chain a bone belongs to, INDEX_NOT_FOUND for a bone the runtime never simulates
     public int getSpringChainIndex(int boneIndex) {
         return bone2SpringChain[boneIndex];
     }
@@ -297,7 +290,7 @@ public class RigData extends DataPackage {
     }
 
     public SkinnedBoneMaskStruct getSpringBoneMask() {
-        return springBoneMask;
+        return springSkinnedBoneMaskStruct;
     }
 
     public int getColliderCount() {
@@ -308,12 +301,11 @@ public class RigData extends DataPackage {
         return colliders[colliderIndex];
     }
 
-    // The IK handle whose end is a bone, null when none ends there
     public RigIkChainStruct findIkChainByEnd(int boneIndex) {
 
-        for (RigIkChainStruct chain : ikChains)
-            if (chain.getEndBone() == boneIndex)
-                return chain;
+        for (RigIkChainStruct rigIkChainStruct : ikChains)
+            if (rigIkChainStruct.getEndBone() == boneIndex)
+                return rigIkChainStruct;
 
         return null;
     }
@@ -330,7 +322,6 @@ public class RigData extends DataPackage {
         return poseNames.length;
     }
 
-    // The clip struck as an editor pose, by its animation name
     public String getPoseName(int poseIndex) {
         return poseNames[poseIndex];
     }

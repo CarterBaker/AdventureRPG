@@ -1,6 +1,7 @@
 package application.bootstrap.geometrypipeline.skinnedbuffer;
 
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -9,11 +10,9 @@ import engine.util.arpg.ArpgUtility;
 public class SkinnedVariantUtility extends EngineUtility {
 
     /*
-     * Parses a look's material variants from its data: an array of entries,
-     * each a "name", the "texture" painting it and how far its "relief" rises
-     * in blocks, and the owner's "default" naming the variant worn when none
-     * is picked (the first when it names none). One path for an overlay's
-     * styles and a feature's variants alike.
+     * Parses a look's material variants from its data: an array of entries, each a name, the texture painting it and
+     * how far its relief rises in blocks, and the owner's default naming the variant worn when none is picked (the
+     * first when it names none). One path for an overlay's styles and a feature's variants alike.
      */
 
     // Parse \\
@@ -52,28 +51,29 @@ public class SkinnedVariantUtility extends EngineUtility {
             String ownerName,
             String sourceName) {
 
-        String name = ArpgUtility.validateString(variantArpg, "name");
+        String name = ArpgUtility.validateString(variantArpg, EngineSetting.SKINNED_VARIANT_KEY_NAME);
 
         for (int i = 0; i < index; i++)
             if (names[i].equals(name))
                 throwException("\"" + ownerName + "\" names \"" + name + "\" twice. Source: " + sourceName);
 
-        float relief = ArpgUtility.getFloat(variantArpg, "relief", 0f);
+        float relief = ArpgUtility.getFloat(variantArpg, EngineSetting.SKINNED_VARIANT_KEY_RELIEF, 0f);
 
         if (relief < 0f)
             throwException("\"" + ownerName + "\" gives \"" + name + "\" a negative relief. Source: " + sourceName);
 
         names[index] = name;
-        tiles[index] = textureManager.getTileIDFromTextureName(ArpgUtility.validateString(variantArpg, "texture"));
+        tiles[index] = textureManager.getTileIDFromTextureName(ArpgUtility.validateString(variantArpg,
+                EngineSetting.SKINNED_VARIANT_KEY_TEXTURE));
         reliefs[index] = relief;
     }
 
     private static int resolveDefault(ArpgObjectStruct ownerArpg, String[] names, String ownerName, String sourceName) {
 
-        if (!ArpgUtility.hasString(ownerArpg, "default"))
+        if (!ArpgUtility.hasString(ownerArpg, EngineSetting.SKINNED_VARIANT_KEY_DEFAULT))
             return 0;
 
-        String name = ownerArpg.get("default").getAsString();
+        String name = ownerArpg.get(EngineSetting.SKINNED_VARIANT_KEY_DEFAULT).getAsString();
 
         for (int i = 0; i < names.length; i++)
             if (names[i].equals(name))

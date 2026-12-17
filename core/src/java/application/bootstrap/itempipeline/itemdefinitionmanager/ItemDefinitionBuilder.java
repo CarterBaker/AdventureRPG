@@ -6,6 +6,7 @@ import application.bootstrap.combatpipeline.weaponmanager.WeaponManager;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
+import application.bootstrap.geometrypipeline.meshmanager.PaintedMeshBranch;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.itempipeline.itemdefinition.ContainerSpaceStruct;

@@ -105,7 +105,6 @@ public class VehicleManager extends ManagerPackage {
         this.retiredHandles = new ObjectArrayList<>();
 
         // Branches
-        create(VehicleGeometryBranch.class);
         create(VehicleHullFormBranch.class);
         this.vehicleAssemblyBranch = create(VehicleAssemblyBranch.class);
         this.vehicleMotionBranch = create(VehicleMotionBranch.class);

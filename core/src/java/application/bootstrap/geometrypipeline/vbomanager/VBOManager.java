@@ -29,7 +29,7 @@ public class VBOManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> vboName2VBOID;
     private ObjectArrayList<VBOHandle> vboID2VBOHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,9 +48,9 @@ public class VBOManager extends ManagerPackage {
 
     // Management \\
 
-    void registerVBO(String resourceName, VBOHandle handle) {
+    void registerVBO(String resourceName, VBOHandle vboHandle) {
         RegistryUtility.registerHandle(
-                vboName2VBOID, vboID2VBOHandle, resourceName, handle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
+                vboName2VBOID, vboID2VBOHandle, resourceName, vboHandle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
     public VBOHandle addVBOFromData(
@@ -58,14 +58,14 @@ public class VBOManager extends ManagerPackage {
             float[] vertices,
             VAOInstance vaoInstance) {
 
-        VBOHandle handle = VBOGLSLUtility.uploadVertexData(
+        VBOHandle vboHandle = VBOGLSLUtility.uploadVertexData(
                 vaoInstance,
                 create(VBOHandle.class),
                 vertices);
 
-        registerVBO(resourceName, handle);
+        registerVBO(resourceName, vboHandle);
 
-        return handle;
+        return vboHandle;
     }
 
     public VBOHandle addVBOFromData(
@@ -73,14 +73,50 @@ public class VBOManager extends ManagerPackage {
             int[] vertices,
             VAOInstance vaoInstance) {
 
-        VBOHandle handle = VBOGLSLUtility.uploadVertexData(
+        VBOHandle vboHandle = VBOGLSLUtility.uploadVertexData(
                 vaoInstance,
                 create(VBOHandle.class),
                 vertices);
 
-        registerVBO(resourceName, handle);
+        registerVBO(resourceName, vboHandle);
 
-        return handle;
+        return vboHandle;
+    }
+
+    // Runtime \\
+
+    public VBOInstance createVBOInstance(VAOInstance vaoInstance, FloatArrayList vertices) {
+        return VBOGLSLUtility.uploadVertexData(
+                vaoInstance,
+                create(VBOInstance.class),
+                vertices.elements(),
+                vertices.size());
+    }
+
+    public VBOInstance updateVBOInstance(VAOInstance vaoInstance, VBOInstance vboInstance, FloatArrayList vertices) {
+        return VBOGLSLUtility.updateVertexData(vaoInstance, vboInstance, vertices.elements(), vertices.size());
+    }
+
+    public VBOHandle updateVBOHandle(VAOInstance vaoInstance, VBOHandle vboHandle, FloatArrayList vertices) {
+        return VBOGLSLUtility.updateVertexData(vaoInstance, vboHandle, vertices.elements(), vertices.size());
+    }
+
+    public VBOHandle updateVBOHandle(VAOInstance vaoInstance, VBOHandle vboHandle, IntArrayList vertices) {
+        return VBOGLSLUtility.updateVertexData(vaoInstance, vboHandle, vertices.elements(), vertices.size());
+    }
+
+    // Removal \\
+
+    public void removeVBO(VBOData vboData) {
+        VBOGLSLUtility.removeVertexData(vboData);
+    }
+
+    public void removeVBO(VBOHandle vboHandle) {
+        VBOGLSLUtility.removeVertexData(vboHandle.getVBOData());
+    }
+
+    public void removeVBOInstance(VBOInstance vboInstance) {
+        VBOGLSLUtility.removeVertexData(vboInstance.getVBOData());
     }
 
     // Accessible \\
@@ -107,42 +143,5 @@ public class VBOManager extends ManagerPackage {
 
     public VBOHandle getVBOHandleDirect(String vboName) {
         return RegistryUtility.getHandle(vboName2VBOID, vboID2VBOHandle, vboName);
-    }
-
-    // Runtime \\
-
-    public VBOInstance createVBOInstance(VAOInstance vaoInstance, FloatArrayList vertices) {
-        return VBOGLSLUtility.uploadVertexData(
-                vaoInstance,
-                create(VBOInstance.class),
-                vertices.elements(),
-                vertices.size());
-    }
-
-    public VBOInstance updateVBOInstance(VAOInstance vaoInstance, VBOInstance vboInstance, FloatArrayList vertices) {
-        return VBOGLSLUtility.updateVertexData(vaoInstance, vboInstance, vertices.elements(), vertices.size());
-    }
-
-    // Respecifies a registered buffer in place, so every VAO already built over it stays valid
-    public VBOHandle updateVBOHandle(VAOInstance vaoInstance, VBOHandle vboHandle, FloatArrayList vertices) {
-        return VBOGLSLUtility.updateVertexData(vaoInstance, vboHandle, vertices.elements(), vertices.size());
-    }
-
-    public VBOHandle updateVBOHandle(VAOInstance vaoInstance, VBOHandle vboHandle, IntArrayList vertices) {
-        return VBOGLSLUtility.updateVertexData(vaoInstance, vboHandle, vertices.elements(), vertices.size());
-    }
-
-    // Removal \\
-
-    public void removeVBO(VBOData vboData) {
-        VBOGLSLUtility.removeVertexData(vboData);
-    }
-
-    public void removeVBO(VBOHandle vboHandle) {
-        VBOGLSLUtility.removeVertexData(vboHandle.getVBOData());
-    }
-
-    public void removeVBOInstance(VBOInstance vboInstance) {
-        VBOGLSLUtility.removeVertexData(vboInstance.getVBOData());
     }
 }

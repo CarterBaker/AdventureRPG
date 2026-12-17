@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;

@@ -1,4 +1,4 @@
-package application.bootstrap.worldpipeline.util;
+package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
@@ -33,67 +33,58 @@ public final class TreeMeshUtility extends EngineUtility {
      * their ends show. Positions are in blocks in the caller's frame.
      */
 
-    private static final float SCALE = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-
     // Wood \\
 
-    // Every quad of the grid no leaf cluster hides, its part resolving to a species and its bark or heartwood
-    // through partBase / 2; the grid's sub-voxel origin lies at the given block position of the caller's frame, and
-    // the hiders are the clusters collectHiders() gathered in the grid's own sub-voxels
     public static void emitWood(
-            SubVoxelGridStruct grid,
-            SubVoxelQuadListStruct quads,
+            SubVoxelGridStruct subVoxelGridStruct,
+            SubVoxelQuadListStruct subVoxelQuadListStruct,
             ObjectArrayList<TreeHandle> partSpecies,
             FloatArrayList hiders,
             float originX,
             float originY,
             float originZ,
+            float[] corners,
+            float[] bounds,
+            int[] cell,
             FloatArrayList out) {
+        for (int quad = 0; quad < subVoxelQuadListStruct.size(); quad++) {
 
-        float[] corners = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
-        float[] bounds = new float[EngineSetting.AXIS_COUNT * 2];
-        int[] cell = new int[EngineSetting.AXIS_COUNT];
-
-        for (int quad = 0; quad < quads.size(); quad++) {
-
-            resolveWoodCorners(quads, quad, corners, bounds);
+            resolveWoodCorners(subVoxelQuadListStruct, quad, corners, bounds);
 
             if (isHidden(corners, bounds, hiders))
                 continue;
 
-            int part = quads.getPart(quad);
+            int part = subVoxelQuadListStruct.getPart(quad);
             TreeHandle treeHandle = partSpecies.get(part / EngineSetting.TREE_WOOD_PART_COUNT);
             int woodPart = part % EngineSetting.TREE_WOOD_PART_COUNT;
             int tile = treeHandle.getPartTiles()[woodPart];
             float color = treeHandle.getPartColors()[woodPart];
-            int face = quads.getFace(quad);
-            float meta = face | resolveEdges(grid, quads, quad, cell) << EngineSetting.TREE_META_EDGE_SHIFT;
+            int face = subVoxelQuadListStruct.getFace(quad);
+            int edges = resolveEdges(subVoxelGridStruct, subVoxelQuadListStruct, quad, cell);
+            float meta = face | edges << EngineSetting.TREE_META_EDGE_SHIFT;
 
             for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
 
                 int corner = vertex * EngineSetting.AXIS_COUNT;
-                float localU = isHighU(vertex) ? quads.getWidth(quad) : 0f;
-                float localV = isHighV(vertex) ? quads.getHeight(quad) : 0f;
+                float localU = isHighU(vertex) ? subVoxelQuadListStruct.getWidth(quad) : 0f;
+                float localV = isHighV(vertex) ? subVoxelQuadListStruct.getHeight(quad) : 0f;
 
-                out.add(originX + corners[corner] * SCALE);
-                out.add(originY + corners[corner + 1] * SCALE);
-                out.add(originZ + corners[corner + 2] * SCALE);
+                out.add(originX + corners[corner + EngineSetting.AXIS_X] * EngineSetting.SUB_VOXEL_SIZE);
+                out.add(originY + corners[corner + EngineSetting.AXIS_Y] * EngineSetting.SUB_VOXEL_SIZE);
+                out.add(originZ + corners[corner + EngineSetting.AXIS_Z] * EngineSetting.SUB_VOXEL_SIZE);
                 out.add(tile);
                 addPadding(out, EngineSetting.TREE_TILE_PADDING_FLOATS);
                 out.add(meta);
                 out.add(color);
                 out.add(localU);
                 out.add(localV);
-                out.add(quads.getWidth(quad));
-                out.add(quads.getHeight(quad));
+                out.add(subVoxelQuadListStruct.getWidth(quad));
+                out.add(subVoxelQuadListStruct.getHeight(quad));
                 addPadding(out, EngineSetting.TREE_WOOD_PADDING_FLOATS);
             }
         }
     }
 
-    // A box of one wood part, in blocks of the caller's frame — its four upright faces, rounded over at their
-    // upright edges, and its top and foot as well when capped, every edge then rounding over; scratch holds the
-    // box's corner, size and the corner being written, three floats each
     public static void emitWoodBox(
             float minX,
             float minY,
@@ -108,15 +99,15 @@ public final class TreeMeshUtility extends EngineUtility {
             FloatArrayList out) {
 
         int min = 0;
-        int size = EngineSetting.AXIS_COUNT;
-        int corner = EngineSetting.AXIS_COUNT * 2;
+        int size = min + EngineSetting.AXIS_COUNT;
+        int corner = size + EngineSetting.AXIS_COUNT;
 
-        scratch[min] = minX;
-        scratch[min + 1] = minY;
-        scratch[min + 2] = minZ;
-        scratch[size] = (maxX - minX) * EngineSetting.SUB_VOXEL_RESOLUTION;
-        scratch[size + 1] = (maxY - minY) * EngineSetting.SUB_VOXEL_RESOLUTION;
-        scratch[size + 2] = (maxZ - minZ) * EngineSetting.SUB_VOXEL_RESOLUTION;
+        scratch[min + EngineSetting.AXIS_X] = minX;
+        scratch[min + EngineSetting.AXIS_Y] = minY;
+        scratch[min + EngineSetting.AXIS_Z] = minZ;
+        scratch[size + EngineSetting.AXIS_X] = (maxX - minX) * EngineSetting.SUB_VOXEL_RESOLUTION;
+        scratch[size + EngineSetting.AXIS_Y] = (maxY - minY) * EngineSetting.SUB_VOXEL_RESOLUTION;
+        scratch[size + EngineSetting.AXIS_Z] = (maxZ - minZ) * EngineSetting.SUB_VOXEL_RESOLUTION;
 
         for (int face = 0; face < EngineSetting.SUB_VOXEL_FACE_COUNT; face++) {
 
@@ -125,16 +116,16 @@ public final class TreeMeshUtility extends EngineUtility {
             if (axis == EngineSetting.AXIS_Y && !capped)
                 continue;
 
-            int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-            int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
+            int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+            int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
             float width = scratch[size + uAxis];
             float height = scratch[size + vAxis];
             int uEdge = resolveBoxEdge(uAxis, capped);
             int vEdge = resolveBoxEdge(vAxis, capped);
             int edges = uEdge
-                    | uEdge << EngineSetting.TREE_EDGE_BITS
-                    | vEdge << EngineSetting.TREE_EDGE_BITS * 2
-                    | vEdge << EngineSetting.TREE_EDGE_BITS * 3;
+                    | uEdge << EngineSetting.TREE_EDGE_HIGH_U_SHIFT
+                    | vEdge << EngineSetting.TREE_EDGE_LOW_V_SHIFT
+                    | vEdge << EngineSetting.TREE_EDGE_HIGH_V_SHIFT;
             float meta = face | edges << EngineSetting.TREE_META_EDGE_SHIFT;
 
             scratch[corner + axis] = SubVoxelMeshUtility.getFaceNormal(face, axis) > 0 ? scratch[size + axis] : 0f;
@@ -147,9 +138,12 @@ public final class TreeMeshUtility extends EngineUtility {
                 scratch[corner + uAxis] = localU;
                 scratch[corner + vAxis] = localV;
 
-                out.add(scratch[min] + scratch[corner] * SCALE);
-                out.add(scratch[min + 1] + scratch[corner + 1] * SCALE);
-                out.add(scratch[min + 2] + scratch[corner + 2] * SCALE);
+                out.add(scratch[min + EngineSetting.AXIS_X]
+                        + scratch[corner + EngineSetting.AXIS_X] * EngineSetting.SUB_VOXEL_SIZE);
+                out.add(scratch[min + EngineSetting.AXIS_Y]
+                        + scratch[corner + EngineSetting.AXIS_Y] * EngineSetting.SUB_VOXEL_SIZE);
+                out.add(scratch[min + EngineSetting.AXIS_Z]
+                        + scratch[corner + EngineSetting.AXIS_Z] * EngineSetting.SUB_VOXEL_SIZE);
                 out.add(tile);
                 addPadding(out, EngineSetting.TREE_TILE_PADDING_FLOATS);
                 out.add(meta);
@@ -163,80 +157,79 @@ public final class TreeMeshUtility extends EngineUtility {
         }
     }
 
-    // A box's edge running along an axis rounds over unless it runs upright to an open end
     private static int resolveBoxEdge(int axis, boolean capped) {
         return axis == EngineSetting.AXIS_Y && !capped ? EngineSetting.TREE_EDGE_FLAT : EngineSetting.TREE_EDGE_CONVEX;
     }
 
-    // A quad's four corners in grid sub-voxels, three floats each, running low-low, high-low, high-high, low-high on
-    // the face's axes, and the box they span, its low corner then its high
     private static void resolveWoodCorners(
-            SubVoxelQuadListStruct quads,
+            SubVoxelQuadListStruct subVoxelQuadListStruct,
             int quad,
             float[] corners,
             float[] bounds) {
 
-        int axis = SubVoxelMeshUtility.resolveAxis(quads.getFace(quad));
-        int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
-        int lowU = quads.getU(quad);
-        int lowV = quads.getV(quad);
-        int highU = lowU + quads.getWidth(quad);
-        int highV = lowV + quads.getHeight(quad);
+        int axis = SubVoxelMeshUtility.resolveAxis(subVoxelQuadListStruct.getFace(quad));
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
+        int lowU = subVoxelQuadListStruct.getU(quad);
+        int lowV = subVoxelQuadListStruct.getV(quad);
+        int highU = lowU + subVoxelQuadListStruct.getWidth(quad);
+        int highV = lowV + subVoxelQuadListStruct.getHeight(quad);
 
         for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
 
             int corner = vertex * EngineSetting.AXIS_COUNT;
 
-            corners[corner + axis] = quads.getPlane(quad);
+            corners[corner + axis] = subVoxelQuadListStruct.getPlane(quad);
             corners[corner + uAxis] = isHighU(vertex) ? highU : lowU;
             corners[corner + vAxis] = isHighV(vertex) ? highV : lowV;
         }
 
-        bounds[axis] = quads.getPlane(quad);
+        bounds[axis] = subVoxelQuadListStruct.getPlane(quad);
         bounds[uAxis] = lowU;
         bounds[vAxis] = lowV;
-        bounds[EngineSetting.AXIS_COUNT + axis] = quads.getPlane(quad);
+        bounds[EngineSetting.AXIS_COUNT + axis] = subVoxelQuadListStruct.getPlane(quad);
         bounds[EngineSetting.AXIS_COUNT + uAxis] = highU;
         bounds[EngineSetting.AXIS_COUNT + vAxis] = highV;
     }
 
     private static boolean isHighU(int vertex) {
-        return vertex == 1 || vertex == 2;
+        return vertex == 1 || vertex == EngineSetting.QUAD_CORNER_THIRD;
     }
 
     private static boolean isHighV(int vertex) {
-        return vertex >= 2;
+        return vertex >= EngineSetting.QUAD_CORNER_THIRD;
     }
 
     // Edges \\
 
-    // The four edges' kinds packed two bits each — low u, high u, low v, high v
-    private static int resolveEdges(SubVoxelGridStruct grid, SubVoxelQuadListStruct quads, int quad, int[] cell) {
+    private static int resolveEdges(
+            SubVoxelGridStruct subVoxelGridStruct,
+            SubVoxelQuadListStruct subVoxelQuadListStruct,
+            int quad,
+            int[] cell) {
 
-        int face = quads.getFace(quad);
+        int face = subVoxelQuadListStruct.getFace(quad);
         int axis = SubVoxelMeshUtility.resolveAxis(face);
         int normal = SubVoxelMeshUtility.getFaceNormal(face, axis);
-        int solid = normal > 0 ? quads.getPlane(quad) - 1 : quads.getPlane(quad);
-        int u = quads.getU(quad);
-        int v = quads.getV(quad);
-        int width = quads.getWidth(quad);
-        int height = quads.getHeight(quad);
+        int solid = normal > 0 ? subVoxelQuadListStruct.getPlane(quad) - 1 : subVoxelQuadListStruct.getPlane(quad);
+        int u = subVoxelQuadListStruct.getU(quad);
+        int v = subVoxelQuadListStruct.getV(quad);
+        int width = subVoxelQuadListStruct.getWidth(quad);
+        int height = subVoxelQuadListStruct.getHeight(quad);
 
-        int lowU = classifyEdge(grid, axis, solid, normal, true, u - 1, v, height, cell);
-        int highU = classifyEdge(grid, axis, solid, normal, true, u + width, v, height, cell);
-        int lowV = classifyEdge(grid, axis, solid, normal, false, v - 1, u, width, cell);
-        int highV = classifyEdge(grid, axis, solid, normal, false, v + height, u, width, cell);
+        int lowU = classifyEdge(subVoxelGridStruct, axis, solid, normal, true, u - 1, v, height, cell);
+        int highU = classifyEdge(subVoxelGridStruct, axis, solid, normal, true, u + width, v, height, cell);
+        int lowV = classifyEdge(subVoxelGridStruct, axis, solid, normal, false, v - 1, u, width, cell);
+        int highV = classifyEdge(subVoxelGridStruct, axis, solid, normal, false, v + height, u, width, cell);
 
         return lowU
-                | highU << EngineSetting.TREE_EDGE_BITS
-                | lowV << EngineSetting.TREE_EDGE_BITS * 2
-                | highV << EngineSetting.TREE_EDGE_BITS * 3;
+                | highU << EngineSetting.TREE_EDGE_HIGH_U_SHIFT
+                | lowV << EngineSetting.TREE_EDGE_LOW_V_SHIFT
+                | highV << EngineSetting.TREE_EDGE_HIGH_V_SHIFT;
     }
 
-    // The kind most of one edge is: the cells just past it in the quad's solid layer and the layer before it
     private static int classifyEdge(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             int axis,
             int solid,
             int normal,
@@ -246,8 +239,8 @@ public final class TreeMeshUtility extends EngineUtility {
             int length,
             int[] cell) {
 
-        int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
         int convex = 0;
         int concave = 0;
 
@@ -257,14 +250,16 @@ public final class TreeMeshUtility extends EngineUtility {
             cell[alongV ? uAxis : vAxis] = across;
             cell[alongV ? vAxis : uAxis] = from + step;
 
-            if (!grid.isFilled(cell[0], cell[1], cell[2])) {
+            if (!subVoxelGridStruct.isFilled(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                    cell[EngineSetting.AXIS_Z])) {
                 convex++;
                 continue;
             }
 
             cell[axis] = solid + normal;
 
-            if (grid.isFilled(cell[0], cell[1], cell[2]))
+            if (subVoxelGridStruct.isFilled(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                    cell[EngineSetting.AXIS_Z]))
                 concave++;
         }
 
@@ -278,10 +273,8 @@ public final class TreeMeshUtility extends EngineUtility {
 
     // Hiders \\
 
-    // A shape's clusters, shrunk to what their lumps always cover, appended in grid sub-voxels for a shape whose
-    // root centre lies at the given grid sub-voxel — centre, then horizontal and vertical radius
     public static void collectHiders(
-            TreeShapeStruct shape,
+            TreeShapeStruct treeShapeStruct,
             float rootX,
             float rootY,
             float rootZ,
@@ -289,42 +282,42 @@ public final class TreeMeshUtility extends EngineUtility {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        for (int leaf = 0; leaf < shape.getLeafCount(); leaf++) {
-            hiders.add(rootX + shape.getLeafX(leaf) * resolution);
-            hiders.add(rootY + shape.getLeafY(leaf) * resolution);
-            hiders.add(rootZ + shape.getLeafZ(leaf) * resolution);
-            hiders.add(shape.getLeafRadiusH(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
-            hiders.add(shape.getLeafRadiusV(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
+        for (int leaf = 0; leaf < treeShapeStruct.getLeafCount(); leaf++) {
+            hiders.add(rootX + treeShapeStruct.getLeafX(leaf) * resolution);
+            hiders.add(rootY + treeShapeStruct.getLeafY(leaf) * resolution);
+            hiders.add(rootZ + treeShapeStruct.getLeafZ(leaf) * resolution);
+            hiders.add(treeShapeStruct.getLeafRadiusH(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
+            hiders.add(treeShapeStruct.getLeafRadiusV(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
         }
     }
 
-    // True when every corner of a quad lies inside one cluster — a cluster whose bounds fall short of the quad's
-    // own is passed over before any corner is tried
     private static boolean isHidden(float[] corners, float[] bounds, FloatArrayList hiders) {
 
         float[] spheres = hiders.elements();
-        int high = EngineSetting.AXIS_COUNT;
 
         for (int hider = 0; hider < hiders.size(); hider += EngineSetting.TREE_HIDER_FLOATS) {
 
-            float centerX = spheres[hider];
-            float centerY = spheres[hider + 1];
-            float centerZ = spheres[hider + 2];
-            float radiusH = spheres[hider + 3];
-            float radiusV = spheres[hider + 4];
+            float centerX = spheres[hider + EngineSetting.AXIS_X];
+            float centerY = spheres[hider + EngineSetting.AXIS_Y];
+            float centerZ = spheres[hider + EngineSetting.AXIS_Z];
+            float radiusH = spheres[hider + EngineSetting.TREE_HIDER_RADIUS_H];
+            float radiusV = spheres[hider + EngineSetting.TREE_HIDER_RADIUS_V];
 
-            if (bounds[0] <= centerX - radiusH || bounds[high] >= centerX + radiusH
-                    || bounds[1] <= centerY - radiusV || bounds[high + 1] >= centerY + radiusV
-                    || bounds[2] <= centerZ - radiusH || bounds[high + 2] >= centerZ + radiusH)
+            if (bounds[EngineSetting.BOX_MIN_X] <= centerX - radiusH
+                    || bounds[EngineSetting.BOX_MAX_X] >= centerX + radiusH
+                    || bounds[EngineSetting.BOX_MIN_Y] <= centerY - radiusV
+                    || bounds[EngineSetting.BOX_MAX_Y] >= centerY + radiusV
+                    || bounds[EngineSetting.BOX_MIN_Z] <= centerZ - radiusH
+                    || bounds[EngineSetting.BOX_MAX_Z] >= centerZ + radiusH)
                 continue;
 
             boolean inside = true;
 
             for (int corner = 0; corner < corners.length && inside; corner += EngineSetting.AXIS_COUNT) {
 
-                float dx = (corners[corner] - centerX) / radiusH;
-                float dy = (corners[corner + 1] - centerY) / radiusV;
-                float dz = (corners[corner + 2] - centerZ) / radiusH;
+                float dx = (corners[corner + EngineSetting.AXIS_X] - centerX) / radiusH;
+                float dy = (corners[corner + EngineSetting.AXIS_Y] - centerY) / radiusV;
+                float dz = (corners[corner + EngineSetting.AXIS_Z] - centerZ) / radiusH;
 
                 inside = dx * dx + dy * dy + dz * dz < 1f;
             }
@@ -338,10 +331,8 @@ public final class TreeMeshUtility extends EngineUtility {
 
     // Leaves \\
 
-    // The clusters of a shape whose centres lie inside a box of the caller's frame, min inclusive and max exclusive,
-    // the shape's root centre at the given position of that frame
     public static void emitLeaves(
-            TreeShapeStruct shape,
+            TreeShapeStruct treeShapeStruct,
             float rootX,
             float rootY,
             float rootZ,
@@ -353,34 +344,33 @@ public final class TreeMeshUtility extends EngineUtility {
             float maxZ,
             FloatArrayList out) {
 
-        TreeHandle treeHandle = shape.getTreeHandle();
+        TreeHandle treeHandle = treeShapeStruct.getTreeHandle();
         int[] tiles = treeHandle.getPartTiles();
         int[] colors = treeHandle.getPartColors();
 
-        for (int leaf = 0; leaf < shape.getLeafCount(); leaf++) {
+        for (int leaf = 0; leaf < treeShapeStruct.getLeafCount(); leaf++) {
 
-            float centerX = rootX + shape.getLeafX(leaf);
-            float centerY = rootY + shape.getLeafY(leaf);
-            float centerZ = rootZ + shape.getLeafZ(leaf);
+            float centerX = rootX + treeShapeStruct.getLeafX(leaf);
+            float centerY = rootY + treeShapeStruct.getLeafY(leaf);
+            float centerZ = rootZ + treeShapeStruct.getLeafZ(leaf);
 
             if (centerX < minX || centerX >= maxX || centerY < minY || centerY >= maxY
                     || centerZ < minZ || centerZ >= maxZ)
                 continue;
 
-            int part = shape.isLeafAccent(leaf) ? EngineSetting.TREE_PART_ACCENT : EngineSetting.TREE_PART_LEAF;
+            int part = treeShapeStruct.isLeafAccent(leaf) ? EngineSetting.TREE_PART_ACCENT
+                    : EngineSetting.TREE_PART_LEAF;
 
             emitCluster(
                     centerX, centerY, centerZ,
-                    shape.getLeafRadiusH(leaf), shape.getLeafRadiusV(leaf),
+                    treeShapeStruct.getLeafRadiusH(leaf), treeShapeStruct.getLeafRadiusV(leaf),
                     tiles[part],
                     colors[part],
-                    shape.getLeafSeed(leaf),
+                    treeShapeStruct.getLeafSeed(leaf),
                     out);
         }
     }
 
-    // The leaf cards of one cluster: its upright cards turned evenly about its centre from where its seed starts
-    // them, each as wide as the cluster and as tall, then its level card across it
     public static void emitCluster(
             float centerX,
             float centerY,
@@ -410,7 +400,6 @@ public final class TreeMeshUtility extends EngineUtility {
                 tile, color, seed, EngineSetting.TREE_LEAF_UPRIGHT_CARDS, out);
     }
 
-    // One card through the cluster's centre, reaching its level across half and its up half to either side
     private static void emitCard(
             float centerX,
             float centerY,
@@ -427,7 +416,6 @@ public final class TreeMeshUtility extends EngineUtility {
             float seed,
             int card,
             FloatArrayList out) {
-
         for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
 
             float cardU = isHighU(vertex) ? 1f : -1f;

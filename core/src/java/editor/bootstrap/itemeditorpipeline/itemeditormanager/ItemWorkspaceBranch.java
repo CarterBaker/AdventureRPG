@@ -76,14 +76,14 @@ class ItemWorkspaceBranch extends BranchPackage {
     // Load \\
 
     // The workspace item's model; null when its file cannot be read or holds no part
-    SubVoxelModelStruct read(String itemName, String fallbackTextureName) {
+    SubVoxelModelStruct read(String itemName) {
 
         ArpgObjectStruct meshArpg = ArpgUtility.tryLoadObject(resolveFile(itemName));
 
         if (meshArpg == null)
             return null;
 
-        SubVoxelModelStruct model = subVoxelManager.resolveModel(meshArpg, fallbackTextureName);
+        SubVoxelModelStruct model = subVoxelManager.resolveModel(meshArpg);
 
         return model != null && model.getPartCount() > 0 ? model : null;
     }

@@ -19,7 +19,6 @@ public class RigColliderStruct extends StructPackage {
     private final int boneIndex;
     private final RigColliderShape shape;
 
-    // Shape — both ends in the bone's frame, and the radius about the line between them
     private final Vector3 start;
     private final Vector3 end;
     private final float radius;

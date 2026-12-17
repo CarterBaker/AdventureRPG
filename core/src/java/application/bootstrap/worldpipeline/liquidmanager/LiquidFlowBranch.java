@@ -21,10 +21,6 @@ class LiquidFlowBranch extends BranchPackage {
      * without ever losing level.
      */
 
-    private static final Direction3Vector[] LATERAL_DIRECTIONS = {
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST
-    };
-
     // Internal
     private LiquidManager liquidManager;
     private LiquidBasinBranch liquidBasinBranch;
@@ -57,9 +53,9 @@ class LiquidFlowBranch extends BranchPackage {
         this.probe = new LiquidCellStruct();
 
         // Scratch — one spread target per lateral direction
-        this.targets = new LiquidCellStruct[LATERAL_DIRECTIONS.length];
-        this.targetLevels = new int[LATERAL_DIRECTIONS.length];
-        this.targetDrops = new boolean[LATERAL_DIRECTIONS.length];
+        this.targets = new LiquidCellStruct[Direction3Vector.LATERAL.length];
+        this.targetLevels = new int[Direction3Vector.LATERAL.length];
+        this.targetDrops = new boolean[Direction3Vector.LATERAL.length];
 
         for (int i = 0; i < targets.length; i++)
             targets[i] = new LiquidCellStruct();
@@ -216,11 +212,11 @@ class LiquidFlowBranch extends BranchPackage {
         int targetCount = 0;
         int dropCount = 0;
 
-        for (int d = 0; d < LATERAL_DIRECTIONS.length; d++) {
+        for (int d = 0; d < Direction3Vector.LATERAL.length; d++) {
 
             LiquidCellStruct target = targets[targetCount];
 
-            if (!liquidManager.resolveNeighbor(cell, LATERAL_DIRECTIONS[d], target))
+            if (!liquidManager.resolveNeighbor(cell, Direction3Vector.LATERAL[d], target))
                 continue;
 
             int targetLevel = liquidManager.getFillableLevel(target, liquidBlockID);
@@ -363,8 +359,8 @@ class LiquidFlowBranch extends BranchPackage {
 
     private boolean bordersDryGround(short liquidBlockID) {
 
-        for (int d = 0; d < LATERAL_DIRECTIONS.length; d++)
-            if (liquidManager.resolveNeighbor(cell, LATERAL_DIRECTIONS[d], probe)
+        for (int d = 0; d < Direction3Vector.LATERAL.length; d++)
+            if (liquidManager.resolveNeighbor(cell, Direction3Vector.LATERAL[d], probe)
                     && liquidManager.getFillableLevel(probe, liquidBlockID) == EngineSetting.LIQUID_LEVEL_EMPTY)
                 return true;
 

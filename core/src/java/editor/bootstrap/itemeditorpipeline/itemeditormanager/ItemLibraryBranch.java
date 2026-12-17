@@ -42,23 +42,19 @@ class ItemLibraryBranch extends BranchPackage {
 
     // Load \\
 
-    SubVoxelModelStruct loadModel(ItemEntryStruct entry, String fallbackTextureName) {
+    SubVoxelModelStruct loadModel(ItemEntryStruct entry) {
 
-        SubVoxelModelStruct model = subVoxelManager.resolveModel(loadMeshArpg(entry), fallbackTextureName);
+        SubVoxelModelStruct model = subVoxelManager.resolveModel(loadMeshArpg(entry));
 
         if (model == null)
             return throwException("Item '" + entry.getItemName() + "' uses mesh '" + entry.getMeshName()
-                    + "', which holds neither sub-voxels nor quads.");
+                    + "', which holds no sub-voxels.");
 
         if (model.getPartCount() == 0)
             throwException("Item '" + entry.getItemName() + "' declares no parts in mesh '"
                     + entry.getMeshName() + "'.");
 
         return model;
-    }
-
-    boolean requiresConversion(ItemEntryStruct entry) {
-        return !subVoxelManager.hasSubVoxels(loadMeshArpg(entry));
     }
 
     private ArpgObjectStruct loadMeshArpg(ItemEntryStruct entry) {

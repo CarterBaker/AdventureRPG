@@ -52,14 +52,6 @@ class LiquidGeometryBranch extends BranchPackage {
     private BlockManager blockManager;
     private SubChunkInstance ERROR;
 
-    private static final int CHUNK_SIZE = EngineSetting.CHUNK_SIZE;
-    private static final int WORLD_HEIGHT = EngineSetting.WORLD_HEIGHT;
-    private static final int SUB_BLOCK_DIVISIONS = EngineSetting.SUB_BLOCK_DIVISIONS;
-
-    private static final Direction3Vector[] LATERAL_DIRECTIONS = {
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST
-    };
-
     // Internal \\
 
     @Override
@@ -84,19 +76,18 @@ class LiquidGeometryBranch extends BranchPackage {
     boolean assembleQuads(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet accumulatedBatch,
             BitSet batchReturn,
             Color vertColorAccumulator) {
 
-        // Settled water only shows its top face and the faces it pours over open air from
         if (subChunkInstance.isLiquidStable() && direction3Vector != Direction3Vector.UP
                 && !isOpenFall(chunkInstance, subChunkInstance, xyz, direction3Vector))
             return false;
@@ -107,13 +98,13 @@ class LiquidGeometryBranch extends BranchPackage {
         assembleQuad(
                 chunkInstance,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
                 xyz,
                 direction3Vector,
                 biomeHandle,
                 blockHandle,
-                quadPacket,
+                quadPacketInstance,
                 accumulatedBatch,
                 batchReturn);
 
@@ -125,13 +116,13 @@ class LiquidGeometryBranch extends BranchPackage {
     private void assembleQuad(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet accumulatedBatch,
             BitSet batchReturn) {
 
@@ -148,9 +139,8 @@ class LiquidGeometryBranch extends BranchPackage {
         Direction3Vector tangentA = Direction3Vector.getTangentA(direction3Vector);
         Direction3Vector tangentB = Direction3Vector.getTangentB(direction3Vector);
 
-        // Each run grows as far as it can along A, then the rows it spans grow along B
         while (tryExpand(
-                chunkInstance, subChunkInstance, biomePaletteHandle, blockPaletteHandle,
+                chunkInstance, subChunkInstance, biomeBlockPaletteHandle, blockPaletteHandle,
                 xyz, direction3Vector, tangentA, tangentB, sizeA, sizeB,
                 level, tidal, flow, fall, biomeHandle, blockHandle, accumulatedBatch, batchReturn)) {
             accumulatedBatch.or(batchReturn);
@@ -158,7 +148,7 @@ class LiquidGeometryBranch extends BranchPackage {
         }
 
         while (tryExpand(
-                chunkInstance, subChunkInstance, biomePaletteHandle, blockPaletteHandle,
+                chunkInstance, subChunkInstance, biomeBlockPaletteHandle, blockPaletteHandle,
                 xyz, direction3Vector, tangentB, tangentA, sizeB, sizeA,
                 level, tidal, flow, fall, biomeHandle, blockHandle, accumulatedBatch, batchReturn)) {
             accumulatedBatch.or(batchReturn);
@@ -168,14 +158,14 @@ class LiquidGeometryBranch extends BranchPackage {
         if (flow == LiquidFlowUtility.CHURN)
             recordFoot(chunkInstance, subChunkInstance, xyz, sizeA, sizeB, fall, blockHandle);
 
-        finalizeFace(quadPacket, subChunkInstance, xyz, sizeA, sizeB, direction3Vector, blockHandle,
+        finalizeFace(quadPacketInstance, subChunkInstance, xyz, sizeA, sizeB, direction3Vector, blockHandle,
                 level, tidalSurface, flow, fall);
     }
 
     private boolean tryExpand(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
@@ -192,7 +182,7 @@ class LiquidGeometryBranch extends BranchPackage {
             BitSet accumulatedBatch,
             BitSet batchReturn) {
 
-        if (currentSize >= CHUNK_SIZE)
+        if (currentSize >= EngineSetting.CHUNK_SIZE)
             return false;
 
         int nextXYZ = ChunkCoordinateUtility.getNeighborWithOffset(xyz, expandDirection, currentSize);
@@ -207,7 +197,7 @@ class LiquidGeometryBranch extends BranchPackage {
             if (checkXYZ == -1)
                 return false;
 
-            short comparativeBiomeID = biomePaletteHandle.getBlock(checkXYZ);
+            short comparativeBiomeID = biomeBlockPaletteHandle.getBlock(checkXYZ);
             BiomeHandle comparativeBiomeHandle = biomeManager.getBiomeHandleFromBiomeID(comparativeBiomeID);
             short comparativeBlockID = blockPaletteHandle.getBlock(checkXYZ);
 
@@ -241,9 +231,6 @@ class LiquidGeometryBranch extends BranchPackage {
 
     // Flow \\
 
-    // The way a face's water runs: an upright face falling where water pours out through it, a top face churning
-    // under water pouring onto it from beside, else its column's flow as world generation cached it, still when the
-    // cache is gone; every other face is still
     private byte resolveFlow(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -262,15 +249,15 @@ class LiquidGeometryBranch extends BranchPackage {
         if (resolvePourSide(chunkInstance, subChunkInstance, xyz, blockHandle) != null)
             return LiquidFlowUtility.CHURN;
 
-        GenerationCacheStruct cache = chunkInstance.getTerrainCache();
+        GenerationCacheStruct generationCacheStruct = chunkInstance.getTerrainCache();
 
-        if (!cache.isValidFor(chunkInstance.getCoordinate()))
+        if (!generationCacheStruct.isValidFor(chunkInstance.getCoordinate()))
             return LiquidFlowUtility.STILL;
 
-        return cache.getFlow(Coordinate3Int.unpackZ(xyz) * CHUNK_SIZE + Coordinate3Int.unpackX(xyz));
+        return generationCacheStruct.getFlow(Coordinate3Int.unpackZ(xyz) * EngineSetting.CHUNK_SIZE
+                + Coordinate3Int.unpackX(xyz));
     }
 
-    // The side the same liquid stands on beside the cell above, pouring down onto this one; null when none does
     private Direction3Vector resolvePourSide(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -285,7 +272,7 @@ class LiquidGeometryBranch extends BranchPackage {
 
         int aboveXYZ = ChunkCoordinateUtility.getNeighborAndWrap(xyz, Direction3Vector.UP);
 
-        for (Direction3Vector lateral : LATERAL_DIRECTIONS)
+        for (Direction3Vector lateral : Direction3Vector.LATERAL)
             if (isLiquidBeside(chunkInstance, aboveSubChunkInstance, aboveXYZ, lateral, blockHandle))
                 return lateral;
 
@@ -309,8 +296,6 @@ class LiquidGeometryBranch extends BranchPackage {
 
     // Fall \\
 
-    // The level a face is drawn at: an upright face stands full height wherever the same liquid lies over its cell,
-    // so a falling column pours as one sheet; every other face takes its cell's own level
     private short resolveLevel(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -324,9 +309,6 @@ class LiquidGeometryBranch extends BranchPackage {
         return subChunkInstance.getLiquidLevel(xyz);
     }
 
-    // What a face carries of the fall it belongs to: a falling face the height of its fall's lip, the topmost cell
-    // of the run of the same liquid above it that shows the same face, and a churning top face the drop poured onto
-    // it; nothing on any other face
     private int resolveFall(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -346,8 +328,6 @@ class LiquidGeometryBranch extends BranchPackage {
         return side == null ? 0 : resolveDrop(chunkInstance, subChunkInstance, xyz, side, blockHandle);
     }
 
-    // The block height just over the lip of the fall an upright face belongs to, counted across the column's
-    // subchunks no further than the most a record's fall bits hold
     private int resolveLipY(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -381,8 +361,6 @@ class LiquidGeometryBranch extends BranchPackage {
         return lipY;
     }
 
-    // How far water falls onto a cell from the side it pours from: the height of the open column over the cell that
-    // the same liquid stands beside, at least one block
     private int resolveDrop(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -416,7 +394,6 @@ class LiquidGeometryBranch extends BranchPackage {
         return LiquidFlowUtility.clampDrop(drop);
     }
 
-    // A merged churning face kept as the foot of its fall, with the side its water pours from
     private void recordFoot(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -442,7 +419,7 @@ class LiquidGeometryBranch extends BranchPackage {
     }
 
     private int resolveTotalY(SubChunkInstance subChunkInstance, int xyz) {
-        return (int) subChunkInstance.getCoordinate() * CHUNK_SIZE + Coordinate3Int.unpackY(xyz);
+        return (int) subChunkInstance.getCoordinate() * EngineSetting.CHUNK_SIZE + Coordinate3Int.unpackY(xyz);
     }
 
     // Face Exposure \\
@@ -463,21 +440,17 @@ class LiquidGeometryBranch extends BranchPackage {
         if (comparativeSubChunkInstance == null) {
             byte subY = (byte) subChunkInstance.getCoordinate();
             return (direction3Vector == Direction3Vector.DOWN && subY == 0)
-                    || (direction3Vector == Direction3Vector.UP && subY == WORLD_HEIGHT - 1);
+                    || (direction3Vector == Direction3Vector.UP && subY == EngineSetting.WORLD_HEIGHT - 1);
         }
 
         int comparativeXYZ = ChunkCoordinateUtility.getNeighborAndWrap(xyz, direction3Vector);
         short comparativeBlockID = comparativeSubChunkInstance.getBlockPaletteHandle().getBlock(comparativeXYZ);
 
-        // Same liquid on the other side is an internal boundary, except
-        // sideways against a lower neighbor — that step down in the surface
-        // is exactly what a flowing stream needs to show.
         if (comparativeBlockID == blockHandle.getBlockID())
             return isLateral(direction3Vector)
                     && comparativeSubChunkInstance.getLiquidLevel(comparativeXYZ)
                             < subChunkInstance.getLiquidLevel(xyz);
 
-        // Any neighbor but a whole opaque cube exposes the face
         BlockHandle comparativeBlockHandle = blockManager.getBlockHandleFromBlockID(comparativeBlockID);
 
         if (SubBlockUtility.isSubdivided(comparativeSubChunkInstance.getSubBlockMask(comparativeXYZ)))
@@ -503,8 +476,6 @@ class LiquidGeometryBranch extends BranchPackage {
         return aboveSubChunkInstance.getBlock(aboveXYZ) != blockHandle.getBlockID();
     }
 
-    // Whether settled water pours over open air through an upright face: a cell off the tide whose neighbour that
-    // way is an empty, whole cell
     private boolean isOpenFall(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -527,7 +498,6 @@ class LiquidGeometryBranch extends BranchPackage {
                         .getGeometry() == DynamicGeometryType.NONE;
     }
 
-    // Whether water pours out through an upright face: over open air, or down onto the same liquid standing lower
     private boolean isPouring(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
@@ -567,7 +537,8 @@ class LiquidGeometryBranch extends BranchPackage {
 
         if (direction3Vector == Direction3Vector.UP || direction3Vector == Direction3Vector.DOWN) {
             byte comparativeSubChunkCoordinate = (byte) (subChunkCoordinate + direction3Vector.y);
-            if (comparativeSubChunkCoordinate >= 0 && comparativeSubChunkCoordinate < WORLD_HEIGHT)
+
+            if (comparativeSubChunkCoordinate >= 0 && comparativeSubChunkCoordinate < EngineSetting.WORLD_HEIGHT)
                 return chunkInstance.getSubChunk(comparativeSubChunkCoordinate);
             else
                 return null;
@@ -590,10 +561,8 @@ class LiquidGeometryBranch extends BranchPackage {
 
     // Face Finalization \\
 
-    // One record per merged face: its first corner and extents, the level it holds, whether it rides the tide, the
-    // way it runs and its fall, an upright face's lip counted from its top edge
     private void finalizeFace(
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             SubChunkInstance subChunkInstance,
             int xyz,
             byte sizeA,
@@ -606,12 +575,14 @@ class LiquidGeometryBranch extends BranchPackage {
             int fall) {
 
         int vertXYZ = ChunkCoordinateUtility.convertToVertSpace(xyz, direction3Vector);
-        IntArrayList records = quadPacket.getRecords(blockHandle.getMaterialID(), EngineSetting.QUAD_RECORD_LIQUID_INTS);
+        IntArrayList records = quadPacketInstance.getRecords(blockHandle.getMaterialID(),
+                EngineSetting.QUAD_RECORD_LIQUID_INTS);
 
         records.add(QuadRecordUtility.packPosition(
-                Coordinate3Int.unpackX(vertXYZ) * SUB_BLOCK_DIVISIONS,
-                Coordinate3Int.unpackY(vertXYZ) * SUB_BLOCK_DIVISIONS,
-                Coordinate3Int.unpackZ(vertXYZ) * SUB_BLOCK_DIVISIONS));
+                Coordinate3Int.unpackX(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS,
+                Coordinate3Int.unpackY(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS,
+                Coordinate3Int.unpackZ(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS));
+
         int recordFall = flow == LiquidFlowUtility.FALL
                 ? Math.min(Math.max(fall - resolveTotalY(subChunkInstance, xyz) - sizeB, 0),
                         EngineSetting.LIQUID_FALL_MAX_BLOCKS)

@@ -35,13 +35,13 @@ public enum SkinnedOverlay {
     // Constructor \\
 
     SkinnedOverlay(SkinnedColor color, SkinnedDetail detail) {
+
         this.color = color;
         this.detail = detail;
     }
 
     // Utility \\
 
-    // The overlay whose amount a detail is, null for a detail no overlay shows
     public static SkinnedOverlay findByDetail(SkinnedDetail detail) {
 
         for (SkinnedOverlay overlay : VALUES)

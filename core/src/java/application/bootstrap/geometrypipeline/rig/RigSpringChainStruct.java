@@ -19,7 +19,6 @@ public class RigSpringChainStruct extends StructPackage {
     // Identity
     private final String name;
 
-    // Bones — root to tip, and per bone of the chain every bone below it, itself first
     private final int[] bones;
     private final int[][] carried;
 
@@ -29,7 +28,6 @@ public class RigSpringChainStruct extends StructPackage {
     private final float gravity;
     private final float drag;
 
-    // Collision — how thick the chain's bones are, and the rig's colliders they are kept out of
     private final float radius;
     private final int[] colliders;
 
@@ -115,7 +113,6 @@ public class RigSpringChainStruct extends StructPackage {
         return colliders.length;
     }
 
-    // The rig collider the chain rests against, by its place in the rig
     public int getCollider(int index) {
         return colliders[index];
     }

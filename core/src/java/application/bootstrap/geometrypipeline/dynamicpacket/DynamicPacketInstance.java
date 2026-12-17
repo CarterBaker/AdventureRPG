@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import application.bootstrap.geometrypipeline.dynamicmodel.DynamicModelHandle;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
+import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -15,12 +16,10 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class DynamicPacketInstance extends InstancePackage {
 
     /*
-     * Geometry packet for one subchunk, chunk or mega, bucketed per material.
-     * Builders already hold the owner's lock, so its state is status only.
-     * clear() is the full reset used by pooling and dumps, and buckets are
-     * reused for the pooled object's lifetime. The tiles its vertices draw
-     * from are gathered beside them, for texture streaming. Merges shift copied vertices in
-     * place inside the target bucket, so they allocate nothing.
+     * Geometry packet for one subchunk, chunk or mega, bucketed per material. Builders already hold the owner's lock,
+     * so its state is status only. clear() is the full reset used by pooling and dumps, and buckets are reused for the
+     * pooled object's lifetime. The texture tiles its vertices draw from are gathered beside them, for texture
+     * streaming. Merges shift copied vertices in place inside the target bucket, so they allocate nothing.
      */
 
     // Internal
@@ -31,19 +30,18 @@ public class DynamicPacketInstance extends InstancePackage {
     private Int2ObjectOpenHashMap<ObjectArrayList<DynamicModelHandle>> materialID2ModelCollection;
 
     // Tiles
-    private TextureTileSetStruct tiles;
+    private TextureTileSetStruct textureTileSetStruct;
 
     // Offsets
-    private static final int[] EMPTY_OFFSET_INDICES = new int[0];
-    private static final float[] EMPTY_OFFSETS = new float[0];
 
     // Internal \\
 
     @Override
     protected void create() {
+
         this.state = new AtomicReference<>(DynamicPacketState.EMPTY);
         this.materialID2ModelCollection = new Int2ObjectOpenHashMap<>();
-        this.tiles = new TextureTileSetStruct();
+        this.textureTileSetStruct = new TextureTileSetStruct();
     }
 
     // Constructor \\
@@ -72,51 +70,54 @@ public class DynamicPacketInstance extends InstancePackage {
 
     // Dynamic Packet \\
 
-    public boolean addVertices(int materialId, FloatArrayList vertList) {
-        return addVertices(materialId, vertList, EMPTY_OFFSET_INDICES, EMPTY_OFFSETS);
+    public boolean addVertices(int materialID, FloatArrayList vertList) {
+        return addVertices(materialID, vertList, EngineSetting.DYNAMIC_PACKET_NO_OFFSET_INDICES,
+                EngineSetting.DYNAMIC_PACKET_NO_OFFSETS);
     }
 
-    private boolean addVertices(int materialId, FloatArrayList vertList, int[] offsetIndices, float[] offsets) {
+    private boolean addVertices(int materialID, FloatArrayList vertList, int[] offsetIndices, float[] offsets) {
 
-        int floatsPerQuad = vaoHandle.getVAOData().getVertStride() * 4;
+        int floatsPerQuad = vaoHandle.getVAOData().getVertStride() * EngineSetting.QUAD_VERTEX_COUNT;
 
         if (vertList.size() % floatsPerQuad != 0)
             return false;
 
         ObjectArrayList<DynamicModelHandle> modelList = materialID2ModelCollection.computeIfAbsent(
-                materialId, k -> new ObjectArrayList<>());
+                materialID, k -> new ObjectArrayList<>());
 
         int processed = 0;
         int total = vertList.size();
 
         while (processed < total) {
 
-            DynamicModelHandle target = null;
+            DynamicModelHandle targetDynamicModelHandle = null;
             Object[] existing = modelList.elements();
             int existingCount = modelList.size();
 
             for (int i = 0; i < existingCount; i++) {
-                DynamicModelHandle candidate = (DynamicModelHandle) existing[i];
-                if (!candidate.isFull()) {
-                    target = candidate;
+                DynamicModelHandle candidateDynamicModelHandle = (DynamicModelHandle) existing[i];
+
+                if (!candidateDynamicModelHandle.isFull()) {
+                    targetDynamicModelHandle = candidateDynamicModelHandle;
                     break;
                 }
             }
 
             boolean addToMaterialBucket = false;
 
-            if (target == null) {
-                target = create(DynamicModelHandle.class);
-                target.constructor(materialId, vaoHandle);
+            if (targetDynamicModelHandle == null) {
+                targetDynamicModelHandle = create(DynamicModelHandle.class);
+                targetDynamicModelHandle.constructor(materialID, vaoHandle);
                 addToMaterialBucket = true;
             }
 
-            int added = target.tryAddVertices(vertList, processed, total - processed, offsetIndices, offsets);
+            int added = targetDynamicModelHandle.tryAddVertices(vertList, processed, total - processed, offsetIndices,
+                    offsets);
 
             if (added <= 0)
                 return false;
             else if (addToMaterialBucket)
-                modelList.add(target);
+                modelList.add(targetDynamicModelHandle);
 
             processed += added;
         }
@@ -124,11 +125,14 @@ public class DynamicPacketInstance extends InstancePackage {
         return true;
     }
 
-    public boolean merge(DynamicPacketInstance other, int[] offsetIndices, float[] offsets) {
+    public boolean merge(DynamicPacketInstance otherDynamicPacketInstance, int[] offsetIndices, float[] offsets) {
 
-        tiles.addAll(other.tiles);
+        if (otherDynamicPacketInstance == null)
+            return true;
 
-        if (other == null || other.materialID2ModelCollection == null)
+        textureTileSetStruct.addAll(otherDynamicPacketInstance.textureTileSetStruct);
+
+        if (otherDynamicPacketInstance.materialID2ModelCollection == null)
             return true;
 
         int stride = vaoHandle.getVAOData().getVertStride();
@@ -141,7 +145,7 @@ public class DynamicPacketInstance extends InstancePackage {
                 throwException("offsetIndex " + index + " exceeds vertStride " + stride);
         }
 
-        ObjectIterator<Int2ObjectMap.Entry<ObjectArrayList<DynamicModelHandle>>> iterator = other
+        ObjectIterator<Int2ObjectMap.Entry<ObjectArrayList<DynamicModelHandle>>> iterator = otherDynamicPacketInstance
                 .materialID2ModelCollection
                 .int2ObjectEntrySet()
                 .fastIterator();
@@ -149,7 +153,7 @@ public class DynamicPacketInstance extends InstancePackage {
         while (iterator.hasNext()) {
 
             Int2ObjectMap.Entry<ObjectArrayList<DynamicModelHandle>> entry = iterator.next();
-            int materialId = entry.getIntKey();
+            int materialID = entry.getIntKey();
             ObjectArrayList<DynamicModelHandle> sourceModels = entry.getValue();
 
             if (sourceModels == null)
@@ -160,12 +164,12 @@ public class DynamicPacketInstance extends InstancePackage {
 
             for (int i = 0; i < sourceCount; i++) {
 
-                DynamicModelHandle source = (DynamicModelHandle) sources[i];
+                DynamicModelHandle sourceDynamicModelHandle = (DynamicModelHandle) sources[i];
 
-                if (source == null || source.isEmpty())
+                if (sourceDynamicModelHandle == null || sourceDynamicModelHandle.isEmpty())
                     continue;
 
-                if (!addVertices(materialId, source.getVertices(), offsetIndices, offsets))
+                if (!addVertices(materialID, sourceDynamicModelHandle.getVertices(), offsetIndices, offsets))
                     return false;
             }
         }
@@ -175,17 +179,19 @@ public class DynamicPacketInstance extends InstancePackage {
 
     public void clearModels() {
 
-        tiles.clear();
+        textureTileSetStruct.clear();
 
         for (ObjectArrayList<DynamicModelHandle> modelList : materialID2ModelCollection.values()) {
             Object[] elements = modelList.elements();
             int count = modelList.size();
+
             for (int i = 0; i < count; i++)
                 ((DynamicModelHandle) elements[i]).clear();
         }
     }
 
     public void clear() {
+
         clearModels();
         unlock();
     }
@@ -193,7 +199,7 @@ public class DynamicPacketInstance extends InstancePackage {
     // Accessible \\
 
     public TextureTileSetStruct getTiles() {
-        return tiles;
+        return textureTileSetStruct;
     }
 
     public DynamicPacketState getState() {
@@ -205,6 +211,7 @@ public class DynamicPacketInstance extends InstancePackage {
         for (ObjectArrayList<DynamicModelHandle> models : materialID2ModelCollection.values()) {
             Object[] elements = models.elements();
             int count = models.size();
+
             for (int i = 0; i < count; i++)
                 if (!((DynamicModelHandle) elements[i]).isEmpty())
                     return true;

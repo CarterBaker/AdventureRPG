@@ -1,7 +1,7 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -26,12 +26,11 @@ public class DynamicGeometryManager extends ManagerPackage {
 
     // Internal
     private DynamicGeometryAsyncContainer dynamicGeometryAsyncContainer;
-    private GeometryBuildManager internalBuildManager;
+    private GeometryBuildManager geometryBuildManager;
 
     // Settings
     private int worldHeight;
 
-    // Sources — bound by each source as it awakes
     private BlockManager blockManager;
     private BlockHandle airBlockHandle;
     private BiomeManager biomeManager;
@@ -46,7 +45,9 @@ public class DynamicGeometryManager extends ManagerPackage {
 
         // Internal
         this.dynamicGeometryAsyncContainer = create(DynamicGeometryAsyncContainer.class);
-        this.internalBuildManager = create(GeometryBuildManager.class);
+        this.geometryBuildManager = create(GeometryBuildManager.class);
+        create(MacroMeshBranch.class);
+        create(TreeShapeMeshBranch.class);
 
         // Settings
         this.worldHeight = EngineSetting.WORLD_HEIGHT;
@@ -55,6 +56,7 @@ public class DynamicGeometryManager extends ManagerPackage {
     // Sources \\
 
     public void bindBlockManager(BlockManager blockManager) {
+
         this.blockManager = blockManager;
         this.airBlockHandle = blockManager.getBlockHandleFromBlockName(EngineSetting.AIR_BLOCK_NAME);
     }
@@ -109,7 +111,7 @@ public class DynamicGeometryManager extends ManagerPackage {
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
         for (int i = 0; i < worldHeight; i++) {
-            if (!internalBuildManager.build(dynamicGeometryAsyncContainer, chunkInstance, subChunks[i]))
+            if (!geometryBuildManager.build(dynamicGeometryAsyncContainer, chunkInstance, subChunks[i]))
                 success = false;
         }
 
@@ -120,8 +122,7 @@ public class DynamicGeometryManager extends ManagerPackage {
             DynamicGeometryAsyncContainer dynamicGeometryAsyncContainer,
             ChunkInstance chunkInstance,
             int subChunkIndex) {
-
-        return internalBuildManager.build(
+        return geometryBuildManager.build(
                 dynamicGeometryAsyncContainer,
                 chunkInstance,
                 chunkInstance.getSubChunks()[subChunkIndex]);
@@ -129,9 +130,8 @@ public class DynamicGeometryManager extends ManagerPackage {
 
     // Tree Geometry \\
 
-    // Callers hold the chunk's own lock — trees read nothing of any neighbor, so no other lock is needed
     public boolean buildTrees(ChunkInstance chunkInstance) {
-        return internalBuildManager.buildTrees(chunkInstance);
+        return geometryBuildManager.buildTrees(chunkInstance);
     }
 
     // Accessible \\

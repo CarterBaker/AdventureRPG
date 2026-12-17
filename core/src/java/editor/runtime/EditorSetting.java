@@ -3549,7 +3549,6 @@ public class EditorSetting {
     // mesh is drawn from, and the names new parts take
     public static final String ITEM_EDITOR_MESH_DIRECTORY = "items";
     public static final String ITEM_EDITOR_DEFINITION_FILE = "EditorItems";
-    public static final String ITEM_EDITOR_TEXTURE_ARRAY = "items/standard";
     public static final String ITEM_EDITOR_DEFAULT_PART_NAME = "Body";
     public static final String ITEM_EDITOR_PART_NAME_PREFIX = "Part ";
 
@@ -3864,7 +3863,6 @@ public class EditorSetting {
     public static final String ITEM_EDITOR_MESSAGE_RELOADED = "Reloaded ";
     public static final String ITEM_EDITOR_MESSAGE_CREATED = "Created ";
     public static final String ITEM_EDITOR_MESSAGE_DELETED = "Deleted ";
-    public static final String ITEM_EDITOR_MESSAGE_CONVERTED = "Converted from a quad mesh: save to keep it";
     public static final String ITEM_EDITOR_MESSAGE_EMPTY = "Nothing to save: the item has no cubes or walls";
     public static final String ITEM_EDITOR_MESSAGE_NOT_SAVED = "Not saved yet: nothing to reload";
     public static final String ITEM_EDITOR_MESSAGE_NEW_MESH = "No mesh file yet: save to create it";

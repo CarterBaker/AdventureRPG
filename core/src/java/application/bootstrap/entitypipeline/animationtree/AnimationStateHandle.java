@@ -6,7 +6,7 @@ import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import engine.util.mathematics.matrices.Matrix4;
@@ -388,7 +388,7 @@ public class AnimationStateHandle extends HandlePackage {
                     clipPositionScratch,
                     eulerScratch,
                     clipScaleScratch);
-            RigMathUtility.toQuaternion(eulerScratch, clipRotationScratch);
+            TransformUtility.toQuaternion(eulerScratch, clipRotationScratch);
             addOffset(clipPositionScratch, clipRotationScratch, clipScaleScratch, level);
         }
     }
@@ -698,7 +698,7 @@ public class AnimationStateHandle extends HandlePackage {
                 applyLayer(l, i);
 
             applyExpressions(i);
-            rotationScratch.multiply(RigMathUtility.toQuaternion(bonePostures[i], turnScratch));
+            rotationScratch.multiply(TransformUtility.toQuaternion(bonePostures[i], turnScratch));
             composeBone(i);
         }
 
@@ -734,9 +734,9 @@ public class AnimationStateHandle extends HandlePackage {
         for (int i = 0; i < rigHandle.getBoneCount(); i++) {
 
             AnimationClipUtility.sampleClip(clip, phase, i, positionScratch, eulerScratch, scaleScratch);
-            RigMathUtility.toQuaternion(eulerScratch, rotationScratch);
+            TransformUtility.toQuaternion(eulerScratch, rotationScratch);
             applyExpressions(i);
-            rotationScratch.multiply(RigMathUtility.toQuaternion(bonePostures[i], turnScratch));
+            rotationScratch.multiply(TransformUtility.toQuaternion(bonePostures[i], turnScratch));
             composeBone(i);
         }
 
@@ -754,7 +754,7 @@ public class AnimationStateHandle extends HandlePackage {
             rotationScratch.set(1f, 0f, 0f, 0f);
             scaleScratch.set(1f, 1f, 1f);
             applyExpressions(i);
-            rotationScratch.multiply(RigMathUtility.toQuaternion(bonePostures[i], turnScratch));
+            rotationScratch.multiply(TransformUtility.toQuaternion(bonePostures[i], turnScratch));
 
             composeBone(i);
         }
@@ -769,14 +769,14 @@ public class AnimationStateHandle extends HandlePackage {
         RigBoneStruct bone = rigHandle.getBone(boneIndex);
 
         positionScratch.add(bone.getPosition()).add(boneShapePositions[boneIndex]);
-        RigMathUtility.toQuaternion(bone.getRotation(), boneTurnScratch)
-                .multiply(RigMathUtility.toQuaternion(boneShapeRotations[boneIndex], turnScratch))
+        TransformUtility.toQuaternion(bone.getRotation(), boneTurnScratch)
+                .multiply(TransformUtility.toQuaternion(boneShapeRotations[boneIndex], turnScratch))
                 .multiply(rotationScratch);
 
         if (!bone.isRoot())
             positionScratch.multiply(boneProportions[bone.getParentIndex()]);
 
-        RigMathUtility.composeLocal(positionScratch, boneTurnScratch, scaleScratch, localScratch, matrixScratchA);
+        TransformUtility.composeLocal(positionScratch, boneTurnScratch, scaleScratch, localScratch, matrixScratchA);
 
         Matrix4 currentWorld = currentWorldMatrices[boneIndex];
 
@@ -790,7 +790,7 @@ public class AnimationStateHandle extends HandlePackage {
 
     private void writeSkinning(int boneIndex) {
 
-        RigMathUtility.setScale(proportionScratch, boneProportions[boneIndex]);
+        TransformUtility.setScale(proportionScratch, boneProportions[boneIndex]);
 
         skinningMatrices[boneIndex]
                 .set(currentWorldMatrices[boneIndex])
@@ -815,7 +815,7 @@ public class AnimationStateHandle extends HandlePackage {
 
         if (!layer.isAdditive()) {
             lerpInto(positionScratch, position, weight);
-            RigMathUtility.slerp(rotationScratch, rotation, weight);
+            TransformUtility.slerp(rotationScratch, rotation, weight);
             lerpInto(scaleScratch, scale, weight);
             return;
         }
@@ -828,7 +828,7 @@ public class AnimationStateHandle extends HandlePackage {
     private void addOffset(Vector3 position, Quaternion rotation, Vector3 scale, float weight) {
 
         positionScratch.add(position.x * weight, position.y * weight, position.z * weight);
-        RigMathUtility.slerp(turnScratch.set(1f, 0f, 0f, 0f), rotation, weight);
+        TransformUtility.slerp(turnScratch.set(1f, 0f, 0f, 0f), rotation, weight);
         rotationScratch.multiply(turnScratch);
         scaleScratch.multiply(
                 lerp(1f, scale.x, weight),
@@ -851,7 +851,7 @@ public class AnimationStateHandle extends HandlePackage {
 
         if (layerCaptured[layerIndex]) {
             lerpInto(position, capturePositions[layerIndex][boneIndex], sourceWeight);
-            RigMathUtility.slerp(rotation, captureRotations[layerIndex][boneIndex], sourceWeight);
+            TransformUtility.slerp(rotation, captureRotations[layerIndex][boneIndex], sourceWeight);
             lerpInto(scale, captureScales[layerIndex][boneIndex], sourceWeight);
             return;
         }
@@ -865,7 +865,7 @@ public class AnimationStateHandle extends HandlePackage {
                 nodeScaleScratch);
 
         lerpInto(position, nodePositionScratch, sourceWeight);
-        RigMathUtility.slerp(rotation, nodeRotationScratch, sourceWeight);
+        TransformUtility.slerp(rotation, nodeRotationScratch, sourceWeight);
         lerpInto(scale, nodeScaleScratch, sourceWeight);
     }
 
@@ -890,14 +890,14 @@ public class AnimationStateHandle extends HandlePackage {
                     outPosition,
                     eulerScratch,
                     outScale);
-            RigMathUtility.toQuaternion(eulerScratch, outRotation);
+            TransformUtility.toQuaternion(eulerScratch, outRotation);
             return;
         }
 
         resolveBracket(node);
         AnimationClipUtility.sampleClip(
                 node.getClip(bracketLow), phase, boneIndex, outPosition, eulerScratch, outScale);
-        RigMathUtility.toQuaternion(eulerScratch, outRotation);
+        TransformUtility.toQuaternion(eulerScratch, outRotation);
 
         if (bracketWeight <= 0f)
             return;
@@ -909,10 +909,10 @@ public class AnimationStateHandle extends HandlePackage {
                 clipPositionScratch,
                 eulerScratch,
                 clipScaleScratch);
-        RigMathUtility.toQuaternion(eulerScratch, clipRotationScratch);
+        TransformUtility.toQuaternion(eulerScratch, clipRotationScratch);
 
         lerpInto(outPosition, clipPositionScratch, bracketWeight);
-        RigMathUtility.slerp(outRotation, clipRotationScratch, bracketWeight);
+        TransformUtility.slerp(outRotation, clipRotationScratch, bracketWeight);
         lerpInto(outScale, clipScaleScratch, bracketWeight);
     }
 

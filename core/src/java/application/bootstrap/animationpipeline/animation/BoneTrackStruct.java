@@ -41,7 +41,6 @@ public class BoneTrackStruct extends StructPackage {
         return endTime;
     }
 
-    // The slot's value at a moment of the clip, its channel's default where it has no curve
     public float sample(int slot, float time) {
         return curves[slot] != null
                 ? (float) curves[slot].evaluate(time)

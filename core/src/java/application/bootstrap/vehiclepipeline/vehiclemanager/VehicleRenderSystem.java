@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
@@ -15,7 +16,6 @@ import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -61,6 +61,7 @@ public class VehicleRenderSystem extends SystemPackage {
     private SubVoxelManager subVoxelManager;
     private MeshManager meshManager;
     private VAOManager vaoManager;
+    private VehicleMeshBranch vehicleMeshBranch;
 
     // Material
     private int vehicleMaterialID;
@@ -73,7 +74,6 @@ public class VehicleRenderSystem extends SystemPackage {
     private int rigCursor;
     private FloatArrayList rigVertices;
     private ShortArrayList rigIndices;
-    private float[] cornerScratch;
 
     // Designs — painted rig meshes for cloth carrying a design, pooled the same way
     private VAOHandle paintedVAO;
@@ -81,7 +81,6 @@ public class VehicleRenderSystem extends SystemPackage {
     private int paintedCursor;
     private FloatArrayList paintedVertices;
     private ShortArrayList paintedIndices;
-    private float[] normalScratch;
 
     // Scratch
     private Matrix4 vehicleMatrix;
@@ -106,13 +105,11 @@ public class VehicleRenderSystem extends SystemPackage {
         this.rigMeshes = new ObjectArrayList<>();
         this.rigVertices = new FloatArrayList();
         this.rigIndices = new ShortArrayList();
-        this.cornerScratch = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
 
         // Designs
         this.paintedMeshes = new ObjectArrayList<>();
         this.paintedVertices = new FloatArrayList();
         this.paintedIndices = new ShortArrayList();
-        this.normalScratch = new float[EngineSetting.AXIS_COUNT];
     }
 
     @Override
@@ -125,6 +122,7 @@ public class VehicleRenderSystem extends SystemPackage {
         this.subVoxelManager = get(SubVoxelManager.class);
         this.meshManager = get(MeshManager.class);
         this.vaoManager = get(VAOManager.class);
+        this.vehicleMeshBranch = get(VehicleMeshBranch.class);
     }
 
     @Override
@@ -236,8 +234,7 @@ public class VehicleRenderSystem extends SystemPackage {
         paintedVertices.clear();
         paintedIndices.clear();
 
-        writeCloth(vehicle);
-        writeCables(vehicle);
+        vehicleMeshBranch.writeRig(vehicle, cableTile, rigVertices, rigIndices, paintedVertices, paintedIndices);
 
         if (!rigIndices.isEmpty())
             pushMesh(nextMesh(rigMeshes, rigCursor++, rigVAO, rigVertices, rigIndices), vehicleMaterialID,
@@ -265,189 +262,6 @@ public class VehicleRenderSystem extends SystemPackage {
         pool.add(mesh);
 
         return mesh;
-    }
-
-    // Every piece of cloth as quads through its points, front and back
-    private void writeCloth(VehicleInstance vehicle) {
-
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
-        float[] points = vehicle.getClothPoints();
-
-        for (int clothIndex = 0; clothIndex < vehicleHandle.getClothCount(); clothIndex++) {
-
-            VehiclePartStruct part = vehicleHandle.getCloth(clothIndex);
-            int tile = vehicleHandle.getClothTile(clothIndex);
-            int designTile = vehicleHandle.getClothDesignTile(clothIndex);
-            boolean sail = part.getRole() == VehiclePartRole.SAIL;
-            int axis = sail ? EngineSetting.AXIS_X : EngineSetting.AXIS_Z;
-
-            for (int row = 0; row + 1 < EngineSetting.VEHICLE_CLOTH_ROWS; row++)
-                for (int column = 0; column + 1 < EngineSetting.VEHICLE_CLOTH_COLUMNS; column++) {
-
-                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row), 0);
-                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row + 1), 1);
-                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row + 1), 2);
-                    copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row), 3);
-
-                    if (designTile != 0)
-                        writeDesignSheet(sail, column, row, designTile);
-                    else
-                        writeSheet(axis, tile);
-                }
-        }
-    }
-
-    // Every cable with any length out as two ribbons crossed along each link, one spread along the length and one
-    // across it, front and back
-    private void writeCables(VehicleInstance vehicle) {
-
-        float[] points = vehicle.getCablePoints();
-        float half = EngineSetting.VEHICLE_CABLE_HALF_WIDTH;
-
-        for (int anchorIndex = 0; anchorIndex < vehicle.getVehicleHandle().getAnchorCount(); anchorIndex++) {
-
-            if (vehicle.getAnchorPayout(anchorIndex) <= 0f)
-                continue;
-
-            for (int link = 0; link + 1 < EngineSetting.VEHICLE_CABLE_POINTS; link++) {
-
-                int from = (anchorIndex * EngineSetting.VEHICLE_CABLE_POINTS + link) * EngineSetting.AXIS_COUNT;
-                int to = from + EngineSetting.AXIS_COUNT;
-
-                writeRibbon(points, from, to, half, 0f, EngineSetting.AXIS_Z);
-                writeRibbon(points, from, to, 0f, half, EngineSetting.AXIS_X);
-            }
-        }
-    }
-
-    // One ribbon between two points of a cable, spread either side of its line along the length or across it
-    private void writeRibbon(float[] points, int from, int to, float spreadX, float spreadZ, int axis) {
-
-        setCorner(0, points[from] - spreadX, points[from + 1], points[from + 2] - spreadZ);
-        setCorner(1, points[to] - spreadX, points[to + 1], points[to + 2] - spreadZ);
-        setCorner(2, points[to] + spreadX, points[to + 1], points[to + 2] + spreadZ);
-        setCorner(3, points[from] + spreadX, points[from + 1], points[from + 2] + spreadZ);
-        writeSheet(axis, cableTile);
-    }
-
-    // The quad in the corner scratch written front and back, read by the shader as facing along an axis either way;
-    // nothing once the rig mesh is full
-    private void writeSheet(int axis, int tile) {
-
-        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
-
-        if (rigVertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE + sideVertices > EngineSetting.MESH_VERT_LIMIT)
-            return;
-
-        subVoxelManager.emitQuad(subVoxelManager.resolveFace(axis, true), cornerScratch, tile, rigVertices,
-                rigIndices);
-        reverseCorners();
-        subVoxelManager.emitQuad(subVoxelManager.resolveFace(axis, false), cornerScratch, tile, rigVertices,
-                rigIndices);
-    }
-
-    // The quad in the corner scratch written front and back in the painted layout, the design laid once across the
-    // whole cloth: a sail's across its yard and down from its head, a flag's out from its pole and down it, the top
-    // of the design at the head or the top of the pole; nothing once the painted mesh is full
-    private void writeDesignSheet(boolean sail, int column, int row, int tile) {
-
-        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
-
-        if (paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE + sideVertices
-                > EngineSetting.MESH_VERT_LIMIT)
-            return;
-
-        resolveSheetNormal();
-
-        for (int side = 0; side < EngineSetting.VEHICLE_QUAD_SIDES; side++) {
-
-            float facing = side == 0 ? 1f : -1f;
-            int base = paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE;
-
-            writeDesignCorner(0, sail, column, row, facing, tile);
-            writeDesignCorner(1, sail, column, row + 1, facing, tile);
-            writeDesignCorner(2, sail, column + 1, row + 1, facing, tile);
-            writeDesignCorner(3, sail, column + 1, row, facing, tile);
-
-            int second = side == 0 ? 1 : 3;
-            int fourth = side == 0 ? 3 : 1;
-
-            paintedIndices.add((short) base);
-            paintedIndices.add((short) (base + second));
-            paintedIndices.add((short) (base + 2));
-            paintedIndices.add((short) (base + 2));
-            paintedIndices.add((short) (base + fourth));
-            paintedIndices.add((short) base);
-        }
-    }
-
-    // One corner of a design sheet: its position, the sheet's normal turned to the side written, where it lies on the
-    // design and the design's tile
-    private void writeDesignCorner(int corner, boolean sail, int column, int row, float facing, int tile) {
-
-        int base = corner * EngineSetting.AXIS_COUNT;
-        float across = (float) column / (EngineSetting.VEHICLE_CLOTH_COLUMNS - 1);
-        float down = (float) row / (EngineSetting.VEHICLE_CLOTH_ROWS - 1);
-
-        paintedVertices.add(cornerScratch[base]);
-        paintedVertices.add(cornerScratch[base + 1]);
-        paintedVertices.add(cornerScratch[base + 2]);
-        paintedVertices.add(normalScratch[0] * facing);
-        paintedVertices.add(normalScratch[1] * facing);
-        paintedVertices.add(normalScratch[2] * facing);
-        paintedVertices.add(sail ? across : down);
-        paintedVertices.add(sail ? 1f - down : 1f - across);
-        paintedVertices.add(tile);
-    }
-
-    // The unit normal of the quad in the corner scratch, across its two diagonals
-    private void resolveSheetNormal() {
-
-        int third = EngineSetting.AXIS_COUNT * 2;
-        int fourth = EngineSetting.AXIS_COUNT * 3;
-        float ax = cornerScratch[third] - cornerScratch[0];
-        float ay = cornerScratch[third + 1] - cornerScratch[1];
-        float az = cornerScratch[third + 2] - cornerScratch[2];
-        float bx = cornerScratch[fourth] - cornerScratch[EngineSetting.AXIS_COUNT];
-        float by = cornerScratch[fourth + 1] - cornerScratch[EngineSetting.AXIS_COUNT + 1];
-        float bz = cornerScratch[fourth + 2] - cornerScratch[EngineSetting.AXIS_COUNT + 2];
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-        float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        float scale = length > 0f ? 1f / length : 0f;
-
-        normalScratch[0] = nx * scale;
-        normalScratch[1] = ny * scale;
-        normalScratch[2] = nz * scale;
-    }
-
-    private void copyCorner(float[] points, int base, int corner) {
-        setCorner(corner, points[base], points[base + 1], points[base + 2]);
-    }
-
-    private void setCorner(int corner, float x, float y, float z) {
-
-        int base = corner * EngineSetting.AXIS_COUNT;
-
-        cornerScratch[base] = x;
-        cornerScratch[base + 1] = y;
-        cornerScratch[base + 2] = z;
-    }
-
-    // The corner scratch wound the other way, its first and third corners kept and its second and fourth swapped
-    private void reverseCorners() {
-
-        int second = EngineSetting.AXIS_COUNT;
-        int fourth = EngineSetting.AXIS_COUNT * 3;
-
-        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
-
-            float swap = cornerScratch[second + axis];
-
-            cornerScratch[second + axis] = cornerScratch[fourth + axis];
-            cornerScratch[fourth + axis] = swap;
-        }
     }
 
     // Every closed cargo item placed by the vehicle's transform and its own corner and turn on the vehicle's grid

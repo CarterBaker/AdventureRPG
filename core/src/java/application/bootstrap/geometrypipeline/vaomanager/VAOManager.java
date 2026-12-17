@@ -42,10 +42,9 @@ public class VAOManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> vaoName2VAOID;
     private ObjectArrayList<VAOHandle> vaoID2VAOHandle;
 
-    // Runtime Window Cache — source VAO data -> (windowID -> clonedVAO)
     private Reference2ObjectOpenHashMap<VAOData, Int2IntOpenHashMap> vaoData2WindowClones;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -68,41 +67,15 @@ public class VAOManager extends ManagerPackage {
 
     // Management \\
 
-    void registerVAO(String resourceName, VAOHandle handle) {
+    void registerVAO(String resourceName, VAOHandle vaoHandle) {
         RegistryUtility.registerHandle(
-                vaoName2VAOID, vaoID2VAOHandle, resourceName, handle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
-    }
-
-    // Accessible \\
-
-    public boolean hasVAO(String vaoName) {
-        return getVAOHandleDirect(vaoName) != null;
-    }
-
-    public short getVAOIDFromVAOName(String vaoName) {
-
-        if (!hasVAO(vaoName))
-            meshManager.request(vaoName);
-
-        return (short) vaoName2VAOID.getInt(vaoName);
-    }
-
-    public VAOHandle getVAOHandleFromVAOID(short vaoID) {
-        return RegistryUtility.getHandle(vaoID2VAOHandle, vaoID);
-    }
-
-    public VAOHandle getVAOHandleFromVAOName(String vaoName) {
-        return getVAOHandleFromVAOID(getVAOIDFromVAOName(vaoName));
-    }
-
-    public VAOHandle getVAOHandleDirect(String vaoName) {
-        return RegistryUtility.getHandle(vaoName2VAOID, vaoID2VAOHandle, vaoName);
+                vaoName2VAOID, vaoID2VAOHandle, resourceName, vaoHandle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
     // Instance Management \\
 
-    public VAOInstance createVAOInstance(VAOHandle template) {
-        return VAOGLSLUtility.createVAOInstance(create(VAOInstance.class), template);
+    public VAOInstance createVAOInstance(VAOHandle templateVAOHandle) {
+        return VAOGLSLUtility.createVAOInstance(create(VAOInstance.class), templateVAOHandle);
     }
 
     public int getVAOForWindow(MeshData meshData, int windowID) {
@@ -140,12 +113,12 @@ public class VAOManager extends ManagerPackage {
         if (windowID == 0)
             return;
 
-        WindowInstance window = getWindowByID(windowID);
+        WindowInstance windowInstance = getWindowByID(windowID);
 
-        if (window == null || !window.hasNativeHandle())
+        if (windowInstance == null || !windowInstance.hasNativeHandle())
             return;
 
-        internal.windowPlatform.makeContextCurrent(window);
+        internal.windowPlatform.makeContextCurrent(windowInstance);
 
         ObjectIterator<Reference2ObjectMap.Entry<VAOData, Int2IntOpenHashMap>> sourceIterator = vaoData2WindowClones
                 .reference2ObjectEntrySet().fastIterator();
@@ -182,12 +155,12 @@ public class VAOManager extends ManagerPackage {
 
             if (windowID != currentWindowID) {
 
-                WindowInstance window = getWindowByID(windowID);
+                WindowInstance windowInstance = getWindowByID(windowID);
 
-                if (window == null || !window.hasNativeHandle())
+                if (windowInstance == null || !windowInstance.hasNativeHandle())
                     continue;
 
-                internal.windowPlatform.makeContextCurrent(window);
+                internal.windowPlatform.makeContextCurrent(windowInstance);
                 currentWindowID = windowID;
             }
 
@@ -199,10 +172,10 @@ public class VAOManager extends ManagerPackage {
 
     private void restoreMainContext() {
 
-        WindowInstance mainWindow = windowManager.getMainWindow();
+        WindowInstance mainWindowInstance = windowManager.getMainWindow();
 
-        if (mainWindow != null && mainWindow.hasNativeHandle())
-            internal.windowPlatform.makeContextCurrent(mainWindow);
+        if (mainWindowInstance != null && mainWindowInstance.hasNativeHandle())
+            internal.windowPlatform.makeContextCurrent(mainWindowInstance);
     }
 
     public void removeVAOData(VAOData vaoData) {
@@ -219,12 +192,38 @@ public class VAOManager extends ManagerPackage {
             return windowManager.getMainWindow();
 
         for (int i = 0; i < windowManager.getWindows().size(); i++) {
-            WindowInstance window = windowManager.getWindows().get(i);
+            WindowInstance windowInstance = windowManager.getWindows().get(i);
 
-            if (window.getWindowID() == windowID)
-                return window;
+            if (windowInstance.getWindowID() == windowID)
+                return windowInstance;
         }
 
         return null;
+    }
+
+    // Accessible \\
+
+    public boolean hasVAO(String vaoName) {
+        return getVAOHandleDirect(vaoName) != null;
+    }
+
+    public short getVAOIDFromVAOName(String vaoName) {
+
+        if (!hasVAO(vaoName))
+            meshManager.request(vaoName);
+
+        return (short) vaoName2VAOID.getInt(vaoName);
+    }
+
+    public VAOHandle getVAOHandleFromVAOID(short vaoID) {
+        return RegistryUtility.getHandle(vaoID2VAOHandle, vaoID);
+    }
+
+    public VAOHandle getVAOHandleFromVAOName(String vaoName) {
+        return getVAOHandleFromVAOID(getVAOIDFromVAOName(vaoName));
+    }
+
+    public VAOHandle getVAOHandleDirect(String vaoName) {
+        return RegistryUtility.getHandle(vaoName2VAOID, vaoID2VAOHandle, vaoName);
     }
 }

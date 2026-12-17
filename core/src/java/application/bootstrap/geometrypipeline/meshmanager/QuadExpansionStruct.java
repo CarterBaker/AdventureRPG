@@ -24,6 +24,7 @@ class QuadExpansionStruct extends StructPackage {
     // Constructor \\
 
     QuadExpansionStruct(float[] vertices, short[] indices, Vector3 boundsMin, Vector3 boundsMax) {
+
         this.vertices = vertices;
         this.indices = indices;
         this.boundsMin = boundsMin;

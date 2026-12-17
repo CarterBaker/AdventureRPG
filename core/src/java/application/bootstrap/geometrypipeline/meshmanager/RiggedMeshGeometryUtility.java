@@ -36,15 +36,15 @@ class RiggedMeshGeometryUtility extends EngineUtility {
     // Build \\
 
     static void build(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int[] textureTiles,
-            RiggedMeshScratchStruct scratch,
+            RiggedMeshScratchStruct riggedMeshScratchStruct,
             int[] storedNormals,
             IntArrayList vertices,
             IntArrayList indices,
             FloatArrayList morphEntries) {
 
-        int faceCount = mesh.getFaceCount();
+        int faceCount = riggedMeshStruct.getFaceCount();
         int cornerCount = faceCount * EngineSetting.QUAD_VERTEX_COUNT;
 
         vertices.clear();
@@ -53,109 +53,112 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         indices.ensureCapacity(faceCount * EngineSetting.QUAD_INDEX_COUNT);
 
         if (storedNormals == null) {
-            resolveFaceNormals(mesh, scratch.faceNormals);
-            resolvePositionGroups(mesh, scratch);
+            resolveFaceNormals(riggedMeshStruct, riggedMeshScratchStruct.faceNormals);
+            resolvePositionGroups(riggedMeshStruct, riggedMeshScratchStruct);
         }
 
-        resolveMorphEntries(mesh, scratch.vertexMorphStarts, morphEntries);
-        clearVertexTable(scratch, cornerCount);
+        resolveMorphEntries(riggedMeshStruct, riggedMeshScratchStruct.vertexMorphStarts, morphEntries);
+        clearVertexTable(riggedMeshScratchStruct, cornerCount);
 
-        int[] quad = scratch.quadVertices;
+        int[] quad = riggedMeshScratchStruct.quadVertices;
 
         for (int f = 0; f < faceCount; f++) {
 
-            int corners = mesh.getFaceCornerCount(f);
+            int corners = riggedMeshStruct.getFaceCornerCount(f);
 
             for (int c = 0; c < corners; c++) {
-                packCorner(mesh, f, c, textureTiles, storedNormals, scratch);
-                quad[c] = shareVertex(scratch, vertices);
+                packCorner(riggedMeshStruct, f, c, textureTiles, storedNormals, riggedMeshScratchStruct);
+                quad[c] = shareVertex(riggedMeshScratchStruct, vertices);
             }
 
-            indices.add(quad[0]);
-            indices.add(quad[1]);
-            indices.add(quad[2]);
+            int indexCount = corners == EngineSetting.TRIANGLE_VERTEX_COUNT
+                    ? EngineSetting.TRIANGLE_VERTEX_COUNT
+                    : EngineSetting.QUAD_INDEX_COUNT;
 
-            if (corners == EngineSetting.TRIANGLE_VERTEX_COUNT)
-                continue;
-
-            indices.add(quad[2]);
-            indices.add(quad[3]);
-            indices.add(quad[0]);
+            for (int i = 0; i < indexCount; i++)
+                indices.add(quad[EngineSetting.QUAD_INDEX_CORNERS[i]]);
         }
     }
 
-    // Every corner's packed smooth normal, face by face, as a mesh file stores them
-    static void packNormals(RiggedMeshStruct mesh, RiggedMeshScratchStruct scratch, int[] normals) {
+    static void packNormals(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshScratchStruct riggedMeshScratchStruct,
+            int[] normals) {
 
-        resolveFaceNormals(mesh, scratch.faceNormals);
-        resolvePositionGroups(mesh, scratch);
+        resolveFaceNormals(riggedMeshStruct, riggedMeshScratchStruct.faceNormals);
+        resolvePositionGroups(riggedMeshStruct, riggedMeshScratchStruct);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++)
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
             for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
                 normals[f * EngineSetting.QUAD_VERTEX_COUNT + c] = packSmoothNormal(
-                        f, scratch.vertexGroups.getInt(mesh.getFaceVertex(f, c)), scratch);
+                        f, riggedMeshScratchStruct.vertexGroups.getInt(riggedMeshStruct.getFaceVertex(f, c)),
+                        riggedMeshScratchStruct);
     }
 
     // Packing \\
 
     private static void packCorner(
-            RiggedMeshStruct mesh,
+            RiggedMeshStruct riggedMeshStruct,
             int faceIndex,
             int corner,
             int[] textureTiles,
             int[] storedNormals,
-            RiggedMeshScratchStruct scratch) {
+            RiggedMeshScratchStruct riggedMeshScratchStruct) {
 
-        int[] packed = scratch.corner;
-        int vertexIndex = mesh.getFaceVertex(faceIndex, corner);
-        int tile = mesh.getFaceTexture(faceIndex) * EngineSetting.RIGGED_MESH_TILE_INTS;
-        int morphStart = scratch.vertexMorphStarts.getInt(vertexIndex);
+        int[] packed = riggedMeshScratchStruct.corner;
+        int vertexIndex = riggedMeshStruct.getFaceVertex(faceIndex, corner);
+        int tile = riggedMeshStruct.getFaceTexture(faceIndex) * EngineSetting.RIGGED_MESH_TILE_INTS;
+        int morphStart = riggedMeshScratchStruct.vertexMorphStarts.getInt(vertexIndex);
         int u = packUnit(
-                MeshQuadUtility.snapUV(mesh.getFaceU(faceIndex, corner), textureTiles[tile + 1]),
+                snapUV(riggedMeshStruct.getFaceU(faceIndex, corner),
+                textureTiles[tile + EngineSetting.RIGGED_MESH_TILE_SIZE]),
                 EngineSetting.RIGGED_MESH_UV_SCALE);
         int v = packUnit(
-                MeshQuadUtility.snapUV(mesh.getFaceV(faceIndex, corner), textureTiles[tile + 1]),
+                snapUV(riggedMeshStruct.getFaceV(faceIndex, corner),
+                textureTiles[tile + EngineSetting.RIGGED_MESH_TILE_SIZE]),
                 EngineSetting.RIGGED_MESH_UV_SCALE);
         int masks = 0;
 
         for (int i = 0; i < EngineSetting.RIGGED_MESH_MASK_FLOATS; i++)
-            masks |= packUnit(mesh.getMask(vertexIndex, i), EngineSetting.RIGGED_MESH_BYTE_SCALE) << (i * Byte.SIZE);
+            masks |= packUnit(riggedMeshStruct.getMask(vertexIndex, i),
+            EngineSetting.RIGGED_MESH_BYTE_SCALE) << (i * Byte.SIZE);
 
-        packed[0] = Float.floatToRawIntBits(mesh.getX(vertexIndex) + 0f);
-        packed[1] = Float.floatToRawIntBits(mesh.getY(vertexIndex) + 0f);
-        packed[2] = Float.floatToRawIntBits(mesh.getZ(vertexIndex) + 0f);
-        packed[3] = u | v << Short.SIZE;
-        packed[4] = packBones(mesh, vertexIndex);
-        packed[5] = packWeights(mesh, vertexIndex);
-        packed[6] = storedNormals != null
+        packed[EngineSetting.AXIS_X] = Float.floatToRawIntBits(riggedMeshStruct.getX(vertexIndex) + 0f);
+        packed[EngineSetting.AXIS_Y] = Float.floatToRawIntBits(riggedMeshStruct.getY(vertexIndex) + 0f);
+        packed[EngineSetting.AXIS_Z] = Float.floatToRawIntBits(riggedMeshStruct.getZ(vertexIndex) + 0f);
+        packed[EngineSetting.RIGGED_MESH_VERTEX_UV] = u | v << Short.SIZE;
+        packed[EngineSetting.RIGGED_MESH_VERTEX_BONES] = packBones(riggedMeshStruct, vertexIndex);
+        packed[EngineSetting.RIGGED_MESH_VERTEX_WEIGHTS] = packWeights(riggedMeshStruct, vertexIndex);
+        packed[EngineSetting.RIGGED_MESH_VERTEX_NORMAL] = storedNormals != null
                 ? storedNormals[faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner]
-                : packSmoothNormal(faceIndex, scratch.vertexGroups.getInt(vertexIndex), scratch);
-        packed[7] = morphStart;
-        packed[8] = scratch.vertexMorphStarts.getInt(vertexIndex + 1) - morphStart;
-        packed[9] = mesh.getFaceZone(faceIndex).ordinal() | textureTiles[tile] << Short.SIZE;
-        packed[10] = masks;
+                : packSmoothNormal(faceIndex, riggedMeshScratchStruct.vertexGroups.getInt(vertexIndex),
+                riggedMeshScratchStruct);
+        packed[EngineSetting.RIGGED_MESH_VERTEX_MORPH_START] = morphStart;
+        packed[EngineSetting.RIGGED_MESH_VERTEX_MORPH_COUNT] =
+                riggedMeshScratchStruct.vertexMorphStarts.getInt(vertexIndex + 1) - morphStart;
+        packed[EngineSetting.RIGGED_MESH_VERTEX_ZONE_TILE] = riggedMeshStruct.getFaceZone(faceIndex).ordinal()
+                | textureTiles[tile] << Short.SIZE;
+        packed[EngineSetting.RIGGED_MESH_VERTEX_MASKS] = masks;
     }
 
-    // A value in 0..1 as a whole number of steps of the scale
     private static int packUnit(float value, int scale) {
         return Math.round(Math.max(0f, Math.min(1f, value)) * scale);
     }
 
-    private static int packBones(RiggedMeshStruct mesh, int vertexIndex) {
+    private static int packBones(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        int influenceCount = mesh.getInfluenceCount(vertexIndex);
+        int influenceCount = riggedMeshStruct.getInfluenceCount(vertexIndex);
         int bones = 0;
 
         for (int i = 0; i < influenceCount; i++)
-            bones |= mesh.getInfluenceBone(vertexIndex, i) << (i * Byte.SIZE);
+            bones |= riggedMeshStruct.getInfluenceBone(vertexIndex, i) << (i * Byte.SIZE);
 
         return bones;
     }
 
-    // Each weight as a byte; whatever rounding leaves over or short goes to the heaviest, so they still sum to one
-    private static int packWeights(RiggedMeshStruct mesh, int vertexIndex) {
+    private static int packWeights(RiggedMeshStruct riggedMeshStruct, int vertexIndex) {
 
-        int influenceCount = mesh.getInfluenceCount(vertexIndex);
+        int influenceCount = riggedMeshStruct.getInfluenceCount(vertexIndex);
         int weights = 0;
         int sum = 0;
         int heaviest = 0;
@@ -163,7 +166,8 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
         for (int i = 0; i < influenceCount; i++) {
 
-            int weight = packUnit(mesh.getInfluenceWeight(vertexIndex, i), EngineSetting.RIGGED_MESH_BYTE_SCALE);
+            int weight = packUnit(riggedMeshStruct.getInfluenceWeight(vertexIndex, i),
+                    EngineSetting.RIGGED_MESH_BYTE_SCALE);
 
             if (weight > heaviestWeight) {
                 heaviestWeight = weight;
@@ -187,29 +191,28 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
     // Sharing \\
 
-    // Empties the open-addressed table of vertices, grown to at least twice the corners it may be asked to hold
-    private static void clearVertexTable(RiggedMeshScratchStruct scratch, int cornerCount) {
+    private static void clearVertexTable(RiggedMeshScratchStruct riggedMeshScratchStruct, int cornerCount) {
 
-        int capacity = Integer.highestOneBit(Math.max(1, cornerCount) * 2 - 1) * 2;
+        int capacity = Integer.highestOneBit(Math.max(1, cornerCount) * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR - 1)
+                * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR;
 
-        if (scratch.vertexTable.length < capacity)
-            scratch.vertexTable = new int[capacity];
+        if (riggedMeshScratchStruct.vertexTable.length < capacity)
+            riggedMeshScratchStruct.vertexTable = new int[capacity];
 
-        Arrays.fill(scratch.vertexTable, EngineSetting.INDEX_NOT_FOUND);
+        Arrays.fill(riggedMeshScratchStruct.vertexTable, EngineSetting.INDEX_NOT_FOUND);
     }
 
-    // The index of the vertex whose words all match the packed corner, appending it when there is none yet
-    private static int shareVertex(RiggedMeshScratchStruct scratch, IntArrayList vertices) {
+    private static int shareVertex(RiggedMeshScratchStruct riggedMeshScratchStruct, IntArrayList vertices) {
 
-        int[] packed = scratch.corner;
-        int[] table = scratch.vertexTable;
+        int[] packed = riggedMeshScratchStruct.corner;
+        int[] table = riggedMeshScratchStruct.vertexTable;
         int mask = table.length - 1;
         int hash = 0;
 
         for (int i = 0; i < EngineSetting.RIGGED_MESH_VERTEX_INTS; i++)
-            hash = hash * 31 + packed[i];
+            hash = hash * EngineSetting.HASH_PRIME + packed[i];
 
-        int slot = (hash ^ hash >>> 16) & mask;
+        int slot = (hash ^ hash >>> Short.SIZE) & mask;
 
         while (table[slot] != EngineSetting.INDEX_NOT_FOUND) {
 
@@ -238,20 +241,22 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
     // Morphs \\
 
-    // Every morph delta that moves its vertex, grouped vertex by vertex as (dx, dy, dz, morph); starts receives each
-    // vertex's first entry, with one more slot closing the last vertex's run
-    private static void resolveMorphEntries(RiggedMeshStruct mesh, IntArrayList starts, FloatArrayList morphEntries) {
+    private static void resolveMorphEntries(
+            RiggedMeshStruct riggedMeshStruct,
+            IntArrayList starts,
+            FloatArrayList morphEntries) {
 
-        int vertexCount = mesh.getVertexCount();
-        int morphCount = mesh.getMorphCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
+        int morphCount = riggedMeshStruct.getMorphCount();
 
         starts.clear();
         starts.size(vertexCount + 1);
 
         for (int m = 0; m < morphCount; m++)
-            for (int e = 0; e < mesh.getMorphEntryCount(m); e++)
-                if (movesVertex(mesh, m, e)) {
-                    int vertexIndex = mesh.getMorphVertex(m, e);
+            for (int e = 0; e < riggedMeshStruct.getMorphEntryCount(m); e++)
+                if (movesVertex(riggedMeshStruct, m, e)) {
+                    int vertexIndex = riggedMeshStruct.getMorphVertex(m, e);
+
                     starts.set(vertexIndex + 1, starts.getInt(vertexIndex + 1) + 1);
                 }
 
@@ -264,19 +269,19 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         float[] entries = morphEntries.elements();
 
         for (int m = 0; m < morphCount; m++)
-            for (int e = 0; e < mesh.getMorphEntryCount(m); e++) {
+            for (int e = 0; e < riggedMeshStruct.getMorphEntryCount(m); e++) {
 
-                if (!movesVertex(mesh, m, e))
+                if (!movesVertex(riggedMeshStruct, m, e))
                     continue;
 
-                int vertexIndex = mesh.getMorphVertex(m, e);
+                int vertexIndex = riggedMeshStruct.getMorphVertex(m, e);
                 int slot = starts.getInt(vertexIndex);
                 int base = slot * EngineSetting.RIGGED_MESH_MORPH_ENTRY_FLOATS;
 
-                entries[base] = mesh.getMorphDelta(m, e, 0);
-                entries[base + 1] = mesh.getMorphDelta(m, e, 1);
-                entries[base + 2] = mesh.getMorphDelta(m, e, 2);
-                entries[base + 3] = m;
+                entries[base + EngineSetting.AXIS_X] = riggedMeshStruct.getMorphDelta(m, e, EngineSetting.AXIS_X);
+                entries[base + EngineSetting.AXIS_Y] = riggedMeshStruct.getMorphDelta(m, e, EngineSetting.AXIS_Y);
+                entries[base + EngineSetting.AXIS_Z] = riggedMeshStruct.getMorphDelta(m, e, EngineSetting.AXIS_Z);
+                entries[base + EngineSetting.RIGGED_MESH_MORPH_ENTRY_INDEX] = m;
                 starts.set(vertexIndex, slot + 1);
             }
 
@@ -286,33 +291,34 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         starts.set(0, 0);
     }
 
-    private static boolean movesVertex(RiggedMeshStruct mesh, int morphIndex, int entry) {
-        return Math.abs(mesh.getMorphDelta(morphIndex, entry, 0)) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                || Math.abs(mesh.getMorphDelta(morphIndex, entry, 1)) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                || Math.abs(mesh.getMorphDelta(morphIndex, entry, 2)) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
+    private static boolean movesVertex(RiggedMeshStruct riggedMeshStruct, int morphIndex, int entry) {
+
+        float epsilon = EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
+
+        return Math.abs(riggedMeshStruct.getMorphDelta(morphIndex, entry, EngineSetting.AXIS_X)) > epsilon
+                || Math.abs(riggedMeshStruct.getMorphDelta(morphIndex, entry, EngineSetting.AXIS_Y)) > epsilon
+                || Math.abs(riggedMeshStruct.getMorphDelta(morphIndex, entry, EngineSetting.AXIS_Z)) > epsilon;
     }
 
     // Normals \\
 
-    // Each face's diagonals crossed: its normal, as long as twice its area, so a larger face weighs more when smoothed;
-    // a triangle's fourth slot repeats its third, so its diagonals cross as its edges do
-    private static void resolveFaceNormals(RiggedMeshStruct mesh, FloatArrayList faceNormals) {
+    private static void resolveFaceNormals(RiggedMeshStruct riggedMeshStruct, FloatArrayList faceNormals) {
 
         faceNormals.clear();
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            int c0 = mesh.getFaceVertex(f, 0);
-            int c1 = mesh.getFaceVertex(f, 1);
-            int c2 = mesh.getFaceVertex(f, 2);
-            int c3 = mesh.getFaceVertex(f, 3);
+            int c0 = riggedMeshStruct.getFaceVertex(f, 0);
+            int c1 = riggedMeshStruct.getFaceVertex(f, 1);
+            int c2 = riggedMeshStruct.getFaceVertex(f, EngineSetting.QUAD_CORNER_THIRD);
+            int c3 = riggedMeshStruct.getFaceVertex(f, EngineSetting.QUAD_CORNER_FOURTH);
 
-            float ax = mesh.getX(c2) - mesh.getX(c0);
-            float ay = mesh.getY(c2) - mesh.getY(c0);
-            float az = mesh.getZ(c2) - mesh.getZ(c0);
-            float bx = mesh.getX(c3) - mesh.getX(c1);
-            float by = mesh.getY(c3) - mesh.getY(c1);
-            float bz = mesh.getZ(c3) - mesh.getZ(c1);
+            float ax = riggedMeshStruct.getX(c2) - riggedMeshStruct.getX(c0);
+            float ay = riggedMeshStruct.getY(c2) - riggedMeshStruct.getY(c0);
+            float az = riggedMeshStruct.getZ(c2) - riggedMeshStruct.getZ(c0);
+            float bx = riggedMeshStruct.getX(c3) - riggedMeshStruct.getX(c1);
+            float by = riggedMeshStruct.getY(c3) - riggedMeshStruct.getY(c1);
+            float bz = riggedMeshStruct.getZ(c3) - riggedMeshStruct.getZ(c1);
 
             faceNormals.add(ay * bz - az * by);
             faceNormals.add(az * bx - ax * bz);
@@ -320,20 +326,18 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         }
     }
 
-    // The corner's normal is the sum of the face normals at its exact position within the smoothing angle, each turned
-    // to the corner's side; a corner with nothing to sum keeps its own face's normal. Packed 10 bits to the axis
-    private static int packSmoothNormal(int faceIndex, int group, RiggedMeshScratchStruct scratch) {
+    private static int packSmoothNormal(int faceIndex, int group, RiggedMeshScratchStruct riggedMeshScratchStruct) {
 
-        float[] faceNormals = scratch.faceNormals.elements();
+        float[] faceNormals = riggedMeshScratchStruct.faceNormals.elements();
         int self = faceIndex * EngineSetting.SKINNED_NORMAL_FLOATS;
-        int end = scratch.groupStarts.getInt(group + 1);
+        int end = riggedMeshScratchStruct.groupStarts.getInt(group + 1);
         float sumX = 0f;
         float sumY = 0f;
         float sumZ = 0f;
 
-        for (int e = scratch.groupStarts.getInt(group); e < end; e++) {
+        for (int e = riggedMeshScratchStruct.groupStarts.getInt(group); e < end; e++) {
 
-            int other = scratch.groupFaces.getInt(e) * EngineSetting.SKINNED_NORMAL_FLOATS;
+            int other = riggedMeshScratchStruct.groupFaces.getInt(e) * EngineSetting.SKINNED_NORMAL_FLOATS;
             float alignment = resolveAlignment(faceNormals, self, other);
 
             if (Math.abs(alignment) < EngineSetting.SKINNED_NORMAL_SMOOTH_COSINE)
@@ -342,14 +346,14 @@ class RiggedMeshGeometryUtility extends EngineUtility {
             float side = Math.signum(alignment);
 
             sumX += faceNormals[other] * side;
-            sumY += faceNormals[other + 1] * side;
-            sumZ += faceNormals[other + 2] * side;
+            sumY += faceNormals[other + EngineSetting.AXIS_Y] * side;
+            sumZ += faceNormals[other + EngineSetting.AXIS_Z] * side;
         }
 
         if (sumX == 0f && sumY == 0f && sumZ == 0f) {
             sumX = faceNormals[self];
-            sumY = faceNormals[self + 1];
-            sumZ = faceNormals[self + 2];
+            sumY = faceNormals[self + EngineSetting.AXIS_Y];
+            sumZ = faceNormals[self + EngineSetting.AXIS_Z];
         }
 
         float length = (float) Math.sqrt(sumX * sumX + sumY * sumY + sumZ * sumZ);
@@ -359,23 +363,21 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
         return packAxis(sumX / length)
                 | packAxis(sumY / length) << EngineSetting.RIGGED_MESH_NORMAL_BITS
-                | packAxis(sumZ / length) << (EngineSetting.RIGGED_MESH_NORMAL_BITS * 2);
+                | packAxis(sumZ / length) << (EngineSetting.RIGGED_MESH_NORMAL_BITS * EngineSetting.AXIS_Z);
     }
 
-    // A value in -1..1 as a signed whole number of steps, in the bits one axis has
     private static int packAxis(float value) {
         return Math.round(value * EngineSetting.RIGGED_MESH_NORMAL_SCALE) & EngineSetting.RIGGED_MESH_NORMAL_MASK;
     }
 
-    // The cosine between two face normals, signed by whether they point the same way; 0 when either has no area
     private static float resolveAlignment(float[] faceNormals, int a, int b) {
 
         float ax = faceNormals[a];
-        float ay = faceNormals[a + 1];
-        float az = faceNormals[a + 2];
+        float ay = faceNormals[a + EngineSetting.AXIS_Y];
+        float az = faceNormals[a + EngineSetting.AXIS_Z];
         float bx = faceNormals[b];
-        float by = faceNormals[b + 1];
-        float bz = faceNormals[b + 2];
+        float by = faceNormals[b + EngineSetting.AXIS_Y];
+        float bz = faceNormals[b + EngineSetting.AXIS_Z];
         float lengths = (float) Math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz));
 
         if (lengths <= 0f)
@@ -386,42 +388,46 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
     // Position Groups \\
 
-    // Numbers every distinct vertex position, then lists the corners standing at each, group by group, in face order
-    private static void resolvePositionGroups(RiggedMeshStruct mesh, RiggedMeshScratchStruct scratch) {
+    private static void resolvePositionGroups(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshScratchStruct riggedMeshScratchStruct) {
 
-        int vertexCount = mesh.getVertexCount();
+        int vertexCount = riggedMeshStruct.getVertexCount();
         int groupCount = 0;
 
-        scratch.position2Group.clear();
-        scratch.vertexGroups.clear();
+        riggedMeshScratchStruct.position2Group.clear();
+        riggedMeshScratchStruct.vertexGroups.clear();
 
-        while (scratch.positionKeys.size() < vertexCount)
-            scratch.positionKeys.add(new Vector3());
+        while (riggedMeshScratchStruct.positionKeys.size() < vertexCount)
+            riggedMeshScratchStruct.positionKeys.add(new Vector3());
 
         for (int v = 0; v < vertexCount; v++) {
 
-            Vector3 key = scratch.positionKeys.get(v).set(
-                    mesh.getX(v) + 0f,
-                    mesh.getY(v) + 0f,
-                    mesh.getZ(v) + 0f);
-            int group = scratch.position2Group.getInt(key);
+            Vector3 key = riggedMeshScratchStruct.positionKeys.get(v).set(
+                    riggedMeshStruct.getX(v) + 0f,
+                    riggedMeshStruct.getY(v) + 0f,
+                    riggedMeshStruct.getZ(v) + 0f);
+            int group = riggedMeshScratchStruct.position2Group.getInt(key);
 
             if (group == EngineSetting.INDEX_NOT_FOUND) {
                 group = groupCount++;
-                scratch.position2Group.put(key, group);
+                riggedMeshScratchStruct.position2Group.put(key, group);
             }
 
-            scratch.vertexGroups.add(group);
+            riggedMeshScratchStruct.vertexGroups.add(group);
         }
 
-        layOutGroupCorners(mesh, scratch, groupCount);
+        layOutGroupCorners(riggedMeshStruct, riggedMeshScratchStruct, groupCount);
     }
 
-    private static void layOutGroupCorners(RiggedMeshStruct mesh, RiggedMeshScratchStruct scratch, int groupCount) {
+    private static void layOutGroupCorners(
+            RiggedMeshStruct riggedMeshStruct,
+            RiggedMeshScratchStruct riggedMeshScratchStruct,
+            int groupCount) {
 
-        IntArrayList starts = scratch.groupStarts;
-        IntArrayList cursors = scratch.groupCursors;
-        int faceCount = mesh.getFaceCount();
+        IntArrayList starts = riggedMeshScratchStruct.groupStarts;
+        IntArrayList cursors = riggedMeshScratchStruct.groupCursors;
+        int faceCount = riggedMeshStruct.getFaceCount();
 
         starts.clear();
         starts.size(groupCount + 1);
@@ -429,9 +435,10 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         int cornerTotal = 0;
 
         for (int f = 0; f < faceCount; f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int group = scratch.vertexGroups.getInt(mesh.getFaceVertex(f, c));
+                int group = riggedMeshScratchStruct.vertexGroups.getInt(riggedMeshStruct.getFaceVertex(f, c));
+
                 starts.set(group + 1, starts.getInt(group + 1) + 1);
                 cornerTotal++;
             }
@@ -441,16 +448,26 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
         cursors.clear();
         cursors.addElements(0, starts.elements(), 0, groupCount);
-        scratch.groupFaces.size(cornerTotal);
+        riggedMeshScratchStruct.groupFaces.size(cornerTotal);
 
         for (int f = 0; f < faceCount; f++)
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int group = scratch.vertexGroups.getInt(mesh.getFaceVertex(f, c));
+                int group = riggedMeshScratchStruct.vertexGroups.getInt(riggedMeshStruct.getFaceVertex(f, c));
                 int slot = cursors.getInt(group);
 
-                scratch.groupFaces.set(slot, f);
+                riggedMeshScratchStruct.groupFaces.set(slot, f);
                 cursors.set(group, slot + 1);
             }
+    }
+
+    // Utility \\
+
+    private static float snapUV(float local, int tilePixelSize) {
+
+        int pixel = Math.round(local * tilePixelSize);
+        float inset = EngineSetting.MESH_UV_EDGE_INSET_TEXELS / tilePixelSize;
+
+        return Math.clamp(pixel / (float) tilePixelSize, inset, 1f - inset);
     }
 }

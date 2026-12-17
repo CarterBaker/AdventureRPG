@@ -24,14 +24,14 @@ class ComplexGeometryBranch extends BranchPackage {
     boolean assembleQuads(
             ChunkInstance chunkInstance,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet accumulatedBatch,
             BitSet batchReturn,
             Color vertColorAccumulator) {

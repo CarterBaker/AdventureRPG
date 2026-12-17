@@ -362,9 +362,9 @@ class AppearanceBuilder extends BuilderPackage {
 
         return new AppearanceBoneTargetStruct(
                 boneIndex,
-                kind == BoneSliderChannel.KIND_MOVE ? unit : new Vector3(),
-                kind == BoneSliderChannel.KIND_TURN ? unit : new Vector3(),
-                kind == BoneSliderChannel.KIND_SIZE ? unit : new Vector3());
+                kind == EngineSetting.BONE_SLIDER_KIND_MOVE ? unit : new Vector3(),
+                kind == EngineSetting.BONE_SLIDER_KIND_TURN ? unit : new Vector3(),
+                kind == EngineSetting.BONE_SLIDER_KIND_SIZE ? unit : new Vector3());
     }
 
     private void collectControls(

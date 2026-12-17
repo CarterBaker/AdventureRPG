@@ -33,6 +33,7 @@ class SkinnedBufferGLSLUtility extends EngineUtility {
         int size = maxInstances * EngineSetting.SKINNED_INSTANCE_FLOATS * Float.BYTES;
 
         int vbo = gl20.glGenBuffer();
+
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         gl20.glBufferData(EngineSetting.GL_ARRAY_BUFFER, size, null, EngineSetting.GL_DYNAMIC_DRAW);
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);
@@ -59,6 +60,7 @@ class SkinnedBufferGLSLUtility extends EngineUtility {
         GL20 gl20 = EngineContext.gl20;
 
         int texture = gl20.glGenTexture();
+
         gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, texture);
         gl20.glTexImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_RGBA32F,

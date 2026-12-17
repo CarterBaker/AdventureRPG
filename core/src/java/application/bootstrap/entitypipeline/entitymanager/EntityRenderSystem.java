@@ -15,7 +15,7 @@ import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBoneMaskStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedMaskMode;
@@ -453,7 +453,7 @@ public class EntityRenderSystem extends SystemPackage {
             ItemShapeStruct shape,
             Matrix4 skinningMatrix) {
 
-        RigMathUtility.composeLocal(
+        TransformUtility.composeLocal(
                 anchor.getPosition(), anchor.getRotation(), anchor.isHeld() ? unitScale : anchor.getSize(),
                 anchorScratch, matrixScratchA, matrixScratchB);
 
@@ -521,7 +521,7 @@ public class EntityRenderSystem extends SystemPackage {
         rotationScratch.set(0f, state.getBodyYaw(), 0f);
         scaleScratch.set(scale, scale, scale);
 
-        RigMathUtility.composeLocal(
+        TransformUtility.composeLocal(
                 positionScratch, rotationScratch, scaleScratch,
                 modelMatrixScratch, matrixScratchA, matrixScratchB);
     }

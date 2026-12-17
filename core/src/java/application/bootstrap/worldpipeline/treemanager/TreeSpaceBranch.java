@@ -7,7 +7,7 @@ import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.util.TreeNodeBoxUtility;
-import application.bootstrap.worldpipeline.util.TreeRasterUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;

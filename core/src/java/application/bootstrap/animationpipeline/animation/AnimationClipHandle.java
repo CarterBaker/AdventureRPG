@@ -13,51 +13,51 @@ public class AnimationClipHandle extends HandlePackage {
      */
 
     // Internal
-    private AnimationClipData clipData;
+    private AnimationClipData animationClipData;
 
     // Constructor \\
 
-    public void constructor(AnimationClipData clipData) {
+    public void constructor(AnimationClipData animationClipData) {
 
         // Internal
-        this.clipData = clipData;
+        this.animationClipData = animationClipData;
     }
 
     // Accessible \\
 
     public AnimationClipData getClipData() {
-        return clipData;
+        return animationClipData;
     }
 
     public String getClipName() {
-        return clipData.getClipName();
+        return animationClipData.getClipName();
     }
 
     public RigHandle getRigHandle() {
-        return clipData.getRigHandle();
+        return animationClipData.getRigHandle();
     }
 
     public float getDuration() {
-        return clipData.getDuration();
+        return animationClipData.getDuration();
     }
 
     public boolean isLooping() {
-        return clipData.isLooping();
+        return animationClipData.isLooping();
     }
 
     public BoneTrackStruct getBoneTrack(int boneIndex) {
-        return clipData.getBoneTrack(boneIndex);
+        return animationClipData.getBoneTrack(boneIndex);
     }
 
     public boolean hasBoneTrack(int boneIndex) {
-        return clipData.hasBoneTrack(boneIndex);
+        return animationClipData.hasBoneTrack(boneIndex);
     }
 
     public int getMorphTrackCount() {
-        return clipData.getMorphTrackCount();
+        return animationClipData.getMorphTrackCount();
     }
 
     public MorphTrackStruct getMorphTrack(int trackIndex) {
-        return clipData.getMorphTrack(trackIndex);
+        return animationClipData.getMorphTrack(trackIndex);
     }
 }

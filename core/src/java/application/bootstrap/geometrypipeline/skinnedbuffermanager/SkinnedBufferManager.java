@@ -21,7 +21,7 @@ public class SkinnedBufferManager extends ManagerPackage {
      */
 
     // Registry
-    private Object2ObjectOpenHashMap<MeshHandle, Object2ObjectOpenHashMap<MaterialInstance, SkinnedBufferInstance>> //
+    private Object2ObjectOpenHashMap<MeshHandle, Object2ObjectOpenHashMap<MaterialInstance, SkinnedBufferInstance>>
             mesh2Material2SkinnedBuffer;
     private ObjectArrayList<SkinnedBufferInstance> activeBuffers;
 
@@ -37,7 +37,7 @@ public class SkinnedBufferManager extends ManagerPackage {
 
     // Acquire \\
 
-    public SkinnedBufferInstance getSkinnedBuffer(MeshHandle meshHandle, MaterialInstance material) {
+    public SkinnedBufferInstance getSkinnedBuffer(MeshHandle meshHandle, MaterialInstance materialInstance) {
 
         if (!meshHandle.hasRig())
             throwException("Cannot create a skinned buffer for a mesh with no rig. Check MeshHandle.hasRig() first.");
@@ -50,21 +50,22 @@ public class SkinnedBufferManager extends ManagerPackage {
             mesh2Material2SkinnedBuffer.put(meshHandle, material2SkinnedBuffer);
         }
 
-        SkinnedBufferInstance existing = material2SkinnedBuffer.get(material);
+        SkinnedBufferInstance existingSkinnedBufferInstance = material2SkinnedBuffer.get(materialInstance);
 
-        if (existing != null)
-            return existing;
+        if (existingSkinnedBufferInstance != null)
+            return existingSkinnedBufferInstance;
 
-        SkinnedBufferData data = new SkinnedBufferData(meshHandle);
-        SkinnedBufferInstance instance = create(SkinnedBufferInstance.class);
-        instance.constructor(data);
+        SkinnedBufferData skinnedBufferData = new SkinnedBufferData(meshHandle);
+        SkinnedBufferInstance skinnedBufferInstance = create(SkinnedBufferInstance.class);
 
-        allocateGpuObjects(instance);
+        skinnedBufferInstance.constructor(skinnedBufferData);
 
-        material2SkinnedBuffer.put(material, instance);
-        activeBuffers.add(instance);
+        allocateGpuObjects(skinnedBufferInstance);
 
-        return instance;
+        material2SkinnedBuffer.put(materialInstance, skinnedBufferInstance);
+        activeBuffers.add(skinnedBufferInstance);
+
+        return skinnedBufferInstance;
     }
 
     // Frame Lifecycle \\
@@ -78,69 +79,72 @@ public class SkinnedBufferManager extends ManagerPackage {
             ((SkinnedBufferInstance) elements[i]).clear();
     }
 
-    public void upload(SkinnedBufferInstance instance) {
+    public void upload(SkinnedBufferInstance skinnedBufferInstance) {
 
-        if (instance.isEmpty())
+        if (skinnedBufferInstance.isEmpty())
             return;
 
-        if (instance.needsGpuRealloc())
-            reallocateGpuObjects(instance);
+        if (skinnedBufferInstance.needsGpuRealloc())
+            reallocateGpuObjects(skinnedBufferInstance);
 
-        SkinnedBufferData data = instance.getSkinnedBufferData();
+        SkinnedBufferData skinnedBufferData = skinnedBufferInstance.getSkinnedBufferData();
 
-        if (data.isNeedsPaletteRealloc())
-            reallocatePalette(data);
-        int instanceCount = data.getInstanceCount();
+        if (skinnedBufferData.isNeedsPaletteRealloc())
+            reallocatePalette(skinnedBufferData);
+
+        int instanceCount = skinnedBufferData.getInstanceCount();
 
         SkinnedBufferGLSLUtility.uploadInstanceVBO(
-                data.getInstanceVBO(),
-                data.getInstanceData(),
+                skinnedBufferData.getInstanceVBO(),
+                skinnedBufferData.getInstanceData(),
                 instanceCount * EngineSetting.SKINNED_INSTANCE_FLOATS);
 
         SkinnedBufferGLSLUtility.uploadPalette(
-                data.getPaletteTexture(),
-                data.getPaletteData(),
-                data.getRowTexels(),
+                skinnedBufferData.getPaletteTexture(),
+                skinnedBufferData.getPaletteData(),
+                skinnedBufferData.getRowTexels(),
                 instanceCount);
     }
 
     // GPU Allocation \\
 
-    private void allocateGpuObjects(SkinnedBufferInstance instance) {
+    private void allocateGpuObjects(SkinnedBufferInstance skinnedBufferInstance) {
 
-        SkinnedBufferData data = instance.getSkinnedBufferData();
+        SkinnedBufferData skinnedBufferData = skinnedBufferInstance.getSkinnedBufferData();
 
-        int vbo = SkinnedBufferGLSLUtility.createDynamicInstanceVBO(data.getMaxInstances());
-        int texture = SkinnedBufferGLSLUtility.createPaletteTexture(data.getRowTexels(), data.getMaxInstances());
+        int vbo = SkinnedBufferGLSLUtility.createDynamicInstanceVBO(skinnedBufferData.getMaxInstances());
+        int texture = SkinnedBufferGLSLUtility.createPaletteTexture(skinnedBufferData.getRowTexels(),
+                skinnedBufferData.getMaxInstances());
 
-        data.setInstanceVBO(vbo);
-        data.setPaletteTexture(texture);
+        skinnedBufferData.setInstanceVBO(vbo);
+        skinnedBufferData.setPaletteTexture(texture);
     }
 
-    private void reallocateGpuObjects(SkinnedBufferInstance instance) {
+    private void reallocateGpuObjects(SkinnedBufferInstance skinnedBufferInstance) {
 
-        SkinnedBufferData data = instance.getSkinnedBufferData();
+        SkinnedBufferData skinnedBufferData = skinnedBufferInstance.getSkinnedBufferData();
 
-        SkinnedBufferGLSLUtility.deleteBuffer(data.getInstanceVBO());
-        SkinnedBufferGLSLUtility.deleteTexture(data.getPaletteTexture());
+        SkinnedBufferGLSLUtility.deleteBuffer(skinnedBufferData.getInstanceVBO());
+        SkinnedBufferGLSLUtility.deleteTexture(skinnedBufferData.getPaletteTexture());
 
-        int vbo = SkinnedBufferGLSLUtility.createDynamicInstanceVBO(data.getMaxInstances());
-        int texture = SkinnedBufferGLSLUtility.createPaletteTexture(data.getRowTexels(), data.getMaxInstances());
+        int vbo = SkinnedBufferGLSLUtility.createDynamicInstanceVBO(skinnedBufferData.getMaxInstances());
+        int texture = SkinnedBufferGLSLUtility.createPaletteTexture(skinnedBufferData.getRowTexels(),
+                skinnedBufferData.getMaxInstances());
 
-        data.setInstanceVBO(vbo);
-        data.setPaletteTexture(texture);
-        data.setNeedsPaletteRealloc(false);
+        skinnedBufferData.setInstanceVBO(vbo);
+        skinnedBufferData.setPaletteTexture(texture);
+        skinnedBufferData.setNeedsPaletteRealloc(false);
 
-        instance.clearNeedsGpuRealloc();
+        skinnedBufferInstance.clearNeedsGpuRealloc();
     }
 
-    // A palette row laid out again for its mesh's morphs needs a texture of the new width
-    private void reallocatePalette(SkinnedBufferData data) {
+    private void reallocatePalette(SkinnedBufferData skinnedBufferData) {
 
-        SkinnedBufferGLSLUtility.deleteTexture(data.getPaletteTexture());
-        data.setPaletteTexture(
-                SkinnedBufferGLSLUtility.createPaletteTexture(data.getRowTexels(), data.getMaxInstances()));
-        data.setNeedsPaletteRealloc(false);
+        SkinnedBufferGLSLUtility.deleteTexture(skinnedBufferData.getPaletteTexture());
+        skinnedBufferData.setPaletteTexture(
+                SkinnedBufferGLSLUtility.createPaletteTexture(skinnedBufferData.getRowTexels(),
+                skinnedBufferData.getMaxInstances()));
+        skinnedBufferData.setNeedsPaletteRealloc(false);
     }
 
     // Disposal \\
@@ -152,9 +156,10 @@ public class SkinnedBufferManager extends ManagerPackage {
         int count = activeBuffers.size();
 
         for (int i = 0; i < count; i++) {
-            SkinnedBufferData data = ((SkinnedBufferInstance) elements[i]).getSkinnedBufferData();
-            SkinnedBufferGLSLUtility.deleteBuffer(data.getInstanceVBO());
-            SkinnedBufferGLSLUtility.deleteTexture(data.getPaletteTexture());
+            SkinnedBufferData skinnedBufferData = ((SkinnedBufferInstance) elements[i]).getSkinnedBufferData();
+
+            SkinnedBufferGLSLUtility.deleteBuffer(skinnedBufferData.getInstanceVBO());
+            SkinnedBufferGLSLUtility.deleteTexture(skinnedBufferData.getPaletteTexture());
         }
 
         mesh2Material2SkinnedBuffer.clear();

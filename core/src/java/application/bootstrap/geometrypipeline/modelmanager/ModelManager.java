@@ -25,7 +25,7 @@ public class ModelManager extends ManagerPackage {
     private MaterialManager materialManager;
     private MeshManager meshManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -41,60 +41,61 @@ public class ModelManager extends ManagerPackage {
         return buildModel(meshData, materialManager.cloneMaterial(materialID));
     }
 
-    public ModelInstance createModel(MeshData meshData, MaterialInstance material) {
-        return buildModel(meshData, material);
+    public ModelInstance createModel(MeshData meshData, MaterialInstance materialInstance) {
+        return buildModel(meshData, materialInstance);
     }
 
     public ModelInstance createModel(MeshHandle meshHandle, int materialID) {
         return buildModel(meshHandle.getMeshData(), materialManager.cloneMaterial(materialID));
     }
 
-    public ModelInstance createModel(MeshHandle meshHandle, MaterialInstance material) {
-        return buildModel(meshHandle.getMeshData(), material);
+    public ModelInstance createModel(MeshHandle meshHandle, MaterialInstance materialInstance) {
+        return buildModel(meshHandle.getMeshData(), materialInstance);
     }
 
     public ModelInstance createModel(MeshInstance meshInstance, int materialID) {
         return buildModel(meshInstance.getMeshData(), materialManager.cloneMaterial(materialID));
     }
 
-    public ModelInstance createModel(MeshInstance meshInstance, MaterialInstance material) {
-        return buildModel(meshInstance.getMeshData(), material);
+    public ModelInstance createModel(MeshInstance meshInstance, MaterialInstance materialInstance) {
+        return buildModel(meshInstance.getMeshData(), materialInstance);
     }
 
     public ModelInstance createModel(ModelInstance modelInstance, int materialID) {
         return buildModel(modelInstance.getMeshData(), materialManager.cloneMaterial(materialID));
     }
 
-    public ModelInstance createModel(ModelInstance modelInstance, MaterialInstance material) {
-        return buildModel(modelInstance.getMeshData(), material);
+    public ModelInstance createModel(ModelInstance modelInstance, MaterialInstance materialInstance) {
+        return buildModel(modelInstance.getMeshData(), materialInstance);
     }
 
     public ModelInstance createModel(
-            VAOHandle vaoTemplate,
+            VAOHandle templateVAOHandle,
             FloatArrayList vertices,
             ShortArrayList indices,
             int materialID) {
 
-        MeshInstance meshInstance = meshManager.createMesh(vaoTemplate, vertices, indices);
+        MeshInstance meshInstance = meshManager.createMesh(templateVAOHandle, vertices, indices);
 
         return buildModel(meshInstance.getMeshData(), materialManager.cloneMaterial(materialID));
     }
 
     public ModelInstance createModel(
-            VAOHandle vaoTemplate,
+            VAOHandle templateVAOHandle,
             FloatArrayList vertices,
             ShortArrayList indices,
-            MaterialInstance material) {
+            MaterialInstance materialInstance) {
 
-        MeshInstance meshInstance = meshManager.createMesh(vaoTemplate, vertices, indices);
+        MeshInstance meshInstance = meshManager.createMesh(templateVAOHandle, vertices, indices);
 
-        return buildModel(meshInstance.getMeshData(), material);
+        return buildModel(meshInstance.getMeshData(), materialInstance);
     }
 
-    private ModelInstance buildModel(MeshData meshData, MaterialInstance material) {
+    private ModelInstance buildModel(MeshData meshData, MaterialInstance materialInstance) {
 
         ModelInstance modelInstance = create(ModelInstance.class);
-        modelInstance.constructor(meshData, material);
+
+        modelInstance.constructor(meshData, materialInstance);
 
         return modelInstance;
     }

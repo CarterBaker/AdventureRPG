@@ -26,7 +26,6 @@ public class AnimationClipData extends DataPackage {
     private final float duration;
     private final boolean looping;
 
-    // Tracks — indexed by bone index against rigHandle, then the morph curves in the order the file lists them
     private final BoneTrackStruct[] boneTracks;
     private final MorphTrackStruct[] morphTracks;
 

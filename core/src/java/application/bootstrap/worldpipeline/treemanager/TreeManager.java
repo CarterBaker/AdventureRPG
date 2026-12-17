@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeShapeMeshBranch;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
@@ -15,10 +16,10 @@ import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreePaletteHandle;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
-import application.bootstrap.worldpipeline.util.TreeDistributionUtility;
-import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.util.TreeDistributionUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -69,12 +70,12 @@ public class TreeManager extends ManagerPackage {
     private ClockManager clockManager;
     private MaterialManager materialManager;
     private DynamicGeometryManager dynamicGeometryManager;
+    private TreeShapeMeshBranch treeShapeMeshBranch;
     private TreeRegistryBranch treeRegistryBranch;
     private TreeDetailBranch treeDetailBranch;
     private TreeSiteBranch treeSiteBranch;
     private TreePlacementBranch treePlacementBranch;
     private TreeSpaceBranch treeSpaceBranch;
-    private TreeMeshBranch treeMeshBranch;
     private TreeChopBranch treeChopBranch;
     private TreeFallBranch treeFallBranch;
     private TreeGrowthBranch treeGrowthBranch;
@@ -113,7 +114,6 @@ public class TreeManager extends ManagerPackage {
         this.treePlacementBranch = create(TreePlacementBranch.class);
         this.treeSpaceBranch = create(TreeSpaceBranch.class);
         create(TreeRebuildBranch.class);
-        this.treeMeshBranch = create(TreeMeshBranch.class);
         this.treeFallBranch = create(TreeFallBranch.class);
         this.treeChopBranch = create(TreeChopBranch.class);
         this.treeGrowthBranch = create(TreeGrowthBranch.class);
@@ -128,6 +128,7 @@ public class TreeManager extends ManagerPackage {
         this.clockManager = get(ClockManager.class);
         this.materialManager = get(MaterialManager.class);
         this.dynamicGeometryManager = get(DynamicGeometryManager.class);
+        this.treeShapeMeshBranch = get(TreeShapeMeshBranch.class);
     }
 
     @Override
@@ -327,17 +328,17 @@ public class TreeManager extends ManagerPackage {
 
     // Any thread — a shape drawn whole, its wood and leaves appended in blocks from the centre of its root
     public void buildShapeGeometry(TreeShapeStruct shape, FloatArrayList bark, FloatArrayList leaves) {
-        treeMeshBranch.buildShape(shape, bark, leaves);
+        treeShapeMeshBranch.buildShape(shape, bark, leaves);
     }
 
     // Main thread — tree geometry in the chunk vertex layout uploaded as meshes, each cut before the mesh vertex
     // limit
     public void uploadTreeMeshes(FloatArrayList vertices, ObjectArrayList<MeshInstance> out) {
-        treeMeshBranch.uploadMeshes(vertices, out);
+        treeShapeMeshBranch.uploadMeshes(vertices, out);
     }
 
     public void disposeTreeMeshes(ObjectArrayList<MeshInstance> meshes) {
-        treeMeshBranch.disposeMeshes(meshes);
+        treeShapeMeshBranch.disposeMeshes(meshes);
     }
 
     // Accessible \\

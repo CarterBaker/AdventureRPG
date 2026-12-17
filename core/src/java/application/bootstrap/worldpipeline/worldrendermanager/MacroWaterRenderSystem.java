@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.worldrendermanager;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.MacroMeshBranch;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
@@ -15,7 +16,6 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroWaterInstance;
-import application.bootstrap.worldpipeline.util.MacroTerrainUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -45,6 +45,7 @@ class MacroWaterRenderSystem extends SystemPackage {
     // Internal
     private WorldRenderManager worldRenderManager;
     private MeshManager meshManager;
+    private MacroMeshBranch macroMeshBranch;
     private ModelManager modelManager;
     private MaterialManager materialManager;
     private TextureManager textureManager;
@@ -55,7 +56,6 @@ class MacroWaterRenderSystem extends SystemPackage {
     private int macroWaterMaterialID;
 
     // Settings
-    private int chunkSize;
     private int macroChunkSize;
     private int maskTiles;
     private int maskTexelsPerTile;
@@ -76,7 +76,6 @@ class MacroWaterRenderSystem extends SystemPackage {
     protected void create() {
 
         // Settings
-        this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.macroChunkSize = EngineSetting.MACRO_CHUNK_SIZE;
         this.maskTiles = EngineSetting.MACRO_WATER_MASK_TILES;
         this.maskTexelsPerTile = EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
@@ -101,6 +100,7 @@ class MacroWaterRenderSystem extends SystemPackage {
         // Internal
         this.worldRenderManager = get(WorldRenderManager.class);
         this.meshManager = get(MeshManager.class);
+        this.macroMeshBranch = get(MacroMeshBranch.class);
         this.modelManager = get(ModelManager.class);
         this.materialManager = get(MaterialManager.class);
         this.textureManager = get(TextureManager.class);
@@ -124,7 +124,7 @@ class MacroWaterRenderSystem extends SystemPackage {
 
         int renderDistance = grid.getRenderDistance();
 
-        buildPlane(renderDistance);
+        macroMeshBranch.assembleWaterPlane(renderDistance, planeVertices, planeIndices);
 
         MeshInstance meshInstance = meshManager.createMesh(macroWaterVAO, planeVertices, planeIndices);
         MaterialInstance material = materialManager.cloneMaterial(macroWaterMaterialID);
@@ -172,51 +172,6 @@ class MacroWaterRenderSystem extends SystemPackage {
     // Plane \\
 
     // One cell per macro tile span, laid around the active chunk; a cell the grid always draws is left out
-    private void buildPlane(int renderDistance) {
-
-        int reachChunks = EngineSetting.MACRO_RING_REACH_TILES * macroChunkSize;
-        int cornersPerSide = maskTiles + 1;
-        float cellSizeBlocks = EngineSetting.MACRO_TILE_SIZE_BLOCKS;
-        float originBlocks = -reachChunks * chunkSize;
-        int settledHalf = MacroTerrainUtility.resolveSettledHalf(renderDistance);
-        float settledRadiusSq = MacroTerrainUtility.resolveSettledRadiusSq(renderDistance);
-
-        planeVertices.clear();
-        planeIndices.clear();
-
-        for (int z = 0; z < cornersPerSide; z++) {
-            for (int x = 0; x < cornersPerSide; x++) {
-                planeVertices.add(originBlocks + x * cellSizeBlocks);
-                planeVertices.add(originBlocks + z * cellSizeBlocks);
-            }
-        }
-
-        for (int z = 0; z < maskTiles; z++) {
-            for (int x = 0; x < maskTiles; x++) {
-
-                if (MacroTerrainUtility.isCoveredByChunkGrid(
-                        x * macroChunkSize - reachChunks,
-                        z * macroChunkSize - reachChunks,
-                        macroChunkSize,
-                        settledHalf,
-                        settledRadiusSq))
-                    continue;
-
-                int corner = z * cornersPerSide + x;
-                pushQuad(corner, corner + 1, corner + cornersPerSide, corner + cornersPerSide + 1);
-            }
-        }
-    }
-
-    private void pushQuad(int low, int lowNext, int high, int highNext) {
-        planeIndices.add((short) low);
-        planeIndices.add((short) high);
-        planeIndices.add((short) lowNext);
-        planeIndices.add((short) lowNext);
-        planeIndices.add((short) high);
-        planeIndices.add((short) highNext);
-    }
-
     private void refreshPlane(MacroWaterInstance water, GridInstance grid) {
 
         int renderDistance = grid.getRenderDistance();
@@ -224,7 +179,7 @@ class MacroWaterRenderSystem extends SystemPackage {
         if (water.getPlaneRenderDistance() == renderDistance)
             return;
 
-        buildPlane(renderDistance);
+        macroMeshBranch.assembleWaterPlane(renderDistance, planeVertices, planeIndices);
 
         ModelInstance modelInstance = water.getModelInstance();
 

@@ -7,7 +7,7 @@ import application.bootstrap.worldpipeline.megachunk.MegaData;
 import application.bootstrap.worldpipeline.megachunk.MegaDataSyncContainer;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.worldpipeline.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.threadpipeline.thread.ThreadHandle;

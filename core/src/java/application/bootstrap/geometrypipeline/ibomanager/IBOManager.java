@@ -29,7 +29,7 @@ public class IBOManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> iboName2IBOID;
     private ObjectArrayList<IBOHandle> iboID2IBOHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,9 +48,9 @@ public class IBOManager extends ManagerPackage {
 
     // Management \\
 
-    void registerIBO(String resourceName, IBOHandle handle) {
+    void registerIBO(String resourceName, IBOHandle iboHandle) {
         RegistryUtility.registerHandle(
-                iboName2IBOID, iboID2IBOHandle, resourceName, handle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
+                iboName2IBOID, iboID2IBOHandle, resourceName, iboHandle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
     public IBOHandle addIBOFromData(
@@ -58,14 +58,14 @@ public class IBOManager extends ManagerPackage {
             short[] indices,
             VAOInstance vaoInstance) {
 
-        IBOHandle handle = IBOGLSLUtility.uploadIndexData(
+        IBOHandle iboHandle = IBOGLSLUtility.uploadIndexData(
                 vaoInstance,
                 create(IBOHandle.class),
                 indices);
 
-        registerIBO(resourceName, handle);
+        registerIBO(resourceName, iboHandle);
 
-        return handle;
+        return iboHandle;
     }
 
     public IBOHandle addIBOFromData(
@@ -73,40 +73,14 @@ public class IBOManager extends ManagerPackage {
             int[] indices,
             VAOInstance vaoInstance) {
 
-        IBOHandle handle = IBOGLSLUtility.uploadIndexData(
+        IBOHandle iboHandle = IBOGLSLUtility.uploadIndexData(
                 vaoInstance,
                 create(IBOHandle.class),
                 indices);
 
-        registerIBO(resourceName, handle);
+        registerIBO(resourceName, iboHandle);
 
-        return handle;
-    }
-
-    // Accessible \\
-
-    public boolean hasIBO(String iboName) {
-        return getIBOHandleDirect(iboName) != null;
-    }
-
-    public short getIBOIDFromIBOName(String iboName) {
-
-        if (!hasIBO(iboName))
-            meshManager.request(iboName);
-
-        return (short) iboName2IBOID.getInt(iboName);
-    }
-
-    public IBOHandle getIBOHandleFromIBOID(short iboID) {
-        return RegistryUtility.getHandle(iboID2IBOHandle, iboID);
-    }
-
-    public IBOHandle getIBOHandleFromIBOName(String iboName) {
-        return getIBOHandleFromIBOID(getIBOIDFromIBOName(iboName));
-    }
-
-    public IBOHandle getIBOHandleDirect(String iboName) {
-        return RegistryUtility.getHandle(iboName2IBOID, iboID2IBOHandle, iboName);
+        return iboHandle;
     }
 
     // Runtime \\
@@ -135,7 +109,6 @@ public class IBOManager extends ManagerPackage {
         return IBOGLSLUtility.updateIndexData(iboInstance, indices.elements(), indices.size());
     }
 
-    // Respecifies a registered buffer in place, so every VAO already built over it stays valid
     public IBOHandle updateIBOHandle(IBOHandle iboHandle, ShortArrayList indices) {
         return IBOGLSLUtility.updateIndexData(iboHandle, indices.elements(), indices.size());
     }
@@ -156,5 +129,31 @@ public class IBOManager extends ManagerPackage {
 
     public void removeIBOInstance(IBOInstance iboInstance) {
         IBOGLSLUtility.removeIndexData(iboInstance.getIBOData());
+    }
+
+    // Accessible \\
+
+    public boolean hasIBO(String iboName) {
+        return getIBOHandleDirect(iboName) != null;
+    }
+
+    public short getIBOIDFromIBOName(String iboName) {
+
+        if (!hasIBO(iboName))
+            meshManager.request(iboName);
+
+        return (short) iboName2IBOID.getInt(iboName);
+    }
+
+    public IBOHandle getIBOHandleFromIBOID(short iboID) {
+        return RegistryUtility.getHandle(iboID2IBOHandle, iboID);
+    }
+
+    public IBOHandle getIBOHandleFromIBOName(String iboName) {
+        return getIBOHandleFromIBOID(getIBOIDFromIBOName(iboName));
+    }
+
+    public IBOHandle getIBOHandleDirect(String iboName) {
+        return RegistryUtility.getHandle(iboName2IBOID, iboID2IBOHandle, iboName);
     }
 }

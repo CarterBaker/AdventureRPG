@@ -44,7 +44,7 @@ class AnimationBuilder extends BuilderPackage {
     // Internal
     private RigManager rigManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -103,7 +103,7 @@ class AnimationBuilder extends BuilderPackage {
         if (duration <= 0f)
             throwException("Clip \"" + clipName + "\" has no keyframes past time 0 in " + sourceName);
 
-        AnimationClipData clipData = new AnimationClipData(
+        AnimationClipData animationClipData = new AnimationClipData(
                 clipName,
                 rigHandle,
                 duration,
@@ -111,16 +111,15 @@ class AnimationBuilder extends BuilderPackage {
                 boneTracks,
                 morphTracks);
 
-        AnimationClipHandle handle = create(AnimationClipHandle.class);
-        handle.constructor(clipData);
+        AnimationClipHandle animationClipHandle = create(AnimationClipHandle.class);
 
-        return handle;
+        animationClipHandle.constructor(animationClipData);
+
+        return animationClipHandle;
     }
 
     // Track Parsing \\
 
-    // Every track of one group laid into the clip's tracks by bone; a bone keyed twice is refused; the latest key
-    // time is returned
     private float parseTracks(
             ArpgObjectStruct tracksArpg,
             RigHandle rigHandle,
@@ -141,16 +140,16 @@ class AnimationBuilder extends BuilderPackage {
 
             CurveStruct[] curves = AnimationCurveArpgUtility.readTrack(
                     ArpgUtility.validateObject(tracksArpg, boneName), ends, boneName, sourceName);
-            BoneTrackStruct track = new BoneTrackStruct(curves, AnimationCurveArpgUtility.resolveEndTime(curves));
+            BoneTrackStruct boneTrackStruct = new BoneTrackStruct(curves,
+                    AnimationCurveArpgUtility.resolveEndTime(curves));
 
-            boneTracks[boneIndex] = track;
-            duration = Math.max(duration, track.getEndTime());
+            boneTracks[boneIndex] = boneTrackStruct;
+            duration = Math.max(duration, boneTrackStruct.getEndTime());
         }
 
         return duration;
     }
 
-    // Whether the rig holds every bone a part keys, so the part still stands on it
     private static boolean holdsBones(ArpgObjectStruct tracksArpg, RigHandle rigHandle) {
 
         for (String boneName : tracksArpg.keySet())
@@ -160,7 +159,6 @@ class AnimationBuilder extends BuilderPackage {
         return true;
     }
 
-    // Every morph curve the clip keys, in the order the file lists them
     private MorphTrackStruct[] parseMorphTracks(ArpgObjectStruct arpg, CurveEnds ends, String sourceName) {
 
         if (!ArpgUtility.hasObject(arpg, EngineSetting.ANIMATION_FIELD_MORPHS))
@@ -172,11 +170,11 @@ class AnimationBuilder extends BuilderPackage {
 
         for (String morphName : morphsArpg.keySet()) {
 
-            CurveStruct curve = new CurveStruct(ends);
+            CurveStruct curveStruct = new CurveStruct(ends);
 
             AnimationCurveArpgUtility.readCurve(
-                    ArpgUtility.validateArray(morphsArpg, morphName), curve, morphName, sourceName);
-            morphTracks[index++] = new MorphTrackStruct(morphName, curve);
+                    ArpgUtility.validateArray(morphsArpg, morphName), curveStruct, morphName, sourceName);
+            morphTracks[index++] = new MorphTrackStruct(morphName, curveStruct);
         }
 
         return morphTracks;

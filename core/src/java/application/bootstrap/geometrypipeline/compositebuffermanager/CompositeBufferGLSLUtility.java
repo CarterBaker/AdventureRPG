@@ -21,6 +21,7 @@ class CompositeBufferGLSLUtility extends EngineUtility {
         int size = maxInstances * floatsPerInstance * Float.BYTES;
 
         int vbo = gl20.glGenBuffer();
+
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
         gl20.glBufferData(EngineSetting.GL_ARRAY_BUFFER, size, null, EngineSetting.GL_DYNAMIC_DRAW);
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, 0);
@@ -47,8 +48,10 @@ class CompositeBufferGLSLUtility extends EngineUtility {
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, meshVBOHandle);
 
         int meshStride = 0;
+
         for (int s : meshAttrSizes)
             meshStride += s;
+
         int meshStrideBytes = meshStride * Float.BYTES;
         int byteOffset = 0;
 
@@ -59,8 +62,10 @@ class CompositeBufferGLSLUtility extends EngineUtility {
         }
 
         int instanceStride = 0;
+
         for (int s : instanceAttrSizes)
             instanceStride += s;
+
         int instanceStrideBytes = instanceStride * Float.BYTES;
 
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, instanceVBOHandle);
@@ -69,6 +74,7 @@ class CompositeBufferGLSLUtility extends EngineUtility {
 
         for (int i = 0; i < instanceAttrSizes.length; i++) {
             int loc = meshAttrSizes.length + i;
+
             gl20.glEnableVertexAttribArray(loc);
             gl20.glVertexAttribPointer(loc, instanceAttrSizes[i], EngineSetting.GL_FLOAT, false,
                     instanceStrideBytes, instanceByteOffset);
@@ -91,7 +97,6 @@ class CompositeBufferGLSLUtility extends EngineUtility {
     }
 
     static void deleteVAO(int handle) {
-
         EngineContext.gl30.glDeleteVertexArray(handle);
     }
 }

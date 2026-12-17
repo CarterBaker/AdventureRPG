@@ -24,12 +24,12 @@ class RigLoader extends LoaderPackage {
     // Internal
     private File root;
     private RigManager rigManager;
-    private RigBuilder internalBuilder;
+    private RigBuilder rigBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> rigName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -41,6 +41,7 @@ class RigLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String rigName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             rigName2File.put(rigName, file);
             queueFile(file);
         }
@@ -48,7 +49,7 @@ class RigLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(RigBuilder.class);
+        this.rigBuilder = create(RigBuilder.class);
     }
 
     @Override
@@ -66,27 +67,16 @@ class RigLoader extends LoaderPackage {
         if (rigManager.hasRig(rigName))
             return;
 
-        RigHandle handle = internalBuilder.build(file, rigName);
+        RigHandle rigHandle = rigBuilder.build(file, rigName);
 
-        if (handle == null)
+        if (rigHandle == null)
             throwException("Failed to build rig from: " + file.getAbsolutePath());
 
-        rigManager.addRig(rigName, handle);
-    }
-
-    // Rebuild \\
-
-    RigHandle buildDetached(String rigName, ArpgObjectStruct rigArpg) {
-        return internalBuilder.buildDetached(rigArpg, rigName);
-    }
-
-    RigData rebuild(RigHandle rigHandle, ArpgObjectStruct rigArpg) {
-        return internalBuilder.buildData(rigArpg, rigHandle.getRigName(), rigHandle.getRigName());
+        rigManager.addRig(rigName, rigHandle);
     }
 
     // On-Demand \\
 
-    // A rig written while the game runs made known under its name, so it loads on demand like any scanned one
     void registerFile(String name, File file) {
         rigName2File.put(name, file);
     }
@@ -99,5 +89,15 @@ class RigLoader extends LoaderPackage {
             throwException("On-demand rig load failed — not found in scan registry: \"" + rigName + "\"");
 
         request(file);
+    }
+
+    // Rebuild \\
+
+    RigHandle buildDetached(String rigName, ArpgObjectStruct rigArpg) {
+        return rigBuilder.buildDetached(rigArpg, rigName);
+    }
+
+    RigData rebuild(RigHandle rigHandle, ArpgObjectStruct rigArpg) {
+        return rigBuilder.buildData(rigArpg, rigHandle.getRigName(), rigHandle.getRigName());
     }
 }

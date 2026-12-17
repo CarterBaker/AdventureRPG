@@ -56,18 +56,19 @@ class VBOGLSLUtility extends EngineUtility {
             float[] vertices) {
 
         VBOData vboData = upload(vaoInstance, fillScratch(vertices, vertices.length), vertices.length);
+
         vboHandle.constructor(vboData);
 
         return vboHandle;
     }
 
-    // Packed vertex data: whole 4-byte words, as many per vertex as the layout's stride
     static VBOHandle uploadVertexData(
             VAOInstance vaoInstance,
             VBOHandle vboHandle,
             int[] vertices) {
 
         VBOData vboData = upload(vaoInstance, fillScratch(vertices, vertices.length), vertices.length);
+
         vboHandle.constructor(vboData);
 
         return vboHandle;
@@ -80,6 +81,7 @@ class VBOGLSLUtility extends EngineUtility {
             int floatCount) {
 
         VBOData vboData = upload(vaoInstance, fillScratch(vertices, floatCount), floatCount);
+
         vboInstance.constructor(vboData);
 
         return vboInstance;
@@ -95,6 +97,7 @@ class VBOGLSLUtility extends EngineUtility {
         gl30.glBindVertexArray(vaoData.getAttributeHandle());
 
         int vbo = gl20.glGenBuffer();
+
         gl20.glBindBuffer(EngineSetting.GL_ARRAY_BUFFER, vbo);
 
         gl20.glBufferData(EngineSetting.GL_ARRAY_BUFFER, size, buffer, EngineSetting.GL_STATIC_DRAW);
@@ -114,11 +117,12 @@ class VBOGLSLUtility extends EngineUtility {
             float[] vertices,
             int floatCount) {
 
-        VBOData oldData = vboInstance.getVBOData();
+        VBOData oldVBOData = vboInstance.getVBOData();
         int vertStride = vaoInstance.getVAOData().getVertStride();
-        VBOData newData = reupload(
-                oldData.getVertexHandle(), fillScratch(vertices, floatCount), floatCount, vertStride);
-        vboInstance.constructor(newData);
+        VBOData newVBOData = reupload(
+                oldVBOData.getVertexHandle(), fillScratch(vertices, floatCount), floatCount, vertStride);
+
+        vboInstance.constructor(newVBOData);
 
         return vboInstance;
     }
@@ -129,11 +133,12 @@ class VBOGLSLUtility extends EngineUtility {
             float[] vertices,
             int floatCount) {
 
-        VBOData oldData = vboHandle.getVBOData();
+        VBOData oldVBOData = vboHandle.getVBOData();
         int vertStride = vaoInstance.getVAOData().getVertStride();
-        VBOData newData = reupload(
-                oldData.getVertexHandle(), fillScratch(vertices, floatCount), floatCount, vertStride);
-        vboHandle.constructor(newData);
+        VBOData newVBOData = reupload(
+                oldVBOData.getVertexHandle(), fillScratch(vertices, floatCount), floatCount, vertStride);
+
+        vboHandle.constructor(newVBOData);
 
         return vboHandle;
     }
@@ -144,10 +149,12 @@ class VBOGLSLUtility extends EngineUtility {
             int[] vertices,
             int intCount) {
 
-        VBOData oldData = vboHandle.getVBOData();
+        VBOData oldVBOData = vboHandle.getVBOData();
         int vertStride = vaoInstance.getVAOData().getVertStride();
-        VBOData newData = reupload(oldData.getVertexHandle(), fillScratch(vertices, intCount), intCount, vertStride);
-        vboHandle.constructor(newData);
+        VBOData newVBOData = reupload(oldVBOData.getVertexHandle(), fillScratch(vertices, intCount), intCount,
+                vertStride);
+
+        vboHandle.constructor(newVBOData);
 
         return vboHandle;
     }

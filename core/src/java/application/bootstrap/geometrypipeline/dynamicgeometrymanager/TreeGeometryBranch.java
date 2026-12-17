@@ -1,6 +1,6 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
@@ -9,9 +9,9 @@ import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.worldpipeline.util.TreeMeshUtility;
-import application.bootstrap.worldpipeline.util.TreeModelUtility;
-import application.bootstrap.worldpipeline.util.TreeRasterUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeMeshUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -81,14 +81,14 @@ class TreeGeometryBranch extends BranchPackage {
 
     // Build \\
 
-    // Every material's vertices for the chunk's trees, in the chunk's frame — read before this thread's next build
     Int2ObjectOpenHashMap<FloatArrayList> assembleTrees(ChunkInstance chunkInstance) {
 
         TreeGeometryAsyncContainer scratch = treeContainer.getInstance();
+
         scratch.reset();
 
         TreeInstance[] trees = chunkInstance.getTreePaletteHandle().getTrees();
-        TextureTileSetStruct tiles = chunkInstance.getTreePacketInstance().getTiles();
+        TextureTileSetStruct textureTileSetStruct = chunkInstance.getTreePacketInstance().getTiles();
         ObjectArrayList<TreeInstance> grownTrees = scratch.getGrownTrees();
         ObjectArrayList<TreeShapeStruct> shapes = scratch.getShapes();
         WorldHandle worldHandle = chunkInstance.getWorldHandle();
@@ -100,26 +100,27 @@ class TreeGeometryBranch extends BranchPackage {
 
         for (int i = 0; i < trees.length; i++) {
 
-            TreeInstance tree = trees[i];
-            tiles.addAll(tree.getTreeHandle().getPartTiles());
+            TreeInstance treeInstance = trees[i];
 
-            if (!tree.isDetailed()) {
+            textureTileSetStruct.addAll(treeInstance.getTreeHandle().getPartTiles());
 
-                if (tree.getRootChunkCoordinate() == chunkCoordinate)
-                    emitModel(scratch, tree, worldHandle, chunkOriginX, chunkOriginZ);
+            if (!treeInstance.isDetailed()) {
+
+                if (treeInstance.getRootChunkCoordinate() == chunkCoordinate)
+                    emitModel(scratch, treeInstance, worldHandle, chunkOriginX, chunkOriginZ);
 
                 continue;
             }
 
-            TreeShapeStruct shape = tree.getShape();
+            TreeShapeStruct treeShapeStruct = treeInstance.getShape();
 
-            if (shape.isEmpty())
+            if (treeShapeStruct.isEmpty())
                 continue;
 
-            grownTrees.add(tree);
-            shapes.add(shape);
-            lowY = Math.min(lowY, tree.getBaseY() + shape.getMinY());
-            highY = Math.max(highY, tree.getBaseY() + shape.getMaxY());
+            grownTrees.add(treeInstance);
+            shapes.add(treeShapeStruct);
+            lowY = Math.min(lowY, treeInstance.getBaseY() + treeShapeStruct.getMinY());
+            highY = Math.max(highY, treeInstance.getBaseY() + treeShapeStruct.getMaxY());
         }
 
         if (grownTrees.isEmpty())
@@ -127,27 +128,27 @@ class TreeGeometryBranch extends BranchPackage {
 
         int floorY = (int) Math.floor(lowY) - margin;
         int columnHeight = (int) Math.ceil(highY) - floorY + margin;
-        int regionAcross = (chunkSize + margin * 2) * resolution;
+        int regionAcross = (chunkSize + margin * EngineSetting.RADIUS_SIDES) * resolution;
         int regionUp = columnHeight * resolution;
         FloatArrayList leafVerts = scratch.getVerts(treeManager.getLeafMaterialID());
 
         for (int i = 0; i < grownTrees.size(); i++) {
 
-            TreeInstance tree = grownTrees.get(i);
-            TreeShapeStruct shape = shapes.get(i);
-            int rootX = (int) WorldWrapUtility.wrappedBlockDeltaX(worldHandle, tree.getAnchorX(), chunkOriginX);
-            int rootY = tree.getBaseY() - floorY;
-            int rootZ = (int) WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, tree.getAnchorZ(), chunkOriginZ);
+            TreeInstance treeInstance = grownTrees.get(i);
+            TreeShapeStruct treeShapeStruct = shapes.get(i);
+            int rootX = (int) WorldWrapUtility.wrappedBlockDeltaX(worldHandle, treeInstance.getAnchorX(), chunkOriginX);
+            int rootY = treeInstance.getBaseY() - floorY;
+            int rootZ = (int) WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, treeInstance.getAnchorZ(), chunkOriginZ);
 
-            if (!shape.getNodes().isEmpty()) {
+            if (!treeShapeStruct.getNodes().isEmpty()) {
 
                 TreeRasterUtility.rasterize(
-                        shape, rootX + margin, rootY, rootZ + margin,
+                        treeShapeStruct, rootX + margin, rootY, rootZ + margin,
                         0, 0, 0, regionAcross, regionUp, regionAcross,
-                        resolvePartBase(scratch.getPartSpecies(), shape.getTreeHandle()),
+                        resolvePartBase(scratch.getPartSpecies(), treeShapeStruct.getTreeHandle()),
                         scratch.getGrid());
                 TreeMeshUtility.collectHiders(
-                        shape,
+                        treeShapeStruct,
                         (rootX + margin + EngineSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
                         rootY * resolution,
                         (rootZ + margin + EngineSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
@@ -155,50 +156,49 @@ class TreeGeometryBranch extends BranchPackage {
             }
 
             TreeMeshUtility.emitLeaves(
-                    shape, rootX + EngineSetting.TREE_ROOT_CENTER_BLOCKS, tree.getBaseY(),
+                    treeShapeStruct, rootX + EngineSetting.TREE_ROOT_CENTER_BLOCKS, treeInstance.getBaseY(),
                     rootZ + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
                     0f, -Float.MAX_VALUE, 0f, chunkSize, Float.MAX_VALUE, chunkSize, leafVerts);
         }
 
-        SubVoxelGridStruct grid = scratch.getGrid();
+        SubVoxelGridStruct subVoxelGridStruct = scratch.getGrid();
 
-        if (grid.isEmpty())
+        if (subVoxelGridStruct.isEmpty())
             return scratch.getVerts();
 
         subVoxelManager.meshGrid(
-                grid, null,
+                subVoxelGridStruct, null,
                 margin, 0, margin,
                 margin + chunkSize - 1, columnHeight - 1, margin + chunkSize - 1,
                 scratch.getQuads());
 
         TreeMeshUtility.emitWood(
-                grid, scratch.getQuads(), scratch.getPartSpecies(), scratch.getHiders(), -margin, floorY, -margin,
+                subVoxelGridStruct, scratch.getQuads(), scratch.getPartSpecies(), scratch.getHiders(), -margin, floorY,
+                -margin,
+                scratch.getWoodCorners(), scratch.getWoodBounds(), scratch.getWoodCell(),
                 scratch.getVerts(treeManager.getBarkMaterialID()));
 
         return scratch.getVerts();
     }
 
-    // A tree beyond the tree detail distance drawn whole at its LOD by the chunk its root stands in
     private void emitModel(
             TreeGeometryAsyncContainer scratch,
-            TreeInstance tree,
+            TreeInstance treeInstance,
             WorldHandle worldHandle,
             long chunkOriginX,
             long chunkOriginZ) {
-
         TreeModelUtility.emit(
-                tree,
-                WorldWrapUtility.wrappedBlockDeltaX(worldHandle, tree.getAnchorX(), chunkOriginX)
+                treeInstance,
+                WorldWrapUtility.wrappedBlockDeltaX(worldHandle, treeInstance.getAnchorX(), chunkOriginX)
                         + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
-                WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, tree.getAnchorZ(), chunkOriginZ)
+                WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, treeInstance.getAnchorZ(), chunkOriginZ)
                         + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
-                tree.getLod(),
+                treeInstance.getLod(),
                 scratch.getModel(),
                 scratch.getVerts(treeManager.getBarkMaterialID()),
                 scratch.getVerts(treeManager.getLeafMaterialID()));
     }
 
-    // The first of a species' two wood parts, the species given its parts the first time one of its trees is laid
     private int resolvePartBase(ObjectArrayList<TreeHandle> partSpecies, TreeHandle treeHandle) {
 
         int index = partSpecies.indexOf(treeHandle);

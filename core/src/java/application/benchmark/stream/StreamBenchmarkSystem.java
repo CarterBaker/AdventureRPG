@@ -6,7 +6,7 @@ import java.util.Arrays;
 import com.sun.management.ThreadMXBean;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.worldpipeline.block.BlockPaletteHandle;

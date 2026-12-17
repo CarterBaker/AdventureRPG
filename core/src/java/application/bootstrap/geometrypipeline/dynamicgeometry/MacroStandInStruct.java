@@ -1,4 +1,4 @@
-package application.bootstrap.worldpipeline.macrochunk;
+package application.bootstrap.geometrypipeline.dynamicgeometry;
 
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -16,13 +16,10 @@ public class MacroStandInStruct extends StructPackage {
      * index no more. Kept warm between builds.
      */
 
-    // Vertices — MACRO_VERTEX_FLOAT_COUNT apiece
     private final FloatArrayList vertices;
 
-    // Triangles — indices from their shape's first vertex
     private final ShortArrayList indices;
 
-    // Shapes — vertex count then index count apiece
     private final IntArrayList shapes;
     private int shapeVertexStart;
     private int shapeIndexStart;
@@ -30,6 +27,7 @@ public class MacroStandInStruct extends StructPackage {
     // Constructor \\
 
     public MacroStandInStruct() {
+
         this.vertices = new FloatArrayList();
         this.indices = new ShortArrayList();
         this.shapes = new IntArrayList();
@@ -38,11 +36,11 @@ public class MacroStandInStruct extends StructPackage {
     // Management \\
 
     public void beginShape() {
+
         this.shapeVertexStart = getVertexCount();
         this.shapeIndexStart = indices.size();
     }
 
-    // A vertex of the open shape — its index within the shape
     public int addVertex(float x, float y, float z, int topColor, int sideColor, float cover) {
 
         vertices.add(x);
@@ -56,17 +54,20 @@ public class MacroStandInStruct extends StructPackage {
     }
 
     public void addTriangle(int first, int second, int third) {
+
         indices.add((short) first);
         indices.add((short) second);
         indices.add((short) third);
     }
 
     public void endShape() {
+
         shapes.add(getVertexCount() - shapeVertexStart);
         shapes.add(indices.size() - shapeIndexStart);
     }
 
     public void clear() {
+
         vertices.clear();
         indices.clear();
         shapes.clear();
@@ -89,14 +90,14 @@ public class MacroStandInStruct extends StructPackage {
     }
 
     public int getShapeCount() {
-        return shapes.size() / 2;
+        return shapes.size() / EngineSetting.MACRO_STAND_IN_SHAPE_INTS;
     }
 
     public int getShapeVertexCount(int shape) {
-        return shapes.getInt(shape * 2);
+        return shapes.getInt(shape * EngineSetting.MACRO_STAND_IN_SHAPE_INTS);
     }
 
     public int getShapeIndexCount(int shape) {
-        return shapes.getInt(shape * 2 + 1);
+        return shapes.getInt(shape * EngineSetting.MACRO_STAND_IN_SHAPE_INTS + 1);
     }
 }

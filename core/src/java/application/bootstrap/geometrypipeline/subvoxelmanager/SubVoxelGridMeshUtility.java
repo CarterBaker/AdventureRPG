@@ -33,17 +33,10 @@ class SubVoxelGridMeshUtility extends EngineUtility {
      * exposed. Quads come out in sub-voxels, free of any vertex format.
      */
 
-    private static final int RESOLUTION = EngineSetting.SUB_VOXEL_RESOLUTION;
-    private static final int WALL_CELL_STRIDE = 3;
-    private static final int PLANE_WORDS = RESOLUTION * RESOLUTION / Long.SIZE;
-    private static final int BLOCK_PLANE_WORDS = EngineSetting.AXIS_COUNT * RESOLUTION * PLANE_WORDS;
-    private static final long[] FULL_PLANES = createFullPlanes();
-    private static final long[] EMPTY_PLANES = new long[BLOCK_PLANE_WORDS];
-
     // Mesh \\
 
     static void mesh(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             boolean[] partOpaque,
             int minBlockX,
             int minBlockY,
@@ -52,7 +45,7 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             int maxBlockY,
             int maxBlockZ,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
         scratch.regionMin[EngineSetting.AXIS_X] = minBlockX;
         scratch.regionMin[EngineSetting.AXIS_Y] = minBlockY;
@@ -62,11 +55,11 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         scratch.regionMax[EngineSetting.AXIS_Z] = maxBlockZ;
         releasePlanes(scratch);
 
-        boolean byPlanes = !grid.hasWalls() && isAllOpaque(partOpaque);
+        boolean byPlanes = !subVoxelGridStruct.hasWalls() && isAllOpaque(partOpaque);
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
-            gatherLayers(grid, axis, scratch);
+            gatherLayers(subVoxelGridStruct, axis, scratch);
 
             for (int face = 0; face < EngineSetting.SUB_VOXEL_FACE_COUNT; face++) {
 
@@ -77,25 +70,28 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
                     int layer = scratch.layerOrder.getInt(i);
 
-                    for (int slice = 0; slice < RESOLUTION; slice++)
-                        meshPlane(grid, scratch.layer2Blocks.get(layer), face, axis, layer, slice, partOpaque,
-                                byPlanes, scratch, out);
+                    for (int slice = 0; slice < EngineSetting.SUB_VOXEL_RESOLUTION; slice++)
+                        meshPlane(subVoxelGridStruct, scratch.layer2Blocks.get(layer), face, axis, layer, slice,
+                        partOpaque,
+                                byPlanes, scratch, subVoxelQuadListStruct);
                 }
             }
 
             releaseLayers(scratch);
         }
 
-        if (grid.hasWalls())
-            meshWalls(grid, scratch, out);
+        if (subVoxelGridStruct.hasWalls())
+            meshWalls(subVoxelGridStruct, scratch, subVoxelQuadListStruct);
     }
 
     // Layers \\
 
-    // Every block of the emit region by its block coordinate along the axis, in order
-    private static void gatherLayers(SubVoxelGridStruct grid, int axis, SubVoxelMeshAsyncContainer scratch) {
+    private static void gatherLayers(
+            SubVoxelGridStruct subVoxelGridStruct,
+            int axis,
+            SubVoxelMeshAsyncContainer scratch) {
 
-        LongIterator blocks = grid.getBlocks().iterator();
+        LongIterator blocks = subVoxelGridStruct.getBlocks().iterator();
 
         while (blocks.hasNext()) {
 
@@ -146,9 +142,8 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
     // Plane \\
 
-    // One slice of one layer of blocks facing one way: every exposed face gathered, then merged across the plane
     private static void meshPlane(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             LongArrayList blocks,
             int face,
             int axis,
@@ -157,12 +152,12 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             boolean[] partOpaque,
             boolean byPlanes,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
         int normal = SubVoxelMeshUtility.getFaceNormal(face, axis);
-        int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
-        int boundarySlice = normal > 0 ? RESOLUTION - 1 : 0;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
+        int boundarySlice = normal > 0 ? EngineSetting.SUB_VOXEL_RESOLUTION - 1 : 0;
         int[] blockScratch = scratch.blockScratch;
 
         for (int i = 0; i < blocks.size(); i++) {
@@ -173,32 +168,32 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             blockScratch[EngineSetting.AXIS_Y] = Coordinate3Long.unpackY(block);
             blockScratch[EngineSetting.AXIS_Z] = Coordinate3Long.unpackZ(block);
 
-            byte[] cells = grid.getBlockCells(
+            byte[] cells = subVoxelGridStruct.getBlockCells(
                     blockScratch[EngineSetting.AXIS_X], blockScratch[EngineSetting.AXIS_Y],
                     blockScratch[EngineSetting.AXIS_Z]);
-            int uniformPart = grid.getUniformPart(cells);
+            int uniformPart = subVoxelGridStruct.getUniformPart(cells);
             byte[] facing = cells;
 
             if (slice != boundarySlice && uniformPart != EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-
             if (slice == boundarySlice) {
 
-                facing = grid.getBlockCells(
+                facing = subVoxelGridStruct.getBlockCells(
                         blockScratch[EngineSetting.AXIS_X] + (axis == EngineSetting.AXIS_X ? normal : 0),
                         blockScratch[EngineSetting.AXIS_Y] + (axis == EngineSetting.AXIS_Y ? normal : 0),
                         blockScratch[EngineSetting.AXIS_Z] + (axis == EngineSetting.AXIS_Z ? normal : 0));
 
                 if (uniformPart != EngineSetting.INDEX_NOT_FOUND
-                        && hides(grid.getUniformPart(facing), uniformPart, partOpaque))
+                        && hides(subVoxelGridStruct.getUniformPart(facing), uniformPart, partOpaque))
                     continue;
             }
 
             int[] mask = acquireMask(scratch);
             boolean exposed = byPlanes
-                    ? fillMaskByPlanes(grid, block, cells, uniformPart, axis, normal, slice, scratch, mask)
-                    : fillMask(grid, cells, facing, axis, normal, slice, partOpaque, scratch, mask);
+                    ? fillMaskByPlanes(subVoxelGridStruct, block, cells, uniformPart, axis, normal, slice, scratch,
+                    mask)
+                    : fillMask(subVoxelGridStruct, cells, facing, axis, normal, slice, partOpaque, scratch, mask);
 
             if (exposed) {
 
@@ -210,18 +205,15 @@ class SubVoxelGridMeshUtility extends EngineUtility {
                 scratch.spareMasks.add(mask);
         }
 
-        int plane = layer * RESOLUTION + (normal > 0 ? slice + 1 : slice);
+        int plane = layer * EngineSetting.SUB_VOXEL_RESOLUTION + (normal > 0 ? slice + 1 : slice);
 
-        mergePlane(face, plane, scratch, out);
+        mergePlane(face, plane, scratch, subVoxelQuadListStruct);
     }
 
     // Bit Planes \\
 
-    // When every part is opaque and nothing is walled, a face shows exactly where a cell meets an empty one, so a
-    // whole slice is decided by four words of its plane against the plane beyond it, and only the cells that show
-    // are read
     private static boolean fillMaskByPlanes(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             long block,
             byte[] cells,
             int uniformPart,
@@ -231,32 +223,33 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             SubVoxelMeshAsyncContainer scratch,
             int[] mask) {
 
-        long[] planes = resolvePlanes(block, cells, uniformPart, grid, scratch);
+        long[] planes = resolvePlanes(block, cells, uniformPart, subVoxelGridStruct, scratch);
         int facingSlice = slice + normal;
         long[] facingPlanes = planes;
 
-        if (facingSlice < 0 || facingSlice >= RESOLUTION) {
+        if (facingSlice < 0 || facingSlice >= EngineSetting.SUB_VOXEL_RESOLUTION) {
 
             int[] blockScratch = scratch.blockScratch;
             int neighbourX = blockScratch[EngineSetting.AXIS_X] + (axis == EngineSetting.AXIS_X ? normal : 0);
             int neighbourY = blockScratch[EngineSetting.AXIS_Y] + (axis == EngineSetting.AXIS_Y ? normal : 0);
             int neighbourZ = blockScratch[EngineSetting.AXIS_Z] + (axis == EngineSetting.AXIS_Z ? normal : 0);
-            byte[] neighbourCells = grid.getBlockCells(neighbourX, neighbourY, neighbourZ);
+            byte[] neighbourCells = subVoxelGridStruct.getBlockCells(neighbourX, neighbourY, neighbourZ);
 
             facingPlanes = neighbourCells == null
-                    ? EMPTY_PLANES
+                    ? scratch.emptyPlanes
                     : resolvePlanes(
                             Coordinate3Long.pack(neighbourX, neighbourY, neighbourZ), neighbourCells,
-                            grid.getUniformPart(neighbourCells), grid, scratch);
-            facingSlice = Math.floorMod(facingSlice, RESOLUTION);
+                            subVoxelGridStruct.getUniformPart(neighbourCells), subVoxelGridStruct, scratch);
+            facingSlice = Math.floorMod(facingSlice, EngineSetting.SUB_VOXEL_RESOLUTION);
         }
 
-        int base = (axis * RESOLUTION + slice) * PLANE_WORDS;
-        int facingBase = (axis * RESOLUTION + facingSlice) * PLANE_WORDS;
+        int base = (axis * EngineSetting.SUB_VOXEL_RESOLUTION + slice) * EngineSetting.SUB_VOXEL_PLANE_WORDS;
+        int facingBase = (axis * EngineSetting.SUB_VOXEL_RESOLUTION + facingSlice)
+                * EngineSetting.SUB_VOXEL_PLANE_WORDS;
         long[] exposedWords = scratch.exposedScratch;
         long any = 0L;
 
-        for (int word = 0; word < PLANE_WORDS; word++) {
+        for (int word = 0; word < EngineSetting.SUB_VOXEL_PLANE_WORDS; word++) {
             exposedWords[word] = planes[base + word] & ~facingPlanes[facingBase + word];
             any |= exposedWords[word];
         }
@@ -264,23 +257,23 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         if (any == 0L)
             return false;
 
-        int strideU = resolveStride((axis + 1) % EngineSetting.AXIS_COUNT);
-        int strideV = resolveStride((axis + 2) % EngineSetting.AXIS_COUNT);
+        int strideU = resolveStride((axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT);
+        int strideV = resolveStride((axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT);
         int cellBase = slice * resolveStride(axis);
 
         Arrays.fill(mask, EngineSetting.SUB_VOXEL_EMPTY_CELL);
 
-        for (int word = 0; word < PLANE_WORDS; word++) {
+        for (int word = 0; word < EngineSetting.SUB_VOXEL_PLANE_WORDS; word++) {
 
             long bits = exposedWords[word];
 
             while (bits != 0L) {
 
                 int bit = word * Long.SIZE + Long.numberOfTrailingZeros(bits);
-                int a = bit % RESOLUTION;
-                int b = bit / RESOLUTION;
+                int a = bit % EngineSetting.SUB_VOXEL_RESOLUTION;
+                int b = bit / EngineSetting.SUB_VOXEL_RESOLUTION;
 
-                mask[bit] = cells[cellBase + b * strideV + a * strideU] & 0xFF;
+                mask[bit] = cells[cellBase + b * strideV + a * strideU] & EngineSetting.UNSIGNED_BYTE_MASK;
                 bits &= bits - 1L;
             }
         }
@@ -288,38 +281,37 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         return true;
     }
 
-    // A block's cells as bit planes, worked out once per pass — every slice along each axis, its bits in the a, b
-    // order the mask of that axis uses
     private static long[] resolvePlanes(
             long block,
             byte[] cells,
             int uniformPart,
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             SubVoxelMeshAsyncContainer scratch) {
 
         if (uniformPart != EngineSetting.INDEX_NOT_FOUND)
-            return FULL_PLANES;
+            return scratch.fullPlanes;
 
         long[] planes = scratch.block2Planes.get(block);
 
         if (planes != null)
             return planes;
 
-        planes = scratch.sparePlanes.isEmpty() ? new long[BLOCK_PLANE_WORDS] : scratch.sparePlanes.pop();
+        planes = scratch.sparePlanes.isEmpty() ? new long[EngineSetting.SUB_VOXEL_BLOCK_PLANE_WORDS]
+                : scratch.sparePlanes.pop();
         Arrays.fill(planes, 0L);
 
         int index = 0;
 
-        for (int z = 0; z < RESOLUTION; z++)
-            for (int y = 0; y < RESOLUTION; y++)
-                for (int x = 0; x < RESOLUTION; x++, index++) {
+        for (int z = 0; z < EngineSetting.SUB_VOXEL_RESOLUTION; z++)
+            for (int y = 0; y < EngineSetting.SUB_VOXEL_RESOLUTION; y++)
+                for (int x = 0; x < EngineSetting.SUB_VOXEL_RESOLUTION; x++, index++) {
 
                     if (cells[index] == EngineSetting.SUB_VOXEL_EMPTY_CELL)
                         continue;
 
-                    setPlaneBit(planes, EngineSetting.AXIS_X, x, y + z * RESOLUTION);
-                    setPlaneBit(planes, EngineSetting.AXIS_Y, y, z + x * RESOLUTION);
-                    setPlaneBit(planes, EngineSetting.AXIS_Z, z, x + y * RESOLUTION);
+                    setPlaneBit(planes, EngineSetting.AXIS_X, x, y + z * EngineSetting.SUB_VOXEL_RESOLUTION);
+                    setPlaneBit(planes, EngineSetting.AXIS_Y, y, z + x * EngineSetting.SUB_VOXEL_RESOLUTION);
+                    setPlaneBit(planes, EngineSetting.AXIS_Z, z, x + y * EngineSetting.SUB_VOXEL_RESOLUTION);
                 }
 
         scratch.block2Planes.put(block, planes);
@@ -328,7 +320,8 @@ class SubVoxelGridMeshUtility extends EngineUtility {
     }
 
     private static void setPlaneBit(long[] planes, int axis, int slice, int bit) {
-        planes[(axis * RESOLUTION + slice) * PLANE_WORDS + bit / Long.SIZE] |= 1L << (bit % Long.SIZE);
+        planes[(axis * EngineSetting.SUB_VOXEL_RESOLUTION + slice) * EngineSetting.SUB_VOXEL_PLANE_WORDS
+                + bit / Long.SIZE] |= 1L << (bit % Long.SIZE);
     }
 
     private static void releasePlanes(SubVoxelMeshAsyncContainer scratch) {
@@ -337,15 +330,6 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             scratch.sparePlanes.push(planes);
 
         scratch.block2Planes.clear();
-    }
-
-    private static long[] createFullPlanes() {
-
-        long[] planes = new long[BLOCK_PLANE_WORDS];
-
-        Arrays.fill(planes, -1L);
-
-        return planes;
     }
 
     private static boolean isAllOpaque(boolean[] partOpaque) {
@@ -362,10 +346,8 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
     // Cells \\
 
-    // Each cell of the block's slice holds its one-based part where its face shows, else empty — true when any
-    // face shows. Cells are read by stride along the plane's two axes, so the sweep touches nothing but the cells
     private static boolean fillMask(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             byte[] cells,
             byte[] facing,
             int axis,
@@ -375,24 +357,24 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             SubVoxelMeshAsyncContainer scratch,
             int[] mask) {
 
-        int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
         int strideU = resolveStride(uAxis);
         int strideV = resolveStride(vAxis);
         int base = slice * resolveStride(axis);
-        int facingBase = Math.floorMod(slice + normal, RESOLUTION) * resolveStride(axis);
-        boolean walled = grid.hasWalls();
+        int facingBase = Math.floorMod(slice + normal, EngineSetting.SUB_VOXEL_RESOLUTION) * resolveStride(axis);
+        boolean walled = subVoxelGridStruct.hasWalls();
         boolean exposed = false;
 
-        for (int b = 0; b < RESOLUTION; b++) {
+        for (int b = 0; b < EngineSetting.SUB_VOXEL_RESOLUTION; b++) {
 
             int row = b * strideV;
 
-            for (int a = 0; a < RESOLUTION; a++) {
+            for (int a = 0; a < EngineSetting.SUB_VOXEL_RESOLUTION; a++) {
 
                 int offset = row + a * strideU;
-                int entry = cells[base + offset] & 0xFF;
-                int maskIndex = a + b * RESOLUTION;
+                int entry = cells[base + offset] & EngineSetting.UNSIGNED_BYTE_MASK;
+                int maskIndex = a + b * EngineSetting.SUB_VOXEL_RESOLUTION;
 
                 mask[maskIndex] = EngineSetting.SUB_VOXEL_EMPTY_CELL;
 
@@ -400,13 +382,13 @@ class SubVoxelGridMeshUtility extends EngineUtility {
                     continue;
 
                 int facingEntry = facing == null ? EngineSetting.SUB_VOXEL_EMPTY_CELL
-                        : facing[facingBase + offset] & 0xFF;
+                        : facing[facingBase + offset] & EngineSetting.UNSIGNED_BYTE_MASK;
 
                 if (facingEntry != EngineSetting.SUB_VOXEL_EMPTY_CELL
                         && hides(facingEntry - 1, entry - 1, partOpaque))
                     continue;
 
-                if (walled && isFaceWalled(grid, axis, normal, slice, a, b, scratch))
+                if (walled && isFaceWalled(subVoxelGridStruct, axis, normal, slice, a, b, scratch))
                     continue;
 
                 mask[maskIndex] = entry;
@@ -417,14 +399,13 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         return exposed;
     }
 
-    // How far apart neighbouring cells along an axis lie in a block's cells
     private static int resolveStride(int axis) {
-        return axis == EngineSetting.AXIS_X ? 1 : axis == EngineSetting.AXIS_Y ? RESOLUTION : RESOLUTION * RESOLUTION;
+        return axis == EngineSetting.AXIS_X ? 1 : axis == EngineSetting.AXIS_Y ? EngineSetting.SUB_VOXEL_RESOLUTION
+                : EngineSetting.SUB_VOXEL_RESOLUTION * EngineSetting.SUB_VOXEL_RESOLUTION;
     }
 
-    // True when a wall covers the face of the cell at a, b on the slice — a wall takes the place of the face
     private static boolean isFaceWalled(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             int axis,
             int normal,
             int slice,
@@ -435,27 +416,24 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         int[] cellScratch = scratch.cellScratch;
         int[] blockScratch = scratch.blockScratch;
 
-        cellScratch[(axis + 1) % EngineSetting.AXIS_COUNT] = a;
-        cellScratch[(axis + 2) % EngineSetting.AXIS_COUNT] = b;
+        cellScratch[(axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT] = a;
+        cellScratch[(axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT] = b;
         cellScratch[axis] = slice;
 
-        return grid.hasWall(
+        return subVoxelGridStruct.hasWall(
                 axis,
                 toFacePlane(blockScratch, cellScratch, axis, slice, normal, EngineSetting.AXIS_X),
                 toFacePlane(blockScratch, cellScratch, axis, slice, normal, EngineSetting.AXIS_Y),
                 toFacePlane(blockScratch, cellScratch, axis, slice, normal, EngineSetting.AXIS_Z));
     }
 
-    // A grid coordinate of the plane a cell's face lies on, the plane's own coordinate along the face's axis
     private static int toFacePlane(int[] block, int[] cell, int axis, int slice, int normal, int component) {
 
         int inBlock = component == axis ? slice + (normal > 0 ? 1 : 0) : cell[component];
 
-        return block[component] * RESOLUTION + inBlock;
+        return block[component] * EngineSetting.SUB_VOXEL_RESOLUTION + inBlock;
     }
 
-    // True when the facing part covers the face of the given part — a part never shows against itself, and an
-    // opaque part hides everything behind it
     private static boolean hides(int facingPart, int part, boolean[] partOpaque) {
 
         if (facingPart == EngineSetting.INDEX_NOT_FOUND)
@@ -466,24 +444,22 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
     // Merge \\
 
-    // Every mask of the plane, row by row, its faces grown as far across the plane as the same part reaches
     private static void mergePlane(
             int face,
             int plane,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
         LongArrays.quickSort(
                 scratch.planeOrder.elements(), 0, scratch.planeOrder.size(),
                 SubVoxelGridMeshUtility::comparePlaneKeys);
 
         for (int i = 0; i < scratch.planeOrder.size(); i++)
-            mergePlaneMask(scratch.planeOrder.getLong(i), face, plane, scratch, out);
+            mergePlaneMask(scratch.planeOrder.getLong(i), face, plane, scratch, subVoxelQuadListStruct);
 
         releasePlane(scratch);
     }
 
-    // Blocks of a plane row by row, so faces grow along a row before they grow across rows
     private static int comparePlaneKeys(long first, long second) {
 
         int byRow = Integer.compare(Coordinate2Long.unpackY(first), Coordinate2Long.unpackY(second));
@@ -496,16 +472,16 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             int face,
             int plane,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
         int[] mask = scratch.planeMasks.get(key);
-        int originU = Coordinate2Long.unpackX(key) * RESOLUTION;
-        int originV = Coordinate2Long.unpackY(key) * RESOLUTION;
+        int originU = Coordinate2Long.unpackX(key) * EngineSetting.SUB_VOXEL_RESOLUTION;
+        int originV = Coordinate2Long.unpackY(key) * EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        for (int b = 0; b < RESOLUTION; b++)
-            for (int a = 0; a < RESOLUTION; a++) {
+        for (int b = 0; b < EngineSetting.SUB_VOXEL_RESOLUTION; b++)
+            for (int a = 0; a < EngineSetting.SUB_VOXEL_RESOLUTION; a++) {
 
-                int value = mask[a + b * RESOLUTION];
+                int value = mask[a + b * EngineSetting.SUB_VOXEL_RESOLUTION];
 
                 if (value == EngineSetting.SUB_VOXEL_EMPTY_CELL)
                     continue;
@@ -519,7 +495,7 @@ class SubVoxelGridMeshUtility extends EngineUtility {
                     for (int w = 0; w < width; w++)
                         setPlaneCell(u + w, v + h, EngineSetting.SUB_VOXEL_EMPTY_CELL, scratch);
 
-                out.add(face, plane, u, v, width, height, value - 1);
+                subVoxelQuadListStruct.add(face, plane, u, v, width, height, value - 1);
             }
     }
 
@@ -547,22 +523,25 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         }
     }
 
-    // A cell of the plane in plane sub-voxels, empty where no block's mask reaches
     private static int getPlaneCell(int u, int v, SubVoxelMeshAsyncContainer scratch) {
 
         int[] mask = findPlaneMask(u, v, scratch);
 
         return mask == null ? EngineSetting.SUB_VOXEL_EMPTY_CELL
-                : mask[Math.floorMod(u, RESOLUTION) + Math.floorMod(v, RESOLUTION) * RESOLUTION];
+                : mask[Math.floorMod(u, EngineSetting.SUB_VOXEL_RESOLUTION)
+                + Math.floorMod(v, EngineSetting.SUB_VOXEL_RESOLUTION) * EngineSetting.SUB_VOXEL_RESOLUTION];
     }
 
     private static void setPlaneCell(int u, int v, int value, SubVoxelMeshAsyncContainer scratch) {
-        findPlaneMask(u, v, scratch)[Math.floorMod(u, RESOLUTION) + Math.floorMod(v, RESOLUTION) * RESOLUTION] = value;
+        findPlaneMask(u, v,
+                scratch)[Math.floorMod(u, EngineSetting.SUB_VOXEL_RESOLUTION)
+                + Math.floorMod(v, EngineSetting.SUB_VOXEL_RESOLUTION) * EngineSetting.SUB_VOXEL_RESOLUTION] = value;
     }
 
     private static int[] findPlaneMask(int u, int v, SubVoxelMeshAsyncContainer scratch) {
 
-        long key = Coordinate2Long.pack(Math.floorDiv(u, RESOLUTION), Math.floorDiv(v, RESOLUTION));
+        long key = Coordinate2Long.pack(Math.floorDiv(u, EngineSetting.SUB_VOXEL_RESOLUTION),
+                Math.floorDiv(v, EngineSetting.SUB_VOXEL_RESOLUTION));
 
         if (key == scratch.lastMaskKey && scratch.lastMask != null)
             return scratch.lastMask;
@@ -574,10 +553,11 @@ class SubVoxelGridMeshUtility extends EngineUtility {
     }
 
     private static int[] acquireMask(SubVoxelMeshAsyncContainer scratch) {
-        return scratch.spareMasks.isEmpty() ? new int[RESOLUTION * RESOLUTION] : scratch.spareMasks.pop();
+        return scratch.spareMasks.isEmpty()
+                ? new int[EngineSetting.SUB_VOXEL_RESOLUTION * EngineSetting.SUB_VOXEL_RESOLUTION]
+                : scratch.spareMasks.pop();
     }
 
-    // Every mask of the plane goes back to the spares for the next
     private static void releasePlane(SubVoxelMeshAsyncContainer scratch) {
 
         for (int i = 0; i < scratch.planeOrder.size(); i++)
@@ -590,13 +570,12 @@ class SubVoxelGridMeshUtility extends EngineUtility {
 
     // Walls \\
 
-    // Every shown wall grouped by the face and plane it shows on, each group merged like a plane of cube faces
     private static void meshWalls(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
-        ObjectIterator<Long2ByteMap.Entry> walls = grid.getWalls();
+        ObjectIterator<Long2ByteMap.Entry> walls = subVoxelGridStruct.getWalls();
 
         while (walls.hasNext()) {
 
@@ -608,16 +587,17 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             scratch.cellScratch[EngineSetting.AXIS_Z] = SubVoxelGridStruct.unpackWallZ(wall);
 
             for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
-                scratch.blockScratch[axis] = scratch.cellScratch[axis] / RESOLUTION;
+                scratch.blockScratch[axis] = scratch.cellScratch[axis] / EngineSetting.SUB_VOXEL_RESOLUTION;
 
             if (isInRegion(scratch.blockScratch, scratch))
-                gatherWall(grid, SubVoxelGridStruct.unpackWallAxis(wall), entry.getByteValue() & 0xFF, scratch);
+                gatherWall(subVoxelGridStruct, SubVoxelGridStruct.unpackWallAxis(wall),
+                entry.getByteValue() & EngineSetting.UNSIGNED_BYTE_MASK, scratch);
         }
 
         scratch.wallPlaneOrder.sort(null);
 
         for (int i = 0; i < scratch.wallPlaneOrder.size(); i++)
-            meshWallPlane(scratch.wallPlaneOrder.getLong(i), scratch, out);
+            meshWallPlane(scratch.wallPlaneOrder.getLong(i), scratch, subVoxelQuadListStruct);
 
         for (IntArrayList cells : scratch.wallPlane2Cells.values()) {
             cells.clear();
@@ -628,19 +608,19 @@ class SubVoxelGridMeshUtility extends EngineUtility {
         scratch.wallPlaneOrder.clear();
     }
 
-    // The face a wall shows: toward its open side, positive when both are open, none when cubes bury it
     private static void gatherWall(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             int axis,
             int entry,
             SubVoxelMeshAsyncContainer scratch) {
 
         int[] cell = scratch.cellScratch;
-        boolean frontOpen = !grid.isFilled(cell[0], cell[1], cell[2]);
-        boolean backOpen = !grid.isFilled(
-                cell[0] - (axis == EngineSetting.AXIS_X ? 1 : 0),
-                cell[1] - (axis == EngineSetting.AXIS_Y ? 1 : 0),
-                cell[2] - (axis == EngineSetting.AXIS_Z ? 1 : 0));
+        boolean frontOpen = !subVoxelGridStruct.isFilled(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                cell[EngineSetting.AXIS_Z]);
+        boolean backOpen = !subVoxelGridStruct.isFilled(
+                cell[EngineSetting.AXIS_X] - (axis == EngineSetting.AXIS_X ? 1 : 0),
+                cell[EngineSetting.AXIS_Y] - (axis == EngineSetting.AXIS_Y ? 1 : 0),
+                cell[EngineSetting.AXIS_Z] - (axis == EngineSetting.AXIS_Z ? 1 : 0));
 
         if (!frontOpen && !backOpen)
             return;
@@ -655,23 +635,25 @@ class SubVoxelGridMeshUtility extends EngineUtility {
             scratch.wallPlaneOrder.add(planeKey);
         }
 
-        cells.add(cell[(axis + 1) % EngineSetting.AXIS_COUNT]);
-        cells.add(cell[(axis + 2) % EngineSetting.AXIS_COUNT]);
+        cells.add(cell[(axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT]);
+        cells.add(cell[(axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT]);
         cells.add(entry);
     }
 
     private static void meshWallPlane(
             long planeKey,
             SubVoxelMeshAsyncContainer scratch,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
         IntArrayList cells = scratch.wallPlane2Cells.get(planeKey);
 
-        for (int i = 0; i < cells.size(); i += WALL_CELL_STRIDE) {
+        for (int i = 0; i < cells.size(); i += EngineSetting.SUB_VOXEL_WALL_CELL_STRIDE) {
 
             int u = cells.getInt(i);
             int v = cells.getInt(i + 1);
-            long key = Coordinate2Long.pack(Math.floorDiv(u, RESOLUTION), Math.floorDiv(v, RESOLUTION));
+            int entry = cells.getInt(i + EngineSetting.SUB_VOXEL_WALL_CELL_ENTRY);
+            int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
+            long key = Coordinate2Long.pack(Math.floorDiv(u, resolution), Math.floorDiv(v, resolution));
             int[] mask = scratch.planeMasks.get(key);
 
             if (mask == null) {
@@ -681,10 +663,11 @@ class SubVoxelGridMeshUtility extends EngineUtility {
                 scratch.planeOrder.add(key);
             }
 
-            mask[Math.floorMod(u, RESOLUTION) + Math.floorMod(v, RESOLUTION) * RESOLUTION] = cells.getInt(i + 2);
+            mask[Math.floorMod(u, resolution) + Math.floorMod(v, resolution) * resolution] = entry;
         }
 
         scratch.lastMask = null;
-        mergePlane(Coordinate2Long.unpackX(planeKey), Coordinate2Long.unpackY(planeKey), scratch, out);
+        mergePlane(Coordinate2Long.unpackX(planeKey), Coordinate2Long.unpackY(planeKey), scratch,
+                subVoxelQuadListStruct);
     }
 }

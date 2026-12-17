@@ -12,7 +12,7 @@ import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
 
-class VehicleClothBranch extends BranchPackage {
+public class VehicleClothBranch extends BranchPackage {
 
     /*
      * Every sail and flag as cloth: a grid of points VEHICLE_CLOTH_COLUMNS
@@ -292,7 +292,7 @@ class VehicleClothBranch extends BranchPackage {
     // Utility \\
 
     // The first float of a point of a piece of cloth
-    static int toBase(int clothIndex, int column, int row) {
+    public static int toBase(int clothIndex, int column, int row) {
         return ((clothIndex * EngineSetting.VEHICLE_CLOTH_ROWS + row) * EngineSetting.VEHICLE_CLOTH_COLUMNS + column)
                 * EngineSetting.AXIS_COUNT;
     }

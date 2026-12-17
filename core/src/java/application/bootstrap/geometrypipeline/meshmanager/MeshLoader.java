@@ -32,16 +32,16 @@ class MeshLoader extends LoaderPackage {
     private VAOManager vaoManager;
 
     // Builders
-    private MeshBuilder internalBuilder;
-    private VAOBuilder vaoBuildSystem;
-    private VBOBuilder vboBuildSystem;
-    private IBOBuilder iboBuildSystem;
+    private MeshBuilder meshBuilder;
+    private VAOBuilder vaoBuilder;
+    private VBOBuilder vboBuilder;
+    private IBOBuilder iboBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
     private Object2ObjectOpenHashMap<File, String> file2ResourceName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -54,6 +54,7 @@ class MeshLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             queueFile(file);
         }
@@ -62,13 +63,13 @@ class MeshLoader extends LoaderPackage {
     @Override
     protected void create() {
 
-        this.vaoBuildSystem = create(
+        this.vaoBuilder = create(
                 VAOBuilder.class);
-        this.vboBuildSystem = create(
+        this.vboBuilder = create(
                 VBOBuilder.class);
-        this.iboBuildSystem = create(
+        this.iboBuilder = create(
                 IBOBuilder.class);
-        this.internalBuilder = create(MeshBuilder.class);
+        this.meshBuilder = create(MeshBuilder.class);
     }
 
     @Override
@@ -85,7 +86,7 @@ class MeshLoader extends LoaderPackage {
 
         String resourceName = resolveResourceName(file);
 
-        vaoBuildSystem.build(resourceName, file, resourceName2File);
+        vaoBuilder.build(resourceName, file, resourceName2File);
 
         VAOHandle vaoHandle = vaoManager.getVAOHandleDirect(resourceName);
 
@@ -94,11 +95,12 @@ class MeshLoader extends LoaderPackage {
 
         VAOInstance vaoInstance = vaoManager.createVAOInstance(vaoHandle);
 
-        vboBuildSystem.build(resourceName, file, resourceName2File, vaoInstance);
-        iboBuildSystem.build(resourceName, file, resourceName2File, vaoInstance);
+        vboBuilder.build(resourceName, file, resourceName2File, vaoInstance);
+        iboBuilder.build(resourceName, file, resourceName2File, vaoInstance);
 
         try {
-            MeshHandle meshHandle = internalBuilder.buildMeshHandle(resourceName, file, vaoInstance);
+            MeshHandle meshHandle = meshBuilder.buildMeshHandle(resourceName, file, vaoInstance);
+
             if (meshHandle != null)
                 meshManager.addMeshHandle(resourceName, meshHandle);
         } catch (RuntimeException ex) {
@@ -106,7 +108,6 @@ class MeshLoader extends LoaderPackage {
         }
     }
 
-    // A file's mesh name: the one it was made known under, else its path below the mesh directory
     private String resolveResourceName(File file) {
 
         String resourceName = file2ResourceName.get(file);
@@ -116,8 +117,8 @@ class MeshLoader extends LoaderPackage {
 
     // On-Demand \\
 
-    // A file from outside the mesh directory made known under a name, loaded the first time the name is asked for
     void registerFile(String resourceName, File file) {
+
         resourceName2File.put(resourceName, file);
         file2ResourceName.put(file, resourceName);
     }

@@ -2,7 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.SubCellGridStruct;
+import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
@@ -73,33 +73,33 @@ class FullGeometryBranch extends BranchPackage {
     // Build \\
 
     boolean assembleQuads(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet accumulatedBatch,
             Color vertColorAccumulator) {
 
-        if (!blockHasFace(subCellGrid, subChunkInstance, xyz, direction3Vector, blockHandle))
+        if (!blockHasFace(subCellGridStruct, subChunkInstance, xyz, direction3Vector, blockHandle))
             return false;
 
         assembleQuad(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
-                rotationPaletteHandle,
+                rotationBlockPaletteHandle,
                 xyz,
                 direction3Vector,
                 biomeHandle,
                 blockHandle,
-                quadPacket,
+                quadPacketInstance,
                 accumulatedBatch,
                 vertColorAccumulator);
 
@@ -109,14 +109,13 @@ class FullGeometryBranch extends BranchPackage {
     // Face Presence \\
 
     private boolean blockHasFace(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
             int xyz,
             Direction3Vector direction3Vector,
             BlockHandle blockHandle) {
-
         return subCellSampleBranch.hasSubFace(
-                subCellGrid,
+                subCellGridStruct,
                 toFrontSub(Coordinate3Int.unpackX(xyz), direction3Vector.x),
                 toFrontSub(Coordinate3Int.unpackY(xyz), direction3Vector.y),
                 toFrontSub(Coordinate3Int.unpackZ(xyz), direction3Vector.z),
@@ -124,7 +123,6 @@ class FullGeometryBranch extends BranchPackage {
                 direction3Vector);
     }
 
-    // The sub-cell of a block on the low side of each tangent and touching the face along its normal
     private int toFrontSub(int cell, int directionComponent) {
         return cell * divisions + (directionComponent > 0 ? divisions - 1 : 0);
     }
@@ -132,16 +130,16 @@ class FullGeometryBranch extends BranchPackage {
     // Merging \\
 
     private void assembleQuad(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet accumulatedBatch,
             Color vertColorAccumulator) {
 
@@ -151,19 +149,18 @@ class FullGeometryBranch extends BranchPackage {
         Direction3Vector tangentA = Direction3Vector.getTangentA(direction3Vector);
         Direction3Vector tangentB = Direction3Vector.getTangentB(direction3Vector);
 
-        short baseOrientation = rotationPaletteHandle.getBlock(xyz);
+        short baseOrientation = rotationBlockPaletteHandle.getBlock(xyz);
         int baseCoverageWord = surfaceEmissionBranch.resolveCoverageWord(subChunkInstance, xyz, direction3Vector);
         short baseContent = surfaceEmissionBranch.resolveContent(subChunkInstance, xyz);
 
         accumulatedBatch.set(ChunkCoordinateUtility.getIndex(xyz));
 
-        // Each run grows as far as it can along A, then the rows it spans grow along B
         while (tryExpand(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
-                rotationPaletteHandle,
+                rotationBlockPaletteHandle,
                 xyz,
                 direction3Vector,
                 tangentA,
@@ -181,11 +178,11 @@ class FullGeometryBranch extends BranchPackage {
         }
 
         while (tryExpand(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
-                rotationPaletteHandle,
+                rotationBlockPaletteHandle,
                 xyz,
                 direction3Vector,
                 tangentB,
@@ -203,10 +200,10 @@ class FullGeometryBranch extends BranchPackage {
         }
 
         surfaceEmissionBranch.emitQuad(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                rotationPaletteHandle,
-                quadPacket,
+                rotationBlockPaletteHandle,
+                quadPacketInstance,
                 vertColorAccumulator,
                 toFrontSub(Coordinate3Int.unpackX(xyz), direction3Vector.x),
                 toFrontSub(Coordinate3Int.unpackY(xyz), direction3Vector.y),
@@ -220,11 +217,11 @@ class FullGeometryBranch extends BranchPackage {
     }
 
     private boolean tryExpand(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             Direction3Vector expandDirection,
@@ -253,11 +250,11 @@ class FullGeometryBranch extends BranchPackage {
             int checkXYZ = ChunkCoordinateUtility.getNeighborWithOffset(nextXYZ, tangentDirection, i);
 
             if (checkXYZ == -1 || !canMerge(
-                    subCellGrid,
+                    subCellGridStruct,
                     subChunkInstance,
-                    biomePaletteHandle,
+                    biomeBlockPaletteHandle,
                     blockPaletteHandle,
-                    rotationPaletteHandle,
+                    rotationBlockPaletteHandle,
                     checkXYZ,
                     direction3Vector,
                     biomeHandle,
@@ -273,7 +270,6 @@ class FullGeometryBranch extends BranchPackage {
         return true;
     }
 
-    // The row tryExpand() just proved, taken into the quad once the whole row merges
     private void markRow(
             int xyz,
             Direction3Vector expandDirection,
@@ -290,11 +286,11 @@ class FullGeometryBranch extends BranchPackage {
     }
 
     private boolean canMerge(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int checkXYZ,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
@@ -308,7 +304,7 @@ class FullGeometryBranch extends BranchPackage {
         if (accumulatedBatch.get(ChunkCoordinateUtility.getIndex(checkXYZ)))
             return false;
 
-        if (biomeManager.getBiomeHandleFromBiomeID(biomePaletteHandle.getBlock(checkXYZ)) != biomeHandle)
+        if (biomeManager.getBiomeHandleFromBiomeID(biomeBlockPaletteHandle.getBlock(checkXYZ)) != biomeHandle)
             return false;
 
         if (blockManager.getBlockHandleFromBlockID(blockPaletteHandle.getBlock(checkXYZ)) != blockHandle)
@@ -317,7 +313,7 @@ class FullGeometryBranch extends BranchPackage {
         if (blockPaletteHandle.getSubBlockMask(checkXYZ) != SubBlockUtility.MASK_FULL)
             return false;
 
-        if (orientationSensitive && rotationPaletteHandle.getBlock(checkXYZ) != baseOrientation)
+        if (orientationSensitive && rotationBlockPaletteHandle.getBlock(checkXYZ) != baseOrientation)
             return false;
 
         if (surfaceEmissionBranch.resolveCoverageWord(subChunkInstance, checkXYZ, direction3Vector)
@@ -327,10 +323,10 @@ class FullGeometryBranch extends BranchPackage {
         if (surfaceEmissionBranch.resolveContent(subChunkInstance, checkXYZ) != baseContent)
             return false;
 
-        if (!blockHasFace(subCellGrid, subChunkInstance, checkXYZ, direction3Vector, blockHandle))
+        if (!blockHasFace(subCellGridStruct, subChunkInstance, checkXYZ, direction3Vector, blockHandle))
             return false;
 
         return subCellSampleBranch.isBlockSimple(
-                subCellGrid, checkXYZ, direction3Vector, blockHandle);
+                subCellGridStruct, checkXYZ, direction3Vector, blockHandle);
     }
 }

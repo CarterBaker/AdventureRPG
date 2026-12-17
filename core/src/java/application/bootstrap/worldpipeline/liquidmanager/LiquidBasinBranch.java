@@ -14,10 +14,6 @@ class LiquidBasinBranch extends BranchPackage {
      * resolves at most once per flow pass.
      */
 
-    private static final Direction3Vector[] LATERAL_DIRECTIONS = {
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST
-    };
-
     private static final Direction3Vector[] BODY_DIRECTIONS = {
             Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST,
             Direction3Vector.DOWN
@@ -152,9 +148,9 @@ class LiquidBasinBranch extends BranchPackage {
 
             LiquidCellStruct current = layerCells[front++];
 
-            for (int d = 0; d < LATERAL_DIRECTIONS.length; d++) {
+            for (int d = 0; d < Direction3Vector.LATERAL.length; d++) {
 
-                if (!liquidManager.resolveNeighbor(current, LATERAL_DIRECTIONS[d], neighbor))
+                if (!liquidManager.resolveNeighbor(current, Direction3Vector.LATERAL[d], neighbor))
                     return cellCount;
 
                 if (!layerVisited.hasRoomFor(neighbor.getSubChunkInstance()))

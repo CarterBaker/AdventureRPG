@@ -160,9 +160,18 @@ follows. Read it before writing or changing any Java code. The layout of the cod
 - **Everything assumes massive scale.** Every list may be large, every world large and wrapping where it must, every
   count beyond what a test shows. Coordinates and keys pack into `long`s. Nothing is built lazily on the assumption
   that it stays small.
-- **Everything that belongs together lives together.** All mesh building is the geometry pipeline's, each kind of
-  mesh a branch there. All shaders are the shader pipeline's. All saving is the save pipeline's. A pipeline never
+- **Every job has one home pipeline, and lives there.** Each kind of work belongs to exactly one pipeline, and the
+  code doing it lives in that pipeline, wherever the work is asked for. All mesh building is the geometry pipeline's,
+  each kind of mesh a branch there. The shader machinery (shaders, UBOs, textures, materials) is the shader
+  pipeline's, and the render machinery (cameras, framebuffers, the render queue, the draw phase) the render
+  pipeline's. All saving is the save pipeline's. Every other kind of work has its home the same way. A pipeline never
   keeps a private copy of another pipeline's job.
+- **Feature pipelines keep their bridges (owner's decision).** A feature's own render systems, which submit its draw
+  calls to the render pipeline, and its own UBO writers (`*BufferSystem`), which write its data into its UBO, stay in
+  the feature's pipeline: they are the feature's bridges to the shared machinery, not copies of it, as Unreal's scene
+  proxies live with their components. Every draw still goes through the render pipeline's queue, which sorts and
+  batches it; nothing draws around it. Drawing code in a
+  runtime or editor context is not a bridge: it moves into a pipeline, as every feature does.
 
 ## No backwards compatibility
 

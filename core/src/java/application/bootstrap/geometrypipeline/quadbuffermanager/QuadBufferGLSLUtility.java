@@ -43,7 +43,6 @@ class QuadBufferGLSLUtility extends EngineUtility {
 
     // Upload \\
 
-    // The storage the buffer holds afterwards, in ints
     static int upload(int bufferHandle, int capacityInts, int[] records, int intCount) {
 
         GL20 gl20 = EngineContext.gl20;
@@ -65,7 +64,6 @@ class QuadBufferGLSLUtility extends EngineUtility {
         return capacityInts;
     }
 
-    // The buffer's storage given back while it waits for its next records
     static void empty(int bufferHandle) {
 
         GL20 gl20 = EngineContext.gl20;
@@ -78,6 +76,7 @@ class QuadBufferGLSLUtility extends EngineUtility {
     // Removal \\
 
     static void delete(int bufferHandle, int textureHandle) {
+
         EngineContext.gl20.glDeleteTexture(textureHandle);
         EngineContext.gl20.glDeleteBuffer(bufferHandle);
     }

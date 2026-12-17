@@ -16,7 +16,7 @@ import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.tree.TreeWoodStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.worldpipeline.util.TreeRasterUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;

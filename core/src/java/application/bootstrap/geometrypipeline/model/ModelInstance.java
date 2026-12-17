@@ -14,15 +14,15 @@ public class ModelInstance extends InstancePackage {
 
     // Internal
     private MeshData meshData;
-    private MaterialInstance material;
+    private MaterialInstance materialInstance;
 
     // Constructor \\
 
-    public void constructor(MeshData meshData, MaterialInstance material) {
+    public void constructor(MeshData meshData, MaterialInstance materialInstance) {
 
         // Internal
         this.meshData = meshData;
-        this.material = material;
+        this.materialInstance = materialInstance;
     }
 
     public void updateMeshData(MeshData meshData) {
@@ -36,7 +36,7 @@ public class ModelInstance extends InstancePackage {
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public int getVAO() {

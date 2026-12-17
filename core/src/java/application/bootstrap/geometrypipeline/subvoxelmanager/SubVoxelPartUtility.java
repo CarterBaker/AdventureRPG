@@ -14,28 +14,29 @@ class SubVoxelPartUtility extends EngineUtility {
 
     // Parts \\
 
-    static int addTexturePart(SubVoxelModelStruct model, String textureName) {
-        return model.addPart(new SubVoxelPartStruct(resolvePartName(model, textureName), textureName));
+    static int addTexturePart(SubVoxelModelStruct subVoxelModelStruct, String textureName) {
+        return subVoxelModelStruct.addPart(new SubVoxelPartStruct(resolvePartName(subVoxelModelStruct, textureName),
+                textureName));
     }
 
     // Naming \\
 
-    private static String resolvePartName(SubVoxelModelStruct model, String textureName) {
+    private static String resolvePartName(SubVoxelModelStruct subVoxelModelStruct, String textureName) {
 
         String baseName = textureName.substring(textureName.lastIndexOf('/') + 1);
         String partName = baseName;
         int suffix = 1;
 
-        while (hasPartName(model, partName))
+        while (hasPartName(subVoxelModelStruct, partName))
             partName = baseName + (++suffix);
 
         return partName;
     }
 
-    private static boolean hasPartName(SubVoxelModelStruct model, String partName) {
+    private static boolean hasPartName(SubVoxelModelStruct subVoxelModelStruct, String partName) {
 
-        for (int partIndex = 0; partIndex < model.getPartCount(); partIndex++)
-            if (model.getPart(partIndex).getPartName().equals(partName))
+        for (int partIndex = 0; partIndex < subVoxelModelStruct.getPartCount(); partIndex++)
+            if (subVoxelModelStruct.getPart(partIndex).getPartName().equals(partName))
                 return true;
 
         return false;

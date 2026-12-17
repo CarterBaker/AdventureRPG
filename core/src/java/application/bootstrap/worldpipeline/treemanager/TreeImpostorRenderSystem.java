@@ -6,8 +6,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
-import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -28,7 +27,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.Reference2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
-import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
 public class TreeImpostorRenderSystem extends SystemPackage {
 
@@ -59,8 +57,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
     private WorldRenderManager worldRenderManager;
     private ClockManager clockManager;
     private WorldStreamManager worldStreamManager;
-    private VAOManager vaoManager;
-    private MeshManager meshManager;
+    private PrimitiveMeshBranch primitiveMeshBranch;
     private MaterialManager materialManager;
     private CompositeBufferManager compositeBufferManager;
     private RenderManager renderManager;
@@ -142,8 +139,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         this.worldRenderManager = get(WorldRenderManager.class);
         this.clockManager = get(ClockManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
-        this.vaoManager = get(VAOManager.class);
-        this.meshManager = get(MeshManager.class);
+        this.primitiveMeshBranch = get(PrimitiveMeshBranch.class);
         this.materialManager = get(MaterialManager.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.renderManager = get(RenderManager.class);
@@ -154,7 +150,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
         // Draw
         this.buffer = create(CompositeBufferInstance.class);
-        compositeBufferManager.constructor(buffer, createQuad(), EngineSetting.TREE_IMPOSTOR_INSTANCE_ATTR_SIZES);
+        compositeBufferManager.constructor(buffer, primitiveMeshBranch.resolveCard(EngineSetting.TREE_IMPOSTOR_MESH, EngineSetting.CHUNK_VAO), EngineSetting.TREE_IMPOSTOR_INSTANCE_ATTR_SIZES);
         this.material = materialManager.cloneMaterial(
                 materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_IMPOSTOR_MATERIAL));
 
@@ -169,36 +165,6 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
         material.setUniform(EngineSetting.UNIFORM_TREE_IMPOSTOR_ALBEDO, albedoArray);
         material.setUniform(EngineSetting.UNIFORM_TREE_IMPOSTOR_NORMAL, normalArray);
-    }
-
-    // The one quad every impostor stands on, its corners from minus one to one across and up, in the chunk layout
-    private MeshHandle createQuad() {
-
-        int stride = EngineSetting.CHUNK_VERTEX_FLOAT_COUNT;
-        FloatArrayList vertices = new FloatArrayList(stride * EngineSetting.QUAD_VERTEX_COUNT);
-        ShortArrayList indices = new ShortArrayList(EngineSetting.QUAD_INDEX_COUNT);
-        float[] cornersX = { -1f, 1f, 1f, -1f };
-        float[] cornersY = { -1f, -1f, 1f, 1f };
-
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
-
-            vertices.add(cornersX[corner]);
-            vertices.add(cornersY[corner]);
-
-            for (int pad = 2; pad < stride; pad++)
-                vertices.add(0f);
-        }
-
-        indices.add((short) 0);
-        indices.add((short) 1);
-        indices.add((short) 2);
-        indices.add((short) 0);
-        indices.add((short) 2);
-        indices.add((short) 3);
-
-        return meshManager.createMeshHandle(
-                EngineSetting.TREE_IMPOSTOR_MESH, vaoManager.getVAOHandleFromVAOName(EngineSetting.CHUNK_VAO),
-                vertices, indices);
     }
 
     @Override

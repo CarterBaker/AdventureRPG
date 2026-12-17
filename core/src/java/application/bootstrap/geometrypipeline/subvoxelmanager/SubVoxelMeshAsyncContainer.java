@@ -1,5 +1,7 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import java.util.Arrays;
+
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -11,42 +13,45 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class SubVoxelMeshAsyncContainer extends AsyncContainerPackage {
 
     /*
-     * Thread-local scratch for one sub-voxel mesh pass: the blocks of each
-     * layer along the axis being swept, the masks of the plane being merged,
-     * one per block it crosses, each block's cells as bit planes, spare
-     * masks, planes and lists to reuse, and the walls of each plane. Any thread may mesh at once, and once warm a pass
-     * allocates nothing.
+     * Thread-local scratch for one sub-voxel mesh pass: the blocks of each layer along the axis being swept, each
+     * block's cells as bit planes with the shared full and empty planes a block wholly one part or wholly empty reads,
+     * the masks of the plane being merged, one per block it crosses, the walls of each plane, and spare masks, planes
+     * and lists to reuse. Any thread may mesh at once, and once warm a pass allocates nothing.
      */
 
-    // Layers — the blocks of the grid by their block coordinate along the swept axis
+    // Layers
     Int2ObjectOpenHashMap<LongArrayList> layer2Blocks;
     IntArrayList layerOrder;
     ObjectArrayList<LongArrayList> spareBlockLists;
 
-    // Occupancy — per block, one bit per cell of every slice along every axis, in the planes' own a, b order
+    // Occupancy
     Long2ObjectOpenHashMap<long[]> block2Planes;
     ObjectArrayList<long[]> sparePlanes;
     long[] exposedScratch;
+    long[] fullPlanes;
+    long[] emptyPlanes;
 
-    // Plane — the masks of the plane being merged, keyed by block u, v
+    // Plane
     Long2ObjectOpenHashMap<int[]> planeMasks;
     LongArrayList planeOrder;
     ObjectArrayList<int[]> spareMasks;
     long lastMaskKey;
     int[] lastMask;
 
-    // Walls — every shown wall of one face and plane, three ints each: u, v and one-based part
+    // Walls
     Long2ObjectOpenHashMap<IntArrayList> wallPlane2Cells;
     LongArrayList wallPlaneOrder;
     ObjectArrayList<IntArrayList> spareWallLists;
 
-    // Region — the blocks that make faces, inclusive, indexed by axis
+    // Region
     int[] regionMin;
     int[] regionMax;
 
-    // Scratch — indexed by axis
+    // Scratch
     int[] blockScratch;
     int[] cellScratch;
+
+    // Internal \\
 
     @Override
     protected void create() {
@@ -59,8 +64,10 @@ public class SubVoxelMeshAsyncContainer extends AsyncContainerPackage {
         // Occupancy
         this.block2Planes = new Long2ObjectOpenHashMap<>();
         this.sparePlanes = new ObjectArrayList<>();
-        this.exposedScratch = new long[EngineSetting.SUB_VOXEL_RESOLUTION * EngineSetting.SUB_VOXEL_RESOLUTION
-                / Long.SIZE];
+        this.exposedScratch = new long[EngineSetting.SUB_VOXEL_PLANE_WORDS];
+        this.fullPlanes = new long[EngineSetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
+        this.emptyPlanes = new long[EngineSetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
+        Arrays.fill(fullPlanes, -1L);
 
         // Plane
         this.planeMasks = new Long2ObjectOpenHashMap<>();

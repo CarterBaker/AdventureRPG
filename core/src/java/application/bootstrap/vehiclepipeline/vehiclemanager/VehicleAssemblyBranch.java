@@ -3,6 +3,9 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleData;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -29,7 +32,7 @@ class VehicleAssemblyBranch extends BranchPackage {
      * and every mast, door, anchor, motor and piece of cloth numbered in data
      * order; there is at most one helm or console, one rudder, one capstan and
      * one envelope. Geometry and the hull's physics are
-     * worked out by VehicleGeometryBranch and VehicleHullFormBranch, each sail
+     * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
      * spreads across the bounds of its part, and every ladder box can be
      * climbed from a little either side of it. A malformed design fails here,
      * before it can enter the world. Releasing a type frees every mesh it drew
@@ -37,17 +40,21 @@ class VehicleAssemblyBranch extends BranchPackage {
      */
 
     // Internal
-    private VehicleGeometryBranch vehicleGeometryBranch;
+    private VehicleMeshBranch vehicleMeshBranch;
     private VehicleHullFormBranch vehicleHullFormBranch;
     private MeshManager meshManager;
+    private SubVoxelManager subVoxelManager;
+    private TextureManager textureManager;
 
     // Base \\
 
     @Override
     protected void get() {
-        this.vehicleGeometryBranch = get(VehicleGeometryBranch.class);
+        this.vehicleMeshBranch = get(VehicleMeshBranch.class);
         this.vehicleHullFormBranch = get(VehicleHullFormBranch.class);
         this.meshManager = get(MeshManager.class);
+        this.subVoxelManager = get(SubVoxelManager.class);
+        this.textureManager = get(TextureManager.class);
     }
 
     // Assemble \\
@@ -64,9 +71,9 @@ class VehicleAssemblyBranch extends BranchPackage {
         IntArrayList motorParts = new IntArrayList();
         IntArrayList clothParts = new IntArrayList();
         IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
-        SubVoxelGridStruct solidGrid = vehicleGeometryBranch.buildSolidGrid(parts);
-        ObjectArrayList<MeshInstance> hullMeshes = vehicleGeometryBranch.buildHullMeshes(parts);
-        vehicleGeometryBranch.buildPartMeshes(parts);
+        SubVoxelGridStruct solidGrid = vehicleMeshBranch.buildSolidGrid(parts);
+        ObjectArrayList<MeshInstance> hullMeshes = vehicleMeshBranch.buildHullMeshes(parts);
+        vehicleMeshBranch.buildPartMeshes(parts);
 
         VehicleHullStruct hull = vehicleHullFormBranch.build(
                 vehicleName, parts, design.getDraft(), design.getCenterOfMassHeight());
@@ -86,8 +93,8 @@ class VehicleAssemblyBranch extends BranchPackage {
                 anchorParts,
                 motorParts,
                 clothParts,
-                vehicleGeometryBranch.resolveClothTiles(parts, clothParts),
-                vehicleGeometryBranch.resolveClothDesignTiles(parts, clothParts),
+                resolveClothTiles(parts, clothParts),
+                resolveClothDesignTiles(parts, clothParts),
                 findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
                 solidGrid,
                 buildClimbZones(parts),
@@ -133,20 +140,20 @@ class VehicleAssemblyBranch extends BranchPackage {
     }
 
     int countTriangles(ObjectArrayList<VehiclePartStruct> parts) {
-        return vehicleGeometryBranch.countTriangles(parts);
+        return vehicleMeshBranch.countTriangles(parts);
     }
 
     SubVoxelGridStruct buildSolidGrid(ObjectArrayList<VehiclePartStruct> parts) {
-        return vehicleGeometryBranch.buildSolidGrid(parts);
+        return vehicleMeshBranch.buildSolidGrid(parts);
     }
 
     // Every part of a set meshed as an assembled vehicle meshes it, the parts that never move together and every
     // moving part alone, gathered into one list to draw them all at rest
     ObjectArrayList<MeshInstance> buildRestingMeshes(ObjectArrayList<VehiclePartStruct> parts) {
 
-        ObjectArrayList<MeshInstance> meshes = vehicleGeometryBranch.buildHullMeshes(parts);
+        ObjectArrayList<MeshInstance> meshes = vehicleMeshBranch.buildHullMeshes(parts);
 
-        vehicleGeometryBranch.buildPartMeshes(parts);
+        vehicleMeshBranch.buildPartMeshes(parts);
 
         for (int i = 0; i < parts.size(); i++)
             meshes.addAll(parts.get(i).getMeshes());
@@ -432,6 +439,34 @@ class VehicleAssemblyBranch extends BranchPackage {
         climbZones.add(maxX + reach);
         climbZones.add(maxY + reach);
         climbZones.add(maxZ + reach);
+    }
+
+    // Cloth \\
+
+    private int[] resolveClothTiles(ObjectArrayList<VehiclePartStruct> parts, IntArrayList clothParts) {
+
+        int[] clothTiles = new int[clothParts.size()];
+
+        for (int clothIndex = 0; clothIndex < clothParts.size(); clothIndex++)
+            clothTiles[clothIndex] = subVoxelManager.resolveTile(
+                    parts.get(clothParts.getInt(clothIndex)).getTextureName());
+
+        return clothTiles;
+    }
+
+    private int[] resolveClothDesignTiles(ObjectArrayList<VehiclePartStruct> parts, IntArrayList clothParts) {
+
+        int[] designTiles = new int[clothParts.size()];
+
+        for (int clothIndex = 0; clothIndex < clothParts.size(); clothIndex++) {
+
+            String designName = parts.get(clothParts.getInt(clothIndex)).getDesignName();
+
+            if (!designName.isEmpty() && textureManager.hasTexture(designName))
+                designTiles[clothIndex] = textureManager.getTileIDFromTextureName(designName);
+        }
+
+        return designTiles;
     }
 
     // Bounds \\

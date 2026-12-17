@@ -21,12 +21,12 @@ class AnimationLoader extends LoaderPackage {
     // Internal
     private File root;
     private AnimationManager animationManager;
-    private AnimationBuilder internalBuilder;
+    private AnimationBuilder animationBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> clipName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -38,6 +38,7 @@ class AnimationLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String clipName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             clipName2File.put(clipName, file);
             queueFile(file);
         }
@@ -45,7 +46,7 @@ class AnimationLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(AnimationBuilder.class);
+        this.animationBuilder = create(AnimationBuilder.class);
     }
 
     @Override
@@ -59,17 +60,16 @@ class AnimationLoader extends LoaderPackage {
     protected void load(File file) {
 
         String clipName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        AnimationClipHandle handle = internalBuilder.build(file, clipName);
+        AnimationClipHandle animationClipHandle = animationBuilder.build(file, clipName);
 
-        if (handle == null)
+        if (animationClipHandle == null)
             throwException("Failed to build animation clip from: " + file.getAbsolutePath());
 
-        animationManager.addClip(clipName, handle);
+        animationManager.addClip(clipName, animationClipHandle);
     }
 
     // On-Demand \\
 
-    // A clip written while the game runs made known under its name, so it loads on demand like any scanned one
     void registerFile(String name, File file) {
         clipName2File.put(name, file);
     }
@@ -87,6 +87,6 @@ class AnimationLoader extends LoaderPackage {
     // Preview \\
 
     AnimationClipHandle buildPreview(String clipName, ArpgObjectStruct clipArpg) {
-        return internalBuilder.build(clipArpg, clipName, clipName);
+        return animationBuilder.build(clipArpg, clipName, clipName);
     }
 }

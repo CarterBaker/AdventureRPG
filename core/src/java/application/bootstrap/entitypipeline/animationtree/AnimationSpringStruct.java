@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.animationtree;
 
 import application.bootstrap.geometrypipeline.rig.RigColliderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -554,7 +554,7 @@ public class AnimationSpringStruct extends StructPackage {
                 m[1] * p[i] + m[5] * p[i + 1] + m[9] * p[i + 2] + m[13] - jointScratch.y,
                 m[2] * p[i] + m[6] * p[i + 1] + m[10] * p[i + 2] + m[14] - jointScratch.z);
 
-        RigMathUtility.setPivotTurn(turnScratch, jointScratch, fromScratch, toScratch);
+        TransformUtility.setPivotTurn(turnScratch, jointScratch, fromScratch, toScratch);
 
         for (int bone : chain.getCarried(joint)) {
             matrixScratch.set(turnScratch).multiply(worldMatrices[bone]);

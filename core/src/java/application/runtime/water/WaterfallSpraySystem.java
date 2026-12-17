@@ -7,8 +7,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
-import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
 import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -52,8 +51,7 @@ public class WaterfallSpraySystem extends SystemPackage {
     private ClockManager clockManager;
     private RenderManager renderManager;
     private MaterialManager materialManager;
-    private MeshManager meshManager;
-    private VAOManager vaoManager;
+    private PrimitiveMeshBranch primitiveMeshBranch;
     private CompositeBufferManager compositeBufferManager;
     private WorldStreamManager worldStreamManager;
     private WorldSystem worldSystem;
@@ -115,8 +113,7 @@ public class WaterfallSpraySystem extends SystemPackage {
         this.clockManager = get(ClockManager.class);
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
-        this.meshManager = get(MeshManager.class);
-        this.vaoManager = get(VAOManager.class);
+        this.primitiveMeshBranch = get(PrimitiveMeshBranch.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.worldSystem = get(WorldSystem.class);
@@ -131,7 +128,7 @@ public class WaterfallSpraySystem extends SystemPackage {
         this.buffer = create(CompositeBufferInstance.class);
         compositeBufferManager.constructor(
                 buffer,
-                ParticleUtility.resolveQuad(meshManager, vaoManager),
+                primitiveMeshBranch.resolveCard(RuntimeSetting.PARTICLE_QUAD_MESH, RuntimeSetting.PARTICLE_VAO),
                 RuntimeSetting.SPRAY_INSTANCE_ATTR_SIZES);
         this.material = materialManager.cloneMaterial(
                 materialManager.getMaterialIDFromMaterialName(RuntimeSetting.SPRAY_MATERIAL));

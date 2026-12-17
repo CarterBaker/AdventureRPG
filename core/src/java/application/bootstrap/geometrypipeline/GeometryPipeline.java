@@ -24,6 +24,7 @@ public class GeometryPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(VBOManager.class);
         create(IBOManager.class);
         create(VAOManager.class);

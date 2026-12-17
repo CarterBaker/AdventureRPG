@@ -19,17 +19,17 @@ public class MorphTrackStruct extends StructPackage {
     private final String morphName;
 
     // Curve
-    private final CurveStruct curve;
+    private final CurveStruct curveStruct;
 
     // Constructor \\
 
-    public MorphTrackStruct(String morphName, CurveStruct curve) {
+    public MorphTrackStruct(String morphName, CurveStruct curveStruct) {
 
         // Identity
         this.morphName = morphName;
 
         // Curve
-        this.curve = curve;
+        this.curveStruct = curveStruct;
     }
 
     // Accessible \\
@@ -39,10 +39,10 @@ public class MorphTrackStruct extends StructPackage {
     }
 
     public CurveStruct getCurve() {
-        return curve;
+        return curveStruct;
     }
 
     public float getEndTime() {
-        return curve.getEndTime();
+        return curveStruct.getEndTime();
     }
 }

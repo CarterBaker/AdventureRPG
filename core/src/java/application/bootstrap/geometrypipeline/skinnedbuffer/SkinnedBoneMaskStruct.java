@@ -35,6 +35,7 @@ public class SkinnedBoneMaskStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.mode = SkinnedMaskMode.NONE;
         Arrays.fill(bits, 0f);
     }
@@ -59,22 +60,19 @@ public class SkinnedBoneMaskStruct extends StructPackage {
         bits[channel] = (int) bits[channel] & ~bit;
     }
 
-    // A leader's mask laid onto a rig that follows it: every bone they share as the leader's, every bone of the
-    // follower's own as its parent, so a worn piece's own bones are hidden and shown with the body bone they hang from
-    public void follow(SkinnedBoneMaskStruct leaderMask, RigHandle followerRig) {
+    public void follow(SkinnedBoneMaskStruct leaderSkinnedBoneMaskStruct, RigHandle followerRigHandle) {
 
-        set(leaderMask);
+        set(leaderSkinnedBoneMaskStruct);
 
-        for (int i = followerRig.getSharedBoneCount(); i < followerRig.getBoneCount(); i++) {
+        for (int i = followerRigHandle.getSharedBoneCount(); i < followerRigHandle.getBoneCount(); i++) {
 
             removeBone(i);
 
-            if (hasBone(followerRig.getBone(i).getParentIndex()))
+            if (hasBone(followerRigHandle.getBone(i).getParentIndex()))
                 addBone(i);
         }
     }
 
-    // A bone and every bone below it, which a rig lists after it
     public void addBranch(RigHandle rigHandle, int boneIndex) {
 
         addBone(boneIndex);
@@ -84,16 +82,15 @@ public class SkinnedBoneMaskStruct extends StructPackage {
                 addBone(i);
     }
 
-    // Every bone of another mask added to this one's, its mode kept
-    public void addBones(SkinnedBoneMaskStruct source) {
-
+    public void addBones(SkinnedBoneMaskStruct sourceSkinnedBoneMaskStruct) {
         for (int i = 0; i < bits.length; i++)
-            bits[i] = (int) bits[i] | (int) source.bits[i];
+            bits[i] = (int) bits[i] | (int) sourceSkinnedBoneMaskStruct.bits[i];
     }
 
-    public void set(SkinnedBoneMaskStruct source) {
-        this.mode = source.mode;
-        System.arraycopy(source.bits, 0, bits, 0, bits.length);
+    public void set(SkinnedBoneMaskStruct sourceSkinnedBoneMaskStruct) {
+
+        this.mode = sourceSkinnedBoneMaskStruct.mode;
+        System.arraycopy(sourceSkinnedBoneMaskStruct.bits, 0, bits, 0, bits.length);
     }
 
     // Write \\

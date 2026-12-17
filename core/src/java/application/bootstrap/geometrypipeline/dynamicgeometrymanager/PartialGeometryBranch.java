@@ -2,7 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.SubCellGridStruct;
+import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
@@ -68,16 +68,16 @@ class PartialGeometryBranch extends BranchPackage {
     // Build \\
 
     boolean assembleQuads(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int xyz,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet subAccumulatedBatch,
             Color vertColorAccumulator) {
 
@@ -101,20 +101,20 @@ class PartialGeometryBranch extends BranchPackage {
                 continue;
 
             if (!subCellSampleBranch.hasSubFace(
-                    subCellGrid, subX, subY, subZ, blockHandle, direction3Vector))
+                    subCellGridStruct, subX, subY, subZ, blockHandle, direction3Vector))
                 continue;
 
             assembleQuad(
-                    subCellGrid,
+                    subCellGridStruct,
                     subChunkInstance,
-                    biomePaletteHandle,
+                    biomeBlockPaletteHandle,
                     blockPaletteHandle,
-                    rotationPaletteHandle,
+                    rotationBlockPaletteHandle,
                     subX, subY, subZ,
                     direction3Vector,
                     biomeHandle,
                     blockHandle,
-                    quadPacket,
+                    quadPacketInstance,
                     subAccumulatedBatch,
                     vertColorAccumulator);
 
@@ -127,16 +127,16 @@ class PartialGeometryBranch extends BranchPackage {
     // Merging \\
 
     private void assembleQuad(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int subX, int subY, int subZ,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
             BlockHandle blockHandle,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             BitSet subAccumulatedBatch,
             Color vertColorAccumulator) {
 
@@ -147,20 +147,19 @@ class PartialGeometryBranch extends BranchPackage {
         Direction3Vector tangentB = Direction3Vector.getTangentB(direction3Vector);
 
         int baseCellXYZ = subCellSampleBranch.toCellXYZ(subX, subY, subZ);
-        short baseOrientation = rotationPaletteHandle.getBlock(baseCellXYZ);
+        short baseOrientation = rotationBlockPaletteHandle.getBlock(baseCellXYZ);
         int baseCoverageWord = surfaceEmissionBranch.resolveCoverageWord(
                 subChunkInstance, baseCellXYZ, direction3Vector);
         short baseContent = surfaceEmissionBranch.resolveContent(subChunkInstance, baseCellXYZ);
 
         subAccumulatedBatch.set(getSubIndex(subX, subY, subZ));
 
-        // Each run grows as far as it can along A, then the rows it spans grow along B
         while (tryExpand(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
-                rotationPaletteHandle,
+                rotationBlockPaletteHandle,
                 subX, subY, subZ,
                 direction3Vector,
                 tangentA,
@@ -178,11 +177,11 @@ class PartialGeometryBranch extends BranchPackage {
         }
 
         while (tryExpand(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                biomePaletteHandle,
+                biomeBlockPaletteHandle,
                 blockPaletteHandle,
-                rotationPaletteHandle,
+                rotationBlockPaletteHandle,
                 subX, subY, subZ,
                 direction3Vector,
                 tangentB,
@@ -200,10 +199,10 @@ class PartialGeometryBranch extends BranchPackage {
         }
 
         surfaceEmissionBranch.emitQuad(
-                subCellGrid,
+                subCellGridStruct,
                 subChunkInstance,
-                rotationPaletteHandle,
-                quadPacket,
+                rotationBlockPaletteHandle,
+                quadPacketInstance,
                 vertColorAccumulator,
                 subX, subY, subZ,
                 sizeA,
@@ -215,11 +214,11 @@ class PartialGeometryBranch extends BranchPackage {
     }
 
     private boolean tryExpand(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int subX, int subY, int subZ,
             Direction3Vector direction3Vector,
             Direction3Vector expandDirection,
@@ -245,11 +244,11 @@ class PartialGeometryBranch extends BranchPackage {
             int checkZ = subZ + expandDirection.z * currentSize + tangentDirection.z * i;
 
             if (!subCellSampleBranch.isInsideSubChunk(checkX, checkY, checkZ) || !canMerge(
-                    subCellGrid,
+                    subCellGridStruct,
                     subChunkInstance,
-                    biomePaletteHandle,
+                    biomeBlockPaletteHandle,
                     blockPaletteHandle,
-                    rotationPaletteHandle,
+                    rotationBlockPaletteHandle,
                     checkX, checkY, checkZ,
                     direction3Vector,
                     biomeHandle,
@@ -265,7 +264,6 @@ class PartialGeometryBranch extends BranchPackage {
         return true;
     }
 
-    // The row tryExpand() just proved, taken into the quad once the whole row merges
     private void markRow(
             int subX, int subY, int subZ,
             Direction3Vector expandDirection,
@@ -273,7 +271,6 @@ class PartialGeometryBranch extends BranchPackage {
             int currentSize,
             int tangentSize,
             BitSet subAccumulatedBatch) {
-
         for (int i = 0; i < tangentSize; i++)
             subAccumulatedBatch.set(getSubIndex(
                     subX + expandDirection.x * currentSize + tangentDirection.x * i,
@@ -282,11 +279,11 @@ class PartialGeometryBranch extends BranchPackage {
     }
 
     private boolean canMerge(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle biomePaletteHandle,
+            BlockPaletteHandle biomeBlockPaletteHandle,
             BlockPaletteHandle blockPaletteHandle,
-            BlockPaletteHandle rotationPaletteHandle,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int checkX, int checkY, int checkZ,
             Direction3Vector direction3Vector,
             BiomeHandle biomeHandle,
@@ -302,7 +299,7 @@ class PartialGeometryBranch extends BranchPackage {
 
         int cellXYZ = subCellSampleBranch.toCellXYZ(checkX, checkY, checkZ);
 
-        if (biomeManager.getBiomeHandleFromBiomeID(biomePaletteHandle.getBlock(cellXYZ)) != biomeHandle)
+        if (biomeManager.getBiomeHandleFromBiomeID(biomeBlockPaletteHandle.getBlock(cellXYZ)) != biomeHandle)
             return false;
 
         if (blockManager.getBlockHandleFromBlockID(blockPaletteHandle.getBlock(cellXYZ)) != blockHandle)
@@ -317,7 +314,7 @@ class PartialGeometryBranch extends BranchPackage {
         if (!SubBlockUtility.hasOctant(mask, octant))
             return false;
 
-        if (orientationSensitive && rotationPaletteHandle.getBlock(cellXYZ) != baseOrientation)
+        if (orientationSensitive && rotationBlockPaletteHandle.getBlock(cellXYZ) != baseOrientation)
             return false;
 
         if (surfaceEmissionBranch.resolveCoverageWord(subChunkInstance, cellXYZ, direction3Vector) != baseCoverageWord)
@@ -327,11 +324,11 @@ class PartialGeometryBranch extends BranchPackage {
             return false;
 
         if (!subCellSampleBranch.hasSubFace(
-                subCellGrid, checkX, checkY, checkZ, blockHandle, direction3Vector))
+                subCellGridStruct, checkX, checkY, checkZ, blockHandle, direction3Vector))
             return false;
 
         return SubBlockUtility.isSubdivided(mask) || !subCellSampleBranch.isBlockSimple(
-                subCellGrid, cellXYZ, direction3Vector, blockHandle);
+                subCellGridStruct, cellXYZ, direction3Vector, blockHandle);
     }
 
     // Utility \\

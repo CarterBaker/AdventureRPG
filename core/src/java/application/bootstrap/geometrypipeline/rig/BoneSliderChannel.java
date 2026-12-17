@@ -14,23 +14,18 @@ public enum BoneSliderChannel {
      * does. Each kind carries the range a new slider of it starts with.
      */
 
-    MOVE_X(0, 0, -1f),
-    MOVE_Y(0, 1, 1f),
-    MOVE_Z(0, 2, 1f),
-    TURN_X(1, 0, 1f),
-    TURN_Y(1, 1, -1f),
-    TURN_Z(1, 2, -1f),
-    SIZE_X(2, 0, 1f),
-    SIZE_Y(2, 1, 1f),
-    SIZE_Z(2, 2, 1f);
+    MOVE_X(EngineSetting.BONE_SLIDER_KIND_MOVE, EngineSetting.AXIS_X, -1f),
+    MOVE_Y(EngineSetting.BONE_SLIDER_KIND_MOVE, EngineSetting.AXIS_Y, 1f),
+    MOVE_Z(EngineSetting.BONE_SLIDER_KIND_MOVE, EngineSetting.AXIS_Z, 1f),
+    TURN_X(EngineSetting.BONE_SLIDER_KIND_TURN, EngineSetting.AXIS_X, 1f),
+    TURN_Y(EngineSetting.BONE_SLIDER_KIND_TURN, EngineSetting.AXIS_Y, -1f),
+    TURN_Z(EngineSetting.BONE_SLIDER_KIND_TURN, EngineSetting.AXIS_Z, -1f),
+    SIZE_X(EngineSetting.BONE_SLIDER_KIND_SIZE, EngineSetting.AXIS_X, 1f),
+    SIZE_Y(EngineSetting.BONE_SLIDER_KIND_SIZE, EngineSetting.AXIS_Y, 1f),
+    SIZE_Z(EngineSetting.BONE_SLIDER_KIND_SIZE, EngineSetting.AXIS_Z, 1f);
 
     // Values
     public static final BoneSliderChannel[] VALUES = values();
-
-    // Kinds
-    public static final int KIND_MOVE = 0;
-    public static final int KIND_TURN = 1;
-    public static final int KIND_SIZE = 2;
 
     // Internal
     private final int kind;
@@ -40,6 +35,7 @@ public enum BoneSliderChannel {
     // Constructor \\
 
     BoneSliderChannel(int kind, int axis, float mirrorSign) {
+
         this.kind = kind;
         this.axis = axis;
         this.mirrorSign = mirrorSign;
@@ -47,7 +43,6 @@ public enum BoneSliderChannel {
 
     // Accessible \\
 
-    // Move, turn or size
     public int getKind() {
         return kind;
     }
@@ -56,22 +51,15 @@ public enum BoneSliderChannel {
         return axis;
     }
 
-    // What the channel's value is multiplied by on the right side of a mirrored pair
     public float getMirrorSign() {
         return mirrorSign;
     }
 
-    // The bit a bone's channel mask holds this channel in
     public int getBit() {
         return 1 << ordinal();
     }
 
-    // How far either way a new slider of this channel slides, in its own unit
     public float getDefaultRange() {
-        return switch (kind) {
-            case KIND_MOVE -> EngineSetting.BONE_SLIDER_MOVE_RANGE;
-            case KIND_TURN -> EngineSetting.BONE_SLIDER_TURN_RANGE;
-            default -> EngineSetting.BONE_SLIDER_SIZE_RANGE;
-        };
+        return EngineSetting.BONE_SLIDER_DEFAULT_RANGES[kind];
     }
 }

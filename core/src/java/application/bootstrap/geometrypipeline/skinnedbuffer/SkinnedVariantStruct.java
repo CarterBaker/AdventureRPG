@@ -14,7 +14,6 @@ public class SkinnedVariantStruct extends StructPackage {
      * standing in for an index the look does not offer. Immutable once built.
      */
 
-    // Variants — names, a tile ID each and a relief depth each
     private final String[] names;
     private final int[] tiles;
     private final float[] reliefs;
@@ -33,12 +32,10 @@ public class SkinnedVariantStruct extends StructPackage {
 
     // Write \\
 
-    // The variant worn: the one picked when the look offers it, else the default
     public int resolve(int variantIndex) {
         return variantIndex >= 0 && variantIndex < names.length ? variantIndex : defaultVariant;
     }
 
-    // The variant's tile ID in a texel's first component, the rest cleared
     public void writeTile(float[] out, int offset, int variantIndex) {
 
         out[offset] = tiles[resolve(variantIndex)];
@@ -65,7 +62,6 @@ public class SkinnedVariantStruct extends StructPackage {
         return names[variantIndex];
     }
 
-    // A variant's place by its name, INDEX_NOT_FOUND for a name the look does not offer
     public int find(String name) {
 
         for (int i = 0; i < names.length; i++)

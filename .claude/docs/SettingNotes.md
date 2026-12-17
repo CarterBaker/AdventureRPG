@@ -6,43 +6,6 @@ now sit under. Each cleanup batch moves its pipeline's notes into that pipeline'
 
 ---
 
-## Geometry
-
-- **Quad Records.** The packed per-quad records terrain and water draw from, pulled by their shaders from a buffer
-  texture with no vertex attributes. Word 0 of every layout is the quad's position in sub-blocks from its draw's origin,
-  so merging shifts a record with one add. A solid record carries the geometry meta word, the content its block holds
-  above the meta's flags, the coverage word below the tile's ID (QUAD_RECORD_TILE_SHIFT up, so a tile ID fits in sixteen
-  bits), then one stream of 24-bit words — four corner tints, four low and four high edge words — packed four words to
-  three ints. A liquid record carries its face, extents, level and tidal flag in one word. Layouts must match
-  includes/QuadRecord.glsl.
-- **Rigged Mesh.** A face's UV flag in a mesh file: the lowest bit marks the UVs as its own, the four above it its
-  pinned corners
-
-## Animation
-
-- **Rig Springs.** Chains of bones a rig simulates instead of keying, stepped in substeps no longer than the step, at
-  most the step count per update and no more time than the delta allows, reset when a body travels farther than the
-  reset distance in one update; a joint swings at most the angle whose cosine is given from the way the pose holds its
-  bone; their stiffness, damping, gravity, drag and radius stay within these ranges, a chain naming no radius as thick
-  as the default
-- **Spring Wind.** The share of the wind's speed the air moving past a body carries into its springs' drag, and the
-  gusts it swells and eases in on the wind's own clock (speed, swell, the share of the wind still blowing between
-  gusts), as the hair shader's gusts do
-- **Rig Blending.** Turns closer than the angle whose cosine is given are blended straight and normalised, where slerp
-  would divide by almost nothing
-- **Rig Colliders.** Spheres and capsules a rig's bones carry for its spring chains to rest against, at most the count
-  given per rig, each a radius up to the maximum; a bone's segment is pushed out only where it meets a collider at least
-  the share given of the way from its joint above, the rest of the push left to that joint
-- **Rig Parts.** Names the editor keeps for its own layers
-- **Face Animation.** A race's expressions are clips by name: the one named blink plays by itself, once at a
-  pseudo-random moment in every interval of a length each character draws between the two given, its clip closing the
-  lids fully at the phase given; any other fades in and out over the fade given, a looping clip playing on and any other
-  held at its end; the salt seeds each character's blinks
-- **Curves.** Keys closer together than this are one key, and a Bezier segment is solved for a moment in at most this
-  many steps, to within this share of a second
-- **Animation Fields.** The keys of a clip, its bone channels' curves, each axis's keys and their handles (a moment and
-  a value from the key), and its morph curves
-
 ## Sound
 
 - **Sound.** Every sound is decoded once into 16-bit samples at no more than the sample rate cap, a spatial one

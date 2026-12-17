@@ -20,7 +20,6 @@ public class RigPartStruct extends StructPackage {
     // Bones
     private final int[] bones;
 
-    // Worn — the slot held in the part, empty for none, and the slots shown beside it
     private final String heldSlot;
     private final String[] shownSlots;
 

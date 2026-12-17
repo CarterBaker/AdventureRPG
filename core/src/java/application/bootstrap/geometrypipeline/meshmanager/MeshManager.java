@@ -55,7 +55,7 @@ public class MeshManager extends ManagerPackage {
     private TextureManager textureManager;
 
     // Rigged
-    private RiggedMeshScratchStruct riggedScratch;
+    private RiggedMeshScratchStruct riggedMeshScratchStruct;
     private IntArrayList riggedVertices;
     private IntArrayList riggedIndices;
     private ShortArrayList riggedShortIndices;
@@ -65,7 +65,7 @@ public class MeshManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> meshName2MeshID;
     private ObjectArrayList<MeshHandle> meshID2MeshHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -75,12 +75,14 @@ public class MeshManager extends ManagerPackage {
         this.meshID2MeshHandle = RegistryUtility.createPalette();
 
         // Rigged
-        this.riggedScratch = new RiggedMeshScratchStruct();
+        this.riggedMeshScratchStruct = new RiggedMeshScratchStruct();
         this.riggedVertices = new IntArrayList();
         this.riggedIndices = new IntArrayList();
         this.riggedShortIndices = new ShortArrayList();
         this.riggedMorphEntries = new FloatArrayList();
         create(MeshLoader.class);
+        create(PaintedMeshBranch.class);
+        create(PrimitiveMeshBranch.class);
     }
 
     @Override
@@ -118,20 +120,25 @@ public class MeshManager extends ManagerPackage {
 
             int base = i * vertStride;
 
-            float x = vertices.getFloat(base);
-            float y = vertices.getFloat(base + 1);
-            float z = vertices.getFloat(base + 2);
+            float x = vertices.getFloat(base + EngineSetting.AXIS_X);
+            float y = vertices.getFloat(base + EngineSetting.AXIS_Y);
+            float z = vertices.getFloat(base + EngineSetting.AXIS_Z);
 
             if (x < minX)
                 minX = x;
+
             if (y < minY)
                 minY = y;
+
             if (z < minZ)
                 minZ = z;
+
             if (x > maxX)
                 maxX = x;
+
             if (y > maxY)
                 maxY = y;
+
             if (z > maxZ)
                 maxZ = z;
         }
@@ -140,49 +147,19 @@ public class MeshManager extends ManagerPackage {
         outMax.set(maxX, maxY, maxZ);
     }
 
-    // Accessible \\
-
-    public void request(String resourceName) {
-        ((MeshLoader) internalLoader).request(resourceName);
-    }
-
-    // A mesh file from outside the mesh directory made known under a name, loaded on demand like any other
-    public void addMeshFile(String meshName, File file) {
-        ((MeshLoader) internalLoader).registerFile(meshName, file);
-    }
-
-    public boolean hasMesh(String meshName) {
-        return RegistryUtility.getHandle(meshName2MeshID, meshID2MeshHandle, meshName) != null;
-    }
-
-    public int getMeshIDFromMeshName(String meshName) {
-
-        if (!hasMesh(meshName))
-            request(meshName);
-
-        return meshName2MeshID.getInt(meshName);
-    }
-
-    public MeshHandle getMeshHandleFromMeshID(int meshID) {
-        return RegistryUtility.getHandle(meshID2MeshHandle, meshID);
-    }
-
-    public MeshHandle getMeshHandleFromMeshName(String meshName) {
-        return getMeshHandleFromMeshID(getMeshIDFromMeshName(meshName));
-    }
-
     // Runtime Mesh Creation \\
 
     public MeshInstance createMesh(
-            VAOHandle vaoTemplate,
+            VAOHandle templateVAOHandle,
             FloatArrayList vertices,
             ShortArrayList indices) {
 
-        VAOInstance vaoInstance = vaoManager.createVAOInstance(vaoTemplate);
+        VAOInstance vaoInstance = vaoManager.createVAOInstance(templateVAOHandle);
         VBOInstance vboInstance = vboManager.createVBOInstance(vaoInstance, vertices);
         IBOInstance iboInstance = iboManager.createIBOInstance(vaoInstance, indices);
 
         MeshInstance meshInstance = create(MeshInstance.class);
+
         meshInstance.constructor(vaoInstance, vboInstance, iboInstance);
 
         return meshInstance;
@@ -197,17 +174,17 @@ public class MeshManager extends ManagerPackage {
         meshInstance.constructor(vaoInstance, vboInstance, iboInstance);
     }
 
-    // A runtime mesh indexed by unsigned ints, for one holding more vertices than a short reaches
     public MeshInstance createMesh(
-            VAOHandle vaoTemplate,
+            VAOHandle templateVAOHandle,
             FloatArrayList vertices,
             IntArrayList indices) {
 
-        VAOInstance vaoInstance = vaoManager.createVAOInstance(vaoTemplate);
+        VAOInstance vaoInstance = vaoManager.createVAOInstance(templateVAOHandle);
         VBOInstance vboInstance = vboManager.createVBOInstance(vaoInstance, vertices);
         IBOInstance iboInstance = iboManager.createIBOInstance(vaoInstance, indices);
 
         MeshInstance meshInstance = create(MeshInstance.class);
+
         meshInstance.constructor(vaoInstance, vboInstance, iboInstance);
 
         return meshInstance;
@@ -224,22 +201,24 @@ public class MeshManager extends ManagerPackage {
 
     public MeshHandle createMeshHandle(
             String meshName,
-            VAOHandle vaoTemplate,
+            VAOHandle templateVAOHandle,
             FloatArrayList vertices,
             ShortArrayList indices) {
 
         if (hasMesh(meshName))
             throwException("Mesh \"" + meshName + "\" is already registered.");
 
-        VAOInstance vaoInstance = vaoManager.createVAOInstance(vaoTemplate);
+        VAOInstance vaoInstance = vaoManager.createVAOInstance(templateVAOHandle);
         VBOHandle vboHandle = vboManager.addVBOFromData(meshName, vertices.toFloatArray(), vaoInstance);
         IBOHandle iboHandle = iboManager.addIBOFromData(meshName, indices.toShortArray(), vaoInstance);
 
         Vector3 boundsMin = new Vector3();
         Vector3 boundsMax = new Vector3();
+
         computeBounds(vertices, vaoInstance.getVAOData().getVertStride(), boundsMin, boundsMax);
 
         MeshHandle meshHandle = create(MeshHandle.class);
+
         meshHandle.constructor(meshName, vaoInstance, vboHandle, iboHandle, null, boundsMin, boundsMax);
         addMeshHandle(meshName, meshHandle);
 
@@ -255,48 +234,42 @@ public class MeshManager extends ManagerPackage {
     public RiggedMeshStruct parseRiggedMesh(ArpgObjectStruct meshArpg, String sourceName) {
 
         RigHandle rigHandle = rigManager.getRigHandleFromRigName(RiggedMeshArpgUtility.getRigName(meshArpg));
+
         return RiggedMeshArpgUtility.parse(meshArpg, rigHandle, sourceName);
     }
 
-    // A rigged mesh read against a rig given rather than the one it names, as a body part reads against its own bones
     public RiggedMeshStruct parseRiggedMesh(ArpgObjectStruct meshArpg, RigHandle rigHandle, String sourceName) {
         return RiggedMeshArpgUtility.parse(meshArpg, rigHandle, sourceName);
     }
 
-    // The source file with its geometry rewritten from the mesh in the compact layout, every other field kept
-    public ArpgObjectStruct toRiggedMeshArpg(RiggedMeshStruct mesh, ArpgObjectStruct sourceArpg) {
-        return RiggedMeshArpgUtility.write(mesh, sourceArpg);
+    public ArpgObjectStruct toRiggedMeshArpg(RiggedMeshStruct riggedMeshStruct, ArpgObjectStruct sourceArpg) {
+        return RiggedMeshArpgUtility.write(riggedMeshStruct, sourceArpg);
     }
 
-    // The most quads the character tools edit
-    public boolean fitsRiggedMeshLimit(RiggedMeshStruct mesh) {
-        return fitsRiggedMeshLimit(mesh.getFaceCount());
+    public boolean fitsRiggedMeshLimit(RiggedMeshStruct riggedMeshStruct) {
+        return fitsRiggedMeshLimit(riggedMeshStruct.getFaceCount());
     }
 
     public boolean fitsRiggedMeshLimit(int faceCount) {
         return faceCount * EngineSetting.QUAD_VERTEX_COUNT <= EngineSetting.RIGGED_MESH_VERT_LIMIT;
     }
 
-    // Every corner's packed smooth normal, face by face, as a mesh file stores them and an export reads them
-    public void packRiggedNormals(RiggedMeshStruct mesh, int[] normals) {
-        RiggedMeshGeometryUtility.packNormals(mesh, riggedScratch, normals);
+    public void packRiggedNormals(RiggedMeshStruct riggedMeshStruct, int[] normals) {
+        RiggedMeshGeometryUtility.packNormals(riggedMeshStruct, riggedMeshScratchStruct, normals);
     }
 
-    // The normals a rigged mesh file stores for the mesh just parsed from it, or null when they must be computed
-    int[] parseRiggedNormals(ArpgObjectStruct meshArpg, RiggedMeshStruct mesh) {
-        return RiggedMeshArpgUtility.parseNormals(meshArpg, mesh);
+    int[] parseRiggedNormals(ArpgObjectStruct meshArpg, RiggedMeshStruct riggedMeshStruct) {
+        return RiggedMeshArpgUtility.parseNormals(meshArpg, riggedMeshStruct);
     }
 
-    // Builds a rigged mesh into the manager's reusable vertex, index and morph entry lists, which the methods below
-    // upload and measure until the next build; stored normals are those its file holds for it exactly as parsed
-    void buildRiggedGeometry(RiggedMeshStruct mesh, int[] storedNormals) {
+    void buildRiggedGeometry(RiggedMeshStruct riggedMeshStruct, int[] storedNormals) {
 
-        if (mesh.getRigHandle().getBoneCount() > EngineSetting.RIGGED_MESH_BONE_LIMIT)
-            throwException("Rig \"" + mesh.getRigHandle().getRigName() + "\" has more than "
+        if (riggedMeshStruct.getRigHandle().getBoneCount() > EngineSetting.RIGGED_MESH_BONE_LIMIT)
+            throwException("Rig \"" + riggedMeshStruct.getRigHandle().getRigName() + "\" has more than "
                     + EngineSetting.RIGGED_MESH_BONE_LIMIT + " bones — a rigged vertex names its bones in a byte.");
 
         RiggedMeshGeometryUtility.build(
-                mesh, resolveTextureTiles(mesh), riggedScratch, storedNormals,
+                riggedMeshStruct, resolveTextureTiles(riggedMeshStruct), riggedMeshScratchStruct, storedNormals,
                 riggedVertices, riggedIndices, riggedMorphEntries);
     }
 
@@ -343,7 +316,6 @@ public class MeshManager extends ManagerPackage {
         return riggedShortIndices;
     }
 
-    // The extent of the built vertices' positions, the first words of each
     void computeRiggedBounds(Vector3 outMin, Vector3 outMax) {
 
         int[] vertices = riggedVertices.elements();
@@ -358,9 +330,9 @@ public class MeshManager extends ManagerPackage {
 
         for (int base = 0; base < intCount; base += EngineSetting.RIGGED_MESH_VERTEX_INTS) {
 
-            float x = Float.intBitsToFloat(vertices[base]);
-            float y = Float.intBitsToFloat(vertices[base + 1]);
-            float z = Float.intBitsToFloat(vertices[base + 2]);
+            float x = Float.intBitsToFloat(vertices[base + EngineSetting.AXIS_X]);
+            float y = Float.intBitsToFloat(vertices[base + EngineSetting.AXIS_Y]);
+            float z = Float.intBitsToFloat(vertices[base + EngineSetting.AXIS_Z]);
 
             minX = Math.min(minX, x);
             minY = Math.min(minY, y);
@@ -374,43 +346,40 @@ public class MeshManager extends ManagerPackage {
         outMax.set(maxX, maxY, maxZ);
     }
 
-    // Gives a rigged mesh's handle the morph texture made from the entries just built, releasing the one it held, and
-    // the bones its vertices weigh onto
-    void applyRiggedMesh(MeshHandle meshHandle, RiggedMeshStruct mesh) {
+    void applyRiggedMesh(MeshHandle meshHandle, RiggedMeshStruct riggedMeshStruct) {
 
-        String[] morphNames = new String[mesh.getMorphCount()];
+        String[] morphNames = new String[riggedMeshStruct.getMorphCount()];
 
         for (int m = 0; m < morphNames.length; m++)
-            morphNames[m] = mesh.getMorphName(m);
+            morphNames[m] = riggedMeshStruct.getMorphName(m);
 
         RiggedMeshGLSLUtility.deleteTexture(meshHandle.getMorphTexture());
         meshHandle.setMorphTargets(RiggedMeshGLSLUtility.createMorphTexture(riggedMorphEntries), morphNames);
-        meshHandle.setWeighedBones(resolveWeighedBones(mesh));
+        meshHandle.setWeighedBones(resolveWeighedBones(riggedMeshStruct));
         meshHandle.getTiles().clear();
 
-        for (int t = 0; t < mesh.getTextureCount(); t++)
-            meshHandle.getTiles().add(textureManager.getTileIDFromTextureName(mesh.getTextureName(t)));
+        for (int t = 0; t < riggedMeshStruct.getTextureCount(); t++)
+            meshHandle.getTiles().add(textureManager.getTileIDFromTextureName(riggedMeshStruct.getTextureName(t)));
     }
 
-    private boolean[] resolveWeighedBones(RiggedMeshStruct mesh) {
+    private boolean[] resolveWeighedBones(RiggedMeshStruct riggedMeshStruct) {
 
-        boolean[] weighed = new boolean[mesh.getRigHandle().getBoneCount()];
+        boolean[] weighed = new boolean[riggedMeshStruct.getRigHandle().getBoneCount()];
 
-        for (int v = 0; v < mesh.getVertexCount(); v++)
-            for (int i = 0; i < mesh.getInfluenceCount(v); i++)
-                if (mesh.getInfluenceWeight(v, i) > 0f)
-                    weighed[mesh.getInfluenceBone(v, i)] = true;
+        for (int v = 0; v < riggedMeshStruct.getVertexCount(); v++)
+            for (int i = 0; i < riggedMeshStruct.getInfluenceCount(v); i++)
+                if (riggedMeshStruct.getInfluenceWeight(v, i) > 0f)
+                    weighed[riggedMeshStruct.getInfluenceBone(v, i)] = true;
 
         return weighed;
     }
 
-    // Rebuilds a registered rigged mesh from a struct, its buffers respecified in place on the same handles
-    public void updateRiggedMesh(MeshHandle meshHandle, RiggedMeshStruct mesh) {
+    public void updateRiggedMesh(MeshHandle meshHandle, RiggedMeshStruct riggedMeshStruct) {
 
-        if (meshHandle.getRigHandle() != mesh.getRigHandle())
+        if (meshHandle.getRigHandle() != riggedMeshStruct.getRigHandle())
             throwException("Mesh \"" + meshHandle.getMeshName() + "\" cannot be rebuilt on a different rig.");
 
-        buildRiggedGeometry(mesh, null);
+        buildRiggedGeometry(riggedMeshStruct, null);
 
         VAOInstance vaoInstance = meshHandle.getVAOInstance();
         VBOHandle vboHandle = vboManager.updateVBOHandle(vaoInstance, meshHandle.getVBOHandle(), riggedVertices);
@@ -427,26 +396,27 @@ public class MeshManager extends ManagerPackage {
                 meshHandle.getRigHandle(),
                 boundsMin,
                 boundsMax);
-        applyRiggedMesh(meshHandle, mesh);
+        applyRiggedMesh(meshHandle, riggedMeshStruct);
     }
 
-    // Each palette texture's tile ID and size, in the scratch's reusable array
-    private int[] resolveTextureTiles(RiggedMeshStruct mesh) {
+    private int[] resolveTextureTiles(RiggedMeshStruct riggedMeshStruct) {
 
-        int intCount = mesh.getTextureCount() * EngineSetting.RIGGED_MESH_TILE_INTS;
+        int intCount = riggedMeshStruct.getTextureCount() * EngineSetting.RIGGED_MESH_TILE_INTS;
 
-        if (riggedScratch.textureTiles.length < intCount)
-            riggedScratch.textureTiles = new int[intCount];
+        if (riggedMeshScratchStruct.textureTiles.length < intCount)
+            riggedMeshScratchStruct.textureTiles = new int[intCount];
 
-        int[] tiles = riggedScratch.textureTiles;
+        int[] tiles = riggedMeshScratchStruct.textureTiles;
 
-        for (int t = 0; t < mesh.getTextureCount(); t++) {
+        for (int t = 0; t < riggedMeshStruct.getTextureCount(); t++) {
 
-            TextureHandle textureHandle = textureManager.getTextureHandleFromTextureName(mesh.getTextureName(t));
+            TextureHandle textureHandle =
+                    textureManager.getTextureHandleFromTextureName(riggedMeshStruct.getTextureName(t));
             int base = t * EngineSetting.RIGGED_MESH_TILE_INTS;
 
             if (textureHandle.getTileID() >= EngineSetting.RIGGED_MESH_TILE_LIMIT)
-                throwException("Texture \"" + mesh.getTextureName(t) + "\" has tile " + textureHandle.getTileID()
+                throwException("Texture \"" + riggedMeshStruct.getTextureName(t) + "\" has tile "
+                + textureHandle.getTileID()
                         + " — a rigged vertex names its tile in an unsigned short.");
 
             tiles[base] = textureHandle.getTileID();
@@ -459,6 +429,7 @@ public class MeshManager extends ManagerPackage {
     // Removal \\
 
     public void removeMesh(MeshData meshData) {
+
         vaoManager.removeSourceVAOClones(meshData.getVAOData());
         vaoManager.removeVAOData(meshData.getVAOData());
         vboManager.removeVBO(meshData.getVBOData());
@@ -466,11 +437,42 @@ public class MeshManager extends ManagerPackage {
     }
 
     public void removeMesh(MeshHandle meshHandle) {
+
         RiggedMeshGLSLUtility.deleteTexture(meshHandle.getMorphTexture());
         removeMesh(meshHandle.getMeshData());
     }
 
     public void removeMesh(MeshInstance meshInstance) {
         removeMesh(meshInstance.getMeshData());
+    }
+
+    // Accessible \\
+
+    public void request(String resourceName) {
+        ((MeshLoader) internalLoader).request(resourceName);
+    }
+
+    public void addMeshFile(String meshName, File file) {
+        ((MeshLoader) internalLoader).registerFile(meshName, file);
+    }
+
+    public boolean hasMesh(String meshName) {
+        return RegistryUtility.getHandle(meshName2MeshID, meshID2MeshHandle, meshName) != null;
+    }
+
+    public int getMeshIDFromMeshName(String meshName) {
+
+        if (!hasMesh(meshName))
+            request(meshName);
+
+        return meshName2MeshID.getInt(meshName);
+    }
+
+    public MeshHandle getMeshHandleFromMeshID(int meshID) {
+        return RegistryUtility.getHandle(meshID2MeshHandle, meshID);
+    }
+
+    public MeshHandle getMeshHandleFromMeshName(String meshName) {
+        return getMeshHandleFromMeshID(getMeshIDFromMeshName(meshName));
     }
 }

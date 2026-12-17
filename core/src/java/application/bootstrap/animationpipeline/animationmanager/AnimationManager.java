@@ -28,7 +28,7 @@ public class AnimationManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> clipName2ClipID;
     private ObjectArrayList<AnimationClipHandle> clipID2ClipHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -41,16 +41,27 @@ public class AnimationManager extends ManagerPackage {
 
     // Management \\
 
-    void addClip(String clipName, AnimationClipHandle handle) {
+    void addClip(String clipName, AnimationClipHandle animationClipHandle) {
         RegistryUtility.registerHandle(
-                clipName2ClipID, clipID2ClipHandle, clipName, handle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
+                clipName2ClipID, clipID2ClipHandle, clipName, animationClipHandle,
+                EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
     // On-Demand \\
 
-    // A clip file written while the game runs, loaded by name when first asked for
     public void addAnimationFile(String name, File file) {
         ((AnimationLoader) internalLoader).registerFile(name, file);
+    }
+
+    // Preview \\
+
+    public AnimationClipHandle buildPreviewClip(String clipName, ArpgObjectStruct clipArpg) {
+        return ((AnimationLoader) internalLoader).buildPreview(clipName, clipArpg);
+    }
+
+    public void updateClip(String clipName, ArpgObjectStruct clipArpg) {
+        if (hasClip(clipName))
+            getClipHandleFromClipName(clipName).constructor(buildPreviewClip(clipName, clipArpg).getClipData());
     }
 
     // Accessible \\
@@ -78,17 +89,17 @@ public class AnimationManager extends ManagerPackage {
         return getClipHandleFromClipID(getClipIDFromClipName(clipName));
     }
 
-    // Every pose clip made for a rig, in name order: each clip in a folder named ANIMATION_POSE_FOLDER whose rig it is
     public void collectPoseClips(RigHandle rigHandle, ObjectArrayList<AnimationClipHandle> out) {
 
         out.clear();
 
         for (int i = 1; i < clipID2ClipHandle.size(); i++) {
 
-            AnimationClipHandle clip = clipID2ClipHandle.get(i);
+            AnimationClipHandle animationClipHandle = clipID2ClipHandle.get(i);
 
-            if (clip != null && clip.getRigHandle() == rigHandle && isPoseClip(clip.getClipName()))
-                out.add(clip);
+            if (animationClipHandle != null && animationClipHandle.getRigHandle() == rigHandle
+                    && isPoseClip(animationClipHandle.getClipName()))
+                out.add(animationClipHandle);
         }
 
         out.sort((a, b) -> a.getClipName().compareToIgnoreCase(b.getClipName()));
@@ -98,20 +109,5 @@ public class AnimationManager extends ManagerPackage {
         return clipName.startsWith(EngineSetting.ANIMATION_POSE_FOLDER + EngineSetting.PATH_SEPARATOR)
                 || clipName.contains(EngineSetting.PATH_SEPARATOR + EngineSetting.ANIMATION_POSE_FOLDER
                         + EngineSetting.PATH_SEPARATOR);
-    }
-
-    // Preview \\
-
-    // Builds a clip from an ARPG tree without registering it, so an editor can play an edit before it is saved
-    public AnimationClipHandle buildPreviewClip(String clipName, ArpgObjectStruct clipArpg) {
-        return ((AnimationLoader) internalLoader).buildPreview(clipName, clipArpg);
-    }
-
-    // A registered clip built again in place from an edited tree, so every state playing it plays the edit at once,
-    // the way a rig applies live
-    public void updateClip(String clipName, ArpgObjectStruct clipArpg) {
-
-        if (hasClip(clipName))
-            getClipHandleFromClipName(clipName).constructor(buildPreviewClip(clipName, clipArpg).getClipData());
     }
 }

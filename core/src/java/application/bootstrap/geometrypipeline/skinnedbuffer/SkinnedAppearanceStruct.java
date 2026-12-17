@@ -29,7 +29,7 @@ public class SkinnedAppearanceStruct extends StructPackage {
     private final float[] texels;
 
     // Morphs
-    private MeshHandle morphMesh;
+    private MeshHandle morphMeshHandle;
     private float[] morphWeights;
     private int[] morphSources;
 
@@ -52,26 +52,24 @@ public class SkinnedAppearanceStruct extends StructPackage {
         for (SkinnedColor skinnedColor : SkinnedColor.VALUES)
             setColor(skinnedColor, EngineSetting.COLOR_WHITE);
 
-        morphMesh = null;
+        morphMeshHandle = null;
         morphWeights = null;
         morphSources = null;
     }
 
-    // The bones this draw hides or alone shows, copied in whole
-    public void setBoneMask(SkinnedBoneMaskStruct boneMask) {
-        texels[0] = boneMask.getMode().ordinal();
-        boneMask.write(texels, getMaskTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
+    public void setBoneMask(SkinnedBoneMaskStruct skinnedBoneMaskStruct) {
+
+        texels[0] = skinnedBoneMaskStruct.getMode().ordinal();
+        skinnedBoneMaskStruct.write(texels, getMaskTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
-    // Where an overlay lies on the model drawn and the style it paints; null where the model places none, so it
-    // paints nothing
-    public void setOverlay(SkinnedOverlay skinnedOverlay, SkinnedOverlayStruct overlay, int styleIndex) {
+    public void setOverlay(SkinnedOverlay skinnedOverlay, SkinnedOverlayStruct skinnedOverlayStruct, int styleIndex) {
 
         int base = (getMaskTexel() + EngineSetting.SKINNED_BONE_MASK_TEXELS
                 + skinnedOverlay.ordinal() * EngineSetting.SKINNED_OVERLAY_TEXELS) * EngineSetting.COLOR_CHANNEL_COUNT;
 
-        if (overlay != null) {
-            overlay.write(texels, base, styleIndex);
+        if (skinnedOverlayStruct != null) {
+            skinnedOverlayStruct.write(texels, base, styleIndex);
             return;
         }
 
@@ -82,13 +80,12 @@ public class SkinnedAppearanceStruct extends StructPackage {
                 0f);
     }
 
-    // The variant a part is drawn in, by its place among the variants given; none shows the part's own texture
-    public void setVariant(SkinnedVariantStruct variants, int variantIndex) {
+    public void setVariant(SkinnedVariantStruct skinnedVariantStruct, int variantIndex) {
 
         int base = getVariantTexel() * EngineSetting.COLOR_CHANNEL_COUNT;
 
-        if (variants != null) {
-            variants.writeTile(texels, base, variantIndex);
+        if (skinnedVariantStruct != null) {
+            skinnedVariantStruct.writeTile(texels, base, variantIndex);
             return;
         }
 
@@ -100,10 +97,10 @@ public class SkinnedAppearanceStruct extends StructPackage {
         int base = (EngineSetting.SKINNED_APPEARANCE_HEADER_TEXELS + skinnedColor.ordinal())
                 * EngineSetting.COLOR_CHANNEL_COUNT;
 
-        texels[base] = color.r;
-        texels[base + 1] = color.g;
-        texels[base + 2] = color.b;
-        texels[base + 3] = color.a;
+        texels[base + EngineSetting.RGBA_RED_OFFSET] = color.r;
+        texels[base + EngineSetting.RGBA_GREEN_OFFSET] = color.g;
+        texels[base + EngineSetting.RGBA_BLUE_OFFSET] = color.b;
+        texels[base + EngineSetting.RGBA_ALPHA_OFFSET] = color.a;
     }
 
     public void setDetail(SkinnedDetail skinnedDetail, float amount) {
@@ -111,22 +108,20 @@ public class SkinnedAppearanceStruct extends StructPackage {
                 * EngineSetting.COLOR_CHANNEL_COUNT + skinnedDetail.ordinal()] = amount;
     }
 
-    // The bones a spring chain simulates, copied in whole: the cloth they carry flutters in the wind
-    public void setSpringBones(SkinnedBoneMaskStruct springBones) {
-        springBones.write(texels, getSpringTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
+    public void setSpringBones(SkinnedBoneMaskStruct springSkinnedBoneMaskStruct) {
+        springSkinnedBoneMaskStruct.write(texels, getSpringTexel() * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
-    // Lends the morph weights resolved for one mesh, by that mesh's morph index
     public void setMorphWeights(MeshHandle meshHandle, float[] weights) {
-        this.morphMesh = meshHandle;
+
+        this.morphMeshHandle = meshHandle;
         this.morphWeights = weights;
         this.morphSources = null;
     }
 
-    // Plays the weights lent through another mesh's morphs, each the weight of the morph its source names
-    // (INDEX_NOT_FOUND for none), as a garment's morphs follow the body's of the same names
     public void setMorphSources(MeshHandle meshHandle, int[] sources) {
-        this.morphMesh = meshHandle;
+
+        this.morphMeshHandle = meshHandle;
         this.morphSources = sources;
     }
 
@@ -136,11 +131,10 @@ public class SkinnedAppearanceStruct extends StructPackage {
         System.arraycopy(texels, 0, out, offset, texels.length);
     }
 
-    // The weights of a mesh's morphs, in order; zero for a mesh the weights were not resolved for
     public void writeMorphWeights(MeshHandle meshHandle, float[] out, int offset) {
 
         int morphCount = meshHandle.getMorphCount();
-        boolean resolved = meshHandle == morphMesh && morphWeights != null;
+        boolean resolved = meshHandle == morphMeshHandle && morphWeights != null;
 
         for (int m = 0; m < morphCount; m++) {
 

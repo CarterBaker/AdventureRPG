@@ -22,16 +22,12 @@ import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 public class SubVoxelManager extends ManagerPackage {
 
     /*
-     * Engine entry point for sub-voxel surfaces. meshGrid() is the one greedy
-     * mesher every sub-voxel surface goes through — item models, vehicles and
-     * trees alike — merging faces across block boundaries into format-free
-     * quads, and any thread may call it, each meshing on its own scratch.
-     * Item-format meshes are built here from those quads: a model's single
-     * mesh, a grid's meshes cut at the mesh vertex limit, a pocket's open box,
-     * and live editor meshes, each face carrying its part's texture corner for
-     * the item shaders to repeat once per block. Also the single access point
-     * for sub-voxel raycasting, the mesh format, converting authored quad
-     * meshes into sub-voxel models, and registering generated models as named
+     * Engine entry point for sub-voxel surfaces. meshGrid() is the one greedy mesher every sub-voxel surface goes
+     * through, item models, vehicles and trees alike, merging faces across block boundaries into format-free quads; any
+     * thread may call it, each meshing on its own scratch. Item-format meshes are built here from those quads: a
+     * model's single mesh, a grid's meshes cut at the mesh vertex limit, a pocket's open box, and live editor meshes,
+     * each face carrying its part's texture corner for the item shaders to repeat once per block. Also the single
+     * access point for sub-voxel raycasting, the sub-voxel mesh format and registering generated models as named
      * meshes.
      */
 
@@ -39,25 +35,26 @@ public class SubVoxelManager extends ManagerPackage {
     private TextureManager textureManager;
     private VAOManager vaoManager;
     private MeshManager meshManager;
-    private SubVoxelMeshAsyncContainer meshContainer;
+    private SubVoxelMeshAsyncContainer subVoxelMeshAsyncContainer;
 
-    // Model Scratch — main thread only
-    private SubVoxelGridStruct modelGrid;
-    private SubVoxelQuadListStruct modelQuads;
+    // Scratch
+    private SubVoxelGridStruct modelSubVoxelGridStruct;
+    private SubVoxelQuadListStruct modelSubVoxelQuadListStruct;
     private float[] minScratch;
     private float[] maxScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Internal
-        this.meshContainer = create(SubVoxelMeshAsyncContainer.class);
+        this.subVoxelMeshAsyncContainer = create(SubVoxelMeshAsyncContainer.class);
+        create(VehicleMeshBranch.class);
 
-        // Model Scratch
-        this.modelGrid = new SubVoxelGridStruct();
-        this.modelQuads = new SubVoxelQuadListStruct();
+        // Scratch
+        this.modelSubVoxelGridStruct = new SubVoxelGridStruct();
+        this.modelSubVoxelQuadListStruct = new SubVoxelQuadListStruct();
         this.minScratch = new float[EngineSetting.AXIS_COUNT];
         this.maxScratch = new float[EngineSetting.AXIS_COUNT];
     }
@@ -73,16 +70,16 @@ public class SubVoxelManager extends ManagerPackage {
 
     // Grid \\
 
-    // Every face of the grid merged into quads — partOpaque marks the parts that hide what lies behind them, null
-    // when every part does
-    public void meshGrid(SubVoxelGridStruct grid, boolean[] partOpaque, SubVoxelQuadListStruct out) {
-        meshGrid(grid, partOpaque, 0, 0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, out);
+    public void meshGrid(
+            SubVoxelGridStruct subVoxelGridStruct,
+            boolean[] partOpaque,
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
+        meshGrid(subVoxelGridStruct, partOpaque, 0, 0, 0, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE,
+                subVoxelQuadListStruct);
     }
 
-    // The faces of the blocks inside an inclusive block region merged into quads; the blocks around it are only
-    // read to decide what shows
     public void meshGrid(
-            SubVoxelGridStruct grid,
+            SubVoxelGridStruct subVoxelGridStruct,
             boolean[] partOpaque,
             int minBlockX,
             int minBlockY,
@@ -90,34 +87,34 @@ public class SubVoxelManager extends ManagerPackage {
             int maxBlockX,
             int maxBlockY,
             int maxBlockZ,
-            SubVoxelQuadListStruct out) {
+            SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
-        out.clear();
+        subVoxelQuadListStruct.clear();
 
         SubVoxelGridMeshUtility.mesh(
-                grid, partOpaque,
+                subVoxelGridStruct, partOpaque,
                 minBlockX, minBlockY, minBlockZ, maxBlockX, maxBlockY, maxBlockZ,
-                meshContainer.getInstance(), out);
+                subVoxelMeshAsyncContainer.getInstance(), subVoxelQuadListStruct);
     }
 
-    // Every face of the grid as item-format meshes, each cut before it passes the mesh vertex limit
-    public ObjectArrayList<MeshInstance> createGridMeshes(SubVoxelGridStruct grid, int[] partTiles) {
+    public ObjectArrayList<MeshInstance> createGridMeshes(SubVoxelGridStruct subVoxelGridStruct, int[] partTiles) {
 
         ObjectArrayList<MeshInstance> meshes = new ObjectArrayList<>();
-        SubVoxelQuadListStruct quads = new SubVoxelQuadListStruct();
+        SubVoxelQuadListStruct subVoxelQuadListStruct = new SubVoxelQuadListStruct();
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
         int quadsPerMesh = EngineSetting.MESH_VERT_LIMIT / EngineSetting.QUAD_VERTEX_COUNT;
 
-        meshGrid(grid, null, quads);
+        meshGrid(subVoxelGridStruct, null, subVoxelQuadListStruct);
 
-        for (int first = 0; first < quads.size(); first += quadsPerMesh) {
+        for (int first = 0; first < subVoxelQuadListStruct.size(); first += quadsPerMesh) {
 
             vertices.clear();
             indices.clear();
 
             SubVoxelMeshUtility.emitQuads(
-                    quads, first, Math.min(first + quadsPerMesh, quads.size()), partTiles,
+                    subVoxelQuadListStruct, first, Math.min(first + quadsPerMesh, subVoxelQuadListStruct.size()),
+                    partTiles,
                     minScratch, maxScratch, vertices, indices);
 
             meshes.add(createMesh(vertices, indices));
@@ -128,23 +125,23 @@ public class SubVoxelManager extends ManagerPackage {
 
     // Geometry \\
 
-    public int getVertexCount(SubVoxelModelStruct model) {
+    public int getVertexCount(SubVoxelModelStruct subVoxelModelStruct) {
 
-        meshModel(model);
+        meshModel(subVoxelModelStruct);
 
-        return modelQuads.size() * EngineSetting.QUAD_VERTEX_COUNT;
+        return modelSubVoxelQuadListStruct.size() * EngineSetting.QUAD_VERTEX_COUNT;
     }
 
-    public boolean fitsMeshLimit(SubVoxelModelStruct model) {
-        return getVertexCount(model) <= EngineSetting.MESH_VERT_LIMIT;
+    public boolean fitsMeshLimit(SubVoxelModelStruct subVoxelModelStruct) {
+        return getVertexCount(subVoxelModelStruct) <= EngineSetting.MESH_VERT_LIMIT;
     }
 
     public void buildGeometry(
-            SubVoxelModelStruct model,
+            SubVoxelModelStruct subVoxelModelStruct,
             FloatArrayList vertices,
             ShortArrayList indices) {
 
-        int vertexCount = getVertexCount(model);
+        int vertexCount = getVertexCount(subVoxelModelStruct);
 
         if (vertexCount > EngineSetting.MESH_VERT_LIMIT)
             throwException("Sub-voxel model needs " + vertexCount + " vertices, over the mesh limit of "
@@ -154,34 +151,33 @@ public class SubVoxelManager extends ManagerPackage {
         indices.clear();
 
         SubVoxelMeshUtility.emitQuads(
-                modelQuads, 0, modelQuads.size(), resolvePartTiles(model),
+                modelSubVoxelQuadListStruct, 0, modelSubVoxelQuadListStruct.size(),
+                resolvePartTiles(subVoxelModelStruct),
                 minScratch, maxScratch, vertices, indices);
     }
 
-    // The model's cubes and walls meshed into the model quads
-    private void meshModel(SubVoxelModelStruct model) {
-        meshModel(model, modelQuads);
+    private void meshModel(SubVoxelModelStruct subVoxelModelStruct) {
+        meshModel(subVoxelModelStruct, modelSubVoxelQuadListStruct);
     }
 
-    // A merged quad's four corners in block units, three floats each, in the winding every sub-voxel face takes
-    public void resolveQuadCorners(SubVoxelQuadListStruct quads, int quad, float[] corners) {
-        SubVoxelMeshUtility.resolveQuadBounds(quads, quad, minScratch, maxScratch);
-        SubVoxelMeshUtility.resolveCorners(quads.getFace(quad), minScratch, maxScratch, corners);
+    public void resolveQuadCorners(SubVoxelQuadListStruct subVoxelQuadListStruct, int quad, float[] corners) {
+
+        SubVoxelMeshUtility.resolveQuadBounds(subVoxelQuadListStruct, quad, minScratch, maxScratch);
+        SubVoxelMeshUtility.resolveCorners(subVoxelQuadListStruct.getFace(quad), minScratch, maxScratch, corners);
     }
 
-    // The model's cubes and walls merged into quads, for whoever writes them in a format of its own
-    public void meshModel(SubVoxelModelStruct model, SubVoxelQuadListStruct out) {
-        SubVoxelMeshUtility.writeGrid(model, modelGrid);
-        meshGrid(modelGrid, null, out);
+    public void meshModel(SubVoxelModelStruct subVoxelModelStruct, SubVoxelQuadListStruct subVoxelQuadListStruct) {
+
+        SubVoxelMeshUtility.writeGrid(subVoxelModelStruct, modelSubVoxelGridStruct);
+        meshGrid(modelSubVoxelGridStruct, null, subVoxelQuadListStruct);
     }
 
-    // Every part's tile ID, indexed by part
-    private int[] resolvePartTiles(SubVoxelModelStruct model) {
+    private int[] resolvePartTiles(SubVoxelModelStruct subVoxelModelStruct) {
 
-        int[] partTiles = new int[model.getPartCount()];
+        int[] partTiles = new int[subVoxelModelStruct.getPartCount()];
 
-        for (int partIndex = 0; partIndex < model.getPartCount(); partIndex++)
-            partTiles[partIndex] = resolveTile(model.getPart(partIndex).getTextureName());
+        for (int partIndex = 0; partIndex < subVoxelModelStruct.getPartCount(); partIndex++)
+            partTiles[partIndex] = resolveTile(subVoxelModelStruct.getPart(partIndex).getTextureName());
 
         return partTiles;
     }
@@ -192,59 +188,60 @@ public class SubVoxelManager extends ManagerPackage {
 
     // Runtime Mesh \\
 
-    public MeshInstance createMesh(SubVoxelModelStruct model) {
+    public MeshInstance createMesh(SubVoxelModelStruct subVoxelModelStruct) {
 
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
-        buildGeometry(model, vertices, indices);
+
+        buildGeometry(subVoxelModelStruct, vertices, indices);
 
         return createMesh(vertices, indices);
     }
 
-    // A generated model registered with MeshManager under its own name, drawn like any loaded mesh
-    public MeshHandle createMeshHandle(String meshName, SubVoxelModelStruct model) {
+    public MeshHandle createMeshHandle(String meshName, SubVoxelModelStruct subVoxelModelStruct) {
 
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
-        buildGeometry(model, vertices, indices);
 
-        VAOHandle vaoTemplate = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
-        MeshHandle meshHandle = meshManager.createMeshHandle(meshName, vaoTemplate, vertices, indices);
+        buildGeometry(subVoxelModelStruct, vertices, indices);
+
+        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
+        MeshHandle meshHandle = meshManager.createMeshHandle(meshName, templateVAOHandle, vertices, indices);
+
         SubVoxelMeshUtility.collectTiles(vertices.elements(), vertices.size(), meshHandle.getTiles());
 
         return meshHandle;
     }
 
-    // A pocket's open box around a space of the given size in sub-voxels, its corner at the origin
     public MeshInstance createPocketMesh(Vector3Int size, String textureName) {
 
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
+
         SubVoxelMeshUtility.buildPocket(size.x, size.y, size.z, resolveTile(textureName), vertices, indices);
 
         return createMesh(vertices, indices);
     }
 
-    // Geometry already written through emitFace(), uploaded as a mesh of the sub-voxel format
     public MeshInstance createMesh(FloatArrayList vertices, ShortArrayList indices) {
 
-        VAOHandle vaoTemplate = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
-        return meshManager.createMesh(vaoTemplate, vertices, indices);
+        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
+
+        return meshManager.createMesh(templateVAOHandle, vertices, indices);
     }
 
-    public void updateMesh(MeshInstance meshInstance, SubVoxelModelStruct model) {
+    public void updateMesh(MeshInstance meshInstance, SubVoxelModelStruct subVoxelModelStruct) {
 
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
-        buildGeometry(model, vertices, indices);
+
+        buildGeometry(subVoxelModelStruct, vertices, indices);
 
         meshManager.updateMesh(meshInstance, vertices, indices);
     }
 
     // Faces \\
 
-    // One face spanning min to max in block units carrying its tile — the same vertices every item-format sub-voxel
-    // mesh is made of
     public void emitFace(
             int face,
             float[] min,
@@ -255,8 +252,6 @@ public class SubVoxelManager extends ManagerPackage {
         SubVoxelMeshUtility.emitFace(face, min, max, tile, vertices, indices);
     }
 
-    // One quad through four corners in block units, wound as given, carrying its tile — a face laid at any slant,
-    // read by the shader as the face given
     public void emitQuad(
             int face,
             float[] corners,
@@ -266,17 +261,14 @@ public class SubVoxelManager extends ManagerPackage {
         SubVoxelMeshUtility.emitCorners(face, corners, tile, vertices, indices);
     }
 
-    // The face whose normal runs along an axis, toward its positive or negative side
     public int resolveFace(int axis, boolean positive) {
         return SubVoxelMeshUtility.resolveFace(axis, positive);
     }
 
-    // One component of a face's outward normal, faces numbered as the item shader numbers them
     public int getFaceNormal(int face, int axis) {
         return SubVoxelMeshUtility.getFaceNormal(face, axis);
     }
 
-    // The axis a face's normal runs along
     public int getFaceAxis(int face) {
         return SubVoxelMeshUtility.resolveAxis(face);
     }
@@ -284,11 +276,11 @@ public class SubVoxelManager extends ManagerPackage {
     // Raycast \\
 
     public boolean raycast(
-            SubVoxelModelStruct model,
+            SubVoxelModelStruct subVoxelModelStruct,
             Vector3 origin,
             Vector3 direction,
-            SubVoxelHitStruct hit) {
-        return SubVoxelRaycastUtility.raycast(model, origin, direction, hit);
+            SubVoxelHitStruct subVoxelHitStruct) {
+        return SubVoxelRaycastUtility.raycast(subVoxelModelStruct, origin, direction, subVoxelHitStruct);
     }
 
     // Format \\
@@ -301,29 +293,11 @@ public class SubVoxelManager extends ManagerPackage {
         return SubVoxelArpgUtility.parse(meshArpg);
     }
 
-    public ArpgObjectStruct toMeshArpg(SubVoxelModelStruct model) {
-        return SubVoxelArpgUtility.toMeshArpg(model);
+    public ArpgObjectStruct toMeshArpg(SubVoxelModelStruct subVoxelModelStruct) {
+        return SubVoxelArpgUtility.toMeshArpg(subVoxelModelStruct);
     }
 
-    // Import \\
-
-    public boolean hasQuads(ArpgObjectStruct meshArpg) {
-        return SubVoxelImportUtility.hasQuads(meshArpg);
-    }
-
-    public SubVoxelModelStruct importQuadMesh(ArpgObjectStruct meshArpg, String fallbackTextureName) {
-        return SubVoxelImportUtility.importQuads(meshArpg, fallbackTextureName);
-    }
-
-    // Either format as sub-voxels — null when the mesh holds neither cubes nor quads
-    public SubVoxelModelStruct resolveModel(ArpgObjectStruct meshArpg, String fallbackTextureName) {
-
-        if (hasSubVoxels(meshArpg))
-            return parseModel(meshArpg);
-
-        if (hasQuads(meshArpg))
-            return importQuadMesh(meshArpg, fallbackTextureName);
-
-        return null;
+    public SubVoxelModelStruct resolveModel(ArpgObjectStruct meshArpg) {
+        return hasSubVoxels(meshArpg) ? parseModel(meshArpg) : null;
     }
 }

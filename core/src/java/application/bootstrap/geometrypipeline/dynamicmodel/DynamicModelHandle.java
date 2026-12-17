@@ -35,18 +35,18 @@ public class DynamicModelHandle extends HandlePackage {
         this.indices = new ShortArrayList();
     }
 
-    // Utility \\
+    // Vertices \\
 
     public int tryAddVertices(FloatArrayList sourceVerts, int offset, int length) {
 
-        int floatsPerQuad = vertStride * 4;
+        int floatsPerQuad = vertStride * EngineSetting.QUAD_VERTEX_COUNT;
 
         if (length % floatsPerQuad != 0)
             throwException("Vertex data must be quad-aligned");
 
         int currentVertCount = vertices.size() / vertStride;
         int availableVerts = EngineSetting.MESH_VERT_LIMIT - currentVertCount;
-        int availableQuads = availableVerts / 4;
+        int availableQuads = availableVerts / EngineSetting.QUAD_VERTEX_COUNT;
 
         if (availableQuads <= 0)
             return 0;
@@ -78,7 +78,7 @@ public class DynamicModelHandle extends HandlePackage {
 
     public void addQuadVertices(FloatArrayList sourceVerts) {
 
-        int floatsPerQuad = vertStride * 4;
+        int floatsPerQuad = vertStride * EngineSetting.QUAD_VERTEX_COUNT;
 
         if (sourceVerts.size() % floatsPerQuad != 0)
             throwException("Vertex data must be quad-aligned");
@@ -90,9 +90,9 @@ public class DynamicModelHandle extends HandlePackage {
         appendQuadIndices(startVertex, quadCount);
     }
 
-    public void mergeWithOffset(DynamicModelHandle source, int[] offsetIndices, float[] offsets) {
+    public void mergeWithOffset(DynamicModelHandle sourceDynamicModelHandle, int[] offsetIndices, float[] offsets) {
 
-        if (source == null || source.isEmpty())
+        if (sourceDynamicModelHandle == null || sourceDynamicModelHandle.isEmpty())
             return;
 
         if (offsetIndices.length != offsets.length)
@@ -100,9 +100,17 @@ public class DynamicModelHandle extends HandlePackage {
 
         int start = vertices.size();
 
-        addQuadVertices(source.vertices);
+        addQuadVertices(sourceDynamicModelHandle.vertices);
         applyOffsets(start, vertices.size(), offsetIndices, offsets);
     }
+
+    public void clear() {
+
+        vertices.clear();
+        indices.clear();
+    }
+
+    // Utility \\
 
     private void applyOffsets(int start, int end, int[] offsetIndices, float[] offsets) {
 
@@ -114,23 +122,13 @@ public class DynamicModelHandle extends HandlePackage {
     }
 
     private void appendQuadIndices(int baseVertex, int quadCount) {
-
-        indices.ensureCapacity(indices.size() + quadCount * 6);
-
         for (int q = 0; q < quadCount; q++) {
-            int base = baseVertex + q * 4;
-            indices.add((short) base);
-            indices.add((short) (base + 1));
-            indices.add((short) (base + 2));
-            indices.add((short) base);
-            indices.add((short) (base + 2));
-            indices.add((short) (base + 3));
-        }
-    }
 
-    public void clear() {
-        vertices.clear();
-        indices.clear();
+            int base = baseVertex + q * EngineSetting.QUAD_VERTEX_COUNT;
+
+            for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
+                indices.add((short) (base + EngineSetting.QUAD_INDEX_CORNERS[i]));
+        }
     }
 
     // Accessible \\
@@ -164,6 +162,6 @@ public class DynamicModelHandle extends HandlePackage {
         int currentVertCount = vertices.size() / vertStride;
         int availableVerts = EngineSetting.MESH_VERT_LIMIT - currentVertCount;
 
-        return availableVerts < 4;
+        return availableVerts < EngineSetting.QUAD_VERTEX_COUNT;
     }
 }

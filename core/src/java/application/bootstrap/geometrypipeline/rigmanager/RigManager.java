@@ -31,7 +31,7 @@ public class RigManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> rigName2RigID;
     private ObjectArrayList<RigHandle> rigID2RigHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -44,14 +44,19 @@ public class RigManager extends ManagerPackage {
 
     // Management \\
 
-    void addRig(String rigName, RigHandle handle) {
+    void addRig(String rigName, RigHandle rigHandle) {
         RegistryUtility.registerHandle(
-                rigName2RigID, rigID2RigHandle, rigName, handle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
+                rigName2RigID, rigID2RigHandle, rigName, rigHandle, EngineSetting.REGISTRY_SHORT_ID_COUNT);
+    }
+
+    // On-Demand \\
+
+    public void addRigFile(String name, File file) {
+        ((RigLoader) internalLoader).registerFile(name, file);
     }
 
     // Update \\
 
-    // Rebuilds a rig in place; false, with nothing changed, when the bones it was loaded with would change
     public boolean updateRig(RigHandle rigHandle, ArpgObjectStruct rigArpg) {
 
         RigData rigData = ((RigLoader) internalLoader).rebuild(rigHandle, rigArpg);
@@ -60,22 +65,14 @@ public class RigManager extends ManagerPackage {
             return false;
 
         rigHandle.replace(rigData);
+
         return true;
     }
 
     // Detached \\
 
-    // A rig built from an ARPG tree without registering it, as an editor's body part carries its own fragment of
-    // bones before they join a character's rig
     public RigHandle buildDetachedRig(String rigName, ArpgObjectStruct rigArpg) {
         return ((RigLoader) internalLoader).buildDetached(rigName, rigArpg);
-    }
-
-    // On-Demand \\
-
-    // A rig file written while the game runs, loaded by name when first asked for
-    public void addRigFile(String name, File file) {
-        ((RigLoader) internalLoader).registerFile(name, file);
     }
 
     // Accessible \\

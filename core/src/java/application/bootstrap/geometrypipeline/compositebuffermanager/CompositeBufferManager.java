@@ -19,7 +19,7 @@ public class CompositeBufferManager extends ManagerPackage {
     // Internal
     private RenderManager renderManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -28,13 +28,17 @@ public class CompositeBufferManager extends ManagerPackage {
 
     // Constructor \\
 
-    public void constructor(CompositeBufferInstance buffer, MeshHandle meshHandle, int[] instanceAttrSizes) {
+    public void constructor(
+            CompositeBufferInstance compositeBufferInstance,
+            MeshHandle meshHandle,
+            int[] instanceAttrSizes) {
 
         CompositeBufferData compositeBufferData = new CompositeBufferData(meshHandle, instanceAttrSizes);
-        buffer.constructor(compositeBufferData);
 
-        int vbo = CompositeBufferGLSLUtility.createDynamicInstanceVBO(buffer.getMaxInstances(),
-                buffer.getFloatsPerInstance());
+        compositeBufferInstance.constructor(compositeBufferData);
+
+        int vbo = CompositeBufferGLSLUtility.createDynamicInstanceVBO(compositeBufferInstance.getMaxInstances(),
+                compositeBufferInstance.getFloatsPerInstance());
         int vao = CompositeBufferGLSLUtility.createInstancedVAO(
                 meshHandle.getVertexHandle(),
                 meshHandle.getAttrSizes(),
@@ -42,37 +46,38 @@ public class CompositeBufferManager extends ManagerPackage {
                 vbo,
                 instanceAttrSizes);
 
-        buffer.setInstanceVBO(vbo);
-        buffer.setCompositeVAO(vao);
+        compositeBufferInstance.setInstanceVBO(vbo);
+        compositeBufferInstance.setCompositeVAO(vao);
     }
 
     // Grow \\
 
-    public void grow(CompositeBufferInstance buffer) {
+    public void grow(CompositeBufferInstance compositeBufferInstance) {
 
-        CompositeBufferGLSLUtility.deleteBuffer(buffer.getInstanceVBO());
-        CompositeBufferGLSLUtility.deleteVAO(buffer.getCompositeVAO());
+        CompositeBufferGLSLUtility.deleteBuffer(compositeBufferInstance.getInstanceVBO());
+        CompositeBufferGLSLUtility.deleteVAO(compositeBufferInstance.getCompositeVAO());
 
-        int vbo = CompositeBufferGLSLUtility.createDynamicInstanceVBO(buffer.getMaxInstances(),
-                buffer.getFloatsPerInstance());
+        int vbo = CompositeBufferGLSLUtility.createDynamicInstanceVBO(compositeBufferInstance.getMaxInstances(),
+                compositeBufferInstance.getFloatsPerInstance());
         int vao = CompositeBufferGLSLUtility.createInstancedVAO(
-                buffer.getMeshHandle().getVertexHandle(),
-                buffer.getMeshHandle().getAttrSizes(),
-                buffer.getMeshHandle().getIndexHandle(),
+                compositeBufferInstance.getMeshHandle().getVertexHandle(),
+                compositeBufferInstance.getMeshHandle().getAttrSizes(),
+                compositeBufferInstance.getMeshHandle().getIndexHandle(),
                 vbo,
-                buffer.getInstanceAttrSizes());
+                compositeBufferInstance.getInstanceAttrSizes());
 
-        buffer.setInstanceVBO(vbo);
-        buffer.setCompositeVAO(vao);
-        buffer.clearNeedsGpuRealloc();
+        compositeBufferInstance.setInstanceVBO(vbo);
+        compositeBufferInstance.setCompositeVAO(vao);
+        compositeBufferInstance.clearNeedsGpuRealloc();
     }
 
     // Dispose \\
 
-    public void dispose(CompositeBufferInstance buffer) {
-        buffer.clear();
-        CompositeBufferGLSLUtility.deleteBuffer(buffer.getInstanceVBO());
-        CompositeBufferGLSLUtility.deleteVAO(buffer.getCompositeVAO());
-        renderManager.releaseCompositeBuffer(buffer);
+    public void dispose(CompositeBufferInstance compositeBufferInstance) {
+
+        compositeBufferInstance.clear();
+        CompositeBufferGLSLUtility.deleteBuffer(compositeBufferInstance.getInstanceVBO());
+        CompositeBufferGLSLUtility.deleteVAO(compositeBufferInstance.getCompositeVAO());
+        renderManager.releaseCompositeBuffer(compositeBufferInstance);
     }
 }

@@ -44,8 +44,10 @@ public class CompositeBufferData extends DataPackage {
         this.indexCount = meshHandle.getIndexCount();
 
         int floats = 0;
+
         for (int s : instanceAttrSizes)
             floats += s;
+
         this.floatsPerInstance = floats;
 
         // Instance Data

@@ -23,7 +23,6 @@ public class RigHandle extends HandlePackage {
     // Internal
     private RigData rigData;
 
-    // Structure — how many bones the rig was loaded with, and how many times its bones have changed since
     private int loadedBoneCount;
     private int structureRevision;
 
@@ -41,7 +40,6 @@ public class RigHandle extends HandlePackage {
 
     // Update \\
 
-    // Takes new data in place, counting a change of structure
     public void replace(RigData rigData) {
 
         if (!rigData.hasSameStructure(this.rigData))
@@ -64,7 +62,6 @@ public class RigHandle extends HandlePackage {
         return structureRevision;
     }
 
-    // Whether a bone was added since the rig was loaded, so nothing loaded from a file names it
     public boolean isAddedBone(int boneIndex) {
         return boneIndex >= loadedBoneCount;
     }
@@ -73,7 +70,6 @@ public class RigHandle extends HandlePackage {
         return rigData.getRigName();
     }
 
-    // The rig this one follows, null for a rig of its own
     public RigHandle getLeaderRig() {
         return rigData.getLeaderRig();
     }
@@ -82,15 +78,12 @@ public class RigHandle extends HandlePackage {
         return rigData.getLeaderRig() != null;
     }
 
-    // How many of the leader's first bones this rig shares, by name and parent, at the same places; none for a rig of
-    // its own
     public int getSharedBoneCount() {
         return rigData.getSharedBoneCount();
     }
 
-    // True when a mesh skinned to this rig is worn on a body of the rig given: the body's own rig, or one following it
-    public boolean isWornOn(RigHandle bodyRig) {
-        return this == bodyRig || rigData.getLeaderRig() == bodyRig;
+    public boolean isWornOn(RigHandle bodyRigHandle) {
+        return this == bodyRigHandle || rigData.getLeaderRig() == bodyRigHandle;
     }
 
     public int getBoneCount() {
@@ -149,7 +142,6 @@ public class RigHandle extends HandlePackage {
         return rigData.getSpringCarriedBones();
     }
 
-    // Every bone a spring chain simulates, as a bone mask
     public SkinnedBoneMaskStruct getSpringBoneMask() {
         return rigData.getSpringBoneMask();
     }

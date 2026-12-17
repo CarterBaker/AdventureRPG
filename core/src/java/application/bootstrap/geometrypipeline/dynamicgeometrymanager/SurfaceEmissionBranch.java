@@ -3,7 +3,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.contentpipeline.util.ContentUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.SubCellGridStruct;
+import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.VertBlockNeighbor3Vector;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadRecordUtility;
@@ -52,7 +52,6 @@ class SurfaceEmissionBranch extends BranchPackage {
 
     // Settings
     private int divisions;
-    private float subBlockSize;
     private int edgeBitsPerCell;
     private int edgeCellMask;
     private int edgeWordBits;
@@ -75,7 +74,6 @@ class SurfaceEmissionBranch extends BranchPackage {
 
         // Settings
         this.divisions = SubBlockUtility.DIVISIONS;
-        this.subBlockSize = SubBlockUtility.SIZE;
         this.edgeBitsPerCell = EngineSetting.GEOMETRY_EDGE_BITS_PER_CELL;
         this.edgeCellMask = (1 << edgeBitsPerCell) - 1;
         this.edgeWordBits = edgeBitsPerCell * EngineSetting.GEOMETRY_EDGE_CELLS_PER_WORD;
@@ -103,6 +101,7 @@ class SurfaceEmissionBranch extends BranchPackage {
 
     @Override
     protected void start() {
+
         this.coveringManager = dynamicGeometryManager.getCoveringManager();
         this.contentManager = dynamicGeometryManager.getContentManager();
     }
@@ -110,10 +109,10 @@ class SurfaceEmissionBranch extends BranchPackage {
     // Emission \\
 
     void emitQuad(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             SubChunkInstance subChunkInstance,
-            BlockPaletteHandle rotationPaletteHandle,
-            QuadPacketInstance quadPacket,
+            BlockPaletteHandle rotationBlockPaletteHandle,
+            QuadPacketInstance quadPacketInstance,
             Color vertColorAccumulator,
             int originSubX, int originSubY, int originSubZ,
             int sizeA, int sizeB,
@@ -144,19 +143,18 @@ class SurfaceEmissionBranch extends BranchPackage {
         int vert3Y = vert0Y + tangentB.y * sizeB;
         int vert3Z = vert0Z + tangentB.z * sizeB;
 
-        int vert0Color = resolveVertColor(subCellGrid, vert0X, vert0Y, vert0Z,
+        int vert0Color = resolveVertColor(subCellGridStruct, vert0X, vert0Y, vert0Z,
                 biomeHandle, vertColorAccumulator);
-        int vert1Color = resolveVertColor(subCellGrid, vert1X, vert1Y, vert1Z,
+        int vert1Color = resolveVertColor(subCellGridStruct, vert1X, vert1Y, vert1Z,
                 biomeHandle, vertColorAccumulator);
-        int vert2Color = resolveVertColor(subCellGrid, vert2X, vert2Y, vert2Z,
+        int vert2Color = resolveVertColor(subCellGridStruct, vert2X, vert2Y, vert2Z,
                 biomeHandle, vertColorAccumulator);
-        int vert3Color = resolveVertColor(subCellGrid, vert3X, vert3Y, vert3Z,
+        int vert3Color = resolveVertColor(subCellGridStruct, vert3X, vert3Y, vert3Z,
                 biomeHandle, vertColorAccumulator);
 
-        // Texture, orientation, coverage and content
         int cellXYZ = subCellSampleBranch.toCellXYZ(originSubX, originSubY, originSubZ);
-        short baseOrientation = rotationPaletteHandle.getBlock(cellXYZ);
-        int orientation = baseOrientation & 0xFFFF;
+        short baseOrientation = rotationBlockPaletteHandle.getBlock(cellXYZ);
+        int orientation = baseOrientation & EngineSetting.UNSIGNED_SHORT_MASK;
         int textureID = resolveTextureID(blockHandle, faceDirection, orientation);
         TextureHandle textureHandle = textureManager.getTextureHandleFromTileID(textureID);
         int encodedFace = resolveEncodedFace(blockHandle, faceDirection, orientation);
@@ -167,19 +165,19 @@ class SurfaceEmissionBranch extends BranchPackage {
         int lastA = sizeA - 1;
         int lastB = sizeB - 1;
 
-        long edgeA0 = buildEdgeCodes(subCellGrid, rotationPaletteHandle,
+        long edgeA0 = buildEdgeCodes(subCellGridStruct, rotationBlockPaletteHandle,
                 originSubX, originSubY, originSubZ,
                 tangentB, sizeB, cellsPerEntry, faceDirection, oppositeA, blockHandle, baseOrientation);
 
-        long edgeA1 = buildEdgeCodes(subCellGrid, rotationPaletteHandle,
+        long edgeA1 = buildEdgeCodes(subCellGridStruct, rotationBlockPaletteHandle,
                 originSubX + tangentA.x * lastA, originSubY + tangentA.y * lastA, originSubZ + tangentA.z * lastA,
                 tangentB, sizeB, cellsPerEntry, faceDirection, tangentA, blockHandle, baseOrientation);
 
-        long edgeB0 = buildEdgeCodes(subCellGrid, rotationPaletteHandle,
+        long edgeB0 = buildEdgeCodes(subCellGridStruct, rotationBlockPaletteHandle,
                 originSubX, originSubY, originSubZ,
                 tangentA, sizeA, cellsPerEntry, faceDirection, oppositeB, blockHandle, baseOrientation);
 
-        long edgeB1 = buildEdgeCodes(subCellGrid, rotationPaletteHandle,
+        long edgeB1 = buildEdgeCodes(subCellGridStruct, rotationBlockPaletteHandle,
                 originSubX + tangentB.x * lastB, originSubY + tangentB.y * lastB, originSubZ + tangentB.z * lastB,
                 tangentA, sizeA, cellsPerEntry, faceDirection, tangentB, blockHandle, baseOrientation);
 
@@ -191,10 +189,10 @@ class SurfaceEmissionBranch extends BranchPackage {
                 | ((cellsPerEntry == divisions ? 1 : 0) << edgeUnitShift)
                 | ContentUtility.toMetaBits(content, contentShift);
 
-        IntArrayList records = quadPacket.getRecords(
+        IntArrayList records = quadPacketInstance.getRecords(
                 blockHandle.getMaterialID(), EngineSetting.QUAD_RECORD_SOLID_INTS);
 
-        addTiles(quadPacket, textureHandle.getTileID(), subChunkInstance, cellXYZ, faceDirection, coverageWord,
+        addTiles(quadPacketInstance, textureHandle.getTileID(), subChunkInstance, cellXYZ, faceDirection, coverageWord,
                 content);
 
         records.add(QuadRecordUtility.packPosition(originSubX, originSubY, originSubZ));
@@ -210,8 +208,8 @@ class SurfaceEmissionBranch extends BranchPackage {
     // Edge Classification \\
 
     private long buildEdgeCodes(
-            SubCellGridStruct subCellGrid,
-            BlockPaletteHandle rotationPaletteHandle,
+            SubCellGridStruct subCellGridStruct,
+            BlockPaletteHandle rotationBlockPaletteHandle,
             int originSubX, int originSubY, int originSubZ,
             Direction3Vector runDirection,
             int runLength,
@@ -236,8 +234,8 @@ class SurfaceEmissionBranch extends BranchPackage {
                 offset = runLength;
 
             int code = subCellSampleBranch.classifyColumn(
-                    subCellGrid,
-                    rotationPaletteHandle,
+                    subCellGridStruct,
+                    rotationBlockPaletteHandle,
                     originSubX + runDirection.x * offset,
                     originSubY + runDirection.y * offset,
                     originSubZ + runDirection.z * offset,
@@ -294,9 +292,8 @@ class SurfaceEmissionBranch extends BranchPackage {
 
     // Tiles \\
 
-    // The face's own tile, its content's overlay and its covering's tile, gathered for texture streaming
     private void addTiles(
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             int tileID,
             SubChunkInstance subChunkInstance,
             int cellXYZ,
@@ -304,13 +301,14 @@ class SurfaceEmissionBranch extends BranchPackage {
             int coverageWord,
             short content) {
 
-        TextureTileSetStruct tiles = quadPacket.getTiles();
-        tiles.add(tileID);
+        TextureTileSetStruct textureTileSetStruct = quadPacketInstance.getTiles();
+
+        textureTileSetStruct.add(tileID);
 
         ContentHandle contentHandle = contentManager.getContentHandleFromContent(content);
 
         if (contentHandle != null)
-            tiles.add(contentHandle.getTileID());
+            textureTileSetStruct.add(contentHandle.getTileID());
 
         if (coverageWord == CoverageUtility.NONE)
             return;
@@ -318,14 +316,13 @@ class SurfaceEmissionBranch extends BranchPackage {
         CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(
                 subChunkInstance.getCoverage(cellXYZ));
 
-        tiles.add(faceDirection == Direction3Vector.UP
+        textureTileSetStruct.add(faceDirection == Direction3Vector.UP
                 ? coveringHandle.getTopTileID()
                 : coveringHandle.getSideTileID());
     }
 
     // Coverage \\
 
-    // The coverage word a face of a cell carries — bare on a lower face and on an upright face of a sideless covering
     int resolveCoverageWord(SubChunkInstance subChunkInstance, int cellXYZ, Direction3Vector faceDirection) {
 
         short coverage = subChunkInstance.getCoverage(cellXYZ);
@@ -344,7 +341,6 @@ class SurfaceEmissionBranch extends BranchPackage {
 
     // Content \\
 
-    // The content and amount every face of a cell shows — its block's, held only by a whole block
     short resolveContent(SubChunkInstance subChunkInstance, int cellXYZ) {
         return subChunkInstance.getContent(cellXYZ);
     }
@@ -352,12 +348,13 @@ class SurfaceEmissionBranch extends BranchPackage {
     // Vertex Color \\
 
     private int resolveVertColor(
-            SubCellGridStruct subCellGrid,
+            SubCellGridStruct subCellGridStruct,
             int vertSubX, int vertSubY, int vertSubZ,
             BiomeHandle biomeHandle,
             Color vertColorAccumulator) {
 
         vertColorAccumulator.set(0f, 0f, 0f, 1f);
+
         Color fallbackColor = biomeHandle.getBiomeColor();
         int sampleCount = 0;
 
@@ -373,12 +370,13 @@ class SurfaceEmissionBranch extends BranchPackage {
                 for (int vertX = lowX; vertX <= highX; vertX++)
                     for (VertBlockNeighbor3Vector neighbor : VertBlockNeighbor3Vector.VALUES) {
 
-                        int index = subCellGrid.toIndex(vertX + neighbor.x, vertY + neighbor.y, vertZ + neighbor.z);
+                        int index = subCellGridStruct.toIndex(vertX + neighbor.x, vertY + neighbor.y,
+                                vertZ + neighbor.z);
 
-                        if (subCellGrid.hasBiome(index)) {
-                            vertColorAccumulator.r += subCellGrid.getBiomeRed(index);
-                            vertColorAccumulator.g += subCellGrid.getBiomeGreen(index);
-                            vertColorAccumulator.b += subCellGrid.getBiomeBlue(index);
+                        if (subCellGridStruct.hasBiome(index)) {
+                            vertColorAccumulator.r += subCellGridStruct.getBiomeRed(index);
+                            vertColorAccumulator.g += subCellGridStruct.getBiomeGreen(index);
+                            vertColorAccumulator.b += subCellGridStruct.getBiomeBlue(index);
                         } else {
                             vertColorAccumulator.r += fallbackColor.r;
                             vertColorAccumulator.g += fallbackColor.g;

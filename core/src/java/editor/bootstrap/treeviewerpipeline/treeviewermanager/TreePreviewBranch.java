@@ -5,7 +5,7 @@ import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
-import application.bootstrap.worldpipeline.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
 import editor.runtime.EditorSetting;

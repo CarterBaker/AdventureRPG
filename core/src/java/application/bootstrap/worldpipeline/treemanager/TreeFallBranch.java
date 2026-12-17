@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.treemanager;
 
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeShapeMeshBranch;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.tree.TreeFallInstance;
@@ -41,7 +42,7 @@ class TreeFallBranch extends BranchPackage {
 
     // Internal
     private TreeRebuildBranch treeRebuildBranch;
-    private TreeMeshBranch treeMeshBranch;
+    private TreeShapeMeshBranch treeShapeMeshBranch;
     private ItemManager itemManager;
     private ProjectileManager projectileManager;
     private ThreadHandle threadHandle;
@@ -90,7 +91,7 @@ class TreeFallBranch extends BranchPackage {
     @Override
     protected void get() {
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
-        this.treeMeshBranch = get(TreeMeshBranch.class);
+        this.treeShapeMeshBranch = get(TreeShapeMeshBranch.class);
         this.itemManager = get(ItemManager.class);
         this.projectileManager = get(ProjectileManager.class);
         this.threadHandle = getThreadHandleFromThreadName(EngineSetting.WORLD_STREAMING_THREAD_NAME);
@@ -137,7 +138,7 @@ class TreeFallBranch extends BranchPackage {
         FloatArrayList bark = new FloatArrayList();
         FloatArrayList leaves = new FloatArrayList();
 
-        treeMeshBranch.buildShape(fall.getPiece(), bark, leaves);
+        treeShapeMeshBranch.buildShape(fall.getPiece(), bark, leaves);
         fall.publishGeometry(bark, leaves);
     }
 
@@ -178,8 +179,8 @@ class TreeFallBranch extends BranchPackage {
                 && fall.getWaitSeconds() < EngineSetting.TREE_FALL_STUMP_WAIT_SECONDS)
             return;
 
-        treeMeshBranch.uploadMeshes(fall.getBuiltBark(), fall.getBarkMeshes());
-        treeMeshBranch.uploadMeshes(fall.getBuiltLeaves(), fall.getLeafMeshes());
+        treeShapeMeshBranch.uploadMeshes(fall.getBuiltBark(), fall.getBarkMeshes());
+        treeShapeMeshBranch.uploadMeshes(fall.getBuiltLeaves(), fall.getLeafMeshes());
 
         fall.setAngle(EngineSetting.TREE_FALL_START_RADIANS, 0f);
         fall.setState(TreeFallState.FALLING);
@@ -241,8 +242,8 @@ class TreeFallBranch extends BranchPackage {
             return;
 
         shatter(fall);
-        treeMeshBranch.disposeMeshes(fall.getBarkMeshes());
-        treeMeshBranch.disposeMeshes(fall.getLeafMeshes());
+        treeShapeMeshBranch.disposeMeshes(fall.getBarkMeshes());
+        treeShapeMeshBranch.disposeMeshes(fall.getLeafMeshes());
         fall.setState(TreeFallState.DONE);
     }
 

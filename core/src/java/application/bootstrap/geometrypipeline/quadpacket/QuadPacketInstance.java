@@ -11,16 +11,13 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 public class QuadPacketInstance extends InstancePackage {
 
     /*
-     * Packed quad records for one subchunk, chunk or mega, one bucket per
-     * material, each holding fixed-stride integer records its shader pulls by
-     * index. Builders write straight into the buckets under the owner's lock;
-     * a merge reserves every source first so each bucket grows at most once,
-     * then appends the records shifted by one add on their position word.
-     * clear() empties the buckets for a rebuild and keeps their storage, and
-     * release() hands the storage back once nothing will read it again. The
-     * tiles every record draws from are gathered beside them, and merge with
-     * them, so the packet names what texture streaming must keep resident.
-     * The state is status only, published to the render thread.
+     * Packed quad records for one subchunk, chunk or mega, one bucket per material, each holding fixed-stride integer
+     * records its shader pulls by index. Builders write straight into the buckets under the owner's lock; a merge
+     * reserves every source first so each bucket grows at most once, then appends the records shifted by one add on
+     * their position word. clear() empties the buckets for a rebuild and keeps their storage, and release() hands the
+     * storage back once nothing will read it again. The texture tiles every record draws from are gathered beside them,
+     * and merge with them, so the packet names what texture streaming must keep resident. The state is status only,
+     * published to the render thread.
      */
 
     // Internal
@@ -34,7 +31,7 @@ public class QuadPacketInstance extends InstancePackage {
     private IntArrayList[] bucketRecords;
 
     // Tiles
-    private TextureTileSetStruct tiles;
+    private TextureTileSetStruct textureTileSetStruct;
 
     // Internal \\
 
@@ -51,7 +48,7 @@ public class QuadPacketInstance extends InstancePackage {
         this.bucketRecords = new IntArrayList[EngineSetting.QUAD_PACKET_INITIAL_BUCKETS];
 
         // Tiles
-        this.tiles = new TextureTileSetStruct();
+        this.textureTileSetStruct = new TextureTileSetStruct();
     }
 
     // State Management \\
@@ -68,14 +65,12 @@ public class QuadPacketInstance extends InstancePackage {
         state = DynamicPacketState.EMPTY;
     }
 
-    // Ready when anything was written, empty otherwise
     public void finish() {
         state = hasRecords() ? DynamicPacketState.READY : DynamicPacketState.EMPTY;
     }
 
     // Records \\
 
-    // The bucket a material's records are written to, opened on its first use
     public IntArrayList getRecords(int materialID, int stride) {
         return bucketRecords[resolveBucket(materialID, stride)];
     }
@@ -111,7 +106,7 @@ public class QuadPacketInstance extends InstancePackage {
 
     private void growBuckets() {
 
-        int capacity = bucketRecords.length * 2;
+        int capacity = bucketRecords.length * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR;
 
         bucketMaterialIDs = Arrays.copyOf(bucketMaterialIDs, capacity);
         bucketStrides = Arrays.copyOf(bucketStrides, capacity);
@@ -121,46 +116,44 @@ public class QuadPacketInstance extends InstancePackage {
 
     // Merge \\
 
-    // A source's records counted against this packet's buckets, so commitReserve() grows each at most once
-    public void reserve(QuadPacketInstance source) {
+    public void reserve(QuadPacketInstance sourceQuadPacketInstance) {
+        for (int i = 0; i < sourceQuadPacketInstance.bucketCount; i++) {
 
-        for (int i = 0; i < source.bucketCount; i++) {
-
-            int size = source.bucketRecords[i].size();
+            int size = sourceQuadPacketInstance.bucketRecords[i].size();
+            int materialID = sourceQuadPacketInstance.bucketMaterialIDs[i];
 
             if (size != 0)
-                bucketReserved[resolveBucket(source.bucketMaterialIDs[i], source.bucketStrides[i])] += size;
+                bucketReserved[resolveBucket(materialID, sourceQuadPacketInstance.bucketStrides[i])] += size;
         }
     }
 
     public void commitReserve() {
-
         for (int i = 0; i < bucketCount; i++) {
 
             if (bucketReserved[i] == 0)
                 continue;
 
             IntArrayList records = bucketRecords[i];
+
             records.ensureCapacity(records.size() + bucketReserved[i]);
             bucketReserved[i] = 0;
         }
     }
 
-    // Every record of the source appended, its position word shifted by an offset packed like a position
-    public void merge(QuadPacketInstance source, int positionOffset) {
+    public void merge(QuadPacketInstance sourceQuadPacketInstance, int positionOffset) {
 
-        tiles.addAll(source.tiles);
+        textureTileSetStruct.addAll(sourceQuadPacketInstance.textureTileSetStruct);
 
-        for (int i = 0; i < source.bucketCount; i++) {
+        for (int i = 0; i < sourceQuadPacketInstance.bucketCount; i++) {
 
-            IntArrayList from = source.bucketRecords[i];
+            IntArrayList from = sourceQuadPacketInstance.bucketRecords[i];
             int size = from.size();
 
             if (size == 0)
                 continue;
 
-            int stride = source.bucketStrides[i];
-            IntArrayList to = bucketRecords[resolveBucket(source.bucketMaterialIDs[i], stride)];
+            int stride = sourceQuadPacketInstance.bucketStrides[i];
+            IntArrayList to = bucketRecords[resolveBucket(sourceQuadPacketInstance.bucketMaterialIDs[i], stride)];
             int start = to.size();
 
             to.addElements(start, from.elements(), 0, size);
@@ -183,7 +176,7 @@ public class QuadPacketInstance extends InstancePackage {
         for (int i = 0; i < bucketCount; i++)
             bucketRecords[i].clear();
 
-        tiles.clear();
+        textureTileSetStruct.clear();
         unlock();
     }
 
@@ -194,7 +187,7 @@ public class QuadPacketInstance extends InstancePackage {
             bucketRecords[i].trim();
         }
 
-        tiles.release();
+        textureTileSetStruct.release();
         unlock();
     }
 
@@ -205,7 +198,7 @@ public class QuadPacketInstance extends InstancePackage {
     }
 
     public TextureTileSetStruct getTiles() {
-        return tiles;
+        return textureTileSetStruct;
     }
 
     public boolean hasRecords() {

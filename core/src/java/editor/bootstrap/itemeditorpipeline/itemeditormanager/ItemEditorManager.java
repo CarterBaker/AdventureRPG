@@ -9,7 +9,6 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
-import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
@@ -67,7 +66,6 @@ public class ItemEditorManager extends ManagerPackage {
      */
 
     // Internal
-    private TextureManager textureManager;
     private InfoManager infoManager;
     private ToolManager toolManager;
     private MaterialsManager materialsManager;
@@ -83,7 +81,6 @@ public class ItemEditorManager extends ManagerPackage {
     // Palette
     private Object2ObjectOpenHashMap<String, ItemDocumentInstance> meshName2ItemDocument;
     private Object2ObjectOpenHashMap<String, ItemDocumentInstance> workspaceName2ItemDocument;
-    private String fallbackMaterial;
 
     // Active
     private ItemDocumentInstance activeDocument;
@@ -119,7 +116,6 @@ public class ItemEditorManager extends ManagerPackage {
 
     @Override
     protected void get() {
-        this.textureManager = get(TextureManager.class);
         this.infoManager = get(InfoManager.class);
         this.toolManager = get(ToolManager.class);
         this.materialsManager = get(MaterialsManager.class);
@@ -263,13 +259,7 @@ public class ItemEditorManager extends ManagerPackage {
             return;
         }
 
-        boolean conversion = itemLibraryBranch.requiresConversion(entry);
-        SubVoxelModelStruct model = itemLibraryBranch.loadModel(entry, getFallbackMaterial());
-
-        activate(createDocument(entry, model, conversion));
-
-        if (conversion)
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_CONVERTED);
+        activate(createDocument(entry, itemLibraryBranch.loadModel(entry), false));
     }
 
     private ItemDocumentInstance createDocument(ItemEntryStruct entry, SubVoxelModelStruct model, boolean dirty) {
@@ -336,7 +326,7 @@ public class ItemEditorManager extends ManagerPackage {
             return;
         }
 
-        SubVoxelModelStruct model = itemWorkspaceBranch.read(itemName, getFallbackMaterial());
+        SubVoxelModelStruct model = itemWorkspaceBranch.read(itemName);
 
         if (model == null) {
             setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + itemName);
@@ -527,22 +517,14 @@ public class ItemEditorManager extends ManagerPackage {
             return;
         }
 
-        boolean conversion = itemLibraryBranch.requiresConversion(entry);
-        activeDocument.replaceModel(itemLibraryBranch.loadModel(entry, getFallbackMaterial()));
-
-        if (conversion) {
-            activeDocument.markEdited();
-            setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_CONVERTED);
-            return;
-        }
-
+        activeDocument.replaceModel(itemLibraryBranch.loadModel(entry));
         activeDocument.markClean();
         setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_RELOADED + entry.getItemName());
     }
 
     private void reloadWorkspaceItem() {
 
-        SubVoxelModelStruct model = itemWorkspaceBranch.read(activeDocument.getWorkspaceName(), getFallbackMaterial());
+        SubVoxelModelStruct model = itemWorkspaceBranch.read(activeDocument.getWorkspaceName());
 
         if (model == null) {
             setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_NOT_READ + activeDocument.getItemName());
@@ -810,25 +792,6 @@ public class ItemEditorManager extends ManagerPackage {
 
         this.statusMessage = statusMessage;
         notifyChanged();
-    }
-
-    // Utility \\
-
-    // The material a quad mesh converted to cubes is drawn in, the item pack's first
-    private String getFallbackMaterial() {
-
-        if (fallbackMaterial != null)
-            return fallbackMaterial;
-
-        ObjectArrayList<String> textureNames = textureManager.getTextureNamesInArray(
-                EditorSetting.ITEM_EDITOR_TEXTURE_ARRAY);
-
-        if (textureNames.isEmpty())
-            throwException("Item editor texture array '" + EditorSetting.ITEM_EDITOR_TEXTURE_ARRAY
-                    + "' holds no textures.");
-
-        this.fallbackMaterial = textureNames.get(0);
-        return fallbackMaterial;
     }
 
     // Accessible \\

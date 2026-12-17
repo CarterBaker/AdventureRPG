@@ -5,6 +5,7 @@ import java.io.File;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import application.bootstrap.geometrypipeline.vbo.VBOHandle;
 import engine.root.BuilderPackage;
+import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -23,7 +24,7 @@ public class VBOBuilder extends BuilderPackage {
     // Internal
     private VBOManager vboManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -45,16 +46,17 @@ public class VBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        if (!arpg.has("vbo") || arpg.get("vbo").isNull())
+        if (!arpg.has(EngineSetting.MESH_KEY_VBO) || arpg.get(EngineSetting.MESH_KEY_VBO).isNull())
             return;
 
-        ArpgElementStruct vboEl = arpg.get("vbo");
+        ArpgElementStruct vboEl = arpg.get(EngineSetting.MESH_KEY_VBO);
 
         if (vboEl.isArray() && containsQuadObjects(vboEl.getAsArray()))
             return;
 
         if (vboEl.isValue() && vboEl.getAsValue().isString()) {
             String refName = vboEl.getAsString();
+
             resolveRef(refName, resourceName, file, registry, vaoInstance);
             vboManager.registerVBO(resourceName, vboManager.getVBOHandleDirect(refName));
             return;
@@ -87,10 +89,10 @@ public class VBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct refArpg = ArpgUtility.loadObject(refFile);
 
-        if (!refArpg.has("vbo") || refArpg.get("vbo").isNull())
+        if (!refArpg.has(EngineSetting.MESH_KEY_VBO) || refArpg.get(EngineSetting.MESH_KEY_VBO).isNull())
             throwException("Referenced VBO file '" + refName + "' has no 'vbo' field.");
 
-        ArpgElementStruct refEl = refArpg.get("vbo");
+        ArpgElementStruct refEl = refArpg.get(EngineSetting.MESH_KEY_VBO);
 
         if (!refEl.isArray())
             throwException("Referenced VBO '" + refName + "' must contain a vertex array.");
@@ -114,9 +116,11 @@ public class VBOBuilder extends BuilderPackage {
 
         for (ArpgElementStruct vertexEl : verticesArray) {
             ArpgArrayStruct vertex = vertexEl.getAsArray();
+
             if (vertex.size() != floatsPerVertex)
                 throwException("Vertex attribute count mismatch. Expected " + floatsPerVertex
                         + " floats but got " + vertex.size() + " in file: " + file.getName());
+
             for (ArpgElementStruct val : vertex)
                 vertices[index++] = val.getAsFloat();
         }
@@ -127,9 +131,11 @@ public class VBOBuilder extends BuilderPackage {
     // Utility \\
 
     private boolean containsQuadObjects(ArpgArrayStruct array) {
+
         for (ArpgElementStruct el : array)
             if (el.isObject())
                 return true;
+
         return false;
     }
 }

@@ -55,6 +55,7 @@ class IBOGLSLUtility extends EngineUtility {
 
         IBOData iboData = upload(
                 vaoInstance, fillScratch(indices, indices.length), indices.length, EngineSetting.GL_UNSIGNED_SHORT);
+
         iboHandle.constructor(iboData);
 
         return iboHandle;
@@ -67,6 +68,7 @@ class IBOGLSLUtility extends EngineUtility {
 
         IBOData iboData = upload(
                 vaoInstance, fillScratch(indices, indices.length), indices.length, EngineSetting.GL_UNSIGNED_INT);
+
         iboHandle.constructor(iboData);
 
         return iboHandle;
@@ -80,6 +82,7 @@ class IBOGLSLUtility extends EngineUtility {
 
         IBOData iboData = upload(
                 vaoInstance, fillScratch(indices, indexCount), indexCount, EngineSetting.GL_UNSIGNED_SHORT);
+
         iboInstance.constructor(iboData);
 
         return iboInstance;
@@ -93,6 +96,7 @@ class IBOGLSLUtility extends EngineUtility {
 
         IBOData iboData = upload(
                 vaoInstance, fillScratch(indices, indexCount), indexCount, EngineSetting.GL_UNSIGNED_INT);
+
         iboInstance.constructor(iboData);
 
         return iboInstance;
@@ -107,6 +111,7 @@ class IBOGLSLUtility extends EngineUtility {
         gl30.glBindVertexArray(vaoInstance.getVAOData().getAttributeHandle());
 
         int ibo = gl20.glGenBuffer();
+
         gl20.glBindBuffer(EngineSetting.GL_ELEMENT_ARRAY_BUFFER, ibo);
 
         gl20.glBufferData(EngineSetting.GL_ELEMENT_ARRAY_BUFFER, size, buffer, EngineSetting.GL_STATIC_DRAW);
@@ -123,44 +128,48 @@ class IBOGLSLUtility extends EngineUtility {
 
     static IBOInstance updateIndexData(IBOInstance iboInstance, short[] indices, int indexCount) {
 
-        IBOData oldData = iboInstance.getIBOData();
-        IBOData newData = reupload(
-                oldData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
+        IBOData oldIBOData = iboInstance.getIBOData();
+        IBOData newIBOData = reupload(
+                oldIBOData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
                 EngineSetting.GL_UNSIGNED_SHORT);
-        iboInstance.constructor(newData);
+
+        iboInstance.constructor(newIBOData);
 
         return iboInstance;
     }
 
     static IBOInstance updateIndexData(IBOInstance iboInstance, int[] indices, int indexCount) {
 
-        IBOData oldData = iboInstance.getIBOData();
-        IBOData newData = reupload(
-                oldData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
+        IBOData oldIBOData = iboInstance.getIBOData();
+        IBOData newIBOData = reupload(
+                oldIBOData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
                 EngineSetting.GL_UNSIGNED_INT);
-        iboInstance.constructor(newData);
+
+        iboInstance.constructor(newIBOData);
 
         return iboInstance;
     }
 
     static IBOHandle updateIndexData(IBOHandle iboHandle, short[] indices, int indexCount) {
 
-        IBOData oldData = iboHandle.getIBOData();
-        IBOData newData = reupload(
-                oldData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
+        IBOData oldIBOData = iboHandle.getIBOData();
+        IBOData newIBOData = reupload(
+                oldIBOData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
                 EngineSetting.GL_UNSIGNED_SHORT);
-        iboHandle.constructor(newData);
+
+        iboHandle.constructor(newIBOData);
 
         return iboHandle;
     }
 
     static IBOHandle updateIndexData(IBOHandle iboHandle, int[] indices, int indexCount) {
 
-        IBOData oldData = iboHandle.getIBOData();
-        IBOData newData = reupload(
-                oldData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
+        IBOData oldIBOData = iboHandle.getIBOData();
+        IBOData newIBOData = reupload(
+                oldIBOData.getIndexHandle(), fillScratch(indices, indexCount), indexCount,
                 EngineSetting.GL_UNSIGNED_INT);
-        iboHandle.constructor(newData);
+
+        iboHandle.constructor(newIBOData);
 
         return iboHandle;
     }

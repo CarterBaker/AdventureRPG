@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.MacroMeshBranch;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroDataSyncContainer;
@@ -104,13 +105,24 @@ public class MacroBuildBranch extends BranchPackage {
 
                 sync.acquire();
                 try {
-                    macroMeshBranch.assembleLand(scratch, sync.getVertices(), sync.getIndices());
-                    macroMeshBranch.assembleConstructs(scratch, sync.getVertices(), sync.getIndices());
+                    macroMeshBranch.assembleLand(
+                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
+                            scratch.minHeightBlocks, sync.getVertices(), sync.getIndices());
+                    macroMeshBranch.assembleRaised(
+                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
+                            scratch.constructHeights, scratch.constructTopColors, scratch.constructSideColors,
+                            scratch.constructCount, EngineSetting.SETTLEMENT_MACRO_SINK_BLOCKS,
+                            sync.getVertices(), sync.getIndices());
                     sync.getTreeVertices().clear();
                     sync.getTreeIndices().clear();
-                    macroMeshBranch.assembleCanopy(scratch, sync.getTreeVertices(), sync.getTreeIndices());
-                    macroMeshBranch.assembleStandIns(scratch, sync.getTreeVertices(), sync.getTreeIndices());
-                    macroMeshBranch.assembleWaterMask(scratch, sync.getWaterMask());
+                    macroMeshBranch.assembleRaised(
+                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
+                            scratch.canopyHeights, scratch.canopyTopColors, scratch.canopySideColors,
+                            scratch.canopyCount, EngineSetting.TREE_CANOPY_SINK_BLOCKS,
+                            sync.getTreeVertices(), sync.getTreeIndices());
+                    macroMeshBranch.assembleStandIns(
+                            scratch.standInCrowns, scratch.standInTrunks, sync.getTreeVertices(), sync.getTreeIndices());
+                    assembleWaterMask(scratch, sync.getWaterMask());
                     sync.getTreeBark().clear();
                     sync.getTreeBark().addAll(scratch.modelBark);
                     sync.getTreeLeaves().clear();
@@ -190,5 +202,43 @@ public class MacroBuildBranch extends BranchPackage {
 
         return MapShadeUtility.shadeWater(
                 sample.getTopColor(), sample.getWaterSurfaceBlocks() - sample.getGroundHeightBlocks());
+    }
+
+    // Water Mask \\
+
+    private void assembleWaterMask(MacroBuildAsyncContainer scratch, byte[] waterMask) {
+
+        int texelsPerTile = EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
+        int samplesPerSide = scratch.getSamplesPerSide();
+        int lastCell = scratch.cellsPerSide - 1;
+        float cellsPerTexel = (float) scratch.cellsPerSide / texelsPerTile;
+        boolean anyOpen = scratch.openWaterCount > 0;
+
+        for (int z = 0; z < texelsPerTile; z++) {
+            for (int x = 0; x < texelsPerTile; x++) {
+
+                int cellX = Math.min((int) ((x + 0.5f) * cellsPerTexel), lastCell);
+                int cellZ = Math.min((int) ((z + 0.5f) * cellsPerTexel), lastCell);
+                int corner = cellZ * samplesPerSide + cellX;
+
+                boolean open = anyOpen && (scratch.openWater[corner]
+                        || scratch.openWater[corner + 1]
+                        || scratch.openWater[corner + samplesPerSide]
+                        || scratch.openWater[corner + samplesPerSide + 1]);
+
+                writeMaskTexel(waterMask, z * texelsPerTile + x, open);
+            }
+        }
+    }
+
+    private void writeMaskTexel(byte[] waterMask, int texel, boolean open) {
+
+        int offset = texel * EngineSetting.COLOR_CHANNEL_COUNT;
+        byte full = (byte) EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+
+        waterMask[offset] = open ? full : 0;
+        waterMask[offset + 1] = 0;
+        waterMask[offset + 2] = 0;
+        waterMask[offset + 3] = full;
     }
 }

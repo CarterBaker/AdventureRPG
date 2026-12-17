@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
@@ -322,7 +322,7 @@ class CharacterRigBranch extends BranchPackage {
         readVector(boneArpg, EditorSetting.CHARACTER_EDITOR_FIELD_SIZE, EngineSetting.DEFAULT_BONE_SIZE,
                 sizes.get(boneIndex));
 
-        RigMathUtility.composeLocal(
+        TransformUtility.composeLocal(
                 positions.get(boneIndex),
                 rotations.get(boneIndex),
                 unitScale,

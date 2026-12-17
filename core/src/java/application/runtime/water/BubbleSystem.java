@@ -7,8 +7,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
-import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
 import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.oceanpipeline.wave.WaveInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
@@ -44,8 +43,7 @@ public class BubbleSystem extends SystemPackage {
     private ClockManager clockManager;
     private RenderManager renderManager;
     private MaterialManager materialManager;
-    private MeshManager meshManager;
-    private VAOManager vaoManager;
+    private PrimitiveMeshBranch primitiveMeshBranch;
     private SpriteManager spriteManager;
     private CompositeBufferManager compositeBufferManager;
     private WorldSystem worldSystem;
@@ -85,8 +83,7 @@ public class BubbleSystem extends SystemPackage {
         this.clockManager = get(ClockManager.class);
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
-        this.meshManager = get(MeshManager.class);
-        this.vaoManager = get(VAOManager.class);
+        this.primitiveMeshBranch = get(PrimitiveMeshBranch.class);
         this.spriteManager = get(SpriteManager.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.worldSystem = get(WorldSystem.class);
@@ -101,7 +98,7 @@ public class BubbleSystem extends SystemPackage {
         this.buffer = create(CompositeBufferInstance.class);
         compositeBufferManager.constructor(
                 buffer,
-                ParticleUtility.resolveQuad(meshManager, vaoManager),
+                primitiveMeshBranch.resolveCard(RuntimeSetting.PARTICLE_QUAD_MESH, RuntimeSetting.PARTICLE_VAO),
                 RuntimeSetting.BUBBLE_INSTANCE_ATTR_SIZES);
         this.material = materialManager.cloneMaterial(
                 materialManager.getMaterialIDFromMaterialName(RuntimeSetting.BUBBLE_MATERIAL));

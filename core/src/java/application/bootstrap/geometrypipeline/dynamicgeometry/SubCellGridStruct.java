@@ -1,8 +1,9 @@
-package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
+package application.bootstrap.geometrypipeline.dynamicgeometry;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import engine.graphics.color.Color;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class SubCellGridStruct extends StructPackage {
@@ -38,7 +39,7 @@ public class SubCellGridStruct extends StructPackage {
 
     public SubCellGridStruct(int chunkSize) {
 
-        int side = chunkSize + 2;
+        int side = chunkSize + EngineSetting.SUB_CELL_GRID_BORDER_CELLS;
         int cellCount = side * side * side;
 
         // Layout
@@ -61,12 +62,14 @@ public class SubCellGridStruct extends StructPackage {
     // Management \\
 
     public void setCell(int index, BlockHandle blockHandle, int mask) {
+
         cellBlockHandles[index] = blockHandle;
         cellGeometries[index] = blockHandle != null ? blockHandle.getGeometry() : null;
         cellMasks[index] = mask;
     }
 
     public void setBiomeColor(int index, Color biomeColor) {
+
         cellHasBiome[index] = true;
         cellBiomeRed[index] = biomeColor.r;
         cellBiomeGreen[index] = biomeColor.g;
@@ -83,7 +86,6 @@ public class SubCellGridStruct extends StructPackage {
         return origin + cellY * strideY + cellZ * strideZ + cellX;
     }
 
-    // How far one index lies from another along a step of whole cells
     public int toOffset(int stepX, int stepY, int stepZ) {
         return stepY * strideY + stepZ * strideZ + stepX;
     }

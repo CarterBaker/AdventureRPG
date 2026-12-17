@@ -7,9 +7,9 @@ import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TreeImpostorUtility;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
-import application.bootstrap.worldpipeline.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.worldpipeline.util.TreeSkeletonUtility;
-import application.bootstrap.worldpipeline.util.TreeStandInUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeStandInUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
@@ -18,7 +18,6 @@ import engine.graphics.color.PackedColorUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
-import it.unimi.dsi.fastutil.floats.FloatArrayList;
 
 public class MacroTreeBranch extends BranchPackage {
 
@@ -166,8 +165,8 @@ public class MacroTreeBranch extends BranchPackage {
             TreeModelUtility.emitSite(
                     treeHandle, site.getSeed(), site.getAge(), rootX, rootY, rootZ, lod,
                     scratch.model, scratch.modelBark, scratch.modelLeaves);
-            markCover(scratch.modelBark, barkStart, cover);
-            markCover(scratch.modelLeaves, leafStart, cover);
+            TreeModelUtility.markCover(scratch.modelBark, barkStart, cover);
+            TreeModelUtility.markCover(scratch.modelLeaves, leafStart, cover);
             return;
         }
 
@@ -205,13 +204,6 @@ public class MacroTreeBranch extends BranchPackage {
             scratch.impostor[EngineSetting.TREE_IMPOSTOR_FADE_DIRECTION_FLOAT] = EngineSetting.TREE_IMPOSTOR_RISING;
             scratch.modelImpostors.addElements(scratch.modelImpostors.size(), scratch.impostor);
         }
-    }
-
-    // Every vertex a tree model just laid names the chunk its tree roots in, so the whole tree yields with that chunk
-    private static void markCover(FloatArrayList vertices, int start, float cover) {
-        for (int i = start + EngineSetting.TREE_VERTEX_COVER_OFFSET; i < vertices.size();
-                i += EngineSetting.CHUNK_VERTEX_FLOAT_COUNT)
-            vertices.set(i, cover);
     }
 
     // Water \\

@@ -46,6 +46,7 @@ class RiggedMeshGLSLUtility extends EngineUtility {
         entryScratch.flip();
 
         int texture = gl20.glGenTexture();
+
         gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D, texture);
         gl20.glTexImage2D(
                 EngineSetting.GL_TEXTURE_2D, 0, EngineSetting.GL_RGBA32F,

@@ -37,6 +37,7 @@ public enum VertBlockNeighbor3Vector {
     private static final Direction2Vector[] TO_2D_LOOKUP = new Direction2Vector[LENGTH];
 
     static {
+
         TO_2D_LOOKUP[UPPER_NORTH_EAST.ordinal()] = Direction2Vector.NORTHEAST;
         TO_2D_LOOKUP[UPPER_NORTH_WEST.ordinal()] = Direction2Vector.NORTHWEST;
         TO_2D_LOOKUP[UPPER_SOUTH_EAST.ordinal()] = Direction2Vector.SOUTHEAST;
@@ -62,6 +63,7 @@ public enum VertBlockNeighbor3Vector {
         int vx = x < 0 ? 0 : 1;
         int vy = y < 0 ? 0 : 1;
         int vz = z < 0 ? 0 : 1;
+
         this.vertOffset3Int = Coordinate3Int.pack(vx, vy, vz);
     }
 

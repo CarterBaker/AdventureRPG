@@ -39,11 +39,9 @@ public class MeshHandle extends HandlePackage {
     private int morphTexture;
     private String[] morphNames;
 
-    // Bones — by rig bone, whether any vertex weighs onto it
     private boolean[] weighedBones;
 
-    // Tiles — every texture tile the mesh's vertices draw from
-    private TextureTileSetStruct tiles;
+    private TextureTileSetStruct textureTileSetStruct;
 
     // Constructor \\
 
@@ -74,10 +72,10 @@ public class MeshHandle extends HandlePackage {
         this.rigHandle = rigHandle;
 
         // Tiles
-        if (tiles == null)
-            this.tiles = new TextureTileSetStruct();
+        if (textureTileSetStruct == null)
+            this.textureTileSetStruct = new TextureTileSetStruct();
 
-        tiles.clear();
+        textureTileSetStruct.clear();
 
         // Morphs
         if (morphNames == null)
@@ -87,6 +85,7 @@ public class MeshHandle extends HandlePackage {
     // Morphs \\
 
     public void setMorphTargets(int morphTexture, String[] morphNames) {
+
         this.morphTexture = morphTexture;
         this.morphNames = morphNames;
     }
@@ -103,7 +102,6 @@ public class MeshHandle extends HandlePackage {
         return morphNames[morphIndex];
     }
 
-    // The index of a morph target by name, INDEX_NOT_FOUND when the mesh has none of that name
     public int getMorphIndex(String morphName) {
 
         for (int i = 0; i < morphNames.length; i++)
@@ -119,7 +117,6 @@ public class MeshHandle extends HandlePackage {
         this.weighedBones = weighedBones;
     }
 
-    // Whether any vertex of the mesh weighs onto a bone of its rig
     public boolean weighsOnto(int boneIndex) {
         return weighedBones != null && boneIndex < weighedBones.length && weighedBones[boneIndex];
     }
@@ -171,7 +168,7 @@ public class MeshHandle extends HandlePackage {
     }
 
     public TextureTileSetStruct getTiles() {
-        return tiles;
+        return textureTileSetStruct;
     }
 
     public RigHandle getRigHandle() {

@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.animationtree;
 
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.root.StructPackage;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
@@ -106,7 +106,7 @@ public class AnimationFollowerStruct extends StructPackage {
         for (int i = 0; i < sharedCount; i++) {
 
             worldMatrices[i].set(leader.getWorldMatrix(i));
-            RigMathUtility.setScale(scaleScratch, leader.getBoneProportion(i));
+            TransformUtility.setScale(scaleScratch, leader.getBoneProportion(i));
             skinningMatrices[i]
                     .set(worldMatrices[i])
                     .multiply(scaleScratch)
@@ -139,7 +139,7 @@ public class AnimationFollowerStruct extends StructPackage {
         if (parentIndex < rigHandle.getSharedBoneCount())
             positionScratch.multiply(leader.getBoneProportion(parentIndex));
 
-        RigMathUtility.composeLocal(
+        TransformUtility.composeLocal(
                 positionScratch, bone.getRotation(), unitScale, localScratch, matrixScratchA, matrixScratchB);
         worldMatrices[boneIndex].set(worldMatrices[parentIndex]).multiply(localScratch);
         skinningMatrices[boneIndex]

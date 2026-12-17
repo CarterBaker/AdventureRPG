@@ -7,8 +7,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
-import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
@@ -46,8 +45,7 @@ public class WindLineSystem extends SystemPackage {
     private ClockManager clockManager;
     private RenderManager renderManager;
     private MaterialManager materialManager;
-    private MeshManager meshManager;
-    private VAOManager vaoManager;
+    private PrimitiveMeshBranch primitiveMeshBranch;
     private CompositeBufferManager compositeBufferManager;
     private WorldStreamManager worldStreamManager;
     private BlockManager blockManager;
@@ -84,8 +82,7 @@ public class WindLineSystem extends SystemPackage {
         this.clockManager = get(ClockManager.class);
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
-        this.meshManager = get(MeshManager.class);
-        this.vaoManager = get(VAOManager.class);
+        this.primitiveMeshBranch = get(PrimitiveMeshBranch.class);
         this.compositeBufferManager = get(CompositeBufferManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
@@ -101,7 +98,9 @@ public class WindLineSystem extends SystemPackage {
         this.buffer = create(CompositeBufferInstance.class);
         compositeBufferManager.constructor(
                 buffer,
-                ParticleUtility.resolveRibbon(meshManager, vaoManager),
+                primitiveMeshBranch.resolveRibbon(
+                        RuntimeSetting.PARTICLE_RIBBON_MESH, RuntimeSetting.PARTICLE_VAO,
+                        RuntimeSetting.PARTICLE_RIBBON_SEGMENTS),
                 RuntimeSetting.WIND_LINE_INSTANCE_ATTR_SIZES);
         this.material = materialManager.cloneMaterial(
                 materialManager.getMaterialIDFromMaterialName(RuntimeSetting.WIND_LINE_MATERIAL));

@@ -37,13 +37,11 @@ public class RiggedMeshStruct extends StructPackage {
     // Textures
     private final ObjectArrayList<String> textureNames;
 
-    // Vertices — three position floats and MAX_BONE_INFLUENCES influence slots each, filled from the first
     private final FloatArrayList positions;
     private final IntArrayList influenceBones;
     private final FloatArrayList influenceWeights;
     private final FloatArrayList masks;
 
-    // Faces — four vertex slots, a corner count (3 or 4), a texture and eight corner UV floats each
     private final IntArrayList faceVertices;
     private final IntArrayList faceCorners;
     private final IntArrayList faceTextures;
@@ -52,10 +50,8 @@ public class RiggedMeshStruct extends StructPackage {
     private final IntArrayList faceUVPins;
     private final IntArrayList faceZones;
 
-    // Seams — every edge cut for unwrapping, keyed by its two vertices, the lower first
     private final LongOpenHashSet seams;
 
-    // Morphs — per target its name, the vertices it moves and three delta floats per vertex
     private final ObjectArrayList<String> morphNames;
     private final ObjectArrayList<IntArrayList> morphVertices;
     private final ObjectArrayList<FloatArrayList> morphDeltas;
@@ -94,53 +90,52 @@ public class RiggedMeshStruct extends StructPackage {
         this.morphDeltas = new ObjectArrayList<>();
     }
 
-    public RiggedMeshStruct(RiggedMeshStruct source) {
-        this(source.rigHandle);
-        set(source);
+    public RiggedMeshStruct(RiggedMeshStruct sourceRiggedMeshStruct) {
+
+        this(sourceRiggedMeshStruct.rigHandle);
+        set(sourceRiggedMeshStruct);
     }
 
     // Copy \\
 
-    // Takes every texture, vertex and face of a mesh on the same rig, keeping this mesh's storage
-    public void set(RiggedMeshStruct source) {
+    public void set(RiggedMeshStruct sourceRiggedMeshStruct) {
 
-        if (source.rigHandle != rigHandle)
+        if (sourceRiggedMeshStruct.rigHandle != rigHandle)
             throwException("A rigged mesh can only take the content of a mesh on the same rig.");
 
         textureNames.clear();
-        textureNames.addAll(source.textureNames);
+        textureNames.addAll(sourceRiggedMeshStruct.textureNames);
         positions.clear();
-        positions.addAll(source.positions);
+        positions.addAll(sourceRiggedMeshStruct.positions);
         influenceBones.clear();
-        influenceBones.addAll(source.influenceBones);
+        influenceBones.addAll(sourceRiggedMeshStruct.influenceBones);
         influenceWeights.clear();
-        influenceWeights.addAll(source.influenceWeights);
+        influenceWeights.addAll(sourceRiggedMeshStruct.influenceWeights);
         masks.clear();
-        masks.addAll(source.masks);
+        masks.addAll(sourceRiggedMeshStruct.masks);
         faceVertices.clear();
-        faceVertices.addAll(source.faceVertices);
+        faceVertices.addAll(sourceRiggedMeshStruct.faceVertices);
         faceCorners.clear();
-        faceCorners.addAll(source.faceCorners);
+        faceCorners.addAll(sourceRiggedMeshStruct.faceCorners);
         faceTextures.clear();
-        faceTextures.addAll(source.faceTextures);
+        faceTextures.addAll(sourceRiggedMeshStruct.faceTextures);
         faceUVs.clear();
-        faceUVs.addAll(source.faceUVs);
+        faceUVs.addAll(sourceRiggedMeshStruct.faceUVs);
         faceAuthoredUVs.clear();
-        faceAuthoredUVs.addAll(source.faceAuthoredUVs);
+        faceAuthoredUVs.addAll(sourceRiggedMeshStruct.faceAuthoredUVs);
         faceUVPins.clear();
-        faceUVPins.addAll(source.faceUVPins);
+        faceUVPins.addAll(sourceRiggedMeshStruct.faceUVPins);
         faceZones.clear();
-        faceZones.addAll(source.faceZones);
+        faceZones.addAll(sourceRiggedMeshStruct.faceZones);
         seams.clear();
-        seams.addAll(source.seams);
-        setMorphs(source);
+        seams.addAll(sourceRiggedMeshStruct.seams);
+        setMorphs(sourceRiggedMeshStruct);
     }
 
-    // Takes every morph target of a mesh, reusing this mesh's lists where it already has them
-    private void setMorphs(RiggedMeshStruct source) {
+    private void setMorphs(RiggedMeshStruct sourceRiggedMeshStruct) {
 
         morphNames.clear();
-        morphNames.addAll(source.morphNames);
+        morphNames.addAll(sourceRiggedMeshStruct.morphNames);
 
         while (morphVertices.size() < morphNames.size()) {
             morphVertices.add(new IntArrayList());
@@ -152,15 +147,14 @@ public class RiggedMeshStruct extends StructPackage {
 
         for (int m = 0; m < morphNames.size(); m++) {
             morphVertices.get(m).clear();
-            morphVertices.get(m).addAll(source.morphVertices.get(m));
+            morphVertices.get(m).addAll(sourceRiggedMeshStruct.morphVertices.get(m));
             morphDeltas.get(m).clear();
-            morphDeltas.get(m).addAll(source.morphDeltas.get(m));
+            morphDeltas.get(m).addAll(sourceRiggedMeshStruct.morphDeltas.get(m));
         }
     }
 
     // Textures \\
 
-    // The palette index of a texture, added to the palette the first time it is named
     public int resolveTexture(String textureName) {
 
         int textureIndex = textureNames.indexOf(textureName);
@@ -169,6 +163,7 @@ public class RiggedMeshStruct extends StructPackage {
             return textureIndex;
 
         textureNames.add(textureName);
+
         return textureNames.size() - 1;
     }
 
@@ -199,10 +194,10 @@ public class RiggedMeshStruct extends StructPackage {
         return getVertexCount() - 1;
     }
 
-    // A new vertex at another's position with its influences
     public int duplicateVertex(int vertexIndex) {
 
         int copy = addVertex(getX(vertexIndex), getY(vertexIndex), getZ(vertexIndex));
+
         copyInfluences(vertexIndex, copy);
         copyMasks(vertexIndex, copy);
 
@@ -213,9 +208,9 @@ public class RiggedMeshStruct extends StructPackage {
 
         int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
 
-        positions.set(base, x);
-        positions.set(base + 1, y);
-        positions.set(base + 2, z);
+        positions.set(base + EngineSetting.AXIS_X, x);
+        positions.set(base + EngineSetting.AXIS_Y, y);
+        positions.set(base + EngineSetting.AXIS_Z, z);
     }
 
     public int getVertexCount() {
@@ -223,23 +218,21 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public float getX(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_X);
     }
 
     public float getY(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + 1);
+        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Y);
     }
 
     public float getZ(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + 2);
+        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Z);
     }
 
     public float getAxis(int vertexIndex, int axis) {
         return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + axis);
     }
 
-    // Removes every vertex flagged, renumbering the rest in order; remap receives each old vertex's new index, or
-    // INDEX_NOT_FOUND for one removed. No face may still use a vertex removed.
     public void removeVertices(BooleanArrayList removed, IntArrayList remap) {
 
         int vertexCount = getVertexCount();
@@ -279,7 +272,6 @@ public class RiggedMeshStruct extends StructPackage {
         remapSeams(remap);
     }
 
-    // Drops the vertex added last, before any face stands on it
     public void removeLastVertex() {
 
         int vertexCount = getVertexCount() - 1;
@@ -296,8 +288,6 @@ public class RiggedMeshStruct extends StructPackage {
         copyInfluences(from, to);
         copyMasks(from, to);
     }
-
-    // Masks \
 
     public float getMask(int vertexIndex, int channel) {
         return masks.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_MASK_FLOATS + channel);
@@ -316,9 +306,6 @@ public class RiggedMeshStruct extends StructPackage {
             masks.set(to + i, masks.getFloat(from + i));
     }
 
-    // Morphs \
-
-    // The index of a morph target, added empty the first time it is named
     public int resolveMorph(String morphName) {
 
         int morphIndex = getMorphIndex(morphName);
@@ -357,12 +344,10 @@ public class RiggedMeshStruct extends StructPackage {
         return morphDeltas.get(morphIndex).getFloat(entry * EngineSetting.RIGGED_MESH_POSITION_FLOATS + axis);
     }
 
-    // The entry a morph holds for a vertex, INDEX_NOT_FOUND when it does not move it
     public int findMorphEntry(int morphIndex, int vertexIndex) {
         return morphVertices.get(morphIndex).indexOf(vertexIndex);
     }
 
-    // Sets how far a morph moves a vertex, adding the vertex to the morph the first time it moves
     public void setMorphDelta(int morphIndex, int vertexIndex, float dx, float dy, float dz) {
 
         int entry = findMorphEntry(morphIndex, vertexIndex);
@@ -373,7 +358,6 @@ public class RiggedMeshStruct extends StructPackage {
             setMorphEntryDelta(morphIndex, entry, dx, dy, dz);
     }
 
-    // Adds a vertex the morph does not move yet, with how far it moves it
     public void addMorphDelta(int morphIndex, int vertexIndex, float dx, float dy, float dz) {
 
         FloatArrayList deltas = morphDeltas.get(morphIndex);
@@ -384,26 +368,23 @@ public class RiggedMeshStruct extends StructPackage {
         deltas.add(dz);
     }
 
-    // Sets how far one of a morph's entries moves its vertex
     public void setMorphEntryDelta(int morphIndex, int entry, float dx, float dy, float dz) {
 
         FloatArrayList deltas = morphDeltas.get(morphIndex);
         int base = entry * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
 
-        deltas.set(base, dx);
-        deltas.set(base + 1, dy);
-        deltas.set(base + 2, dz);
+        deltas.set(base + EngineSetting.AXIS_X, dx);
+        deltas.set(base + EngineSetting.AXIS_Y, dy);
+        deltas.set(base + EngineSetting.AXIS_Z, dz);
     }
 
-    // Empties a morph, keeping its name and index
     public void clearMorph(int morphIndex) {
+
         morphVertices.get(morphIndex).clear();
         morphDeltas.get(morphIndex).clear();
     }
 
-    // Renumbers every morph's vertices after a removal, dropping the entries of vertices removed
     private void remapMorphs(IntArrayList remap) {
-
         for (int m = 0; m < morphNames.size(); m++) {
 
             IntArrayList vertices = morphVertices.get(m);
@@ -464,10 +445,10 @@ public class RiggedMeshStruct extends StructPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The weight a bone has on a vertex, zero when it has none
     public float getBoneWeight(int vertexIndex, int boneIndex) {
 
         int influence = findInfluence(vertexIndex, boneIndex);
+
         return influence == EngineSetting.INDEX_NOT_FOUND ? 0f : getInfluenceWeight(vertexIndex, influence);
     }
 
@@ -510,7 +491,6 @@ public class RiggedMeshStruct extends StructPackage {
         }
     }
 
-    // Whether two vertices hold the same bones with the same weights, in the same order
     public boolean hasSameInfluences(int vertexA, int vertexB) {
 
         int a = vertexA * EngineSetting.MAX_BONE_INFLUENCES;
@@ -526,12 +506,10 @@ public class RiggedMeshStruct extends StructPackage {
 
     // Faces \\
 
-    // A face over four vertices in winding order, spanning its texture's whole tile until UVs are authored for it
     public int addFace(int v0, int v1, int v2, int v3, int textureIndex) {
         return addFace(v0, v1, v2, v3, EngineSetting.QUAD_VERTEX_COUNT, textureIndex);
     }
 
-    // A face over three vertices in winding order, its fourth slot repeating the third
     public int addTriangle(int v0, int v1, int v2, int textureIndex) {
         return addFace(v0, v1, v2, v2, EngineSetting.TRIANGLE_VERTEX_COUNT, textureIndex);
     }
@@ -552,19 +530,19 @@ public class RiggedMeshStruct extends StructPackage {
         return getFaceCount() - 1;
     }
 
-    // A new face over the same vertices with the same texture and UVs
     public int duplicateFace(int faceIndex) {
 
         int copy = addFace(
                 getFaceVertex(faceIndex, 0),
                 getFaceVertex(faceIndex, 1),
-                getFaceVertex(faceIndex, 2),
-                getFaceVertex(faceIndex, 3),
+                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD),
+                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH),
                 getFaceCornerCount(faceIndex),
                 getFaceTexture(faceIndex));
 
         copyFaceUVs(faceIndex, copy);
         setFaceZone(copy, getFaceZone(faceIndex));
+
         return copy;
     }
 
@@ -572,7 +550,6 @@ public class RiggedMeshStruct extends StructPackage {
         return faceTextures.size();
     }
 
-    // How many corners a face has: 4 for a quad, 3 for a triangle
     public int getFaceCornerCount(int faceIndex) {
         return faceCorners.getInt(faceIndex);
     }
@@ -581,7 +558,6 @@ public class RiggedMeshStruct extends StructPackage {
         return faceCorners.getInt(faceIndex) == EngineSetting.TRIANGLE_VERTEX_COUNT;
     }
 
-    // The corner after or before one, round the face
     public int getNextCorner(int faceIndex, int corner) {
         return (corner + 1) % faceCorners.getInt(faceIndex);
     }
@@ -593,8 +569,6 @@ public class RiggedMeshStruct extends StructPackage {
         return (corner + corners - 1) % corners;
     }
 
-    // A quad turned into a triangle over three of its corners, in their order, keeping the corners' UVs and pins; the
-    // dropped corner's slot repeats the last
     public void setTriangle(int faceIndex, int cornerA, int cornerB, int cornerC) {
 
         int a = getFaceVertex(faceIndex, cornerA);
@@ -607,23 +581,22 @@ public class RiggedMeshStruct extends StructPackage {
         float uc = getFaceU(faceIndex, cornerC);
         float vc = getFaceV(faceIndex, cornerC);
         boolean authored = hasAuthoredUVs(faceIndex);
-        int pins = (isCornerPinned(faceIndex, cornerA) ? 1 : 0) | (isCornerPinned(faceIndex, cornerB) ? 2 : 0)
-                | (isCornerPinned(faceIndex, cornerC) ? 4 : 0);
+        int pins = toPinBit(faceIndex, cornerA, 0) | toPinBit(faceIndex, cornerB, 1)
+                | toPinBit(faceIndex, cornerC, EngineSetting.QUAD_CORNER_THIRD);
 
         setFaceVertex(faceIndex, 0, a);
         setFaceVertex(faceIndex, 1, b);
-        setFaceVertex(faceIndex, 2, c);
-        setFaceVertex(faceIndex, 3, c);
+        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD, c);
+        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, c);
         faceCorners.set(faceIndex, EngineSetting.TRIANGLE_VERTEX_COUNT);
         writeUV(faceIndex, 0, ua, va);
         writeUV(faceIndex, 1, ub, vb);
-        writeUV(faceIndex, 2, uc, vc);
-        writeUV(faceIndex, 3, uc, vc);
+        writeUV(faceIndex, EngineSetting.QUAD_CORNER_THIRD, uc, vc);
+        writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, uc, vc);
         faceAuthoredUVs.set(faceIndex, authored);
         faceUVPins.set(faceIndex, pins);
     }
 
-    // A face made a quad or a triangle; a triangle's fourth slot takes its third's vertex and UV
     public void setFaceCornerCount(int faceIndex, int corners) {
 
         faceCorners.set(faceIndex, corners);
@@ -631,14 +604,13 @@ public class RiggedMeshStruct extends StructPackage {
         if (corners != EngineSetting.TRIANGLE_VERTEX_COUNT)
             return;
 
-        setFaceVertex(faceIndex, 3, getFaceVertex(faceIndex, 2));
-        writeUV(faceIndex, 3, getFaceU(faceIndex, 2), getFaceV(faceIndex, 2));
+        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH,
+                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD));
+        writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, getFaceU(faceIndex, EngineSetting.QUAD_CORNER_THIRD),
+                getFaceV(faceIndex, EngineSetting.QUAD_CORNER_THIRD));
     }
 
-    // Every quad standing on only three vertices, one corner doubled as the edit that made it laid it, made the
-    // triangle it is, its three corners kept in winding order; a face on fewer is left for the clean-up to delete
     public void settleTriangles() {
-
         for (int f = 0; f < getFaceCount(); f++) {
 
             if (isTriangle(f))
@@ -657,8 +629,8 @@ public class RiggedMeshStruct extends StructPackage {
                 setTriangle(
                         f,
                         (doubled + 1) % EngineSetting.QUAD_VERTEX_COUNT,
-                        (doubled + 2) % EngineSetting.QUAD_VERTEX_COUNT,
-                        (doubled + 3) % EngineSetting.QUAD_VERTEX_COUNT);
+                        (doubled + EngineSetting.QUAD_CORNER_THIRD) % EngineSetting.QUAD_VERTEX_COUNT,
+                        (doubled + EngineSetting.QUAD_CORNER_FOURTH) % EngineSetting.QUAD_VERTEX_COUNT);
         }
     }
 
@@ -666,15 +638,14 @@ public class RiggedMeshStruct extends StructPackage {
         return faceVertices.getInt(faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner);
     }
 
-    // A corner's vertex; a triangle's padding slot follows its third corner, so every slot always names a live vertex
     public void setFaceVertex(int faceIndex, int corner, int vertexIndex) {
 
         int base = faceIndex * EngineSetting.QUAD_VERTEX_COUNT;
 
         faceVertices.set(base + corner, vertexIndex);
 
-        if (corner == 2 && isTriangle(faceIndex))
-            faceVertices.set(base + 3, vertexIndex);
+        if (corner == EngineSetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
+            faceVertices.set(base + EngineSetting.QUAD_CORNER_FOURTH, vertexIndex);
     }
 
     public int getFaceTexture(int faceIndex) {
@@ -705,19 +676,16 @@ public class RiggedMeshStruct extends StructPackage {
         return faceUVs.getFloat(toUVBase(faceIndex, corner) + 1);
     }
 
-    // How far along its strand a hair card's corner stands, root 0 to tip 1: a card hangs as its strand image does,
-    // the root at the image's top (v 1) and the tip at its foot (v 0)
     public float getFaceStrand(int faceIndex, int corner) {
         return 1f - getFaceV(faceIndex, corner);
     }
 
-    // Authors one corner's UV, marking the face's UVs as its own
     public void setFaceUV(int faceIndex, int corner, float u, float v) {
 
         writeUV(faceIndex, corner, u, v);
 
-        if (corner == 2 && isTriangle(faceIndex))
-            writeUV(faceIndex, 3, u, v);
+        if (corner == EngineSetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
+            writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, u, v);
 
         faceAuthoredUVs.set(faceIndex, true);
     }
@@ -747,7 +715,6 @@ public class RiggedMeshStruct extends StructPackage {
 
     // UV Pins \\
 
-    // Whether a corner's UV is pinned, held where it stands while its island is unwrapped
     public boolean isCornerPinned(int faceIndex, int corner) {
         return (faceUVPins.getInt(faceIndex) & 1 << corner) != 0;
     }
@@ -759,7 +726,6 @@ public class RiggedMeshStruct extends StructPackage {
         faceUVPins.set(faceIndex, pinned ? pins | 1 << corner : pins & ~(1 << corner));
     }
 
-    // The face's pinned corners, one bit a corner, the first corner lowest
     public int getFacePins(int faceIndex) {
         return faceUVPins.getInt(faceIndex);
     }
@@ -768,7 +734,6 @@ public class RiggedMeshStruct extends StructPackage {
         faceUVPins.set(faceIndex, pins & EngineSetting.RIGGED_MESH_UV_PIN_MASK);
     }
 
-    // Removes every face flagged, keeping the rest in order
     public void removeFaces(BooleanArrayList removed) {
 
         int faceCount = getFaceCount();
@@ -805,7 +770,6 @@ public class RiggedMeshStruct extends StructPackage {
         copyFaceUVs(from, to);
     }
 
-    // Whether a face stands on a vertex at any of its corners
     public boolean usesVertex(int faceIndex, int vertexIndex) {
 
         for (int c = 0; c < getFaceCornerCount(faceIndex); c++)
@@ -815,7 +779,6 @@ public class RiggedMeshStruct extends StructPackage {
         return false;
     }
 
-    // Whether every corner of a face holds the same influences, so it can name its bones once for the face
     public boolean hasUniformInfluences(int faceIndex) {
 
         int first = getFaceVertex(faceIndex, 0);
@@ -829,7 +792,6 @@ public class RiggedMeshStruct extends StructPackage {
 
     // Seams \\
 
-    // Whether the edge between two vertices is cut for unwrapping
     public boolean isSeam(int vertexA, int vertexB) {
         return seams.contains(toEdgeKey(vertexA, vertexB));
     }
@@ -849,12 +811,12 @@ public class RiggedMeshStruct extends StructPackage {
         return seams.size();
     }
 
-    // Every seam's key in ascending order, so a written file is the same for the same seams
     public long[] getSortedSeams() {
 
         long[] sorted = seams.toLongArray();
 
         Arrays.sort(sorted);
+
         return sorted;
     }
 
@@ -862,12 +824,10 @@ public class RiggedMeshStruct extends StructPackage {
         return end == 0 ? (int) (seamKey >>> Integer.SIZE) : (int) seamKey;
     }
 
-    // An edge's key, its lower vertex in the high half
     public static long toEdgeKey(int vertexA, int vertexB) {
         return (long) Math.min(vertexA, vertexB) << Integer.SIZE | Math.max(vertexA, vertexB);
     }
 
-    // Every seam renumbered after a removal, the seams of a removed vertex dropped
     private void remapSeams(IntArrayList remap) {
 
         if (seams.isEmpty())
@@ -889,6 +849,12 @@ public class RiggedMeshStruct extends StructPackage {
 
     private int toUVBase(int faceIndex, int corner) {
         return (faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner) * EngineSetting.RIGGED_MESH_UV_FLOATS;
+    }
+
+    // Utility \\
+
+    private int toPinBit(int faceIndex, int corner, int slot) {
+        return isCornerPinned(faceIndex, corner) ? 1 << slot : 0;
     }
 
     // Accessible \\

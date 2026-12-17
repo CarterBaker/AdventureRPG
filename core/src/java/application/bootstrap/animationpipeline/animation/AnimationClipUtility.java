@@ -1,5 +1,6 @@
 package application.bootstrap.animationpipeline.animation;
 
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -19,38 +20,42 @@ public class AnimationClipUtility extends EngineUtility {
 
     // Sampling \\
 
-    // A morph curve's weight at a phase of its clip
-    public static float sampleMorph(AnimationClipHandle clip, int trackIndex, float phase) {
-        return (float) clip.getMorphTrack(trackIndex).getCurve().evaluate(phase * clip.getDuration());
+    public static float sampleMorph(AnimationClipHandle animationClipHandle, int trackIndex, float phase) {
+        return (float) animationClipHandle.getMorphTrack(trackIndex).getCurve()
+                .evaluate(phase * animationClipHandle.getDuration());
     }
 
     public static void sampleClip(
-            AnimationClipHandle clip,
+            AnimationClipHandle animationClipHandle,
             float phase,
             int boneIndex,
             Vector3 outPosition,
             Vector3 outRotation,
             Vector3 outScale) {
 
-        if (!clip.hasBoneTrack(boneIndex)) {
+        if (!animationClipHandle.hasBoneTrack(boneIndex)) {
             outPosition.set(0f, 0f, 0f);
             outRotation.set(0f, 0f, 0f);
             outScale.set(1f, 1f, 1f);
             return;
         }
 
-        BoneTrackStruct track = clip.getBoneTrack(boneIndex);
-        float time = phase * clip.getDuration();
+        BoneTrackStruct boneTrackStruct = animationClipHandle.getBoneTrack(boneIndex);
+        float time = phase * animationClipHandle.getDuration();
 
-        sampleChannel(track, AnimationChannel.POSITION, time, outPosition);
-        sampleChannel(track, AnimationChannel.ROTATION, time, outRotation);
-        sampleChannel(track, AnimationChannel.SCALE, time, outScale);
+        sampleChannel(boneTrackStruct, AnimationChannel.POSITION, time, outPosition);
+        sampleChannel(boneTrackStruct, AnimationChannel.ROTATION, time, outRotation);
+        sampleChannel(boneTrackStruct, AnimationChannel.SCALE, time, outScale);
     }
 
-    private static void sampleChannel(BoneTrackStruct track, AnimationChannel channel, float time, Vector3 out) {
+    private static void sampleChannel(
+            BoneTrackStruct boneTrackStruct,
+            AnimationChannel channel,
+            float time,
+            Vector3 out) {
         out.set(
-                track.sample(channel.toSlot(0), time),
-                track.sample(channel.toSlot(1), time),
-                track.sample(channel.toSlot(2), time));
+                boneTrackStruct.sample(channel.toSlot(EngineSetting.AXIS_X), time),
+                boneTrackStruct.sample(channel.toSlot(EngineSetting.AXIS_Y), time),
+                boneTrackStruct.sample(channel.toSlot(EngineSetting.AXIS_Z), time));
     }
 }

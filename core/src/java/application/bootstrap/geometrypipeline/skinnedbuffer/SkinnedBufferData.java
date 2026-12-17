@@ -25,16 +25,13 @@ public class SkinnedBufferData extends DataPackage {
     private final RigHandle rigHandle;
     private int boneCapacity;
 
-    // Palette Layout — texel offsets inside one row, and its width
     private int appearanceBase;
     private int morphBase;
     private int morphCount;
     private int rowTexels;
 
-    // Instance Data — one SKINNED_INSTANCE_FLOATS model row per instance
     private float[] instanceData;
 
-    // Instance Data — one palette row of rowTexels texels per instance
     private float[] paletteData;
 
     // Counts
@@ -70,12 +67,10 @@ public class SkinnedBufferData extends DataPackage {
 
     // Layout \\
 
-    // Whether the mesh still holds the morphs and its rig the bones the row was laid out for; an editor can change both
     public boolean matchesMesh() {
         return morphCount == meshHandle.getMorphCount() && boneCapacity == rigHandle.getBoneCount();
     }
 
-    // Lays the row out again for the rig's bones and the mesh's morphs, its storage reallocated empty
     public void relayout() {
 
         resolveRowTexels();
@@ -84,6 +79,7 @@ public class SkinnedBufferData extends DataPackage {
     }
 
     private void resolveRowTexels() {
+
         this.boneCapacity = rigHandle.getBoneCount();
         this.appearanceBase = boneCapacity * EngineSetting.SKINNED_BONE_TEXELS_PER_BONE;
         this.morphBase = appearanceBase + SkinnedAppearanceStruct.getTexelCount();

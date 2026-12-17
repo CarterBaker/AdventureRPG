@@ -143,6 +143,8 @@ public class EngineSetting {
     public static final int AXIS_Z = 2;
     public static final int AXIS_W = 3;
     public static final String[] AXIS_KEYS = { "x", "y", "z" };
+    public static final int AXIS_U_OFFSET = 1;
+    public static final int AXIS_V_OFFSET = 2;
     public static final int BOX_INT_STRIDE = 6;
     public static final int BOX_MAX_X = 3;
     public static final int BOX_MAX_Y = 4;
@@ -196,11 +198,14 @@ public class EngineSetting {
     public static final int HASH_SEED = 17;
     public static final int HASH_PRIME = 31;
     public static final int INDEX_NOT_FOUND = -1;
+    public static final int UNSIGNED_BYTE_MASK = 0xFF;
+    public static final int UNSIGNED_SHORT_MASK = 0xFFFF;
     public static final float DIVISION_EPSILON = 0.001f;
     public static final float PERCENT_MAX = 100f;
     public static final float QUARTER_TURN_DEGREES = 90f;
     public static final float HALF_TURN_DEGREES = 180f;
     public static final float HALF = 0.5f;
+    public static final float FULL_TURN_RADIANS = (float) (Math.PI * 2.0);
     public static final float CLIP_SPACE_SPAN = 2f;
     public static final float SIGNED_UNIT_SPAN = 2f;
     public static final int RADIUS_SIDES = 2;
@@ -452,13 +457,11 @@ public class EngineSetting {
     public static final int ARPG_TOOL_OUTPUT_ARGUMENT = 2;
     public static final String ARPG_TOOL_REPORT_SEALED = "sealed";
     public static final String ARPG_TOOL_REPORT_OPENED = "opened";
-    public static final String ARPG_TOOL_REPORT_COMPACTED = "compacted";
     public static final String ARPG_TOOL_COMMAND_ENCODE = "encode";
     public static final String ARPG_TOOL_COMMAND_DECODE = "decode";
     public static final String ARPG_TOOL_COMMAND_CONVERT = "convert";
     public static final String ARPG_TOOL_COMMAND_EXPORT = "export";
     public static final String ARPG_TOOL_COMMAND_VERIFY = "verify";
-    public static final String ARPG_TOOL_COMMAND_COMPACT = "compact";
     public static final int ARPG_TOOL_EXIT_SUCCESS = 0;
     public static final int ARPG_TOOL_EXIT_FAILURE = 1;
     public static final String ARPG_TOOL_USAGE = String.join("\n",
@@ -466,7 +469,6 @@ public class EngineSetting {
             "  encode <text.json> [file.arpg]  Seal one text file (default target: same name, .arpg).",
             "  decode <file.arpg> [text.json]  Open one sealed file as text (default: print it).",
             "  convert <directory>             Seal every .json below the directory and delete the .json.",
-            "  compact <directory>             Rewrite every quad-entry mesh below the directory in the compact layout.",
             "  export <directory>              Write a .json text copy beside every .arpg below the directory.",
             "  verify <file-or-directory>      Open every .arpg and report any that fail.");
 
@@ -559,6 +561,8 @@ public class EngineSetting {
     public static final int MEGA_CHUNK_SIZE = 4;
     public static final int SUB_BLOCK_DIVISIONS = 2;
     public static final int SUB_VOXEL_RESOLUTION = 16;
+    public static final int SUB_VOXEL_CENTER = SUB_VOXEL_RESOLUTION / 2;
+    public static final float SUB_VOXEL_SIZE = 1f / SUB_VOXEL_RESOLUTION;
     public static final int WORLD_HEIGHT = 64;
 
     // Natural Noise
@@ -764,6 +768,8 @@ public class EngineSetting {
     public static final int SUB_CELL_COLUMN_FRONT_NATURAL = 1;
     public static final int SUB_CELL_COLUMN_FRONT_ARTIFICIAL = 2;
     public static final int SUB_CELL_COLUMN_FRONT_SHIFT = 2;
+    public static final int SUB_CELL_FRONT_OCTANT = 0;
+    public static final int SUB_CELL_GRID_BORDER_CELLS = 2;
 
     // Quad Records
     public static final String QUAD_VAO = "util/vao/QuadVAO";
@@ -779,6 +785,10 @@ public class EngineSetting {
     public static final int QUAD_RECORD_TILE_SHIFT = 16;
     public static final int QUAD_RECORD_STREAM_WORD_BITS = 24;
     public static final int QUAD_RECORD_STREAM_WORD_MASK = (1 << QUAD_RECORD_STREAM_WORD_BITS) - 1;
+    public static final int QUAD_RECORD_STREAM_SECOND_LOW_SHIFT = Integer.SIZE - QUAD_RECORD_STREAM_WORD_BITS;
+    public static final int QUAD_RECORD_STREAM_SECOND_HIGH_SHIFT = QUAD_RECORD_STREAM_WORD_BITS * 2 - Integer.SIZE;
+    public static final int QUAD_RECORD_STREAM_THIRD_LOW_SHIFT = Integer.SIZE * 2 - QUAD_RECORD_STREAM_WORD_BITS * 2;
+    public static final int QUAD_RECORD_STREAM_THIRD_HIGH_SHIFT = QUAD_RECORD_STREAM_WORD_BITS * 3 - Integer.SIZE * 2;
     public static final int QUAD_RECORD_LIQUID_INTS = 2;
     public static final int QUAD_RECORD_LIQUID_SIZE_A_SHIFT = GEOMETRY_META_FACE_BITS;
     public static final int QUAD_RECORD_LIQUID_SIZE_BITS = 4;
@@ -801,6 +811,9 @@ public class EngineSetting {
     public static final float SKINNED_NORMAL_SMOOTH_COSINE = 0.5f;
     public static final int RIGGED_MESH_POSITION_FLOATS = 3;
     public static final int RIGGED_MESH_UV_FLOATS = 2;
+    public static final int RIGGED_MESH_DECLARED_ATTRIBUTES = 2;
+    public static final int RIGGED_MESH_POSITION_ATTRIBUTE = 0;
+    public static final int RIGGED_MESH_UV_ATTRIBUTE = 1;
     public static final int RIGGED_MESH_UV_AUTHORED_BIT = 1;
     public static final int RIGGED_MESH_UV_PIN_SHIFT = 1;
     public static final int RIGGED_MESH_UV_PIN_MASK = 0xF;
@@ -818,6 +831,14 @@ public class EngineSetting {
     public static final boolean[] RIGGED_MESH_ATTRIBUTE_NORMALIZED = {
             false, true, false, true, true, false, false, true };
     public static final int RIGGED_MESH_VERTEX_INTS = 11;
+    public static final int RIGGED_MESH_VERTEX_UV = 3;
+    public static final int RIGGED_MESH_VERTEX_BONES = 4;
+    public static final int RIGGED_MESH_VERTEX_WEIGHTS = 5;
+    public static final int RIGGED_MESH_VERTEX_NORMAL = 6;
+    public static final int RIGGED_MESH_VERTEX_MORPH_START = 7;
+    public static final int RIGGED_MESH_VERTEX_MORPH_COUNT = 8;
+    public static final int RIGGED_MESH_VERTEX_ZONE_TILE = 9;
+    public static final int RIGGED_MESH_VERTEX_MASKS = 10;
     public static final int RIGGED_MESH_UV_SCALE = 65535;
     public static final int RIGGED_MESH_BYTE_SCALE = 255;
     public static final int RIGGED_MESH_NORMAL_SCALE = 511;
@@ -826,8 +847,11 @@ public class EngineSetting {
     public static final int RIGGED_MESH_TILE_LIMIT = 65536;
     public static final int RIGGED_MESH_BONE_LIMIT = 256;
     public static final int RIGGED_MESH_TILE_INTS = 2;
+    public static final int RIGGED_MESH_TILE_SIZE = 1;
     public static final int RIGGED_MESH_VERT_LIMIT = 65536;
+    public static final int RIGGED_MESH_SEAM_VERTICES = 2;
     public static final int RIGGED_MESH_MORPH_ENTRY_FLOATS = 4;
+    public static final int RIGGED_MESH_MORPH_ENTRY_INDEX = 3;
     public static final String[] RIGGED_MESH_NO_MORPHS = {};
     public static final int RIGGED_MESH_MORPH_TEXTURE_WIDTH = 1024;
     public static final float RIGGED_MESH_MORPH_DELTA_EPSILON = 0.000001f;
@@ -843,6 +867,8 @@ public class EngineSetting {
     public static final int SKINNED_BONE_MASK_CAPACITY = SKINNED_BONE_MASK_TEXELS * COLOR_CHANNEL_COUNT
             * SKINNED_BONE_MASK_BITS;
     public static final int SKINNED_OVERLAY_TEXELS = 3;
+    public static final int SKINNED_OVERLAY_REGION_TEXEL = 1;
+    public static final int SKINNED_OVERLAY_RELIEF_TEXEL = 2;
     public static final int SKINNED_VARIANT_TEXELS = 1;
     public static final int SKINNED_MORPH_WEIGHTS_PER_TEXEL = 4;
     public static final String UNIFORM_MORPH_TARGETS = "u_morphTargets";
@@ -860,9 +886,20 @@ public class EngineSetting {
     public static final int SUB_VOXEL_FACE_POSITIVE_X = 1;
     public static final int SUB_VOXEL_FACE_POSITIVE_Y = 4;
     public static final int SUB_VOXEL_FACE_POSITIVE_Z = 0;
-    public static final float SUB_VOXEL_IMPORT_EPSILON = 1e-6f;
-    public static final float SUB_VOXEL_IMPORT_RAY_Y = 0.0137f;
-    public static final float SUB_VOXEL_IMPORT_RAY_Z = 0.0071f;
+    public static final int[][] SUB_VOXEL_FACE_NORMALS = {
+            { 0, 0, 1 }, { 1, 0, 0 }, { 0, 0, -1 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
+    public static final int[] SUB_VOXEL_FACE_AXES = { AXIS_Z, AXIS_X, AXIS_Z, AXIS_X, AXIS_Y, AXIS_Y };
+    public static final int[][] SUB_VOXEL_AXIS_FACES = {
+            { SUB_VOXEL_FACE_NEGATIVE_X, SUB_VOXEL_FACE_POSITIVE_X },
+            { SUB_VOXEL_FACE_NEGATIVE_Y, SUB_VOXEL_FACE_POSITIVE_Y },
+            { SUB_VOXEL_FACE_NEGATIVE_Z, SUB_VOXEL_FACE_POSITIVE_Z } };
+    public static final int[][] SUB_VOXEL_FACE_CORNERS = {
+            { 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1 },
+            { 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1 },
+            { 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0 },
+            { 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0 },
+            { 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1 },
+            { 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0 } };
     public static final int SUB_VOXEL_MAX_PARTS = 255;
     public static final int SUB_VOXEL_MAX_MODEL_BLOCKS = 8;
     public static final String SUB_VOXEL_VAO = "util/vao/SubVoxelVAO";
@@ -871,11 +908,139 @@ public class EngineSetting {
     public static final int SUB_VOXEL_AXIS_COUNT = 3;
     public static final float SUB_VOXEL_WALL_EDGE_SNAP = 0.25f;
     public static final String[] SUB_VOXEL_WALL_AXIS_KEYS = { "x", "y", "z" };
+    public static final int SUB_VOXEL_WALL_AXIS_SHIFT = 60;
+    public static final int SUB_VOXEL_WALL_X_SHIFT = 40;
+    public static final int SUB_VOXEL_WALL_Y_SHIFT = 20;
+    public static final long SUB_VOXEL_WALL_COORDINATE_MASK = (1L << SUB_VOXEL_WALL_Y_SHIFT) - 1;
+    public static final int SUB_VOXEL_QUAD_FACE = 0;
+    public static final int SUB_VOXEL_QUAD_PLANE = 1;
+    public static final int SUB_VOXEL_QUAD_U = 2;
+    public static final int SUB_VOXEL_QUAD_V = 3;
+    public static final int SUB_VOXEL_QUAD_WIDTH = 4;
+    public static final int SUB_VOXEL_QUAD_HEIGHT = 5;
+    public static final int SUB_VOXEL_QUAD_PART = 6;
+    public static final int SUB_VOXEL_QUAD_STRIDE = 7;
+    public static final int SUB_VOXEL_PLANE_WORDS = SUB_VOXEL_RESOLUTION * SUB_VOXEL_RESOLUTION / Long.SIZE;
+    public static final int SUB_VOXEL_BLOCK_PLANE_WORDS = AXIS_COUNT * SUB_VOXEL_RESOLUTION * SUB_VOXEL_PLANE_WORDS;
+    public static final int SUB_VOXEL_WALL_CELL_STRIDE = 3;
+    public static final int SUB_VOXEL_WALL_CELL_ENTRY = 2;
+
+    // Mesh Files
+    public static final String MESH_KEY_RIG = "rig";
+    public static final String MESH_KEY_VAO = "vao";
+    public static final String MESH_KEY_VBO = "vbo";
+    public static final String MESH_KEY_IBO = "ibo";
+    public static final String MESH_KEY_MESH = "mesh";
+    public static final String MESH_KEY_SUB_VOXELS = "subvoxels";
+    public static final String MESH_KEY_VERTICES = "vertices";
+    public static final String MESH_KEY_QUADS = "quads";
+    public static final String MESH_KEY_POSITIONS = "positions";
+    public static final String MESH_KEY_BONES = "bones";
+    public static final String MESH_KEY_INFLUENCE_COUNTS = "influence_counts";
+    public static final String MESH_KEY_INFLUENCE_BONES = "influence_bones";
+    public static final String MESH_KEY_INFLUENCE_WEIGHTS = "influence_weights";
+    public static final String MESH_KEY_FACE_CORNERS = "face_corners";
+    public static final String MESH_KEY_TEXTURES = "textures";
+    public static final String MESH_KEY_QUAD_TEXTURES = "quad_textures";
+    public static final String MESH_KEY_ZONES = "zones";
+    public static final String MESH_KEY_QUAD_ZONES = "quad_zones";
+    public static final String MESH_KEY_QUAD_UV_FLAGS = "quad_uv_flags";
+    public static final String MESH_KEY_QUAD_UVS = "quad_uvs";
+    public static final String MESH_KEY_SEAMS = "seams";
+    public static final String MESH_KEY_MASKS = "masks";
+    public static final String MESH_KEY_MORPHS = "morphs";
+    public static final String MESH_KEY_VALUES = "values";
+    public static final String MESH_KEY_DELTAS = "deltas";
+    public static final String MESH_KEY_NORMALS = "normals";
+
+    // Rig Files
+    public static final String RIG_KEY_BONES = "bones";
+    public static final String RIG_KEY_FOLLOWS = "follows";
+    public static final String RIG_KEY_NAME = "name";
+    public static final String RIG_KEY_POSITION = "position";
+    public static final String RIG_KEY_ROTATION = "rotation";
+    public static final String RIG_KEY_SLIDERS = "sliders";
+    public static final String RIG_KEY_PARENT = "parent";
+    public static final String RIG_KEY_IK = "ik";
+    public static final String RIG_KEY_POLE = "pole";
+    public static final String RIG_KEY_SPRINGS = "springs";
+    public static final String RIG_KEY_STIFFNESS = "stiffness";
+    public static final String RIG_KEY_DAMPING = "damping";
+    public static final String RIG_KEY_GRAVITY = "gravity";
+    public static final String RIG_KEY_DRAG = "drag";
+    public static final String RIG_KEY_RADIUS = "radius";
+    public static final String RIG_KEY_COLLIDERS = "colliders";
+    public static final String RIG_KEY_BONE = "bone";
+    public static final String RIG_KEY_SHAPE = "shape";
+    public static final String RIG_KEY_OFFSET = "offset";
+    public static final String RIG_KEY_START = "start";
+    public static final String RIG_KEY_END = "end";
+    public static final String RIG_KEY_PARTS = "parts";
+    public static final String RIG_KEY_HOLDS = "holds";
+    public static final String RIG_KEY_SHOWS = "shows";
+    public static final String RIG_KEY_FACE = "face";
+    public static final String RIG_KEY_POSES = "poses";
+    public static final String RIG_KEY_SIZE = "size";
+
+    // Rig IK
+    public static final int RIG_IK_CHAIN_BONES = 3;
+    public static final int RIG_IK_ROOT = 0;
+    public static final int RIG_IK_MIDDLE = 1;
+    public static final int RIG_IK_END = 2;
+
+    // Bone Sliders
+    public static final float BONE_SLIDER_MOVE_RANGE = 0.01f;
+    public static final float BONE_SLIDER_TURN_RANGE = 15f;
+    public static final float BONE_SLIDER_SIZE_RANGE = 0.25f;
+    public static final int BONE_SLIDER_KIND_MOVE = 0;
+    public static final int BONE_SLIDER_KIND_TURN = 1;
+    public static final int BONE_SLIDER_KIND_SIZE = 2;
+    public static final float[] BONE_SLIDER_DEFAULT_RANGES = {
+            BONE_SLIDER_MOVE_RANGE, BONE_SLIDER_TURN_RANGE, BONE_SLIDER_SIZE_RANGE };
+
+    // Skinned Variants
+    public static final String SKINNED_VARIANT_KEY_NAME = "name";
+    public static final String SKINNED_VARIANT_KEY_RELIEF = "relief";
+    public static final String SKINNED_VARIANT_KEY_TEXTURE = "texture";
+    public static final String SKINNED_VARIANT_KEY_DEFAULT = "default";
+
+    // Sub-Voxel Files
+    public static final String SUB_VOXEL_KEY_RESOLUTION = "resolution";
+    public static final String SUB_VOXEL_KEY_SIZE = "size";
+    public static final String SUB_VOXEL_KEY_PARTS = "parts";
+    public static final String SUB_VOXEL_KEY_NAME = "name";
+    public static final String SUB_VOXEL_KEY_TEXTURE = "texture";
+    public static final String SUB_VOXEL_KEY_BOXES = "boxes";
+    public static final String SUB_VOXEL_KEY_WALLS = "walls";
+    public static final String SUB_VOXEL_KEY_FROM = "from";
+    public static final String SUB_VOXEL_KEY_TO = "to";
+
+    // Primitive Mesh
+    public static final int PRIMITIVE_VERTEX_POSITION_FLOATS = 2;
+    public static final int PRIMITIVE_RIBBON_VERTICES_PER_STEP = 2;
+    public static final int[] PRIMITIVE_RIBBON_QUAD_CORNERS = { 0, 2, 3, 0, 3, 1 };
+
+    // Macro Mesh
+    public static final int MACRO_VERTEX_FLOAT_COUNT = 6;
+    public static final int MACRO_VERTEX_X = 0;
+    public static final int MACRO_VERTEX_Z = 2;
+    public static final int MACRO_VERTEX_TOP_COLOR = 3;
+    public static final int MACRO_VERTEX_SIDE_COLOR = 4;
+    public static final int MACRO_VERTEX_COVER = 5;
+    public static final int MACRO_TILE_EDGE_COUNT = 4;
+    public static final int MACRO_SKIRT_VERTICES = 2;
+    public static final float MACRO_SKIRT_DEPTH_CELLS = 1f;
+    public static final int MACRO_STAND_IN_SHAPE_INTS = 2;
 
     // Rendering Pipeline
     public static final int COMPOSITE_BUFFER_INITIAL_CAPACITY = 64;
+    public static final int[] DYNAMIC_PACKET_NO_OFFSET_INDICES = {};
+    public static final float[] DYNAMIC_PACKET_NO_OFFSETS = {};
     public static final float MESH_UV_EDGE_INSET_TEXELS = 0.05f;
     public static final int[] QUAD_INDEX_CORNERS = { 0, 1, 2, 2, 3, 0 };
+    public static final int[] QUAD_INDEX_CORNERS_REVERSED = { 0, 3, 2, 2, 1, 0 };
+    public static final int QUAD_CORNER_THIRD = 2;
+    public static final int QUAD_CORNER_FOURTH = 3;
 
     // Animation \\
 
@@ -2915,7 +3080,6 @@ public class EngineSetting {
     public static final float BLOCK_PLACEMENT_INTERVAL = 0.1f;
     public static final float BONE_WEIGHT_SUM_EPSILON = 0.001f;
     public static final float DEFAULT_BONE_SIZE = 0.25f;
-    public static final int RIG_IK_CHAIN_BONES = 3;
     public static final float DEFAULT_ENTITY_SIZE = 1f;
     public static final float DEFAULT_ENTITY_WEIGHT = 1f;
     public static final float DEFAULT_EYE_LEVEL = 0.91f;
@@ -2934,10 +3098,7 @@ public class EngineSetting {
     public static final float FREE_CAMERA_SPRINT_MULTIPLIER = 4f;
     public static final float TURN_RATE_SMOOTHING = 8f;
 
-    // Bone Sliders
-    public static final float BONE_SLIDER_MOVE_RANGE = 0.01f;
-    public static final float BONE_SLIDER_TURN_RANGE = 15f;
-    public static final float BONE_SLIDER_SIZE_RANGE = 0.25f;
+    // Bone Slider Names
     public static final String BONE_SIDE_SUFFIX_LEFT = "_l";
     public static final String BONE_SIDE_SUFFIX_RIGHT = "_r";
     public static final String BONE_SLIDER_NAME_SEPARATOR = "/";
@@ -3381,12 +3542,10 @@ public class EngineSetting {
     public static final int MACRO_TILE_SIZE_BLOCKS = MACRO_CHUNK_SIZE * CHUNK_SIZE;
     public static final int MACRO_RING_REACH_TILES = (int) Math.ceil(MACRO_RENDER_DISTANCE_BLOCKS
             / MACRO_TILE_SIZE_BLOCKS) + 1;
-    public static final float MACRO_SKIRT_DEPTH_CELLS = 1f;
     public static final int MACRO_STREAMING_MARGIN_CHUNKS = MACRO_CHUNK_SIZE;
     public static final String MACRO_STREAMING_THREAD_NAME = "MacroStreaming";
     public static final float MACRO_SURFACE_OFFSET_BLOCKS = BLOCK_SIZE;
     public static final String MACRO_VAO = "util/vao/MacroVAO";
-    public static final int MACRO_VERTEX_FLOAT_COUNT = 6;
     public static final int MAX_MACRO_GPU_UPLOADS_PER_FRAME = 16;
 
     // Macro Water
@@ -4288,7 +4447,12 @@ public class EngineSetting {
 
     // Tree Mesh
     public static final int TREE_EDGE_BITS = 2;
+    public static final int TREE_EDGE_HIGH_U_SHIFT = TREE_EDGE_BITS;
+    public static final int TREE_EDGE_LOW_V_SHIFT = TREE_EDGE_BITS * 2;
+    public static final int TREE_EDGE_HIGH_V_SHIFT = TREE_EDGE_BITS * 3;
     public static final int TREE_HIDER_FLOATS = 5;
+    public static final int TREE_HIDER_RADIUS_H = 3;
+    public static final int TREE_HIDER_RADIUS_V = 4;
     public static final float TREE_LEAF_HIDE_SHARE = 0.66f;
     public static final int TREE_EDGE_CONCAVE = 2;
     public static final int TREE_EDGE_CONVEX = 1;

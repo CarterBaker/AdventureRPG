@@ -68,7 +68,6 @@ class MacroQueueManager extends ManagerPackage {
         this.ringBranch = create(MacroRingBranch.class);
         this.buildBranch = create(MacroBuildBranch.class);
         this.renderBranch = create(MacroRenderBranch.class);
-        create(MacroMeshBranch.class);
         create(MacroCanopyBranch.class);
         create(MacroSettlementBranch.class);
         create(MacroTreeBranch.class);

@@ -29,6 +29,7 @@ public enum AnimationChannel {
     // Constructor \\
 
     AnimationChannel(String field, float defaultValue) {
+
         this.field = field;
         this.defaultValue = defaultValue;
     }

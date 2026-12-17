@@ -16,7 +16,7 @@ import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
-import application.bootstrap.geometrypipeline.rig.RigMathUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.weatherpipeline.wind.WindHandle;
@@ -292,7 +292,7 @@ public class EntityInstance extends InstancePackage {
 
         springTurn.set(0f, entityStateHandle.getBodyYaw(), 0f);
         springScale.set(scale, scale, scale);
-        RigMathUtility.composeLocal(springOrigin, springTurn, springScale, springFrame, springScratchA, springScratchB);
+        TransformUtility.composeLocal(springOrigin, springTurn, springScale, springFrame, springScratchA, springScratchB);
         float travelX = Coordinate2Long.unpackX(delta) * EngineSetting.CHUNK_SIZE + position.x - springPosition.x;
         float travelY = position.y - springPosition.y;
         float travelZ = Coordinate2Long.unpackY(delta) * EngineSetting.CHUNK_SIZE + position.z - springPosition.z;

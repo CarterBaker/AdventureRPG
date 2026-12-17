@@ -19,7 +19,6 @@ public class SubVoxelModelStruct extends StructPackage {
      * generated vertex lands exactly on a sub-voxel boundary.
      */
 
-    // Size — in blocks, and in sub-voxel cells
     private final int blocksX;
     private final int blocksY;
     private final int blocksZ;
@@ -72,39 +71,42 @@ public class SubVoxelModelStruct extends StructPackage {
                 + sizeX * sizeY * (sizeZ + 1)];
     }
 
-    public SubVoxelModelStruct(SubVoxelModelStruct source) {
+    public SubVoxelModelStruct(SubVoxelModelStruct sourceSubVoxelModelStruct) {
 
         // Size
-        this.blocksX = source.blocksX;
-        this.blocksY = source.blocksY;
-        this.blocksZ = source.blocksZ;
-        this.sizeX = source.sizeX;
-        this.sizeY = source.sizeY;
-        this.sizeZ = source.sizeZ;
+        this.blocksX = sourceSubVoxelModelStruct.blocksX;
+        this.blocksY = sourceSubVoxelModelStruct.blocksY;
+        this.blocksZ = sourceSubVoxelModelStruct.blocksZ;
+        this.sizeX = sourceSubVoxelModelStruct.sizeX;
+        this.sizeY = sourceSubVoxelModelStruct.sizeY;
+        this.sizeZ = sourceSubVoxelModelStruct.sizeZ;
 
         // Parts
-        this.parts = new ObjectArrayList<>(source.parts.size());
+        this.parts = new ObjectArrayList<>(sourceSubVoxelModelStruct.parts.size());
 
-        for (int i = 0; i < source.parts.size(); i++) {
-            SubVoxelPartStruct part = source.parts.get(i);
-            this.parts.add(new SubVoxelPartStruct(part.getPartName(), part.getTextureName()));
+        for (int i = 0; i < sourceSubVoxelModelStruct.parts.size(); i++) {
+            SubVoxelPartStruct subVoxelPartStruct = sourceSubVoxelModelStruct.parts.get(i);
+
+            this.parts.add(new SubVoxelPartStruct(subVoxelPartStruct.getPartName(),
+                    subVoxelPartStruct.getTextureName()));
         }
 
         // Cells
-        this.cells = source.cells.clone();
+        this.cells = sourceSubVoxelModelStruct.cells.clone();
 
         // Walls
-        this.walls = source.walls.clone();
+        this.walls = sourceSubVoxelModelStruct.walls.clone();
     }
 
     // Parts \\
 
-    public int addPart(SubVoxelPartStruct part) {
+    public int addPart(SubVoxelPartStruct subVoxelPartStruct) {
 
         if (parts.size() >= EngineSetting.SUB_VOXEL_MAX_PARTS)
             throwException("Sub-voxel model cannot hold more than " + EngineSetting.SUB_VOXEL_MAX_PARTS + " parts.");
 
-        parts.add(part);
+        parts.add(subVoxelPartStruct);
+
         return parts.size() - 1;
     }
 
@@ -119,10 +121,9 @@ public class SubVoxelModelStruct extends StructPackage {
     }
 
     private void removePartEntries(byte[] entries, int removedEntry) {
-
         for (int i = 0; i < entries.length; i++) {
 
-            int entry = entries[i] & 0xFF;
+            int entry = entries[i] & EngineSetting.UNSIGNED_BYTE_MASK;
 
             if (entry == removedEntry)
                 entries[i] = (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL;
@@ -134,6 +135,7 @@ public class SubVoxelModelStruct extends StructPackage {
     public SubVoxelPartStruct getPart(int partIndex) {
 
         verifyPartIndex(partIndex);
+
         return parts.get(partIndex);
     }
 
@@ -160,7 +162,7 @@ public class SubVoxelModelStruct extends StructPackage {
         if (!isFilled(x, y, z))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        return (cells[toCellIndex(x, y, z)] & 0xFF) - 1;
+        return (cells[toCellIndex(x, y, z)] & EngineSetting.UNSIGNED_BYTE_MASK) - 1;
     }
 
     public void setCell(int x, int y, int z, int partIndex) {
@@ -177,9 +179,8 @@ public class SubVoxelModelStruct extends StructPackage {
         cells[toCellIndex(x, y, z)] = (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL;
     }
 
-    // A cell by its index in the grid, as toCellIndex numbers it; empty when the part is INDEX_NOT_FOUND
     public int getCellPartAt(int cellIndex) {
-        return (cells[cellIndex] & 0xFF) - 1;
+        return (cells[cellIndex] & EngineSetting.UNSIGNED_BYTE_MASK) - 1;
     }
 
     public void setCellPartAt(int cellIndex, int partIndex) {
@@ -190,8 +191,8 @@ public class SubVoxelModelStruct extends StructPackage {
         cells[cellIndex] = (byte) (partIndex + 1);
     }
 
-    // Every cube and wall taken away, the parts kept
     public void clear() {
+
         Arrays.fill(cells, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
         Arrays.fill(walls, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
     }
@@ -230,7 +231,7 @@ public class SubVoxelModelStruct extends StructPackage {
         if (!hasWall(axis, x, y, z))
             return EngineSetting.INDEX_NOT_FOUND;
 
-        return (walls[toWallIndex(axis, x, y, z)] & 0xFF) - 1;
+        return (walls[toWallIndex(axis, x, y, z)] & EngineSetting.UNSIGNED_BYTE_MASK) - 1;
     }
 
     public void setWall(int axis, int x, int y, int z, int partIndex) {
@@ -270,18 +271,15 @@ public class SubVoxelModelStruct extends StructPackage {
 
     // Utility \\
 
-    // A cell's index in the grid, x fastest, then y, then z
     public int toCellIndex(int x, int y, int z) {
         return x + sizeX * (y + sizeY * z);
     }
 
-    // Each axis's walls follow the last axis's; the plane coordinate runs fastest, then the two covered axes in the
-    // mesher's u, v order
     private int toWallIndex(int axis, int x, int y, int z) {
 
         int[] position = { x, y, z };
-        int uAxis = (axis + 1) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
         int base = 0;
 
         for (int previous = 0; previous < axis; previous++)
@@ -292,8 +290,8 @@ public class SubVoxelModelStruct extends StructPackage {
     }
 
     private int countWalls(int axis) {
-        return (getSize(axis) + 1) * getSize((axis + 1) % EngineSetting.SUB_VOXEL_AXIS_COUNT)
-                * getSize((axis + 2) % EngineSetting.SUB_VOXEL_AXIS_COUNT);
+        return (getSize(axis) + 1) * getSize((axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT)
+                * getSize((axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT);
     }
 
     private void verifyCell(int x, int y, int z) {
@@ -327,7 +325,6 @@ public class SubVoxelModelStruct extends StructPackage {
         return blocksZ;
     }
 
-    // The model's size on an axis in blocks
     public int getBlocks(int axis) {
         return axis == EngineSetting.AXIS_X ? blocksX : axis == EngineSetting.AXIS_Y ? blocksY : blocksZ;
     }
@@ -344,7 +341,6 @@ public class SubVoxelModelStruct extends StructPackage {
         return sizeZ;
     }
 
-    // The model's size on an axis in sub-voxel cells
     public int getSize(int axis) {
         return axis == EngineSetting.AXIS_X ? sizeX : axis == EngineSetting.AXIS_Y ? sizeY : sizeZ;
     }

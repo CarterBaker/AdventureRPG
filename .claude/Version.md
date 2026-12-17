@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 219
-Task: RenderingShaderCleanup
+Delivery: 220
+Task: GeometryCleanup
 Applied: 2026-12-17
 
 ## Log
@@ -229,3 +229,4 @@ Applied: 2026-12-17
 - 217, 2026-12-13, NpcLiveSchedules
 - 218, 2026-12-15, EngineCore
 - 219, 2026-12-17, RenderingShaderCleanup
+- 220, 2026-12-17, GeometryCleanup

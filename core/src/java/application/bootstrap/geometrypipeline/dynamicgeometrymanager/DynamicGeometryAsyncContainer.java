@@ -1,7 +1,8 @@
-package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
+package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import engine.graphics.color.Color;
 import engine.root.AsyncContainerPackage;
@@ -24,7 +25,7 @@ public class DynamicGeometryAsyncContainer extends AsyncContainerPackage {
     private BitSet batchReturn;
     private BitSet[] subDirectionalBatches;
     private Color vertColorAccumulator;
-    private SubCellGridStruct subCellGrid;
+    private SubCellGridStruct subCellGridStruct;
 
     // Internal \\
 
@@ -33,17 +34,21 @@ public class DynamicGeometryAsyncContainer extends AsyncContainerPackage {
 
         // Internal
         this.directionalBatches = new BitSet[Direction3Vector.LENGTH];
+
         for (int i = 0; i < Direction3Vector.LENGTH; i++)
             directionalBatches[i] = new BitSet();
+
         this.batchReturn = new BitSet();
 
         int subCellCount = ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT * EngineSetting.SUB_BLOCK_OCTANT_COUNT;
 
         this.subDirectionalBatches = new BitSet[Direction3Vector.LENGTH];
+
         for (int i = 0; i < Direction3Vector.LENGTH; i++)
             subDirectionalBatches[i] = new BitSet(subCellCount);
+
         this.vertColorAccumulator = new Color();
-        this.subCellGrid = new SubCellGridStruct(EngineSetting.CHUNK_SIZE);
+        this.subCellGridStruct = new SubCellGridStruct(EngineSetting.CHUNK_SIZE);
     }
 
     // Reset \\
@@ -78,6 +83,6 @@ public class DynamicGeometryAsyncContainer extends AsyncContainerPackage {
     }
 
     public SubCellGridStruct getSubCellGrid() {
-        return subCellGrid;
+        return subCellGridStruct;
     }
 }

@@ -55,12 +55,12 @@ public class VAOData extends DataPackage {
     private static int[] createFloatTypes(int count) {
 
         int[] types = new int[count];
+
         Arrays.fill(types, EngineSetting.GL_FLOAT);
 
         return types;
     }
 
-    // A packed type holds all its components in one word; every other type holds one component per element
     private static int resolveAttrBytes(int size, int type) {
 
         if (type == EngineSetting.GL_INT_2_10_10_10_REV)

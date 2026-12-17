@@ -504,12 +504,11 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `EngineSetting.RIGGED_MESH_MASK_CHANNELS`) and `morphs` (`vertices` beside `values` or three `deltas` each), and
   `normals`, every corner's packed smooth normal. Vertices are numbered as corners first appear, merged by position
   and influences; writing renumbers through `resolveFileVertices`, so never index masks or morphs by
-  `RiggedMeshStruct` order in a file. Only this layout is written (the character tools' save, the ARPG tool's
-  `compact`); a file still in quad entries (`vbo`) is read by `upgrade`, which rewrites its tree first. Stored normals
+  `RiggedMeshStruct` order in a file. It is the only rigged layout: a file in any other fails loudly at load. Stored normals
   serve the load only (`MeshManager.parseRiggedNormals`); any rebuild of an edited mesh computes them. The finished
   GPU blocks are never stored: they hold tile IDs and bone numbers assigned at run time, and building them takes a
-  few milliseconds. Static quad meshes take the same idea through `MeshLayoutUtility`: `mesh.vertices` (every float
-  of each distinct vertex) and `mesh.quads`.
+  few milliseconds. Static quad meshes take the same idea: `mesh.vertices` (every float of each distinct vertex) and
+  `mesh.quads`, expanded by `MeshBuilder`.
 - **Import and Export.** The File menu's Import and Export move the mesh being edited to and from a
   `.glb` (`CharacterModelBranch`; see `.claude/docs/GLTF.md`). Import replaces the open mesh as one edit; Save writes it.
 - **GPU path.** `RiggedMeshGeometryUtility` packs every corner into `RIGGED_MESH_VERTEX_INTS` words (44 bytes: float

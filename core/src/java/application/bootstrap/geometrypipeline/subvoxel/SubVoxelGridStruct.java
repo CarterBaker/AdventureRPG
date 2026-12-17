@@ -31,11 +31,6 @@ public class SubVoxelGridStruct extends StructPackage {
      */
 
     // Settings
-    private static final int RESOLUTION = EngineSetting.SUB_VOXEL_RESOLUTION;
-    private static final int WALL_AXIS_SHIFT = 60;
-    private static final int WALL_X_SHIFT = 40;
-    private static final int WALL_Y_SHIFT = 20;
-    private static final long WALL_COORDINATE_MASK = (1L << WALL_Y_SHIFT) - 1;
 
     // Cells
     private final Long2ObjectOpenHashMap<byte[]> block2Cells;
@@ -76,18 +71,19 @@ public class SubVoxelGridStruct extends StructPackage {
         return getPart(x, y, z) != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The zero-based part index filling a cell, INDEX_NOT_FOUND when it is empty
     public int getPart(int x, int y, int z) {
 
         if (x < 0 || y < 0 || z < 0)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        byte[] cells = findCells(Coordinate3Long.pack(x / RESOLUTION, y / RESOLUTION, z / RESOLUTION));
+        byte[] cells = findCells(Coordinate3Long.pack(x / EngineSetting.SUB_VOXEL_RESOLUTION,
+                y / EngineSetting.SUB_VOXEL_RESOLUTION, z / EngineSetting.SUB_VOXEL_RESOLUTION));
 
         if (cells == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        int entry = cells[toCellIndex(x % RESOLUTION, y % RESOLUTION, z % RESOLUTION)] & 0xFF;
+        int entry = cells[toCellIndex(x % EngineSetting.SUB_VOXEL_RESOLUTION, y % EngineSetting.SUB_VOXEL_RESOLUTION,
+                z % EngineSetting.SUB_VOXEL_RESOLUTION)] & EngineSetting.UNSIGNED_BYTE_MASK;
 
         return entry == EngineSetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
     }
@@ -104,12 +100,11 @@ public class SubVoxelGridStruct extends StructPackage {
 
         verifyCell(x, y, z);
 
-        if (findCells(Coordinate3Long.pack(x / RESOLUTION, y / RESOLUTION, z / RESOLUTION)) != null)
+        if (findCells(Coordinate3Long.pack(x / EngineSetting.SUB_VOXEL_RESOLUTION,
+                y / EngineSetting.SUB_VOXEL_RESOLUTION, z / EngineSetting.SUB_VOXEL_RESOLUTION)) != null)
             writeCell(x, y, z, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
     }
 
-    // Every cell of an inclusive-minimum, exclusive-maximum box set to one part — or, when onlyEmpty, only the cells
-    // still empty. A block the box wholly covers takes the part's uniform cells instead of being written cell by cell
     public void fillBox(
             int minX,
             int minY,
@@ -126,26 +121,32 @@ public class SubVoxelGridStruct extends StructPackage {
         verifyCell(minX, minY, minZ);
         verifyPart(partIndex);
 
-        for (int blockZ = minZ / RESOLUTION; blockZ <= (maxZ - 1) / RESOLUTION; blockZ++)
-            for (int blockY = minY / RESOLUTION; blockY <= (maxY - 1) / RESOLUTION; blockY++)
-                for (int blockX = minX / RESOLUTION; blockX <= (maxX - 1) / RESOLUTION; blockX++) {
+        for (int blockZ = minZ / EngineSetting.SUB_VOXEL_RESOLUTION; blockZ <= (maxZ
+                - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockZ++)
+            for (int blockY = minY / EngineSetting.SUB_VOXEL_RESOLUTION; blockY <= (maxY
+            - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockY++)
+                for (int blockX = minX / EngineSetting.SUB_VOXEL_RESOLUTION; blockX <= (maxX
+                - 1) / EngineSetting.SUB_VOXEL_RESOLUTION; blockX++) {
 
-                    int fromX = Math.max(minX - blockX * RESOLUTION, 0);
-                    int fromY = Math.max(minY - blockY * RESOLUTION, 0);
-                    int fromZ = Math.max(minZ - blockZ * RESOLUTION, 0);
-                    int toX = Math.min(maxX - blockX * RESOLUTION, RESOLUTION);
-                    int toY = Math.min(maxY - blockY * RESOLUTION, RESOLUTION);
-                    int toZ = Math.min(maxZ - blockZ * RESOLUTION, RESOLUTION);
+                    int fromX = Math.max(minX - blockX * EngineSetting.SUB_VOXEL_RESOLUTION, 0);
+                    int fromY = Math.max(minY - blockY * EngineSetting.SUB_VOXEL_RESOLUTION, 0);
+                    int fromZ = Math.max(minZ - blockZ * EngineSetting.SUB_VOXEL_RESOLUTION, 0);
+                    int toX = Math.min(maxX - blockX * EngineSetting.SUB_VOXEL_RESOLUTION,
+                            EngineSetting.SUB_VOXEL_RESOLUTION);
+                    int toY = Math.min(maxY - blockY * EngineSetting.SUB_VOXEL_RESOLUTION,
+                            EngineSetting.SUB_VOXEL_RESOLUTION);
+                    int toZ = Math.min(maxZ - blockZ * EngineSetting.SUB_VOXEL_RESOLUTION,
+                            EngineSetting.SUB_VOXEL_RESOLUTION);
 
                     if (fromX == 0 && fromY == 0 && fromZ == 0
-                            && toX == RESOLUTION && toY == RESOLUTION && toZ == RESOLUTION)
+                            && toX == EngineSetting.SUB_VOXEL_RESOLUTION && toY == EngineSetting.SUB_VOXEL_RESOLUTION
+                            && toZ == EngineSetting.SUB_VOXEL_RESOLUTION)
                         fillBlock(blockX, blockY, blockZ, partIndex, onlyEmpty);
                     else
                         fillInBlock(blockX, blockY, blockZ, fromX, fromY, fromZ, toX, toY, toZ, partIndex, onlyEmpty);
                 }
     }
 
-    // A box inside one block, in cells from the block's corner, written a row at a time
     private void fillInBlock(
             int blockX,
             int blockY,
@@ -188,9 +189,11 @@ public class SubVoxelGridStruct extends StructPackage {
 
     private void writeCell(int x, int y, int z, byte entry) {
 
-        long block = Coordinate3Long.pack(x / RESOLUTION, y / RESOLUTION, z / RESOLUTION);
+        long block = Coordinate3Long.pack(x / EngineSetting.SUB_VOXEL_RESOLUTION,
+                y / EngineSetting.SUB_VOXEL_RESOLUTION, z / EngineSetting.SUB_VOXEL_RESOLUTION);
         byte[] cells = findCells(block);
-        int index = toCellIndex(x % RESOLUTION, y % RESOLUTION, z % RESOLUTION);
+        int index = toCellIndex(x % EngineSetting.SUB_VOXEL_RESOLUTION, y % EngineSetting.SUB_VOXEL_RESOLUTION,
+                z % EngineSetting.SUB_VOXEL_RESOLUTION);
 
         if (cells != null && cells[index] == entry)
             return;
@@ -201,7 +204,6 @@ public class SubVoxelGridStruct extends StructPackage {
         cells[index] = entry;
     }
 
-    // A private copy of a block's cells, from its uniform cells or empty, stored in its place
     private byte[] detachCells(long block, byte[] shared) {
 
         byte[] cells = cellPool.isEmpty() ? new byte[EngineSetting.SUB_VOXEL_CELL_COUNT] : cellPool.pop();
@@ -218,8 +220,6 @@ public class SubVoxelGridStruct extends StructPackage {
 
     // Blocks \\
 
-    // A whole block given to one part, sharing that part's uniform cells — or, when onlyEmpty, only a block nothing
-    // fills yet
     public void fillBlock(int blockX, int blockY, int blockZ, int partIndex, boolean onlyEmpty) {
 
         verifyCell(blockX, blockY, blockZ);
@@ -231,7 +231,8 @@ public class SubVoxelGridStruct extends StructPackage {
         if (existing != null && onlyEmpty) {
 
             if (getUniformPart(existing) == EngineSetting.INDEX_NOT_FOUND)
-                fillInBlock(blockX, blockY, blockZ, 0, 0, 0, RESOLUTION, RESOLUTION, RESOLUTION, partIndex, true);
+                fillInBlock(blockX, blockY, blockZ, 0, 0, 0, EngineSetting.SUB_VOXEL_RESOLUTION,
+                EngineSetting.SUB_VOXEL_RESOLUTION, EngineSetting.SUB_VOXEL_RESOLUTION, partIndex, true);
 
             return;
         }
@@ -242,7 +243,6 @@ public class SubVoxelGridStruct extends StructPackage {
         lastCells = block2Cells.get(block);
     }
 
-    // Every block whose cells are all one part shares that part's uniform cells instead
     public void collapseUniformBlocks() {
 
         ObjectIterator<Long2ObjectMap.Entry<byte[]>> iterator = block2Cells.long2ObjectEntrySet().fastIterator();
@@ -255,7 +255,7 @@ public class SubVoxelGridStruct extends StructPackage {
             if (getUniformPart(cells) != EngineSetting.INDEX_NOT_FOUND || !isSinglePart(cells))
                 continue;
 
-            entry.setValue(resolveUniformCells((cells[0] & 0xFF) - 1));
+            entry.setValue(resolveUniformCells((cells[0] & EngineSetting.UNSIGNED_BYTE_MASK) - 1));
             releaseCells(cells);
         }
 
@@ -277,14 +277,12 @@ public class SubVoxelGridStruct extends StructPackage {
         return true;
     }
 
-    // The zero-based part a block's cells wholly belong to when they are that part's uniform cells, else
-    // INDEX_NOT_FOUND
     public int getUniformPart(byte[] cells) {
 
         if (cells == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        int entry = cells[0] & 0xFF;
+        int entry = cells[0] & EngineSetting.UNSIGNED_BYTE_MASK;
 
         if (entry == EngineSetting.SUB_VOXEL_EMPTY_CELL || cells != uniformCells[entry - 1])
             return EngineSetting.INDEX_NOT_FOUND;
@@ -309,7 +307,6 @@ public class SubVoxelGridStruct extends StructPackage {
         return block2Cells.keySet();
     }
 
-    // The cells of one block, one byte each in toCellIndex() order, null when nothing fills it — read only
     public byte[] getBlockCells(int blockX, int blockY, int blockZ) {
 
         if (blockX < 0 || blockY < 0 || blockZ < 0)
@@ -332,13 +329,12 @@ public class SubVoxelGridStruct extends StructPackage {
         return x >= 0 && y >= 0 && z >= 0 && wall2Part.containsKey(packWall(axis, x, y, z));
     }
 
-    // The zero-based part of a wall, INDEX_NOT_FOUND when there is none
     public int getWallPart(int axis, int x, int y, int z) {
 
         if (x < 0 || y < 0 || z < 0)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        int entry = wall2Part.get(packWall(axis, x, y, z)) & 0xFF;
+        int entry = wall2Part.get(packWall(axis, x, y, z)) & EngineSetting.UNSIGNED_BYTE_MASK;
 
         return entry == EngineSetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
     }
@@ -360,28 +356,29 @@ public class SubVoxelGridStruct extends StructPackage {
     }
 
     public static long packWall(int axis, int x, int y, int z) {
-        return ((long) axis << WALL_AXIS_SHIFT) | ((long) x << WALL_X_SHIFT) | ((long) y << WALL_Y_SHIFT) | z;
+        return ((long) axis << EngineSetting.SUB_VOXEL_WALL_AXIS_SHIFT)
+                | ((long) x << EngineSetting.SUB_VOXEL_WALL_X_SHIFT)
+                | ((long) y << EngineSetting.SUB_VOXEL_WALL_Y_SHIFT) | z;
     }
 
     public static int unpackWallAxis(long wall) {
-        return (int) (wall >>> WALL_AXIS_SHIFT);
+        return (int) (wall >>> EngineSetting.SUB_VOXEL_WALL_AXIS_SHIFT);
     }
 
     public static int unpackWallX(long wall) {
-        return (int) ((wall >>> WALL_X_SHIFT) & WALL_COORDINATE_MASK);
+        return (int) ((wall >>> EngineSetting.SUB_VOXEL_WALL_X_SHIFT) & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     public static int unpackWallY(long wall) {
-        return (int) ((wall >>> WALL_Y_SHIFT) & WALL_COORDINATE_MASK);
+        return (int) ((wall >>> EngineSetting.SUB_VOXEL_WALL_Y_SHIFT) & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     public static int unpackWallZ(long wall) {
-        return (int) (wall & WALL_COORDINATE_MASK);
+        return (int) (wall & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     // Reset \\
 
-    // Empties the grid, keeping every private cell array for the next fill
     public void clear() {
 
         for (byte[] cells : block2Cells.values())
@@ -429,8 +426,7 @@ public class SubVoxelGridStruct extends StructPackage {
                     + EngineSetting.SUB_VOXEL_MAX_PARTS + " parts a grid can hold.");
     }
 
-    // A cell's index inside its block's cells, from its coordinates inside that block
     public static int toCellIndex(int x, int y, int z) {
-        return x + RESOLUTION * (y + RESOLUTION * z);
+        return x + EngineSetting.SUB_VOXEL_RESOLUTION * (y + EngineSetting.SUB_VOXEL_RESOLUTION * z);
     }
 }
