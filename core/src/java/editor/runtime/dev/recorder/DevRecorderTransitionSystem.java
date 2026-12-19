@@ -2,6 +2,7 @@ package editor.runtime.dev.recorder;
 
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -14,8 +15,8 @@ import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
-import editor.runtime.dev.DevContext;
 import editor.runtime.EditorSetting;
+import editor.runtime.dev.DevContext;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
@@ -76,10 +77,10 @@ public class DevRecorderTransitionSystem extends SystemPackage {
         this.mixParams = new Vector4();
         this.sideParams = new Vector4();
         this.destRect = new Vector4(
-                EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                EngineSetting.BLIT_FULLSCREEN_SENTINEL);
+                RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                RenderSetting.BLIT_FULLSCREEN_SENTINEL);
         this.resolution = new Vector2();
     }
 
@@ -170,7 +171,7 @@ public class DevRecorderTransitionSystem extends SystemPackage {
 
             this.blendModel = create(ModelInstance.class);
             blendModel.constructor(
-                    meshManager.getMeshHandleFromMeshName(EngineSetting.DEFAULT_BLIT_MESH).getMeshData(), material);
+                    meshManager.getMeshHandleFromMeshName(RenderSetting.DEFAULT_BLIT_MESH).getMeshData(), material);
         }
 
         for (int i = 0; i < sides.length; i++)

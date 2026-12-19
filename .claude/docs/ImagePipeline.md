@@ -23,7 +23,7 @@ still applies in full.
 | `imagebrush/ImageBrushStruct`, `imagehistory/ImageHistoryStruct`, `imageregion/ImageRegionStruct`, `imagemap/MapGenerateScratchStruct` | What a stroke paints with, one undo step, the box a change touched, the scratch maps are worked in |
 | `util/` | `ImageColorUtility` (RGBA8888 mixing, red in the top byte), `ImageMap`, `ImageStroke`, `MapPaintRule`, `MapGenerator`, `MapGenerateOption`, `MapGenerateUtility` |
 
-Constants: the `// Image \\` header of `EngineSetting`, label Images And Brushes: the layered images, their strokes,
+Constants: `ImageSetting` beside `ImagePipeline`, label Images And Brushes: the layered images, their strokes,
 history and maps, and the brush tips. The brush tips themselves are the brush pipeline's (`BrushUtility`).
 
 ## Who owns each operation

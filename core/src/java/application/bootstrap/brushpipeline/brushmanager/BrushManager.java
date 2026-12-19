@@ -2,6 +2,7 @@ package application.bootstrap.brushpipeline.brushmanager;
 
 import application.bootstrap.brushpipeline.brush.BrushData;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.imagepipeline.ImageSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -56,7 +57,7 @@ public class BrushManager extends ManagerPackage {
     @Override
     protected void awake() {
         internalLoader.requestAll();
-        this.activeBrush = getBrushHandleFromBrushName(EngineSetting.BRUSH_DEFAULT);
+        this.activeBrush = getBrushHandleFromBrushName(ImageSetting.BRUSH_DEFAULT);
     }
 
     // Management \\
@@ -105,7 +106,7 @@ public class BrushManager extends ManagerPackage {
         brushThumbnailBranch.release(brushHandle.getBrushID());
 
         if (brushHandle == activeBrush)
-            this.activeBrush = getBrushHandleFromBrushName(EngineSetting.BRUSH_DEFAULT);
+            this.activeBrush = getBrushHandleFromBrushName(ImageSetting.BRUSH_DEFAULT);
 
         notifyChanged();
     }

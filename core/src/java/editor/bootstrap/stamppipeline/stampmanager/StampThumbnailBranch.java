@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.runtime.EditorSetting;
@@ -59,9 +60,9 @@ class StampThumbnailBranch extends BranchPackage {
         this.shades = new float[texelCount];
         this.depths = new float[texelCount];
         this.texels = BufferUtility.newByteBuffer(texelCount * EngineSetting.COLOR_CHANNEL_COUNT);
-        this.cornerX = new float[EngineSetting.QUAD_VERTEX_COUNT];
-        this.cornerY = new float[EngineSetting.QUAD_VERTEX_COUNT];
-        this.cornerZ = new float[EngineSetting.QUAD_VERTEX_COUNT];
+        this.cornerX = new float[RenderSetting.QUAD_VERTEX_COUNT];
+        this.cornerY = new float[RenderSetting.QUAD_VERTEX_COUNT];
+        this.cornerZ = new float[RenderSetting.QUAD_VERTEX_COUNT];
         this.edgeA = new Vector3();
         this.edgeB = new Vector3();
     }

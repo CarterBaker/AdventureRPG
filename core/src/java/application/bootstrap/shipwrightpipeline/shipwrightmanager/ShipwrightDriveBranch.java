@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -481,12 +482,12 @@ class ShipwrightDriveBranch extends BranchPackage {
         float absZ = Math.abs(z);
 
         if (absX >= absY && absX >= absZ)
-            return x >= 0f ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_X : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_X;
+            return x >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_X : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_X;
 
         if (absY >= absZ)
-            return y >= 0f ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_Y : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_Y;
+            return y >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Y : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Y;
 
-        return z >= 0f ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_Z;
+        return z >= 0f ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Z;
     }
 
     // The highest sub-voxel any part built so far reaches

@@ -1,14 +1,15 @@
 package application.bootstrap.entitypipeline.animationtree;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animation.AnimationClipUtility;
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import engine.util.mathematics.extras.TransformUtility;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector3;
@@ -649,8 +650,8 @@ public class AnimationStateHandle extends HandlePackage {
             return 1f;
 
         return Math.max(
-                EngineSetting.ANIMATION_RATE_SCALE_MIN,
-                Math.min(EngineSetting.ANIMATION_RATE_SCALE_MAX, value / edge));
+                AnimationSetting.ANIMATION_RATE_SCALE_MIN,
+                Math.min(AnimationSetting.ANIMATION_RATE_SCALE_MAX, value / edge));
     }
 
     private void resolveBracket(AnimationNodeStruct node) {

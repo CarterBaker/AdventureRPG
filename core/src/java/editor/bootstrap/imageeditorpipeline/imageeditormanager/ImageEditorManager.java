@@ -1,12 +1,9 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
-import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import java.io.File;
 
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
@@ -16,14 +13,18 @@ import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.ImageStroke;
 import application.bootstrap.imagepipeline.util.MapGenerateUtility;
 import application.bootstrap.imagepipeline.util.MapPaintRule;
+import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
+import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.assets.image.Pixmap;
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
@@ -144,7 +145,7 @@ public class ImageEditorManager extends ManagerPackage {
             for (int x = 0; x < width; x++)
                 pixmap.drawPixel(x, y, background);
 
-        imageEditorLayerBranch.openLayer(project, pixmap, EngineSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
+        imageEditorLayerBranch.openLayer(project, pixmap, ImageSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
         imageEditorLayerBranch.recompositeAll(project);
         project.getStack().markLayersChanged(true);
         activate(project);

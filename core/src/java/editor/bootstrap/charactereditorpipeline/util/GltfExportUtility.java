@@ -5,8 +5,10 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -79,12 +81,12 @@ public class GltfExportUtility extends EngineUtility {
         int faceCount = mesh.getFaceCount();
 
         key2Vertex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
-        export.quads = new int[faceCount * EngineSetting.QUAD_VERTEX_COUNT];
+        export.quads = new int[faceCount * RenderSetting.QUAD_VERTEX_COUNT];
 
         for (int f = 0; f < faceCount; f++)
             for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
 
-                int corner = f * EngineSetting.QUAD_VERTEX_COUNT + c;
+                int corner = f * RenderSetting.QUAD_VERTEX_COUNT + c;
                 float u = mesh.getFaceU(f, c);
                 float v = mesh.getFaceV(f, c);
 
@@ -114,9 +116,9 @@ public class GltfExportUtility extends EngineUtility {
         int vertexCount = export.meshVertices.size();
         float[] positions = new float[vertexCount * 3];
         float[] normals = new float[vertexCount * 3];
-        float[] weights = new float[vertexCount * EngineSetting.MAX_BONE_INFLUENCES];
-        float[] masks = new float[vertexCount * EngineSetting.RIGGED_MESH_MASK_FLOATS];
-        int[] joints = new int[vertexCount * EngineSetting.MAX_BONE_INFLUENCES];
+        float[] weights = new float[vertexCount * GeometrySetting.MAX_BONE_INFLUENCES];
+        float[] masks = new float[vertexCount * GeometrySetting.RIGGED_MESH_MASK_FLOATS];
+        int[] joints = new int[vertexCount * GeometrySetting.MAX_BONE_INFLUENCES];
         float[] inverseBinds = new float[rigHandle.getBoneCount() * EditorSetting.GLTF_MATRIX_FLOATS];
 
         for (int i = 0; i < vertexCount; i++) {
@@ -129,12 +131,12 @@ public class GltfExportUtility extends EngineUtility {
             unpackNormal(export.normals.getInt(i), normals, i * 3);
 
             for (int n = 0; n < mesh.getInfluenceCount(vertexIndex); n++) {
-                joints[i * EngineSetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceBone(vertexIndex, n);
-                weights[i * EngineSetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceWeight(vertexIndex, n);
+                joints[i * GeometrySetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceBone(vertexIndex, n);
+                weights[i * GeometrySetting.MAX_BONE_INFLUENCES + n] = mesh.getInfluenceWeight(vertexIndex, n);
             }
 
-            for (int m = 0; m < EngineSetting.RIGGED_MESH_MASK_FLOATS; m++)
-                masks[i * EngineSetting.RIGGED_MESH_MASK_FLOATS + m] = mesh.getMask(vertexIndex, m);
+            for (int m = 0; m < GeometrySetting.RIGGED_MESH_MASK_FLOATS; m++)
+                masks[i * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m] = mesh.getMask(vertexIndex, m);
         }
 
         for (int b = 0; b < rigHandle.getBoneCount(); b++)
@@ -160,10 +162,11 @@ public class GltfExportUtility extends EngineUtility {
 
         for (int a = 0; a < 3; a++) {
 
-            int bits = packed >> (a * EngineSetting.RIGGED_MESH_NORMAL_BITS) & EngineSetting.RIGGED_MESH_NORMAL_MASK;
-            int shift = Integer.SIZE - EngineSetting.RIGGED_MESH_NORMAL_BITS;
+            int bits = packed >> (a * GeometrySetting.RIGGED_MESH_NORMAL_BITS)
+                    & GeometrySetting.RIGGED_MESH_NORMAL_MASK;
+            int shift = Integer.SIZE - GeometrySetting.RIGGED_MESH_NORMAL_BITS;
 
-            normals[base + a] = (bits << shift >> shift) / (float) EngineSetting.RIGGED_MESH_NORMAL_SCALE;
+            normals[base + a] = (bits << shift >> shift) / (float) GeometrySetting.RIGGED_MESH_NORMAL_SCALE;
             length += normals[base + a] * normals[base + a];
         }
 
@@ -236,12 +239,12 @@ public class GltfExportUtility extends EngineUtility {
                 export.materials.add(materialArpg);
             }
 
-            int base = f * EngineSetting.QUAD_VERTEX_COUNT;
+            int base = f * RenderSetting.QUAD_VERTEX_COUNT;
             int corners = mesh.getFaceCornerCount(f);
             int start = export.quads[base] == fans.getInt(material) ? corners - 2 : 0;
-            int indexCount = corners == EngineSetting.TRIANGLE_VERTEX_COUNT
-                    ? EngineSetting.TRIANGLE_INDEX_COUNT
-                    : EngineSetting.QUAD_INDEX_COUNT;
+            int indexCount = corners == RenderSetting.TRIANGLE_VERTEX_COUNT
+                    ? GeometrySetting.TRIANGLE_INDEX_COUNT
+                    : RenderSetting.QUAD_INDEX_COUNT;
             IntArrayList indices = triangles.get(material);
 
             for (int i = 0; i < indexCount; i++)
@@ -509,7 +512,8 @@ public class GltfExportUtility extends EngineUtility {
     }
 
     private static int align(int length) {
-        return (length + EditorSetting.GLTF_ALIGNMENT - 1) / EditorSetting.GLTF_ALIGNMENT * EditorSetting.GLTF_ALIGNMENT;
+        return (length + EditorSetting.GLTF_ALIGNMENT - 1) / EditorSetting.GLTF_ALIGNMENT
+                * EditorSetting.GLTF_ALIGNMENT;
     }
 
     private static final class ExportStruct extends StructPackage {

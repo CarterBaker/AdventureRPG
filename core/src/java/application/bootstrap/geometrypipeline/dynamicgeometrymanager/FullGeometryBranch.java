@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
@@ -14,7 +15,6 @@ import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate3Int;
 import engine.util.mathematics.extras.Direction3Vector;
 
@@ -51,7 +51,7 @@ class FullGeometryBranch extends BranchPackage {
 
         // Settings
         this.divisions = SubBlockUtility.DIVISIONS;
-        this.maxMergeExtent = EngineSetting.GEOMETRY_MAX_MERGE_EXTENT;
+        this.maxMergeExtent = GeometrySetting.GEOMETRY_MAX_MERGE_EXTENT;
     }
 
     @Override

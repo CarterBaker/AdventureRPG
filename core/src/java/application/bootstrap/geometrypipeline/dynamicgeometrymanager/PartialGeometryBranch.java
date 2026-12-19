@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
@@ -46,7 +47,7 @@ class PartialGeometryBranch extends BranchPackage {
         // Settings
         this.divisions = SubBlockUtility.DIVISIONS;
         this.subChunkSize = EngineSetting.CHUNK_SIZE * divisions;
-        this.maxMergeExtent = EngineSetting.GEOMETRY_MAX_MERGE_EXTENT;
+        this.maxMergeExtent = GeometrySetting.GEOMETRY_MAX_MERGE_EXTENT;
     }
 
     @Override

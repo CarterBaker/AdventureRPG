@@ -1,6 +1,6 @@
 package application.bootstrap.imagepipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.imagepipeline.ImageSetting;
 
 public enum MapGenerateOption {
 
@@ -109,7 +109,7 @@ public enum MapGenerateOption {
     }
 
     public boolean isOn(float[] values) {
-        return values[ordinal()] >= EngineSetting.MAP_GENERATE_TOGGLE_ON;
+        return values[ordinal()] >= ImageSetting.MAP_GENERATE_TOGGLE_ON;
     }
 
     public float clamp(float value) {

@@ -2,6 +2,7 @@ package application.bootstrap.animationpipeline.animationmanager;
 
 import java.io.File;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.EngineSetting;
@@ -106,8 +107,8 @@ public class AnimationManager extends ManagerPackage {
     }
 
     private boolean isPoseClip(String clipName) {
-        return clipName.startsWith(EngineSetting.ANIMATION_POSE_FOLDER + EngineSetting.PATH_SEPARATOR)
-                || clipName.contains(EngineSetting.PATH_SEPARATOR + EngineSetting.ANIMATION_POSE_FOLDER
+        return clipName.startsWith(AnimationSetting.ANIMATION_POSE_FOLDER + EngineSetting.PATH_SEPARATOR)
+                || clipName.contains(EngineSetting.PATH_SEPARATOR + AnimationSetting.ANIMATION_POSE_FOLDER
                         + EngineSetting.PATH_SEPARATOR);
     }
 }

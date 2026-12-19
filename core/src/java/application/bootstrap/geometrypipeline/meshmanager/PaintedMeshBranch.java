@@ -2,10 +2,12 @@ package application.bootstrap.geometrypipeline.meshmanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -54,7 +56,7 @@ public class PaintedMeshBranch extends BranchPackage {
         this.vertices = new FloatArrayList();
         this.indices = new ShortArrayList();
         this.faceTiles = new IntArrayList();
-        this.corners = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+        this.corners = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
         this.normal = new float[EngineSetting.AXIS_COUNT];
     }
 
@@ -83,17 +85,17 @@ public class PaintedMeshBranch extends BranchPackage {
 
         RiggedMeshStruct riggedMeshStruct = meshManager.parseRiggedMesh(meshArpg, meshPath);
         int faceCount = riggedMeshStruct.getFaceCount();
-        int vertexCount = faceCount * EngineSetting.QUAD_VERTEX_COUNT;
+        int vertexCount = faceCount * RenderSetting.QUAD_VERTEX_COUNT;
 
-        if (vertexCount > EngineSetting.MESH_VERT_LIMIT)
+        if (vertexCount > GeometrySetting.MESH_VERT_LIMIT)
             return throwException("Item '" + itemName + "' is painted with mesh '" + meshPath + "', whose "
-                    + vertexCount + " vertices pass the mesh limit of " + EngineSetting.MESH_VERT_LIMIT + ".");
+                    + vertexCount + " vertices pass the mesh limit of " + GeometrySetting.MESH_VERT_LIMIT + ".");
 
         vertices.clear();
         indices.clear();
         faceTiles.clear();
         vertices.ensureCapacity(vertexCount * EngineSetting.PAINTED_ITEM_VERTEX_STRIDE);
-        indices.ensureCapacity(faceCount * EngineSetting.QUAD_INDEX_COUNT);
+        indices.ensureCapacity(faceCount * RenderSetting.QUAD_INDEX_COUNT);
         faceTiles.ensureCapacity(faceCount);
 
         for (int face = 0; face < faceCount; face++) {
@@ -136,17 +138,17 @@ public class PaintedMeshBranch extends BranchPackage {
             vertices.add(tile);
         }
 
-        int indexCount = cornerCount == EngineSetting.TRIANGLE_VERTEX_COUNT
-                ? EngineSetting.TRIANGLE_INDEX_COUNT
-                : EngineSetting.QUAD_INDEX_COUNT;
+        int indexCount = cornerCount == RenderSetting.TRIANGLE_VERTEX_COUNT
+                ? GeometrySetting.TRIANGLE_INDEX_COUNT
+                : RenderSetting.QUAD_INDEX_COUNT;
 
         for (int i = 0; i < indexCount; i++)
-            indices.add((short) (base + EngineSetting.QUAD_INDEX_CORNERS[i]));
+            indices.add((short) (base + GeometrySetting.QUAD_INDEX_CORNERS[i]));
     }
 
     private void resolveFaceNormal(RiggedMeshStruct riggedMeshStruct, int face) {
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
             int vertex = riggedMeshStruct.getFaceVertex(face, corner);
             int offset = corner * EngineSetting.AXIS_COUNT;

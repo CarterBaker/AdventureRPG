@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.quadbuffermanager;
 
 import java.nio.IntBuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.graphics.gl.GL20;
 import engine.graphics.gl.GL30;
 import engine.root.EngineContext;
@@ -53,7 +54,7 @@ class QuadBufferGLSLUtility extends EngineUtility {
 
         gl20.glBindBuffer(EngineSetting.GL_TEXTURE_BUFFER, bufferHandle);
 
-        if (intCount > capacityInts || intCount < capacityInts / EngineSetting.QUAD_BUFFER_SHRINK_DIVISOR) {
+        if (intCount > capacityInts || intCount < capacityInts / GeometrySetting.QUAD_BUFFER_SHRINK_DIVISOR) {
             gl20.glBufferData(EngineSetting.GL_TEXTURE_BUFFER, size, intScratch, EngineSetting.GL_STATIC_DRAW);
             capacityInts = intCount;
         } else

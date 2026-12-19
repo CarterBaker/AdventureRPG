@@ -1,9 +1,11 @@
 package editor.runtime;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.imagepipeline.util.ImageMap;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
-import application.bootstrap.imagepipeline.util.ImageMap;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 import engine.input.Buttons;
 import engine.root.EngineSetting;
@@ -1986,11 +1988,11 @@ public class EditorSetting {
     public static final String[] CHARACTER_RIG_SPRING_LABELS = { "Stiffness", "Damping", "Gravity", "Drag", "Radius" };
     public static final float[] CHARACTER_RIG_SPRING_STEPS = { 5f, 0.5f, 0.5f, 0.1f, 0.002f };
     public static final float[] CHARACTER_RIG_SPRING_MAXIMA = {
-            EngineSetting.RIG_SPRING_STIFFNESS_MAX, EngineSetting.RIG_SPRING_DAMPING_MAX,
-            EngineSetting.RIG_SPRING_GRAVITY_MAX, EngineSetting.RIG_SPRING_DRAG_MAX,
-            EngineSetting.RIG_SPRING_RADIUS_MAX };
+            AnimationSetting.RIG_SPRING_STIFFNESS_MAX, AnimationSetting.RIG_SPRING_DAMPING_MAX,
+            AnimationSetting.RIG_SPRING_GRAVITY_MAX, AnimationSetting.RIG_SPRING_DRAG_MAX,
+            AnimationSetting.RIG_SPRING_RADIUS_MAX };
     public static final float[] CHARACTER_RIG_SPRING_DEFAULTS = {
-            120f, 20f, 9.8f, 3f, EngineSetting.RIG_SPRING_RADIUS_DEFAULT };
+            120f, 20f, 9.8f, 3f, AnimationSetting.RIG_SPRING_RADIUS_DEFAULT };
     public static final String CHARACTER_RIG_SPRING_SUFFIX = "_spring";
 
     // Character Rig — colliders: a new one is named after its bone's stem with this suffix and its side, numbered
@@ -2161,7 +2163,7 @@ public class EditorSetting {
     public static final String CHARACTER_RIG_MESSAGE_COLLIDER_REMOVED = "Collider removed: ";
     public static final String CHARACTER_RIG_MESSAGE_COLLIDER_NONE = "The selected bone carries no collider";
     public static final String CHARACTER_RIG_MESSAGE_COLLIDER_FULL = "A rig carries at most "
-            + EngineSetting.RIG_COLLIDER_MAX + " colliders";
+            + AnimationSetting.RIG_COLLIDER_MAX + " colliders";
     public static final String CHARACTER_RIG_MESSAGE_PREVIEW_ON = "Springs preview live in the pose chosen";
     public static final String CHARACTER_RIG_MESSAGE_PREVIEW_OFF = "Spring preview off, the bind pose held";
     public static final String CHARACTER_RIG_MESSAGE_IK_NONE =
@@ -2794,7 +2796,7 @@ public class EditorSetting {
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_MOVED = "Layer moved: ";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_END = "The layer already stands at that end of the stack";
     public static final String IMAGE_EDITOR_MESSAGE_LAYER_LAST = "An image keeps at least one layer";
-    public static final String IMAGE_EDITOR_MESSAGE_LAYER_FULL = "An image holds at most " + EngineSetting.IMAGE_MAX_LAYERS
+    public static final String IMAGE_EDITOR_MESSAGE_LAYER_FULL = "An image holds at most " + ImageSetting.IMAGE_MAX_LAYERS
             + " layers";
 
     // New Image Dialog — its menu, rows and entry points, the fields its rows hand back, and its text

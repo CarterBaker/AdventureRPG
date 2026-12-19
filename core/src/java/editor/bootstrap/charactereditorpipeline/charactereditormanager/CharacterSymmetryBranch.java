@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.runtime.EditorSetting;
@@ -327,7 +328,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
                 // A crossing triangle is cut over its four slots, its last corner doubled, as a quad; the edit's end
                 // settles what is left of it back into a triangle
-                mesh.setFaceCornerCount(f, EngineSetting.QUAD_VERTEX_COUNT);
+                mesh.setFaceCornerCount(f, RenderSetting.QUAD_VERTEX_COUNT);
 
                 int lead = findCutLead(mesh, f);
 
@@ -344,7 +345,7 @@ class CharacterSymmetryBranch extends BranchPackage {
     // The corner leading two kept corners that are followed by two removed ones, so the face crosses along two edges
     private int findCutLead(RiggedMeshStruct mesh, int faceIndex) {
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
             if (sideAt(mesh, faceIndex, c) == EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
                     && sideAt(mesh, faceIndex, c + 1) == EditorSetting.CHARACTER_SYMMETRY_SIDE_KEPT
                     && sideAt(mesh, faceIndex, c + 2) == EditorSetting.CHARACTER_SYMMETRY_SIDE_REMOVED
@@ -355,15 +356,15 @@ class CharacterSymmetryBranch extends BranchPackage {
     }
 
     private int sideAt(RiggedMeshStruct mesh, int faceIndex, int corner) {
-        return classify(mesh, mesh.getFaceVertex(faceIndex, corner % EngineSetting.QUAD_VERTEX_COUNT));
+        return classify(mesh, mesh.getFaceVertex(faceIndex, corner % RenderSetting.QUAD_VERTEX_COUNT));
     }
 
     // The face's kept half: its two removed corners replaced by the points where its crossing edges meet the plane
     private void cutFace(RiggedMeshStruct mesh, int faceIndex, int lead) {
 
-        int c1 = (lead + 1) % EngineSetting.QUAD_VERTEX_COUNT;
-        int c2 = (lead + 2) % EngineSetting.QUAD_VERTEX_COUNT;
-        int c3 = (lead + 3) % EngineSetting.QUAD_VERTEX_COUNT;
+        int c1 = (lead + 1) % RenderSetting.QUAD_VERTEX_COUNT;
+        int c2 = (lead + 2) % RenderSetting.QUAD_VERTEX_COUNT;
+        int c3 = (lead + 3) % RenderSetting.QUAD_VERTEX_COUNT;
         int v0 = mesh.getFaceVertex(faceIndex, lead);
         int v1 = mesh.getFaceVertex(faceIndex, c1);
         int v2 = mesh.getFaceVertex(faceIndex, c2);
@@ -728,7 +729,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     // The corner of the source face a twin's corner stands over: the first stays, the rest run back
     private int toSourceCorner(int corner) {
-        return (EngineSetting.QUAD_VERTEX_COUNT - corner) % EngineSetting.QUAD_VERTEX_COUNT;
+        return (RenderSetting.QUAD_VERTEX_COUNT - corner) % RenderSetting.QUAD_VERTEX_COUNT;
     }
 
     // Every seam on the side kept cut on its twin edge too
@@ -818,7 +819,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
         int lead = EngineSetting.INDEX_NOT_FOUND;
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT && lead == EngineSetting.INDEX_NOT_FOUND; c++)
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && lead == EngineSetting.INDEX_NOT_FOUND; c++)
             if (resolveFirstCorner(mesh, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND)
                 lead = c;
 
@@ -836,7 +837,7 @@ class CharacterSymmetryBranch extends BranchPackage {
 
     private boolean standsOnTwins(RiggedMeshStruct mesh, int faceIndex, int oldFace) {
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
             if (resolveFirstCorner(mesh, faceIndex, c) != EngineSetting.INDEX_NOT_FOUND
                     && findRecord(mesh, faceIndex, c, oldFace) == EngineSetting.INDEX_NOT_FOUND)
                 return false;

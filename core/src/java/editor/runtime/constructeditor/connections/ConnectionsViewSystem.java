@@ -1,5 +1,6 @@
 package editor.runtime.constructeditor.connections;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorRole;
@@ -152,7 +153,7 @@ public class ConnectionsViewSystem extends SystemPackage {
             int z = (int) (piece.getZ() - shiftZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], turns));
 
             voxelPreviewSystem.layBlock(x, y, z, tile,
-                    ConstructPlacementUtility.rotateMask(blockMasks[i] & EngineSetting.SUB_BLOCK_MASK_FULL, turns));
+                    ConstructPlacementUtility.rotateMask(blockMasks[i] & GeometrySetting.SUB_BLOCK_MASK_FULL, turns));
 
             if (highlighted)
                 voxelPreviewSystem.layOverlayBlock(EditorSetting.VOXEL_PREVIEW_OVERLAY_HIGHLIGHT, x, y, z);

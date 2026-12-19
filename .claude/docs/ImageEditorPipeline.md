@@ -23,7 +23,7 @@ and File, Open picks one there in the system's file dialog.
   `BrushManager`) are application code, created in `ApplicationBootstrapAssembly`, so the game's design table paints
   with the very code the Image Editor does. Only what lays out editor rows stays in the editor
   (`editor.bootstrap.imageeditorpipeline.util.MapRowUtility`), and the brushes' Hierarchy hooks (live edit, delete,
-  pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `EngineSetting`'s Images and
+  pick, `showActiveBrush`) live in the editor's `ToolManager`. Their constants are `ImageSetting`'s Images And
   Brushes group.
 
 - **Layered images are shared.** `ImageLayeredInstance` (`application.bootstrap.imagepipeline.imagelayer`: name, file,
@@ -31,7 +31,7 @@ and File, Open picks one there in the system's file dialog.
   `createLayered`, `openComposite`, `openLayer`, `addLayer`, `removeLayer`, `selectLayer`, `toggleLayerVisible`,
   `recordStep`, `stepHistory`, `readLayers`, `writeLayers`, `closeLayered`) are the one model and path for every
   layered image: the Image Editor's `ImageProjectInstance` extends it with its maps, and the game's easel paints ship
-  designs on it. The layer keys and names are `EngineSetting`'s (`IMAGE_FILE_KEY_*`, `IMAGE_LAYER_*`,
+  designs on it. The layer keys and names are `ImageSetting`'s (`IMAGE_FILE_KEY_*`, `IMAGE_LAYER_*`,
   `IMAGE_MAX_LAYERS`); `ImageEditorLayerBranch` only adds the editor's messages.
 - **`ImageLayerStackStruct`** (`application.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers bottom
   first (each an `ImageDocumentInstance`, so every stroke is an undo step), names, opacities, eyes, the layer picked,

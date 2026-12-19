@@ -15,6 +15,7 @@ import application.bootstrap.entitypipeline.player.PlayerCameraStruct;
 import application.bootstrap.entitypipeline.player.PlayerPhotoStruct;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleControlSystem;
@@ -897,7 +898,7 @@ public class PlayerManager extends ManagerPackage {
         cameraPosition.set(player.getWorldPositionStruct().getPosition());
         cameraPosition.add(
                 size.x * 0.5f - view.z * lateral,
-                size.y * EngineSetting.CHARACTER_PREVIEW_CENTER_HEIGHT - vertical,
+                size.y * RenderSetting.CHARACTER_PREVIEW_CENTER_HEIGHT - vertical,
                 size.z * 0.5f + view.x * lateral);
         cameraPosition.add(view.x * distance, 0f, view.z * distance);
 

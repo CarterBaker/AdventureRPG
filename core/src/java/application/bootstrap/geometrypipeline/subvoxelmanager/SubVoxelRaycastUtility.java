@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import engine.root.EngineSetting;
@@ -205,7 +206,7 @@ class SubVoxelRaycastUtility extends EngineUtility {
         int wallAxis = struckAxis;
         int plane = step[struckAxis] > 0 ? cell[struckAxis] + 1 : cell[struckAxis];
 
-        if (nearest < EngineSetting.SUB_VOXEL_WALL_EDGE_SNAP) {
+        if (nearest < GeometrySetting.SUB_VOXEL_WALL_EDGE_SNAP) {
 
             boolean alongU = Math.min(u, 1f - u) <= Math.min(v, 1f - v);
             float edge = alongU ? u : v;

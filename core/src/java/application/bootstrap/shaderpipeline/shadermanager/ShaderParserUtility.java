@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -36,7 +37,7 @@ class ShaderParserUtility extends EngineUtility {
 
         ObjectArrayList<String> result = new ObjectArrayList<>();
 
-        for (String line : rawText.split(EngineSetting.SHADER_GLSL_LINE_SEPARATOR)) {
+        for (String line : rawText.split(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR)) {
             line = line.trim();
 
             if (!line.isEmpty())
@@ -52,13 +53,13 @@ class ShaderParserUtility extends EngineUtility {
 
         ObjectArrayList<String> cleaned = new ObjectArrayList<>();
 
-        for (String line : text.split(EngineSetting.SHADER_GLSL_LINE_SEPARATOR)) {
-            int idx = line.indexOf(EngineSetting.SHADER_GLSL_LINE_COMMENT);
+        for (String line : text.split(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR)) {
+            int idx = line.indexOf(ShaderSetting.SHADER_GLSL_LINE_COMMENT);
 
             cleaned.add(idx >= 0 ? line.substring(0, idx).trim() : line);
         }
 
-        return String.join(EngineSetting.SHADER_GLSL_LINE_SEPARATOR, cleaned);
+        return String.join(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR, cleaned);
     }
 
     static String stripBlockComments(String text) {
@@ -69,14 +70,14 @@ class ShaderParserUtility extends EngineUtility {
 
         while (i < len) {
 
-            if (text.startsWith(EngineSetting.SHADER_GLSL_BLOCK_COMMENT_OPEN, i)) {
+            if (text.startsWith(ShaderSetting.SHADER_GLSL_BLOCK_COMMENT_OPEN, i)) {
 
-                int close = text.indexOf(EngineSetting.SHADER_GLSL_BLOCK_COMMENT_CLOSE,
-                        i + EngineSetting.SHADER_GLSL_BLOCK_COMMENT_OPEN.length());
+                int close = text.indexOf(ShaderSetting.SHADER_GLSL_BLOCK_COMMENT_CLOSE,
+                        i + ShaderSetting.SHADER_GLSL_BLOCK_COMMENT_OPEN.length());
 
                 i = close == EngineSetting.INDEX_NOT_FOUND
                         ? len
-                        : close + EngineSetting.SHADER_GLSL_BLOCK_COMMENT_CLOSE.length();
+                        : close + ShaderSetting.SHADER_GLSL_BLOCK_COMMENT_CLOSE.length();
                 continue;
             }
 
@@ -116,9 +117,9 @@ class ShaderParserUtility extends EngineUtility {
 
             char c = declaration.charAt(i);
 
-            if (c == EngineSetting.SHADER_GLSL_NAME_SEPARATOR
-                    || c == EngineSetting.SHADER_GLSL_ARRAY_OPEN
-                    || c == EngineSetting.SHADER_GLSL_ARRAY_CLOSE) {
+            if (c == ShaderSetting.SHADER_GLSL_NAME_SEPARATOR
+                    || c == ShaderSetting.SHADER_GLSL_ARRAY_OPEN
+                    || c == ShaderSetting.SHADER_GLSL_ARRAY_CLOSE) {
                 foundNonSpace = true;
                 continue;
             }
@@ -146,10 +147,10 @@ class ShaderParserUtility extends EngineUtility {
         if (line == null)
             return null;
 
-        String result = EngineSetting.SHADER_GLSL_DIRECTIVE_PREFIX_PATTERN.matcher(line).replaceFirst("").trim();
+        String result = ShaderSetting.SHADER_GLSL_DIRECTIVE_PREFIX_PATTERN.matcher(line).replaceFirst("").trim();
 
-        if (isWrapped(result, EngineSetting.SHADER_GLSL_QUOTE, EngineSetting.SHADER_GLSL_QUOTE)
-                || isWrapped(result, EngineSetting.SHADER_GLSL_ANGLE_OPEN, EngineSetting.SHADER_GLSL_ANGLE_CLOSE))
+        if (isWrapped(result, ShaderSetting.SHADER_GLSL_QUOTE, ShaderSetting.SHADER_GLSL_QUOTE)
+                || isWrapped(result, ShaderSetting.SHADER_GLSL_ANGLE_OPEN, ShaderSetting.SHADER_GLSL_ANGLE_CLOSE))
             result = result.substring(1, result.length() - 1).trim();
 
         return result;

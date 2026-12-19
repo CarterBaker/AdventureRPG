@@ -1,18 +1,19 @@
 package editor.runtime.charactereditor.meshview;
 
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import application.bootstrap.brushpipeline.util.BrushUtility;
+import editor.runtime.EditorSetting;
 import editor.runtime.charactereditor.CharacterEditorSetting;
 import editor.runtime.charactereditor.mode.CharacterEditorModeSystem;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.pose.CharacterViewPoseSystem;
+import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.assets.camera.CameraInstance;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix4;
@@ -173,7 +174,7 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
         int vertexCount = mesh.getVertexCount();
 
         positions.clear();
-        positions.ensureCapacity(vertexCount * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+        positions.ensureCapacity(vertexCount * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
         for (int v = 0; v < vertexCount; v++) {
 
@@ -466,9 +467,9 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
 
         for (int c = 0; c < mesh.getFaceCornerCount(faceIndex); c++) {
 
-            int a = mesh.getFaceVertex(faceIndex, c) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int a = mesh.getFaceVertex(faceIndex, c) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             int b = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, c))
-                    * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+                    * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             out.add(
                     (p[a + 1] - p[b + 1]) * (p[a + 2] + p[b + 2]),
@@ -696,14 +697,14 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
 
             FloatArrayList positions = wornPositions.get(d);
             FloatArrayList screens = wornScreens.get(d);
-            int vertexCount = positions.size() / EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int vertexCount = positions.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             screens.clear();
             screens.ensureCapacity(vertexCount * 2);
 
             for (int v = 0; v < vertexCount; v++) {
 
-                int base = v * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+                int base = v * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
                 boolean shown = project(
                         positions.getFloat(base),
                         positions.getFloat(base + 1),
@@ -780,9 +781,9 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
     private boolean hitsTriangle(FloatArrayList positions, int a, int b, int c, float reach) {
 
         float[] p = positions.elements();
-        int ia = a * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int ib = b * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int ic = c * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int ia = a * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int ib = b * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int ic = c * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float e1x = p[ib] - p[ia];
         float e1y = p[ib + 1] - p[ia + 1];
         float e1z = p[ib + 2] - p[ia + 2];
@@ -834,18 +835,18 @@ public class CharacterEditorMeshViewSystem extends SystemPackage {
     }
 
     public int getVertexCount() {
-        return activePositions.size() / EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        return activePositions.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
     }
 
     public float getX(int vertexIndex) {
-        return activePositions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+        return activePositions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
     }
 
     public float getY(int vertexIndex) {
-        return activePositions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + 1);
+        return activePositions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + 1);
     }
 
     public float getZ(int vertexIndex) {
-        return activePositions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + 2);
+        return activePositions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + 2);
     }
 }

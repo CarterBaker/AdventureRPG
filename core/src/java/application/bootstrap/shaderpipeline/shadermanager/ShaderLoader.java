@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.shadermanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.shader.ShaderData;
 import application.bootstrap.shaderpipeline.shader.ShaderHandle;
 import application.bootstrap.shaderpipeline.shader.ShaderSourceStruct;
@@ -224,7 +225,7 @@ class ShaderLoader extends LoaderPackage {
     private void addUniform(ShaderHandle shaderHandle, UniformData uniformData) {
 
         String queryName = uniformData.getCount() > 1
-                ? uniformData.getUniformName() + EngineSetting.SHADER_GLSL_ARRAY_FIRST_ELEMENT
+                ? uniformData.getUniformName() + ShaderSetting.SHADER_GLSL_ARRAY_FIRST_ELEMENT
                 : uniformData.getUniformName();
 
         int location = ShaderGLSLUtility.getUniformLocation(shaderHandle.getGpuHandle(), queryName);

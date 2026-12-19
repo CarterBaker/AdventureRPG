@@ -2,10 +2,10 @@ package application.bootstrap.geometrypipeline.vbomanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import application.bootstrap.geometrypipeline.vbo.VBOHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -46,10 +46,10 @@ public class VBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        if (!arpg.has(EngineSetting.MESH_KEY_VBO) || arpg.get(EngineSetting.MESH_KEY_VBO).isNull())
+        if (!arpg.has(GeometrySetting.MESH_KEY_VBO) || arpg.get(GeometrySetting.MESH_KEY_VBO).isNull())
             return;
 
-        ArpgElementStruct vboEl = arpg.get(EngineSetting.MESH_KEY_VBO);
+        ArpgElementStruct vboEl = arpg.get(GeometrySetting.MESH_KEY_VBO);
 
         if (vboEl.isArray() && containsQuadObjects(vboEl.getAsArray()))
             return;
@@ -89,10 +89,10 @@ public class VBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct refArpg = ArpgUtility.loadObject(refFile);
 
-        if (!refArpg.has(EngineSetting.MESH_KEY_VBO) || refArpg.get(EngineSetting.MESH_KEY_VBO).isNull())
+        if (!refArpg.has(GeometrySetting.MESH_KEY_VBO) || refArpg.get(GeometrySetting.MESH_KEY_VBO).isNull())
             throwException("Referenced VBO file '" + refName + "' has no 'vbo' field.");
 
-        ArpgElementStruct refEl = refArpg.get(EngineSetting.MESH_KEY_VBO);
+        ArpgElementStruct refEl = refArpg.get(GeometrySetting.MESH_KEY_VBO);
 
         if (!refEl.isArray())
             throwException("Referenced VBO '" + refName + "' must contain a vertex array.");

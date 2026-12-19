@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.appearance;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.util.BoneControlCurveUtility;
@@ -127,7 +128,7 @@ public class AppearanceData extends DataPackage {
 
         // Expressions
         this.expressions = expressions;
-        this.blinkExpression = findExpression(EngineSetting.FACE_EXPRESSION_BLINK);
+        this.blinkExpression = findExpression(AnimationSetting.FACE_EXPRESSION_BLINK);
 
         // Features
         this.defaultFeatures = defaultFeatures;

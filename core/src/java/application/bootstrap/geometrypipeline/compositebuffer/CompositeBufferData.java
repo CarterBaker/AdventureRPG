@@ -1,8 +1,8 @@
 package application.bootstrap.geometrypipeline.compositebuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 
 public class CompositeBufferData extends DataPackage {
 
@@ -51,7 +51,7 @@ public class CompositeBufferData extends DataPackage {
         this.floatsPerInstance = floats;
 
         // Instance Data
-        this.maxInstances = EngineSetting.COMPOSITE_BUFFER_INITIAL_CAPACITY;
+        this.maxInstances = GeometrySetting.COMPOSITE_BUFFER_INITIAL_CAPACITY;
         this.instanceData = new float[maxInstances * floatsPerInstance];
         this.instanceCount = 0;
 

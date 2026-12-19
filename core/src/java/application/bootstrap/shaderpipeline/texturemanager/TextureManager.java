@@ -3,6 +3,7 @@ package application.bootstrap.shaderpipeline.texturemanager;
 import java.io.File;
 import java.nio.ByteBuffer;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureArrayStruct;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureData;
@@ -215,7 +216,7 @@ public class TextureManager extends ManagerPackage {
     }
 
     public void applyTileBake(TextureBakeStruct textureBakeStruct) {
-        applyTileBake(new File(EngineSetting.BAKED_TEXTURE_PATH), textureBakeStruct);
+        applyTileBake(new File(ShaderSetting.BAKED_TEXTURE_PATH), textureBakeStruct);
     }
 
     public void applyTileBake(File bakeRoot, TextureBakeStruct textureBakeStruct) {
@@ -245,8 +246,8 @@ public class TextureManager extends ManagerPackage {
     public int getTileIDFromTextureName(String textureName) {
 
         if (!hasTexture(textureName)) {
-            String arrayName = textureName.contains(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR)
-                    ? textureName.substring(0, textureName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR))
+            String arrayName = textureName.contains(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR)
+                    ? textureName.substring(0, textureName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR))
                     : textureName;
 
             request(arrayName);

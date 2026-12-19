@@ -2,6 +2,7 @@ package lwjgl3;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasLibraryStruct;
@@ -28,7 +29,7 @@ class Lwjgl3BakeUtility extends EngineUtility {
 
     static boolean bake(File assetRoot, boolean force) {
 
-        File bakeRoot = new File(assetRoot, EngineSetting.BAKED_TEXTURE_PATH);
+        File bakeRoot = new File(assetRoot, ShaderSetting.BAKED_TEXTURE_PATH);
         AliasLibraryStruct aliasLibraryStruct = TextureBakeUtility.loadAliasLibrary(
                 new File(assetRoot, EngineSetting.BLOCK_TEXTURE_ALIAS_PATH));
         ObjectArrayList<TextureSourceStruct> sources = TextureBakeUtility.collectSources(
@@ -78,7 +79,7 @@ class Lwjgl3BakeUtility extends EngineUtility {
 
         keptFiles.add(TextureBakeUtility.resolveDefinitionFile(bakeRoot, tileName).getAbsoluteFile());
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             keptFiles.add(TextureBakeUtility.resolveTierFile(bakeRoot, tileName, tier).getAbsoluteFile());
     }
 

@@ -1,10 +1,18 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.awt.Color;
-import java.io.File;
 import java.awt.image.BufferedImage;
+import java.io.File;
 
+import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
@@ -13,15 +21,9 @@ import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import application.bootstrap.brushpipeline.util.BrushUtility;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import application.bootstrap.imagepipeline.util.ImageColorUtility;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
@@ -32,8 +34,8 @@ import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 
 class CharacterPaintBranch extends BranchPackage {
 
@@ -130,7 +132,7 @@ class CharacterPaintBranch extends BranchPackage {
         this.pendingPreviews = new ObjectLinkedOpenHashSet<>();
         this.compressionScratch = new TextureCompressionScratchStruct();
         this.textureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH);
-        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
+        this.bakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
     }
 
     @Override
@@ -191,7 +193,7 @@ class CharacterPaintBranch extends BranchPackage {
                         + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR
                         + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[map]
                         + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR
-                        + EngineSetting.IMAGE_FORMAT);
+                        + ImageSetting.IMAGE_FORMAT);
         CharacterPaintCanvasStruct canvas = new CharacterPaintCanvasStruct(
                 textureName,
                 map,
@@ -434,7 +436,7 @@ class CharacterPaintBranch extends BranchPackage {
             redoSteps.clear();
         }
 
-        while (undoSteps.size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
+        while (undoSteps.size() > ImageSetting.IMAGE_HISTORY_MAX_STEPS)
             undoSteps.remove(0);
 
         strokeCanvases.clear();

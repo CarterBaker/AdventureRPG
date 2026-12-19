@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.shadermanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.shader.ShaderSourceStruct;
 import application.bootstrap.shaderpipeline.shader.ShaderType;
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
@@ -60,7 +61,7 @@ class ShaderBuilder extends BuilderPackage {
     private String parseVersionInfo(ObjectArrayList<String> lines) {
 
         for (int i = 0; i < lines.size(); i++)
-            if (ShaderParserUtility.lineStartsWith(lines.get(i), EngineSetting.SHADER_GLSL_VERSION_DIRECTIVE))
+            if (ShaderParserUtility.lineStartsWith(lines.get(i), ShaderSetting.SHADER_GLSL_VERSION_DIRECTIVE))
                 return lines.get(i);
 
         return null;
@@ -87,8 +88,8 @@ class ShaderBuilder extends BuilderPackage {
 
                 if (currentBlockName != null) {
                     insideBlock = true;
-                    braceDepth = ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_OPEN)
-                            - ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_CLOSE);
+                    braceDepth = ShaderParserUtility.countCharInString(line, ShaderSetting.SHADER_GLSL_BLOCK_OPEN)
+                            - ShaderParserUtility.countCharInString(line, ShaderSetting.SHADER_GLSL_BLOCK_CLOSE);
                 }
 
                 continue;
@@ -96,8 +97,8 @@ class ShaderBuilder extends BuilderPackage {
 
             if (insideBlock) {
 
-                braceDepth += ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_OPEN)
-                        - ShaderParserUtility.countCharInString(line, EngineSetting.SHADER_GLSL_BLOCK_CLOSE);
+                braceDepth += ShaderParserUtility.countCharInString(line, ShaderSetting.SHADER_GLSL_BLOCK_OPEN)
+                        - ShaderParserUtility.countCharInString(line, ShaderSetting.SHADER_GLSL_BLOCK_CLOSE);
 
                 if (braceDepth <= 0) {
                     if (currentBlockName != null)
@@ -110,11 +111,11 @@ class ShaderBuilder extends BuilderPackage {
                 continue;
             }
 
-            if (line.contains(EngineSetting.SHADER_GLSL_UNIFORM)) {
+            if (line.contains(ShaderSetting.SHADER_GLSL_UNIFORM)) {
 
                 String fullDeclaration = line;
 
-                while (fullDeclaration.charAt(fullDeclaration.length() - 1) != EngineSetting.SHADER_GLSL_STATEMENT_END
+                while (fullDeclaration.charAt(fullDeclaration.length() - 1) != ShaderSetting.SHADER_GLSL_STATEMENT_END
                         && i + 1 < lines.size()) {
                     i++;
 
@@ -130,24 +131,24 @@ class ShaderBuilder extends BuilderPackage {
     }
 
     private boolean isUniformBlockStart(String line) {
-        return line.contains(EngineSetting.SHADER_GLSL_UNIFORM)
-                && line.indexOf(EngineSetting.SHADER_GLSL_BLOCK_OPEN) != EngineSetting.INDEX_NOT_FOUND
-                && line.indexOf(EngineSetting.SHADER_GLSL_STATEMENT_END) == EngineSetting.INDEX_NOT_FOUND
-                && !EngineSetting.SHADER_GLSL_UNIFORM_SAMPLE_PATTERN.matcher(line).matches();
+        return line.contains(ShaderSetting.SHADER_GLSL_UNIFORM)
+                && line.indexOf(ShaderSetting.SHADER_GLSL_BLOCK_OPEN) != EngineSetting.INDEX_NOT_FOUND
+                && line.indexOf(ShaderSetting.SHADER_GLSL_STATEMENT_END) == EngineSetting.INDEX_NOT_FOUND
+                && !ShaderSetting.SHADER_GLSL_UNIFORM_SAMPLE_PATTERN.matcher(line).matches();
     }
 
     private String parseUniformBlockName(String line) {
         try {
 
-            int uniformIdx = line.indexOf(EngineSetting.SHADER_GLSL_UNIFORM);
-            int braceIdx = line.indexOf(EngineSetting.SHADER_GLSL_BLOCK_OPEN);
+            int uniformIdx = line.indexOf(ShaderSetting.SHADER_GLSL_UNIFORM);
+            int braceIdx = line.indexOf(ShaderSetting.SHADER_GLSL_BLOCK_OPEN);
 
             if (uniformIdx == EngineSetting.INDEX_NOT_FOUND || braceIdx == EngineSetting.INDEX_NOT_FOUND)
                 return null;
 
-            String blockName = line.substring(uniformIdx + EngineSetting.SHADER_GLSL_UNIFORM.length(), braceIdx).trim();
+            String blockName = line.substring(uniformIdx + ShaderSetting.SHADER_GLSL_UNIFORM.length(), braceIdx).trim();
 
-            blockName = EngineSetting.SHADER_GLSL_LAYOUT_QUALIFIER_PATTERN.matcher(blockName).replaceAll("").trim();
+            blockName = ShaderSetting.SHADER_GLSL_LAYOUT_QUALIFIER_PATTERN.matcher(blockName).replaceAll("").trim();
             return blockName.isEmpty() ? null : blockName;
         } catch (Exception e) {
             return throwException("Failed to parse uniform block name: " + line, e);
@@ -156,17 +157,17 @@ class ShaderBuilder extends BuilderPackage {
 
     private void parseUniformDeclaration(String declaration, ShaderSourceStruct shaderSourceStruct) {
 
-        declaration = declaration.replace(String.valueOf(EngineSetting.SHADER_GLSL_STATEMENT_END), "").trim();
+        declaration = declaration.replace(String.valueOf(ShaderSetting.SHADER_GLSL_STATEMENT_END), "").trim();
 
         if (declaration.isEmpty()
-                || declaration.equals(String.valueOf(EngineSetting.SHADER_GLSL_BLOCK_CLOSE))
-                || declaration.startsWith(EngineSetting.SHADER_GLSL_STRUCT))
+                || declaration.equals(String.valueOf(ShaderSetting.SHADER_GLSL_BLOCK_CLOSE))
+                || declaration.startsWith(ShaderSetting.SHADER_GLSL_STRUCT))
             return;
 
-        if (!declaration.contains(EngineSetting.SHADER_GLSL_UNIFORM))
+        if (!declaration.contains(ShaderSetting.SHADER_GLSL_UNIFORM))
             return;
 
-        declaration = EngineSetting.SHADER_GLSL_UNIFORM_KEYWORD_PATTERN.matcher(declaration).replaceFirst("").trim();
+        declaration = ShaderSetting.SHADER_GLSL_UNIFORM_KEYWORD_PATTERN.matcher(declaration).replaceFirst("").trim();
 
         int lastDelimiter = ShaderParserUtility.findLastTypeDelimiter(declaration);
 
@@ -189,7 +190,7 @@ class ShaderBuilder extends BuilderPackage {
             UniformType uniformType,
             ShaderSourceStruct shaderSourceStruct) {
 
-        String[] names = namesStr.split(String.valueOf(EngineSetting.SHADER_GLSL_NAME_SEPARATOR));
+        String[] names = namesStr.split(String.valueOf(ShaderSetting.SHADER_GLSL_NAME_SEPARATOR));
 
         for (int i = 0; i < names.length; i++) {
 
@@ -201,11 +202,11 @@ class ShaderBuilder extends BuilderPackage {
             int arrayCount = 1;
             String variableName = name;
 
-            int bracketStart = name.indexOf(EngineSetting.SHADER_GLSL_ARRAY_OPEN);
+            int bracketStart = name.indexOf(ShaderSetting.SHADER_GLSL_ARRAY_OPEN);
 
             if (bracketStart != EngineSetting.INDEX_NOT_FOUND) {
 
-                int bracketEnd = name.indexOf(EngineSetting.SHADER_GLSL_ARRAY_CLOSE);
+                int bracketEnd = name.indexOf(ShaderSetting.SHADER_GLSL_ARRAY_CLOSE);
 
                 if (bracketEnd > bracketStart) {
 
@@ -234,7 +235,7 @@ class ShaderBuilder extends BuilderPackage {
 
             String line = lines.get(i);
 
-            if (ShaderParserUtility.lineStartsWith(line, EngineSetting.SHADER_GLSL_INCLUDE_DIRECTIVE)) {
+            if (ShaderParserUtility.lineStartsWith(line, ShaderSetting.SHADER_GLSL_INCLUDE_DIRECTIVE)) {
 
                 String includePath = ShaderParserUtility.extractPayloadAfterDirective(line);
 
@@ -259,9 +260,9 @@ class ShaderBuilder extends BuilderPackage {
 
         ArpgObjectStruct obj = ArpgUtility.loadObject(arpgFile);
         ShaderSourceStruct vertShaderSourceStruct = shaderLoader.getSourceStruct(
-                ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_VERT));
+                ArpgUtility.validateString(obj, ShaderSetting.SHADER_KEY_VERT));
         ShaderSourceStruct fragShaderSourceStruct = shaderLoader.getSourceStruct(
-                ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_FRAG));
+                ArpgUtility.validateString(obj, ShaderSetting.SHADER_KEY_FRAG));
         ShaderSourceStruct tcsShaderSourceStruct = null, tesSource = null;
 
         if (vertShaderSourceStruct == null || fragShaderSourceStruct == null)
@@ -271,18 +272,18 @@ class ShaderBuilder extends BuilderPackage {
                 || fragShaderSourceStruct.getShaderType() != ShaderType.FRAG)
             throwException("ARPG error: " + arpgFile.getName() + " — vert/frag type mismatch.");
 
-        if (obj.has(EngineSetting.SHADER_KEY_TCS)) {
+        if (obj.has(ShaderSetting.SHADER_KEY_TCS)) {
 
             tcsShaderSourceStruct = shaderLoader.getSourceStruct(
-                    ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_TCS));
+                    ArpgUtility.validateString(obj, ShaderSetting.SHADER_KEY_TCS));
 
             if (tcsShaderSourceStruct == null || tcsShaderSourceStruct.getShaderType() != ShaderType.TCS)
                 throwException("ARPG error: " + arpgFile.getName() + " — invalid tcs.");
         }
 
-        if (obj.has(EngineSetting.SHADER_KEY_TES)) {
+        if (obj.has(ShaderSetting.SHADER_KEY_TES)) {
 
-            tesSource = shaderLoader.getSourceStruct(ArpgUtility.validateString(obj, EngineSetting.SHADER_KEY_TES));
+            tesSource = shaderLoader.getSourceStruct(ArpgUtility.validateString(obj, ShaderSetting.SHADER_KEY_TES));
 
             if (tesSource == null || tesSource.getShaderType() != ShaderType.TES)
                 throwException("ARPG error: " + arpgFile.getName() + " — invalid tes.");
@@ -356,14 +357,14 @@ class ShaderBuilder extends BuilderPackage {
 
             String line = lines.get(i).trim();
 
-            if (line.contains(EngineSetting.SHADER_GLSL_LAYOUT)
-                    && line.contains(EngineSetting.SHADER_GLSL_VERTICES)
-                    && line.contains(EngineSetting.SHADER_GLSL_OUT)) {
+            if (line.contains(ShaderSetting.SHADER_GLSL_LAYOUT)
+                    && line.contains(ShaderSetting.SHADER_GLSL_VERTICES)
+                    && line.contains(ShaderSetting.SHADER_GLSL_OUT)) {
 
-                int verticesIdx = line.indexOf(EngineSetting.SHADER_GLSL_VERTICES);
-                String after = line.substring(verticesIdx + EngineSetting.SHADER_GLSL_VERTICES.length()).trim();
+                int verticesIdx = line.indexOf(ShaderSetting.SHADER_GLSL_VERTICES);
+                String after = line.substring(verticesIdx + ShaderSetting.SHADER_GLSL_VERTICES.length()).trim();
 
-                if (!after.isEmpty() && after.charAt(0) == EngineSetting.SHADER_GLSL_ASSIGN) {
+                if (!after.isEmpty() && after.charAt(0) == ShaderSetting.SHADER_GLSL_ASSIGN) {
 
                     String rest = after.substring(1).trim();
                     StringBuilder stringBuilder = new StringBuilder();

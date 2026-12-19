@@ -2,6 +2,8 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
@@ -338,8 +340,8 @@ class ShipwrightDraftBranch extends BranchPackage {
         int maxX = minX + EngineSetting.SHIPWRIGHT_GAUGE_WIDTH * scale;
         int minZ = EngineSetting.SHIPWRIGHT_GAUGE_MARGIN * scale;
         int maxZ = (EngineSetting.SHIP_SHEET_BREADTH - EngineSetting.SHIPWRIGHT_GAUGE_MARGIN) * scale;
-        float deckBottom = session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT * EngineSetting.SUB_BLOCK_SIZE;
-        float deckHeight = EngineSetting.SHIP_DECK_HEIGHT * EngineSetting.SUB_BLOCK_SIZE;
+        float deckBottom = session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE;
+        float deckHeight = EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE;
         float share = layout.isAfloat()
                 ? Math.max(0f, Math.min(1f, (layout.getDraft() - deckBottom) / deckHeight))
                 : 0f;
@@ -760,9 +762,9 @@ class ShipwrightDraftBranch extends BranchPackage {
         int depth = fromAbove ? part.getMaxY() : part.getMaxZ();
 
         for (int quad = 0; quad < part.getQuadCount(); quad++)
-            for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+            for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
-                int next = (corner + 1) % EngineSetting.QUAD_VERTEX_COUNT;
+                int next = (corner + 1) % RenderSetting.QUAD_VERTEX_COUNT;
 
                 drawLine(pixels, width, height, depth, color,
                         part.getQuadCorner(quad, corner, EngineSetting.AXIS_X) / scale,

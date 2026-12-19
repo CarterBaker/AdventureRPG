@@ -1,5 +1,6 @@
 package application.bootstrap.shaderpipeline.texturemanager;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -18,7 +19,7 @@ public class TextureCompressionUtility extends EngineUtility {
     // Size \\
 
     public static int getLevelBytes(int width, int height) {
-        return getBlocksAcross(width) * getBlocksAcross(height) * EngineSetting.TEXTURE_BLOCK_BYTES;
+        return getBlocksAcross(width) * getBlocksAcross(height) * ShaderSetting.TEXTURE_BLOCK_BYTES;
     }
 
     public static int getChainBytes(int size) {
@@ -32,7 +33,7 @@ public class TextureCompressionUtility extends EngineUtility {
     }
 
     private static int getBlocksAcross(int texels) {
-        return Math.max(1, (texels + EngineSetting.TEXTURE_BLOCK_EDGE - 1) / EngineSetting.TEXTURE_BLOCK_EDGE);
+        return Math.max(1, (texels + ShaderSetting.TEXTURE_BLOCK_EDGE - 1) / ShaderSetting.TEXTURE_BLOCK_EDGE);
     }
 
     // BC7 \\
@@ -52,7 +53,7 @@ public class TextureCompressionUtility extends EngineUtility {
             for (int blockX = 0; blockX < across; blockX++) {
                 gatherBlock(rgba, width, height, blockX, blockY, textureCompressionScratchStruct.texels);
                 encodeBC7Block(textureCompressionScratchStruct, out,
-                        offset + (blockY * across + blockX) * EngineSetting.TEXTURE_BLOCK_BYTES);
+                        offset + (blockY * across + blockX) * ShaderSetting.TEXTURE_BLOCK_BYTES);
             }
         }
     }
@@ -69,7 +70,7 @@ public class TextureCompressionUtility extends EngineUtility {
 
         keepCandidate(textureCompressionScratchStruct);
 
-        for (int pass = 0; pass < EngineSetting.TEXTURE_BC7_REFINE_PASSES && bestError > 0; pass++) {
+        for (int pass = 0; pass < ShaderSetting.TEXTURE_BC7_REFINE_PASSES && bestError > 0; pass++) {
 
             if (!refineEndpoints(textureCompressionScratchStruct))
                 break;
@@ -89,7 +90,7 @@ public class TextureCompressionUtility extends EngineUtility {
     private static void resolvePrincipalAxis(TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        int texelCount = EngineSetting.TEXTURE_BLOCK_TEXELS;
+        int texelCount = ShaderSetting.TEXTURE_BLOCK_TEXELS;
         int[] texels = textureCompressionScratchStruct.texels;
         float[] mean = textureCompressionScratchStruct.mean;
         float[] covariance = textureCompressionScratchStruct.covariance;
@@ -127,7 +128,7 @@ public class TextureCompressionUtility extends EngineUtility {
         for (int c = 0; c < channels; c++)
             axis[c] = covariance[widest * channels + c];
 
-        for (int iteration = 0; iteration < EngineSetting.TEXTURE_BC7_PCA_ITERATIONS; iteration++) {
+        for (int iteration = 0; iteration < ShaderSetting.TEXTURE_BC7_PCA_ITERATIONS; iteration++) {
 
             float largest = 0f;
 
@@ -142,7 +143,7 @@ public class TextureCompressionUtility extends EngineUtility {
                 largest = Math.max(largest, Math.abs(sum));
             }
 
-            if (largest <= EngineSetting.TEXTURE_BC7_FLAT_VARIANCE)
+            if (largest <= ShaderSetting.TEXTURE_BC7_FLAT_VARIANCE)
                 break;
 
             for (int c = 0; c < channels; c++)
@@ -157,7 +158,7 @@ public class TextureCompressionUtility extends EngineUtility {
         length = (float) Math.sqrt(length);
 
         for (int c = 0; c < channels; c++)
-            axis[c] = length > EngineSetting.TEXTURE_BC7_FLAT_VARIANCE ? axis[c] / length : 0f;
+            axis[c] = length > ShaderSetting.TEXTURE_BC7_FLAT_VARIANCE ? axis[c] / length : 0f;
     }
 
     private static void resolveAxisEndpoints(TextureCompressionScratchStruct textureCompressionScratchStruct) {
@@ -169,7 +170,7 @@ public class TextureCompressionUtility extends EngineUtility {
         float lowest = 0f;
         float highest = 0f;
 
-        for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
+        for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
             float projection = 0f;
 
@@ -197,9 +198,9 @@ public class TextureCompressionUtility extends EngineUtility {
 
         int[] palette = textureCompressionScratchStruct.palette;
 
-        for (int entry = 0; entry < EngineSetting.TEXTURE_BC7_INDEX_COUNT; entry++) {
+        for (int entry = 0; entry < ShaderSetting.TEXTURE_BC7_INDEX_COUNT; entry++) {
 
-            int weight = EngineSetting.TEXTURE_BC7_WEIGHTS[entry];
+            int weight = ShaderSetting.TEXTURE_BC7_WEIGHTS[entry];
 
             for (int c = 0; c < channels; c++) {
                 int low = expandEndpoint(
@@ -207,21 +208,21 @@ public class TextureCompressionUtility extends EngineUtility {
                 int high = expandEndpoint(
                         textureCompressionScratchStruct.highQuantized[c], textureCompressionScratchStruct.highParity);
 
-                palette[entry * channels + c] = ((EngineSetting.TEXTURE_BC7_WEIGHT_TOTAL - weight) * low
-                        + weight * high + EngineSetting.TEXTURE_BC7_WEIGHT_ROUNDING)
-                        >> EngineSetting.TEXTURE_BC7_WEIGHT_SHIFT;
+                palette[entry * channels + c] = ((ShaderSetting.TEXTURE_BC7_WEIGHT_TOTAL - weight) * low
+                        + weight * high + ShaderSetting.TEXTURE_BC7_WEIGHT_ROUNDING)
+                        >> ShaderSetting.TEXTURE_BC7_WEIGHT_SHIFT;
             }
         }
 
         int[] texels = textureCompressionScratchStruct.texels;
         long error = 0L;
 
-        for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
+        for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
             int bestEntry = 0;
             int bestDistance = Integer.MAX_VALUE;
 
-            for (int entry = 0; entry < EngineSetting.TEXTURE_BC7_INDEX_COUNT; entry++) {
+            for (int entry = 0; entry < ShaderSetting.TEXTURE_BC7_INDEX_COUNT; entry++) {
 
                 int distance = 0;
 
@@ -275,7 +276,7 @@ public class TextureCompressionUtility extends EngineUtility {
 
     private static int quantizeChannel(float value, int parity) {
         return Math.max(
-                0, Math.min(EngineSetting.TEXTURE_BC7_ENDPOINT_MAX, Math.round((value - parity) * EngineSetting.HALF)));
+                0, Math.min(ShaderSetting.TEXTURE_BC7_ENDPOINT_MAX, Math.round((value - parity) * EngineSetting.HALF)));
     }
 
     private static int expandEndpoint(int quantized, int parity) {
@@ -295,10 +296,10 @@ public class TextureCompressionUtility extends EngineUtility {
             textureCompressionScratchStruct.highEndpoint[c] = 0f;
         }
 
-        for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
+        for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
-            float weight = EngineSetting.TEXTURE_BC7_WEIGHTS[textureCompressionScratchStruct.indices[i]]
-                    / (float) EngineSetting.TEXTURE_BC7_WEIGHT_TOTAL;
+            float weight = ShaderSetting.TEXTURE_BC7_WEIGHTS[textureCompressionScratchStruct.indices[i]]
+                    / (float) ShaderSetting.TEXTURE_BC7_WEIGHT_TOTAL;
             float inverse = 1f - weight;
 
             lowSquares += inverse * inverse;
@@ -313,7 +314,7 @@ public class TextureCompressionUtility extends EngineUtility {
 
         float determinant = lowSquares * highSquares - cross * cross;
 
-        if (Math.abs(determinant) <= EngineSetting.TEXTURE_BC7_FLAT_VARIANCE)
+        if (Math.abs(determinant) <= ShaderSetting.TEXTURE_BC7_FLAT_VARIANCE)
             return false;
 
         for (int c = 0; c < channels; c++) {
@@ -349,7 +350,7 @@ public class TextureCompressionUtility extends EngineUtility {
                 0,
                 textureCompressionScratchStruct.bestIndices,
                 0,
-                EngineSetting.TEXTURE_BLOCK_TEXELS);
+                ShaderSetting.TEXTURE_BLOCK_TEXELS);
         textureCompressionScratchStruct.bestLowParity = textureCompressionScratchStruct.lowParity;
         textureCompressionScratchStruct.bestHighParity = textureCompressionScratchStruct.highParity;
     }
@@ -364,9 +365,9 @@ public class TextureCompressionUtility extends EngineUtility {
         int lowParity = textureCompressionScratchStruct.bestLowParity;
         int highParity = textureCompressionScratchStruct.bestHighParity;
         int[] indices = textureCompressionScratchStruct.bestIndices;
-        int highestIndex = EngineSetting.TEXTURE_BC7_INDEX_COUNT - 1;
+        int highestIndex = ShaderSetting.TEXTURE_BC7_INDEX_COUNT - 1;
 
-        if (indices[0] >= EngineSetting.TEXTURE_BC7_ANCHOR_INDEX_LIMIT) {
+        if (indices[0] >= ShaderSetting.TEXTURE_BC7_ANCHOR_INDEX_LIMIT) {
 
             int[] swapped = low;
 
@@ -378,7 +379,7 @@ public class TextureCompressionUtility extends EngineUtility {
             lowParity = highParity;
             highParity = parity;
 
-            for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++)
+            for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++)
                 indices[i] = highestIndex - indices[i];
         }
 
@@ -388,20 +389,20 @@ public class TextureCompressionUtility extends EngineUtility {
 
         writeBits(
                 textureCompressionScratchStruct,
-                EngineSetting.TEXTURE_BC7_MODE6_HEADER,
-                EngineSetting.TEXTURE_BC7_MODE6_HEADER_BITS);
+                ShaderSetting.TEXTURE_BC7_MODE6_HEADER,
+                ShaderSetting.TEXTURE_BC7_MODE6_HEADER_BITS);
 
         for (int c = 0; c < EngineSetting.COLOR_CHANNEL_COUNT; c++) {
-            writeBits(textureCompressionScratchStruct, low[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
-            writeBits(textureCompressionScratchStruct, high[c], EngineSetting.TEXTURE_BC7_ENDPOINT_BITS);
+            writeBits(textureCompressionScratchStruct, low[c], ShaderSetting.TEXTURE_BC7_ENDPOINT_BITS);
+            writeBits(textureCompressionScratchStruct, high[c], ShaderSetting.TEXTURE_BC7_ENDPOINT_BITS);
         }
 
         writeBits(textureCompressionScratchStruct, lowParity, 1);
         writeBits(textureCompressionScratchStruct, highParity, 1);
-        writeBits(textureCompressionScratchStruct, indices[0], EngineSetting.TEXTURE_BC7_ANCHOR_INDEX_BITS);
+        writeBits(textureCompressionScratchStruct, indices[0], ShaderSetting.TEXTURE_BC7_ANCHOR_INDEX_BITS);
 
-        for (int i = 1; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++)
-            writeBits(textureCompressionScratchStruct, indices[i], EngineSetting.TEXTURE_BC7_INDEX_BITS);
+        for (int i = 1; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++)
+            writeBits(textureCompressionScratchStruct, indices[i], ShaderSetting.TEXTURE_BC7_INDEX_BITS);
 
         writeLong(textureCompressionScratchStruct.bits[0], out, offset);
         writeLong(textureCompressionScratchStruct.bits[1], out, offset + Long.BYTES);
@@ -425,11 +426,11 @@ public class TextureCompressionUtility extends EngineUtility {
 
                 gatherBlock(rgba, width, height, blockX, blockY, textureCompressionScratchStruct.texels);
 
-                int blockOffset = offset + (blockY * across + blockX) * EngineSetting.TEXTURE_BLOCK_BYTES;
+                int blockOffset = offset + (blockY * across + blockX) * ShaderSetting.TEXTURE_BLOCK_BYTES;
 
-                for (int c = 0; c < EngineSetting.TEXTURE_BC5_CHANNELS; c++)
+                for (int c = 0; c < ShaderSetting.TEXTURE_BC5_CHANNELS; c++)
                     encodeBC4Block(
-                            textureCompressionScratchStruct, c, out, blockOffset + c * EngineSetting.TEXTURE_BC4_BYTES);
+                            textureCompressionScratchStruct, c, out, blockOffset + c * ShaderSetting.TEXTURE_BC4_BYTES);
             }
         }
     }
@@ -441,12 +442,12 @@ public class TextureCompressionUtility extends EngineUtility {
             int offset) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        int steps = EngineSetting.TEXTURE_BC4_INTERPOLATION_STEPS;
+        int steps = ShaderSetting.TEXTURE_BC4_INTERPOLATION_STEPS;
         int[] texels = textureCompressionScratchStruct.texels;
         int high = 0;
         int low = EngineSetting.PACKED_COLOR_CHANNEL_MASK;
 
-        for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
+        for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++) {
             high = Math.max(high, texels[i * channels + channel]);
             low = Math.min(low, texels[i * channels + channel]);
         }
@@ -456,21 +457,21 @@ public class TextureCompressionUtility extends EngineUtility {
         palette[0] = high;
         palette[1] = low;
 
-        for (int entry = EngineSetting.TEXTURE_BC4_INTERPOLATED_FIRST;
-                entry < EngineSetting.TEXTURE_BC4_PALETTE_SIZE;
+        for (int entry = ShaderSetting.TEXTURE_BC4_INTERPOLATED_FIRST;
+                entry < ShaderSetting.TEXTURE_BC4_PALETTE_SIZE;
                 entry++)
             palette[entry] = Math.round(((steps + 1 - entry) * high + (entry - 1) * low) / (float) steps);
 
         long bits = (long) high | ((long) low << Byte.SIZE);
-        int shift = EngineSetting.TEXTURE_BC4_INDEX_START_BITS;
+        int shift = ShaderSetting.TEXTURE_BC4_INDEX_START_BITS;
 
-        for (int i = 0; i < EngineSetting.TEXTURE_BLOCK_TEXELS; i++) {
+        for (int i = 0; i < ShaderSetting.TEXTURE_BLOCK_TEXELS; i++) {
 
             int value = texels[i * channels + channel];
             int bestEntry = 0;
             int bestDistance = Integer.MAX_VALUE;
 
-            for (int entry = 0; high > low && entry < EngineSetting.TEXTURE_BC4_PALETTE_SIZE; entry++) {
+            for (int entry = 0; high > low && entry < ShaderSetting.TEXTURE_BC4_PALETTE_SIZE; entry++) {
 
                 int distance = Math.abs(value - palette[entry]);
 
@@ -481,7 +482,7 @@ public class TextureCompressionUtility extends EngineUtility {
             }
 
             bits |= (long) bestEntry << shift;
-            shift += EngineSetting.TEXTURE_BC4_INDEX_BITS;
+            shift += ShaderSetting.TEXTURE_BC4_INDEX_BITS;
         }
 
         writeLong(bits, out, offset);
@@ -492,7 +493,7 @@ public class TextureCompressionUtility extends EngineUtility {
     private static void gatherBlock(byte[] rgba, int width, int height, int blockX, int blockY, int[] texels) {
 
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
-        int edge = EngineSetting.TEXTURE_BLOCK_EDGE;
+        int edge = ShaderSetting.TEXTURE_BLOCK_EDGE;
 
         for (int row = 0; row < edge; row++) {
 

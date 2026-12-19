@@ -3,6 +3,7 @@ package application.bootstrap.itempipeline.itemdefinitionmanager;
 import java.io.File;
 
 import application.bootstrap.combatpipeline.weaponmanager.WeaponManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
@@ -535,7 +536,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
         int[] min = { offset.x, offset.y, offset.z };
         int[] max = { offset.x + size.x, offset.y + size.y, offset.z + size.z };
 
-        for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++)
+        for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
             if (min[axis] < 0 || max[axis] > resolution)
                 throwException("Item '" + itemName + "' declares a container that does not fit inside its model.");
 
@@ -551,7 +552,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
 
                     int[] position = { x, y, z };
 
-                    for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++)
+                    for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
                         if (isInteriorWall(model, axis, position, min, max))
                             throwException("Item '" + itemName + "' has a wall at (" + x + ", " + y + ", " + z
                                     + ") cutting through its container's space.");
@@ -560,7 +561,7 @@ class ItemDefinitionBuilder extends BuilderPackage {
 
     private boolean isInteriorWall(SubVoxelModelStruct model, int axis, int[] position, int[] min, int[] max) {
 
-        for (int i = 0; i < EngineSetting.SUB_VOXEL_AXIS_COUNT; i++) {
+        for (int i = 0; i < GeometrySetting.SUB_VOXEL_AXIS_COUNT; i++) {
 
             boolean covered = i == axis
                     ? position[i] > min[i] && position[i] < max[i]

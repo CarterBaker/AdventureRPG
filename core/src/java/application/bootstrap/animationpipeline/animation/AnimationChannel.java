@@ -1,6 +1,6 @@
 package application.bootstrap.animationpipeline.animation;
 
-import engine.root.EngineSetting;
+import application.bootstrap.animationpipeline.AnimationSetting;
 
 public enum AnimationChannel {
 
@@ -13,13 +13,13 @@ public enum AnimationChannel {
      * value an axis holds when it has no curve.
      */
 
-    ROTATION(EngineSetting.ANIMATION_FIELD_ROTATION, 0f),
-    POSITION(EngineSetting.ANIMATION_FIELD_POSITION, 0f),
-    SCALE(EngineSetting.ANIMATION_FIELD_SCALE, 1f);
+    ROTATION(AnimationSetting.ANIMATION_FIELD_ROTATION, 0f),
+    POSITION(AnimationSetting.ANIMATION_FIELD_POSITION, 0f),
+    SCALE(AnimationSetting.ANIMATION_FIELD_SCALE, 1f);
 
     // Values
     public static final AnimationChannel[] VALUES = values();
-    public static final int AXIS_COUNT = EngineSetting.ANIMATION_AXIS_NAMES.length;
+    public static final int AXIS_COUNT = AnimationSetting.ANIMATION_AXIS_NAMES.length;
     public static final int SLOT_COUNT = VALUES.length * AXIS_COUNT;
 
     // Internal

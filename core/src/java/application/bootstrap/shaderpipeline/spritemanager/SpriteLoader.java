@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.sprite.SpriteData;
@@ -75,16 +76,16 @@ class SpriteLoader extends LoaderPackage {
     @Override
     protected void awake() {
 
-        this.defaultMeshHandle = meshManager.getMeshHandleFromMeshName(EngineSetting.SPRITE_DEFAULT_MESH);
+        this.defaultMeshHandle = meshManager.getMeshHandleFromMeshName(ShaderSetting.SPRITE_DEFAULT_MESH);
 
         if (defaultMeshHandle == null)
-            throwException("Default sprite mesh not found: '" + EngineSetting.SPRITE_DEFAULT_MESH + "'");
+            throwException("Default sprite mesh not found: '" + ShaderSetting.SPRITE_DEFAULT_MESH + "'");
 
         this.defaultMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EngineSetting.SPRITE_DEFAULT_MATERIAL);
+                ShaderSetting.SPRITE_DEFAULT_MATERIAL);
 
         if (defaultMaterialID == EngineSetting.INDEX_NOT_FOUND)
-            throwException("Default sprite material not found: '" + EngineSetting.SPRITE_DEFAULT_MATERIAL + "'");
+            throwException("Default sprite material not found: '" + ShaderSetting.SPRITE_DEFAULT_MATERIAL + "'");
     }
 
     // Load \\
@@ -110,10 +111,10 @@ class SpriteLoader extends LoaderPackage {
                     gpuHandle,
                     image.getWidth(),
                     image.getHeight(),
-                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_LEFT),
-                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_BOTTOM),
-                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_RIGHT),
-                    spriteBuilder.parseBorder(companionArpg, EngineSetting.SPRITE_BORDER_TOP),
+                    spriteBuilder.parseBorder(companionArpg, ShaderSetting.SPRITE_BORDER_LEFT),
+                    spriteBuilder.parseBorder(companionArpg, ShaderSetting.SPRITE_BORDER_BOTTOM),
+                    spriteBuilder.parseBorder(companionArpg, ShaderSetting.SPRITE_BORDER_RIGHT),
+                    spriteBuilder.parseBorder(companionArpg, ShaderSetting.SPRITE_BORDER_TOP),
                     spriteBuilder.parseStretch(companionArpg),
                     modelInstance);
 

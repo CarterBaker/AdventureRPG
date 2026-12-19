@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadRecordUtility;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
@@ -576,7 +577,7 @@ class LiquidGeometryBranch extends BranchPackage {
 
         int vertXYZ = ChunkCoordinateUtility.convertToVertSpace(xyz, direction3Vector);
         IntArrayList records = quadPacketInstance.getRecords(blockHandle.getMaterialID(),
-                EngineSetting.QUAD_RECORD_LIQUID_INTS);
+                GeometrySetting.QUAD_RECORD_LIQUID_INTS);
 
         records.add(QuadRecordUtility.packPosition(
                 Coordinate3Int.unpackX(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS,

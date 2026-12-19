@@ -1,6 +1,7 @@
 package editor.runtime.shipviewer.view;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDraftStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -335,7 +336,7 @@ public class ShipViewerSystem extends SystemPackage implements ViewCameraSubject
         if (deck == ShipViewerSetting.DECK_ALL)
             return EditorSetting.ITEM_VIEWER_CUTAWAY_NONE;
 
-        return (deck + 1) * EngineSetting.SHIP_DECK_HEIGHT * EngineSetting.SUB_BLOCK_SIZE
+        return (deck + 1) * EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE
                 - ShipViewerSetting.CUTAWAY_EPSILON;
     }
 

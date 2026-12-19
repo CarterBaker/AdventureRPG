@@ -1,6 +1,6 @@
 package application.bootstrap.geometrypipeline.dynamicgeometry;
 
-import engine.root.EngineSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -86,18 +86,18 @@ public class MacroStandInStruct extends StructPackage {
     }
 
     public int getVertexCount() {
-        return vertices.size() / EngineSetting.MACRO_VERTEX_FLOAT_COUNT;
+        return vertices.size() / GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
     }
 
     public int getShapeCount() {
-        return shapes.size() / EngineSetting.MACRO_STAND_IN_SHAPE_INTS;
+        return shapes.size() / GeometrySetting.MACRO_STAND_IN_SHAPE_INTS;
     }
 
     public int getShapeVertexCount(int shape) {
-        return shapes.getInt(shape * EngineSetting.MACRO_STAND_IN_SHAPE_INTS);
+        return shapes.getInt(shape * GeometrySetting.MACRO_STAND_IN_SHAPE_INTS);
     }
 
     public int getShapeIndexCount(int shape) {
-        return shapes.getInt(shape * EngineSetting.MACRO_STAND_IN_SHAPE_INTS + 1);
+        return shapes.getInt(shape * GeometrySetting.MACRO_STAND_IN_SHAPE_INTS + 1);
     }
 }

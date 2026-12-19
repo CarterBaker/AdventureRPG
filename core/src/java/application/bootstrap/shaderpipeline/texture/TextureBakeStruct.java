@@ -1,6 +1,6 @@
 package application.bootstrap.shaderpipeline.texture;
 
-import engine.root.EngineSetting;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.StructPackage;
 
 public class TextureBakeStruct extends StructPackage {
@@ -73,7 +73,7 @@ public class TextureBakeStruct extends StructPackage {
 
         int count = 0;
 
-        while (count < EngineSetting.TEXTURE_TIER_COUNT && EngineSetting.TEXTURE_TIER_SIZES[count] <= size)
+        while (count < ShaderSetting.TEXTURE_TIER_COUNT && ShaderSetting.TEXTURE_TIER_SIZES[count] <= size)
             count++;
 
         return count;

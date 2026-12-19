@@ -2,17 +2,20 @@ package engine.root;
 
 import java.util.regex.Pattern;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.graphics.color.Color;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 
 public class EngineSetting {
 
     /*
-     * Every constant the engine needs, and every constant more than one context shares. Constants sit under one
-     * section for each pipeline, in the order the engine creates the pipelines: Internal first, for the engine itself
-     * and the values every pipeline shares, then the kernel pipelines, then the bootstrap pipelines. Within a section,
-     * a short label groups the constants of each class or feature. A context's own constants live in that context's
-     * Setting class.
+     * The engine's own constants: the OpenGL and OpenAL values, sentinels, shared math and units, colours, file paths,
+     * the ARPG format, tools, the camera and the math library's tuning, then one section for each kernel pipeline.
+     * Pipelines keep their constants in their own Setting class beside them; sections below the kernel's are
+     * pipelines not yet moved out. Within a section, a short label groups each class's constants in the order it
+     * reads them.
      */
 
     // Internal \\
@@ -27,6 +30,8 @@ public class EngineSetting {
     public static final int GL_COLOR_ATTACHMENT0 = 0x8CE0;
     public static final int GL_COLOR_BUFFER_BIT = 0x4000;
     public static final int GL_COMPILE_STATUS = 0x8B81;
+    public static final int GL_COMPRESSED_RGBA_BPTC_UNORM = 0x8E8C;
+    public static final int GL_COMPRESSED_RG_RGTC2 = 0x8DBD;
     public static final int GL_CULL_FACE = 0x0B44;
     public static final int GL_DEPTH_ATTACHMENT = 0x8D00;
     public static final int GL_DEPTH_BUFFER_BIT = 0x0100;
@@ -36,6 +41,9 @@ public class EngineSetting {
     public static final int GL_DYNAMIC_DRAW = 0x88E8;
     public static final int GL_ELEMENT_ARRAY_BUFFER = 0x8893;
     public static final int GL_EXTENSIONS = 0x1F03;
+    public static final String GL_EXTENSION_TEXTURE_COMPRESSION_BPTC = "GL_ARB_texture_compression_bptc";
+    public static final String GL_EXTENSION_TEXTURE_FILTER_ANISOTROPIC = "GL_EXT_texture_filter_anisotropic";
+    public static final String GL_EXTENSION_TEXTURE_FILTER_ANISOTROPIC_ARB = "GL_ARB_texture_filter_anisotropic";
     public static final int GL_FLOAT = 0x1406;
     public static final int GL_FRAGMENT_SHADER = 0x8B30;
     public static final int GL_FRAMEBUFFER = 0x8D40;
@@ -64,22 +72,24 @@ public class EngineSetting {
     public static final int GL_QUERY_RESULT_AVAILABLE = 0x8867;
     public static final int GL_RENDERBUFFER = 0x8D41;
     public static final int GL_REPEAT = 0x2901;
+    public static final int GL_RG32UI = 0x823C;
     public static final int GL_RGB = 0x1907;
     public static final int GL_RGB16F = 0x881B;
     public static final int GL_RGB32F = 0x8815;
     public static final int GL_RGB8 = 0x8051;
-    public static final int GL_RG32UI = 0x823C;
-    public static final int GL_RG_INTEGER = 0x8228;
     public static final int GL_RGBA = 0x1908;
     public static final int GL_RGBA16F = 0x881A;
     public static final int GL_RGBA32F = 0x8814;
     public static final int GL_RGBA32UI = 0x8D70;
     public static final int GL_RGBA8 = 0x8058;
+    public static final int GL_RG_INTEGER = 0x8228;
     public static final int GL_SCISSOR_TEST = 0x0C11;
     public static final int GL_SRC_ALPHA = 0x0302;
     public static final int GL_STATIC_DRAW = 0x88E4;
     public static final int GL_STREAM_DRAW = 0x88E0;
     public static final int GL_STREAM_READ = 0x88E1;
+    public static final int GL_TESS_CONTROL_SHADER = 0x8E88;
+    public static final int GL_TESS_EVALUATION_SHADER = 0x8E87;
     public static final int GL_TEXTURE0 = 0x84C0;
     public static final int GL_TEXTURE_2D = 0x0DE1;
     public static final int GL_TEXTURE_2D_ARRAY = 0x8C1A;
@@ -222,6 +232,7 @@ public class EngineSetting {
     public static final int REGISTRY_ITEM_ID_COUNT = 0x10000;
     public static final int REGISTRY_ITEM_ID_SHIFT = 16;
     public static final int REGISTRY_NAME_SEED_MASK = 0x7FFF;
+    public static final double DEGREES_PER_FULL_ROTATION = 360.0;
 
     // Startup
     public static final String STARTUP_OS_NAME_PROPERTY = "os.name";
@@ -248,6 +259,9 @@ public class EngineSetting {
     // Colors
     public static final Color COLOR_CLEAR = new Color(0.0f, 0.0f, 0.0f, 0.0f);
     public static final Color COLOR_WHITE = new Color(1.0f, 1.0f, 1.0f, 1.0f);
+    public static final float SKY_LUMINANCE_B = 0.0722f;
+    public static final float SKY_LUMINANCE_G = 0.7152f;
+    public static final float SKY_LUMINANCE_R = 0.2126f;
 
     // Engine & Application
     public static final String BIN_DIRECTORY = "bin";
@@ -584,6 +598,21 @@ public class EngineSetting {
     public static final long NATURAL_NOISE_SEED = 1592148161L;
     public static final String NATURAL_NOISE_UBO = "NaturalNoiseData";
 
+    // Camera
+    public static final float CAMERA_FAR_PLANE = 10000f;
+    public static final float CAMERA_MAX_PITCH_DEGREES = 89f;
+    public static final float CAMERA_MIN_FOV_DEGREES = 1f;
+    public static final float CAMERA_MAX_FOV_DEGREES = 179f;
+    public static final float CAMERA_MIN_VIEWPORT_DIMENSION = 1f;
+    public static final float CAMERA_NEAR_PLANE = 0.1f;
+
+    // Mathematics
+    public static final float RIG_SPRING_DIRECTION_EPSILON = 0.000001f;
+    public static final float RIG_SLERP_LINEAR_COSINE = 0.9995f;
+    public static final float CURVE_KEY_MIN_GAP_SECONDS = 0.01f;
+    public static final int CURVE_SOLVE_STEPS = 16;
+    public static final double CURVE_SOLVE_EPSILON = 1e-5;
+
     // Thread \\
 
     // Threading & Frame Rate
@@ -733,731 +762,6 @@ public class EngineSetting {
     public static final String PROFILER_REPORT_KEY_PEAK = "peak";
     public static final String PROFILER_REPORT_KEY_PER_FRAME_CALLS = "perFrameCalls";
     public static final long PROFILER_UNSTAMPED = Long.MIN_VALUE;
-
-    // Geometry \\
-
-    // Sub-Block
-    public static final int CHUNK_VERTEX_FLOAT_COUNT = 16;
-    public static final int GEOMETRY_EDGE_BITS_PER_CELL = 4;
-    public static final int GEOMETRY_EDGE_CELLS_PER_WORD = 6;
-    public static final int GEOMETRY_MAX_MERGE_EXTENT = 10;
-    public static final int GEOMETRY_META_ENCODED_FACE_BITS = 6;
-    public static final int GEOMETRY_META_FACE_BITS = 3;
-    public static final int GEOMETRY_META_SIZE_BITS = 5;
-    public static final int GEOMETRY_META_ENCODED_FACE_SHIFT = GEOMETRY_META_FACE_BITS;
-    public static final int GEOMETRY_META_SIZE_A_SHIFT = GEOMETRY_META_ENCODED_FACE_SHIFT
-            + GEOMETRY_META_ENCODED_FACE_BITS;
-    public static final int GEOMETRY_META_SIZE_B_SHIFT = GEOMETRY_META_SIZE_A_SHIFT + GEOMETRY_META_SIZE_BITS;
-    public static final int GEOMETRY_META_NATURAL_SHIFT = GEOMETRY_META_SIZE_B_SHIFT + GEOMETRY_META_SIZE_BITS;
-    public static final int GEOMETRY_META_EDGE_UNIT_SHIFT = GEOMETRY_META_NATURAL_SHIFT + 1;
-    public static final int GEOMETRY_META_CONTENT_SHIFT = GEOMETRY_META_EDGE_UNIT_SHIFT + 1;
-    public static final int SUB_BLOCK_MASK_EMPTY = 0;
-    public static final int SUB_BLOCK_OCTANT_COUNT = SUB_BLOCK_DIVISIONS * SUB_BLOCK_DIVISIONS
-            * SUB_BLOCK_DIVISIONS;
-    public static final int SUB_BLOCK_MASK_FULL = (1 << SUB_BLOCK_OCTANT_COUNT) - 1;
-    public static final int SUB_BLOCK_MASK_REFUSED = -1;
-    public static final float SUB_BLOCK_SIZE = BLOCK_SIZE / SUB_BLOCK_DIVISIONS;
-    public static final float SUB_BLOCK_SMOOTHING_THRESHOLD_BLOCKS = 0.5f;
-
-    // Sub Cell Sample
-    public static final int SUB_CELL_COLUMN_BEHIND_EMPTY = 0;
-    public static final int SUB_CELL_COLUMN_BEHIND_SAME = 1;
-    public static final int SUB_CELL_COLUMN_BEHIND_NATURAL = 2;
-    public static final int SUB_CELL_COLUMN_BEHIND_ARTIFICIAL = 3;
-    public static final int SUB_CELL_COLUMN_FRONT_EMPTY = 0;
-    public static final int SUB_CELL_COLUMN_FRONT_NATURAL = 1;
-    public static final int SUB_CELL_COLUMN_FRONT_ARTIFICIAL = 2;
-    public static final int SUB_CELL_COLUMN_FRONT_SHIFT = 2;
-    public static final int SUB_CELL_SIDE_SIGN_STEP = 2;
-    public static final int SUB_CELL_FRONT_OCTANT = 0;
-    public static final int SUB_CELL_GRID_BORDER_CELLS = 2;
-
-    // Quad Records
-    public static final String QUAD_VAO = "util/vao/QuadVAO";
-    public static final String UNIFORM_QUAD_BUFFER = "u_quadBuffer";
-    public static final int QUAD_PACKET_INITIAL_BUCKETS = 4;
-    public static final int QUAD_BUFFER_SHRINK_DIVISOR = 4;
-    public static final int QUAD_RECORD_POSITION_X_BITS = 10;
-    public static final int QUAD_RECORD_POSITION_Z_BITS = 10;
-    public static final int QUAD_RECORD_POSITION_Z_SHIFT = QUAD_RECORD_POSITION_X_BITS;
-    public static final int QUAD_RECORD_POSITION_Y_SHIFT = QUAD_RECORD_POSITION_X_BITS + QUAD_RECORD_POSITION_Z_BITS;
-    public static final int QUAD_RECORD_TEXEL_INTS = 4;
-    public static final int QUAD_RECORD_SOLID_INTS = 12;
-    public static final int QUAD_RECORD_TILE_SHIFT = 16;
-    public static final int QUAD_RECORD_STREAM_WORD_BITS = 24;
-    public static final int QUAD_RECORD_STREAM_WORD_MASK = (1 << QUAD_RECORD_STREAM_WORD_BITS) - 1;
-    public static final int QUAD_RECORD_STREAM_SECOND_LOW_SHIFT = Integer.SIZE - QUAD_RECORD_STREAM_WORD_BITS;
-    public static final int QUAD_RECORD_STREAM_SECOND_HIGH_SHIFT = QUAD_RECORD_STREAM_WORD_BITS * 2 - Integer.SIZE;
-    public static final int QUAD_RECORD_STREAM_THIRD_LOW_SHIFT = Integer.SIZE * 2 - QUAD_RECORD_STREAM_WORD_BITS * 2;
-    public static final int QUAD_RECORD_STREAM_THIRD_HIGH_SHIFT = QUAD_RECORD_STREAM_WORD_BITS * 3 - Integer.SIZE * 2;
-    public static final int QUAD_RECORD_LIQUID_INTS = 2;
-    public static final int QUAD_RECORD_LIQUID_SIZE_A_SHIFT = GEOMETRY_META_FACE_BITS;
-    public static final int QUAD_RECORD_LIQUID_SIZE_BITS = 4;
-    public static final int QUAD_RECORD_LIQUID_SIZE_B_SHIFT = QUAD_RECORD_LIQUID_SIZE_A_SHIFT
-            + QUAD_RECORD_LIQUID_SIZE_BITS;
-    public static final int QUAD_RECORD_LIQUID_LEVEL_SHIFT = QUAD_RECORD_LIQUID_SIZE_B_SHIFT
-            + QUAD_RECORD_LIQUID_SIZE_BITS;
-    public static final int QUAD_RECORD_LIQUID_LEVEL_BITS = 7;
-    public static final int QUAD_RECORD_LIQUID_TIDAL_SHIFT = QUAD_RECORD_LIQUID_LEVEL_SHIFT
-            + QUAD_RECORD_LIQUID_LEVEL_BITS;
-    public static final int QUAD_RECORD_LIQUID_FLOW_SHIFT = QUAD_RECORD_LIQUID_TIDAL_SHIFT + 1;
-    public static final int QUAD_RECORD_LIQUID_FLOW_BITS = 5;
-    public static final int QUAD_RECORD_LIQUID_FALL_SHIFT = QUAD_RECORD_LIQUID_FLOW_SHIFT
-            + QUAD_RECORD_LIQUID_FLOW_BITS;
-
-    // Rigged Mesh
-    public static final int MAX_BONE_INFLUENCES = 4;
-    public static final int SKINNED_BONE_TEXELS_PER_BONE = 3;
-    public static final int SKINNED_NORMAL_FLOATS = 3;
-    public static final float SKINNED_NORMAL_SMOOTH_COSINE = 0.5f;
-    public static final int RIGGED_MESH_POSITION_FLOATS = 3;
-    public static final int RIGGED_MESH_UV_FLOATS = 2;
-    public static final int RIGGED_MESH_DECLARED_ATTRIBUTES = 2;
-    public static final int RIGGED_MESH_POSITION_ATTRIBUTE = 0;
-    public static final int RIGGED_MESH_UV_ATTRIBUTE = 1;
-    public static final int RIGGED_MESH_UV_AUTHORED_BIT = 1;
-    public static final int RIGGED_MESH_UV_PIN_SHIFT = 1;
-    public static final int RIGGED_MESH_UV_PIN_MASK = 0xF;
-    public static final int RIGGED_MESH_MORPH_FLOATS = 2;
-    public static final int RIGGED_MESH_DETAIL_FLOATS = 2;
-    public static final String[] RIGGED_MESH_MASK_CHANNELS = { "freckles", "blush", "lips", "liner" };
-    public static final int RIGGED_MESH_MASK_FLOATS = 4;
-    public static final int RIGGED_MESH_NORMAL_COMPONENTS = 4;
-    public static final int[] RIGGED_MESH_ATTRIBUTE_SIZES = {
-            RIGGED_MESH_POSITION_FLOATS, RIGGED_MESH_UV_FLOATS, MAX_BONE_INFLUENCES, MAX_BONE_INFLUENCES,
-            RIGGED_MESH_NORMAL_COMPONENTS, RIGGED_MESH_MORPH_FLOATS, RIGGED_MESH_DETAIL_FLOATS, RIGGED_MESH_MASK_FLOATS };
-    public static final int[] RIGGED_MESH_ATTRIBUTE_TYPES = {
-            GL_FLOAT, GL_UNSIGNED_SHORT, GL_UNSIGNED_BYTE, GL_UNSIGNED_BYTE,
-            GL_INT_2_10_10_10_REV, GL_UNSIGNED_INT, GL_UNSIGNED_SHORT, GL_UNSIGNED_BYTE };
-    public static final boolean[] RIGGED_MESH_ATTRIBUTE_NORMALIZED = {
-            false, true, false, true, true, false, false, true };
-    public static final int RIGGED_MESH_VERTEX_INTS = 11;
-    public static final int RIGGED_MESH_VERTEX_UV = 3;
-    public static final int RIGGED_MESH_VERTEX_BONES = 4;
-    public static final int RIGGED_MESH_VERTEX_WEIGHTS = 5;
-    public static final int RIGGED_MESH_VERTEX_NORMAL = 6;
-    public static final int RIGGED_MESH_VERTEX_MORPH_START = 7;
-    public static final int RIGGED_MESH_VERTEX_MORPH_COUNT = 8;
-    public static final int RIGGED_MESH_VERTEX_ZONE_TILE = 9;
-    public static final int RIGGED_MESH_VERTEX_MASKS = 10;
-    public static final int RIGGED_MESH_UV_SCALE = 65535;
-    public static final int RIGGED_MESH_BYTE_SCALE = 255;
-    public static final int RIGGED_MESH_NORMAL_SCALE = 511;
-    public static final int RIGGED_MESH_NORMAL_MASK = 0x3FF;
-    public static final int RIGGED_MESH_NORMAL_BITS = 10;
-    public static final int RIGGED_MESH_TILE_LIMIT = 65536;
-    public static final int RIGGED_MESH_BONE_LIMIT = 256;
-    public static final int RIGGED_MESH_TILE_INTS = 2;
-    public static final int RIGGED_MESH_TILE_SIZE = 1;
-    public static final int RIGGED_MESH_VERT_LIMIT = 65536;
-    public static final int RIGGED_MESH_SEAM_VERTICES = 2;
-    public static final int RIGGED_MESH_VERTEX_TABLE_SPARSITY = 2;
-    public static final int RIGGED_MESH_VERTEX_HASH_MIX_SHIFT = 16;
-    public static final int RIGGED_MESH_MORPH_ENTRY_FLOATS = 4;
-    public static final int RIGGED_MESH_MORPH_ENTRY_INDEX = 3;
-    public static final String[] RIGGED_MESH_NO_MORPHS = {};
-    public static final int RIGGED_MESH_MORPH_TEXTURE_WIDTH = 1024;
-    public static final float RIGGED_MESH_MORPH_DELTA_EPSILON = 0.000001f;
-    public static final float[] MESH_QUAD_DEFAULT_UVS = { 0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f };
-    public static final int[] SKINNED_INSTANCE_ATTRIBUTE_SIZES = { 4, 4, 4, 4 };
-    public static final int SKINNED_INSTANCE_INITIAL_CAPACITY = 64;
-    public static final int SKINNED_INSTANCE_MODEL_FLOATS = 16;
-    public static final int SKINNED_INSTANCE_FLOATS = SKINNED_INSTANCE_MODEL_FLOATS;
-    public static final int SKINNED_APPEARANCE_HEADER_TEXELS = 1;
-    public static final int SKINNED_APPEARANCE_DETAIL_TEXELS = 5;
-    public static final int SKINNED_BONE_MASK_TEXELS = 4;
-    public static final int SKINNED_BONE_MASK_BITS = 24;
-    public static final int SKINNED_BONE_MASK_CAPACITY = SKINNED_BONE_MASK_TEXELS * COLOR_CHANNEL_COUNT
-            * SKINNED_BONE_MASK_BITS;
-    public static final int SKINNED_OVERLAY_TEXELS = 3;
-    public static final int SKINNED_OVERLAY_REGION_TEXEL = 1;
-    public static final int SKINNED_OVERLAY_RELIEF_TEXEL = 2;
-    public static final int SKINNED_VARIANT_TEXELS = 1;
-    public static final int SKINNED_MORPH_WEIGHTS_PER_TEXEL = 4;
-    public static final String UNIFORM_MORPH_TARGETS = "u_morphTargets";
-    public static final String UNIFORM_APPEARANCE_BASE = "u_appearanceBase";
-    public static final String UNIFORM_MORPH_BASE = "u_morphBase";
-
-    // Sub-Voxel Model
-    public static final int SUB_VOXEL_CELL_COUNT = SUB_VOXEL_RESOLUTION * SUB_VOXEL_RESOLUTION
-            * SUB_VOXEL_RESOLUTION;
-    public static final int SUB_VOXEL_EMPTY_CELL = 0;
-    public static final int SUB_VOXEL_FACE_COUNT = 6;
-    public static final int SUB_VOXEL_FACE_NEGATIVE_X = 3;
-    public static final int SUB_VOXEL_FACE_NEGATIVE_Y = 5;
-    public static final int SUB_VOXEL_FACE_NEGATIVE_Z = 2;
-    public static final int SUB_VOXEL_FACE_POSITIVE_X = 1;
-    public static final int SUB_VOXEL_FACE_POSITIVE_Y = 4;
-    public static final int SUB_VOXEL_FACE_POSITIVE_Z = 0;
-    public static final int[][] SUB_VOXEL_FACE_NORMALS = {
-            { 0, 0, 1 }, { 1, 0, 0 }, { 0, 0, -1 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 } };
-    public static final int[] SUB_VOXEL_FACE_AXES = { AXIS_Z, AXIS_X, AXIS_Z, AXIS_X, AXIS_Y, AXIS_Y };
-    public static final int[][] SUB_VOXEL_AXIS_FACES = {
-            { SUB_VOXEL_FACE_NEGATIVE_X, SUB_VOXEL_FACE_POSITIVE_X },
-            { SUB_VOXEL_FACE_NEGATIVE_Y, SUB_VOXEL_FACE_POSITIVE_Y },
-            { SUB_VOXEL_FACE_NEGATIVE_Z, SUB_VOXEL_FACE_POSITIVE_Z } };
-    public static final int[][] SUB_VOXEL_FACE_CORNERS = {
-            { 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1 },
-            { 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1 },
-            { 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0 },
-            { 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0 },
-            { 0, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1 },
-            { 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0 } };
-    public static final int SUB_VOXEL_MAX_PARTS = 255;
-    public static final int SUB_VOXEL_MAX_MODEL_BLOCKS = 8;
-    public static final String SUB_VOXEL_VAO = "util/vao/SubVoxelVAO";
-    public static final int SUB_VOXEL_VERTEX_STRIDE = 5;
-    public static final int SUB_VOXEL_TILE_OFFSET = 4;
-    public static final int SUB_VOXEL_AXIS_COUNT = 3;
-    public static final float SUB_VOXEL_WALL_EDGE_SNAP = 0.25f;
-    public static final String[] SUB_VOXEL_WALL_AXIS_KEYS = { "x", "y", "z" };
-    public static final int SUB_VOXEL_WALL_AXIS_SHIFT = 60;
-    public static final int SUB_VOXEL_WALL_X_SHIFT = 40;
-    public static final int SUB_VOXEL_WALL_Y_SHIFT = 20;
-    public static final long SUB_VOXEL_WALL_COORDINATE_MASK = (1L << SUB_VOXEL_WALL_Y_SHIFT) - 1;
-    public static final int SUB_VOXEL_QUAD_FACE = 0;
-    public static final int SUB_VOXEL_QUAD_PLANE = 1;
-    public static final int SUB_VOXEL_QUAD_U = 2;
-    public static final int SUB_VOXEL_QUAD_V = 3;
-    public static final int SUB_VOXEL_QUAD_WIDTH = 4;
-    public static final int SUB_VOXEL_QUAD_HEIGHT = 5;
-    public static final int SUB_VOXEL_QUAD_PART = 6;
-    public static final int SUB_VOXEL_QUAD_STRIDE = 7;
-    public static final int SUB_VOXEL_PLANE_WORDS = SUB_VOXEL_RESOLUTION * SUB_VOXEL_RESOLUTION / Long.SIZE;
-    public static final int SUB_VOXEL_BLOCK_PLANE_WORDS = AXIS_COUNT * SUB_VOXEL_RESOLUTION * SUB_VOXEL_PLANE_WORDS;
-    public static final int SUB_VOXEL_WALL_CELL_STRIDE = 3;
-    public static final int SUB_VOXEL_WALL_CELL_ENTRY = 2;
-
-    // Mesh Files
-    public static final String MESH_KEY_RIG = "rig";
-    public static final String MESH_KEY_VAO = "vao";
-    public static final String MESH_KEY_VBO = "vbo";
-    public static final String MESH_KEY_IBO = "ibo";
-    public static final String MESH_KEY_MESH = "mesh";
-    public static final String MESH_KEY_SUB_VOXELS = "subvoxels";
-    public static final String MESH_KEY_VERTICES = "vertices";
-    public static final String MESH_KEY_QUADS = "quads";
-    public static final String MESH_KEY_POSITIONS = "positions";
-    public static final String MESH_KEY_BONES = "bones";
-    public static final String MESH_KEY_INFLUENCE_COUNTS = "influence_counts";
-    public static final String MESH_KEY_INFLUENCE_BONES = "influence_bones";
-    public static final String MESH_KEY_INFLUENCE_WEIGHTS = "influence_weights";
-    public static final String MESH_KEY_FACE_CORNERS = "face_corners";
-    public static final String MESH_KEY_TEXTURES = "textures";
-    public static final String MESH_KEY_QUAD_TEXTURES = "quad_textures";
-    public static final String MESH_KEY_ZONES = "zones";
-    public static final String MESH_KEY_QUAD_ZONES = "quad_zones";
-    public static final String MESH_KEY_QUAD_UV_FLAGS = "quad_uv_flags";
-    public static final String MESH_KEY_QUAD_UVS = "quad_uvs";
-    public static final String MESH_KEY_SEAMS = "seams";
-    public static final String MESH_KEY_MASKS = "masks";
-    public static final String MESH_KEY_MORPHS = "morphs";
-    public static final String MESH_KEY_VALUES = "values";
-    public static final String MESH_KEY_DELTAS = "deltas";
-    public static final String MESH_KEY_NORMALS = "normals";
-
-    // Rig Files
-    public static final String RIG_KEY_BONES = "bones";
-    public static final String RIG_KEY_FOLLOWS = "follows";
-    public static final String RIG_KEY_NAME = "name";
-    public static final String RIG_KEY_POSITION = "position";
-    public static final String RIG_KEY_ROTATION = "rotation";
-    public static final String RIG_KEY_SLIDERS = "sliders";
-    public static final String RIG_KEY_PARENT = "parent";
-    public static final String RIG_KEY_IK = "ik";
-    public static final String RIG_KEY_POLE = "pole";
-    public static final String RIG_KEY_SPRINGS = "springs";
-    public static final String RIG_KEY_STIFFNESS = "stiffness";
-    public static final String RIG_KEY_DAMPING = "damping";
-    public static final String RIG_KEY_GRAVITY = "gravity";
-    public static final String RIG_KEY_DRAG = "drag";
-    public static final String RIG_KEY_RADIUS = "radius";
-    public static final String RIG_KEY_COLLIDERS = "colliders";
-    public static final String RIG_KEY_BONE = "bone";
-    public static final String RIG_KEY_SHAPE = "shape";
-    public static final String RIG_KEY_OFFSET = "offset";
-    public static final String RIG_KEY_START = "start";
-    public static final String RIG_KEY_END = "end";
-    public static final String RIG_KEY_PARTS = "parts";
-    public static final String RIG_KEY_HOLDS = "holds";
-    public static final String RIG_KEY_SHOWS = "shows";
-    public static final String RIG_KEY_FACE = "face";
-    public static final String RIG_KEY_POSES = "poses";
-    public static final String RIG_KEY_SIZE = "size";
-
-    // Rig IK
-    public static final int RIG_IK_CHAIN_BONES = 3;
-    public static final int RIG_IK_ROOT = 0;
-    public static final int RIG_IK_MIDDLE = 1;
-    public static final int RIG_IK_END = 2;
-
-    // Bone Sliders
-    public static final float BONE_SLIDER_MOVE_RANGE = 0.01f;
-    public static final float BONE_SLIDER_TURN_RANGE = 15f;
-    public static final float BONE_SLIDER_SIZE_RANGE = 0.25f;
-    public static final int BONE_SLIDER_KIND_MOVE = 0;
-    public static final int BONE_SLIDER_KIND_TURN = 1;
-    public static final int BONE_SLIDER_KIND_SIZE = 2;
-    public static final float[] BONE_SLIDER_DEFAULT_RANGES = {
-            BONE_SLIDER_MOVE_RANGE, BONE_SLIDER_TURN_RANGE, BONE_SLIDER_SIZE_RANGE };
-
-    // Skinned Variants
-    public static final String SKINNED_VARIANT_KEY_NAME = "name";
-    public static final String SKINNED_VARIANT_KEY_RELIEF = "relief";
-    public static final String SKINNED_VARIANT_KEY_TEXTURE = "texture";
-    public static final String SKINNED_VARIANT_KEY_DEFAULT = "default";
-
-    // Sub-Voxel Files
-    public static final String SUB_VOXEL_KEY_RESOLUTION = "resolution";
-    public static final String SUB_VOXEL_KEY_SIZE = "size";
-    public static final String SUB_VOXEL_KEY_PARTS = "parts";
-    public static final String SUB_VOXEL_KEY_NAME = "name";
-    public static final String SUB_VOXEL_KEY_TEXTURE = "texture";
-    public static final String SUB_VOXEL_KEY_BOXES = "boxes";
-    public static final String SUB_VOXEL_KEY_WALLS = "walls";
-    public static final String SUB_VOXEL_KEY_FROM = "from";
-    public static final String SUB_VOXEL_KEY_TO = "to";
-
-    // Primitive Mesh
-    public static final int PRIMITIVE_VERTEX_POSITION_FLOATS = 2;
-    public static final int PRIMITIVE_RIBBON_VERTICES_PER_STEP = 2;
-    public static final int[] PRIMITIVE_RIBBON_QUAD_CORNERS = { 0, 2, 3, 0, 3, 1 };
-
-    // Macro Mesh
-    public static final int MACRO_VERTEX_FLOAT_COUNT = 6;
-    public static final int MACRO_VERTEX_X = 0;
-    public static final int MACRO_VERTEX_Z = 2;
-    public static final int MACRO_VERTEX_TOP_COLOR = 3;
-    public static final int MACRO_VERTEX_SIDE_COLOR = 4;
-    public static final int MACRO_VERTEX_COVER = 5;
-    public static final int MACRO_TILE_EDGE_COUNT = 4;
-    public static final int MACRO_SKIRT_VERTICES = 2;
-    public static final float MACRO_SKIRT_DEPTH_CELLS = 1f;
-    public static final int MACRO_STAND_IN_SHAPE_INTS = 2;
-
-    // Rendering Pipeline
-    public static final int COMPOSITE_BUFFER_INITIAL_CAPACITY = 64;
-    public static final int[] DYNAMIC_PACKET_NO_OFFSET_INDICES = {};
-    public static final float[] DYNAMIC_PACKET_NO_OFFSETS = {};
-    public static final float MESH_UV_EDGE_INSET_TEXELS = 0.05f;
-    public static final int[] QUAD_INDEX_CORNERS = { 0, 1, 2, 2, 3, 0 };
-    public static final int[] QUAD_INDEX_CORNERS_REVERSED = { 0, 3, 2, 2, 1, 0 };
-    public static final int QUAD_CORNER_THIRD = 2;
-    public static final int QUAD_CORNER_FOURTH = 3;
-
-    // Animation \\
-
-    // Rig Springs
-    public static final int RIG_SPRING_MIN_BONES = 2;
-    public static final float RIG_SPRING_STEP = 1f / 120f;
-    public static final int RIG_SPRING_MAX_STEPS = 8;
-    public static final float RIG_SPRING_MAX_DELTA = 0.1f;
-    public static final float RIG_SPRING_RESET_DISTANCE = 4f;
-    public static final float RIG_SPRING_DIRECTION_EPSILON = 0.000001f;
-    public static final float RIG_SPRING_SWING_COSINE = (float) Math.cos(Math.toRadians(75.0));
-    public static final float RIG_SPRING_STIFFNESS_MAX = 2000f;
-    public static final float RIG_SPRING_DAMPING_MAX = 100f;
-    public static final float RIG_SPRING_GRAVITY_MAX = 50f;
-    public static final float RIG_SPRING_DRAG_MAX = 50f;
-    public static final float RIG_SPRING_RADIUS_MAX = 0.5f;
-    public static final float RIG_SPRING_RADIUS_DEFAULT = 0.01f;
-
-    // Spring Wind
-    public static final float RIG_SPRING_WIND_SHARE = 0.5f;
-    public static final float RIG_SPRING_GUST_SPEED = 0.37f;
-    public static final float RIG_SPRING_GUST_SWELL = 0.91f;
-    public static final float RIG_SPRING_GUST_PHASE = 1.3f;
-    public static final float RIG_SPRING_GUST_FLOOR = 0.55f;
-
-    // Rig Blending
-    public static final float RIG_SLERP_LINEAR_COSINE = 0.9995f;
-
-    // Rig Colliders
-    public static final int RIG_COLLIDER_MAX = 32;
-    public static final int RIG_COLLIDER_END_FLOATS = 6;
-    public static final float RIG_COLLIDER_RADIUS_MAX = 2f;
-    public static final float RIG_COLLIDER_SEGMENT_SHARE_MIN = 0.25f;
-
-    // Rig Parts
-    public static final String RIG_PART_RESERVED_WHOLE = "whole";
-    public static final String RIG_PART_RESERVED_HAIR = "hair";
-
-    // Face Animation
-    public static final String FACE_EXPRESSION_BLINK = "blink";
-    public static final float FACE_BLINK_INTERVAL_MIN = 2.2f;
-    public static final float FACE_BLINK_INTERVAL_MAX = 6.0f;
-    public static final float FACE_BLINK_CLOSED_PHASE = 0.5f;
-    public static final float FACE_EXPRESSION_FADE = 0.25f;
-    public static final long FACE_BLINK_SALT = 0x3B9F5D27A61C48E3L;
-
-    // Curves
-    public static final float CURVE_KEY_MIN_GAP_SECONDS = 0.01f;
-    public static final int CURVE_SOLVE_STEPS = 16;
-    public static final double CURVE_SOLVE_EPSILON = 1e-5;
-
-    // Animation Fields
-    public static final String ANIMATION_FIELD_TRACKS = "tracks";
-    public static final String ANIMATION_FIELD_PARTS = "parts";
-    public static final String ANIMATION_FIELD_MORPHS = "morphs";
-    public static final String ANIMATION_FIELD_TIME = "time";
-    public static final String ANIMATION_FIELD_VALUE = "value";
-    public static final String ANIMATION_FIELD_RIG = "rig";
-    public static final String ANIMATION_FIELD_LOOP = "loop";
-    public static final String ANIMATION_FIELD_ROTATION = "rotation";
-    public static final String ANIMATION_FIELD_POSITION = "position";
-    public static final String ANIMATION_FIELD_SCALE = "scale";
-    public static final String ANIMATION_FIELD_MODE = "mode";
-    public static final String ANIMATION_FIELD_IN = "in";
-    public static final String ANIMATION_FIELD_OUT = "out";
-    public static final String[] ANIMATION_AXIS_NAMES = { "x", "y", "z" };
-    public static final int ANIMATION_HANDLE_LENGTH = 2;
-    public static final String APPEARANCE_FIELD_EXPRESSIONS = "expressions";
-
-    // Animation
-    public static final float ANIMATION_BLEND_SECONDS = 0.22f;
-    public static final float ANIMATION_RATE_SCALE_MAX = 1.5f;
-    public static final float ANIMATION_RATE_SCALE_MIN = 0.35f;
-    public static final float DEFAULT_ANIMATION_LAYER_WEIGHT = 1f;
-    public static final float DEFAULT_ANIMATION_NODE_DELAY = 0f;
-    public static final float DEFAULT_ANIMATION_NODE_RATE = 1f;
-
-    // Photo Filters
-    public static final String ANIMATION_POSE_FOLDER = "poses";
-
-    // Shader \\
-
-    // Shader Builder
-    public static final String SHADER_KEY_VERT = "vert";
-    public static final String SHADER_KEY_FRAG = "frag";
-    public static final String SHADER_KEY_TCS = "tcs";
-    public static final String SHADER_KEY_TES = "tes";
-    public static final String SHADER_GLSL_VERSION_DIRECTIVE = "#version";
-    public static final String SHADER_GLSL_INCLUDE_DIRECTIVE = "#include";
-    public static final String SHADER_GLSL_DEFINE_DIRECTIVE = "#define ";
-    public static final String SHADER_GLSL_SETTING_PREFIX = "ENGINE_";
-    public static final String SHADER_GLSL_UNIFORM = "uniform";
-    public static final String SHADER_GLSL_STRUCT = "struct";
-    public static final String SHADER_GLSL_LAYOUT = "layout";
-    public static final String SHADER_GLSL_VERTICES = "vertices";
-    public static final String SHADER_GLSL_OUT = "out";
-    public static final char SHADER_GLSL_STATEMENT_END = ';';
-    public static final char SHADER_GLSL_BLOCK_OPEN = '{';
-    public static final char SHADER_GLSL_BLOCK_CLOSE = '}';
-    public static final char SHADER_GLSL_ARRAY_OPEN = '[';
-    public static final char SHADER_GLSL_ARRAY_CLOSE = ']';
-    public static final char SHADER_GLSL_NAME_SEPARATOR = ',';
-    public static final char SHADER_GLSL_ASSIGN = '=';
-    public static final String SHADER_GLSL_ARRAY_FIRST_ELEMENT = "[0]";
-    public static final String SHADER_GLSL_LINE_COMMENT = "//";
-    public static final String SHADER_GLSL_BLOCK_COMMENT_OPEN = "/*";
-    public static final String SHADER_GLSL_BLOCK_COMMENT_CLOSE = "*/";
-    public static final String SHADER_GLSL_LINE_SEPARATOR = "\n";
-    public static final String SHADER_GLSL_INCLUDE_SEPARATOR = "\n\n";
-    public static final String SHADER_GLSL_QUOTE = "\"";
-    public static final String SHADER_GLSL_ANGLE_OPEN = "<";
-    public static final String SHADER_GLSL_ANGLE_CLOSE = ">";
-    public static final Pattern SHADER_GLSL_UNIFORM_SAMPLE_PATTERN = Pattern.compile(".*\\buniform\\s+\\w+\\s+\\w+.*");
-    public static final Pattern SHADER_GLSL_LAYOUT_QUALIFIER_PATTERN = Pattern.compile("\\(.*?\\)");
-    public static final Pattern SHADER_GLSL_UNIFORM_KEYWORD_PATTERN = Pattern.compile("\\buniform\\b");
-    public static final Pattern SHADER_GLSL_DIRECTIVE_LINE_PATTERN = Pattern.compile("(?m)^\\s*#(?:version|include)\\s+.*$");
-    public static final Pattern SHADER_GLSL_BLANK_RUN_PATTERN = Pattern.compile("\n{3,}");
-    public static final Pattern SHADER_GLSL_SETTING_TOKEN_PATTERN = Pattern.compile("\\bENGINE_(\\w+)");
-    public static final Pattern SHADER_GLSL_DIRECTIVE_PREFIX_PATTERN = Pattern.compile("^\\s*#\\w+\\s*");
-
-    // UBO Builder
-    public static final String UBO_KEY_BLOCK_NAME = "blockName";
-    public static final String UBO_KEY_BINDING = "binding";
-    public static final String UBO_KEY_UNIFORMS = "uniforms";
-    public static final String UBO_KEY_UNIFORM_NAME = "name";
-    public static final String UBO_KEY_UNIFORM_TYPE = "type";
-    public static final String UBO_KEY_UNIFORM_COUNT = "count";
-    public static final int STD140_BLOCK_ALIGNMENT = 16;
-
-    // Texture Compression
-    public static final int GL_COMPRESSED_RGBA_BPTC_UNORM = 0x8E8C;
-    public static final int GL_COMPRESSED_RG_RGTC2 = 0x8DBD;
-    public static final int TEXTURE_BLOCK_EDGE = 4;
-    public static final int TEXTURE_BLOCK_TEXELS = TEXTURE_BLOCK_EDGE * TEXTURE_BLOCK_EDGE;
-    public static final int TEXTURE_BLOCK_BYTES = 16;
-    public static final int TEXTURE_BC7_MODE6_HEADER = 1 << 6;
-    public static final int TEXTURE_BC7_MODE6_HEADER_BITS = 7;
-    public static final int TEXTURE_BC7_ENDPOINT_BITS = 7;
-    public static final int TEXTURE_BC7_ENDPOINT_MAX = (1 << TEXTURE_BC7_ENDPOINT_BITS) - 1;
-    public static final int TEXTURE_BC7_INDEX_BITS = 4;
-    public static final int TEXTURE_BC7_ANCHOR_INDEX_BITS = TEXTURE_BC7_INDEX_BITS - 1;
-    public static final int TEXTURE_BC7_INDEX_COUNT = 1 << TEXTURE_BC7_INDEX_BITS;
-    public static final int TEXTURE_BC7_ANCHOR_INDEX_LIMIT = 1 << TEXTURE_BC7_ANCHOR_INDEX_BITS;
-    public static final int[] TEXTURE_BC7_WEIGHTS = { 0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64 };
-    public static final int TEXTURE_BC7_WEIGHT_TOTAL = 64;
-    public static final int TEXTURE_BC7_WEIGHT_ROUNDING = 32;
-    public static final int TEXTURE_BC7_WEIGHT_SHIFT = 6;
-    public static final int TEXTURE_BC7_PCA_ITERATIONS = 8;
-    public static final int TEXTURE_BC7_REFINE_PASSES = 2;
-    public static final float TEXTURE_BC7_FLAT_VARIANCE = 1e-4f;
-    public static final int TEXTURE_BC4_BYTES = 8;
-    public static final int TEXTURE_BC4_INDEX_BITS = 3;
-    public static final int TEXTURE_BC4_PALETTE_SIZE = 1 << TEXTURE_BC4_INDEX_BITS;
-    public static final int TEXTURE_BC4_INTERPOLATION_STEPS = TEXTURE_BC4_PALETTE_SIZE - 1;
-    public static final int TEXTURE_BC5_CHANNELS = 2;
-    public static final int TEXTURE_BC4_INTERPOLATED_FIRST = 2;
-    public static final int TEXTURE_BC4_INDEX_START_BITS = Byte.SIZE * 2;
-    public static final int TEXTURE_BLOCK_LONGS = TEXTURE_BLOCK_BYTES / Long.BYTES;
-
-    // Texture Bake
-    public static final String BAKED_TEXTURE_PATH = "bakedtextures";
-    public static final String BAKED_TEXTURE_TILE_DIRECTORY = "tiles";
-    public static final String BAKED_TEXTURE_TIER_PREFIX = "tier";
-    public static final int TEXTURE_BAKE_VERSION = 1;
-    public static final int[] TEXTURE_TIER_SIZES = { 128, 256, 512 };
-    public static final int TEXTURE_TIER_COUNT = TEXTURE_TIER_SIZES.length;
-    public static final int TEXTURE_TIER_BASE_SIZE = TEXTURE_TIER_SIZES[0];
-    public static final int TEXTURE_TIER_TOP_SIZE = TEXTURE_TIER_SIZES[TEXTURE_TIER_COUNT - 1];
-    public static final int TEXTURE_FALLBACK_SIZE = 16;
-    public static final int TEXTURE_EXTRA_SIZE = 128;
-    public static final int TEXTURE_NORMAL_SOURCE_CHANNELS = 3;
-    public static final int TEXTURE_SCALAR_SOURCE_CHANNELS = 1;
-    public static final float TEXTURE_COVERAGE_SCALE_MAX = 4f;
-    public static final int TEXTURE_COVERAGE_SEARCH_STEPS = 12;
-    public static final String TEXTURE_BAKE_KEY_SOURCE = "source";
-    public static final String TEXTURE_BAKE_KEY_SIZE = "size";
-    public static final String TEXTURE_BAKE_KEY_AVERAGE = "average";
-    public static final String TEXTURE_BAKE_KEY_REVEAL = "reveal";
-    public static final String TEXTURE_BAKE_KEY_SHARES = "shares";
-    public static final String TEXTURE_BAKE_KEY_COLOR = "color";
-    public static final String TEXTURE_BAKE_KEY_TINTABLE = "tintable";
-    public static final String TEXTURE_BAKE_KEY_FALLBACK = "fallback";
-    public static final String TEXTURE_BAKE_KEY_EXTRA = "extra";
-    public static final String TEXTURE_TILE_NAME_SEPARATOR = "/";
-    public static final String TEXTURE_ALIAS_KEY_DEFAULT_COLOR = "defaultColor";
-    public static final int TEXTURE_ALIAS_DEFAULT_COLOR_CHANNELS = 3;
-    public static final String TEXTURE_ALIAS_KEY_MAP = "map";
-    public static final String TEXTURE_ALIAS_KEY_CHANNEL = "channel";
-    public static final String TEXTURE_ALIAS_KEY_ALIASES = "aliases";
-    public static final long TEXTURE_POWER_OF_TWO_ROUNDING = 2L;
-    public static final int TEXTURE_MIP_REDUCTION = 2;
-    public static final int TEXTURE_MIP_BOX_SHIFT = 2;
-    public static final int TEXTURE_MIP_BOX_ROUNDING = 2;
-
-    // Texture Streaming
-    public static final int[] TEXTURE_TIER_SLOTS = { 1024, 256, 64 };
-    public static final int TEXTURE_TILE_CAPACITY = 2047;
-    public static final int TEXTURE_EXTRA_SLOTS = 255;
-    public static final int TEXTURE_SENTINEL_LAYERS = 1;
-    public static final int TEXTURE_LOOKUP_WIDTH = 256;
-    public static final int TEXTURE_LOOKUP_WORDS = 2;
-    public static final int TEXTURE_LOOKUP_WIDE_BITS = 16;
-    public static final int TEXTURE_LOOKUP_NARROW_BITS = 8;
-    public static final int TEXTURE_TIER_NONE = -1;
-    public static final int TEXTURE_STREAM_MAX_IN_FLIGHT = 32;
-    public static final int TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME = 2 * 1024 * 1024;
-    public static final int TEXTURE_STREAM_STAGING_BUFFERS = 3;
-    public static final int TEXTURE_STREAM_MAX_UPLOADS_PER_FLUSH = 64;
-    public static final int TEXTURE_STREAM_USER_CAPACITY = 16384;
-    public static final int TEXTURE_USER_BOUNDS_FLOATS = 4;
-    public static final float TEXTURE_STREAM_PREFETCH_SECONDS = 1.5f;
-    public static final float TEXTURE_STREAM_TIER_DISTANCE_BIAS = 1.5f;
-    public static final String TEXTURE_STREAM_THREAD_NAME = GENERAL_THREAD_NAME;
-    public static final int TEXTURE_SHADER_SAMPLER_HEADROOM = 2;
-    public static final int TEXTURE_BPTC_CORE_MAJOR = 4;
-    public static final int TEXTURE_BPTC_CORE_MINOR = 2;
-    public static final String GL_EXTENSION_TEXTURE_COMPRESSION_BPTC = "GL_ARB_texture_compression_bptc";
-    public static final String GL_EXTENSION_TEXTURE_FILTER_ANISOTROPIC = "GL_EXT_texture_filter_anisotropic";
-    public static final String GL_EXTENSION_TEXTURE_FILTER_ANISOTROPIC_ARB = "GL_ARB_texture_filter_anisotropic";
-    public static final String UNIFORM_TILE_SLOTS = "u_tileSlots";
-    public static final String UNIFORM_TILE_EXTRA = "u_tileExtra";
-    public static final String UNIFORM_TEXTURE_ANISOTROPY = "u_textureAnisotropy";
-    public static final String[][] TEXTURE_TIER_SAMPLER_NAMES = {
-            { "u_tileAlbedo0", "u_tileNormal0", "u_tileMaterial0" },
-            { "u_tileAlbedo1", "u_tileNormal1", "u_tileMaterial1" },
-            { "u_tileAlbedo2", "u_tileNormal2", "u_tileMaterial2" } };
-    public static final String[] TEXTURE_FALLBACK_SAMPLER_NAMES = {
-            "u_tileAlbedoFallback", "u_tileNormalFallback", "u_tileMaterialFallback" };
-    public static final int TEXTURE_SINGLE_SAMPLER_COUNT = 2;
-    public static final int TEXTURE_SAMPLER_COUNT = (TEXTURE_TIER_COUNT + 1) * TEXTURE_FALLBACK_SAMPLER_NAMES.length
-            + TEXTURE_SINGLE_SAMPLER_COUNT;
-    public static final int TEXTURE_LOOKUP_TOP_TIER = 2;
-    public static final int TEXTURE_USER_BOUNDS_MIN_X = 0;
-    public static final int TEXTURE_USER_BOUNDS_MIN_Z = 1;
-    public static final int TEXTURE_USER_BOUNDS_MAX_X = 2;
-    public static final int TEXTURE_USER_BOUNDS_MAX_Z = 3;
-
-    // Material Builder
-    public static final String MATERIAL_KEY_SHADER = "shader";
-    public static final String MATERIAL_KEY_UBOS = "ubos";
-    public static final String MATERIAL_KEY_UNIFORMS = "uniforms";
-    public static final String MATERIAL_KEY_UNIFORM_VALUE = "value";
-
-    // Sprite Builder
-    public static final String SPRITE_KEY_BORDER = "border";
-    public static final String SPRITE_KEY_STRETCH = "stretch";
-    public static final int SPRITE_BORDER_LEFT = 0;
-    public static final int SPRITE_BORDER_BOTTOM = 1;
-    public static final int SPRITE_BORDER_RIGHT = 2;
-    public static final int SPRITE_BORDER_TOP = 3;
-    public static final int SPRITE_BORDER_COUNT = 4;
-
-    // Pass Builder
-    public static final String PASS_KEY_MATERIAL = "material";
-    public static final String PASS_KEY_MESH = "mesh";
-    public static final String PASS_DEFAULT_MESH = "util/PlanarPass";
-
-    // Render \\
-
-    // FBO Builder
-    public static final String FBO_KEY_ENTRIES = "fbos";
-    public static final String FBO_KEY_NAME = "name";
-    public static final String FBO_KEY_SIZING_STRATEGY = "sizingStrategy";
-    public static final String FBO_DEFAULT_SIZING_STRATEGY = "WINDOW_RELATIVE";
-    public static final String FBO_KEY_WIDTH = "width";
-    public static final String FBO_KEY_HEIGHT = "height";
-    public static final String FBO_KEY_PREMULTIPLIED_BLEND = "premultipliedBlend";
-    public static final String FBO_KEY_PREMULTIPLIED_BLIT = "premultipliedBlit";
-    public static final String FBO_KEY_RESOLVE_BLIT = "resolveBlit";
-    public static final String FBO_KEY_RESOLUTION_SCALE = "resolutionScale";
-    public static final String FBO_KEY_ATTACHMENTS = "attachments";
-    public static final String FBO_KEY_ATTACHMENT_TYPE = "type";
-    public static final String FBO_KEY_ATTACHMENT_FORMAT = "format";
-    public static final String FBO_KEY_ATTACHMENT_NAME = "name";
-    public static final String FBO_ATTACHMENT_TYPE_COLOR = "color";
-    public static final String FBO_ATTACHMENT_TYPE_DEPTH = "depth";
-    public static final String FBO_DEFAULT_COLOR_FORMAT = "RGBA8";
-    public static final String FBO_DEFAULT_DEPTH_FORMAT = "DEPTH32F";
-    public static final String[] FBO_FORMAT_NAMES = { "RGBA8", "RGBA16F", "RGB16F", "RGB8", "DEPTH32F" };
-    public static final int[] FBO_FORMAT_VALUES = { GL_RGBA8, GL_RGBA16F, GL_RGB16F, GL_RGB8, GL_DEPTH_COMPONENT32F };
-    public static final String FBO_KEY_CLEAR_COLOR = "clearColor";
-
-    // Rendering Pipeline
-    public static final float BLIT_FULLSCREEN_SENTINEL = -1f;
-    public static final String BLIT_PREMULTIPLIED_UNIFORM = "u_premultiplied";
-    public static final String BLIT_RESOLVE_UNIFORM = "u_resolve";
-    public static final String CAMERA_DATA_UBO = "CameraData";
-    public static final int COMPOSITE_UPLOAD_VERSION_UNINITIALIZED = INDEX_NOT_FOUND;
-    public static final String DEFAULT_BLIT_MATERIAL = "util/BlitMaterial";
-    public static final String DEFAULT_BLIT_MESH = "util/BlitMesh";
-    public static final float DEFAULT_FBO_RESOLUTION_SCALE = 1.0f;
-    public static final int GL_TESS_CONTROL_SHADER = 0x8E88;
-    public static final int GL_TESS_EVALUATION_SHADER = 0x8E87;
-    public static final int MAX_RENDER_CALLS_PER_FRAME = 16384;
-    public static final int MESH_VERT_LIMIT = 32767;
-    public static final String ORTHO_DATA_UBO = "OrthoData";
-    public static final int QUAD_INDEX_COUNT = 6;
-    public static final int QUAD_VERTEX_COUNT = 4;
-    public static final String SHADER_ALIAS_ALBEDO = "Albedo";
-    public static final float SHADER_ALIAS_DEFAULT_ALPHA = 1.0f;
-    public static final String SHADER_ALIAS_GROWTH = "Growth";
-    public static final int SHADER_UBO_UNSPECIFIED_BINDING = INDEX_NOT_FOUND;
-    public static final String SPRITE_COLOR_UNIFORM = "u_color";
-    public static final String SPRITE_DEFAULT_MATERIAL = "sprites/StandardSpriteMaterial";
-    public static final String SPRITE_DEFAULT_MESH = "sprites/SpriteMesh";
-    public static final String SPRITE_STRETCH_UNIFORM = "u_stretch";
-    public static final int TRIANGLE_INDEX_COUNT = 3;
-    public static final int TRIANGLE_VERTEX_COUNT = 3;
-
-    // Camera
-    public static final float CAMERA_FAR_PLANE = 10000f;
-    public static final float CAMERA_MAX_PITCH_DEGREES = 89f;
-    public static final float CAMERA_MIN_FOV_DEGREES = 1f;
-    public static final float CAMERA_MAX_FOV_DEGREES = 179f;
-    public static final float CAMERA_MIN_VIEWPORT_DIMENSION = 1f;
-    public static final float CAMERA_NEAR_PLANE = 0.1f;
-    public static final float CHARACTER_PREVIEW_CENTER_HEIGHT = 0.5f;
-
-    // Post Processing
-    public static final String UNIFORM_ANTI_ALIASING = "u_antiAliasing";
-    public static final String UNIFORM_BLOOM_ENABLED = "u_bloomEnabled";
-    public static final String UNIFORM_BLOOM_INTENSITY = "u_bloomIntensity";
-    public static final String UNIFORM_BRIGHTNESS = "u_brightness";
-    public static final String UNIFORM_CHROMATIC_ABERRATION = "u_chromaticAberration";
-    public static final String UNIFORM_CONTRAST = "u_contrast";
-    public static final String UNIFORM_DOF_BLUR = "u_dofBlur";
-    public static final String UNIFORM_DOF_ENABLED = "u_dofEnabled";
-    public static final String UNIFORM_DOF_STRENGTH = "u_dofStrength";
-    public static final String UNIFORM_FILM_GRAIN = "u_filmGrain";
-    public static final String UNIFORM_OUTLINE_ENABLED = "u_outlineEnabled";
-    public static final String UNIFORM_OUTLINE_STRENGTH = "u_outlineStrength";
-    public static final String UNIFORM_OUTLINE_THICKNESS = "u_outlineThickness";
-    public static final String UNIFORM_SATURATION = "u_saturation";
-    public static final String UNIFORM_VIGNETTE = "u_vignette";
-
-    // SSAO
-    public static final int SSAO_KERNEL_SIZE = 64;
-    public static final int SSAO_NOISE_SIZE = 4;
-
-    // Photo Filters
-    public static final String PHOTO_FILTER_ENTRIES = "photo_filters";
-    public static final String PHOTO_FILTER_PLAIN = "none";
-    public static final float[] PHOTO_FILTER_IDENTITY = {
-            1f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f,
-            0f, 0f, 1f, 0f };
-    public static final String PHOTO_FILTER_KEY_NAME = "name";
-    public static final String PHOTO_FILTER_KEY_DISPLAY_NAME = "display_name";
-    public static final String PHOTO_FILTER_KEY_CONTRAST = "contrast";
-    public static final float PHOTO_FILTER_DEFAULT_CONTRAST = 1f;
-    public static final String PHOTO_FILTER_KEY_VIGNETTE = "vignette";
-    public static final float PHOTO_FILTER_DEFAULT_VIGNETTE = 0f;
-    public static final String PHOTO_FILTER_KEY_GRAIN = "grain";
-    public static final float PHOTO_FILTER_DEFAULT_GRAIN = 0f;
-    public static final String PHOTO_FILTER_KEY_MATRIX = "matrix";
-
-    // Image \\
-
-    // Images And Brushes
-    public static final float BRUSH_ANGLE_DEFAULT = 0f;
-    public static final float BRUSH_ANGLE_MAX = 180f;
-    public static final String BRUSH_DEFAULT = "Basic";
-    public static final float BRUSH_DENSITY_DEFAULT = 1f;
-    public static final float BRUSH_FIELD_MIN = 0.05f;
-    public static final float BRUSH_HARDNESS_DEFAULT = 1f;
-    public static final String BRUSH_KEY_ANGLE = "angle";
-    public static final String BRUSH_KEY_DENSITY = "density";
-    public static final String BRUSH_KEY_HARDNESS = "hardness";
-    public static final String BRUSH_KEY_RATIO = "ratio";
-    public static final String BRUSH_KEY_SPACING = "spacing";
-    public static final String BRUSH_PATH = "brushes";
-    public static final float BRUSH_RATIO_DEFAULT = 1f;
-    public static final String BRUSH_SHAPE_DIAMOND = "Diamond";
-    public static final String BRUSH_SHAPE_ROUND = "Round";
-    public static final String BRUSH_SHAPE_SQUARE = "Square";
-    public static final float BRUSH_SPACING_DEFAULT = 0.1f;
-    public static final int BRUSH_THUMBNAIL_HEIGHT = 32;
-    public static final float BRUSH_THUMBNAIL_PATH_STEP = 0.25f;
-    public static final float BRUSH_THUMBNAIL_RADIUS = 9f;
-    public static final int BRUSH_THUMBNAIL_SEED = 0x3C6EF372;
-    public static final float BRUSH_THUMBNAIL_WAVE = 0.22f;
-    public static final int BRUSH_THUMBNAIL_WIDTH = 96;
-    public static final float IMAGE_BRUSH_EDGE_PIXELS = 0.5f;
-    public static final float IMAGE_BRUSH_RANDOM_SCALE = 1f / (1 << 24);
-    public static final int IMAGE_BRUSH_RANDOM_SEED = 0x2545F491;
-    public static final String IMAGE_DOCUMENT_COMPOSITE = "composite";
-    public static final String IMAGE_DOCUMENT_LAYER = "layer";
-    public static final String IMAGE_DOCUMENT_SEPARATOR = "/";
-    public static final String IMAGE_FILE_KEY_ACTIVE_LAYER = "active_layer";
-    public static final String IMAGE_FILE_KEY_HEIGHT = "height";
-    public static final String IMAGE_FILE_KEY_LAYERS = "layers";
-    public static final String IMAGE_FILE_KEY_NAME = "name";
-    public static final String IMAGE_FILE_KEY_NEXT_LAYER = "next_layer";
-    public static final String IMAGE_FILE_KEY_OPACITY = "opacity";
-    public static final String IMAGE_FILE_KEY_PIXELS = "pixels";
-    public static final String IMAGE_FILE_KEY_VISIBLE = "visible";
-    public static final String IMAGE_FILE_KEY_WIDTH = "width";
-    public static final String IMAGE_FORMAT = "png";
-    public static final long IMAGE_HISTORY_MAX_PIXELS = 16777216L;
-    public static final int IMAGE_HISTORY_MAX_STEPS = 64;
-    public static final String IMAGE_LAYER_BACKGROUND = "Background";
-    public static final String IMAGE_LAYER_NAME = "Layer ";
-    public static final int IMAGE_MAX_LAYERS = 64;
-    public static final float IMAGE_RAISE_LEVELS = 6f;
-    public static final float IMAGE_RELIEF_MIN_Z = 0.05f;
-    public static final float IMAGE_RELIEF_SLOPE = 0.08f;
-    public static final int IMAGE_SMOOTH_REACH_PIXELS = 1;
-    public static final String IMAGE_TEMP_SUFFIX = ".tmp";
-    public static final float MAP_GENERATE_MAX_DIELECTRIC_SPECULAR = 0.08f;
-    public static final float MAP_GENERATE_MIN_GLOW_SOFTNESS = 0.001f;
-    public static final float MAP_GENERATE_TOGGLE_ON = 0.5f;
-    public static final float IMAGE_SOBEL_CENTER_WEIGHT = 2f;
-    public static final float IMAGE_OCCLUSION_STRENGTH_SCALE = 2f;
-    public static final float IMAGE_LAPLACIAN_NEIGHBOURS = 4f;
 
     // Sound \\
 
@@ -2110,7 +1414,7 @@ public class EngineSetting {
     public static final float MOVEMENT_ACCELERATION = 8.0f;
     public static final float MOVEMENT_SCALE = 1.5f;
     public static final float REACH_SCALE = 4.0f;
-    public static final float STEP_UP_HEIGHT_BLOCKS = SUB_BLOCK_SIZE;
+    public static final float STEP_UP_HEIGHT_BLOCKS = GeometrySetting.SUB_BLOCK_SIZE;
 
     // Ledges
     public static final float LEDGE_ARM_REACH_BLOCKS = 0.6f;
@@ -2155,7 +1459,7 @@ public class EngineSetting {
     public static final float VEHICLE_MAX_SPIN = 3f;
     public static final float VEHICLE_PROPELLED_HOIST = 0.05f;
     public static final float VEHICLE_PUMP_UPRIGHTNESS = 0.85f;
-    public static final int VEHICLE_QUAD_INT_STRIDE = 1 + QUAD_VERTEX_COUNT * AXIS_COUNT;
+    public static final int VEHICLE_QUAD_INT_STRIDE = 1 + RenderSetting.QUAD_VERTEX_COUNT * AXIS_COUNT;
     public static final int VEHICLE_QUAD_SIDES = 2;
     public static final int VEHICLE_RENDER_CHUNK_RADIUS = 12;
     public static final float VEHICLE_SAIL_FURLED_SCALE = 0.08f;
@@ -2514,7 +1818,7 @@ public class EngineSetting {
     public static final String SHIP_DESIGN_NAME_UNNAMED = "Unnamed design - click to name";
     public static final String SHIP_DESIGN_STATUS_DELETED = "Deleted ";
     public static final String SHIP_DESIGN_STATUS_LAYER_ADDED = "Layer added: ";
-    public static final String SHIP_DESIGN_STATUS_LAYER_FULL = "A design holds at most " + IMAGE_MAX_LAYERS
+    public static final String SHIP_DESIGN_STATUS_LAYER_FULL = "A design holds at most " + ImageSetting.IMAGE_MAX_LAYERS
             + " layers";
     public static final String SHIP_DESIGN_STATUS_LAYER_LAST = "A design keeps at least one layer";
     public static final String SHIP_DESIGN_STATUS_LAYER_REMOVED = "Layer deleted: ";
@@ -3013,7 +2317,7 @@ public class EngineSetting {
     public static final String SHIPWRIGHT_TEXT_WINDOW = "Window";
 
     // Images And Brushes
-    public static final String IMAGE_FILE_EXTENSION = "." + IMAGE_FORMAT;
+    public static final String IMAGE_FILE_EXTENSION = "." + ImageSetting.IMAGE_FORMAT;
 
     // Entity \\
 
@@ -3504,7 +2808,7 @@ public class EngineSetting {
     public static final float DEFAULT_WORLD_ROTATION_SPEED = 1.0f;
     public static final int ENCODED_FACE_NATURAL_FULL_OFFSET = 24;
     public static final int ENCODED_FACE_SPIN_COUNT = 4;
-    public static final int ENCODED_ORIENTATION_COUNT = SUB_VOXEL_FACE_COUNT * ENCODED_FACE_SPIN_COUNT;
+    public static final int ENCODED_ORIENTATION_COUNT = GeometrySetting.SUB_VOXEL_FACE_COUNT * ENCODED_FACE_SPIN_COUNT;
     public static final int FULL_TICK_INTERVAL_FRAMES = 60;
     public static final int FULL_TICK_PHASE_FRAMES = 0;
     public static final int GRID_SLOTS_SCAN_PER_FRAME = 32;
@@ -4464,7 +3768,7 @@ public class EngineSetting {
     public static final int TREE_LEAF_UPRIGHT_CARDS = 3;
     public static final int TREE_META_EDGE_SHIFT = 3;
     public static final int TREE_WOOD_PADDING_FLOATS = 5;
-    public static final int TREE_VERTEX_COVER_OFFSET = CHUNK_VERTEX_FLOAT_COUNT - 1;
+    public static final int TREE_VERTEX_COVER_OFFSET = GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT - 1;
 
     // Tree Defaults
     public static final float TREE_DEFAULT_ACCENT_CHANCE = 0f;
@@ -5396,35 +4700,6 @@ public class EngineSetting {
     public static final int MAP_OVERLAY_DAYLIGHT_ROWS = 64;
     public static final int MAP_OVERLAY_WEATHER_SAMPLES_PER_FRAME = 512;
     public static final int MAP_OVERLAY_WEATHER_TEXELS = 256;
-
-    // Lighting \\
-
-    // Lighting
-    public static final float MOON_BRIGHTNESS_BASE = 0.7f;
-    public static final float MOON_BRIGHTNESS_LUNAR_SCALE = 0.3f;
-    public static final float MOON_COLOR_B = 1.0f;
-    public static final float MOON_COLOR_G = 0.85f;
-    public static final float MOON_COLOR_R = 0.75f;
-    public static final float MOON_MAX_INTENSITY = 0.25f;
-    public static final float MOON_PHASE_MAX = 0.95f;
-    public static final float MOON_PHASE_MIN = 0.05f;
-    public static final String UNIFORM_MOON_COLOR = "u_moonColor";
-    public static final String UNIFORM_MOON_DIRECTION = "u_moonDirection";
-    public static final String UNIFORM_MOON_INTENSITY = "u_moonIntensity";
-    public static final String UNIFORM_MOON_SCALE = "u_moonScale";
-    public static final String UNIFORM_MOON_SQUASH = "u_moonSquash";
-    public static final String UNIFORM_STAR_ROTATION = "u_starRotation";
-    public static final String UNIFORM_SUN_COLOR = "u_sunColor";
-    public static final String UNIFORM_SUN_DIRECTION = "u_sunDirection";
-    public static final String UNIFORM_SUN_INTENSITY = "u_sunIntensity";
-    public static final String UNIFORM_SUN_SCALE = "u_sunScale";
-    public static final String UNIFORM_SUN_SQUASH = "u_sunSquash";
-
-    // Sky & Atmosphere
-    public static final double DEGREES_PER_FULL_ROTATION = 360.0;
-    public static final float SKY_LUMINANCE_B = 0.0722f;
-    public static final float SKY_LUMINANCE_G = 0.7152f;
-    public static final float SKY_LUMINANCE_R = 0.2126f;
 
     // Menu \\
 

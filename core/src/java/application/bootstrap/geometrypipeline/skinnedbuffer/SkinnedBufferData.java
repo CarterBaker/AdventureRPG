@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.skinnedbuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.DataPackage;
@@ -54,11 +55,11 @@ public class SkinnedBufferData extends DataPackage {
         resolveRowTexels();
 
         // Counts
-        this.maxInstances = EngineSetting.SKINNED_INSTANCE_INITIAL_CAPACITY;
+        this.maxInstances = GeometrySetting.SKINNED_INSTANCE_INITIAL_CAPACITY;
         this.instanceCount = 0;
 
         // Instance Data
-        this.instanceData = new float[maxInstances * EngineSetting.SKINNED_INSTANCE_FLOATS];
+        this.instanceData = new float[maxInstances * GeometrySetting.SKINNED_INSTANCE_FLOATS];
         this.paletteData = new float[maxInstances * getRowFloats()];
 
         // Realloc
@@ -81,11 +82,11 @@ public class SkinnedBufferData extends DataPackage {
     private void resolveRowTexels() {
 
         this.boneCapacity = rigHandle.getBoneCount();
-        this.appearanceBase = boneCapacity * EngineSetting.SKINNED_BONE_TEXELS_PER_BONE;
+        this.appearanceBase = boneCapacity * GeometrySetting.SKINNED_BONE_TEXELS_PER_BONE;
         this.morphBase = appearanceBase + SkinnedAppearanceStruct.getTexelCount();
         this.morphCount = meshHandle.getMorphCount();
-        this.rowTexels = morphBase + (morphCount + EngineSetting.SKINNED_MORPH_WEIGHTS_PER_TEXEL - 1)
-                / EngineSetting.SKINNED_MORPH_WEIGHTS_PER_TEXEL;
+        this.rowTexels = morphBase + (morphCount + GeometrySetting.SKINNED_MORPH_WEIGHTS_PER_TEXEL - 1)
+                / GeometrySetting.SKINNED_MORPH_WEIGHTS_PER_TEXEL;
     }
 
     // Accessible \\

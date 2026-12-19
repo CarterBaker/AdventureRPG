@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.worldgenerationmanager;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
@@ -10,8 +11,8 @@ import application.bootstrap.worldpipeline.biome.BiomeCoveringStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeRiverStruct;
 import application.bootstrap.worldpipeline.biome.BiomeVeinStruct;
-import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.BlockPaletteHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.cavebiome.CaveBiomeHandle;
@@ -23,8 +24,8 @@ import application.bootstrap.worldpipeline.rivermanager.RiverManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.util.LiquidFlowUtility;
+import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
@@ -581,7 +582,7 @@ public class WorldGenerationManager extends ManagerPackage {
         if (groundHeight > TideUtility.BAND_MAX_Y && !besideStillWater && !riverShaped) {
 
             int cornersPerAxis = TerrainColumnAsyncContainer.CORNERS_PER_AXIS;
-            float threshold = EngineSetting.SUB_BLOCK_SMOOTHING_THRESHOLD_BLOCKS;
+            float threshold = GeometrySetting.SUB_BLOCK_SMOOTHING_THRESHOLD_BLOCKS;
 
             for (int quadrantZ = 0; quadrantZ < SubBlockUtility.DIVISIONS; quadrantZ++) {
                 for (int quadrantX = 0; quadrantX < SubBlockUtility.DIVISIONS; quadrantX++) {

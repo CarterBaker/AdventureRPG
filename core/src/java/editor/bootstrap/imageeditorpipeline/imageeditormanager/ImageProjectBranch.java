@@ -2,16 +2,16 @@ package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
 import java.io.File;
 
-import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -126,11 +126,11 @@ class ImageProjectBranch extends BranchPackage {
                             settingsArpg, ArpgUtility.toEnumName(option), option.get(settings)));
             }
 
-            if (!ArpgUtility.hasBytes(mapArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS))
+            if (!ArpgUtility.hasBytes(mapArpg, ImageSetting.IMAGE_FILE_KEY_PIXELS))
                 continue;
 
             Pixmap pixmap = imageManager.decodeLayer(
-                    project, ArpgUtility.validateBytes(mapArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS));
+                    project, ArpgUtility.validateBytes(mapArpg, ImageSetting.IMAGE_FILE_KEY_PIXELS));
 
             if (pixmap == null)
                 return false;
@@ -192,7 +192,7 @@ class ImageProjectBranch extends BranchPackage {
         if (pixels == null)
             return null;
 
-        mapArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_PIXELS, pixels);
+        mapArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_PIXELS, pixels);
         return mapArpg;
     }
 

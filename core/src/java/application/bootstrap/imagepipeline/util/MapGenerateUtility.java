@@ -1,5 +1,6 @@
 package application.bootstrap.imagepipeline.util;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagemap.MapGenerateScratchStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -82,10 +83,10 @@ public class MapGenerateUtility extends EngineUtility {
         float down = sample(height, width, rows, x, y + 1);
         float downRight = sample(height, width, rows, x + 1, y + 1);
 
-        float slopeX = (upRight + EngineSetting.IMAGE_SOBEL_CENTER_WEIGHT * right + downRight)
-                - (upLeft + EngineSetting.IMAGE_SOBEL_CENTER_WEIGHT * left + downLeft);
-        float slopeDown = (downLeft + EngineSetting.IMAGE_SOBEL_CENTER_WEIGHT * down + downRight)
-                - (upLeft + EngineSetting.IMAGE_SOBEL_CENTER_WEIGHT * up + upRight);
+        float slopeX = (upRight + ImageSetting.IMAGE_SOBEL_CENTER_WEIGHT * right + downRight)
+                - (upLeft + ImageSetting.IMAGE_SOBEL_CENTER_WEIGHT * left + downLeft);
+        float slopeDown = (downLeft + ImageSetting.IMAGE_SOBEL_CENTER_WEIGHT * down + downRight)
+                - (upLeft + ImageSetting.IMAGE_SOBEL_CENTER_WEIGHT * up + upRight);
         float nx = -slopeX * strength;
         float ny = slopeDown * strength;
         float length = (float) Math.sqrt(nx * nx + ny * ny + 1f);
@@ -109,7 +110,7 @@ public class MapGenerateUtility extends EngineUtility {
         blur(height, occlusion, scratch, width, rows, radius);
 
         int count = width * rows;
-        float scale = strength * EngineSetting.IMAGE_OCCLUSION_STRENGTH_SCALE;
+        float scale = strength * ImageSetting.IMAGE_OCCLUSION_STRENGTH_SCALE;
 
         for (int i = 0; i < count; i++)
             occlusion[i] = Math.clamp(1f - Math.max(0f, occlusion[i] - height[i]) * scale, 0f, 1f);
@@ -299,7 +300,7 @@ public class MapGenerateUtility extends EngineUtility {
                         + sample(height, width, rows, x, y - 1) + sample(height, width, rows, x, y + 1);
 
                 out[y * width + x] = toGrey(EngineSetting.HALF
-                        + (height[y * width + x] * EngineSetting.IMAGE_LAPLACIAN_NEIGHBOURS - around) * strength);
+                        + (height[y * width + x] * ImageSetting.IMAGE_LAPLACIAN_NEIGHBOURS - around) * strength);
             }
     }
 
@@ -373,7 +374,7 @@ public class MapGenerateUtility extends EngineUtility {
 
         int[] pixels = mapGenerateScratchStruct.getPixels();
         float dielectric = MapGenerateOption.SPECULAR_LEVEL.get(settings)
-                * EngineSetting.MAP_GENERATE_MAX_DIELECTRIC_SPECULAR;
+                * ImageSetting.MAP_GENERATE_MAX_DIELECTRIC_SPECULAR;
         float metallic = MapGenerateOption.METALLIC.get(settings);
 
         for (int i = 0; i < mapGenerateScratchStruct.getCount(); i++)
@@ -404,7 +405,7 @@ public class MapGenerateUtility extends EngineUtility {
         float[] luminance = mapGenerateScratchStruct.getLuminance();
         float threshold = MapGenerateOption.GLOW_THRESHOLD.get(settings);
         float softness = Math.max(
-                MapGenerateOption.GLOW_SOFTNESS.get(settings), EngineSetting.MAP_GENERATE_MIN_GLOW_SOFTNESS);
+                MapGenerateOption.GLOW_SOFTNESS.get(settings), ImageSetting.MAP_GENERATE_MIN_GLOW_SOFTNESS);
         float strength = MapGenerateOption.GLOW_STRENGTH.get(settings);
 
         for (int i = 0; i < mapGenerateScratchStruct.getCount(); i++) {

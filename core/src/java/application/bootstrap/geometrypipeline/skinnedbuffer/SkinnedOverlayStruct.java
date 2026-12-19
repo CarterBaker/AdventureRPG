@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.skinnedbuffer;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -34,10 +35,10 @@ public class SkinnedOverlayStruct extends StructPackage {
     public void write(float[] out, int offset, int styleIndex) {
 
         int texel = EngineSetting.COLOR_CHANNEL_COUNT;
-        int reliefBase = offset + EngineSetting.SKINNED_OVERLAY_RELIEF_TEXEL * texel;
+        int reliefBase = offset + GeometrySetting.SKINNED_OVERLAY_RELIEF_TEXEL * texel;
 
         skinnedVariantStruct.writeTile(out, offset, styleIndex);
-        System.arraycopy(region, 0, out, offset + EngineSetting.SKINNED_OVERLAY_REGION_TEXEL * texel, texel);
+        System.arraycopy(region, 0, out, offset + GeometrySetting.SKINNED_OVERLAY_REGION_TEXEL * texel, texel);
         Arrays.fill(out, reliefBase, reliefBase + texel, 0f);
         out[reliefBase] = skinnedVariantStruct.getRelief(styleIndex);
     }

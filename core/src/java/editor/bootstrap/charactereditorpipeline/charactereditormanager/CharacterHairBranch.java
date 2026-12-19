@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
 import editor.runtime.EditorSetting;
@@ -106,7 +107,7 @@ class CharacterHairBranch extends BranchPackage {
     // run of faces whose v never spans root to tip, a scalp cap
     private CharacterHairCardStruct buildCard(RiggedMeshStruct mesh, IntArrayList faces) {
 
-        int cornerCount = faces.size() * EngineSetting.QUAD_VERTEX_COUNT;
+        int cornerCount = faces.size() * RenderSetting.QUAD_VERTEX_COUNT;
         int[] cornerVertices = new int[cornerCount];
         float[] cornerVs = new float[cornerCount];
         float low = Float.MAX_VALUE;
@@ -115,7 +116,7 @@ class CharacterHairBranch extends BranchPackage {
         for (int i = 0; i < faces.size(); i++)
             for (int c = 0; c < mesh.getFaceCornerCount(faces.getInt(i)); c++) {
 
-                int corner = i * EngineSetting.QUAD_VERTEX_COUNT + c;
+                int corner = i * RenderSetting.QUAD_VERTEX_COUNT + c;
 
                 cornerVertices[corner] = mesh.getFaceVertex(faces.getInt(i), c);
                 cornerVs[corner] = mesh.getFaceStrand(faces.getInt(i), c);

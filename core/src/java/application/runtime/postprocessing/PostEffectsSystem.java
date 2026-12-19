@@ -1,5 +1,6 @@
 package application.runtime.postprocessing;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
@@ -279,7 +280,7 @@ public class PostEffectsSystem extends SystemPackage {
             float grain) {
 
         MaterialInstance composite = compositePass.getMaterial();
-        float[] identity = EngineSetting.PHOTO_FILTER_IDENTITY;
+        float[] identity = RenderSetting.PHOTO_FILTER_IDENTITY;
 
         for (int channel = 0; channel < RuntimeSetting.UNIFORM_PHOTO_ROWS.length; channel++) {
 
@@ -306,7 +307,7 @@ public class PostEffectsSystem extends SystemPackage {
     public void clearPhotoLook() {
 
         MaterialInstance composite = compositePass.getMaterial();
-        float[] identity = EngineSetting.PHOTO_FILTER_IDENTITY;
+        float[] identity = RenderSetting.PHOTO_FILTER_IDENTITY;
 
         for (int channel = 0; channel < RuntimeSetting.UNIFORM_PHOTO_ROWS.length; channel++) {
 

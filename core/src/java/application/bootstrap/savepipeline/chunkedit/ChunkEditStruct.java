@@ -1,5 +1,6 @@
 package application.bootstrap.savepipeline.chunkedit;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -71,7 +72,7 @@ public class ChunkEditStruct extends StructPackage {
         days.add(day);
         known.add(false);
         originalBlocks.add(EngineSetting.REGISTRY_RESERVED_ID);
-        originalMasks.add(EngineSetting.SUB_BLOCK_MASK_EMPTY);
+        originalMasks.add(GeometrySetting.SUB_BLOCK_MASK_EMPTY);
         originalCoverages.add(CoverageUtility.NONE);
     }
 

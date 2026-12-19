@@ -1,8 +1,8 @@
 package editor.bootstrap.charactereditorpipeline.util;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class CharacterRegionStruct extends StructPackage {
@@ -33,7 +33,7 @@ public class CharacterRegionStruct extends StructPackage {
 
     // Whole — the whole character, the first region of every rig
     public static final CharacterRegionStruct WHOLE = new CharacterRegionStruct(
-            EngineSetting.RIG_PART_RESERVED_WHOLE,
+            AnimationSetting.RIG_PART_RESERVED_WHOLE,
             EditorSetting.CHARACTER_REGION_LABEL_WHOLE,
             0,
             null,

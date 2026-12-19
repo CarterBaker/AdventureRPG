@@ -2,6 +2,7 @@ package application.bootstrap.renderpipeline.fbomanager;
 
 import java.io.File;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOData;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -52,11 +53,11 @@ class FBOLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-            ArpgArrayStruct fbosArpg = ArpgUtility.validateArray(arpg, EngineSetting.FBO_KEY_ENTRIES);
+            ArpgArrayStruct fbosArpg = ArpgUtility.validateArray(arpg, RenderSetting.FBO_KEY_ENTRIES);
 
             for (int i = 0; i < fbosArpg.size(); i++)
                 fboName2File.put(ArpgUtility.validateString(
-                        fbosArpg.get(i).getAsObject(), EngineSetting.FBO_KEY_NAME), file);
+                        fbosArpg.get(i).getAsObject(), RenderSetting.FBO_KEY_NAME), file);
 
             file2Arpg.put(file, arpg);
 

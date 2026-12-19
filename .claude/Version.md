@@ -4,8 +4,8 @@ The last delivery applied to this project. `.claude/Delivery.bat` writes this fi
 delivery and pushes it alone to `refs/delivery/status`; never edit it by hand. Claude compares that copy with
 the one on `main` to know whether the last delivery applied was committed and pushed.
 
-Delivery: 221
-Task: DocsCondense
+Delivery: 222
+Task: SettingsByPipeline
 Applied: 2026-12-19
 
 ## Log
@@ -231,3 +231,4 @@ Applied: 2026-12-19
 - 219, 2026-12-17, RenderingShaderCleanup
 - 220, 2026-12-17, GeometryCleanup
 - 221, 2026-12-19, DocsCondense
+- 222, 2026-12-19, SettingsByPipeline

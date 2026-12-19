@@ -2,9 +2,9 @@ package application.bootstrap.geometrypipeline.vaomanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -46,10 +46,10 @@ public class VAOBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        if (!arpg.has(EngineSetting.MESH_KEY_VAO) || arpg.get(EngineSetting.MESH_KEY_VAO).isNull())
+        if (!arpg.has(GeometrySetting.MESH_KEY_VAO) || arpg.get(GeometrySetting.MESH_KEY_VAO).isNull())
             return;
 
-        ArpgElementStruct vaoEl = arpg.get(EngineSetting.MESH_KEY_VAO);
+        ArpgElementStruct vaoEl = arpg.get(GeometrySetting.MESH_KEY_VAO);
         boolean hasBones = hasRig(arpg);
 
         if (vaoEl.isValue() && vaoEl.getAsValue().isString()) {
@@ -91,10 +91,10 @@ public class VAOBuilder extends BuilderPackage {
 
         ArpgObjectStruct refArpg = ArpgUtility.loadObject(refFile);
 
-        if (!refArpg.has(EngineSetting.MESH_KEY_VAO) || refArpg.get(EngineSetting.MESH_KEY_VAO).isNull())
+        if (!refArpg.has(GeometrySetting.MESH_KEY_VAO) || refArpg.get(GeometrySetting.MESH_KEY_VAO).isNull())
             throwException("Referenced VAO file '" + refName + "' has no 'vao' field.");
 
-        ArpgElementStruct refEl = refArpg.get(EngineSetting.MESH_KEY_VAO);
+        ArpgElementStruct refEl = refArpg.get(GeometrySetting.MESH_KEY_VAO);
 
         if (!refEl.isArray())
             throwException("Referenced VAO '" + refName + "' must contain an int array.");
@@ -123,17 +123,18 @@ public class VAOBuilder extends BuilderPackage {
             return vaoHandle;
         }
 
-        if (declaredCount != EngineSetting.RIGGED_MESH_DECLARED_ATTRIBUTES
-                || attrSizes[EngineSetting.RIGGED_MESH_POSITION_ATTRIBUTE] != EngineSetting.RIGGED_MESH_POSITION_FLOATS
-                || attrSizes[EngineSetting.RIGGED_MESH_UV_ATTRIBUTE] != EngineSetting.RIGGED_MESH_UV_FLOATS)
-            throwException("Rigged mesh must declare the \"vao\" [" + EngineSetting.RIGGED_MESH_POSITION_FLOATS
-                    + ", " + EngineSetting.RIGGED_MESH_UV_FLOATS + "] — a position and a UV for every corner. File: "
-                    + file.getName());
+        if (declaredCount != GeometrySetting.RIGGED_MESH_DECLARED_ATTRIBUTES
+                || attrSizes[GeometrySetting.RIGGED_MESH_POSITION_ATTRIBUTE]
+                        != GeometrySetting.RIGGED_MESH_POSITION_FLOATS
+                || attrSizes[GeometrySetting.RIGGED_MESH_UV_ATTRIBUTE] != GeometrySetting.RIGGED_MESH_UV_FLOATS)
+            throwException("Rigged mesh must declare the \"vao\" [" + GeometrySetting.RIGGED_MESH_POSITION_FLOATS
+                    + ", " + GeometrySetting.RIGGED_MESH_UV_FLOATS
+                    + "] — a position and a UV for every corner. File: " + file.getName());
 
         vaoHandle.constructor(
-                EngineSetting.RIGGED_MESH_ATTRIBUTE_SIZES,
-                EngineSetting.RIGGED_MESH_ATTRIBUTE_TYPES,
-                EngineSetting.RIGGED_MESH_ATTRIBUTE_NORMALIZED);
+                GeometrySetting.RIGGED_MESH_ATTRIBUTE_SIZES,
+                GeometrySetting.RIGGED_MESH_ATTRIBUTE_TYPES,
+                GeometrySetting.RIGGED_MESH_ATTRIBUTE_NORMALIZED);
 
         return vaoHandle;
     }
@@ -141,6 +142,6 @@ public class VAOBuilder extends BuilderPackage {
     // Utility \\
 
     private boolean hasRig(ArpgObjectStruct arpg) {
-        return arpg.has(EngineSetting.MESH_KEY_RIG) && !arpg.get(EngineSetting.MESH_KEY_RIG).isNull();
+        return arpg.has(GeometrySetting.MESH_KEY_RIG) && !arpg.get(GeometrySetting.MESH_KEY_RIG).isNull();
     }
 }

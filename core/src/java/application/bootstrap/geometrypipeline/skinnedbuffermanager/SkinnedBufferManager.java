@@ -1,10 +1,10 @@
 package application.bootstrap.geometrypipeline.skinnedbuffermanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBufferData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBufferInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -97,7 +97,7 @@ public class SkinnedBufferManager extends ManagerPackage {
         SkinnedBufferGLSLUtility.uploadInstanceVBO(
                 skinnedBufferData.getInstanceVBO(),
                 skinnedBufferData.getInstanceData(),
-                instanceCount * EngineSetting.SKINNED_INSTANCE_FLOATS);
+                instanceCount * GeometrySetting.SKINNED_INSTANCE_FLOATS);
 
         SkinnedBufferGLSLUtility.uploadPalette(
                 skinnedBufferData.getPaletteTexture(),

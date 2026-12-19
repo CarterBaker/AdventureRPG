@@ -2,10 +2,11 @@ package application.bootstrap.geometrypipeline.dynamicpacket;
 
 import java.util.concurrent.atomic.AtomicReference;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicmodel.DynamicModelHandle;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -71,13 +72,13 @@ public class DynamicPacketInstance extends InstancePackage {
     // Dynamic Packet \\
 
     public boolean addVertices(int materialID, FloatArrayList vertList) {
-        return addVertices(materialID, vertList, EngineSetting.DYNAMIC_PACKET_NO_OFFSET_INDICES,
-                EngineSetting.DYNAMIC_PACKET_NO_OFFSETS);
+        return addVertices(materialID, vertList, GeometrySetting.DYNAMIC_PACKET_NO_OFFSET_INDICES,
+                GeometrySetting.DYNAMIC_PACKET_NO_OFFSETS);
     }
 
     private boolean addVertices(int materialID, FloatArrayList vertList, int[] offsetIndices, float[] offsets) {
 
-        int floatsPerQuad = vaoHandle.getVAOData().getVertStride() * EngineSetting.QUAD_VERTEX_COUNT;
+        int floatsPerQuad = vaoHandle.getVAOData().getVertStride() * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (vertList.size() % floatsPerQuad != 0)
             return false;

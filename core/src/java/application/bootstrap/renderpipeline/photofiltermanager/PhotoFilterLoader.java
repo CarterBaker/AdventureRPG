@@ -2,6 +2,7 @@ package application.bootstrap.renderpipeline.photofiltermanager;
 
 import java.io.File;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -83,13 +84,13 @@ class PhotoFilterLoader extends LoaderPackage {
     private void mapNames(File file) {
 
         ArpgArrayStruct photoFilterArray = ArpgUtility.validateArray(
-                ArpgUtility.loadObject(file), EngineSetting.PHOTO_FILTER_ENTRIES);
+                ArpgUtility.loadObject(file), RenderSetting.PHOTO_FILTER_ENTRIES);
 
         for (int i = 0; i < photoFilterArray.size(); i++) {
             ArpgObjectStruct photoFilterArpg = photoFilterArray.get(i).getAsObject();
 
             photoFilterName2File.put(
-                    ArpgUtility.validateString(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_NAME), file);
+                    ArpgUtility.validateString(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_NAME), file);
         }
     }
 }

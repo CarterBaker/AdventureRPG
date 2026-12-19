@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.util;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -52,7 +53,7 @@ public class CharacterUnwrapUtility extends EngineUtility {
         double[] solved = new double[count * 2];
         boolean[] pinned = new boolean[count];
 
-        if (count < EngineSetting.QUAD_VERTEX_COUNT - 1
+        if (count < RenderSetting.QUAD_VERTEX_COUNT - 1
                 || !resolvePins(mesh, faces, vertices, vertex2Local, solved, pinned))
             return false;
 

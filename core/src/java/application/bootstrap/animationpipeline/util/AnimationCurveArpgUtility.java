@@ -1,5 +1,6 @@
 package application.bootstrap.animationpipeline.util;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -102,13 +103,13 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
     private static void readKey(ArpgObjectStruct keyArpg, CurveStruct curveStruct) {
 
-        float time = ArpgUtility.validateFloat(keyArpg, EngineSetting.ANIMATION_FIELD_TIME);
+        float time = ArpgUtility.validateFloat(keyArpg, AnimationSetting.ANIMATION_FIELD_TIME);
 
-        ArpgUtility.validateFloat(keyArpg, EngineSetting.ANIMATION_FIELD_VALUE);
+        ArpgUtility.validateFloat(keyArpg, AnimationSetting.ANIMATION_FIELD_VALUE);
 
-        double value = keyArpg.getAsValue(EngineSetting.ANIMATION_FIELD_VALUE).getAsDouble();
+        double value = keyArpg.getAsValue(AnimationSetting.ANIMATION_FIELD_VALUE).getAsDouble();
         CurveKeyMode mode = ArpgUtility.getEnum(
-                keyArpg, EngineSetting.ANIMATION_FIELD_MODE, CurveKeyMode.class, CurveKeyMode.AUTO);
+                keyArpg, AnimationSetting.ANIMATION_FIELD_MODE, CurveKeyMode.class, CurveKeyMode.AUTO);
 
         if (!mode.holdsHandles()) {
             curveStruct.appendKey(time, value, mode, 0f, 0.0, 0f, 0.0);
@@ -116,9 +117,9 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         }
 
         ArpgArrayStruct in = ArpgUtility.validateArray(
-                keyArpg, EngineSetting.ANIMATION_FIELD_IN, EngineSetting.ANIMATION_HANDLE_LENGTH);
+                keyArpg, AnimationSetting.ANIMATION_FIELD_IN, AnimationSetting.ANIMATION_HANDLE_LENGTH);
         ArpgArrayStruct out = ArpgUtility.validateArray(
-                keyArpg, EngineSetting.ANIMATION_FIELD_OUT, EngineSetting.ANIMATION_HANDLE_LENGTH);
+                keyArpg, AnimationSetting.ANIMATION_FIELD_OUT, AnimationSetting.ANIMATION_HANDLE_LENGTH);
 
         curveStruct.appendKey(
                 time,
@@ -132,8 +133,8 @@ public class AnimationCurveArpgUtility extends EngineUtility {
 
     private static int findAxis(String axisName) {
 
-        for (int i = 0; i < EngineSetting.ANIMATION_AXIS_NAMES.length; i++)
-            if (EngineSetting.ANIMATION_AXIS_NAMES[i].equals(axisName))
+        for (int i = 0; i < AnimationSetting.ANIMATION_AXIS_NAMES.length; i++)
+            if (AnimationSetting.ANIMATION_AXIS_NAMES[i].equals(axisName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -154,7 +155,7 @@ public class AnimationCurveArpgUtility extends EngineUtility {
                 CurveStruct curveStruct = curves[channel.toSlot(axis)];
 
                 if (curveStruct != null && !curveStruct.isEmpty())
-                    channelArpg.add(EngineSetting.ANIMATION_AXIS_NAMES[axis], writeCurve(curveStruct));
+                    channelArpg.add(AnimationSetting.ANIMATION_AXIS_NAMES[axis], writeCurve(curveStruct));
             }
 
             if (!channelArpg.isEmpty())
@@ -179,18 +180,18 @@ public class AnimationCurveArpgUtility extends EngineUtility {
         ArpgObjectStruct keyArpg = new ArpgObjectStruct();
         CurveKeyMode mode = curveStruct.getMode(index);
 
-        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_TIME, curveStruct.getTime(index));
-        keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_VALUE, curveStruct.getValue(index));
+        keyArpg.addProperty(AnimationSetting.ANIMATION_FIELD_TIME, curveStruct.getTime(index));
+        keyArpg.addProperty(AnimationSetting.ANIMATION_FIELD_VALUE, curveStruct.getValue(index));
 
         if (mode != CurveKeyMode.AUTO)
-            keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_MODE, ArpgUtility.toEnumName(mode));
+            keyArpg.addProperty(AnimationSetting.ANIMATION_FIELD_MODE, ArpgUtility.toEnumName(mode));
 
         if (!mode.holdsHandles())
             return keyArpg;
 
-        keyArpg.add(EngineSetting.ANIMATION_FIELD_IN,
+        keyArpg.add(AnimationSetting.ANIMATION_FIELD_IN,
                 writeHandle(curveStruct.getInTime(index), curveStruct.getInValue(index)));
-        keyArpg.add(EngineSetting.ANIMATION_FIELD_OUT,
+        keyArpg.add(AnimationSetting.ANIMATION_FIELD_OUT,
                 writeHandle(curveStruct.getOutTime(index), curveStruct.getOutValue(index)));
 
         return keyArpg;

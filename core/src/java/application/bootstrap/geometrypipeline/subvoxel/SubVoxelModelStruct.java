@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.subvoxel;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -43,7 +44,7 @@ public class SubVoxelModelStruct extends StructPackage {
 
     public SubVoxelModelStruct(int blocksX, int blocksY, int blocksZ) {
 
-        int maxBlocks = EngineSetting.SUB_VOXEL_MAX_MODEL_BLOCKS;
+        int maxBlocks = GeometrySetting.SUB_VOXEL_MAX_MODEL_BLOCKS;
 
         if (blocksX < 1 || blocksY < 1 || blocksZ < 1
                 || blocksX > maxBlocks || blocksY > maxBlocks || blocksZ > maxBlocks)
@@ -102,8 +103,8 @@ public class SubVoxelModelStruct extends StructPackage {
 
     public int addPart(SubVoxelPartStruct subVoxelPartStruct) {
 
-        if (parts.size() >= EngineSetting.SUB_VOXEL_MAX_PARTS)
-            throwException("Sub-voxel model cannot hold more than " + EngineSetting.SUB_VOXEL_MAX_PARTS + " parts.");
+        if (parts.size() >= GeometrySetting.SUB_VOXEL_MAX_PARTS)
+            throwException("Sub-voxel model cannot hold more than " + GeometrySetting.SUB_VOXEL_MAX_PARTS + " parts.");
 
         parts.add(subVoxelPartStruct);
 
@@ -126,7 +127,7 @@ public class SubVoxelModelStruct extends StructPackage {
             int entry = entries[i] & EngineSetting.UNSIGNED_BYTE_MASK;
 
             if (entry == removedEntry)
-                entries[i] = (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL;
+                entries[i] = (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL;
             else if (entry > removedEntry)
                 entries[i] = (byte) (entry - 1);
         }
@@ -154,7 +155,7 @@ public class SubVoxelModelStruct extends StructPackage {
     }
 
     public boolean isFilled(int x, int y, int z) {
-        return isInside(x, y, z) && cells[toCellIndex(x, y, z)] != EngineSetting.SUB_VOXEL_EMPTY_CELL;
+        return isInside(x, y, z) && cells[toCellIndex(x, y, z)] != GeometrySetting.SUB_VOXEL_EMPTY_CELL;
     }
 
     public int getCellPart(int x, int y, int z) {
@@ -176,7 +177,7 @@ public class SubVoxelModelStruct extends StructPackage {
     public void clearCell(int x, int y, int z) {
 
         verifyCell(x, y, z);
-        cells[toCellIndex(x, y, z)] = (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL;
+        cells[toCellIndex(x, y, z)] = (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL;
     }
 
     public int getCellPartAt(int cellIndex) {
@@ -193,8 +194,8 @@ public class SubVoxelModelStruct extends StructPackage {
 
     public void clear() {
 
-        Arrays.fill(cells, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
-        Arrays.fill(walls, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
+        Arrays.fill(cells, (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL);
+        Arrays.fill(walls, (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL);
     }
 
     public int getFilledCellCount() {
@@ -207,10 +208,10 @@ public class SubVoxelModelStruct extends StructPackage {
 
         int[] position = { x, y, z };
 
-        if (axis < 0 || axis >= EngineSetting.SUB_VOXEL_AXIS_COUNT)
+        if (axis < 0 || axis >= GeometrySetting.SUB_VOXEL_AXIS_COUNT)
             return false;
 
-        for (int i = 0; i < EngineSetting.SUB_VOXEL_AXIS_COUNT; i++) {
+        for (int i = 0; i < GeometrySetting.SUB_VOXEL_AXIS_COUNT; i++) {
 
             int limit = i == axis ? getSize(i) : getSize(i) - 1;
 
@@ -223,7 +224,7 @@ public class SubVoxelModelStruct extends StructPackage {
 
     public boolean hasWall(int axis, int x, int y, int z) {
         return isWallInside(axis, x, y, z)
-                && walls[toWallIndex(axis, x, y, z)] != EngineSetting.SUB_VOXEL_EMPTY_CELL;
+                && walls[toWallIndex(axis, x, y, z)] != GeometrySetting.SUB_VOXEL_EMPTY_CELL;
     }
 
     public int getWallPart(int axis, int x, int y, int z) {
@@ -245,7 +246,7 @@ public class SubVoxelModelStruct extends StructPackage {
     public void clearWall(int axis, int x, int y, int z) {
 
         verifyWall(axis, x, y, z);
-        walls[toWallIndex(axis, x, y, z)] = (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL;
+        walls[toWallIndex(axis, x, y, z)] = (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL;
     }
 
     public int getWallCount() {
@@ -263,7 +264,7 @@ public class SubVoxelModelStruct extends StructPackage {
         int count = 0;
 
         for (int i = 0; i < entries.length; i++)
-            if (entries[i] != EngineSetting.SUB_VOXEL_EMPTY_CELL)
+            if (entries[i] != GeometrySetting.SUB_VOXEL_EMPTY_CELL)
                 count++;
 
         return count;
@@ -278,8 +279,8 @@ public class SubVoxelModelStruct extends StructPackage {
     private int toWallIndex(int axis, int x, int y, int z) {
 
         int[] position = { x, y, z };
-        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
-        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
         int base = 0;
 
         for (int previous = 0; previous < axis; previous++)
@@ -290,8 +291,9 @@ public class SubVoxelModelStruct extends StructPackage {
     }
 
     private int countWalls(int axis) {
-        return (getSize(axis) + 1) * getSize((axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT)
-                * getSize((axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.SUB_VOXEL_AXIS_COUNT);
+        return (getSize(axis) + 1)
+                * getSize((axis + EngineSetting.AXIS_U_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT)
+                * getSize((axis + EngineSetting.AXIS_V_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT);
     }
 
     private void verifyCell(int x, int y, int z) {

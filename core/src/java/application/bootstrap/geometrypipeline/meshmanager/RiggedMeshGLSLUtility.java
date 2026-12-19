@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.meshmanager;
 
 import java.nio.FloatBuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.graphics.gl.GL20;
 import engine.root.EngineContext;
 import engine.root.EngineSetting;
@@ -27,15 +28,15 @@ class RiggedMeshGLSLUtility extends EngineUtility {
 
     static int createMorphTexture(FloatArrayList morphEntries) {
 
-        int entryCount = morphEntries.size() / EngineSetting.RIGGED_MESH_MORPH_ENTRY_FLOATS;
+        int entryCount = morphEntries.size() / GeometrySetting.RIGGED_MESH_MORPH_ENTRY_FLOATS;
 
         if (entryCount == 0)
             return EngineSetting.GL_HANDLE_NONE;
 
         GL20 gl20 = EngineContext.gl20;
-        int width = EngineSetting.RIGGED_MESH_MORPH_TEXTURE_WIDTH;
+        int width = GeometrySetting.RIGGED_MESH_MORPH_TEXTURE_WIDTH;
         int height = (entryCount + width - 1) / width;
-        int floatCount = width * height * EngineSetting.RIGGED_MESH_MORPH_ENTRY_FLOATS;
+        int floatCount = width * height * GeometrySetting.RIGGED_MESH_MORPH_ENTRY_FLOATS;
 
         entryScratch = BufferUtility.ensureCapacity(entryScratch, floatCount);
         entryScratch.put(morphEntries.elements(), 0, morphEntries.size());

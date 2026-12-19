@@ -1,5 +1,6 @@
 package application.bootstrap.shaderpipeline.texturemanager;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -47,7 +48,7 @@ public class TextureCompressionScratchStruct extends StructPackage {
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
 
         // Block
-        this.texels = new int[EngineSetting.TEXTURE_BLOCK_TEXELS * channels];
+        this.texels = new int[ShaderSetting.TEXTURE_BLOCK_TEXELS * channels];
         this.mean = new float[channels];
         this.covariance = new float[channels * channels];
         this.axis = new float[channels];
@@ -60,13 +61,13 @@ public class TextureCompressionScratchStruct extends StructPackage {
         this.highQuantized = new int[channels];
         this.bestLowQuantized = new int[channels];
         this.bestHighQuantized = new int[channels];
-        this.palette = new int[EngineSetting.TEXTURE_BC7_INDEX_COUNT * channels];
+        this.palette = new int[ShaderSetting.TEXTURE_BC7_INDEX_COUNT * channels];
 
         // Indices
-        this.indices = new int[EngineSetting.TEXTURE_BLOCK_TEXELS];
-        this.bestIndices = new int[EngineSetting.TEXTURE_BLOCK_TEXELS];
+        this.indices = new int[ShaderSetting.TEXTURE_BLOCK_TEXELS];
+        this.bestIndices = new int[ShaderSetting.TEXTURE_BLOCK_TEXELS];
 
         // Bits
-        this.bits = new long[EngineSetting.TEXTURE_BLOCK_LONGS];
+        this.bits = new long[ShaderSetting.TEXTURE_BLOCK_LONGS];
     }
 }

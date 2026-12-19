@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.meshmanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.ibomanager.IBOManager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
@@ -13,8 +14,8 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelMeshUtilit
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import application.bootstrap.geometrypipeline.vbo.VBOHandle;
 import application.bootstrap.geometrypipeline.vbomanager.VBOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgBufferStruct;
 import engine.util.arpg.ArpgBufferType;
 import engine.util.arpg.ArpgObjectStruct;
@@ -63,7 +64,7 @@ class MeshBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         RigHandle rigHandle = resolveRig(arpg);
-        boolean hasQuads = ArpgUtility.hasObject(arpg, EngineSetting.MESH_KEY_MESH);
+        boolean hasQuads = ArpgUtility.hasObject(arpg, GeometrySetting.MESH_KEY_MESH);
         boolean hasSubVoxels = subVoxelManager.hasSubVoxels(arpg);
 
         if (hasSubVoxels && (rigHandle != null || hasQuads))
@@ -140,42 +141,42 @@ class MeshBuilder extends BuilderPackage {
         if (!meshManager.isRiggedMesh(arpg))
             return null;
 
-        return rigManager.getRigHandleFromRigName(arpg.get(EngineSetting.MESH_KEY_RIG).getAsString());
+        return rigManager.getRigHandleFromRigName(arpg.get(GeometrySetting.MESH_KEY_RIG).getAsString());
     }
 
     // Quad Expansion \\
 
     private QuadExpansionStruct expandQuads(ArpgObjectStruct arpg, VAOInstance vaoInstance, File file) {
 
-        ArpgObjectStruct geometryArpg = arpg.getAsObject(EngineSetting.MESH_KEY_MESH);
-        ArpgBufferStruct vertexBuffer = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_VERTICES,
+        ArpgObjectStruct geometryArpg = arpg.getAsObject(GeometrySetting.MESH_KEY_MESH);
+        ArpgBufferStruct vertexBuffer = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_VERTICES,
                 ArpgBufferType.FLOAT32);
-        ArpgBufferStruct quads = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUADS);
+        ArpgBufferStruct quads = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUADS);
         int vertStride = vaoInstance.getVAOData().getVertStride();
         int vertexCount = vertexBuffer.size() / vertStride;
-        int quadCount = quads.size() / EngineSetting.QUAD_VERTEX_COUNT;
+        int quadCount = quads.size() / RenderSetting.QUAD_VERTEX_COUNT;
 
-        if (vertexBuffer.size() % vertStride != 0 || quads.size() % EngineSetting.QUAD_VERTEX_COUNT != 0
-                || quadCount == 0 || vertexCount > EngineSetting.RIGGED_MESH_VERT_LIMIT)
+        if (vertexBuffer.size() % vertStride != 0 || quads.size() % RenderSetting.QUAD_VERTEX_COUNT != 0
+                || quadCount == 0 || vertexCount > GeometrySetting.RIGGED_MESH_VERT_LIMIT)
             throwException("Mesh blocks do not fit a layout of " + vertStride + " floats to the vertex, four "
                     + "vertices to the quad. File: " + file.getName());
 
         FloatArrayList vertices = new FloatArrayList(vertexBuffer.size());
-        short[] indices = new short[quadCount * EngineSetting.QUAD_INDEX_COUNT];
+        short[] indices = new short[quadCount * RenderSetting.QUAD_INDEX_COUNT];
 
         for (int i = 0; i < vertexBuffer.size(); i++)
             vertices.add(vertexBuffer.getFloat(i));
 
         for (int q = 0; q < quadCount; q++)
-            for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++) {
+            for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++) {
 
-                int vertex = quads.getInt(q * EngineSetting.QUAD_VERTEX_COUNT + EngineSetting.QUAD_INDEX_CORNERS[i]);
+                int vertex = quads.getInt(q * RenderSetting.QUAD_VERTEX_COUNT + GeometrySetting.QUAD_INDEX_CORNERS[i]);
 
                 if (vertex >= vertexCount)
                     throwException("Mesh quad " + q + " names vertex " + vertex + " of " + vertexCount
                             + ". File: " + file.getName());
 
-                indices[q * EngineSetting.QUAD_INDEX_COUNT + i] = (short) vertex;
+                indices[q * RenderSetting.QUAD_INDEX_COUNT + i] = (short) vertex;
             }
 
         Vector3 boundsMin = new Vector3();
@@ -190,7 +191,7 @@ class MeshBuilder extends BuilderPackage {
 
     private RiggedMeshStruct buildRigged(ArpgObjectStruct arpg, VAOInstance vaoInstance, File file) {
 
-        if (vaoInstance.getVAOData().getVertStride() != EngineSetting.RIGGED_MESH_VERTEX_INTS)
+        if (vaoInstance.getVAOData().getVertStride() != GeometrySetting.RIGGED_MESH_VERTEX_INTS)
             throwException("Rigged mesh must take the packed skinned layout its \"rig\" gives it. File: "
                     + file.getName());
 
@@ -211,9 +212,9 @@ class MeshBuilder extends BuilderPackage {
 
         int vertStride = vaoInstance.getVAOData().getVertStride();
 
-        if (vertStride != EngineSetting.SUB_VOXEL_VERTEX_STRIDE)
+        if (vertStride != GeometrySetting.SUB_VOXEL_VERTEX_STRIDE)
             throwException("Sub-voxel mesh requires a VAO with a vertex stride of "
-                    + EngineSetting.SUB_VOXEL_VERTEX_STRIDE + ", found " + vertStride
+                    + GeometrySetting.SUB_VOXEL_VERTEX_STRIDE + ", found " + vertStride
                     + " in file: " + file.getName());
 
         FloatArrayList vertices = new FloatArrayList();

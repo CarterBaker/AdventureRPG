@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.skinnedbuffermanager;
 
 import java.nio.FloatBuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.graphics.gl.GL20;
 import engine.root.EngineContext;
 import engine.root.EngineSetting;
@@ -30,7 +31,7 @@ class SkinnedBufferGLSLUtility extends EngineUtility {
     static int createDynamicInstanceVBO(int maxInstances) {
 
         GL20 gl20 = EngineContext.gl20;
-        int size = maxInstances * EngineSetting.SKINNED_INSTANCE_FLOATS * Float.BYTES;
+        int size = maxInstances * GeometrySetting.SKINNED_INSTANCE_FLOATS * Float.BYTES;
 
         int vbo = gl20.glGenBuffer();
 

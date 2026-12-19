@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.font;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.uniforms.UniformAttributeStruct;
@@ -65,10 +66,10 @@ public class FontInstance extends InstancePackage {
         this.material = material;
         this.fontSize = EngineSetting.FONT_RASTER_SIZE;
 
-        UniformStruct<?> colorUniform = material.getUniform(EngineSetting.SPRITE_COLOR_UNIFORM);
+        UniformStruct<?> colorUniform = material.getUniform(ShaderSetting.SPRITE_COLOR_UNIFORM);
 
         if (colorUniform == null)
-            throwException("Uniform '" + EngineSetting.SPRITE_COLOR_UNIFORM + "' not found in material '"
+            throwException("Uniform '" + ShaderSetting.SPRITE_COLOR_UNIFORM + "' not found in material '"
                     + material.getMaterialName() + "'");
 
         this.colorAttribute = (UniformAttributeStruct<Vector4>) colorUniform.attribute();

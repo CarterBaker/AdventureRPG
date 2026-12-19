@@ -498,10 +498,10 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `textures` and `zones` name lists; `MeshZone`: skin, eye, brow, lash, hair, cloth (dyed the cloth color), mouth,
   teeth, gear (its own texture untinted, for armor)), `quad_uv_flags`
   (bit 0 the face authors its UVs, bits 1 to 4 its corners pinned for unwrapping,
-  `EngineSetting.RIGGED_MESH_UV_*`; a build older than the pins reads any non-zero flag as authored) with the eight
+  `GeometrySetting.RIGGED_MESH_UV_*`; a build older than the pins reads any non-zero flag as authored) with the eight
   `quad_uvs` floats of each face that authors them, the optional `seams` (vertex pairs, the edges cut for unwrapping,
   written only when there are any), sparse `masks` (channels
-  `EngineSetting.RIGGED_MESH_MASK_CHANNELS`) and `morphs` (`vertices` beside `values` or three `deltas` each), and
+  `GeometrySetting.RIGGED_MESH_MASK_CHANNELS`) and `morphs` (`vertices` beside `values` or three `deltas` each), and
   `normals`, every corner's packed smooth normal. Vertices are numbered as corners first appear, merged by position
   and influences; writing renumbers through `resolveFileVertices`, so never index masks or morphs by
   `RiggedMeshStruct` order in a file. It is the only rigged layout: a file in any other fails loudly at load. Stored normals
@@ -513,7 +513,7 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `.glb` (`CharacterModelBranch`; see `.claude/docs/GLTF.md`). Import replaces the open mesh as one edit; Save writes it.
 - **GPU path.** `RiggedMeshGeometryUtility` packs every corner into `RIGGED_MESH_VERTEX_INTS` words (44 bytes: float
   position, normalised-short UV, byte bone indices, normalised-byte weights summing to one, a 10-bit-per-axis normal,
-  the morph entry run, zone with tile, normalised-byte masks; `EngineSetting.RIGGED_MESH_ATTRIBUTE_SIZES`, `TYPES` and
+  the morph entry run, zone with tile, normalised-byte masks; `GeometrySetting.RIGGED_MESH_ATTRIBUTE_SIZES`, `TYPES` and
   `NORMALIZED`) and shares one indexed vertex between corners whose words all match, so never count on one vertex per
   corner. The shaders still declare float attributes: GL converts. Indices are unsigned shorts unless a mesh has more
   than `RIGGED_MESH_VERT_LIMIT` shared vertices (`MeshHandle.getIndexType`). Every VAO over a mesh's buffer points its
@@ -665,13 +665,13 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   the race's rig (`AppearanceExpressionStruct`), the facial-clip standard: its bone tracks move face bones and its
   `morphs` curves (`MorphTrackStruct`, a curve of keys as a bone axis has, the blink's linear,
   `AnimationClipUtility.sampleMorph`) weigh morphs by name, resolved on every body when the race is built. The one named
-  `blink` (`EngineSetting.FACE_EXPRESSION_BLINK`) plays by itself: `AppearanceHandle.updateFace(deltaTime)`, called from
-  `EntityInstance.updateAnimation` before the tree updates, places it once at a pseudo-random moment in every interval
-  of a length each character draws (`FACE_BLINK_INTERVAL_MIN` to `MAX`, `BiomeFieldUtility.hash01`); every other
-  expression fades toward the level asked of it (`setExpression`, over `FACE_EXPRESSION_FADE`), a looping clip playing
-  on, any other held at its end. The morphs the expressions weigh are written as the levels times their curves; their
-  bones are the pose's face layer (`AnimationStateHandle.setExpressionLayer`, handed over again on every reset, laid
-  additively over the tree, a struck clip and the rest pose, beneath the posture). An editor strikes one with
+  `blink` (`AnimationSetting.FACE_EXPRESSION_BLINK`) plays by itself: `AppearanceHandle.updateFace(deltaTime)`, called
+  from `EntityInstance.updateAnimation` before the tree updates, places it once at a pseudo-random moment in every
+  interval of a length each character draws (`FACE_BLINK_INTERVAL_MIN` to `MAX`, `BiomeFieldUtility.hash01`); every
+  other expression fades toward the level asked of it (`setExpression`, over `FACE_EXPRESSION_FADE`), a looping clip
+  playing on, any other held at its end. The morphs the expressions weigh are written as the levels times their curves;
+  their bones are the pose's face layer (`AnimationStateHandle.setExpressionLayer`, handed over again on every reset,
+  laid additively over the tree, a struck clip and the rest pose, beneath the posture). An editor strikes one with
   `poseExpression(index, phase, level)`; the Blink preview row holds the blink at `closed * FACE_BLINK_CLOSED_PHASE`,
   since a blink clip closes the lids fully at its middle. The Human's blink is
   `animations/humanoid/expressions/HumanoidBlink`, each eye closing through its half shape and opening back.
@@ -747,7 +747,7 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   at least two `bones`, each the child of the one before, the first hung from a bone the body moves, none in another
   chain or an IK handle, with `stiffness` (pull back to the pose, 1/s²), `damping` (settles a joint's swing against
   the joint above it, 1/s), `gravity` (blocks/s²) and `drag` (the air holding it back, 1/s), each within the
-  `EngineSetting.RIG_SPRING_*_MAX` range (`RigBuilder` refuses anything else; the schema says the same). Nothing keys
+  `AnimationSetting.RIG_SPRING_*_MAX` range (`RigBuilder` refuses anything else; the schema says the same). Nothing keys
   them: `AnimationStateHandle` simulates them over the finished pose every `update` (`AnimationSpringStruct`: joints
   kept in the body's frame, substeps no longer than `RIG_SPRING_STEP`, each bone held its length and within the swing
   cone, an update longer than `RIG_SPRING_MAX_DELTA` ridden rigidly for the rest, a body moved farther than

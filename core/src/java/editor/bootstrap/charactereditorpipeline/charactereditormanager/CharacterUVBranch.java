@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.util.CharacterUnwrapUtility;
@@ -381,12 +382,12 @@ class CharacterUVBranch extends BranchPackage {
                 int vertexA = mesh.getFaceVertex(faceIndex, c);
                 int vertexB = mesh.getFaceVertex(faceIndex, next);
                 int other = edge2Corner.putIfAbsent(
-                        RiggedMeshStruct.toEdgeKey(vertexA, vertexB), i * EngineSetting.QUAD_VERTEX_COUNT + c);
+                        RiggedMeshStruct.toEdgeKey(vertexA, vertexB), i * RenderSetting.QUAD_VERTEX_COUNT + c);
 
                 if (other == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
-                int otherLocal = other / EngineSetting.QUAD_VERTEX_COUNT;
+                int otherLocal = other / RenderSetting.QUAD_VERTEX_COUNT;
                 boolean joined = byUV
                         ? meetsInUV(mesh, faceIndex, faces.getInt(otherLocal), vertexA, vertexB)
                         : !mesh.isSeam(vertexA, vertexB);
@@ -811,7 +812,7 @@ class CharacterUVBranch extends BranchPackage {
                 pairs.add(mesh.getFaceV(faceIndex, c));
                 pairs.add(targetU / targets);
                 pairs.add(targetV / targets);
-                cornerScratch.add(faceIndex * EngineSetting.QUAD_VERTEX_COUNT + c);
+                cornerScratch.add(faceIndex * RenderSetting.QUAD_VERTEX_COUNT + c);
             }
         }
 
@@ -825,8 +826,8 @@ class CharacterUVBranch extends BranchPackage {
             int corner = cornerScratch.getInt(i);
 
             mesh.setFaceUV(
-                    corner / EngineSetting.QUAD_VERTEX_COUNT,
-                    corner % EngineSetting.QUAD_VERTEX_COUNT,
+                    corner / RenderSetting.QUAD_VERTEX_COUNT,
+                    corner % RenderSetting.QUAD_VERTEX_COUNT,
                     pairs.getFloat(i * 4 + 2),
                     pairs.getFloat(i * 4 + 3));
         }
@@ -902,7 +903,7 @@ class CharacterUVBranch extends BranchPackage {
 
             int corner = cornerScratch.getInt(i);
             mesh.setCornerPinned(
-                    corner / EngineSetting.QUAD_VERTEX_COUNT, corner % EngineSetting.QUAD_VERTEX_COUNT, pinned);
+                    corner / RenderSetting.QUAD_VERTEX_COUNT, corner % RenderSetting.QUAD_VERTEX_COUNT, pinned);
         }
 
         finish(document, cornerScratch.size(), EditorSetting.UV_MESSAGE_NO_CORNERS,
@@ -944,7 +945,7 @@ class CharacterUVBranch extends BranchPackage {
         for (int i = 0; i < faceScratch.size(); i++)
             for (int c = 0; c < document.getMesh().getFaceCornerCount(faceScratch.getInt(i)); c++)
                 if (document.isCornerSelected(faceScratch.getInt(i), c))
-                    corners.add(faceScratch.getInt(i) * EngineSetting.QUAD_VERTEX_COUNT + c);
+                    corners.add(faceScratch.getInt(i) * RenderSetting.QUAD_VERTEX_COUNT + c);
     }
 
     // A corner picked, with every corner of the same vertex at the same place, combined with the selection by mode
@@ -1180,14 +1181,14 @@ class CharacterUVBranch extends BranchPackage {
     }
 
     private float getU(RiggedMeshStruct mesh, int corner) {
-        return mesh.getFaceU(corner / EngineSetting.QUAD_VERTEX_COUNT, corner % EngineSetting.QUAD_VERTEX_COUNT);
+        return mesh.getFaceU(corner / RenderSetting.QUAD_VERTEX_COUNT, corner % RenderSetting.QUAD_VERTEX_COUNT);
     }
 
     private float getV(RiggedMeshStruct mesh, int corner) {
-        return mesh.getFaceV(corner / EngineSetting.QUAD_VERTEX_COUNT, corner % EngineSetting.QUAD_VERTEX_COUNT);
+        return mesh.getFaceV(corner / RenderSetting.QUAD_VERTEX_COUNT, corner % RenderSetting.QUAD_VERTEX_COUNT);
     }
 
     private void setUV(RiggedMeshStruct mesh, int corner, float u, float v) {
-        mesh.setFaceUV(corner / EngineSetting.QUAD_VERTEX_COUNT, corner % EngineSetting.QUAD_VERTEX_COUNT, u, v);
+        mesh.setFaceUV(corner / RenderSetting.QUAD_VERTEX_COUNT, corner % RenderSetting.QUAD_VERTEX_COUNT, u, v);
     }
 }

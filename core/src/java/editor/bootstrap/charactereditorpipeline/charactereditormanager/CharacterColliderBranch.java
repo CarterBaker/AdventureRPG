@@ -1,10 +1,11 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.geometrypipeline.rig.RigColliderShape;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -157,7 +158,7 @@ class CharacterColliderBranch extends BranchPackage {
                 && findCollider(twinName) == EngineSetting.INDEX_NOT_FOUND)
             added.add(buildCollider(twinName, twin));
 
-        if (colliderCount + added.size() > EngineSetting.RIG_COLLIDER_MAX) {
+        if (colliderCount + added.size() > AnimationSetting.RIG_COLLIDER_MAX) {
             characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_COLLIDER_FULL);
             return;
         }
@@ -299,7 +300,8 @@ class CharacterColliderBranch extends BranchPackage {
 
         float written = field == EditorSetting.CHARACTER_RIG_COLLIDER_FIELD_RADIUS
                 ? CharacterViewUtility.round(CharacterViewUtility.clamp(
-                        value, EditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN, EngineSetting.RIG_COLLIDER_RADIUS_MAX))
+                        value, EditorSetting.CHARACTER_RIG_COLLIDER_RADIUS_MIN,
+                        AnimationSetting.RIG_COLLIDER_RADIUS_MAX))
                 : value;
         int twin = findTwinCollider(colliderIndex);
 

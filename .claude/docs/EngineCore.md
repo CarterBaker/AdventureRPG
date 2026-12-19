@@ -113,11 +113,12 @@ has all of them.
 
 ## EngineSetting layout
 
-`EngineSetting` holds one `// Pipeline \\` section to a pipeline in the order the engine creates them: Internal (the
-engine itself and what every pipeline shares), then the kernel pipelines, then the bootstrap pipelines. Constants
-under each sit under a short label for their class or feature. Batch 1 placed every constant under its pipeline's
-section; each later batch sorts its own sections into class order. Explanations the old labels carried wait in
-`.claude/docs/SettingNotes.md` until their pipeline's batch moves them into its code guide.
+`EngineSetting` holds the engine's constants (`Engine.md`, Constants): Internal (the OpenGL and OpenAL values,
+sentinels, shared values, colours, file paths, the ARPG format, tools, user settings, world scale, the camera and the
+math library's tuning), then one `// Name \\` section to each kernel pipeline, then the sections of bootstrap
+pipelines whose batch has not yet moved them into their own `<Pipeline>Setting` (geometry, animation, shader, render,
+image and lighting have). Constants sit under a short label for their class or feature. Explanations the old labels
+carried wait in `.claude/docs/SettingNotes.md` until their pipeline's batch moves them into its code guide.
 
 ## Traps
 
@@ -130,8 +131,8 @@ section; each later batch sorts its own sections into class order. Explanations 
   the game runs needs `persists()` to return true.
 - **`throwException` halts the process** outside an isolated context. Refusals a user can recover from (a bad file in
   an editor tool) are catchable `InternalException`s instead.
-- **`EngineSetting` static order matters.** A constant may only refer to constants above it, so shared values sit in
-  the Internal section; a reference to a later one must be written `EngineSetting.X`.
+- **Setting static order matters.** A constant may only refer to constants above it in its own file, so shared values
+  sit in `EngineSetting`'s Internal section; one in another Setting class is named through that class.
 - **Settings fields are the file format.** Renaming a public field of `Settings` drops the user's stored value for it.
 - **`StartupUtility` runs before any engine exists**, so it uses only `EngineUtility`'s static helpers and
   `EngineSetting`.

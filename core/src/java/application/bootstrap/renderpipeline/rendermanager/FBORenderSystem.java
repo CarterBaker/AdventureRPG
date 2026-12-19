@@ -3,6 +3,7 @@ package application.bootstrap.renderpipeline.rendermanager;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBODestinationStruct;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbo.FBOStandInStruct;
@@ -128,7 +129,7 @@ public class FBORenderSystem extends SystemPackage {
             window2BlitQueue.put(targetWindowInstance, queue);
         }
 
-        if (queue.size() >= EngineSetting.MAX_RENDER_CALLS_PER_FRAME)
+        if (queue.size() >= RenderSetting.MAX_RENDER_CALLS_PER_FRAME)
             return;
 
         int sortKey = windowInstance.getZOrder() * EngineSetting.FBO_LAYER_STRIDE + layer;
@@ -383,10 +384,10 @@ public class FBORenderSystem extends SystemPackage {
                     fboDestinationStruct.height);
         else
             destinationVector4.set(
-                    EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                    EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                    EngineSetting.BLIT_FULLSCREEN_SENTINEL,
-                    EngineSetting.BLIT_FULLSCREEN_SENTINEL);
+                    RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                    RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                    RenderSetting.BLIT_FULLSCREEN_SENTINEL,
+                    RenderSetting.BLIT_FULLSCREEN_SENTINEL);
 
         resolutionVector2.set(windowInstance.getWidth(), windowInstance.getHeight());
 
@@ -407,15 +408,15 @@ public class FBORenderSystem extends SystemPackage {
         MeshData meshData = fboInstance.getBlitMeshOverride();
 
         if (meshData == null)
-            meshData = meshManager.getMeshHandleFromMeshName(EngineSetting.DEFAULT_BLIT_MESH).getMeshData();
+            meshData = meshManager.getMeshHandleFromMeshName(RenderSetting.DEFAULT_BLIT_MESH).getMeshData();
 
         MaterialInstance materialInstance = fboInstance.getBlitMaterialOverride();
 
         if (materialInstance == null) {
-            materialInstance = materialManager.cloneMaterial(EngineSetting.DEFAULT_BLIT_MATERIAL);
+            materialInstance = materialManager.cloneMaterial(RenderSetting.DEFAULT_BLIT_MATERIAL);
             materialInstance.setUniform(
-                    EngineSetting.BLIT_PREMULTIPLIED_UNIFORM, fboInstance.getFboData().isPremultipliedBlit());
-            materialInstance.setUniform(EngineSetting.BLIT_RESOLVE_UNIFORM, fboInstance.getFboData().isResolveBlit());
+                    RenderSetting.BLIT_PREMULTIPLIED_UNIFORM, fboInstance.getFboData().isPremultipliedBlit());
+            materialInstance.setUniform(RenderSetting.BLIT_RESOLVE_UNIFORM, fboInstance.getFboData().isResolveBlit());
         }
 
         modelInstance = create(ModelInstance.class);

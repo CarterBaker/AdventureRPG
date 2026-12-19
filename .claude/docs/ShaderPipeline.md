@@ -21,15 +21,16 @@ request, and handed out as an Instance where each user needs its own copy.
 | `shadermanager/` | `ShaderManager` (the palette), `ShaderLoader` (scans `assets/shaders/`, parses every GLSL source, assembles programs a few a frame), `ShaderBuilder` (sources and programs from `.arpg` descriptors), `ShaderGLSLUtility` (GL calls, preprocessing, include stitching), `ShaderParserUtility` (comment stripping and directive parsing) |
 | `shader/` | `ShaderData` and `ShaderHandle` (a compiled program, its uniforms and UBO blocks), `ShaderSourceStruct` (bootstrap-only parse record of one GLSL file), `ShaderType` |
 | `ubomanager/`, `ubo/` | `UBOManager` (lifetime, binding points, uploads), `UBOLoader`, `UBOBuilder`, `UBOGLSLUtility`; `UBOData`, `UBOHandle`, `UBOInstance` |
-| `uniforms/` | `UniformType` (each GLSL type's std140 alignment, size and writer), `UniformUtility` (std140 layout, attribute construction, ARPG value parsing), `ShaderSettingUtility` (an `EngineSetting` field read by name as a GLSL literal), `UniformStruct`, `UniformData`, and the `<GlslType>Uniform` family under `matrices/`, `matrixarrays/`, `samplers/`, `scalararrays/`, `scalars/`, `vectorarrays/`, `vectors/` |
+| `uniforms/` | `UniformType` (each GLSL type's std140 alignment, size and writer), `UniformUtility` (std140 layout, attribute construction, ARPG value parsing), `ShaderSettingUtility` (a Setting field read by name as a GLSL literal), `UniformStruct`, `UniformData`, and the `<GlslType>Uniform` family under `matrices/`, `matrixarrays/`, `samplers/`, `scalararrays/`, `scalars/`, `vectorarrays/`, `vectors/` |
 | `texturemanager/`, `texture/` | `TextureManager`, `TextureLoader` (baked packs), `TextureBuilder` (one tile definition), `TextureStreamBranch` (what is resident), `TexturePoolBranch` (the GPU arrays), `TextureBakeUtility` and `TextureCompressionUtility` (the bake tool), `TextureGLSLUtility`; tile records and bootstrap font atlas structs |
 | `materialmanager/`, `material/` | `MaterialManager`, `MaterialLoader`, `MaterialBuilder`; `MaterialData`, `MaterialHandle`, `MaterialInstance` |
 | `spritemanager/`, `sprite/` | `SpriteManager`, `SpriteLoader`, `SpriteBuilder` (companion file: nine-slice border and stretch), `SpriteGLSLUtility`; `SpriteData`, `SpriteHandle`, `SpriteInstance` |
 | `passmanager/`, `pass/` | `PassManager`, `PassLoader`, `PassBuilder` (material plus mesh, `util/PlanarPass` by default); `PassData`, `PassHandle`, `PassInstance` |
 
-Constants: the `// Shader \\` header of `EngineSetting`, labels Shader Builder, UBO Builder, Texture Compression,
-Texture Bake, Texture Streaming, Material Builder, Sprite Builder and Pass Builder. Asset folders: `SHADER_PATH`,
-`UBO_PATH`, `MATERIAL_PATH`, `SPRITE_PATH`, `PASS_PATH`, `BAKED_TEXTURE_PATH` in the Internal header.
+Constants: `ShaderSetting` beside `ShaderPipeline`, labels Shader Setting Tokens, Shader Builder, UBO Builder,
+Texture Compression, Texture Bake, Texture Streaming, Material Builder, Sprite Builder and Pass Builder. Asset folders
+(`SHADER_PATH`, `UBO_PATH`, `MATERIAL_PATH`, `SPRITE_PATH`, `PASS_PATH`, `BAKED_TEXTURE_PATH`) and every GL value are in
+`EngineSetting`'s Internal header.
 
 ## Who owns each operation
 
@@ -41,7 +42,7 @@ Texture Bake, Texture Streaming, Material Builder, Sprite Builder and Pass Build
   An include that cannot be found throws, naming the file that asked for it. Uniforms and blocks are found by parsing
   the text with the precompiled `SHADER_GLSL_*_PATTERN`s, never by asking the driver per frame.
 - **UBOs:** a block is declared once in `assets/ubos/` (`blockName`, `binding`, `uniforms` of `name`, `type`, `count`;
-  an array's `count` names the `EngineSetting` int that sizes it, read by `ShaderSettingUtility.resolveInt`);
+  an array's `count` names the Setting int that sizes it, read by `ShaderSettingUtility.resolveInt`);
   `UBOManager` lays it out in std140 (`STD140_BLOCK_ALIGNMENT`, `UniformUtility`), owns its binding point and uploads.
   `createUBOInstance` gives a user its own buffer. `bindBuffersForCurrentContext` re-asserts every binding when a GL
   context is made current, since bindings are per context.
@@ -84,9 +85,11 @@ Every value a shader reads has one clear source and passes through clean; no val
   system into its own UBO, grouped by the system that owns it, and read there.
 - **A player setting** reaches the GPU in the `SettingsData` UBO.
 - **An engine constant shared with Java** (a bit layout, a count, a grid size, a texel layout, a seed) is an
-  `ENGINE_<NAME>` token naming the `EngineSetting` field, injected as a `#define` at compile time; a float use of an
-  int token is `float(ENGINE_X)`, an unsigned one `uint(ENGINE_X)`, and an array sized by one is
-  `[ENGINE_X]` in both the GLSL and the UBO's `count`. Only `EngineSetting` is read, never a context's settings.
+  `ENGINE_<NAME>` token naming the field, injected as a `#define` at compile time; a float use of an int token is
+  `float(ENGINE_X)`, an unsigned one `uint(ENGINE_X)`, and an array sized by one is `[ENGINE_X]` in both the GLSL and
+  the UBO's `count`. Only the classes in `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES` (`EngineSetting` and the
+  pipeline Setting classes) are searched, never a context's settings; a pipeline that moves its constants out adds
+  its class there.
 - **A GLSL const may be derived from tokens** (a mask from a bit count, a share from a count) but never repeats a value.
 - **A tweakable look value the shader alone owns** is a named `const` at the top of the file or include that owns it,
   named for its owner (`WATER_`, `CLOUD_`, `TREE_LEAF_`, `HUD_`).
@@ -120,6 +123,6 @@ Every value a shader reads has one clear source and passes through clean; no val
 - **`TileTextures.glsl` and the lookup layout change together,** in the same delivery.
 - **GLSL reserves more names than it seems.** `noise1` to `noise4` are built-in functions and `flat`, `smooth`,
   `sample` and `patch` are keywords: a function or variable by one of those names fails to compile.
-- **An `ENGINE_` token names a real field.** A token with no `EngineSetting` field of that name, or a non-finite
-  value, throws as the program compiles; rename the field and every token together.
+- **An `ENGINE_` token names a real field.** A token no listed Setting class holds, one two classes hold, or a
+  non-finite value throws as the program compiles; rename the field and every token together.
 - **Several descriptors may share one stage file.** Changing a shared stage (`util/`) changes every program naming it.

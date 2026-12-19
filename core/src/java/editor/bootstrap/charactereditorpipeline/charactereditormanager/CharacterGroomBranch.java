@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import java.io.File;
 import java.util.function.Consumer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
@@ -20,10 +21,10 @@ import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -1113,8 +1114,8 @@ class CharacterGroomBranch extends BranchPackage {
         ArpgArrayStruct layout = new ArpgArrayStruct();
         File file = ArpgUtility.resolveFile(exportRoot, groomName);
 
-        layout.add(EngineSetting.RIGGED_MESH_POSITION_FLOATS);
-        layout.add(EngineSetting.RIGGED_MESH_UV_FLOATS);
+        layout.add(GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+        layout.add(GeometrySetting.RIGGED_MESH_UV_FLOATS);
         sourceArpg.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, rigHandle.getRigName());
         sourceArpg.add(EditorSetting.CHARACTER_MODEL_FIELD_VAO, layout);
         file.getParentFile().mkdirs();

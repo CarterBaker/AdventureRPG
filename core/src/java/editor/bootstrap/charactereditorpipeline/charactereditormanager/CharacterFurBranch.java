@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
@@ -289,9 +290,9 @@ class CharacterFurBranch extends BranchPackage {
                 dz += mesh.getMorphDelta(m, entry, 2) * share;
             }
 
-            if (Math.abs(dx) <= EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                    && Math.abs(dy) <= EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                    && Math.abs(dz) <= EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON)
+            if (Math.abs(dx) <= GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                    && Math.abs(dy) <= GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                    && Math.abs(dz) <= GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON)
                 continue;
 
             for (int v = 0; v < vertexCount; v++)

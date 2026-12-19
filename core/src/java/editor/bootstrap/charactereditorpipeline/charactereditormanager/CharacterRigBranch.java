@@ -2,22 +2,22 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
-import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
-import engine.util.mathematics.extras.TransformUtility;
+import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.history.CharacterViewHistoryStruct;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -26,6 +26,7 @@ import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.arpg.ArpgValueStruct;
 import engine.util.io.FileUtility;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -925,7 +926,7 @@ class CharacterRigBranch extends BranchPackage {
             chainBones.add(boneNames.get(bone));
         }
 
-        if (chainBones.size() < EngineSetting.RIG_SPRING_MIN_BONES)
+        if (chainBones.size() < AnimationSetting.RIG_SPRING_MIN_BONES)
             return;
 
         added.add(buildSpringChain(boneNames.get(boneIndex) + EditorSetting.CHARACTER_RIG_SPRING_SUFFIX, chainBones));
@@ -1128,8 +1129,8 @@ class CharacterRigBranch extends BranchPackage {
         String partName = boneName.substring(
                 0, boneName.length() - CharacterMeshUtility.toSideSuffix(boneName).length());
 
-        if (partName.equals(EngineSetting.RIG_PART_RESERVED_WHOLE)
-                || partName.equals(EngineSetting.RIG_PART_RESERVED_HAIR)
+        if (partName.equals(AnimationSetting.RIG_PART_RESERVED_WHOLE)
+                || partName.equals(AnimationSetting.RIG_PART_RESERVED_HAIR)
                 || findPartIndex(partName) != EngineSetting.INDEX_NOT_FOUND) {
             characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_RIG_MESSAGE_PART_NAMED + partName);
             return;

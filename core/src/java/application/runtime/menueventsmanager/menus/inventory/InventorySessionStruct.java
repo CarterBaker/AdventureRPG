@@ -6,6 +6,7 @@ import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
@@ -124,7 +125,7 @@ public class InventorySessionStruct extends StructPackage {
 
         // Preview
         this.previewZoom = RuntimeSetting.INVENTORY_PREVIEW_ZOOM_MIN;
-        this.previewFocus = EngineSetting.CHARACTER_PREVIEW_CENTER_HEIGHT;
+        this.previewFocus = RenderSetting.CHARACTER_PREVIEW_CENTER_HEIGHT;
     }
 
     // Drop \\

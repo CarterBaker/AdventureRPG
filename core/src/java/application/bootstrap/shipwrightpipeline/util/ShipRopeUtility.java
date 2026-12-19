@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.util;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -24,12 +25,12 @@ public class ShipRopeUtility extends EngineUtility {
         int spreadX = upright ? half : 0;
         int spreadY = upright ? 0 : half;
 
-        part.addQuad(EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z,
+        part.addQuad(GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z,
                 fromX - spreadX, fromY + spreadY, fromZ,
                 toX - spreadX, toY + spreadY, toZ,
                 toX + spreadX, toY - spreadY, toZ,
                 fromX + spreadX, fromY - spreadY, fromZ);
-        part.addQuad(upright ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_X : EngineSetting.SUB_VOXEL_FACE_POSITIVE_Y,
+        part.addQuad(upright ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_X : GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Y,
                 fromX, fromY, fromZ - half,
                 toX, toY, toZ - half,
                 toX, toY, toZ + half,

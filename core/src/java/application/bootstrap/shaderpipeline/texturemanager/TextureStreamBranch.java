@@ -6,6 +6,7 @@ import java.util.concurrent.ExecutionException;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureLoadStruct;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
@@ -94,9 +95,9 @@ class TextureStreamBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int tileCapacity = EngineSetting.TEXTURE_TILE_CAPACITY + EngineSetting.TEXTURE_SENTINEL_LAYERS;
-        int tierCount = EngineSetting.TEXTURE_TIER_COUNT;
-        int userCapacity = EngineSetting.TEXTURE_STREAM_USER_CAPACITY;
+        int tileCapacity = ShaderSetting.TEXTURE_TILE_CAPACITY + ShaderSetting.TEXTURE_SENTINEL_LAYERS;
+        int tierCount = ShaderSetting.TEXTURE_TIER_COUNT;
+        int userCapacity = ShaderSetting.TEXTURE_STREAM_USER_CAPACITY;
 
         // Tiles
         this.tileTierCounts = new int[tileCapacity];
@@ -107,11 +108,11 @@ class TextureStreamBranch extends BranchPackage {
         this.tilePending = new boolean[tierCount][tileCapacity];
         this.tierPendingCounts = new int[tierCount];
         this.tierRequestRoom = new int[tierCount];
-        Arrays.fill(tileTops, EngineSetting.TEXTURE_TIER_NONE);
+        Arrays.fill(tileTops, ShaderSetting.TEXTURE_TIER_NONE);
 
         // Users
         this.userTiles = new IntArrayList[userCapacity];
-        this.userBounds = new float[userCapacity * EngineSetting.TEXTURE_USER_BOUNDS_FLOATS];
+        this.userBounds = new float[userCapacity * ShaderSetting.TEXTURE_USER_BOUNDS_FLOATS];
         this.userScreens = new boolean[userCapacity];
         this.userBands = new int[userCapacity];
         this.userActive = new boolean[userCapacity];
@@ -123,7 +124,7 @@ class TextureStreamBranch extends BranchPackage {
         this.freeUserCount = userCapacity;
 
         // Loads
-        this.loads = new TextureLoadStruct[EngineSetting.TEXTURE_STREAM_MAX_IN_FLIGHT];
+        this.loads = new TextureLoadStruct[ShaderSetting.TEXTURE_STREAM_MAX_IN_FLIGHT];
         this.loadBusy = new boolean[loads.length];
 
         for (int i = 0; i < loads.length; i++)
@@ -140,16 +141,16 @@ class TextureStreamBranch extends BranchPackage {
         this.windowManager = get(WindowManager.class);
         this.playerManager = get(PlayerManager.class);
         this.profilerManager = get(ProfilerManager.class);
-        this.threadHandle = getThreadHandleFromThreadName(EngineSetting.TEXTURE_STREAM_THREAD_NAME);
+        this.threadHandle = getThreadHandleFromThreadName(ShaderSetting.TEXTURE_STREAM_THREAD_NAME);
     }
 
     // Tiles \\
 
     void addTile(int tileID, int tierCount, File[] tierFiles) {
 
-        if (tileID > EngineSetting.TEXTURE_TILE_CAPACITY)
+        if (tileID > ShaderSetting.TEXTURE_TILE_CAPACITY)
             throwException("Texture tile ID " + tileID + " is past the streaming capacity of "
-                    + EngineSetting.TEXTURE_TILE_CAPACITY + " tiles.");
+                    + ShaderSetting.TEXTURE_TILE_CAPACITY + " tiles.");
 
         tileTierCounts[tileID] = tierCount;
 
@@ -168,7 +169,7 @@ class TextureStreamBranch extends BranchPackage {
     int registerUser(IntArrayList tileIDs, boolean screen, float minX, float minZ, float maxX, float maxZ) {
 
         if (freeUserCount == 0)
-            throwException("More than " + EngineSetting.TEXTURE_STREAM_USER_CAPACITY
+            throwException("More than " + ShaderSetting.TEXTURE_STREAM_USER_CAPACITY
                     + " texture users are registered at once.");
 
         int user = freeUsers[--freeUserCount];
@@ -235,12 +236,12 @@ class TextureStreamBranch extends BranchPackage {
 
     private void writeBounds(int user, float minX, float minZ, float maxX, float maxZ) {
 
-        int base = user * EngineSetting.TEXTURE_USER_BOUNDS_FLOATS;
+        int base = user * ShaderSetting.TEXTURE_USER_BOUNDS_FLOATS;
 
-        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_X] = minX;
-        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_Z] = minZ;
-        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_X] = maxX;
-        userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_Z] = maxZ;
+        userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MIN_X] = minX;
+        userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MIN_Z] = minZ;
+        userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MAX_X] = maxX;
+        userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MAX_Z] = maxZ;
     }
 
     private void shiftReferences(int user, int band, int delta) {
@@ -253,7 +254,7 @@ class TextureStreamBranch extends BranchPackage {
 
             tileReferences[band][tileID] += delta;
 
-            if (delta < 0 && resolveDesiredTier(tileID) == EngineSetting.TEXTURE_TIER_NONE)
+            if (delta < 0 && resolveDesiredTier(tileID) == ShaderSetting.TEXTURE_TIER_NONE)
                 tileStamps[tileID] = frame;
         }
     }
@@ -271,7 +272,7 @@ class TextureStreamBranch extends BranchPackage {
         resolveViewer();
         updateBands();
         requestTiers();
-        uploadTiers(EngineSetting.TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME);
+        uploadTiers(ShaderSetting.TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME);
         recordCounters();
     }
 
@@ -293,15 +294,15 @@ class TextureStreamBranch extends BranchPackage {
 
         this.viewerX = Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().x;
         this.viewerZ = Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().z;
-        this.aheadX = viewerX + velocity.x * EngineSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
-        this.aheadZ = viewerZ + velocity.y * EngineSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
+        this.aheadX = viewerX + velocity.x * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
+        this.aheadZ = viewerZ + velocity.y * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
 
         float focalPixels = windowInstance.getHeight() * EngineSetting.HALF
                 / (float) Math.tan(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF);
 
-        for (int band = 1; band < EngineSetting.TEXTURE_TIER_COUNT; band++)
-            bandDistances[band] = focalPixels / EngineSetting.TEXTURE_TIER_SIZES[band - 1]
-                    * EngineSetting.TEXTURE_STREAM_TIER_DISTANCE_BIAS;
+        for (int band = 1; band < ShaderSetting.TEXTURE_TIER_COUNT; band++)
+            bandDistances[band] = focalPixels / ShaderSetting.TEXTURE_TIER_SIZES[band - 1]
+                    * ShaderSetting.TEXTURE_STREAM_TIER_DISTANCE_BIAS;
     }
 
     private void updateBands() {
@@ -323,7 +324,7 @@ class TextureStreamBranch extends BranchPackage {
 
     private int resolveBand(int user) {
 
-        int top = EngineSetting.TEXTURE_TIER_COUNT - 1;
+        int top = ShaderSetting.TEXTURE_TIER_COUNT - 1;
 
         if (userScreens[user])
             return top;
@@ -342,29 +343,29 @@ class TextureStreamBranch extends BranchPackage {
 
     private float measureDistance(int user, float x, float z) {
 
-        int base = user * EngineSetting.TEXTURE_USER_BOUNDS_FLOATS;
-        float dx = Math.max(0f, Math.max(userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_X] - x,
-                x - userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_X]));
-        float dz = Math.max(0f, Math.max(userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MIN_Z] - z,
-                z - userBounds[base + EngineSetting.TEXTURE_USER_BOUNDS_MAX_Z]));
+        int base = user * ShaderSetting.TEXTURE_USER_BOUNDS_FLOATS;
+        float dx = Math.max(0f, Math.max(userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MIN_X] - x,
+                x - userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MAX_X]));
+        float dz = Math.max(0f, Math.max(userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MIN_Z] - z,
+                z - userBounds[base + ShaderSetting.TEXTURE_USER_BOUNDS_MAX_Z]));
 
         return (float) Math.sqrt(dx * dx + dz * dz);
     }
 
     private int resolveDesiredTier(int tileID) {
 
-        for (int band = EngineSetting.TEXTURE_TIER_COUNT - 1; band >= 0; band--)
+        for (int band = ShaderSetting.TEXTURE_TIER_COUNT - 1; band >= 0; band--)
             if (tileReferences[band][tileID] > 0)
                 return Math.min(band, Math.min(tileTierCounts[tileID] - 1, texturePoolBranch.getQuality()));
 
-        return EngineSetting.TEXTURE_TIER_NONE;
+        return ShaderSetting.TEXTURE_TIER_NONE;
     }
 
     // Loads \\
 
     private void requestTiers() {
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++) {
 
             int free = texturePoolBranch.getFreeSlotCount(tier);
             int room = free > 0 ? free : (findVictim(tier) != 0 ? 1 : 0);
@@ -372,7 +373,7 @@ class TextureStreamBranch extends BranchPackage {
             tierRequestRoom[tier] = room - tierPendingCounts[tier];
         }
 
-        for (int pass = 0; pass < EngineSetting.TEXTURE_TIER_COUNT; pass++) {
+        for (int pass = 0; pass < ShaderSetting.TEXTURE_TIER_COUNT; pass++) {
 
             for (int tileID = 1; tileID < tileCount && tierRequestRoom[pass] > 0; tileID++) {
 
@@ -397,7 +398,7 @@ class TextureStreamBranch extends BranchPackage {
 
         for (int tileID = 1; tileID < tileCount && room > 0; tileID++) {
 
-            if (tileTops[tileID] != EngineSetting.TEXTURE_TIER_NONE || tilePending[0][tileID])
+            if (tileTops[tileID] != ShaderSetting.TEXTURE_TIER_NONE || tilePending[0][tileID])
                 continue;
 
             if (!startLoad(tileID, 0))
@@ -472,7 +473,7 @@ class TextureStreamBranch extends BranchPackage {
 
                 texturePoolBranch.stageTier(tier, slot, textureLoadStruct.getMaps());
                 tileTops[tileID] = tier;
-                bytes = TextureCompressionUtility.getChainBytes(EngineSetting.TEXTURE_TIER_SIZES[tier])
+                bytes = TextureCompressionUtility.getChainBytes(ShaderSetting.TEXTURE_TIER_SIZES[tier])
                         * textureLoadStruct.getMaps().length;
                 uploads++;
             }
@@ -576,7 +577,7 @@ class TextureStreamBranch extends BranchPackage {
         generation++;
 
         for (int tileID = 0; tileID < tileCount; tileID++)
-            tileTops[tileID] = EngineSetting.TEXTURE_TIER_NONE;
+            tileTops[tileID] = ShaderSetting.TEXTURE_TIER_NONE;
     }
 
     void completeStreaming() {
@@ -627,12 +628,12 @@ class TextureStreamBranch extends BranchPackage {
 
         for (int tileID = 1; tileID < tileCount; tileID++) {
 
-            if (resolveDesiredTier(tileID) == EngineSetting.TEXTURE_TIER_NONE)
+            if (resolveDesiredTier(tileID) == ShaderSetting.TEXTURE_TIER_NONE)
                 continue;
 
             referenced++;
 
-            if (tileTops[tileID] == EngineSetting.TEXTURE_TIER_NONE)
+            if (tileTops[tileID] == ShaderSetting.TEXTURE_TIER_NONE)
                 fallback++;
         }
 
@@ -643,7 +644,7 @@ class TextureStreamBranch extends BranchPackage {
         profilerManager.recordCount(EngineSetting.PROFILER_COUNTER_TEXTURE_UPLOAD_MILLIS,
                 uploadNanos / (float) EngineSetting.NANOS_PER_MILLI);
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             profilerManager.recordCount(EngineSetting.PROFILER_COUNTER_TEXTURE_RESIDENT[tier],
                     texturePoolBranch.getSlotCount(tier) - texturePoolBranch.getFreeSlotCount(tier));
     }

@@ -9,6 +9,7 @@ import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
@@ -50,8 +51,8 @@ import it.unimi.dsi.fastutil.bytes.ByteArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -673,7 +674,7 @@ class ConstructBuilder extends BuilderPackage {
             int code = ConstructDrawingRole.VALUES.length + 1;
             int mask = SubBlockUtility.MASK_EMPTY;
 
-            for (int octant = 0; octant < EngineSetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
+            for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
                 int octantCode = (octants >>> (octant * EngineSetting.CONSTRUCT_DRAWING_ROLE_BITS))
                         & EngineSetting.CONSTRUCT_DRAWING_ROLE_MASK;

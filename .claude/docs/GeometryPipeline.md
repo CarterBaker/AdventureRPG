@@ -36,10 +36,10 @@ branch or utility; other pipelines only ask for it and draw it through their own
 Shared math the pipeline uses lives in the math library: `TransformUtility` (local and world bone transforms) and
 `NormalUtility` (packing normals), `Direction3Vector.LATERAL`, `Matrix4.writeAffineRows`.
 
-Constants: the `// Geometry \\` header of `EngineSetting`, one label to a class or file kind: Sub-Block, Sub Cell
-Sample, Quad Records, Rigged Mesh, Sub-Voxel Model, Mesh Files, Rig Files, Rig IK, Bone Sliders, Skinned Variants,
-Sub-Voxel Files, Primitive Mesh, Macro Mesh, Rendering Pipeline. Tree mesh values sit under World (Trees), as the tree
-generator reads them too.
+Constants: `GeometrySetting` beside `GeometryPipeline`, one label to a class or file kind: Sub-Block, Sub Cell Sample,
+Quad Records, Rigged Mesh, Sub-Voxel Model, Mesh Files, Rig Files, Rig IK, Bone Sliders, Skinned Variants, Sub-Voxel
+Files, Primitive Mesh, Macro Mesh, Rendering Pipeline, Mesh Limits. Tree mesh values still sit under `EngineSetting`'s
+World header (Trees), as the tree generator reads them too.
 
 ## Who owns each operation
 

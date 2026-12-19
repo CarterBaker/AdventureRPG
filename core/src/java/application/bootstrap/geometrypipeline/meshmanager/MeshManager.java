@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.meshmanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.ibo.IBOInstance;
 import application.bootstrap.geometrypipeline.ibomanager.IBOManager;
@@ -17,6 +18,7 @@ import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.geometrypipeline.vbo.VBOHandle;
 import application.bootstrap.geometrypipeline.vbo.VBOInstance;
 import application.bootstrap.geometrypipeline.vbomanager.VBOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.EngineSetting;
@@ -251,7 +253,7 @@ public class MeshManager extends ManagerPackage {
     }
 
     public boolean fitsRiggedMeshLimit(int faceCount) {
-        return faceCount * EngineSetting.QUAD_VERTEX_COUNT <= EngineSetting.RIGGED_MESH_VERT_LIMIT;
+        return faceCount * RenderSetting.QUAD_VERTEX_COUNT <= GeometrySetting.RIGGED_MESH_VERT_LIMIT;
     }
 
     public void packRiggedNormals(RiggedMeshStruct riggedMeshStruct, int[] normals) {
@@ -264,9 +266,9 @@ public class MeshManager extends ManagerPackage {
 
     void buildRiggedGeometry(RiggedMeshStruct riggedMeshStruct, int[] storedNormals) {
 
-        if (riggedMeshStruct.getRigHandle().getBoneCount() > EngineSetting.RIGGED_MESH_BONE_LIMIT)
+        if (riggedMeshStruct.getRigHandle().getBoneCount() > GeometrySetting.RIGGED_MESH_BONE_LIMIT)
             throwException("Rig \"" + riggedMeshStruct.getRigHandle().getRigName() + "\" has more than "
-                    + EngineSetting.RIGGED_MESH_BONE_LIMIT + " bones — a rigged vertex names its bones in a byte.");
+                    + GeometrySetting.RIGGED_MESH_BONE_LIMIT + " bones — a rigged vertex names its bones in a byte.");
 
         RiggedMeshGeometryUtility.build(
                 riggedMeshStruct, resolveTextureTiles(riggedMeshStruct), riggedMeshScratchStruct, storedNormals,
@@ -298,7 +300,8 @@ public class MeshManager extends ManagerPackage {
     }
 
     private boolean fitsShortIndices() {
-        return riggedVertices.size() / EngineSetting.RIGGED_MESH_VERTEX_INTS <= EngineSetting.RIGGED_MESH_VERT_LIMIT;
+        return riggedVertices.size() / GeometrySetting.RIGGED_MESH_VERTEX_INTS
+                <= GeometrySetting.RIGGED_MESH_VERT_LIMIT;
     }
 
     private ShortArrayList narrowRiggedIndices() {
@@ -328,7 +331,7 @@ public class MeshManager extends ManagerPackage {
         float maxY = -Float.MAX_VALUE;
         float maxZ = -Float.MAX_VALUE;
 
-        for (int base = 0; base < intCount; base += EngineSetting.RIGGED_MESH_VERTEX_INTS) {
+        for (int base = 0; base < intCount; base += GeometrySetting.RIGGED_MESH_VERTEX_INTS) {
 
             float x = Float.intBitsToFloat(vertices[base + EngineSetting.AXIS_X]);
             float y = Float.intBitsToFloat(vertices[base + EngineSetting.AXIS_Y]);
@@ -401,7 +404,7 @@ public class MeshManager extends ManagerPackage {
 
     private int[] resolveTextureTiles(RiggedMeshStruct riggedMeshStruct) {
 
-        int intCount = riggedMeshStruct.getTextureCount() * EngineSetting.RIGGED_MESH_TILE_INTS;
+        int intCount = riggedMeshStruct.getTextureCount() * GeometrySetting.RIGGED_MESH_TILE_INTS;
 
         if (riggedMeshScratchStruct.textureTiles.length < intCount)
             riggedMeshScratchStruct.textureTiles = new int[intCount];
@@ -412,9 +415,9 @@ public class MeshManager extends ManagerPackage {
 
             TextureHandle textureHandle =
                     textureManager.getTextureHandleFromTextureName(riggedMeshStruct.getTextureName(t));
-            int base = t * EngineSetting.RIGGED_MESH_TILE_INTS;
+            int base = t * GeometrySetting.RIGGED_MESH_TILE_INTS;
 
-            if (textureHandle.getTileID() >= EngineSetting.RIGGED_MESH_TILE_LIMIT)
+            if (textureHandle.getTileID() >= GeometrySetting.RIGGED_MESH_TILE_LIMIT)
                 throwException("Texture \"" + riggedMeshStruct.getTextureName(t) + "\" has tile "
                 + textureHandle.getTileID()
                         + " — a rigged vertex names its tile in an unsigned short.");

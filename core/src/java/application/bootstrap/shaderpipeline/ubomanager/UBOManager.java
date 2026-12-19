@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.ubomanager;
 
 import java.nio.ByteBuffer;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.ubo.UBOData;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
@@ -161,7 +162,7 @@ public class UBOManager extends ManagerPackage {
 
     private int resolveBinding(int requestedBinding, String blockName) {
 
-        if (requestedBinding == EngineSetting.SHADER_UBO_UNSPECIFIED_BINDING)
+        if (requestedBinding == ShaderSetting.SHADER_UBO_UNSPECIFIED_BINDING)
             return allocateBindingPoint();
 
         if (usedBindings.contains(requestedBinding))
@@ -199,7 +200,7 @@ public class UBOManager extends ManagerPackage {
             offset += UniformUtility.getStd140Size(uniformData);
         }
 
-        return UniformUtility.align(offset, EngineSetting.STD140_BLOCK_ALIGNMENT);
+        return UniformUtility.align(offset, ShaderSetting.STD140_BLOCK_ALIGNMENT);
     }
 
     private void populateUniforms(UBOHandle uboHandle) {

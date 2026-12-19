@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
@@ -117,9 +118,9 @@ public class CaveVolumeAsyncContainer extends AsyncContainerPackage {
         int cell = index(localX, worldY, localZ);
 
         return switch (states[cell]) {
-            case STATE_SOLID -> EngineSetting.SUB_BLOCK_MASK_FULL;
-            case STATE_PARTIAL -> solidMasks[cell] & EngineSetting.SUB_BLOCK_MASK_FULL;
-            default -> EngineSetting.SUB_BLOCK_MASK_EMPTY;
+            case STATE_SOLID -> GeometrySetting.SUB_BLOCK_MASK_FULL;
+            case STATE_PARTIAL -> solidMasks[cell] & GeometrySetting.SUB_BLOCK_MASK_FULL;
+            default -> GeometrySetting.SUB_BLOCK_MASK_EMPTY;
         };
     }
 

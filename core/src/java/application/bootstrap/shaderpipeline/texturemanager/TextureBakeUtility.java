@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.util.zip.CRC32C;
 import javax.imageio.ImageIO;
 
+import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
@@ -60,12 +62,12 @@ public class TextureBakeUtility extends EngineUtility {
     private static void loadAlias(File file, AliasLibraryStruct aliasLibraryStruct) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        ArpgArrayStruct colorArray = ArpgUtility.validateArray(arpg, EngineSetting.TEXTURE_ALIAS_KEY_DEFAULT_COLOR,
-                EngineSetting.TEXTURE_ALIAS_DEFAULT_COLOR_CHANNELS);
-        ArpgArrayStruct namesArray = ArpgUtility.validateArray(arpg, EngineSetting.TEXTURE_ALIAS_KEY_ALIASES);
+        ArpgArrayStruct colorArray = ArpgUtility.validateArray(arpg, ShaderSetting.TEXTURE_ALIAS_KEY_DEFAULT_COLOR,
+                ShaderSetting.TEXTURE_ALIAS_DEFAULT_COLOR_CHANNELS);
+        ArpgArrayStruct namesArray = ArpgUtility.validateArray(arpg, ShaderSetting.TEXTURE_ALIAS_KEY_ALIASES);
         TextureMapType mapType = ArpgUtility.toEnum(
-                ArpgUtility.validateString(arpg, EngineSetting.TEXTURE_ALIAS_KEY_MAP), TextureMapType.class);
-        int channel = ArpgUtility.validateInt(arpg, EngineSetting.TEXTURE_ALIAS_KEY_CHANNEL);
+                ArpgUtility.validateString(arpg, ShaderSetting.TEXTURE_ALIAS_KEY_MAP), TextureMapType.class);
+        int channel = ArpgUtility.validateInt(arpg, ShaderSetting.TEXTURE_ALIAS_KEY_CHANNEL);
 
         if (channel < 0 || channel + mapType.getSourceChannels() > EngineSetting.COLOR_CHANNEL_COUNT)
             throwException("Alias '" + file.getName() + "' fills channels past its map: channel " + channel);
@@ -74,7 +76,7 @@ public class TextureBakeUtility extends EngineUtility {
                 colorArray.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
                 colorArray.get(EngineSetting.RGBA_GREEN_OFFSET).getAsFloat(),
                 colorArray.get(EngineSetting.RGBA_BLUE_OFFSET).getAsFloat(),
-                EngineSetting.SHADER_ALIAS_DEFAULT_ALPHA);
+                ShaderSetting.SHADER_ALIAS_DEFAULT_ALPHA);
         ObjectArrayList<String> names = new ObjectArrayList<>(namesArray.size());
 
         for (int i = 0; i < namesArray.size(); i++)
@@ -154,7 +156,7 @@ public class TextureBakeUtility extends EngineUtility {
             String tileName,
             AliasLibraryStruct aliasLibraryStruct) {
 
-        int separator = tileName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR);
+        int separator = tileName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR);
         String packName = tileName.substring(0, separator);
         String instanceName = tileName.substring(separator + 1);
         ObjectArrayList<File> imageFiles = FileUtility.collectFilesShallow(new File(textureRoot, packName),
@@ -175,14 +177,14 @@ public class TextureBakeUtility extends EngineUtility {
     }
 
     public static String toTileName(String packName, String instanceName) {
-        return packName + EngineSetting.TEXTURE_TILE_NAME_SEPARATOR + instanceName;
+        return packName + ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR + instanceName;
     }
 
     public static long computeChecksum(TextureSourceStruct textureSourceStruct) {
 
         CRC32C checksum = new CRC32C();
 
-        checksum.update(EngineSetting.TEXTURE_BAKE_VERSION);
+        checksum.update(ShaderSetting.TEXTURE_BAKE_VERSION);
 
         for (int i = 0; i < textureSourceStruct.getSourceCount(); i++) {
 
@@ -204,14 +206,14 @@ public class TextureBakeUtility extends EngineUtility {
 
         ArpgObjectStruct arpg = ArpgUtility.tryLoadObject(resolveDefinitionFile(bakeRoot, tileName));
 
-        if (arpg == null || !ArpgUtility.hasNumber(arpg, EngineSetting.TEXTURE_BAKE_KEY_SOURCE)
-                || arpg.get(EngineSetting.TEXTURE_BAKE_KEY_SOURCE).getAsLong() != checksum)
+        if (arpg == null || !ArpgUtility.hasNumber(arpg, ShaderSetting.TEXTURE_BAKE_KEY_SOURCE)
+                || arpg.get(ShaderSetting.TEXTURE_BAKE_KEY_SOURCE).getAsLong() != checksum)
             return false;
 
-        int size = ArpgUtility.getInt(arpg, EngineSetting.TEXTURE_BAKE_KEY_SIZE, 0);
+        int size = ArpgUtility.getInt(arpg, ShaderSetting.TEXTURE_BAKE_KEY_SIZE, 0);
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
-            if (EngineSetting.TEXTURE_TIER_SIZES[tier] <= size && !resolveTierFile(bakeRoot, tileName, tier).isFile())
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
+            if (ShaderSetting.TEXTURE_TIER_SIZES[tier] <= size && !resolveTierFile(bakeRoot, tileName, tier).isFile())
                 return false;
 
         return true;
@@ -252,7 +254,7 @@ public class TextureBakeUtility extends EngineUtility {
 
         int size = resolveTileSize(images);
         byte[][] packed = packMaps(images, aliases, aliasLibraryStruct, size);
-        byte[][][] tierMaps = new byte[EngineSetting.TEXTURE_TIER_COUNT][][];
+        byte[][][] tierMaps = new byte[ShaderSetting.TEXTURE_TIER_COUNT][][];
         byte[][] fallbackMaps = new byte[TextureMapType.TIERED_COUNT][];
         byte[] extraMap = null;
 
@@ -267,30 +269,30 @@ public class TextureBakeUtility extends EngineUtility {
 
             if (!mapType.isTiered()) {
                 extraMap = compressChain(
-                        chain, size, EngineSetting.TEXTURE_EXTRA_SIZE, mapType, textureCompressionScratchStruct);
+                        chain, size, ShaderSetting.TEXTURE_EXTRA_SIZE, mapType, textureCompressionScratchStruct);
                 continue;
             }
 
-            for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
+            for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++) {
 
-                if (EngineSetting.TEXTURE_TIER_SIZES[tier] > size)
+                if (ShaderSetting.TEXTURE_TIER_SIZES[tier] > size)
                     continue;
 
                 if (tierMaps[tier] == null)
                     tierMaps[tier] = new byte[TextureMapType.TIERED_COUNT][];
 
-                tierMaps[tier][m] = compressChain(chain, size, EngineSetting.TEXTURE_TIER_SIZES[tier], mapType,
+                tierMaps[tier][m] = compressChain(chain, size, ShaderSetting.TEXTURE_TIER_SIZES[tier], mapType,
                         textureCompressionScratchStruct);
             }
 
             fallbackMaps[m] = compressChain(
-                    chain, size, EngineSetting.TEXTURE_FALLBACK_SIZE, mapType, textureCompressionScratchStruct);
+                    chain, size, ShaderSetting.TEXTURE_FALLBACK_SIZE, mapType, textureCompressionScratchStruct);
         }
 
         BufferedImage albedo = findImage(
-                images, aliases, aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO));
+                images, aliases, aliasLibraryStruct.findAlias(RenderSetting.SHADER_ALIAS_ALBEDO));
         BufferedImage growth = findImage(
-                images, aliases, aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_GROWTH));
+                images, aliases, aliasLibraryStruct.findAlias(ShaderSetting.SHADER_ALIAS_GROWTH));
 
         return new TextureBakeStruct(
                 tileName,
@@ -307,7 +309,7 @@ public class TextureBakeUtility extends EngineUtility {
             AliasLibraryStruct aliasLibraryStruct,
             TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
-        int size = EngineSetting.TEXTURE_EXTRA_SIZE;
+        int size = ShaderSetting.TEXTURE_EXTRA_SIZE;
         byte[] map = new byte[size * size * EngineSetting.COLOR_CHANNEL_COUNT];
 
         for (int a = 0; a < aliasLibraryStruct.getAliasCount(); a++)
@@ -347,19 +349,19 @@ public class TextureBakeUtility extends EngineUtility {
 
     private static int resolveTileSize(BufferedImage[] images) {
 
-        int size = EngineSetting.TEXTURE_TIER_BASE_SIZE;
+        int size = ShaderSetting.TEXTURE_TIER_BASE_SIZE;
 
         for (int i = 0; i < images.length; i++)
             size = Math.max(size, toNearestPowerOfTwo(Math.max(images[i].getWidth(), images[i].getHeight())));
 
-        return Math.min(size, EngineSetting.TEXTURE_TIER_TOP_SIZE);
+        return Math.min(size, ShaderSetting.TEXTURE_TIER_TOP_SIZE);
     }
 
     private static int toNearestPowerOfTwo(int value) {
 
         int lower = Integer.highestOneBit(Math.max(value, 1));
 
-        return (long) value * value >= EngineSetting.TEXTURE_POWER_OF_TWO_ROUNDING * lower * lower ? lower << 1 : lower;
+        return (long) value * value >= ShaderSetting.TEXTURE_POWER_OF_TWO_ROUNDING * lower * lower ? lower << 1 : lower;
     }
 
     // Packing \\
@@ -522,7 +524,7 @@ public class TextureBakeUtility extends EngineUtility {
 
     private static byte[] downsample(byte[] level, int size, boolean normalized) {
 
-        int half = size / EngineSetting.TEXTURE_MIP_REDUCTION;
+        int half = size / ShaderSetting.TEXTURE_MIP_REDUCTION;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
         int rowStride = size * channels;
         byte[] next = new byte[half * half * channels];
@@ -531,7 +533,7 @@ public class TextureBakeUtility extends EngineUtility {
             for (int x = 0; x < half; x++) {
 
                 int to = (y * half + x) * channels;
-                int from = (y * EngineSetting.TEXTURE_MIP_REDUCTION * size + x * EngineSetting.TEXTURE_MIP_REDUCTION)
+                int from = (y * ShaderSetting.TEXTURE_MIP_REDUCTION * size + x * ShaderSetting.TEXTURE_MIP_REDUCTION)
                         * channels;
 
                 for (int c = 0; c < channels; c++) {
@@ -541,8 +543,8 @@ public class TextureBakeUtility extends EngineUtility {
                             + (level[from + rowStride + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
                             + (level[from + rowStride + channels + c] & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
 
-                    next[to + c] = (byte) ((sum + EngineSetting.TEXTURE_MIP_BOX_ROUNDING)
-                            >> EngineSetting.TEXTURE_MIP_BOX_SHIFT);
+                    next[to + c] = (byte) ((sum + ShaderSetting.TEXTURE_MIP_BOX_ROUNDING)
+                            >> ShaderSetting.TEXTURE_MIP_BOX_SHIFT);
                 }
 
                 if (normalized)
@@ -602,9 +604,9 @@ public class TextureBakeUtility extends EngineUtility {
     private static void preserveCoverage(byte[] map, float coverage) {
 
         float low = 0f;
-        float high = EngineSetting.TEXTURE_COVERAGE_SCALE_MAX;
+        float high = ShaderSetting.TEXTURE_COVERAGE_SCALE_MAX;
 
-        for (int step = 0; step < EngineSetting.TEXTURE_COVERAGE_SEARCH_STEPS; step++) {
+        for (int step = 0; step < ShaderSetting.TEXTURE_COVERAGE_SEARCH_STEPS; step++) {
 
             float middle = (low + high) * EngineSetting.HALF;
 
@@ -651,7 +653,7 @@ public class TextureBakeUtility extends EngineUtility {
 
     private static int resolveAverageColor(BufferedImage albedo, AliasLibraryStruct aliasLibraryStruct) {
 
-        Color fallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor();
+        Color fallback = aliasLibraryStruct.findAlias(RenderSetting.SHADER_ALIAS_ALBEDO).getAliasColor();
         int fallbackColor = PackedColorUtility.pack(fallback.getRed(), fallback.getGreen(), fallback.getBlue());
 
         if (albedo == null)
@@ -689,8 +691,8 @@ public class TextureBakeUtility extends EngineUtility {
             int size,
             AliasLibraryStruct aliasLibraryStruct) {
 
-        int albedoFallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_ALBEDO).getAliasColor().getRGB();
-        int growthFallback = aliasLibraryStruct.findAlias(EngineSetting.SHADER_ALIAS_GROWTH).getAliasColor().getRGB();
+        int albedoFallback = aliasLibraryStruct.findAlias(RenderSetting.SHADER_ALIAS_ALBEDO).getAliasColor().getRGB();
+        int growthFallback = aliasLibraryStruct.findAlias(ShaderSetting.SHADER_ALIAS_GROWTH).getAliasColor().getRGB();
         BufferedImage measured = albedo != null ? albedo : growth;
         int width = measured != null ? measured.getWidth() : size;
         int height = measured != null ? measured.getHeight() : size;
@@ -775,12 +777,12 @@ public class TextureBakeUtility extends EngineUtility {
     // Files \\
 
     public static File resolveDefinitionFile(File bakeRoot, String tileName) {
-        return ArpgUtility.resolveFile(new File(bakeRoot, EngineSetting.BAKED_TEXTURE_TILE_DIRECTORY), tileName);
+        return ArpgUtility.resolveFile(new File(bakeRoot, ShaderSetting.BAKED_TEXTURE_TILE_DIRECTORY), tileName);
     }
 
     public static File resolveTierFile(File bakeRoot, String tileName, int tier) {
         return ArpgUtility.resolveFile(
-                new File(bakeRoot, EngineSetting.BAKED_TEXTURE_TIER_PREFIX + EngineSetting.TEXTURE_TIER_SIZES[tier]),
+                new File(bakeRoot, ShaderSetting.BAKED_TEXTURE_TIER_PREFIX + ShaderSetting.TEXTURE_TIER_SIZES[tier]),
                 tileName);
     }
 
@@ -816,10 +818,10 @@ public class TextureBakeUtility extends EngineUtility {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
 
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SOURCE, textureBakeStruct.getSourceChecksum());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_SIZE, textureBakeStruct.getSize());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_AVERAGE, textureBakeStruct.getAverageColor());
-        arpg.add(EngineSetting.TEXTURE_BAKE_KEY_REVEAL, toRevealArpg(textureBakeStruct.getReveal()));
+        arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_SOURCE, textureBakeStruct.getSourceChecksum());
+        arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_SIZE, textureBakeStruct.getSize());
+        arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_AVERAGE, textureBakeStruct.getAverageColor());
+        arpg.add(ShaderSetting.TEXTURE_BAKE_KEY_REVEAL, toRevealArpg(textureBakeStruct.getReveal()));
 
         ArpgObjectStruct fallback = new ArpgObjectStruct();
 
@@ -827,10 +829,10 @@ public class TextureBakeUtility extends EngineUtility {
             fallback.addProperty(ArpgUtility.toEnumName(TextureMapType.VALUES[m]),
                     textureBakeStruct.getFallbackMap(TextureMapType.VALUES[m]));
 
-        arpg.add(EngineSetting.TEXTURE_BAKE_KEY_FALLBACK, fallback);
+        arpg.add(ShaderSetting.TEXTURE_BAKE_KEY_FALLBACK, fallback);
 
         if (textureBakeStruct.getExtraMap() != null)
-            arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_EXTRA, textureBakeStruct.getExtraMap());
+            arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_EXTRA, textureBakeStruct.getExtraMap());
 
         return arpg;
     }
@@ -843,9 +845,9 @@ public class TextureBakeUtility extends EngineUtility {
         for (int level = 0; level <= EngineSetting.COVERAGE_LEVEL_MAX; level++)
             shares.add(textureRevealStruct.getLevelShare(level));
 
-        arpg.add(EngineSetting.TEXTURE_BAKE_KEY_SHARES, shares);
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_COLOR, textureRevealStruct.getRevealColor());
-        arpg.addProperty(EngineSetting.TEXTURE_BAKE_KEY_TINTABLE, textureRevealStruct.getTintableColor());
+        arpg.add(ShaderSetting.TEXTURE_BAKE_KEY_SHARES, shares);
+        arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_COLOR, textureRevealStruct.getRevealColor());
+        arpg.addProperty(ShaderSetting.TEXTURE_BAKE_KEY_TINTABLE, textureRevealStruct.getTintableColor());
 
         return arpg;
     }
@@ -865,7 +867,7 @@ public class TextureBakeUtility extends EngineUtility {
 
     public static TextureRevealStruct readReveal(ArpgObjectStruct revealArpg) {
 
-        ArpgArrayStruct sharesArray = ArpgUtility.validateArray(revealArpg, EngineSetting.TEXTURE_BAKE_KEY_SHARES,
+        ArpgArrayStruct sharesArray = ArpgUtility.validateArray(revealArpg, ShaderSetting.TEXTURE_BAKE_KEY_SHARES,
                 EngineSetting.COVERAGE_LEVEL_MAX + 1);
         float[] shares = new float[sharesArray.size()];
 
@@ -874,8 +876,8 @@ public class TextureBakeUtility extends EngineUtility {
 
         return new TextureRevealStruct(
                 shares,
-                ArpgUtility.validateInt(revealArpg, EngineSetting.TEXTURE_BAKE_KEY_COLOR),
-                ArpgUtility.validateInt(revealArpg, EngineSetting.TEXTURE_BAKE_KEY_TINTABLE));
+                ArpgUtility.validateInt(revealArpg, ShaderSetting.TEXTURE_BAKE_KEY_COLOR),
+                ArpgUtility.validateInt(revealArpg, ShaderSetting.TEXTURE_BAKE_KEY_TINTABLE));
     }
 
     public static byte[] readMap(ArpgObjectStruct mapsArpg, TextureMapType mapType) {

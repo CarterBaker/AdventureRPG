@@ -1,5 +1,6 @@
 package application.bootstrap.renderpipeline.photofiltermanager;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -41,7 +42,7 @@ public class PhotoFilterManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Engine Photo Filters
-        this.plainPhotoFilterID = getPhotoFilterIDFromPhotoFilterName(EngineSetting.PHOTO_FILTER_PLAIN);
+        this.plainPhotoFilterID = getPhotoFilterIDFromPhotoFilterName(RenderSetting.PHOTO_FILTER_PLAIN);
     }
 
     // Management \\

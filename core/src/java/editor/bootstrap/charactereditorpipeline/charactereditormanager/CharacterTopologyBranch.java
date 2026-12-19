@@ -1,12 +1,14 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -137,14 +139,14 @@ class CharacterTopologyBranch extends BranchPackage {
 
         // Lattice
         this.latticeVertices = new int[lattice * lattice];
-        this.corners = new int[EngineSetting.QUAD_VERTEX_COUNT];
-        this.cornerUVs = new float[EngineSetting.QUAD_VERTEX_COUNT * 2];
-        this.cornerPins = new int[EngineSetting.QUAD_VERTEX_COUNT];
+        this.corners = new int[RenderSetting.QUAD_VERTEX_COUNT];
+        this.cornerUVs = new float[RenderSetting.QUAD_VERTEX_COUNT * 2];
+        this.cornerPins = new int[RenderSetting.QUAD_VERTEX_COUNT];
 
         // Blend
         this.blendVertices = new IntArrayList();
         this.blendShares = new FloatArrayList();
-        this.maskScratch = new float[EngineSetting.RIGGED_MESH_MASK_CHANNELS.length];
+        this.maskScratch = new float[GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length];
 
         // Reduce
         this.candidates = new IntArrayList();
@@ -167,7 +169,7 @@ class CharacterTopologyBranch extends BranchPackage {
         this.after = new Vector3();
         this.diagonalA = new Vector3();
         this.diagonalB = new Vector3();
-        this.quadCorners = new Vector3[EngineSetting.QUAD_VERTEX_COUNT];
+        this.quadCorners = new Vector3[RenderSetting.QUAD_VERTEX_COUNT];
 
         for (int c = 0; c < quadCorners.length; c++)
             quadCorners[c] = new Vector3();
@@ -308,7 +310,7 @@ class CharacterTopologyBranch extends BranchPackage {
             float total = 0f;
             boolean whole = true;
 
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT && whole; c++) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && whole; c++) {
 
                 float covered = coverage.getFloat(mesh.getFaceVertex(f, c));
 
@@ -316,7 +318,7 @@ class CharacterTopologyBranch extends BranchPackage {
                 total += covered;
             }
 
-            if (whole && total >= EditorSetting.CHARACTER_TOPOLOGY_FACE_COVERAGE * EngineSetting.QUAD_VERTEX_COUNT
+            if (whole && total >= EditorSetting.CHARACTER_TOPOLOGY_FACE_COVERAGE * RenderSetting.QUAD_VERTEX_COUNT
                     && isOffDetail(mesh, f))
                 candidates.add(f);
         }
@@ -448,7 +450,7 @@ class CharacterTopologyBranch extends BranchPackage {
             int mask = faceMasks.getInt(f);
 
             if (mask != 0)
-                added += resolveTemplate(mask).length / (EngineSetting.QUAD_VERTEX_COUNT * 2) - 1;
+                added += resolveTemplate(mask).length / (RenderSetting.QUAD_VERTEX_COUNT * 2) - 1;
         }
 
         return added;
@@ -506,9 +508,9 @@ class CharacterTopologyBranch extends BranchPackage {
         int texture = mesh.getFaceTexture(faceIndex);
         int pins = mesh.getFacePins(faceIndex);
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-            int source = (c + turn) % EngineSetting.QUAD_VERTEX_COUNT;
+            int source = (c + turn) % RenderSetting.QUAD_VERTEX_COUNT;
 
             corners[c] = mesh.getFaceVertex(faceIndex, source);
             cornerUVs[c * 2] = mesh.getFaceU(faceIndex, source);
@@ -519,13 +521,13 @@ class CharacterTopologyBranch extends BranchPackage {
         for (int i = 0; i < latticeVertices.length; i++)
             latticeVertices[i] = EngineSetting.INDEX_NOT_FOUND;
 
-        int quadFloats = EngineSetting.QUAD_VERTEX_COUNT * 2;
+        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * 2;
 
         for (int q = 0; q < template.length / quadFloats; q++) {
 
             int target = q == 0 ? faceIndex : mesh.duplicateFace(faceIndex);
 
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
                 int x = template[q * quadFloats + c * 2];
                 int y = template[q * quadFloats + c * 2 + 1];
@@ -543,7 +545,7 @@ class CharacterTopologyBranch extends BranchPackage {
     // The quarter turn that brings a face's refined edges to the front of its template
     private int resolveTurn(int mask) {
 
-        for (int turn = 0; turn < EngineSetting.QUAD_VERTEX_COUNT; turn++)
+        for (int turn = 0; turn < RenderSetting.QUAD_VERTEX_COUNT; turn++)
             if (isTemplateMask(rotateMask(mask, turn)))
                 return turn;
 
@@ -578,8 +580,8 @@ class CharacterTopologyBranch extends BranchPackage {
 
         int rotated = 0;
 
-        for (int e = 0; e < EngineSetting.QUAD_VERTEX_COUNT; e++)
-            if ((mask & (1 << ((e + turn) % EngineSetting.QUAD_VERTEX_COUNT))) != 0)
+        for (int e = 0; e < RenderSetting.QUAD_VERTEX_COUNT; e++)
+            if ((mask & (1 << ((e + turn) % RenderSetting.QUAD_VERTEX_COUNT))) != 0)
                 rotated |= 1 << e;
 
         return rotated;
@@ -628,7 +630,7 @@ class CharacterTopologyBranch extends BranchPackage {
         blendVertices.clear();
         blendShares.clear();
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
             blendVertices.add(corners[c]);
             blendShares.add(resolveBilinear(c, s, t));
         }
@@ -656,7 +658,7 @@ class CharacterTopologyBranch extends BranchPackage {
         float u = 0f;
         float v = 0f;
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             float share = resolveBilinear(c, s, t);
 
@@ -671,10 +673,10 @@ class CharacterTopologyBranch extends BranchPackage {
     private int resolveLatticePins(int[] template, int quad) {
 
         int last = EditorSetting.CHARACTER_TOPOLOGY_LATTICE;
-        int quadFloats = EngineSetting.QUAD_VERTEX_COUNT * 2;
+        int quadFloats = RenderSetting.QUAD_VERTEX_COUNT * 2;
         int pins = 0;
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             int x = template[quad * quadFloats + c * 2];
             int y = template[quad * quadFloats + c * 2 + 1];
@@ -815,20 +817,20 @@ class CharacterTopologyBranch extends BranchPackage {
     // each side vertex loses it, and a side left between two faces is dissolved, so it counts as regular
     private int resolveValenceCost(RiggedMeshStruct mesh, int faceIndex, int diagonal) {
 
-        int regular = EngineSetting.QUAD_VERTEX_COUNT;
+        int regular = RenderSetting.QUAD_VERTEX_COUNT;
         int merged = countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal))
                 + countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal + 2)) - 2;
 
         return Math.abs(merged - regular)
                 + resolveSideCost(countFaces(mesh, mesh.getFaceVertex(faceIndex, diagonal + 1)) - 1)
                 + resolveSideCost(countFaces(mesh, mesh.getFaceVertex(faceIndex, (diagonal + 3)
-                        % EngineSetting.QUAD_VERTEX_COUNT)) - 1);
+                        % RenderSetting.QUAD_VERTEX_COUNT)) - 1);
     }
 
     private int resolveSideCost(int faces) {
         return faces == EditorSetting.CHARACTER_TOPOLOGY_DOUBLET_FACES
                 ? 0
-                : Math.abs(faces - EngineSetting.QUAD_VERTEX_COUNT);
+                : Math.abs(faces - RenderSetting.QUAD_VERTEX_COUNT);
     }
 
     private int countFaces(RiggedMeshStruct mesh, int vertexIndex) {
@@ -864,7 +866,7 @@ class CharacterTopologyBranch extends BranchPackage {
             int f = ringA.getInt(i);
             int corner = findCorner(mesh, f, twinKeep);
 
-            if (mesh.getFaceVertex(f, (corner + 2) % EngineSetting.QUAD_VERTEX_COUNT) != twinDrop)
+            if (mesh.getFaceVertex(f, (corner + 2) % RenderSetting.QUAD_VERTEX_COUNT) != twinDrop)
                 continue;
 
             collapseDiagonal(mesh, f, corner);
@@ -882,9 +884,9 @@ class CharacterTopologyBranch extends BranchPackage {
     private boolean collapseDiagonal(RiggedMeshStruct mesh, int faceIndex, int keepCorner) {
 
         int keep = mesh.getFaceVertex(faceIndex, keepCorner);
-        int drop = mesh.getFaceVertex(faceIndex, (keepCorner + 2) % EngineSetting.QUAD_VERTEX_COUNT);
+        int drop = mesh.getFaceVertex(faceIndex, (keepCorner + 2) % RenderSetting.QUAD_VERTEX_COUNT);
         int sideA = mesh.getFaceVertex(faceIndex, mesh.getNextCorner(faceIndex, keepCorner));
-        int sideB = mesh.getFaceVertex(faceIndex, (keepCorner + 3) % EngineSetting.QUAD_VERTEX_COUNT);
+        int sideB = mesh.getFaceVertex(faceIndex, (keepCorner + 3) % RenderSetting.QUAD_VERTEX_COUNT);
 
         if (keep == drop || lockedVertices.getBoolean(keep) || lockedVertices.getBoolean(drop))
             return false;
@@ -1119,15 +1121,15 @@ class CharacterTopologyBranch extends BranchPackage {
         int second = ringA.getInt(1);
         int at = findCorner(mesh, first, vertexIndex);
         int next = mesh.getFaceVertex(first, mesh.getNextCorner(first, at));
-        int far = mesh.getFaceVertex(first, (at + 2) % EngineSetting.QUAD_VERTEX_COUNT);
-        int previous = mesh.getFaceVertex(first, (at + 3) % EngineSetting.QUAD_VERTEX_COUNT);
+        int far = mesh.getFaceVertex(first, (at + 2) % RenderSetting.QUAD_VERTEX_COUNT);
+        int previous = mesh.getFaceVertex(first, (at + 3) % RenderSetting.QUAD_VERTEX_COUNT);
         int otherAt = findCorner(mesh, second, vertexIndex);
 
         if (mesh.getFaceVertex(second, mesh.getNextCorner(second, otherAt)) != previous
-                || mesh.getFaceVertex(second, (otherAt + 3) % EngineSetting.QUAD_VERTEX_COUNT) != next)
+                || mesh.getFaceVertex(second, (otherAt + 3) % RenderSetting.QUAD_VERTEX_COUNT) != next)
             return;
 
-        int opposite = (otherAt + 2) % EngineSetting.QUAD_VERTEX_COUNT;
+        int opposite = (otherAt + 2) % RenderSetting.QUAD_VERTEX_COUNT;
         int oppositeVertex = mesh.getFaceVertex(second, opposite);
 
         if (foldsJoin(mesh, first, second, next, far, previous, oppositeVertex))
@@ -1138,7 +1140,7 @@ class CharacterTopologyBranch extends BranchPackage {
 
         for (int c = 0; c < mesh.getFaceCornerCount(first); c++) {
 
-            int source = (at + 1 + c) % EngineSetting.QUAD_VERTEX_COUNT;
+            int source = (at + 1 + c) % RenderSetting.QUAD_VERTEX_COUNT;
 
             cornerUVs[c * 2] = mesh.getFaceU(first, source);
             cornerUVs[c * 2 + 1] = mesh.getFaceV(first, source);
@@ -1150,10 +1152,10 @@ class CharacterTopologyBranch extends BranchPackage {
         mesh.setFaceVertex(first, 3, oppositeVertex);
         addEntry(oppositeVertex, first);
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT - 1; c++)
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT - 1; c++)
             mesh.setFaceUV(first, c, cornerUVs[c * 2], cornerUVs[c * 2 + 1]);
 
-        mesh.setFaceUV(first, EngineSetting.QUAD_VERTEX_COUNT - 1, oppositeU, oppositeV);
+        mesh.setFaceUV(first, RenderSetting.QUAD_VERTEX_COUNT - 1, oppositeU, oppositeV);
         mesh.setFacePins(first, 0);
         faceFlags.set(second, true);
     }

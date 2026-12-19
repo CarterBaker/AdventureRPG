@@ -1,11 +1,11 @@
 package editor.bootstrap.imageeditorpipeline.util;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -83,7 +83,7 @@ public class MapRowUtility extends EngineUtility {
         if (!option.isToggle())
             return String.format(EditorSetting.MAP_GENERATE_VALUE_FORMAT, value);
 
-        return value >= EngineSetting.MAP_GENERATE_TOGGLE_ON
+        return value >= ImageSetting.MAP_GENERATE_TOGGLE_ON
                 ? EditorSetting.CHARACTER_VIEW_YES
                 : EditorSetting.CHARACTER_VIEW_NO;
     }

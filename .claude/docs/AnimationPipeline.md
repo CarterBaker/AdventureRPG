@@ -20,8 +20,9 @@ geometry pipeline (`.claude/docs/GeometryPipeline.md`). `AnimationPipeline` crea
 | `animation/` | `AnimationClipData`, `AnimationClipHandle`, `AnimationChannel` (position, rotation, scale and their curve slots), `BoneTrackStruct`, `MorphTrackStruct`, `AnimationClipUtility` (sampling) |
 | `util/` | `AnimationCurveArpgUtility` (a curve's keys and handles read from and written to a file) |
 
-Constants: the `// Animation \\` header of `EngineSetting` (Rig Springs, Spring Wind, Rig Blending, Rig Colliders, Rig
-Parts, Face Animation, Curves, Animation Fields, Animation).
+Constants: `AnimationSetting` beside `AnimationPipeline` (Rig Springs, Spring Wind, Rig Colliders, Rig Parts, Face
+Animation, Animation Fields, Animation, Animation Poses). The curve solver's and slerp's tuning, read by the math
+library, are `EngineSetting`'s (Mathematics).
 
 ## Who owns each operation
 

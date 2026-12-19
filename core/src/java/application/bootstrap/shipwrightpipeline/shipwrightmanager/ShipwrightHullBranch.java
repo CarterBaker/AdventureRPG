@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipOctantGridStruct;
@@ -177,7 +178,7 @@ class ShipwrightHullBranch extends BranchPackage {
                     sill = Math.min(sill, y + 1 + (raft ? 0 : layBulwark(grid, layout.getOriginX() + x, y, z)));
                 }
 
-        layout.setSillHeight(sill * EngineSetting.SUB_BLOCK_SIZE);
+        layout.setSillHeight(sill * GeometrySetting.SUB_BLOCK_SIZE);
     }
 
     // The bulwark over one edge of an open deck, returning how many octants high it stands
@@ -308,7 +309,7 @@ class ShipwrightHullBranch extends BranchPackage {
         int gridX = layout.getOriginX() + x;
 
         if (opensSide(layout, deck, x, z, wall))
-            layout.lowerOpeningSill((floor + 1) * EngineSetting.SUB_BLOCK_SIZE);
+            layout.lowerOpeningSill((floor + 1) * GeometrySetting.SUB_BLOCK_SIZE);
 
         if (isSide(layout, floor, x, z))
             openSide(layout, gridX, floor, z);
@@ -349,7 +350,7 @@ class ShipwrightHullBranch extends BranchPackage {
             return EngineSetting.SHIPWRIGHT_PROBLEM_WALL_FLOOR;
 
         if (opensSide(layout, deck, x, z, wall) && layout.isAfloat()
-                && (floor + 1) * EngineSetting.SUB_BLOCK_SIZE <= layout.getDraft())
+                && (floor + 1) * GeometrySetting.SUB_BLOCK_SIZE <= layout.getDraft())
             return EngineSetting.SHIPWRIGHT_PROBLEM_RAILING_WATER;
 
         return EngineSetting.SHIP_PROBLEM_NONE;

@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
@@ -184,9 +185,9 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     private void verifyParts(ObjectArrayList<VehiclePartStruct> parts, String vehicleName) {
 
-        if (parts.size() > EngineSetting.SUB_VOXEL_MAX_PARTS)
+        if (parts.size() > GeometrySetting.SUB_VOXEL_MAX_PARTS)
             throwException("Vehicle '" + vehicleName + "' lists " + parts.size() + " parts, over the "
-                    + EngineSetting.SUB_VOXEL_MAX_PARTS + " a vehicle can hold.");
+                    + GeometrySetting.SUB_VOXEL_MAX_PARTS + " a vehicle can hold.");
 
         for (int partIndex = 0; partIndex < parts.size(); partIndex++)
             if (parts.get(partIndex).isEmpty())

@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.appearance;
 
 import java.util.Arrays;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animation.AnimationClipUtility;
 import application.bootstrap.entitypipeline.animationtree.AnimationFollowerStruct;
@@ -354,7 +355,7 @@ public class AppearanceHandle extends HandlePackage {
 
     private void advanceExpression(int expressionIndex, float deltaTime) {
 
-        float step = deltaTime / EngineSetting.FACE_EXPRESSION_FADE;
+        float step = deltaTime / AnimationSetting.FACE_EXPRESSION_FADE;
         float level = expressionLevels[expressionIndex];
         float target = expressionTargets[expressionIndex];
         AnimationClipHandle clip = expressionClips[expressionIndex];
@@ -375,11 +376,11 @@ public class AppearanceHandle extends HandlePackage {
     // The blink's phase where the face's clock stands within this interval, wholly on while it plays and off outside
     private void placeBlink(int blink) {
 
-        float range = EngineSetting.FACE_BLINK_INTERVAL_MAX - EngineSetting.FACE_BLINK_INTERVAL_MIN;
-        float interval = EngineSetting.FACE_BLINK_INTERVAL_MIN + range * BiomeFieldUtility.hash01(blinkSeed);
+        float range = AnimationSetting.FACE_BLINK_INTERVAL_MAX - AnimationSetting.FACE_BLINK_INTERVAL_MIN;
+        float interval = AnimationSetting.FACE_BLINK_INTERVAL_MIN + range * BiomeFieldUtility.hash01(blinkSeed);
         float duration = expressionClips[blink].getDuration();
         long cycle = (long) Math.floor(faceTime / interval);
-        float start = BiomeFieldUtility.hash01(blinkSeed ^ EngineSetting.FACE_BLINK_SALT ^ cycle)
+        float start = BiomeFieldUtility.hash01(blinkSeed ^ AnimationSetting.FACE_BLINK_SALT ^ cycle)
                 * Math.max(0f, interval - duration);
         float local = faceTime - cycle * interval - start;
         boolean playing = local >= 0f && local <= duration;
@@ -413,7 +414,7 @@ public class AppearanceHandle extends HandlePackage {
         int blink = appearanceData.getBlinkExpression();
 
         if (blink != EngineSetting.INDEX_NOT_FOUND)
-            poseExpression(blink, closed * EngineSetting.FACE_BLINK_CLOSED_PHASE, 1f);
+            poseExpression(blink, closed * AnimationSetting.FACE_BLINK_CLOSED_PHASE, 1f);
     }
 
     public float getExpressionLevel(int expressionIndex) {

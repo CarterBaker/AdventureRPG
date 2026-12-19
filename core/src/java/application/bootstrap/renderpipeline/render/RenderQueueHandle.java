@@ -1,10 +1,10 @@
 package application.bootstrap.renderpipeline.render;
 
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBufferInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -60,7 +60,7 @@ public class RenderQueueHandle extends HandlePackage {
 
     public void constructor() {
 
-        this.renderCallBuffer = new RenderCallStruct[EngineSetting.MAX_RENDER_CALLS_PER_FRAME];
+        this.renderCallBuffer = new RenderCallStruct[RenderSetting.MAX_RENDER_CALLS_PER_FRAME];
 
         for (int i = 0; i < renderCallBuffer.length; i++)
             renderCallBuffer[i] = new RenderCallStruct();

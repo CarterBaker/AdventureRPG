@@ -1,8 +1,9 @@
 # Setting Notes
 
-The explanations the group labels of `EngineSetting` once carried, kept here by the pipeline header they
-now sit under. Each cleanup batch moves its pipeline's notes into that pipeline's code guide
-(`.claude/docs/<Name>Pipeline.md`) and deletes them here; once every section is gone, this file is deleted.
+The explanations the group labels of `EngineSetting` once carried, kept here by the pipeline header they now sit under,
+for pipelines whose constants have not yet moved into their own Setting class. Each cleanup batch moves its pipeline's
+notes into that pipeline's code guide (`.claude/docs/<Name>Pipeline.md`) and deletes them here; once every section is
+gone, this file is deleted.
 
 ---
 

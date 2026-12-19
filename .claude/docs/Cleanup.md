@@ -47,9 +47,9 @@ from delivery 217.
 | 9 | Vehicles | `vehiclepipeline`, `shipwrightpipeline` | 25k | Not started |
 | 10 | Sound, dialogue, saves, menus | `soundpipeline`, `musicpipeline`, `dialoguepipeline`, `savepipeline`, `menupipeline` | 32k | Not started |
 | 11 | Editor core | `editor/bootstrap/`: `tab`, `tool`, `shortcut`, `filemenu`, `layers`, `properties`, `info`, `command`, `stamp`, `transition`, `notelibrary`, `soundlibrary`, `sceneassets`, `materials`, `imageeditor`, `treeviewer`, `treeimpostor` pipelines | 25k | Not started |
-| 12 | Editor tools | `editor/bootstrap/`: `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor`, `animationtreeeditor` pipelines | 19k | Done (220) |
+| 12 | Editor tools | `editor/bootstrap/`: `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor`, `animationtreeeditor` pipelines | 19k | Not started |
 | 13 | Character editor | `editor/bootstrap/charactereditorpipeline` | 34k | Not started |
-| 14 | Recorder | `editor/bootstrap/recorderpipeline` | 19k | Done (220) |
+| 14 | Recorder | `editor/bootstrap/recorderpipeline` | 19k | Not started |
 | 15 | Game runtime | `application/runtime/` (all), `application/trainer/`, `application/benchmark/` | 23k | Not started |
 | 16 | Editor runtime A | `editor/runtime/` top level (`EditorSetting`, the window contexts), `menueventsmanager`, `dev`, `charactereditor`, `characterview` | 28k | Not started |
 | 17 | Editor runtime B | every other folder under `editor/runtime/` | 22k | Not started |
@@ -61,9 +61,11 @@ into its pipeline.
 
 - **`// Base \\` is now `// Internal \\`**, and `// Constructors \\` is `// Constructor \\`. `SyntaxLint --fix`
   renames them.
-- **Settings are reorganized as each batch reaches them.** Batch 1 laid out `EngineSetting` as one `// Pipeline \\`
-  header to a pipeline, in engine order, with short labels. Each batch then sorts its pipeline's constants under its
-  header in class order and moves every literal from its code into them. The explanations the old long labels carried
+- **Each pipeline gets its own Setting class (owner's decision, delivery 222).** A batch moves its pipeline's section
+  out of `EngineSetting` into `<Pipeline>Setting` beside `<Pipeline>Pipeline.java`, labels in class order, rewrites
+  every reader, and adds the class to `ShaderSetting.SHADER_TOKEN_SETTING_CLASSES`. The OpenGL and OpenAL values, what
+  `engine/` reads and values with no owning pipeline stay in `EngineSetting` (`.claude/docs/Engine.md`, Constants).
+  Every literal in the batch's code moves into the right file. The explanations the old long labels carried
   wait in `.claude/docs/SettingNotes.md` under their pipeline's header: move each into the pipeline's code guide and
   delete it there. `EditorSetting` gets the same layout in batch 11.
 - **Structs are reviewed in every batch.** There are 394 Structs against 97 Data classes. Each one that holds data a
@@ -98,6 +100,18 @@ into its pipeline.
 
 Found at delivery 217, before any batch, and updated by each batch since. Each goes to the batch named.
 
+- **Settings left in `EngineSetting` (each batch named).** Unmoved sections still name moved constants and so import
+  pipeline Setting classes into `engine/root`: Physics `STEP_UP_HEIGHT_BLOCKS` (batch 8), Vehicle
+  `VEHICLE_QUAD_INT_STRIDE` and Shipwright `SHIP_DESIGN_STATUS_LAYER_FULL`, `IMAGE_FILE_EXTENSION` (batch 9), Entity
+  `ENCODED_ORIENTATION_COUNT` (batch 7), World `TREE_VERTEX_COVER_OFFSET` (batch 5). The import goes when the last
+  of them moves out.
+- **Constants read by later pipelines (each batch named).** Some moved constants are read only outside their new
+  home: rig springs, colliders, face animation and blend values by `entitypipeline` (batch 7), brush values by
+  `brushpipeline` (batch 8), post-processing uniforms by `settingspipeline`, SSAO sizes by `application/runtime`
+  (batch 15), sub-block masks by `worldpipeline` (batch 4). Each batch decides whether its code moves home or the
+  constant moves to it.
+- **Batch 1 lines over 120 columns.** `engine/assets/atlas/AtlasUtility.java` (7) and
+  `engine/root/SyncContainerPackage.java` (1) predate the column rule; the next pass through `engine/` wraps them.
 - **Streaming (batch 5, then batch 10).** Only textures stream (`TextureStreamBranch`). The first batch whose assets
   are large enough to matter lifts that pattern (users registering with where they are, budgeted loads and evictions
   on the thread pipeline) into a shared path: the tree impostors (16 MB, batch 5) first, then sounds (114 MB, batch
@@ -172,3 +186,4 @@ heaviest areas: `worldpipeline` 4,176, `charactereditorpipeline` 2,398, `engine/
 | 219 | Rendering and shaders | Batch 2: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. Literals moved to `EngineSetting` (shader, UBO, material, sprite, pass, FBO and photo filter keys, GLSL tokens and precompiled patterns) under a label for each class that reads them, and constants other pipelines alone use moved to them. FBO files must hold an `fbos` array; the format `DEPTH24` is `DEPTH32F` (what it always made) in `FBOs.arpg` and its schema, and an unknown format fails at load. FBO files are read once. Material uniforms take only `value`; a material's source UBOs are one shared array, not a per-batch copy (three batch caches removed), which also fixed an array uniform built as the wrong element type. Sprite companions are read once. `CurveUtility.smoothstep` and the new `RandomUtility.xorshift` added. Explanatory comments removed, sections in the master order (`FBORenderSystem` regrouped). Guides: `.claude/docs/ShaderPipeline.md`, `RenderPipeline.md`, `LightingPipeline.md`, `ImagePipeline.md`, `docs/Rendering.docx`. Batch 2b: every shader file has one paragraph at its top and no other comments, 4-space indents and 120 columns. Every value has one source: engine constants shared with Java are `ENGINE_<NAME>` tokens injected from `EngineSetting` by `ShaderSettingUtility` (UBO array counts name their setting too), look values are named consts in the file that owns them, and values several shaders use live once in a shared include (`Angles`, `FaceDirection`, `PackedColor`, `OrderedDither`, `Luma`, `RotatedGrid`, `ScreenPass`, `MaterialSpecular`'s reflectance and specular power, the moon tint, the calm-wind heading, the tile alpha cutoff, the cloud sun visibility). Repeated code moved into includes, among them eight new editor includes (`GlobeFace`, `GlobeView`, `BrushTip`, `WorldMapOverlay`, `MarkerShape`, `CanvasBackdrop`, `OverlayLine`, `ViewerLight`, which replaced `TreeViewerLight`), and identical stage files collapsed into shared `util/` stages (13 files deleted). A missing include now fails loudly. The vitality shader's `noise3`, a reserved GLSL name, became the shared value noise. All 148 stages compile clean. 238 files, 12.9k lines. Guides: `.claude/docs/ShaderPipeline.md` (Shaders, Traps), `Engine.md` (shader values), `docs/Rendering.docx` (a shaders chapter). |
 | 220 | Geometry | Batch 3: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. Every mesher now lives in the geometry pipeline: painted items (`PaintedMeshBranch`), vehicles (`VehicleMeshBranch`), distant terrain (`MacroMeshBranch`), trees (`TreeShapeMeshBranch` and the tree mesh utilities) and the built-in shapes (`PrimitiveMeshBranch`); `RigMathUtility` became the math library's `TransformUtility`, beside the new `NormalUtility`. The old quad-entry mesh layout, its upgrade path, the item quad import and the ARPG tool's `compact` command are gone (every shipped mesh was already in the current layout). Literals moved to `EngineSetting` (mesh, rig, sub-voxel and variant file keys, the rigged vertex slots, sub-voxel face tables, tree edge and hider layouts, rig IK and bone slider values), the rig and slider values moved home from Entity. Tree meshing and the sub-voxel raycast allocate nothing (scratch on their containers and hit record); a packet merge checks its source before reading it. Structs and async containers moved out of `util/`. Explanatory comments removed, sections in the master order. Guides: `.claude/docs/GeometryPipeline.md`, `AnimationPipeline.md`, `docs/GeometryPipeline.docx`; the Geometry and Animation notes left `SettingNotes.md`. |
 | 221 | Docs condensed | The instructions were rewritten as a compact map: `CLAUDE.md`, `Engine.md`, `Syntax.md` and `Performance.md` stay always loaded (about 28,000 words down to 4,500) and every other guide loads on demand. `Editor.md` split into `Editor.md` (shared rules), `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; the construct, layout, drafting table and builder's bench design moved to `World.md`. Batch 3's borrowed constants replaced: the rigged mesh vertex table's size and hash shift and the sub-cell side step now have their own settings. |
+| 222 | Settings by pipeline | Geometry, animation, shader, render, image and lighting constants moved out of `EngineSetting` into `GeometrySetting`, `AnimationSetting`, `ShaderSetting`, `RenderSetting`, `ImageSetting` and `LightingSetting` beside their pipelines, and every reader (195 files) now names them there. The OpenGL values from those sections joined `EngineSetting`'s OpenGL group; the camera limits and the curve and slerp tuning stay in `EngineSetting` because `engine/` reads them; the luminance weights and degrees in a turn are shared values there. Shader tokens resolve across every listed Setting class and fail on a name two classes hold. A few mislabelled groups were renamed. Batches 12 and 14, wrongly marked done in 220, are back to not started. |

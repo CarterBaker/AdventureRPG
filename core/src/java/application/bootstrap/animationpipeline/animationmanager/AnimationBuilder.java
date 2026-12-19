@@ -2,6 +2,7 @@ package application.bootstrap.animationpipeline.animationmanager;
 
 import java.io.File;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipData;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animation.BoneTrackStruct;
@@ -10,7 +11,6 @@ import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 import engine.util.mathematics.curves.CurveEnds;
@@ -59,17 +59,17 @@ class AnimationBuilder extends BuilderPackage {
 
     AnimationClipHandle build(ArpgObjectStruct arpg, String clipName, String sourceName) {
 
-        String rigName = ArpgUtility.validateString(arpg, EngineSetting.ANIMATION_FIELD_RIG);
+        String rigName = ArpgUtility.validateString(arpg, AnimationSetting.ANIMATION_FIELD_RIG);
         RigHandle rigHandle = rigManager.getRigHandleFromRigName(rigName);
-        boolean looping = ArpgUtility.getBoolean(arpg, EngineSetting.ANIMATION_FIELD_LOOP, false);
+        boolean looping = ArpgUtility.getBoolean(arpg, AnimationSetting.ANIMATION_FIELD_LOOP, false);
         CurveEnds ends = AnimationCurveArpgUtility.resolveEnds(looping);
 
         BoneTrackStruct[] boneTracks = new BoneTrackStruct[rigHandle.getBoneCount()];
         float duration = 0f;
 
-        if (ArpgUtility.hasObject(arpg, EngineSetting.ANIMATION_FIELD_TRACKS)) {
+        if (ArpgUtility.hasObject(arpg, AnimationSetting.ANIMATION_FIELD_TRACKS)) {
 
-            ArpgObjectStruct tracksArpg = arpg.getAsObject(EngineSetting.ANIMATION_FIELD_TRACKS);
+            ArpgObjectStruct tracksArpg = arpg.getAsObject(AnimationSetting.ANIMATION_FIELD_TRACKS);
 
             for (String boneName : tracksArpg.keySet())
                 if (!rigHandle.hasBone(boneName))
@@ -79,15 +79,15 @@ class AnimationBuilder extends BuilderPackage {
             duration = parseTracks(tracksArpg, rigHandle, ends, boneTracks, clipName, sourceName);
         }
 
-        if (ArpgUtility.hasObject(arpg, EngineSetting.ANIMATION_FIELD_PARTS)) {
+        if (ArpgUtility.hasObject(arpg, AnimationSetting.ANIMATION_FIELD_PARTS)) {
 
-            ArpgObjectStruct partsArpg = arpg.getAsObject(EngineSetting.ANIMATION_FIELD_PARTS);
+            ArpgObjectStruct partsArpg = arpg.getAsObject(AnimationSetting.ANIMATION_FIELD_PARTS);
 
             for (String partName : partsArpg.keySet()) {
 
                 ArpgObjectStruct tracksArpg = ArpgUtility.validateObject(
                         partsArpg.getAsObject(partName),
-                        EngineSetting.ANIMATION_FIELD_TRACKS);
+                        AnimationSetting.ANIMATION_FIELD_TRACKS);
 
                 if (holdsBones(tracksArpg, rigHandle))
                     duration = Math.max(
@@ -161,10 +161,10 @@ class AnimationBuilder extends BuilderPackage {
 
     private MorphTrackStruct[] parseMorphTracks(ArpgObjectStruct arpg, CurveEnds ends, String sourceName) {
 
-        if (!ArpgUtility.hasObject(arpg, EngineSetting.ANIMATION_FIELD_MORPHS))
+        if (!ArpgUtility.hasObject(arpg, AnimationSetting.ANIMATION_FIELD_MORPHS))
             return new MorphTrackStruct[0];
 
-        ArpgObjectStruct morphsArpg = arpg.getAsObject(EngineSetting.ANIMATION_FIELD_MORPHS);
+        ArpgObjectStruct morphsArpg = arpg.getAsObject(AnimationSetting.ANIMATION_FIELD_MORPHS);
         MorphTrackStruct[] morphTracks = new MorphTrackStruct[morphsArpg.size()];
         int index = 0;
 

@@ -3,10 +3,11 @@ package application.bootstrap.brushpipeline.brushmanager;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
-import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.memory.BufferUtility;
@@ -44,7 +45,7 @@ class BrushThumbnailBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int texelCount = EngineSetting.BRUSH_THUMBNAIL_WIDTH * EngineSetting.BRUSH_THUMBNAIL_HEIGHT;
+        int texelCount = ImageSetting.BRUSH_THUMBNAIL_WIDTH * ImageSetting.BRUSH_THUMBNAIL_HEIGHT;
 
         // Thumbnails
         this.brushID2Texture = new IntArrayList();
@@ -109,8 +110,8 @@ class BrushThumbnailBranch extends BranchPackage {
 
         if (brushID2Texture.getInt(brushID) == 0)
             brushID2Texture.set(brushID, textureManager.createTexture2D(
-                    EngineSetting.BRUSH_THUMBNAIL_WIDTH,
-                    EngineSetting.BRUSH_THUMBNAIL_HEIGHT,
+                    ImageSetting.BRUSH_THUMBNAIL_WIDTH,
+                    ImageSetting.BRUSH_THUMBNAIL_HEIGHT,
                     EngineSetting.GL_CLAMP_TO_EDGE,
                     EngineSetting.GL_LINEAR));
 
@@ -127,9 +128,9 @@ class BrushThumbnailBranch extends BranchPackage {
     // The tip stamped every spacing along the wave, by distance travelled, then the strip uploaded whole
     private void draw(BrushHandle brush, int texture) {
 
-        int width = EngineSetting.BRUSH_THUMBNAIL_WIDTH;
-        int height = EngineSetting.BRUSH_THUMBNAIL_HEIGHT;
-        float radius = EngineSetting.BRUSH_THUMBNAIL_RADIUS;
+        int width = ImageSetting.BRUSH_THUMBNAIL_WIDTH;
+        int height = ImageSetting.BRUSH_THUMBNAIL_HEIGHT;
+        float radius = ImageSetting.BRUSH_THUMBNAIL_RADIUS;
         float startX = radius + 1f;
         float endX = width - radius - 1f;
         float spacing = BrushUtility.resolveSpacing(brush, radius);
@@ -138,9 +139,9 @@ class BrushThumbnailBranch extends BranchPackage {
         float lastY = resolveWaveY(startX, startX, endX);
 
         Arrays.fill(coverage, 0f);
-        this.randomState = EngineSetting.BRUSH_THUMBNAIL_SEED;
+        this.randomState = ImageSetting.BRUSH_THUMBNAIL_SEED;
 
-        for (float x = startX; x <= endX; x += EngineSetting.BRUSH_THUMBNAIL_PATH_STEP) {
+        for (float x = startX; x <= endX; x += ImageSetting.BRUSH_THUMBNAIL_PATH_STEP) {
 
             float y = resolveWaveY(x, startX, endX);
 
@@ -160,16 +161,16 @@ class BrushThumbnailBranch extends BranchPackage {
 
     private float resolveWaveY(float x, float startX, float endX) {
 
-        float height = EngineSetting.BRUSH_THUMBNAIL_HEIGHT;
+        float height = ImageSetting.BRUSH_THUMBNAIL_HEIGHT;
         double phase = (x - startX) / (endX - startX) * Math.PI * 2.0;
 
-        return height * 0.5f + (float) Math.sin(phase) * height * EngineSetting.BRUSH_THUMBNAIL_WAVE;
+        return height * 0.5f + (float) Math.sin(phase) * height * ImageSetting.BRUSH_THUMBNAIL_WAVE;
     }
 
     private void stamp(BrushHandle brush, float centerX, float centerY, float radius) {
 
-        int width = EngineSetting.BRUSH_THUMBNAIL_WIDTH;
-        int height = EngineSetting.BRUSH_THUMBNAIL_HEIGHT;
+        int width = ImageSetting.BRUSH_THUMBNAIL_WIDTH;
+        int height = ImageSetting.BRUSH_THUMBNAIL_HEIGHT;
         float density = brush.getValue(BrushField.DENSITY);
         int minX = Math.max(0, (int) Math.floor(centerX - radius - 1f));
         int maxX = Math.min(width - 1, (int) Math.ceil(centerX + radius + 1f));
@@ -205,7 +206,7 @@ class BrushThumbnailBranch extends BranchPackage {
 
         texels.flip();
         textureManager.updateTexture2D(
-                texture, 0, 0, EngineSetting.BRUSH_THUMBNAIL_WIDTH, EngineSetting.BRUSH_THUMBNAIL_HEIGHT, texels);
+                texture, 0, 0, ImageSetting.BRUSH_THUMBNAIL_WIDTH, ImageSetting.BRUSH_THUMBNAIL_HEIGHT, texels);
     }
 
     // Random \\
@@ -217,6 +218,6 @@ class BrushThumbnailBranch extends BranchPackage {
         randomState ^= randomState >>> 17;
         randomState ^= randomState << 5;
 
-        return (randomState >>> Byte.SIZE) * EngineSetting.IMAGE_BRUSH_RANDOM_SCALE;
+        return (randomState >>> Byte.SIZE) * ImageSetting.IMAGE_BRUSH_RANDOM_SCALE;
     }
 }

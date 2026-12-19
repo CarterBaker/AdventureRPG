@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
@@ -269,7 +270,7 @@ class SubCellSampleBranch extends BranchPackage {
             return false;
 
         DynamicGeometryType frontGeometry = sampleGeometry(subCellGridStruct, frontIndex,
-                EngineSetting.SUB_CELL_FRONT_OCTANT);
+                GeometrySetting.SUB_CELL_FRONT_OCTANT);
 
         if (frontGeometry == null || frontGeometry == blockHandle.getGeometry())
             return true;
@@ -278,7 +279,7 @@ class SubCellSampleBranch extends BranchPackage {
 
             int tangentOffset = subCellGridStruct.toOffset(tangent.x, tangent.y, tangent.z);
 
-            for (int sign = -1; sign <= 1; sign += EngineSetting.SUB_CELL_SIDE_SIGN_STEP) {
+            for (int sign = -1; sign <= 1; sign += GeometrySetting.SUB_CELL_SIDE_SIGN_STEP) {
 
                 int sideIndex = cellIndex + tangentOffset * sign;
 
@@ -316,30 +317,30 @@ class SubCellSampleBranch extends BranchPackage {
                 behindZ + faceDirection.z);
 
         if (behindBlockHandle == null || frontBlockHandle == null)
-            return EngineSetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL
-                    | (EngineSetting.SUB_CELL_COLUMN_FRONT_EMPTY << EngineSetting.SUB_CELL_COLUMN_FRONT_SHIFT);
+            return GeometrySetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL
+                    | (GeometrySetting.SUB_CELL_COLUMN_FRONT_EMPTY << GeometrySetting.SUB_CELL_COLUMN_FRONT_SHIFT);
 
-        int behindState = EngineSetting.SUB_CELL_COLUMN_BEHIND_EMPTY;
+        int behindState = GeometrySetting.SUB_CELL_COLUMN_BEHIND_EMPTY;
 
         if (behindBlockHandle.getGeometry() == blockHandle.getGeometry()) {
 
             if (isSameSurface(rotationBlockPaletteHandle, behindX, behindY, behindZ,
                     behindBlockHandle, blockHandle, orientation))
-                behindState = EngineSetting.SUB_CELL_COLUMN_BEHIND_SAME;
+                behindState = GeometrySetting.SUB_CELL_COLUMN_BEHIND_SAME;
             else
                 behindState = behindBlockHandle.isNatural()
-                        ? EngineSetting.SUB_CELL_COLUMN_BEHIND_NATURAL
-                        : EngineSetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL;
+                        ? GeometrySetting.SUB_CELL_COLUMN_BEHIND_NATURAL
+                        : GeometrySetting.SUB_CELL_COLUMN_BEHIND_ARTIFICIAL;
         }
 
-        int frontState = EngineSetting.SUB_CELL_COLUMN_FRONT_EMPTY;
+        int frontState = GeometrySetting.SUB_CELL_COLUMN_FRONT_EMPTY;
 
         if (frontBlockHandle.getGeometry() == blockHandle.getGeometry())
             frontState = frontBlockHandle.isNatural()
-                    ? EngineSetting.SUB_CELL_COLUMN_FRONT_NATURAL
-                    : EngineSetting.SUB_CELL_COLUMN_FRONT_ARTIFICIAL;
+                    ? GeometrySetting.SUB_CELL_COLUMN_FRONT_NATURAL
+                    : GeometrySetting.SUB_CELL_COLUMN_FRONT_ARTIFICIAL;
 
-        return behindState | (frontState << EngineSetting.SUB_CELL_COLUMN_FRONT_SHIFT);
+        return behindState | (frontState << GeometrySetting.SUB_CELL_COLUMN_FRONT_SHIFT);
     }
 
     private boolean isSameSurface(

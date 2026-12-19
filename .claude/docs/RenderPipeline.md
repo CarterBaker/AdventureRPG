@@ -23,8 +23,9 @@ creates them after the window pipeline, cameras before the render manager.
 | `render/` | `RenderQueueHandle` (a window's frame queue and pools), `RenderCallStruct`, `RenderBatchStruct`, `CompositeBatchStruct`, `SkinnedBatchStruct`, `MaskStruct` |
 | `photofiltermanager/`, `photofilter/` | `PhotoFilterManager`, `PhotoFilterLoader`, `PhotoFilterBuilder`; `PhotoFilterData`, `PhotoFilterHandle` |
 
-Constants: the `// Render \\` header of `EngineSetting` (FBO Builder, Rendering Pipeline, Camera, Post Processing,
-Photo Filters); `FBO_CATALOG_PATH` and `PHOTO_FILTER_PATH` in the Internal header.
+Constants: `RenderSetting` beside `RenderPipeline` (FBO Builder, Rendering Pipeline, Camera, Post Processing, SSAO,
+Photo Filters); `FBO_CATALOG_PATH`, `PHOTO_FILTER_PATH`, the camera limits (`CameraData`, under `engine/`) and the
+GL values in `EngineSetting`'s Internal header.
 
 ## Who owns each operation
 

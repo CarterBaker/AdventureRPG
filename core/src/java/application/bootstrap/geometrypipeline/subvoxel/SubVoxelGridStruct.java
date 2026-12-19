@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.subvoxel;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.extras.Coordinate3Long;
@@ -52,7 +53,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
         // Cells
         this.block2Cells = new Long2ObjectOpenHashMap<>();
-        this.uniformCells = new byte[EngineSetting.SUB_VOXEL_MAX_PARTS][];
+        this.uniformCells = new byte[GeometrySetting.SUB_VOXEL_MAX_PARTS][];
 
         // Walls
         this.wall2Part = new Long2ByteOpenHashMap();
@@ -85,7 +86,7 @@ public class SubVoxelGridStruct extends StructPackage {
         int entry = cells[toCellIndex(x % EngineSetting.SUB_VOXEL_RESOLUTION, y % EngineSetting.SUB_VOXEL_RESOLUTION,
                 z % EngineSetting.SUB_VOXEL_RESOLUTION)] & EngineSetting.UNSIGNED_BYTE_MASK;
 
-        return entry == EngineSetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
+        return entry == GeometrySetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
     }
 
     public void setPart(int x, int y, int z, int partIndex) {
@@ -102,7 +103,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
         if (findCells(Coordinate3Long.pack(x / EngineSetting.SUB_VOXEL_RESOLUTION,
                 y / EngineSetting.SUB_VOXEL_RESOLUTION, z / EngineSetting.SUB_VOXEL_RESOLUTION)) != null)
-            writeCell(x, y, z, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
+            writeCell(x, y, z, (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL);
     }
 
     public void fillBox(
@@ -182,7 +183,7 @@ public class SubVoxelGridStruct extends StructPackage {
                 }
 
                 for (int x = row; x < row + toX - fromX; x++)
-                    if (cells[x] == EngineSetting.SUB_VOXEL_EMPTY_CELL)
+                    if (cells[x] == GeometrySetting.SUB_VOXEL_EMPTY_CELL)
                         cells[x] = entry;
             }
     }
@@ -206,7 +207,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
     private byte[] detachCells(long block, byte[] shared) {
 
-        byte[] cells = cellPool.isEmpty() ? new byte[EngineSetting.SUB_VOXEL_CELL_COUNT] : cellPool.pop();
+        byte[] cells = cellPool.isEmpty() ? new byte[GeometrySetting.SUB_VOXEL_CELL_COUNT] : cellPool.pop();
 
         if (shared != null)
             System.arraycopy(shared, 0, cells, 0, cells.length);
@@ -267,7 +268,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
         byte first = cells[0];
 
-        if (first == EngineSetting.SUB_VOXEL_EMPTY_CELL)
+        if (first == GeometrySetting.SUB_VOXEL_EMPTY_CELL)
             return false;
 
         for (int i = 1; i < cells.length; i++)
@@ -284,7 +285,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
         int entry = cells[0] & EngineSetting.UNSIGNED_BYTE_MASK;
 
-        if (entry == EngineSetting.SUB_VOXEL_EMPTY_CELL || cells != uniformCells[entry - 1])
+        if (entry == GeometrySetting.SUB_VOXEL_EMPTY_CELL || cells != uniformCells[entry - 1])
             return EngineSetting.INDEX_NOT_FOUND;
 
         return entry - 1;
@@ -295,7 +296,7 @@ public class SubVoxelGridStruct extends StructPackage {
         byte[] cells = uniformCells[partIndex];
 
         if (cells == null) {
-            cells = new byte[EngineSetting.SUB_VOXEL_CELL_COUNT];
+            cells = new byte[GeometrySetting.SUB_VOXEL_CELL_COUNT];
             Arrays.fill(cells, (byte) (partIndex + 1));
             uniformCells[partIndex] = cells;
         }
@@ -336,7 +337,7 @@ public class SubVoxelGridStruct extends StructPackage {
 
         int entry = wall2Part.get(packWall(axis, x, y, z)) & EngineSetting.UNSIGNED_BYTE_MASK;
 
-        return entry == EngineSetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
+        return entry == GeometrySetting.SUB_VOXEL_EMPTY_CELL ? EngineSetting.INDEX_NOT_FOUND : entry - 1;
     }
 
     public void setWall(int axis, int x, int y, int z, int partIndex) {
@@ -356,25 +357,27 @@ public class SubVoxelGridStruct extends StructPackage {
     }
 
     public static long packWall(int axis, int x, int y, int z) {
-        return ((long) axis << EngineSetting.SUB_VOXEL_WALL_AXIS_SHIFT)
-                | ((long) x << EngineSetting.SUB_VOXEL_WALL_X_SHIFT)
-                | ((long) y << EngineSetting.SUB_VOXEL_WALL_Y_SHIFT) | z;
+        return ((long) axis << GeometrySetting.SUB_VOXEL_WALL_AXIS_SHIFT)
+                | ((long) x << GeometrySetting.SUB_VOXEL_WALL_X_SHIFT)
+                | ((long) y << GeometrySetting.SUB_VOXEL_WALL_Y_SHIFT) | z;
     }
 
     public static int unpackWallAxis(long wall) {
-        return (int) (wall >>> EngineSetting.SUB_VOXEL_WALL_AXIS_SHIFT);
+        return (int) (wall >>> GeometrySetting.SUB_VOXEL_WALL_AXIS_SHIFT);
     }
 
     public static int unpackWallX(long wall) {
-        return (int) ((wall >>> EngineSetting.SUB_VOXEL_WALL_X_SHIFT) & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
+        return (int) ((wall >>> GeometrySetting.SUB_VOXEL_WALL_X_SHIFT)
+                & GeometrySetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     public static int unpackWallY(long wall) {
-        return (int) ((wall >>> EngineSetting.SUB_VOXEL_WALL_Y_SHIFT) & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
+        return (int) ((wall >>> GeometrySetting.SUB_VOXEL_WALL_Y_SHIFT)
+                & GeometrySetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     public static int unpackWallZ(long wall) {
-        return (int) (wall & EngineSetting.SUB_VOXEL_WALL_COORDINATE_MASK);
+        return (int) (wall & GeometrySetting.SUB_VOXEL_WALL_COORDINATE_MASK);
     }
 
     // Reset \\
@@ -396,7 +399,7 @@ public class SubVoxelGridStruct extends StructPackage {
         if (cells == null || getUniformPart(cells) != EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        Arrays.fill(cells, (byte) EngineSetting.SUB_VOXEL_EMPTY_CELL);
+        Arrays.fill(cells, (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL);
         cellPool.push(cells);
     }
 
@@ -421,9 +424,9 @@ public class SubVoxelGridStruct extends StructPackage {
     }
 
     private void verifyPart(int partIndex) {
-        if (partIndex < 0 || partIndex >= EngineSetting.SUB_VOXEL_MAX_PARTS)
+        if (partIndex < 0 || partIndex >= GeometrySetting.SUB_VOXEL_MAX_PARTS)
             throwException("Sub-voxel part index " + partIndex + " is outside the "
-                    + EngineSetting.SUB_VOXEL_MAX_PARTS + " parts a grid can hold.");
+                    + GeometrySetting.SUB_VOXEL_MAX_PARTS + " parts a grid can hold.");
     }
 
     public static int toCellIndex(int x, int y, int z) {

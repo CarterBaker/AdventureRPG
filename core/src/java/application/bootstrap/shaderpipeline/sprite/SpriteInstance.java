@@ -1,6 +1,7 @@
 package application.bootstrap.shaderpipeline.sprite;
 
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -30,7 +31,7 @@ public class SpriteInstance extends InstancePackage {
     // Color \\
 
     public void setColor(Vector4 color) {
-        spriteData.getModelInstance().getMaterial().setUniform(EngineSetting.SPRITE_COLOR_UNIFORM, color);
+        spriteData.getModelInstance().getMaterial().setUniform(ShaderSetting.SPRITE_COLOR_UNIFORM, color);
     }
 
     // Texture \\

@@ -5,9 +5,11 @@ import java.io.File;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignTool;
@@ -129,13 +131,13 @@ public class ShipDesignManager extends ManagerPackage {
     }
 
     private static boolean isSaved(String designName) {
-        return designName.startsWith(EngineSetting.SHIP_DESIGN_SAVED_PACK + EngineSetting.TEXTURE_TILE_NAME_SEPARATOR);
+        return designName.startsWith(EngineSetting.SHIP_DESIGN_SAVED_PACK + ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR);
     }
 
     // A design's name below its pack read as words: NordicCross shows as Nordic Cross
     private static String toDisplayName(String designName) {
         return DraftNameUtility.toWords(
-                designName.substring(designName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1));
+                designName.substring(designName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1));
     }
 
     // Easel \\
@@ -168,7 +170,7 @@ public class ShipDesignManager extends ManagerPackage {
 
         ImageLayeredInstance layered = placeDesign(session, EngineSetting.SHIP_DESIGN_UNNAMED);
 
-        imageManager.openLayer(layered, ground, EngineSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
+        imageManager.openLayer(layered, ground, ImageSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
         imageManager.recompositeAll(layered);
         imageManager.markLayeredSaved(layered);
         session.load(layered, EngineSetting.SHIP_NAME_NONE);
@@ -196,7 +198,7 @@ public class ShipDesignManager extends ManagerPackage {
         ImageLayeredInstance layered = placeDesign(session, savedName);
 
         if (arpg == null)
-            imageManager.openLayer(layered, picture, EngineSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
+            imageManager.openLayer(layered, picture, ImageSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
         else if (!imageManager.readLayers(layered, arpg)) {
             imageManager.closeLayered(layered);
             newDesign(session);

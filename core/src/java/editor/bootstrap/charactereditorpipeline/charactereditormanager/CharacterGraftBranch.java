@@ -1,7 +1,9 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterLoopUtility;
@@ -689,7 +691,7 @@ class CharacterGraftBranch extends BranchPackage {
         faceQueue.add(start);
 
         for (int q = 0; q < faceQueue.size(); q++)
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
                 int neighbour = findNeighbour(mesh, faceQueue.getInt(q), c);
 
@@ -733,7 +735,7 @@ class CharacterGraftBranch extends BranchPackage {
 
                 boolean enclosed = true;
 
-                for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT && enclosed; c++) {
+                for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT && enclosed; c++) {
 
                     if (mesh.getFaceVertex(f, c) == mesh.getFaceVertex(f, mesh.getNextCorner(f, c)))
                         continue;
@@ -778,7 +780,7 @@ class CharacterGraftBranch extends BranchPackage {
                     (mesh.getX(a) - mesh.getX(b)) * (mesh.getY(a) + mesh.getY(b)));
         }
 
-        centreScratch.divide(EngineSetting.QUAD_VERTEX_COUNT);
+        centreScratch.divide(RenderSetting.QUAD_VERTEX_COUNT);
 
         float dx = centreScratch.x - point.x;
         float dy = centreScratch.y - point.y;
@@ -819,7 +821,7 @@ class CharacterGraftBranch extends BranchPackage {
                     mesh.setInfluenceWeight(copy, existing, mesh.getInfluenceWeight(copy, existing) + weight);
             }
 
-            for (int ch = 0; ch < EngineSetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
+            for (int ch = 0; ch < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
                 mesh.setMask(copy, ch, stampMesh.getMask(v, ch));
         }
 
@@ -870,7 +872,7 @@ class CharacterGraftBranch extends BranchPackage {
 
         mesh.setFaceZone(copy, stampMesh.getFaceZone(faceIndex));
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             if (stampMesh.hasAuthoredUVs(faceIndex))
                 mesh.setFaceUV(
@@ -978,7 +980,7 @@ class CharacterGraftBranch extends BranchPackage {
                     (mesh.getY(a) + mesh.getY(b)) * 0.5f,
                     (mesh.getZ(a) + mesh.getZ(b)) * 0.5f);
 
-            for (int ch = 0; ch < EngineSetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
+            for (int ch = 0; ch < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; ch++)
                 mesh.setMask(a, ch, (mesh.getMask(a, ch) + mesh.getMask(b, ch)) * 0.5f);
 
             blendMorphs(mesh, a, b);

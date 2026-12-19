@@ -2,13 +2,13 @@ package application.bootstrap.shaderpipeline.ubomanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.ubo.UBOData;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
 import application.bootstrap.shaderpipeline.uniforms.UniformData;
 import application.bootstrap.shaderpipeline.uniforms.UniformType;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -37,13 +37,13 @@ class UBOBuilder extends BuilderPackage {
     UBOHandle parse(File file) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String blockName = ArpgUtility.validateString(arpg, EngineSetting.UBO_KEY_BLOCK_NAME);
+        String blockName = ArpgUtility.validateString(arpg, ShaderSetting.UBO_KEY_BLOCK_NAME);
 
         if (uboManager.hasUBO(blockName))
             return uboManager.getUBOHandleFromUBOName(blockName);
 
         int binding = ArpgUtility.getInt(
-                arpg, EngineSetting.UBO_KEY_BINDING, EngineSetting.SHADER_UBO_UNSPECIFIED_BINDING);
+                arpg, ShaderSetting.UBO_KEY_BINDING, ShaderSetting.SHADER_UBO_UNSPECIFIED_BINDING);
 
         UBOData uboData = new UBOData(blockName, binding);
         UBOHandle uboHandle = create(UBOHandle.class);
@@ -57,16 +57,16 @@ class UBOBuilder extends BuilderPackage {
 
     private void parseUniforms(ArpgObjectStruct arpg, UBOHandle uboHandle, String blockName) {
 
-        ArpgArrayStruct uniformsArpg = ArpgUtility.validateArray(arpg, EngineSetting.UBO_KEY_UNIFORMS);
+        ArpgArrayStruct uniformsArpg = ArpgUtility.validateArray(arpg, ShaderSetting.UBO_KEY_UNIFORMS);
 
         for (int i = 0; i < uniformsArpg.size(); i++) {
 
             ArpgObjectStruct uniformArpg = uniformsArpg.get(i).getAsObject();
-            String name = ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_NAME);
-            String type = ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_TYPE);
-            int count = ArpgUtility.hasString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_COUNT)
+            String name = ArpgUtility.validateString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_NAME);
+            String type = ArpgUtility.validateString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_TYPE);
+            int count = ArpgUtility.hasString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_COUNT)
                     ? ShaderSettingUtility.resolveInt(
-                            ArpgUtility.validateString(uniformArpg, EngineSetting.UBO_KEY_UNIFORM_COUNT))
+                            ArpgUtility.validateString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_COUNT))
                     : 1;
 
             uboHandle.addUniformDeclaration(

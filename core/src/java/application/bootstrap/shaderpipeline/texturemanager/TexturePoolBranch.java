@@ -3,6 +3,7 @@ package application.bootstrap.shaderpipeline.texturemanager;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -69,8 +70,8 @@ class TexturePoolBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int tileCount = EngineSetting.TEXTURE_TILE_CAPACITY + EngineSetting.TEXTURE_SENTINEL_LAYERS;
-        int tierCount = EngineSetting.TEXTURE_TIER_COUNT;
+        int tileCount = ShaderSetting.TEXTURE_TILE_CAPACITY + ShaderSetting.TEXTURE_SENTINEL_LAYERS;
+        int tierCount = ShaderSetting.TEXTURE_TIER_COUNT;
 
         // Slots
         this.tierSlotCounts = new int[tierCount];
@@ -79,7 +80,7 @@ class TexturePoolBranch extends BranchPackage {
         this.freeSlotCounts = new int[tierCount];
 
         for (int tier = 0; tier < tierCount; tier++) {
-            int layers = EngineSetting.TEXTURE_TIER_SLOTS[tier] + EngineSetting.TEXTURE_SENTINEL_LAYERS;
+            int layers = ShaderSetting.TEXTURE_TIER_SLOTS[tier] + ShaderSetting.TEXTURE_SENTINEL_LAYERS;
 
             this.slotTiles[tier] = new int[layers];
             this.freeSlots[tier] = new int[layers];
@@ -89,20 +90,20 @@ class TexturePoolBranch extends BranchPackage {
         this.tileSlots = new int[tierCount][tileCount];
         this.tileFallbackLayers = new int[tileCount];
         this.tileExtraLayers = new int[tileCount];
-        this.fallbackLayerCount = EngineSetting.TEXTURE_SENTINEL_LAYERS;
-        this.extraLayerCount = EngineSetting.TEXTURE_SENTINEL_LAYERS;
+        this.fallbackLayerCount = ShaderSetting.TEXTURE_SENTINEL_LAYERS;
+        this.extraLayerCount = ShaderSetting.TEXTURE_SENTINEL_LAYERS;
 
         // Lookup
-        this.lookupHeight = (tileCount + EngineSetting.TEXTURE_LOOKUP_WIDTH - 1) / EngineSetting.TEXTURE_LOOKUP_WIDTH;
+        this.lookupHeight = (tileCount + ShaderSetting.TEXTURE_LOOKUP_WIDTH - 1) / ShaderSetting.TEXTURE_LOOKUP_WIDTH;
         this.lookupWords = BufferUtility.newIntBuffer(
-                lookupHeight * EngineSetting.TEXTURE_LOOKUP_WIDTH * EngineSetting.TEXTURE_LOOKUP_WORDS);
+                lookupHeight * ShaderSetting.TEXTURE_LOOKUP_WIDTH * ShaderSetting.TEXTURE_LOOKUP_WORDS);
         this.dirtyRowLow = Integer.MAX_VALUE;
         this.dirtyRowHigh = EngineSetting.INDEX_NOT_FOUND;
 
         // Staging
-        int uploads = EngineSetting.TEXTURE_STREAM_MAX_UPLOADS_PER_FLUSH;
+        int uploads = ShaderSetting.TEXTURE_STREAM_MAX_UPLOADS_PER_FLUSH;
 
-        this.staging = BufferUtility.newByteBuffer(EngineSetting.TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME);
+        this.staging = BufferUtility.newByteBuffer(ShaderSetting.TEXTURE_STREAM_UPLOAD_BYTES_PER_FRAME);
         this.uploadArrays = new int[uploads];
         this.uploadFormats = new int[uploads];
         this.uploadSizes = new int[uploads];
@@ -116,7 +117,7 @@ class TexturePoolBranch extends BranchPackage {
     @Override
     protected void dispose() {
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
                 TextureGLSLUtility.deleteTextureArray(tierArrays[tier][m]);
 
@@ -136,21 +137,21 @@ class TexturePoolBranch extends BranchPackage {
 
         int major = TextureGLSLUtility.getInteger(EngineSetting.GL_MAJOR_VERSION);
         int minor = TextureGLSLUtility.getInteger(EngineSetting.GL_MINOR_VERSION);
-        boolean bptcCore = major > EngineSetting.TEXTURE_BPTC_CORE_MAJOR
-                || (major == EngineSetting.TEXTURE_BPTC_CORE_MAJOR && minor >= EngineSetting.TEXTURE_BPTC_CORE_MINOR);
+        boolean bptcCore = major > ShaderSetting.TEXTURE_BPTC_CORE_MAJOR
+                || (major == ShaderSetting.TEXTURE_BPTC_CORE_MAJOR && minor >= ShaderSetting.TEXTURE_BPTC_CORE_MINOR);
 
         if (!bptcCore && !TextureGLSLUtility.hasExtension(EngineSetting.GL_EXTENSION_TEXTURE_COMPRESSION_BPTC))
-            throwException("The graphics driver supports neither OpenGL " + EngineSetting.TEXTURE_BPTC_CORE_MAJOR
-                    + "." + EngineSetting.TEXTURE_BPTC_CORE_MINOR + " nor "
+            throwException("The graphics driver supports neither OpenGL " + ShaderSetting.TEXTURE_BPTC_CORE_MAJOR
+                    + "." + ShaderSetting.TEXTURE_BPTC_CORE_MINOR + " nor "
                     + EngineSetting.GL_EXTENSION_TEXTURE_COMPRESSION_BPTC
                     + ", which the BC7 textures need. Update the graphics driver.");
 
-        int layersNeeded = Math.max(EngineSetting.TEXTURE_TILE_CAPACITY, EngineSetting.TEXTURE_EXTRA_SLOTS);
+        int layersNeeded = Math.max(ShaderSetting.TEXTURE_TILE_CAPACITY, ShaderSetting.TEXTURE_EXTRA_SLOTS);
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
-            layersNeeded = Math.max(layersNeeded, EngineSetting.TEXTURE_TIER_SLOTS[tier]);
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
+            layersNeeded = Math.max(layersNeeded, ShaderSetting.TEXTURE_TIER_SLOTS[tier]);
 
-        layersNeeded += EngineSetting.TEXTURE_SENTINEL_LAYERS;
+        layersNeeded += ShaderSetting.TEXTURE_SENTINEL_LAYERS;
 
         int layersAllowed = TextureGLSLUtility.getInteger(EngineSetting.GL_MAX_ARRAY_TEXTURE_LAYERS);
 
@@ -158,7 +159,7 @@ class TexturePoolBranch extends BranchPackage {
             throwException("The texture pools need " + layersNeeded + " array layers, but the graphics driver allows "
                     + layersAllowed + " (GL_MAX_ARRAY_TEXTURE_LAYERS).");
 
-        int unitsNeeded = EngineSetting.TEXTURE_SAMPLER_COUNT + EngineSetting.TEXTURE_SHADER_SAMPLER_HEADROOM;
+        int unitsNeeded = ShaderSetting.TEXTURE_SAMPLER_COUNT + ShaderSetting.TEXTURE_SHADER_SAMPLER_HEADROOM;
         int unitsAllowed = TextureGLSLUtility.getInteger(EngineSetting.GL_MAX_TEXTURE_IMAGE_UNITS);
 
         if (unitsAllowed < unitsNeeded)
@@ -177,29 +178,29 @@ class TexturePoolBranch extends BranchPackage {
 
         this.quality = clampQuality(settings.textureQuality);
         this.anisotropy = clampAnisotropy(settings.textureAnisotropy);
-        this.tierArrays = new int[EngineSetting.TEXTURE_TIER_COUNT][TextureMapType.TIERED_COUNT];
+        this.tierArrays = new int[ShaderSetting.TEXTURE_TIER_COUNT][TextureMapType.TIERED_COUNT];
         this.fallbackArrays = new int[TextureMapType.TIERED_COUNT];
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
                 tierArrays[tier][m] = TextureGLSLUtility.generateTexture();
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++) {
             fallbackArrays[m] = TextureGLSLUtility.generateTexture();
             TextureGLSLUtility.allocateCompressedArray(fallbackArrays[m], TextureMapType.VALUES[m].getGlFormat(),
-                    EngineSetting.TEXTURE_FALLBACK_SIZE,
-                    EngineSetting.TEXTURE_TILE_CAPACITY + EngineSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
+                    ShaderSetting.TEXTURE_FALLBACK_SIZE,
+                    ShaderSetting.TEXTURE_TILE_CAPACITY + ShaderSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
         }
 
         this.extraArray = TextureGLSLUtility.generateTexture();
         TextureGLSLUtility.allocateCompressedArray(extraArray, TextureMapType.EXTRA.getGlFormat(),
-                EngineSetting.TEXTURE_EXTRA_SIZE,
-                EngineSetting.TEXTURE_EXTRA_SLOTS + EngineSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
+                ShaderSetting.TEXTURE_EXTRA_SIZE,
+                ShaderSetting.TEXTURE_EXTRA_SLOTS + ShaderSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
 
         this.lookupTexture = TextureGLSLUtility.createLookupTexture(
-                EngineSetting.TEXTURE_LOOKUP_WIDTH, lookupHeight, lookupWords);
+                ShaderSetting.TEXTURE_LOOKUP_WIDTH, lookupHeight, lookupWords);
 
-        this.stagingBuffers = new int[EngineSetting.TEXTURE_STREAM_STAGING_BUFFERS];
+        this.stagingBuffers = new int[ShaderSetting.TEXTURE_STREAM_STAGING_BUFFERS];
 
         for (int i = 0; i < stagingBuffers.length; i++)
             stagingBuffers[i] = TextureGLSLUtility.generateStagingBuffer();
@@ -208,9 +209,9 @@ class TexturePoolBranch extends BranchPackage {
     }
 
     private void allocateTiers() {
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++) {
 
-            int slots = tier <= quality ? EngineSetting.TEXTURE_TIER_SLOTS[tier] : 0;
+            int slots = tier <= quality ? ShaderSetting.TEXTURE_TIER_SLOTS[tier] : 0;
 
             tierSlotCounts[tier] = slots;
             freeSlotCounts[tier] = slots;
@@ -220,8 +221,8 @@ class TexturePoolBranch extends BranchPackage {
 
             for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
                 TextureGLSLUtility.allocateCompressedArray(tierArrays[tier][m],
-                        TextureMapType.VALUES[m].getGlFormat(), EngineSetting.TEXTURE_TIER_SIZES[tier],
-                        slots + EngineSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
+                        TextureMapType.VALUES[m].getGlFormat(), ShaderSetting.TEXTURE_TIER_SIZES[tier],
+                        slots + ShaderSetting.TEXTURE_SENTINEL_LAYERS, anisotropy);
         }
     }
 
@@ -241,7 +242,7 @@ class TexturePoolBranch extends BranchPackage {
         staging.clear();
         this.quality = clampQuality(value);
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++) {
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++) {
 
             for (int s = 0; s < slotTiles[tier].length; s++) {
 
@@ -263,7 +264,7 @@ class TexturePoolBranch extends BranchPackage {
 
         this.anisotropy = clampAnisotropy(value);
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
                 TextureGLSLUtility.setAnisotropy(tierArrays[tier][m], anisotropy);
 
@@ -330,8 +331,8 @@ class TexturePoolBranch extends BranchPackage {
 
     int assignFallbackLayer(int tileID) {
 
-        if (fallbackLayerCount > EngineSetting.TEXTURE_TILE_CAPACITY)
-            throwException("More than " + EngineSetting.TEXTURE_TILE_CAPACITY
+        if (fallbackLayerCount > ShaderSetting.TEXTURE_TILE_CAPACITY)
+            throwException("More than " + ShaderSetting.TEXTURE_TILE_CAPACITY
                     + " texture tiles are defined; the fallback pool holds no more.");
 
         int layer = fallbackLayerCount++;
@@ -344,8 +345,8 @@ class TexturePoolBranch extends BranchPackage {
 
     int assignExtraLayer(int tileID) {
 
-        if (extraLayerCount > EngineSetting.TEXTURE_EXTRA_SLOTS)
-            throwException("More than " + EngineSetting.TEXTURE_EXTRA_SLOTS
+        if (extraLayerCount > ShaderSetting.TEXTURE_EXTRA_SLOTS)
+            throwException("More than " + ShaderSetting.TEXTURE_EXTRA_SLOTS
                     + " texture tiles carry growth, roughness, tint or emissive maps; the extra set holds no more.");
 
         int layer = extraLayerCount++;
@@ -368,18 +369,18 @@ class TexturePoolBranch extends BranchPackage {
 
     void stageTier(int tier, int slot, byte[][] maps) {
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
-            stageChain(tierArrays[tier][m], TextureMapType.VALUES[m], EngineSetting.TEXTURE_TIER_SIZES[tier], slot,
+            stageChain(tierArrays[tier][m], TextureMapType.VALUES[m], ShaderSetting.TEXTURE_TIER_SIZES[tier], slot,
                     maps[m]);
     }
 
     void stageFallback(int layer, byte[][] maps) {
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
-            stageChain(fallbackArrays[m], TextureMapType.VALUES[m], EngineSetting.TEXTURE_FALLBACK_SIZE, layer,
+            stageChain(fallbackArrays[m], TextureMapType.VALUES[m], ShaderSetting.TEXTURE_FALLBACK_SIZE, layer,
                     maps[m]);
     }
 
     void stageExtra(int layer, byte[] chain) {
-        stageChain(extraArray, TextureMapType.EXTRA, EngineSetting.TEXTURE_EXTRA_SIZE, layer, chain);
+        stageChain(extraArray, TextureMapType.EXTRA, ShaderSetting.TEXTURE_EXTRA_SIZE, layer, chain);
     }
 
     private void stageChain(int array, TextureMapType mapType, int size, int layer, byte[] chain) {
@@ -426,12 +427,12 @@ class TexturePoolBranch extends BranchPackage {
 
     private void writeLookup(int tileID) {
 
-        int first = tileSlots[0][tileID] | (tileSlots[1][tileID] << EngineSetting.TEXTURE_LOOKUP_WIDE_BITS);
-        int second = tileSlots[EngineSetting.TEXTURE_LOOKUP_TOP_TIER][tileID]
-                | (tileExtraLayers[tileID] << EngineSetting.TEXTURE_LOOKUP_NARROW_BITS)
-                | (tileFallbackLayers[tileID] << EngineSetting.TEXTURE_LOOKUP_WIDE_BITS);
-        int index = tileID * EngineSetting.TEXTURE_LOOKUP_WORDS;
-        int row = tileID / EngineSetting.TEXTURE_LOOKUP_WIDTH;
+        int first = tileSlots[0][tileID] | (tileSlots[1][tileID] << ShaderSetting.TEXTURE_LOOKUP_WIDE_BITS);
+        int second = tileSlots[ShaderSetting.TEXTURE_LOOKUP_TOP_TIER][tileID]
+                | (tileExtraLayers[tileID] << ShaderSetting.TEXTURE_LOOKUP_NARROW_BITS)
+                | (tileFallbackLayers[tileID] << ShaderSetting.TEXTURE_LOOKUP_WIDE_BITS);
+        int index = tileID * ShaderSetting.TEXTURE_LOOKUP_WORDS;
+        int row = tileID / ShaderSetting.TEXTURE_LOOKUP_WIDTH;
 
         lookupWords.put(index, first);
         lookupWords.put(index + 1, second);
@@ -444,12 +445,12 @@ class TexturePoolBranch extends BranchPackage {
         if (dirtyRowHigh < dirtyRowLow)
             return;
 
-        int rowWords = EngineSetting.TEXTURE_LOOKUP_WIDTH * EngineSetting.TEXTURE_LOOKUP_WORDS;
+        int rowWords = ShaderSetting.TEXTURE_LOOKUP_WIDTH * ShaderSetting.TEXTURE_LOOKUP_WORDS;
 
         lookupWords.limit((dirtyRowHigh + 1) * rowWords);
         lookupWords.position(dirtyRowLow * rowWords);
         TextureGLSLUtility.updateLookupRows(lookupTexture, dirtyRowLow, dirtyRowHigh - dirtyRowLow + 1,
-                EngineSetting.TEXTURE_LOOKUP_WIDTH, lookupWords);
+                ShaderSetting.TEXTURE_LOOKUP_WIDTH, lookupWords);
         lookupWords.clear();
 
         dirtyRowLow = Integer.MAX_VALUE;
@@ -460,19 +461,19 @@ class TexturePoolBranch extends BranchPackage {
 
     int getSamplerHandle(String uniformName) {
 
-        if (uniformName.equals(EngineSetting.UNIFORM_TILE_SLOTS))
+        if (uniformName.equals(ShaderSetting.UNIFORM_TILE_SLOTS))
             return lookupTexture;
 
-        if (uniformName.equals(EngineSetting.UNIFORM_TILE_EXTRA))
+        if (uniformName.equals(ShaderSetting.UNIFORM_TILE_EXTRA))
             return extraArray;
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++) {
 
-            if (uniformName.equals(EngineSetting.TEXTURE_FALLBACK_SAMPLER_NAMES[m]))
+            if (uniformName.equals(ShaderSetting.TEXTURE_FALLBACK_SAMPLER_NAMES[m]))
                 return fallbackArrays[m];
 
-            for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
-                if (uniformName.equals(EngineSetting.TEXTURE_TIER_SAMPLER_NAMES[tier][m]))
+            for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
+                if (uniformName.equals(ShaderSetting.TEXTURE_TIER_SAMPLER_NAMES[tier][m]))
                     return tierArrays[tier][m];
         }
 

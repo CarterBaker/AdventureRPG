@@ -3,6 +3,7 @@ package application.bootstrap.renderpipeline.rendermanager;
 import java.nio.FloatBuffer;
 
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.render.CompositeBatchStruct;
 import application.bootstrap.renderpipeline.render.MaskStruct;
@@ -208,7 +209,7 @@ public class CompositeRenderSystem extends SystemPackage {
             CompositeRenderGLSLUtility.deleteVAO(gpuState.compositeVAO);
             gpuState.instanceVBO = EngineSetting.GL_HANDLE_NONE;
             gpuState.compositeVAO = EngineSetting.GL_HANDLE_NONE;
-            gpuState.uploadedVersion = EngineSetting.COMPOSITE_UPLOAD_VERSION_UNINITIALIZED;
+            gpuState.uploadedVersion = RenderSetting.COMPOSITE_UPLOAD_VERSION_UNINITIALIZED;
         }
 
         ensureGpuObjects(compositeBufferInstance, gpuState);
@@ -221,7 +222,7 @@ public class CompositeRenderSystem extends SystemPackage {
 
         profilerManager.recordDraw(
                 windowInstance,
-                compositeBufferInstance.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT
+                compositeBufferInstance.getIndexCount() / RenderSetting.TRIANGLE_VERTEX_COUNT
                         * compositeBufferInstance.getInstanceCount());
     }
 
@@ -393,7 +394,7 @@ public class CompositeRenderSystem extends SystemPackage {
     private static class WindowBufferGpuState {
         private int compositeVAO;
         private int instanceVBO;
-        private int uploadedVersion = EngineSetting.COMPOSITE_UPLOAD_VERSION_UNINITIALIZED;
+        private int uploadedVersion = RenderSetting.COMPOSITE_UPLOAD_VERSION_UNINITIALIZED;
         private int maxInstances;
     }
 }

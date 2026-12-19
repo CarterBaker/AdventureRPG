@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
@@ -56,7 +57,7 @@ public class TreeGeometryAsyncContainer extends AsyncContainerPackage {
         this.subVoxelQuadListStruct = new SubVoxelQuadListStruct();
         this.partSpecies = new ObjectArrayList<>();
         this.hiders = new FloatArrayList();
-        this.woodCorners = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+        this.woodCorners = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
         this.woodBounds = new float[EngineSetting.BOX_INT_STRIDE];
         this.woodCell = new int[EngineSetting.AXIS_COUNT];
 

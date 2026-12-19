@@ -10,6 +10,10 @@ import application.bootstrap.geometrypipeline.rigmanager.RigManager;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
+import application.bootstrap.imagepipeline.ImageSetting;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasLibraryStruct;
@@ -17,7 +21,6 @@ import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
@@ -79,14 +82,14 @@ class ItemBakeBranch extends BranchPackage {
 
         // Directory
         this.textureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH);
-        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
+        this.bakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
 
         // Scratch
         this.quads = new SubVoxelQuadListStruct();
         this.islandX = new IntArrayList();
         this.islandY = new IntArrayList();
-        this.corners = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
-        this.cornerCells = new int[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+        this.corners = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+        this.cornerCells = new int[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
         this.wallCell = new int[EngineSetting.AXIS_COUNT];
         this.position2Vertex = new Long2IntOpenHashMap();
         this.position2Vertex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
@@ -322,7 +325,7 @@ class ItemBakeBranch extends BranchPackage {
         float minU = Float.MAX_VALUE;
         float minV = Float.MAX_VALUE;
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
             minU = Math.min(minU, toFaceU(face, corner));
             minV = Math.min(minV, toFaceV(face, corner));
         }
@@ -359,7 +362,7 @@ class ItemBakeBranch extends BranchPackage {
     private void clearSources(String textureName) {
 
         String instanceName = textureName.substring(
-                textureName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
+                textureName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
         File packFolder = new File(textureRoot, EditorSetting.ITEM_BAKE_PACK);
         ObjectArrayList<File> files = FileUtility.collectFilesShallow(
                 packFolder, EngineSetting.TEXTURE_FILE_EXTENSIONS);
@@ -373,10 +376,10 @@ class ItemBakeBranch extends BranchPackage {
     private boolean writeSource(String textureName, String suffix, BufferedImage image) {
 
         String instanceName = textureName.substring(
-                textureName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
+                textureName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
         File packFolder = new File(textureRoot, EditorSetting.ITEM_BAKE_PACK);
         File file = new File(packFolder, instanceName + EditorSetting.CHARACTER_PAINT_SUFFIX_SEPARATOR + suffix
-                + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + EngineSetting.IMAGE_FORMAT);
+                + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR + ImageSetting.IMAGE_FORMAT);
         Pixmap pixmap = PixmapUtility.fromBufferedImage(image, false);
 
         packFolder.mkdirs();
@@ -400,7 +403,7 @@ class ItemBakeBranch extends BranchPackage {
         RiggedMeshStruct mesh = new RiggedMeshStruct(rigHandle);
         int rootBone = rigHandle.getBoneIndex(EditorSetting.ITEM_BAKE_ROOT_BONE);
         int texture = mesh.resolveTexture(textureName);
-        int[] vertices = new int[EngineSetting.QUAD_VERTEX_COUNT];
+        int[] vertices = new int[RenderSetting.QUAD_VERTEX_COUNT];
 
         position2Vertex.clear();
 
@@ -435,7 +438,7 @@ class ItemBakeBranch extends BranchPackage {
         float minU = Float.MAX_VALUE;
         float minV = Float.MAX_VALUE;
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
             minU = Math.min(minU, toFaceU(face, corner));
             minV = Math.min(minV, toFaceV(face, corner));
         }

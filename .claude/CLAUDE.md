@@ -32,8 +32,9 @@ the owner's and are strict; the files below spell them out and apply in full.
   What can stream, streams.
 
 **Constants** (`docs/Engine.md`)
-- All constants, every one, live in `EngineSetting` or a runtime context's Setting file, organized first by where
-  they live, then by the order they appear in the engine or class.
+- All constants, every one, live in a Setting file: `EngineSetting` for the engine (the OpenGL and OpenAL values,
+  shared values, kernel), `<Pipeline>Setting` beside each pipeline for what it owns, `<Context>Setting` beside a
+  context. Inside each, grouped by class in the order the code reads them.
 
 **Performance** (`docs/Performance.md`)
 - Performance is the top priority and no optimization is too small. Build for the theoretical limit (a million

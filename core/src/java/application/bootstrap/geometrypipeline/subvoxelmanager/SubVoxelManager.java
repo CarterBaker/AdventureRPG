@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
@@ -9,6 +10,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -103,7 +105,7 @@ public class SubVoxelManager extends ManagerPackage {
         SubVoxelQuadListStruct subVoxelQuadListStruct = new SubVoxelQuadListStruct();
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
-        int quadsPerMesh = EngineSetting.MESH_VERT_LIMIT / EngineSetting.QUAD_VERTEX_COUNT;
+        int quadsPerMesh = GeometrySetting.MESH_VERT_LIMIT / RenderSetting.QUAD_VERTEX_COUNT;
 
         meshGrid(subVoxelGridStruct, null, subVoxelQuadListStruct);
 
@@ -129,11 +131,11 @@ public class SubVoxelManager extends ManagerPackage {
 
         meshModel(subVoxelModelStruct);
 
-        return modelSubVoxelQuadListStruct.size() * EngineSetting.QUAD_VERTEX_COUNT;
+        return modelSubVoxelQuadListStruct.size() * RenderSetting.QUAD_VERTEX_COUNT;
     }
 
     public boolean fitsMeshLimit(SubVoxelModelStruct subVoxelModelStruct) {
-        return getVertexCount(subVoxelModelStruct) <= EngineSetting.MESH_VERT_LIMIT;
+        return getVertexCount(subVoxelModelStruct) <= GeometrySetting.MESH_VERT_LIMIT;
     }
 
     public void buildGeometry(
@@ -143,9 +145,9 @@ public class SubVoxelManager extends ManagerPackage {
 
         int vertexCount = getVertexCount(subVoxelModelStruct);
 
-        if (vertexCount > EngineSetting.MESH_VERT_LIMIT)
+        if (vertexCount > GeometrySetting.MESH_VERT_LIMIT)
             throwException("Sub-voxel model needs " + vertexCount + " vertices, over the mesh limit of "
-                    + EngineSetting.MESH_VERT_LIMIT + ".");
+                    + GeometrySetting.MESH_VERT_LIMIT + ".");
 
         vertices.clear();
         indices.clear();
@@ -205,7 +207,7 @@ public class SubVoxelManager extends ManagerPackage {
 
         buildGeometry(subVoxelModelStruct, vertices, indices);
 
-        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
+        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(GeometrySetting.SUB_VOXEL_VAO);
         MeshHandle meshHandle = meshManager.createMeshHandle(meshName, templateVAOHandle, vertices, indices);
 
         SubVoxelMeshUtility.collectTiles(vertices.elements(), vertices.size(), meshHandle.getTiles());
@@ -225,7 +227,7 @@ public class SubVoxelManager extends ManagerPackage {
 
     public MeshInstance createMesh(FloatArrayList vertices, ShortArrayList indices) {
 
-        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
+        VAOHandle templateVAOHandle = vaoManager.getVAOHandleFromVAOName(GeometrySetting.SUB_VOXEL_VAO);
 
         return meshManager.createMesh(templateVAOHandle, vertices, indices);
     }

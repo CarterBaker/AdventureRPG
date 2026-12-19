@@ -2,6 +2,7 @@ package editor.bootstrap.stylebuilderpipeline.stylebuildermanager;
 
 import java.util.Objects;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleSlot;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
@@ -11,7 +12,6 @@ import editor.bootstrap.propertiespipeline.util.PaletteRowUtility;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.label.LabelUtility;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -332,7 +332,7 @@ public class StyleBuilderManager extends ManagerPackage {
 
         return texture == null
                 ? EditorSetting.STYLE_BUILDER_AS_BUILT
-                : texture.substring(texture.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
+                : texture.substring(texture.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR) + 1);
     }
 
     // Status \\

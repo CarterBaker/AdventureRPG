@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.ibomanager;
 
 import java.io.File;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import engine.root.BuilderPackage;
@@ -49,10 +50,10 @@ public class IBOBuilder extends BuilderPackage {
         if (hasQuadEntries(arpg))
             return;
 
-        if (!arpg.has(EngineSetting.MESH_KEY_IBO) || arpg.get(EngineSetting.MESH_KEY_IBO).isNull())
+        if (!arpg.has(GeometrySetting.MESH_KEY_IBO) || arpg.get(GeometrySetting.MESH_KEY_IBO).isNull())
             return;
 
-        ArpgElementStruct iboEl = arpg.get(EngineSetting.MESH_KEY_IBO);
+        ArpgElementStruct iboEl = arpg.get(GeometrySetting.MESH_KEY_IBO);
 
         if (iboEl.isValue() && iboEl.getAsValue().isString()) {
             String refName = iboEl.getAsString();
@@ -89,10 +90,10 @@ public class IBOBuilder extends BuilderPackage {
 
         ArpgObjectStruct refArpg = ArpgUtility.loadObject(refFile);
 
-        if (!refArpg.has(EngineSetting.MESH_KEY_IBO) || refArpg.get(EngineSetting.MESH_KEY_IBO).isNull())
+        if (!refArpg.has(GeometrySetting.MESH_KEY_IBO) || refArpg.get(GeometrySetting.MESH_KEY_IBO).isNull())
             throwException("Referenced IBO file '" + refName + "' has no 'ibo' field.");
 
-        ArpgElementStruct refEl = refArpg.get(EngineSetting.MESH_KEY_IBO);
+        ArpgElementStruct refEl = refArpg.get(GeometrySetting.MESH_KEY_IBO);
 
         if (!refEl.isArray())
             throwException("Referenced IBO '" + refName + "' must contain an index array.");
@@ -132,10 +133,10 @@ public class IBOBuilder extends BuilderPackage {
 
     private boolean hasQuadEntries(ArpgObjectStruct arpg) {
 
-        if (!arpg.has(EngineSetting.MESH_KEY_VBO) || arpg.get(EngineSetting.MESH_KEY_VBO).isNull())
+        if (!arpg.has(GeometrySetting.MESH_KEY_VBO) || arpg.get(GeometrySetting.MESH_KEY_VBO).isNull())
             return false;
 
-        ArpgElementStruct vboEl = arpg.get(EngineSetting.MESH_KEY_VBO);
+        ArpgElementStruct vboEl = arpg.get(GeometrySetting.MESH_KEY_VBO);
 
         if (!vboEl.isArray())
             return false;

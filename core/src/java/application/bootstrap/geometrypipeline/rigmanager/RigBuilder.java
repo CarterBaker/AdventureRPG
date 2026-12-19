@@ -2,6 +2,8 @@ package application.bootstrap.geometrypipeline.rigmanager;
 
 import java.io.File;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
 import application.bootstrap.geometrypipeline.rig.RigColliderShape;
@@ -75,14 +77,14 @@ class RigBuilder extends BuilderPackage {
 
     RigData buildData(ArpgObjectStruct arpg, String rigName, String sourceName) {
 
-        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(arpg, EngineSetting.RIG_KEY_BONES);
+        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(arpg, GeometrySetting.RIG_KEY_BONES);
 
         if (bonesArray.size() == 0)
             throwException("Rig has no bones: " + sourceName);
 
-        if (bonesArray.size() > EngineSetting.SKINNED_BONE_MASK_CAPACITY)
+        if (bonesArray.size() > GeometrySetting.SKINNED_BONE_MASK_CAPACITY)
             throwException("Rig has " + bonesArray.size() + " bones, more than the "
-                    + EngineSetting.SKINNED_BONE_MASK_CAPACITY + " a skinned draw can mask: " + sourceName);
+                    + GeometrySetting.SKINNED_BONE_MASK_CAPACITY + " a skinned draw can mask: " + sourceName);
 
         RigBoneStruct[] bones = new RigBoneStruct[bonesArray.size()];
         Object2IntOpenHashMap<String> boneName2Index = new Object2IntOpenHashMap<>();
@@ -115,10 +117,10 @@ class RigBuilder extends BuilderPackage {
 
     private RigHandle parseLeader(ArpgObjectStruct arpg, String rigName, String sourceName) {
 
-        if (!ArpgUtility.hasString(arpg, EngineSetting.RIG_KEY_FOLLOWS))
+        if (!ArpgUtility.hasString(arpg, GeometrySetting.RIG_KEY_FOLLOWS))
             return null;
 
-        String leaderName = arpg.get(EngineSetting.RIG_KEY_FOLLOWS).getAsString();
+        String leaderName = arpg.get(GeometrySetting.RIG_KEY_FOLLOWS).getAsString();
 
         if (leaderName.equals(rigName))
             throwException("Rig follows itself: " + sourceName);
@@ -168,14 +170,14 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        String name = ArpgUtility.validateString(boneArpg, EngineSetting.RIG_KEY_NAME);
+        String name = ArpgUtility.validateString(boneArpg, GeometrySetting.RIG_KEY_NAME);
 
         if (boneName2Index.containsKey(name))
             throwException("Duplicate bone name \"" + name + "\" in rig: " + sourceName);
 
         int parentIndex = parseParentIndex(boneArpg, boneIndex, name, boneName2Index, sourceName);
-        Vector3 position = parseVector3(boneArpg, EngineSetting.RIG_KEY_POSITION, sourceName, true);
-        Vector3 rotation = parseVector3(boneArpg, EngineSetting.RIG_KEY_ROTATION, sourceName, false);
+        Vector3 position = parseVector3(boneArpg, GeometrySetting.RIG_KEY_POSITION, sourceName, true);
+        Vector3 rotation = parseVector3(boneArpg, GeometrySetting.RIG_KEY_ROTATION, sourceName, false);
         Vector3 size = parseSize(boneArpg, sourceName);
 
         boneName2Index.put(name, boneIndex);
@@ -185,10 +187,10 @@ class RigBuilder extends BuilderPackage {
 
     private int parseSliders(ArpgObjectStruct boneArpg, String boneName, String sourceName) {
 
-        if (!ArpgUtility.hasArray(boneArpg, EngineSetting.RIG_KEY_SLIDERS))
+        if (!ArpgUtility.hasArray(boneArpg, GeometrySetting.RIG_KEY_SLIDERS))
             return 0;
 
-        ArpgArrayStruct slidersArpg = boneArpg.getAsArray(EngineSetting.RIG_KEY_SLIDERS);
+        ArpgArrayStruct slidersArpg = boneArpg.getAsArray(GeometrySetting.RIG_KEY_SLIDERS);
         int channels = 0;
 
         for (int i = 0; i < slidersArpg.size(); i++) {
@@ -212,8 +214,8 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        boolean hasParent = boneArpg.has(EngineSetting.RIG_KEY_PARENT)
-                && !boneArpg.get(EngineSetting.RIG_KEY_PARENT).isNull();
+        boolean hasParent = boneArpg.has(GeometrySetting.RIG_KEY_PARENT)
+                && !boneArpg.get(GeometrySetting.RIG_KEY_PARENT).isNull();
 
         if (!hasParent) {
 
@@ -227,7 +229,7 @@ class RigBuilder extends BuilderPackage {
         if (boneIndex == 0)
             throwException("Root bone \"" + name + "\" must not declare a \"parent\" in rig: " + sourceName);
 
-        String parentName = boneArpg.get(EngineSetting.RIG_KEY_PARENT).getAsString();
+        String parentName = boneArpg.get(GeometrySetting.RIG_KEY_PARENT).getAsString();
         int parentIndex = boneName2Index.getInt(parentName);
 
         if (parentIndex == EngineSetting.INDEX_NOT_FOUND)
@@ -246,10 +248,10 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        if (!ArpgUtility.hasArray(arpg, EngineSetting.RIG_KEY_IK))
+        if (!ArpgUtility.hasArray(arpg, GeometrySetting.RIG_KEY_IK))
             return new RigIkChainStruct[0];
 
-        ArpgArrayStruct chainsArray = arpg.getAsArray(EngineSetting.RIG_KEY_IK);
+        ArpgArrayStruct chainsArray = arpg.getAsArray(GeometrySetting.RIG_KEY_IK);
         RigIkChainStruct[] chains = new RigIkChainStruct[chainsArray.size()];
 
         for (int i = 0; i < chains.length; i++) {
@@ -270,14 +272,14 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        String name = ArpgUtility.validateString(chainArpg, EngineSetting.RIG_KEY_NAME);
-        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(chainArpg, EngineSetting.RIG_KEY_BONES);
+        String name = ArpgUtility.validateString(chainArpg, GeometrySetting.RIG_KEY_NAME);
+        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(chainArpg, GeometrySetting.RIG_KEY_BONES);
 
-        if (bonesArray.size() != EngineSetting.RIG_IK_CHAIN_BONES)
-            throwException("IK handle \"" + name + "\" must name exactly " + EngineSetting.RIG_IK_CHAIN_BONES
+        if (bonesArray.size() != GeometrySetting.RIG_IK_CHAIN_BONES)
+            throwException("IK handle \"" + name + "\" must name exactly " + GeometrySetting.RIG_IK_CHAIN_BONES
                     + " bones, root to end, in rig: " + sourceName);
 
-        int[] chain = new int[EngineSetting.RIG_IK_CHAIN_BONES];
+        int[] chain = new int[GeometrySetting.RIG_IK_CHAIN_BONES];
 
         for (int i = 0; i < chain.length; i++) {
 
@@ -294,14 +296,14 @@ class RigBuilder extends BuilderPackage {
                         + "\" is not the child of the bone before it in rig: " + sourceName);
         }
 
-        Vector3 pole = parseVector3(chainArpg, EngineSetting.RIG_KEY_POLE, sourceName, true);
+        Vector3 pole = parseVector3(chainArpg, GeometrySetting.RIG_KEY_POLE, sourceName, true);
 
         if (pole.length() <= 0f)
             throwException("IK handle \"" + name + "\" has no pole direction in rig: " + sourceName);
 
         return new RigIkChainStruct(
-                name, chain[EngineSetting.RIG_IK_ROOT], chain[EngineSetting.RIG_IK_MIDDLE],
-                chain[EngineSetting.RIG_IK_END],
+                name, chain[GeometrySetting.RIG_IK_ROOT], chain[GeometrySetting.RIG_IK_MIDDLE],
+                chain[GeometrySetting.RIG_IK_END],
                 pole.divide(pole.length()));
     }
 
@@ -315,10 +317,10 @@ class RigBuilder extends BuilderPackage {
             RigColliderStruct[] colliders,
             String sourceName) {
 
-        if (!ArpgUtility.hasArray(arpg, EngineSetting.RIG_KEY_SPRINGS))
+        if (!ArpgUtility.hasArray(arpg, GeometrySetting.RIG_KEY_SPRINGS))
             return new RigSpringChainStruct[0];
 
-        ArpgArrayStruct chainsArray = arpg.getAsArray(EngineSetting.RIG_KEY_SPRINGS);
+        ArpgArrayStruct chainsArray = arpg.getAsArray(GeometrySetting.RIG_KEY_SPRINGS);
         RigSpringChainStruct[] chains = new RigSpringChainStruct[chainsArray.size()];
         boolean[] sprung = new boolean[bones.length];
 
@@ -345,11 +347,11 @@ class RigBuilder extends BuilderPackage {
             boolean[] sprung,
             String sourceName) {
 
-        String name = ArpgUtility.validateString(chainArpg, EngineSetting.RIG_KEY_NAME);
-        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(chainArpg, EngineSetting.RIG_KEY_BONES);
+        String name = ArpgUtility.validateString(chainArpg, GeometrySetting.RIG_KEY_NAME);
+        ArpgArrayStruct bonesArray = ArpgUtility.validateArray(chainArpg, GeometrySetting.RIG_KEY_BONES);
 
-        if (bonesArray.size() < EngineSetting.RIG_SPRING_MIN_BONES)
-            throwException("Spring chain \"" + name + "\" must name at least " + EngineSetting.RIG_SPRING_MIN_BONES
+        if (bonesArray.size() < AnimationSetting.RIG_SPRING_MIN_BONES)
+            throwException("Spring chain \"" + name + "\" must name at least " + AnimationSetting.RIG_SPRING_MIN_BONES
                     + " bones, root to tip, in rig: " + sourceName);
 
         int[] chain = new int[bonesArray.size()];
@@ -389,26 +391,26 @@ class RigBuilder extends BuilderPackage {
                 name,
                 chain,
                 carried,
-                parseSpringValue(chainArpg, EngineSetting.RIG_KEY_STIFFNESS, EngineSetting.RIG_SPRING_STIFFNESS_MAX,
-                name, sourceName),
-                parseSpringValue(chainArpg, EngineSetting.RIG_KEY_DAMPING, EngineSetting.RIG_SPRING_DAMPING_MAX, name,
-                sourceName),
-                parseSpringValue(chainArpg, EngineSetting.RIG_KEY_GRAVITY, EngineSetting.RIG_SPRING_GRAVITY_MAX, name,
-                sourceName),
-                parseSpringValue(chainArpg, EngineSetting.RIG_KEY_DRAG, EngineSetting.RIG_SPRING_DRAG_MAX, name,
-                sourceName),
+                parseSpringValue(chainArpg, GeometrySetting.RIG_KEY_STIFFNESS,
+                        AnimationSetting.RIG_SPRING_STIFFNESS_MAX, name, sourceName),
+                parseSpringValue(chainArpg, GeometrySetting.RIG_KEY_DAMPING, AnimationSetting.RIG_SPRING_DAMPING_MAX,
+                        name, sourceName),
+                parseSpringValue(chainArpg, GeometrySetting.RIG_KEY_GRAVITY, AnimationSetting.RIG_SPRING_GRAVITY_MAX,
+                        name, sourceName),
+                parseSpringValue(chainArpg, GeometrySetting.RIG_KEY_DRAG, AnimationSetting.RIG_SPRING_DRAG_MAX,
+                        name, sourceName),
                 parseSpringRadius(chainArpg, name, sourceName),
                 parseChainColliders(chainArpg, colliders, name, sourceName));
     }
 
     private float parseSpringRadius(ArpgObjectStruct chainArpg, String name, String sourceName) {
 
-        float radius = ArpgUtility.getFloat(chainArpg, EngineSetting.RIG_KEY_RADIUS,
-                EngineSetting.RIG_SPRING_RADIUS_DEFAULT);
+        float radius = ArpgUtility.getFloat(chainArpg, GeometrySetting.RIG_KEY_RADIUS,
+                AnimationSetting.RIG_SPRING_RADIUS_DEFAULT);
 
-        if (radius < 0f || radius > EngineSetting.RIG_SPRING_RADIUS_MAX)
+        if (radius < 0f || radius > AnimationSetting.RIG_SPRING_RADIUS_MAX)
             throwException("Spring chain \"" + name + "\" \"radius\" must lie between 0 and "
-                    + EngineSetting.RIG_SPRING_RADIUS_MAX + ", found " + radius + " in rig: " + sourceName);
+                    + AnimationSetting.RIG_SPRING_RADIUS_MAX + ", found " + radius + " in rig: " + sourceName);
 
         return radius;
     }
@@ -419,10 +421,10 @@ class RigBuilder extends BuilderPackage {
             String name,
             String sourceName) {
 
-        if (!ArpgUtility.hasArray(chainArpg, EngineSetting.RIG_KEY_COLLIDERS))
+        if (!ArpgUtility.hasArray(chainArpg, GeometrySetting.RIG_KEY_COLLIDERS))
             return new int[0];
 
-        ArpgArrayStruct namesArray = chainArpg.getAsArray(EngineSetting.RIG_KEY_COLLIDERS);
+        ArpgArrayStruct namesArray = chainArpg.getAsArray(GeometrySetting.RIG_KEY_COLLIDERS);
         int[] indices = new int[namesArray.size()];
 
         for (int i = 0; i < indices.length; i++) {
@@ -504,14 +506,14 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        if (!ArpgUtility.hasArray(arpg, EngineSetting.RIG_KEY_COLLIDERS))
+        if (!ArpgUtility.hasArray(arpg, GeometrySetting.RIG_KEY_COLLIDERS))
             return new RigColliderStruct[0];
 
-        ArpgArrayStruct collidersArray = arpg.getAsArray(EngineSetting.RIG_KEY_COLLIDERS);
+        ArpgArrayStruct collidersArray = arpg.getAsArray(GeometrySetting.RIG_KEY_COLLIDERS);
 
-        if (collidersArray.size() > EngineSetting.RIG_COLLIDER_MAX)
+        if (collidersArray.size() > AnimationSetting.RIG_COLLIDER_MAX)
             throwException("Rig has " + collidersArray.size() + " colliders, more than the "
-                    + EngineSetting.RIG_COLLIDER_MAX + " a rig may carry: " + sourceName);
+                    + AnimationSetting.RIG_COLLIDER_MAX + " a rig may carry: " + sourceName);
 
         RigColliderStruct[] colliders = new RigColliderStruct[collidersArray.size()];
 
@@ -531,24 +533,24 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        String name = ArpgUtility.validateString(colliderArpg, EngineSetting.RIG_KEY_NAME);
-        String boneName = ArpgUtility.validateString(colliderArpg, EngineSetting.RIG_KEY_BONE);
+        String name = ArpgUtility.validateString(colliderArpg, GeometrySetting.RIG_KEY_NAME);
+        String boneName = ArpgUtility.validateString(colliderArpg, GeometrySetting.RIG_KEY_BONE);
         int boneIndex = boneName2Index.getInt(boneName);
 
         if (boneIndex == EngineSetting.INDEX_NOT_FOUND)
             throwException("Collider \"" + name + "\" names unknown bone \"" + boneName + "\" in rig: " + sourceName);
 
         RigColliderShape shape = ArpgUtility.toEnum(
-                ArpgUtility.validateString(colliderArpg, EngineSetting.RIG_KEY_SHAPE), RigColliderShape.class);
-        float radius = ArpgUtility.validateFloat(colliderArpg, EngineSetting.RIG_KEY_RADIUS);
+                ArpgUtility.validateString(colliderArpg, GeometrySetting.RIG_KEY_SHAPE), RigColliderShape.class);
+        float radius = ArpgUtility.validateFloat(colliderArpg, GeometrySetting.RIG_KEY_RADIUS);
 
-        if (radius <= 0f || radius > EngineSetting.RIG_COLLIDER_RADIUS_MAX)
+        if (radius <= 0f || radius > AnimationSetting.RIG_COLLIDER_RADIUS_MAX)
             throwException("Collider \"" + name + "\" \"radius\" must lie above 0 and at most "
-                    + EngineSetting.RIG_COLLIDER_RADIUS_MAX + ", found " + radius + " in rig: " + sourceName);
+                    + AnimationSetting.RIG_COLLIDER_RADIUS_MAX + ", found " + radius + " in rig: " + sourceName);
 
         if (shape == RigColliderShape.SPHERE) {
 
-            Vector3 offset = parseColliderPoint(colliderArpg, EngineSetting.RIG_KEY_OFFSET, name, sourceName);
+            Vector3 offset = parseColliderPoint(colliderArpg, GeometrySetting.RIG_KEY_OFFSET, name, sourceName);
             return new RigColliderStruct(name, boneIndex, shape, offset, new Vector3(offset), radius);
         }
 
@@ -556,8 +558,8 @@ class RigBuilder extends BuilderPackage {
                 name,
                 boneIndex,
                 shape,
-                parseColliderPoint(colliderArpg, EngineSetting.RIG_KEY_START, name, sourceName),
-                parseColliderPoint(colliderArpg, EngineSetting.RIG_KEY_END, name, sourceName),
+                parseColliderPoint(colliderArpg, GeometrySetting.RIG_KEY_START, name, sourceName),
+                parseColliderPoint(colliderArpg, GeometrySetting.RIG_KEY_END, name, sourceName),
                 radius);
     }
 
@@ -576,29 +578,29 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        if (!ArpgUtility.hasArray(arpg, EngineSetting.RIG_KEY_PARTS))
+        if (!ArpgUtility.hasArray(arpg, GeometrySetting.RIG_KEY_PARTS))
             return new RigPartStruct[0];
 
-        ArpgArrayStruct partsArray = arpg.getAsArray(EngineSetting.RIG_KEY_PARTS);
+        ArpgArrayStruct partsArray = arpg.getAsArray(GeometrySetting.RIG_KEY_PARTS);
         RigPartStruct[] parts = new RigPartStruct[partsArray.size()];
         ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
 
         for (int p = 0; p < parts.length; p++) {
 
             ArpgObjectStruct partArpg = partsArray.get(p).getAsObject();
-            String name = ArpgUtility.validateString(partArpg, EngineSetting.RIG_KEY_NAME);
+            String name = ArpgUtility.validateString(partArpg, GeometrySetting.RIG_KEY_NAME);
 
-            if (name.equals(EngineSetting.RIG_PART_RESERVED_WHOLE)
-                    || name.equals(EngineSetting.RIG_PART_RESERVED_HAIR)
+            if (name.equals(AnimationSetting.RIG_PART_RESERVED_WHOLE)
+                    || name.equals(AnimationSetting.RIG_PART_RESERVED_HAIR)
                     || !names.add(name))
                 throwException("Rig part \"" + name + "\" is reserved or named twice in rig: " + sourceName);
 
             parts[p] = new RigPartStruct(
                     name,
                     parsePartBones(partArpg, name, boneName2Index, sourceName),
-                    ArpgUtility.getString(partArpg, EngineSetting.RIG_KEY_HOLDS, ""),
-                    parseNames(partArpg, EngineSetting.RIG_KEY_SHOWS),
-                    ArpgUtility.getBoolean(partArpg, EngineSetting.RIG_KEY_FACE, false));
+                    ArpgUtility.getString(partArpg, GeometrySetting.RIG_KEY_HOLDS, ""),
+                    parseNames(partArpg, GeometrySetting.RIG_KEY_SHOWS),
+                    ArpgUtility.getBoolean(partArpg, GeometrySetting.RIG_KEY_FACE, false));
         }
 
         return parts;
@@ -610,7 +612,7 @@ class RigBuilder extends BuilderPackage {
             Object2IntOpenHashMap<String> boneName2Index,
             String sourceName) {
 
-        ArpgArrayStruct boneNames = ArpgUtility.validateArray(partArpg, EngineSetting.RIG_KEY_BONES);
+        ArpgArrayStruct boneNames = ArpgUtility.validateArray(partArpg, GeometrySetting.RIG_KEY_BONES);
         int[] boneIndices = new int[boneNames.size()];
 
         if (boneIndices.length == 0)
@@ -644,10 +646,10 @@ class RigBuilder extends BuilderPackage {
 
     private String[] parsePoses(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, EngineSetting.RIG_KEY_POSES))
+        if (!ArpgUtility.hasArray(arpg, GeometrySetting.RIG_KEY_POSES))
             return new String[0];
 
-        ArpgArrayStruct posesArray = arpg.getAsArray(EngineSetting.RIG_KEY_POSES);
+        ArpgArrayStruct posesArray = arpg.getAsArray(GeometrySetting.RIG_KEY_POSES);
         String[] poseNames = new String[posesArray.size()];
 
         for (int i = 0; i < posesArray.size(); i++)
@@ -681,13 +683,13 @@ class RigBuilder extends BuilderPackage {
 
     private Vector3 parseSize(ArpgObjectStruct arpg, String sourceName) {
 
-        if (!arpg.has(EngineSetting.RIG_KEY_SIZE) || arpg.get(EngineSetting.RIG_KEY_SIZE).isNull())
+        if (!arpg.has(GeometrySetting.RIG_KEY_SIZE) || arpg.get(GeometrySetting.RIG_KEY_SIZE).isNull())
             return new Vector3(
                     EngineSetting.DEFAULT_BONE_SIZE,
                     EngineSetting.DEFAULT_BONE_SIZE,
                     EngineSetting.DEFAULT_BONE_SIZE);
 
-        ArpgObjectStruct size = arpg.getAsObject(EngineSetting.RIG_KEY_SIZE);
+        ArpgObjectStruct size = arpg.getAsObject(GeometrySetting.RIG_KEY_SIZE);
 
         return new Vector3(
                 size.has(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_X])

@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline.itemdefinition;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -147,7 +148,7 @@ public class ItemShapeStruct extends StructPackage {
                     if (model.isFilled(x, y, z))
                         occupied[toCellIndex(x, y, z, sizeX, sizeY)] = true;
 
-                    for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++)
+                    for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
                         if (model.hasWall(axis, x, y, z))
                             occupied[toCellIndex(
                                     axis == 0 ? Math.min(x, sizeX - 1) : x,

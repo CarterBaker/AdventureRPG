@@ -1,5 +1,6 @@
 package application.bootstrap.shaderpipeline.texture;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.EngineSetting;
 
 public enum TextureMapType {
@@ -16,11 +17,11 @@ public enum TextureMapType {
 
     ALBEDO(EngineSetting.COLOR_CHANNEL_COUNT, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
             true, false, true),
-    NORMAL(EngineSetting.TEXTURE_NORMAL_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RG_RGTC2,
+    NORMAL(ShaderSetting.TEXTURE_NORMAL_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RG_RGTC2,
             true, true, false),
-    MATERIAL(EngineSetting.TEXTURE_SCALAR_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
+    MATERIAL(ShaderSetting.TEXTURE_SCALAR_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
             true, false, false),
-    EXTRA(EngineSetting.TEXTURE_SCALAR_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
+    EXTRA(ShaderSetting.TEXTURE_SCALAR_SOURCE_CHANNELS, EngineSetting.GL_COMPRESSED_RGBA_BPTC_UNORM,
             false, false, false);
 
     // Values

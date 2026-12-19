@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.function.UnaryOperator;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
@@ -9,10 +10,9 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -158,7 +158,7 @@ class CharacterClipBranch extends BranchPackage {
     private static void negate(ArpgObjectStruct trackArpg, AnimationChannel channel, int axis) {
 
         ArpgObjectStruct channelArpg = CharacterViewUtility.findObject(trackArpg, channel.getField());
-        String axisName = EngineSetting.ANIMATION_AXIS_NAMES[axis];
+        String axisName = AnimationSetting.ANIMATION_AXIS_NAMES[axis];
 
         if (channelArpg == null || !ArpgUtility.hasArray(channelArpg, axisName))
             return;
@@ -169,10 +169,10 @@ class CharacterClipBranch extends BranchPackage {
 
             ArpgObjectStruct keyArpg = keysArpg.get(i).getAsObject();
 
-            keyArpg.addProperty(EngineSetting.ANIMATION_FIELD_VALUE,
-                    -keyArpg.getAsValue(EngineSetting.ANIMATION_FIELD_VALUE).getAsDouble());
-            negateHandle(keyArpg, EngineSetting.ANIMATION_FIELD_IN);
-            negateHandle(keyArpg, EngineSetting.ANIMATION_FIELD_OUT);
+            keyArpg.addProperty(AnimationSetting.ANIMATION_FIELD_VALUE,
+                    -keyArpg.getAsValue(AnimationSetting.ANIMATION_FIELD_VALUE).getAsDouble());
+            negateHandle(keyArpg, AnimationSetting.ANIMATION_FIELD_IN);
+            negateHandle(keyArpg, AnimationSetting.ANIMATION_FIELD_OUT);
         }
     }
 

@@ -2,11 +2,12 @@ package application.bootstrap.entitypipeline.racemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
+import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceBoneTargetStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceDriveStruct;
-import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
-import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.entitypipeline.appearance.AppearanceExpressionStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceGenderStruct;
 import application.bootstrap.entitypipeline.appearance.AppearanceOptionKind;
@@ -22,6 +23,7 @@ import application.bootstrap.entitypipeline.feature.FeatureHandle;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.entitypipeline.featuremanager.FeatureManager;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.BoneSliderChannel;
 import application.bootstrap.geometrypipeline.rig.RigBoneStruct;
@@ -362,9 +364,9 @@ class AppearanceBuilder extends BuilderPackage {
 
         return new AppearanceBoneTargetStruct(
                 boneIndex,
-                kind == EngineSetting.BONE_SLIDER_KIND_MOVE ? unit : new Vector3(),
-                kind == EngineSetting.BONE_SLIDER_KIND_TURN ? unit : new Vector3(),
-                kind == EngineSetting.BONE_SLIDER_KIND_SIZE ? unit : new Vector3());
+                kind == GeometrySetting.BONE_SLIDER_KIND_MOVE ? unit : new Vector3(),
+                kind == GeometrySetting.BONE_SLIDER_KIND_TURN ? unit : new Vector3(),
+                kind == GeometrySetting.BONE_SLIDER_KIND_SIZE ? unit : new Vector3());
     }
 
     private void collectControls(
@@ -570,7 +572,7 @@ class AppearanceBuilder extends BuilderPackage {
             MeshHandle[] bodyMeshes,
             String sourceName) {
 
-        String key = EngineSetting.APPEARANCE_FIELD_EXPRESSIONS;
+        String key = AnimationSetting.APPEARANCE_FIELD_EXPRESSIONS;
         ArpgObjectStruct expressionsArpg = ArpgUtility.hasObject(appearanceArpg, key)
                 ? appearanceArpg.getAsObject(key)
                 : new ArpgObjectStruct();

@@ -1,6 +1,7 @@
 package application.bootstrap.vehiclepipeline.vehicle;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -189,7 +190,7 @@ public class VehiclePartStruct extends StructPackage {
         boolean maximum = bound >= EngineSetting.AXIS_COUNT;
         int value = getQuadCorner(quadIndex, 0, axis);
 
-        for (int corner = 1; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++)
+        for (int corner = 1; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++)
             value = maximum
                     ? Math.max(value, getQuadCorner(quadIndex, corner, axis))
                     : Math.min(value, getQuadCorner(quadIndex, corner, axis));

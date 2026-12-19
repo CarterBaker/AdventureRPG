@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
@@ -529,7 +530,7 @@ public final class TreeModelUtility extends EngineUtility {
 
     public static void markCover(FloatArrayList vertices, int start, float cover) {
         for (int i = start + EngineSetting.TREE_VERTEX_COVER_OFFSET; i < vertices.size();
-                i += EngineSetting.CHUNK_VERTEX_FLOAT_COUNT)
+                i += GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT)
             vertices.set(i, cover);
     }
 }

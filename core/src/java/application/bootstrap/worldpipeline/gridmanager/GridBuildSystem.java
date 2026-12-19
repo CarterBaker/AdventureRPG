@@ -8,6 +8,7 @@ import application.bootstrap.oceanpipeline.exposuremanager.ExposureManager;
 import application.bootstrap.oceanpipeline.turbulencemanager.TurbulenceManager;
 import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
@@ -214,7 +215,7 @@ class GridBuildSystem extends SystemPackage {
 
         settingsData.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) gridInstance.getRenderDistance());
         settingsData.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
-        settingsData.updateUniform(EngineSetting.UNIFORM_TEXTURE_ANISOTROPY, textureManager.getTextureAnisotropy());
+        settingsData.updateUniform(ShaderSetting.UNIFORM_TEXTURE_ANISOTROPY, textureManager.getTextureAnisotropy());
         uboManager.push(settingsData);
     }
 

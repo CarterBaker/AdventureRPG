@@ -1,5 +1,6 @@
 package editor.bootstrap.itemeditorpipeline.itemeditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelHitStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
@@ -160,7 +161,7 @@ class ItemEditBranch extends BranchPackage {
 
         SubVoxelModelStruct model = document.getModel();
 
-        if (model.getPartCount() >= EngineSetting.SUB_VOXEL_MAX_PARTS) {
+        if (model.getPartCount() >= GeometrySetting.SUB_VOXEL_MAX_PARTS) {
             itemEditorManager.setStatusMessage(EditorSetting.ITEM_EDITOR_MESSAGE_PART_LIMIT);
             return;
         }

@@ -7,6 +7,7 @@ import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import application.bootstrap.entitypipeline.animationtreemanager.AnimationTreeManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -19,8 +20,8 @@ import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocum
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -197,8 +198,8 @@ class CharacterWorkspaceBranch extends BranchPackage {
         ArpgArrayStruct layout = new ArpgArrayStruct();
         File file = resolveFile(modelName);
 
-        layout.add(EngineSetting.RIGGED_MESH_POSITION_FLOATS);
-        layout.add(EngineSetting.RIGGED_MESH_UV_FLOATS);
+        layout.add(GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+        layout.add(GeometrySetting.RIGGED_MESH_UV_FLOATS);
         sourceArpg.addProperty(EditorSetting.CHARACTER_MODEL_FIELD_RIG, mesh.getRigHandle().getRigName());
         sourceArpg.add(EditorSetting.CHARACTER_MODEL_FIELD_VAO, layout);
         file.getParentFile().mkdirs();

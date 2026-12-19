@@ -1,11 +1,11 @@
 package application.bootstrap.imagepipeline.imagemanager;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagehistory.ImageHistoryStruct;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -52,8 +52,8 @@ class ImageHistoryBranch extends BranchPackage {
         ObjectArrayList<ImageHistoryStruct> undoSteps = imageDocumentInstance.getUndoSteps();
 
         while (undoSteps.size() > 1
-                && (undoSteps.size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS
-                        || imageDocumentInstance.getHistoryPixels() > EngineSetting.IMAGE_HISTORY_MAX_PIXELS))
+                && (undoSteps.size() > ImageSetting.IMAGE_HISTORY_MAX_STEPS
+                        || imageDocumentInstance.getHistoryPixels() > ImageSetting.IMAGE_HISTORY_MAX_PIXELS))
             imageDocumentInstance.adjustHistoryPixels(-undoSteps.remove(0).getPixelCount());
     }
 

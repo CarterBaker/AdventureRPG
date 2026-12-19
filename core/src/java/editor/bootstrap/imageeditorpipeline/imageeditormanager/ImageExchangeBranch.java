@@ -6,6 +6,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
+import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasLibraryStruct;
@@ -15,9 +19,6 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScr
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import application.bootstrap.imagepipeline.util.ImageMap;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -62,7 +63,7 @@ class ImageExchangeBranch extends BranchPackage {
         // Directory
         this.exportRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EXPORT_DIRECTORY);
         this.textureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH);
-        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
+        this.bakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
 
         // Scratch
         this.compressionScratch = new TextureCompressionScratchStruct();

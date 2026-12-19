@@ -2,10 +2,10 @@ package application.bootstrap.renderpipeline.photofiltermanager;
 
 import java.io.File;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterData;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -36,7 +36,7 @@ class PhotoFilterBuilder extends BuilderPackage {
     ObjectArrayList<PhotoFilterHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct photoFilterArray = ArpgUtility.validateArray(rootArpg, EngineSetting.PHOTO_FILTER_ENTRIES);
+        ArpgArrayStruct photoFilterArray = ArpgUtility.validateArray(rootArpg, RenderSetting.PHOTO_FILTER_ENTRIES);
         ObjectArrayList<PhotoFilterHandle> photoFilters = new ObjectArrayList<>();
 
         for (int i = 0; i < photoFilterArray.size(); i++)
@@ -49,20 +49,20 @@ class PhotoFilterBuilder extends BuilderPackage {
 
     private PhotoFilterHandle parsePhotoFilter(ArpgObjectStruct photoFilterArpg) {
 
-        String photoFilterName = ArpgUtility.validateString(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_NAME);
+        String photoFilterName = ArpgUtility.validateString(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_NAME);
         short photoFilterID = photoFilterManager.registerPhotoFilterName(photoFilterName);
 
         PhotoFilterData photoFilterData = new PhotoFilterData(
                 photoFilterName,
                 photoFilterID,
-                ArpgUtility.getString(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_DISPLAY_NAME, photoFilterName),
+                ArpgUtility.getString(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_DISPLAY_NAME, photoFilterName),
                 parseMatrix(photoFilterName, photoFilterArpg),
-                ArpgUtility.getFloat(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_CONTRAST,
-                        EngineSetting.PHOTO_FILTER_DEFAULT_CONTRAST),
-                ArpgUtility.getFloat(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_VIGNETTE,
-                        EngineSetting.PHOTO_FILTER_DEFAULT_VIGNETTE),
-                ArpgUtility.getFloat(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_GRAIN,
-                        EngineSetting.PHOTO_FILTER_DEFAULT_GRAIN));
+                ArpgUtility.getFloat(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_CONTRAST,
+                        RenderSetting.PHOTO_FILTER_DEFAULT_CONTRAST),
+                ArpgUtility.getFloat(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_VIGNETTE,
+                        RenderSetting.PHOTO_FILTER_DEFAULT_VIGNETTE),
+                ArpgUtility.getFloat(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_GRAIN,
+                        RenderSetting.PHOTO_FILTER_DEFAULT_GRAIN));
 
         PhotoFilterHandle photoFilterHandle = create(PhotoFilterHandle.class);
 
@@ -73,12 +73,12 @@ class PhotoFilterBuilder extends BuilderPackage {
 
     private float[] parseMatrix(String photoFilterName, ArpgObjectStruct photoFilterArpg) {
 
-        float[] matrix = EngineSetting.PHOTO_FILTER_IDENTITY.clone();
+        float[] matrix = RenderSetting.PHOTO_FILTER_IDENTITY.clone();
 
-        if (!ArpgUtility.hasArray(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_MATRIX))
+        if (!ArpgUtility.hasArray(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_MATRIX))
             return matrix;
 
-        ArpgArrayStruct matrixArray = ArpgUtility.validateArray(photoFilterArpg, EngineSetting.PHOTO_FILTER_KEY_MATRIX);
+        ArpgArrayStruct matrixArray = ArpgUtility.validateArray(photoFilterArpg, RenderSetting.PHOTO_FILTER_KEY_MATRIX);
 
         if (matrixArray.size() != matrix.length)
             throwException("Photo filter \"" + photoFilterName + "\" has a matrix of " + matrixArray.size()

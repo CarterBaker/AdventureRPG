@@ -6,11 +6,13 @@ import application.bootstrap.furnishingpipeline.furnishing.FurnishingHandle;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -287,7 +289,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                         continue;
 
                     if (open && piece != ShipPiece.WALLS)
-                        layout.lowerOpeningSill(y * EngineSetting.SUB_BLOCK_SIZE);
+                        layout.lowerOpeningSill(y * GeometrySetting.SUB_BLOCK_SIZE);
 
                     grid.clear(x, y, z);
                 }
@@ -1007,7 +1009,7 @@ class ShipwrightFittingBranch extends BranchPackage {
             rails.addBox(back, minY, minZ, back + rail, maxY, minZ + rail);
             rails.addBox(back, minY, maxZ - rail, back + rail, maxY, maxZ);
             ladders.addQuad(
-                    stepX > 0 ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_X : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_X,
+                    stepX > 0 ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_X : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_X,
                     face, minY, maxZ, face, minY, minZ, face, maxY, minZ, face, maxY, maxZ);
             return;
         }
@@ -1018,7 +1020,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         rails.addBox(minX, minY, back, minX + rail, maxY, back + rail);
         rails.addBox(maxX - rail, minY, back, maxX, maxY, back + rail);
         ladders.addQuad(
-                stepZ > 0 ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_Z,
+                stepZ > 0 ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Z,
                 minX, minY, face, maxX, minY, face, maxX, maxY, face, minX, maxY, face);
     }
 
@@ -1139,7 +1141,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                     maxX, deckTop, Math.max(edge, face));
 
         rungs.addQuad(
-                starboard ? EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z : EngineSetting.SUB_VOXEL_FACE_NEGATIVE_Z,
+                starboard ? GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z : GeometrySetting.SUB_VOXEL_FACE_NEGATIVE_Z,
                 minX + inset, minY, face, maxX - inset, minY, face, maxX - inset, maxY, face, minX + inset, maxY,
                 face);
         ShipRopeUtility.addRope(ropes, minX + inset, minY, face, minX + inset, maxY, face);
@@ -1375,7 +1377,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
-            if (ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Y) * EngineSetting.SUB_BLOCK_SIZE
+            if (ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Y) * GeometrySetting.SUB_BLOCK_SIZE
                     >= layout.getDraft() || !isOutboard(layout, boxes, i))
                 continue;
 
@@ -1422,9 +1424,9 @@ class ShipwrightFittingBranch extends BranchPackage {
         addPanelBox(part, alongAxis, panelMax[alongAxis] - frame, panelMax[alongAxis], EngineSetting.AXIS_Y, frame,
                 frame);
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
-            boolean high = corner >= EngineSetting.QUAD_VERTEX_COUNT / 2;
+            boolean high = corner >= RenderSetting.QUAD_VERTEX_COUNT / 2;
             boolean far = corner % 2 == 1;
 
             resetPanelBox();
@@ -1454,7 +1456,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         int length = stem - stern + 1;
         int count = Math.max(1, Math.min(EngineSetting.SHIP_MAX_ANCHORS,
-                Math.round(length * EngineSetting.SUB_BLOCK_SIZE / EngineSetting.SHIP_ANCHOR_LENGTH_PER_ANCHOR)));
+                Math.round(length * GeometrySetting.SUB_BLOCK_SIZE / EngineSetting.SHIP_ANCHOR_LENGTH_PER_ANCHOR)));
         int setback = Math.max(1, Math.round(length * EngineSetting.SHIP_ANCHOR_SETBACK_SHARE));
 
         for (int anchor = 0; anchor < count; anchor++)

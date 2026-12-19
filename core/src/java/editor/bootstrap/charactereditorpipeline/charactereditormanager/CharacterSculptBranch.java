@@ -1,14 +1,16 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorShape;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.matrices.Matrix4;
@@ -114,7 +116,7 @@ class CharacterSculptBranch extends BranchPackage {
         this.hiddenScratch = new BooleanArrayList();
         this.edge2Value = new Long2IntOpenHashMap();
         this.edge2Value.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
-        this.cornerScratch = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.RIGGED_MESH_POSITION_FLOATS];
+        this.cornerScratch = new float[RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.RIGGED_MESH_POSITION_FLOATS];
         this.blendScratch = new Matrix4();
     }
 
@@ -237,7 +239,7 @@ class CharacterSculptBranch extends BranchPackage {
 
         for (int s = 0; s < transformVertices.size(); s++) {
 
-            int base = s * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int base = s * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             float weight = transformFactors.getFloat(s);
 
             transformPivot.add(
@@ -300,7 +302,7 @@ class CharacterSculptBranch extends BranchPackage {
 
             for (int s = 0; s < transformSelectedCount; s++) {
 
-                int base = s * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+                int base = s * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
                 float dx = normalScratch.x - transformStarts.getFloat(base);
                 float dy = normalScratch.y - transformStarts.getFloat(base + 1);
                 float dz = normalScratch.z - transformStarts.getFloat(base + 2);
@@ -357,7 +359,7 @@ class CharacterSculptBranch extends BranchPackage {
 
         transformVertices.size(transformSelectedCount);
         transformFactors.size(transformSelectedCount);
-        transformStarts.size(transformSelectedCount * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+        transformStarts.size(transformSelectedCount * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
         if (transformSkinning != null)
             transformInverses.size(transformSelectedCount * blendScratch.val.length);
@@ -370,7 +372,7 @@ class CharacterSculptBranch extends BranchPackage {
 
     private void restoreOrigin(RiggedMeshStruct mesh, int vertexIndex) {
 
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         mesh.setPosition(
                 vertexIndex,
@@ -426,7 +428,7 @@ class CharacterSculptBranch extends BranchPackage {
             Vector3 vector,
             float amount) {
 
-        int base = slot * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = slot * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float x = transformStarts.getFloat(base);
         float y = transformStarts.getFloat(base + 1);
         float z = transformStarts.getFloat(base + 2);
@@ -806,8 +808,8 @@ class CharacterSculptBranch extends BranchPackage {
 
         collectSelected(document, vertexList);
 
-        if (vertexList.size() < EngineSetting.QUAD_VERTEX_COUNT - 1
-                || vertexList.size() > EngineSetting.QUAD_VERTEX_COUNT) {
+        if (vertexList.size() < RenderSetting.QUAD_VERTEX_COUNT - 1
+                || vertexList.size() > RenderSetting.QUAD_VERTEX_COUNT) {
             characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_EDITOR_MESSAGE_FACE_VERTICES);
             return;
         }
@@ -1003,7 +1005,7 @@ class CharacterSculptBranch extends BranchPackage {
                     mesh.setFaceVertex(f, c, merged);
             }
 
-            faceFlags.add(countDistinctCorners(mesh, f) < EngineSetting.QUAD_VERTEX_COUNT - 1);
+            faceFlags.add(countDistinctCorners(mesh, f) < RenderSetting.QUAD_VERTEX_COUNT - 1);
         }
 
         mesh.removeFaces(faceFlags);

@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
@@ -112,7 +113,7 @@ class VehicleMooringBranch extends BranchPackage {
     // deeper
     private float findBottom(VehicleInstance vehicle, Vector3 hawse, float reach) {
 
-        float step = EngineSetting.SUB_BLOCK_SIZE;
+        float step = GeometrySetting.SUB_BLOCK_SIZE;
 
         for (float drop = step; drop <= reach; drop += step) {
 

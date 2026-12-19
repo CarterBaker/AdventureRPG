@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.materialmanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialData;
 import application.bootstrap.shaderpipeline.material.MaterialHandle;
 import application.bootstrap.shaderpipeline.shader.ShaderHandle;
@@ -54,14 +55,14 @@ class MaterialBuilder extends BuilderPackage {
             return;
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String shaderName = ArpgUtility.validateString(arpg, EngineSetting.MATERIAL_KEY_SHADER);
+        String shaderName = ArpgUtility.validateString(arpg, ShaderSetting.MATERIAL_KEY_SHADER);
         ShaderHandle shaderHandle = shaderManager.getShaderHandleFromShaderName(shaderName);
 
         // UBOs
         Object2ObjectOpenHashMap<String, UBOHandle> sourceUBOs = new Object2ObjectOpenHashMap<>();
 
-        if (arpg.has(EngineSetting.MATERIAL_KEY_UBOS)) {
-            ArpgObjectStruct ubosArpg = arpg.getAsObject(EngineSetting.MATERIAL_KEY_UBOS);
+        if (arpg.has(ShaderSetting.MATERIAL_KEY_UBOS)) {
+            ArpgObjectStruct ubosArpg = arpg.getAsObject(ShaderSetting.MATERIAL_KEY_UBOS);
 
             for (String uboName : ubosArpg.keySet())
                 sourceUBOs.put(uboName, uboManager.getUBOHandleFromUBOName(uboName));
@@ -73,9 +74,9 @@ class MaterialBuilder extends BuilderPackage {
         for (String uniformName : shaderUniforms.keySet())
             uniforms.put(uniformName, seedTileSampler(uniformName, shaderUniforms.get(uniformName).clone()));
 
-        if (arpg.has(EngineSetting.MATERIAL_KEY_UNIFORMS)) {
+        if (arpg.has(ShaderSetting.MATERIAL_KEY_UNIFORMS)) {
 
-            ArpgObjectStruct uniformsArpg = arpg.getAsObject(EngineSetting.MATERIAL_KEY_UNIFORMS);
+            ArpgObjectStruct uniformsArpg = arpg.getAsObject(ShaderSetting.MATERIAL_KEY_UNIFORMS);
 
             for (String uniformName : uniformsArpg.keySet()) {
 
@@ -89,11 +90,11 @@ class MaterialBuilder extends BuilderPackage {
                 UniformAttributeStruct<?> attribute = uniform.attribute();
 
                 if (isSamplerType(attribute.getUniformType())
-                        && uniformArpg.has(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE)
-                        && uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).isValue()
-                        && !uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsValue().isNumber()) {
+                        && uniformArpg.has(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE)
+                        && uniformArpg.get(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE).isValue()
+                        && !uniformArpg.get(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsValue().isNumber()) {
 
-                    String textureName = uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsString();
+                    String textureName = uniformArpg.get(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE).getAsString();
                     int gpuHandle = resolveTextureHandle(textureName, uniformName, materialName);
 
                     @SuppressWarnings("unchecked")

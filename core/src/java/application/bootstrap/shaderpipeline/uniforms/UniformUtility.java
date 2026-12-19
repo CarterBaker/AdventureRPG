@@ -1,5 +1,6 @@
 package application.bootstrap.shaderpipeline.uniforms;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix2DoubleUniform;
 import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix2Uniform;
 import application.bootstrap.shaderpipeline.uniforms.matrices.Matrix3DoubleUniform;
@@ -151,10 +152,10 @@ public final class UniformUtility extends EngineUtility {
             String uniformName,
             ArpgObjectStruct uniformArpg) {
 
-        if (!uniformArpg.has(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE))
+        if (!uniformArpg.has(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE))
             throwException("Uniform '" + uniformName + "' is missing its required value");
 
-        ArpgElementStruct valueElement = uniformArpg.get(EngineSetting.MATERIAL_KEY_UNIFORM_VALUE);
+        ArpgElementStruct valueElement = uniformArpg.get(ShaderSetting.MATERIAL_KEY_UNIFORM_VALUE);
 
         if (uniformAttributeStruct.getCount() > 1)
             applyArray(uniformAttributeStruct, valueElement);

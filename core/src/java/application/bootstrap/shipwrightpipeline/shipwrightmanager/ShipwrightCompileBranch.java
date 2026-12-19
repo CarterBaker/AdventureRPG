@@ -1,6 +1,7 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
@@ -282,13 +283,13 @@ class ShipwrightCompileBranch extends BranchPackage {
         for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
             widest = Math.max(widest, shipwrightHullBranch.findWidestSection(layout, x));
 
-        return widest * 2 * EngineSetting.SUB_BLOCK_SIZE;
+        return widest * 2 * GeometrySetting.SUB_BLOCK_SIZE;
     }
 
     // The height of the middle of the ballast laid evenly over the bottom deck, in model blocks
     private float resolveBallastHeight(ShipBlueprintStruct blueprint, float ballast) {
 
-        float octantArea = EngineSetting.SUB_BLOCK_SIZE * EngineSetting.SUB_BLOCK_SIZE;
+        float octantArea = GeometrySetting.SUB_BLOCK_SIZE * GeometrySetting.SUB_BLOCK_SIZE;
         float area = 0f;
 
         for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
@@ -297,7 +298,7 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         float depth = ballast / EngineSetting.SHIP_BALLAST_DENSITY / Math.max(area, octantArea);
 
-        return EngineSetting.SUB_BLOCK_SIZE + depth * 0.5f;
+        return GeometrySetting.SUB_BLOCK_SIZE + depth * 0.5f;
     }
 
     // Waterline \\
@@ -309,7 +310,7 @@ class ShipwrightCompileBranch extends BranchPackage {
             return;
 
         int layer = Math.max(0, Math.min(layout.getSectionLayers() - 1,
-                (int) Math.ceil(layout.getDraft() / EngineSetting.SUB_BLOCK_SIZE) - 1));
+                (int) Math.ceil(layout.getDraft() / GeometrySetting.SUB_BLOCK_SIZE) - 1));
         int stern = EngineSetting.INDEX_NOT_FOUND;
         int stem = EngineSetting.INDEX_NOT_FOUND;
         int fullest = EngineSetting.INDEX_NOT_FOUND;
@@ -336,8 +337,8 @@ class ShipwrightCompileBranch extends BranchPackage {
         if (stern == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        float length = (stem - stern + 1) * EngineSetting.SUB_BLOCK_SIZE;
-        float beam = widest * 2 * EngineSetting.SUB_BLOCK_SIZE;
+        float length = (stem - stern + 1) * GeometrySetting.SUB_BLOCK_SIZE;
+        float beam = widest * 2 * GeometrySetting.SUB_BLOCK_SIZE;
         float entry = (float) Math.toDegrees(Math.atan2(widest, stem - fullest + 1));
 
         layout.setWaterline(length, beam, entry);

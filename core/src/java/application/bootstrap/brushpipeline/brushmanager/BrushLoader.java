@@ -2,6 +2,7 @@ package application.bootstrap.brushpipeline.brushmanager;
 
 import java.io.File;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -28,7 +29,7 @@ class BrushLoader extends LoaderPackage {
     @Override
     protected void scan() {
 
-        this.root = new File(EngineSetting.BRUSH_PATH);
+        this.root = new File(ImageSetting.BRUSH_PATH);
 
         FileUtility.verifyDirectory(root, "Brush directory not found: " + root.getAbsolutePath());
 

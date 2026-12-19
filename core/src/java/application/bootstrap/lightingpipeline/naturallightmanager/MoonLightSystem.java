@@ -4,7 +4,7 @@ import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
-import engine.root.EngineSetting;
+import application.bootstrap.lightingpipeline.LightingSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -45,14 +45,14 @@ public class MoonLightSystem extends SystemPackage {
     protected void create() {
 
         // Settings
-        this.MOON_BRIGHTNESS_BASE = EngineSetting.MOON_BRIGHTNESS_BASE;
-        this.MOON_BRIGHTNESS_LUNAR_SCALE = EngineSetting.MOON_BRIGHTNESS_LUNAR_SCALE;
-        this.MOON_COLOR_R = EngineSetting.MOON_COLOR_R;
-        this.MOON_COLOR_G = EngineSetting.MOON_COLOR_G;
-        this.MOON_COLOR_B = EngineSetting.MOON_COLOR_B;
-        this.MOON_PHASE_MIN = EngineSetting.MOON_PHASE_MIN;
-        this.MOON_PHASE_MAX = EngineSetting.MOON_PHASE_MAX;
-        this.MOON_MAX_INTENSITY = EngineSetting.MOON_MAX_INTENSITY;
+        this.MOON_BRIGHTNESS_BASE = LightingSetting.MOON_BRIGHTNESS_BASE;
+        this.MOON_BRIGHTNESS_LUNAR_SCALE = LightingSetting.MOON_BRIGHTNESS_LUNAR_SCALE;
+        this.MOON_COLOR_R = LightingSetting.MOON_COLOR_R;
+        this.MOON_COLOR_G = LightingSetting.MOON_COLOR_G;
+        this.MOON_COLOR_B = LightingSetting.MOON_COLOR_B;
+        this.MOON_PHASE_MIN = LightingSetting.MOON_PHASE_MIN;
+        this.MOON_PHASE_MAX = LightingSetting.MOON_PHASE_MAX;
+        this.MOON_MAX_INTENSITY = LightingSetting.MOON_MAX_INTENSITY;
     }
 
     @Override

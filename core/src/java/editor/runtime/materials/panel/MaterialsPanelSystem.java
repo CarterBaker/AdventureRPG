@@ -7,6 +7,7 @@ import application.bootstrap.menupipeline.util.DimensionValueStruct;
 import application.bootstrap.menupipeline.util.DimensionVector2Struct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
@@ -280,7 +281,7 @@ public class MaterialsPanelSystem extends SystemPackage {
 
         MaterialDocumentStruct document = materialsManager.getChosenDocument();
         String materialName = materialsManager.getSelectedMaterial();
-        int separator = materialName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR);
+        int separator = materialName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR);
 
         if (document != null) {
             injectHeader(MaterialsSetting.ENTRY_DETAILS, document.getMaterialName());

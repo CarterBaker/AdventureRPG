@@ -2,16 +2,17 @@ package editor.runtime.charactereditor.paint;
 
 import java.util.Arrays;
 
-import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
-import application.kernel.inputpipeline.input.RawInputHandle;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
+import application.kernel.inputpipeline.input.RawInputHandle;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
+import editor.runtime.EditorSetting;
 import editor.runtime.charactereditor.meshview.CharacterEditorMeshViewSystem;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.viewcamera.ViewCameraSystem;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
@@ -77,7 +78,7 @@ public class CharacterEditorPaintSystem extends SystemPackage {
         this.face2Mirror = new IntArrayList();
         this.corners2Face = new Long2IntOpenHashMap();
         this.corners2Face.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
-        this.cornerScratch = new int[EngineSetting.QUAD_VERTEX_COUNT];
+        this.cornerScratch = new int[RenderSetting.QUAD_VERTEX_COUNT];
 
         // Screen
         this.screens = new FloatArrayList();

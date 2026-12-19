@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -22,11 +23,11 @@ public class SubBlockUtility extends EngineUtility {
 
     // Settings
     public static final int DIVISIONS = EngineSetting.SUB_BLOCK_DIVISIONS;
-    public static final int OCTANT_COUNT = EngineSetting.SUB_BLOCK_OCTANT_COUNT;
-    public static final int MASK_EMPTY = EngineSetting.SUB_BLOCK_MASK_EMPTY;
-    public static final int MASK_FULL = EngineSetting.SUB_BLOCK_MASK_FULL;
-    public static final int MASK_REFUSED = EngineSetting.SUB_BLOCK_MASK_REFUSED;
-    public static final float SIZE = EngineSetting.SUB_BLOCK_SIZE;
+    public static final int OCTANT_COUNT = GeometrySetting.SUB_BLOCK_OCTANT_COUNT;
+    public static final int MASK_EMPTY = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
+    public static final int MASK_FULL = GeometrySetting.SUB_BLOCK_MASK_FULL;
+    public static final int MASK_REFUSED = GeometrySetting.SUB_BLOCK_MASK_REFUSED;
+    public static final float SIZE = GeometrySetting.SUB_BLOCK_SIZE;
 
     // Octant \\
 

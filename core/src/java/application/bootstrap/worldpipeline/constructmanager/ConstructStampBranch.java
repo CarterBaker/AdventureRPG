@@ -7,6 +7,7 @@ import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.possessionmanager.PossessionManager;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -241,7 +242,7 @@ class ConstructStampBranch extends BranchPackage {
                     subChunks, (int) localX, worldY, (int) localZ,
                     ConstructPlacementUtility.resolveBlockID(architectureHandle, blockSlotIDs[i], blockIDs[i]),
                     ConstructPlacementUtility.rotateOrientation(blockOrientations[i], quarterTurns),
-                    ConstructPlacementUtility.rotateMask(blockMasks[i] & EngineSetting.SUB_BLOCK_MASK_FULL,
+                    ConstructPlacementUtility.rotateMask(blockMasks[i] & GeometrySetting.SUB_BLOCK_MASK_FULL,
                             quarterTurns),
                     geometry == DynamicGeometryType.LIQUID);
             ChunkWriteUtility.writeCoverage(subChunks, (int) localX, worldY, (int) localZ, blockCoverages[i]);
@@ -295,7 +296,7 @@ class ConstructStampBranch extends BranchPackage {
             int packedXYZ = Coordinate3Int.pack(localX, worldY % chunkSize, localZ);
 
             if (blockManager.getGeometryFromBlockID(subChunk.getBlock(packedXYZ)) == DynamicGeometryType.FULL
-                    && subChunk.getSubBlockMask(packedXYZ) == EngineSetting.SUB_BLOCK_MASK_FULL)
+                    && subChunk.getSubBlockMask(packedXYZ) == GeometrySetting.SUB_BLOCK_MASK_FULL)
                 return worldY;
         }
 

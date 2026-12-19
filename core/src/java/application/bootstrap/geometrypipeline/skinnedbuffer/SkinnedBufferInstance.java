@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.skinnedbuffer;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.EngineSetting;
@@ -48,8 +49,8 @@ public class SkinnedBufferInstance extends InstancePackage {
 
         System.arraycopy(
                 modelMatrix.val, 0,
-                skinnedBufferData.getInstanceData(), index * EngineSetting.SKINNED_INSTANCE_FLOATS,
-                EngineSetting.SKINNED_INSTANCE_MODEL_FLOATS);
+                skinnedBufferData.getInstanceData(), index * GeometrySetting.SKINNED_INSTANCE_FLOATS,
+                GeometrySetting.SKINNED_INSTANCE_MODEL_FLOATS);
         writePaletteRow(index, skinnedAppearanceStruct, skinningMatrices);
 
         skinnedBufferData.setInstanceCount(index + 1);
@@ -76,7 +77,7 @@ public class SkinnedBufferInstance extends InstancePackage {
         for (int bone = 0; bone < boneCount; bone++)
             skinningMatrices[bone].writeAffineRows(
                     paletteData,
-                    base + bone * EngineSetting.SKINNED_BONE_TEXELS_PER_BONE * EngineSetting.COLOR_CHANNEL_COUNT);
+                    base + bone * GeometrySetting.SKINNED_BONE_TEXELS_PER_BONE * EngineSetting.COLOR_CHANNEL_COUNT);
     }
 
     // Growth \\
@@ -85,7 +86,7 @@ public class SkinnedBufferInstance extends InstancePackage {
 
         int newMax = skinnedBufferData.getMaxInstances() * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR;
 
-        float[] grownInstances = new float[newMax * EngineSetting.SKINNED_INSTANCE_FLOATS];
+        float[] grownInstances = new float[newMax * GeometrySetting.SKINNED_INSTANCE_FLOATS];
 
         System.arraycopy(
                 skinnedBufferData.getInstanceData(), 0,

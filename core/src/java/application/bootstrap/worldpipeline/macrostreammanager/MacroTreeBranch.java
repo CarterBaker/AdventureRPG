@@ -1,5 +1,8 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeStandInUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
 import application.bootstrap.worldpipeline.tree.TreeStandIn;
@@ -7,9 +10,7 @@ import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TreeImpostorUtility;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.worldpipeline.util.TreeSkeletonUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeStandInUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
@@ -224,7 +225,7 @@ public class MacroTreeBranch extends BranchPackage {
         if (wetCorners == 0)
             return false;
 
-        if (wetCorners == EngineSetting.QUAD_VERTEX_COUNT)
+        if (wetCorners == RenderSetting.QUAD_VERTEX_COUNT)
             return true;
 
         TerrainSurfaceSampleStruct sample = scratch.sample;

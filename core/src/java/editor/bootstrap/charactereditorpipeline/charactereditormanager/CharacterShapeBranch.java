@@ -1,12 +1,13 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.toolpipeline.util.EditorTool;
-import editor.runtime.characterview.util.CharacterPoseUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterPoseUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.matrices.Matrix4;
@@ -138,7 +139,7 @@ class CharacterShapeBranch extends BranchPackage {
         this.skinningMatrices = skinningMatrices;
 
         int vertexCount = mesh.getVertexCount();
-        int floats = vertexCount * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int floats = vertexCount * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         characterHistoryBranch.begin(document);
         positions.clear();
@@ -219,7 +220,7 @@ class CharacterShapeBranch extends BranchPackage {
     private void resolveMove(EditorTool tool, int vertexIndex, float strength, CharacterStampStruct stamp) {
 
         float reach = strength * stamp.getRadius() * stamp.getDirection();
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float x = positions.getFloat(base);
         float y = positions.getFloat(base + 1);
         float z = positions.getFloat(base + 2);
@@ -303,7 +304,7 @@ class CharacterShapeBranch extends BranchPackage {
 
     private void accumulate(int vertexIndex, float dx, float dy, float dz) {
 
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         if (shares.getFloat(vertexIndex) == 0f)
             touched.add(vertexIndex);
@@ -323,10 +324,10 @@ class CharacterShapeBranch extends BranchPackage {
         for (int i = 0; i < touched.size(); i++) {
 
             int vertexIndex = touched.getInt(i);
-            int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             float share = shares.getFloat(vertexIndex);
 
-            for (int axis = 0; axis < EngineSetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
+            for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
                 bind.set(base + axis, bind.getFloat(base + axis) + accumulated.getFloat(base + axis) / share);
                 accumulated.set(base + axis, 0f);
             }
@@ -348,7 +349,7 @@ class CharacterShapeBranch extends BranchPackage {
     // matrix while posed, the bind position itself otherwise
     private void placeSurface(int vertexIndex, float x, float y, float z) {
 
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         if (skinningMatrices == null)
             pointScratch.set(x, y, z);
@@ -375,7 +376,7 @@ class CharacterShapeBranch extends BranchPackage {
         for (int i = 0; i < vertices.size(); i++) {
 
             int vertexIndex = vertices.getInt(i);
-            int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             float strength = strengths.getFloat(i);
 
             areaCenter.add(
@@ -409,10 +410,10 @@ class CharacterShapeBranch extends BranchPackage {
     // A quad's facing across its diagonals, as its winding gives it, scaled by its size
     private void resolveFaceNormal(int faceIndex, Vector3 out) {
 
-        int a = mesh.getFaceVertex(faceIndex, 0) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int b = mesh.getFaceVertex(faceIndex, 1) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int c = mesh.getFaceVertex(faceIndex, 2) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int d = mesh.getFaceVertex(faceIndex, 3) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int a = mesh.getFaceVertex(faceIndex, 0) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int b = mesh.getFaceVertex(faceIndex, 1) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int c = mesh.getFaceVertex(faceIndex, 2) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int d = mesh.getFaceVertex(faceIndex, 3) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         float ux = positions.getFloat(c) - positions.getFloat(a);
         float uy = positions.getFloat(c + 1) - positions.getFloat(a + 1);
         float uz = positions.getFloat(c + 2) - positions.getFloat(a + 2);
@@ -427,7 +428,7 @@ class CharacterShapeBranch extends BranchPackage {
 
         int start = neighbourStarts.getInt(vertexIndex);
         int end = neighbourStarts.getInt(vertexIndex + 1);
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         if (start == end) {
             out.set(positions.getFloat(base), positions.getFloat(base + 1), positions.getFloat(base + 2));
@@ -438,7 +439,7 @@ class CharacterShapeBranch extends BranchPackage {
 
         for (int i = start; i < end; i++) {
 
-            int neighbour = neighbours.getInt(i) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int neighbour = neighbours.getInt(i) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             out.add(
                     positions.getFloat(neighbour),

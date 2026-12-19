@@ -20,8 +20,9 @@ directional light state to the GPU.
 | `naturallightmanager/StarSphereSystem` | Turns the fixed star sphere by the grid's local sidereal time |
 | `directionallight/DirectionalLightStruct` | One light's direction, colour and intensity, one instance each for sun and moon, reused every frame |
 
-Constants: the `// Lighting \\` header of `EngineSetting`. The celestial values the calendar pipeline reads live under
-`// Calendar \\`.
+Constants: `LightingSetting` beside `LightingPipeline` (Natural Light Uniforms, Moon Light). The celestial values the
+calendar pipeline reads live under `EngineSetting`'s `// Calendar \\`; the luminance weights and degrees in a turn are
+`EngineSetting`'s shared values.
 
 ## Traps
 

@@ -1,20 +1,21 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.entitypipeline.feature.FeatureSlot;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigData;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigPartStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.runtime.EditorSetting;
 import editor.runtime.label.LabelUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import engine.util.arpg.ArpgUtility;
+import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -147,7 +148,7 @@ class CharacterRegionBranch extends BranchPackage {
 
     private CharacterRegionStruct buildHairRegion(int index) {
         return new CharacterRegionStruct(
-                EngineSetting.RIG_PART_RESERVED_HAIR,
+                AnimationSetting.RIG_PART_RESERVED_HAIR,
                 EditorSetting.CHARACTER_REGION_LABEL_HAIR,
                 index,
                 FeatureSlot.HAIR,

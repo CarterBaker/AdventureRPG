@@ -2,9 +2,11 @@ package application.bootstrap.geometrypipeline.meshmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
@@ -37,22 +39,22 @@ class RiggedMeshArpgUtility extends EngineUtility {
     // Detection \\
 
     static boolean isRigged(ArpgObjectStruct meshArpg) {
-        return meshArpg.has(EngineSetting.MESH_KEY_RIG) && !meshArpg.get(EngineSetting.MESH_KEY_RIG).isNull();
+        return meshArpg.has(GeometrySetting.MESH_KEY_RIG) && !meshArpg.get(GeometrySetting.MESH_KEY_RIG).isNull();
     }
 
     static String getRigName(ArpgObjectStruct meshArpg) {
-        return ArpgUtility.validateString(meshArpg, EngineSetting.MESH_KEY_RIG);
+        return ArpgUtility.validateString(meshArpg, GeometrySetting.MESH_KEY_RIG);
     }
 
     // Parse \\
 
     static RiggedMeshStruct parse(ArpgObjectStruct meshArpg, RigHandle rigHandle, String sourceName) {
 
-        if (meshArpg.has(EngineSetting.MESH_KEY_IBO) && !meshArpg.get(EngineSetting.MESH_KEY_IBO).isNull())
+        if (meshArpg.has(GeometrySetting.MESH_KEY_IBO) && !meshArpg.get(GeometrySetting.MESH_KEY_IBO).isNull())
             throwException("Rigged mesh declares an 'ibo' — its indices come from its quads alone. File: "
                     + sourceName);
 
-        ArpgObjectStruct geometryArpg = ArpgUtility.validateObject(meshArpg, EngineSetting.MESH_KEY_MESH);
+        ArpgObjectStruct geometryArpg = ArpgUtility.validateObject(meshArpg, GeometrySetting.MESH_KEY_MESH);
         RiggedMeshStruct riggedMeshStruct = new RiggedMeshStruct(rigHandle);
 
         parseGeometry(riggedMeshStruct, geometryArpg, sourceName);
@@ -65,14 +67,14 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
     static int[] parseNormals(ArpgObjectStruct meshArpg, RiggedMeshStruct riggedMeshStruct) {
 
-        if (!ArpgUtility.hasObject(meshArpg, EngineSetting.MESH_KEY_MESH)
-                || !ArpgUtility.hasBuffer(meshArpg.getAsObject(EngineSetting.MESH_KEY_MESH),
-                EngineSetting.MESH_KEY_NORMALS))
+        if (!ArpgUtility.hasObject(meshArpg, GeometrySetting.MESH_KEY_MESH)
+                || !ArpgUtility.hasBuffer(meshArpg.getAsObject(GeometrySetting.MESH_KEY_MESH),
+                GeometrySetting.MESH_KEY_NORMALS))
             return null;
 
         ArpgBufferStruct normals =
-                meshArpg.getAsObject(EngineSetting.MESH_KEY_MESH).get(EngineSetting.MESH_KEY_NORMALS).getAsBuffer();
-        int cornerCount = riggedMeshStruct.getFaceCount() * EngineSetting.QUAD_VERTEX_COUNT;
+                meshArpg.getAsObject(GeometrySetting.MESH_KEY_MESH).get(GeometrySetting.MESH_KEY_NORMALS).getAsBuffer();
+        int cornerCount = riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (normals.getBufferType() != ArpgBufferType.INT32 || normals.size() != cornerCount)
             return null;
@@ -90,23 +92,24 @@ class RiggedMeshArpgUtility extends EngineUtility {
             ArpgObjectStruct geometryArpg,
             String sourceName) {
 
-        ArpgBufferStruct positions = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_POSITIONS,
+        ArpgBufferStruct positions = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_POSITIONS,
                 ArpgBufferType.FLOAT32);
-        ArpgBufferStruct quads = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUADS);
-        ArpgBufferStruct quadTextures = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUAD_TEXTURES);
-        ArpgBufferStruct quadZones = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUAD_ZONES);
-        ArpgBufferStruct uvFlags = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUAD_UV_FLAGS);
-        ArpgBufferStruct uvs = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_QUAD_UVS,
+        ArpgBufferStruct quads = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUADS);
+        ArpgBufferStruct quadTextures = ArpgUtility.validateBuffer(geometryArpg,
+                GeometrySetting.MESH_KEY_QUAD_TEXTURES);
+        ArpgBufferStruct quadZones = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUAD_ZONES);
+        ArpgBufferStruct uvFlags = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUAD_UV_FLAGS);
+        ArpgBufferStruct uvs = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_QUAD_UVS,
                 ArpgBufferType.FLOAT32);
-        ArpgBufferStruct faceCorners = ArpgUtility.getBuffer(geometryArpg, EngineSetting.MESH_KEY_FACE_CORNERS);
-        ArpgArrayStruct texturesArpg = ArpgUtility.validateArray(geometryArpg, EngineSetting.MESH_KEY_TEXTURES);
-        ArpgArrayStruct zonesArpg = ArpgUtility.validateArray(geometryArpg, EngineSetting.MESH_KEY_ZONES);
-        int vertexCount = positions.size() / EngineSetting.RIGGED_MESH_POSITION_FLOATS;
-        int faceCount = quads.size() / EngineSetting.QUAD_VERTEX_COUNT;
-        int uvFloats = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.RIGGED_MESH_UV_FLOATS;
+        ArpgBufferStruct faceCorners = ArpgUtility.getBuffer(geometryArpg, GeometrySetting.MESH_KEY_FACE_CORNERS);
+        ArpgArrayStruct texturesArpg = ArpgUtility.validateArray(geometryArpg, GeometrySetting.MESH_KEY_TEXTURES);
+        ArpgArrayStruct zonesArpg = ArpgUtility.validateArray(geometryArpg, GeometrySetting.MESH_KEY_ZONES);
+        int vertexCount = positions.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
+        int faceCount = quads.size() / RenderSetting.QUAD_VERTEX_COUNT;
+        int uvFloats = RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.RIGGED_MESH_UV_FLOATS;
 
-        if (positions.size() % EngineSetting.RIGGED_MESH_POSITION_FLOATS != 0
-                || quads.size() % EngineSetting.QUAD_VERTEX_COUNT != 0
+        if (positions.size() % GeometrySetting.RIGGED_MESH_POSITION_FLOATS != 0
+                || quads.size() % RenderSetting.QUAD_VERTEX_COUNT != 0
                 || quadTextures.size() != faceCount
                 || quadZones.size() != faceCount
                 || uvFlags.size() != faceCount
@@ -124,7 +127,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
         for (int v = 0; v < vertexCount; v++) {
 
-            int base = v * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int base = v * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             riggedMeshStruct.addVertex(
                     positions.getFloat(base + EngineSetting.AXIS_X), positions.getFloat(base + EngineSetting.AXIS_Y),
@@ -135,7 +138,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
         for (int f = 0; f < faceCount; f++) {
 
-            int base = f * EngineSetting.QUAD_VERTEX_COUNT;
+            int base = f * RenderSetting.QUAD_VERTEX_COUNT;
             int texture = quadTextures.getInt(f);
             int zone = quadZones.getInt(f);
 
@@ -143,25 +146,25 @@ class RiggedMeshArpgUtility extends EngineUtility {
                 throwException("Rigged mesh quad " + f + " names a texture or zone the file does not list. File: "
                         + sourceName);
 
-            int corners = faceCorners != null ? faceCorners.getInt(f) : EngineSetting.QUAD_VERTEX_COUNT;
+            int corners = faceCorners != null ? faceCorners.getInt(f) : RenderSetting.QUAD_VERTEX_COUNT;
 
-            if (corners != EngineSetting.QUAD_VERTEX_COUNT && corners != EngineSetting.TRIANGLE_VERTEX_COUNT)
+            if (corners != RenderSetting.QUAD_VERTEX_COUNT && corners != RenderSetting.TRIANGLE_VERTEX_COUNT)
                 throwException("Rigged mesh face " + f + " has " + corners + " corners; a face takes 3 or 4. File: "
                         + sourceName);
 
-            int faceIndex = corners == EngineSetting.TRIANGLE_VERTEX_COUNT
+            int faceIndex = corners == RenderSetting.TRIANGLE_VERTEX_COUNT
                     ? riggedMeshStruct.addTriangle(
                             validateVertex(riggedMeshStruct, quads.getInt(base), sourceName),
                             validateVertex(riggedMeshStruct, quads.getInt(base + 1), sourceName),
-                            validateVertex(riggedMeshStruct, quads.getInt(base + EngineSetting.QUAD_CORNER_THIRD),
+                            validateVertex(riggedMeshStruct, quads.getInt(base + GeometrySetting.QUAD_CORNER_THIRD),
                             sourceName),
                             textures[texture])
                     : riggedMeshStruct.addFace(
                             validateVertex(riggedMeshStruct, quads.getInt(base), sourceName),
                             validateVertex(riggedMeshStruct, quads.getInt(base + 1), sourceName),
-                            validateVertex(riggedMeshStruct, quads.getInt(base + EngineSetting.QUAD_CORNER_THIRD),
+                            validateVertex(riggedMeshStruct, quads.getInt(base + GeometrySetting.QUAD_CORNER_THIRD),
                             sourceName),
-                            validateVertex(riggedMeshStruct, quads.getInt(base + EngineSetting.QUAD_CORNER_FOURTH),
+                            validateVertex(riggedMeshStruct, quads.getInt(base + GeometrySetting.QUAD_CORNER_FOURTH),
                             sourceName),
                             textures[texture]);
 
@@ -169,37 +172,40 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
             int uvFlag = uvFlags.getInt(f);
 
-            if ((uvFlag & EngineSetting.RIGGED_MESH_UV_AUTHORED_BIT) == 0)
+            if ((uvFlag & GeometrySetting.RIGGED_MESH_UV_AUTHORED_BIT) == 0)
                 continue;
 
             if (uvBase + uvFloats > uvs.size())
                 throwException("Rigged mesh lists fewer UVs than its quads author. File: " + sourceName);
 
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
                 riggedMeshStruct.setFaceUV(
                         faceIndex,
                         c,
-                        uvs.getFloat(uvBase + c * EngineSetting.RIGGED_MESH_UV_FLOATS),
-                        uvs.getFloat(uvBase + c * EngineSetting.RIGGED_MESH_UV_FLOATS + 1));
+                        uvs.getFloat(uvBase + c * GeometrySetting.RIGGED_MESH_UV_FLOATS),
+                        uvs.getFloat(uvBase + c * GeometrySetting.RIGGED_MESH_UV_FLOATS + 1));
 
-            riggedMeshStruct.setFacePins(faceIndex, uvFlag >> EngineSetting.RIGGED_MESH_UV_PIN_SHIFT);
+            riggedMeshStruct.setFacePins(faceIndex, uvFlag >> GeometrySetting.RIGGED_MESH_UV_PIN_SHIFT);
             uvBase += uvFloats;
         }
 
         parseSeams(riggedMeshStruct, geometryArpg, sourceName);
     }
 
-    private static void parseSeams(RiggedMeshStruct riggedMeshStruct, ArpgObjectStruct geometryArpg, String sourceName) {
+    private static void parseSeams(
+            RiggedMeshStruct riggedMeshStruct,
+            ArpgObjectStruct geometryArpg,
+            String sourceName) {
 
-        ArpgBufferStruct seams = ArpgUtility.getBuffer(geometryArpg, EngineSetting.MESH_KEY_SEAMS);
+        ArpgBufferStruct seams = ArpgUtility.getBuffer(geometryArpg, GeometrySetting.MESH_KEY_SEAMS);
 
         if (seams == null)
             return;
 
-        if (seams.size() % EngineSetting.RIGGED_MESH_SEAM_VERTICES != 0)
+        if (seams.size() % GeometrySetting.RIGGED_MESH_SEAM_VERTICES != 0)
             throwException("Rigged mesh seams must come in vertex pairs. File: " + sourceName);
 
-        for (int i = 0; i < seams.size(); i += EngineSetting.RIGGED_MESH_SEAM_VERTICES)
+        for (int i = 0; i < seams.size(); i += GeometrySetting.RIGGED_MESH_SEAM_VERTICES)
             riggedMeshStruct.setSeam(
                     validateVertex(riggedMeshStruct, seams.getInt(i), sourceName),
                     validateVertex(riggedMeshStruct, seams.getInt(i + 1), sourceName),
@@ -211,11 +217,11 @@ class RiggedMeshArpgUtility extends EngineUtility {
             ArpgObjectStruct geometryArpg,
             String sourceName) {
 
-        ArpgArrayStruct bonesArpg = ArpgUtility.validateArray(geometryArpg, EngineSetting.MESH_KEY_BONES);
-        ArpgBufferStruct counts = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_INFLUENCE_COUNTS);
-        ArpgBufferStruct bones = ArpgUtility.validateBuffer(geometryArpg, EngineSetting.MESH_KEY_INFLUENCE_BONES);
+        ArpgArrayStruct bonesArpg = ArpgUtility.validateArray(geometryArpg, GeometrySetting.MESH_KEY_BONES);
+        ArpgBufferStruct counts = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_INFLUENCE_COUNTS);
+        ArpgBufferStruct bones = ArpgUtility.validateBuffer(geometryArpg, GeometrySetting.MESH_KEY_INFLUENCE_BONES);
         ArpgBufferStruct weights = ArpgUtility.validateBuffer(
-                geometryArpg, EngineSetting.MESH_KEY_INFLUENCE_WEIGHTS, ArpgBufferType.FLOAT32);
+                geometryArpg, GeometrySetting.MESH_KEY_INFLUENCE_WEIGHTS, ArpgBufferType.FLOAT32);
         RigHandle rigHandle = riggedMeshStruct.getRigHandle();
         int[] rigBones = new int[bonesArpg.size()];
 
@@ -240,10 +246,10 @@ class RiggedMeshArpgUtility extends EngineUtility {
             int influenceCount = counts.getInt(v);
             float weightSum = 0f;
 
-            if (influenceCount == 0 || influenceCount > EngineSetting.MAX_BONE_INFLUENCES
+            if (influenceCount == 0 || influenceCount > GeometrySetting.MAX_BONE_INFLUENCES
                     || cursor + influenceCount > bones.size())
                 throwException("Rigged mesh vertex " + v + " must hold between 1 and "
-                        + EngineSetting.MAX_BONE_INFLUENCES + " bone influences, found " + influenceCount
+                        + GeometrySetting.MAX_BONE_INFLUENCES + " bone influences, found " + influenceCount
                         + " in file: " + sourceName);
 
             for (int i = 0; i < influenceCount; i++) {
@@ -265,12 +271,15 @@ class RiggedMeshArpgUtility extends EngineUtility {
         }
     }
 
-    private static void parseMasks(RiggedMeshStruct riggedMeshStruct, ArpgObjectStruct geometryArpg, String sourceName) {
+    private static void parseMasks(
+            RiggedMeshStruct riggedMeshStruct,
+            ArpgObjectStruct geometryArpg,
+            String sourceName) {
 
-        if (!ArpgUtility.hasObject(geometryArpg, EngineSetting.MESH_KEY_MASKS))
+        if (!ArpgUtility.hasObject(geometryArpg, GeometrySetting.MESH_KEY_MASKS))
             return;
 
-        ArpgObjectStruct masksArpg = geometryArpg.getAsObject(EngineSetting.MESH_KEY_MASKS);
+        ArpgObjectStruct masksArpg = geometryArpg.getAsObject(GeometrySetting.MESH_KEY_MASKS);
 
         for (String channelName : masksArpg.keySet()) {
 
@@ -281,8 +290,8 @@ class RiggedMeshArpgUtility extends EngineUtility {
                         + sourceName);
 
             ArpgObjectStruct channelArpg = masksArpg.getAsObject(channelName);
-            ArpgBufferStruct vertices = ArpgUtility.validateBuffer(channelArpg, EngineSetting.MESH_KEY_VERTICES);
-            ArpgBufferStruct values = ArpgUtility.validateBuffer(channelArpg, EngineSetting.MESH_KEY_VALUES,
+            ArpgBufferStruct vertices = ArpgUtility.validateBuffer(channelArpg, GeometrySetting.MESH_KEY_VERTICES);
+            ArpgBufferStruct values = ArpgUtility.validateBuffer(channelArpg, GeometrySetting.MESH_KEY_VALUES,
                     ArpgBufferType.FLOAT32);
 
             if (values.size() != vertices.size())
@@ -300,27 +309,27 @@ class RiggedMeshArpgUtility extends EngineUtility {
             ArpgObjectStruct geometryArpg,
             String sourceName) {
 
-        if (!ArpgUtility.hasObject(geometryArpg, EngineSetting.MESH_KEY_MORPHS))
+        if (!ArpgUtility.hasObject(geometryArpg, GeometrySetting.MESH_KEY_MORPHS))
             return;
 
-        ArpgObjectStruct morphsArpg = geometryArpg.getAsObject(EngineSetting.MESH_KEY_MORPHS);
+        ArpgObjectStruct morphsArpg = geometryArpg.getAsObject(GeometrySetting.MESH_KEY_MORPHS);
 
         for (String morphName : morphsArpg.keySet()) {
 
             ArpgObjectStruct morphArpg = morphsArpg.getAsObject(morphName);
-            ArpgBufferStruct vertices = ArpgUtility.validateBuffer(morphArpg, EngineSetting.MESH_KEY_VERTICES);
-            ArpgBufferStruct deltas = ArpgUtility.validateBuffer(morphArpg, EngineSetting.MESH_KEY_DELTAS,
+            ArpgBufferStruct vertices = ArpgUtility.validateBuffer(morphArpg, GeometrySetting.MESH_KEY_VERTICES);
+            ArpgBufferStruct deltas = ArpgUtility.validateBuffer(morphArpg, GeometrySetting.MESH_KEY_DELTAS,
                     ArpgBufferType.FLOAT32);
             int morphIndex = riggedMeshStruct.resolveMorph(morphName);
 
-            if (deltas.size() != vertices.size() * EngineSetting.RIGGED_MESH_POSITION_FLOATS)
+            if (deltas.size() != vertices.size() * GeometrySetting.RIGGED_MESH_POSITION_FLOATS)
                 throwException("Morph \"" + morphName + "\" lists " + vertices.size() + " vertices but "
                         + deltas.size() + " delta floats, expected three per vertex. File: " + sourceName);
 
             for (int i = 0; i < vertices.size(); i++) {
 
                 int vertexIndex = validateVertex(riggedMeshStruct, vertices.getInt(i), sourceName);
-                int base = i * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+                int base = i * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
                 if (riggedMeshStruct.findMorphEntry(morphIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)
                     throwException("Morph \"" + morphName + "\" lists vertex " + vertexIndex + " twice. File: "
@@ -338,8 +347,8 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
     private static int findMaskChannel(String channelName) {
 
-        for (int i = 0; i < EngineSetting.RIGGED_MESH_MASK_CHANNELS.length; i++)
-            if (EngineSetting.RIGGED_MESH_MASK_CHANNELS[i].equals(channelName))
+        for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; i++)
+            if (GeometrySetting.RIGGED_MESH_MASK_CHANNELS[i].equals(channelName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -376,15 +385,18 @@ class RiggedMeshArpgUtility extends EngineUtility {
         ArpgObjectStruct geometryArpg = writeGeometry(riggedMeshStruct, boneNames);
 
         for (String key : sourceArpg.keySet())
-            meshArpg.add(key, key.equals(EngineSetting.MESH_KEY_MESH) ? geometryArpg : sourceArpg.get(key).deepCopy());
+            meshArpg.add(key,
+                    key.equals(GeometrySetting.MESH_KEY_MESH) ? geometryArpg : sourceArpg.get(key).deepCopy());
 
-        if (!meshArpg.has(EngineSetting.MESH_KEY_MESH))
-            meshArpg.add(EngineSetting.MESH_KEY_MESH, geometryArpg);
+        if (!meshArpg.has(GeometrySetting.MESH_KEY_MESH))
+            meshArpg.add(GeometrySetting.MESH_KEY_MESH, geometryArpg);
 
         return meshArpg;
     }
 
-    private static ArpgObjectStruct writeGeometry(RiggedMeshStruct riggedMeshStruct, ObjectArrayList<String> boneNames) {
+    private static ArpgObjectStruct writeGeometry(
+            RiggedMeshStruct riggedMeshStruct,
+            ObjectArrayList<String> boneNames) {
 
         ArpgObjectStruct geometryArpg = new ArpgObjectStruct();
         int[] fileVertices = resolveFileVertices(riggedMeshStruct);
@@ -397,15 +409,15 @@ class RiggedMeshArpgUtility extends EngineUtility {
         ArpgObjectStruct morphsArpg = writeMorphs(riggedMeshStruct, fileVertices);
 
         if (masksArpg.size() > 0)
-            geometryArpg.add(EngineSetting.MESH_KEY_MASKS, masksArpg);
+            geometryArpg.add(GeometrySetting.MESH_KEY_MASKS, masksArpg);
 
         if (morphsArpg.size() > 0)
-            geometryArpg.add(EngineSetting.MESH_KEY_MORPHS, morphsArpg);
+            geometryArpg.add(GeometrySetting.MESH_KEY_MORPHS, morphsArpg);
 
-        int[] normals = new int[riggedMeshStruct.getFaceCount() * EngineSetting.QUAD_VERTEX_COUNT];
+        int[] normals = new int[riggedMeshStruct.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT];
 
         RiggedMeshGeometryUtility.packNormals(riggedMeshStruct, new RiggedMeshScratchStruct(), normals);
-        geometryArpg.add(EngineSetting.MESH_KEY_NORMALS,
+        geometryArpg.add(GeometrySetting.MESH_KEY_NORMALS,
                 ArpgUtility.toBuffer(ArpgBufferType.INT32, normals, normals.length));
 
         return geometryArpg;
@@ -421,7 +433,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
         Arrays.fill(fileVertices, EngineSetting.INDEX_NOT_FOUND);
 
         for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++)
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
                 int vertexIndex = riggedMeshStruct.getFaceVertex(f, c);
 
@@ -462,7 +474,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
             ObjectArrayList<String> boneNames,
             ArpgObjectStruct geometryArpg) {
 
-        float[] positions = new float[vertices.length * EngineSetting.RIGGED_MESH_POSITION_FLOATS];
+        float[] positions = new float[vertices.length * GeometrySetting.RIGGED_MESH_POSITION_FLOATS];
         int[] counts = new int[vertices.length];
         int[] fileBones = new int[boneNames.size()];
         ArpgArrayStruct bonesArpg = new ArpgArrayStruct();
@@ -474,7 +486,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
         for (int i = 0; i < vertices.length; i++) {
 
             int vertexIndex = vertices[i];
-            int base = i * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int base = i * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             positions[base + EngineSetting.AXIS_X] = riggedMeshStruct.getX(vertexIndex);
             positions[base + EngineSetting.AXIS_Y] = riggedMeshStruct.getY(vertexIndex);
@@ -495,13 +507,13 @@ class RiggedMeshArpgUtility extends EngineUtility {
             }
         }
 
-        geometryArpg.add(EngineSetting.MESH_KEY_POSITIONS, ArpgUtility.toBuffer(positions, positions.length));
-        geometryArpg.add(EngineSetting.MESH_KEY_BONES, bonesArpg);
-        geometryArpg.add(EngineSetting.MESH_KEY_INFLUENCE_COUNTS,
+        geometryArpg.add(GeometrySetting.MESH_KEY_POSITIONS, ArpgUtility.toBuffer(positions, positions.length));
+        geometryArpg.add(GeometrySetting.MESH_KEY_BONES, bonesArpg);
+        geometryArpg.add(GeometrySetting.MESH_KEY_INFLUENCE_COUNTS,
                 ArpgUtility.toBuffer(ArpgBufferType.UINT8, counts, counts.length));
-        geometryArpg.add(EngineSetting.MESH_KEY_INFLUENCE_BONES,
+        geometryArpg.add(GeometrySetting.MESH_KEY_INFLUENCE_BONES,
                 ArpgUtility.toIndexBuffer(bones.elements(), bones.size()));
-        geometryArpg.add(EngineSetting.MESH_KEY_INFLUENCE_WEIGHTS,
+        geometryArpg.add(GeometrySetting.MESH_KEY_INFLUENCE_WEIGHTS,
                 ArpgUtility.toBuffer(weights.elements(), weights.size()));
     }
 
@@ -511,7 +523,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
             ArpgObjectStruct geometryArpg) {
 
         int faceCount = riggedMeshStruct.getFaceCount();
-        int[] quads = new int[faceCount * EngineSetting.QUAD_VERTEX_COUNT];
+        int[] quads = new int[faceCount * RenderSetting.QUAD_VERTEX_COUNT];
         int[] faceCorners = new int[faceCount];
         boolean triangles = false;
         int[] quadTextures = new int[faceCount];
@@ -546,13 +558,13 @@ class RiggedMeshArpgUtility extends EngineUtility {
             quadTextures[f] = fileTextures[texture];
             quadZones[f] = fileZones[zone];
             uvFlags[f] = riggedMeshStruct.hasAuthoredUVs(f)
-                    ? EngineSetting.RIGGED_MESH_UV_AUTHORED_BIT
-                            | riggedMeshStruct.getFacePins(f) << EngineSetting.RIGGED_MESH_UV_PIN_SHIFT
+                    ? GeometrySetting.RIGGED_MESH_UV_AUTHORED_BIT
+                            | riggedMeshStruct.getFacePins(f) << GeometrySetting.RIGGED_MESH_UV_PIN_SHIFT
                     : 0;
 
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
-                quads[f * EngineSetting.QUAD_VERTEX_COUNT + c] = fileVertices[riggedMeshStruct.getFaceVertex(f, c)];
+                quads[f * RenderSetting.QUAD_VERTEX_COUNT + c] = fileVertices[riggedMeshStruct.getFaceVertex(f, c)];
 
                 if (riggedMeshStruct.hasAuthoredUVs(f)) {
                     uvs.add(riggedMeshStruct.getFaceU(f, c));
@@ -561,19 +573,19 @@ class RiggedMeshArpgUtility extends EngineUtility {
             }
         }
 
-        geometryArpg.add(EngineSetting.MESH_KEY_QUADS, ArpgUtility.toIndexBuffer(quads, quads.length));
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUADS, ArpgUtility.toIndexBuffer(quads, quads.length));
 
         if (triangles)
-            geometryArpg.add(EngineSetting.MESH_KEY_FACE_CORNERS,
+            geometryArpg.add(GeometrySetting.MESH_KEY_FACE_CORNERS,
             ArpgUtility.toBuffer(ArpgBufferType.UINT8, faceCorners, faceCount));
 
-        geometryArpg.add(EngineSetting.MESH_KEY_TEXTURES, texturesArpg);
-        geometryArpg.add(EngineSetting.MESH_KEY_QUAD_TEXTURES, ArpgUtility.toIndexBuffer(quadTextures, faceCount));
-        geometryArpg.add(EngineSetting.MESH_KEY_ZONES, zonesArpg);
-        geometryArpg.add(EngineSetting.MESH_KEY_QUAD_ZONES, ArpgUtility.toIndexBuffer(quadZones, faceCount));
-        geometryArpg.add(EngineSetting.MESH_KEY_QUAD_UV_FLAGS,
+        geometryArpg.add(GeometrySetting.MESH_KEY_TEXTURES, texturesArpg);
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_TEXTURES, ArpgUtility.toIndexBuffer(quadTextures, faceCount));
+        geometryArpg.add(GeometrySetting.MESH_KEY_ZONES, zonesArpg);
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_ZONES, ArpgUtility.toIndexBuffer(quadZones, faceCount));
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_UV_FLAGS,
                 ArpgUtility.toBuffer(ArpgBufferType.UINT8, uvFlags, faceCount));
-        geometryArpg.add(EngineSetting.MESH_KEY_QUAD_UVS, ArpgUtility.toBuffer(uvs.elements(), uvs.size()));
+        geometryArpg.add(GeometrySetting.MESH_KEY_QUAD_UVS, ArpgUtility.toBuffer(uvs.elements(), uvs.size()));
         writeSeams(riggedMeshStruct, fileVertices, geometryArpg);
     }
 
@@ -601,7 +613,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
         }
 
         if (!seams.isEmpty())
-            geometryArpg.add(EngineSetting.MESH_KEY_SEAMS, ArpgUtility.toIndexBuffer(seams.elements(), seams.size()));
+            geometryArpg.add(GeometrySetting.MESH_KEY_SEAMS, ArpgUtility.toIndexBuffer(seams.elements(), seams.size()));
     }
 
     private static ArpgObjectStruct writeMasks(RiggedMeshStruct riggedMeshStruct, int[] fileVertices) {
@@ -610,7 +622,7 @@ class RiggedMeshArpgUtility extends EngineUtility {
         IntArrayList vertices = new IntArrayList();
         FloatArrayList values = new FloatArrayList();
 
-        for (int channel = 0; channel < EngineSetting.RIGGED_MESH_MASK_CHANNELS.length; channel++) {
+        for (int channel = 0; channel < GeometrySetting.RIGGED_MESH_MASK_CHANNELS.length; channel++) {
 
             vertices.clear();
             values.clear();
@@ -631,10 +643,10 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
             ArpgObjectStruct channelArpg = new ArpgObjectStruct();
 
-            channelArpg.add(EngineSetting.MESH_KEY_VERTICES,
+            channelArpg.add(GeometrySetting.MESH_KEY_VERTICES,
                     ArpgUtility.toIndexBuffer(vertices.elements(), vertices.size()));
-            channelArpg.add(EngineSetting.MESH_KEY_VALUES, ArpgUtility.toBuffer(values.elements(), values.size()));
-            masksArpg.add(EngineSetting.RIGGED_MESH_MASK_CHANNELS[channel], channelArpg);
+            channelArpg.add(GeometrySetting.MESH_KEY_VALUES, ArpgUtility.toBuffer(values.elements(), values.size()));
+            masksArpg.add(GeometrySetting.RIGGED_MESH_MASK_CHANNELS[channel], channelArpg);
         }
 
         return masksArpg;
@@ -660,15 +672,15 @@ class RiggedMeshArpgUtility extends EngineUtility {
 
                 vertices.add(fileVertex);
 
-                for (int a = 0; a < EngineSetting.RIGGED_MESH_POSITION_FLOATS; a++)
+                for (int a = 0; a < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; a++)
                     deltas.add(riggedMeshStruct.getMorphDelta(m, e, a));
             }
 
             ArpgObjectStruct morphArpg = new ArpgObjectStruct();
 
-            morphArpg.add(EngineSetting.MESH_KEY_VERTICES,
+            morphArpg.add(GeometrySetting.MESH_KEY_VERTICES,
                     ArpgUtility.toIndexBuffer(vertices.elements(), vertices.size()));
-            morphArpg.add(EngineSetting.MESH_KEY_DELTAS, ArpgUtility.toBuffer(deltas.elements(), deltas.size()));
+            morphArpg.add(GeometrySetting.MESH_KEY_DELTAS, ArpgUtility.toBuffer(deltas.elements(), deltas.size()));
             morphsArpg.add(riggedMeshStruct.getMorphName(m), morphArpg);
         }
 

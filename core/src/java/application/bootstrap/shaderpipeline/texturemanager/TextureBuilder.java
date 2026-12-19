@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.texturemanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureData;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
@@ -38,11 +39,11 @@ class TextureBuilder extends BuilderPackage {
 
         String tileName = TextureBakeUtility.toTileName(arrayName, FileUtility.getFileName(file));
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        int size = ArpgUtility.validateInt(arpg, EngineSetting.TEXTURE_BAKE_KEY_SIZE);
-        File[] tierFiles = new File[EngineSetting.TEXTURE_TIER_COUNT];
+        int size = ArpgUtility.validateInt(arpg, ShaderSetting.TEXTURE_BAKE_KEY_SIZE);
+        File[] tierFiles = new File[ShaderSetting.TEXTURE_TIER_COUNT];
         int tierCount = 0;
 
-        while (tierCount < EngineSetting.TEXTURE_TIER_COUNT && EngineSetting.TEXTURE_TIER_SIZES[tierCount] <= size) {
+        while (tierCount < ShaderSetting.TEXTURE_TIER_COUNT && ShaderSetting.TEXTURE_TIER_SIZES[tierCount] <= size) {
 
             tierFiles[tierCount] = TextureBakeUtility.resolveTierFile(bakeRoot, tileName, tierCount);
 
@@ -56,14 +57,14 @@ class TextureBuilder extends BuilderPackage {
         if (tierCount == 0)
             throwException("Baked texture '" + tileName + "' is " + size + " pixels, below the smallest tier.");
 
-        ArpgObjectStruct fallbackArpg = ArpgUtility.validateObject(arpg, EngineSetting.TEXTURE_BAKE_KEY_FALLBACK);
+        ArpgObjectStruct fallbackArpg = ArpgUtility.validateObject(arpg, ShaderSetting.TEXTURE_BAKE_KEY_FALLBACK);
         byte[][] fallbackMaps = new byte[TextureMapType.TIERED_COUNT][];
 
         for (int m = 0; m < TextureMapType.TIERED_COUNT; m++)
             fallbackMaps[m] = TextureBakeUtility.readMap(fallbackArpg, TextureMapType.VALUES[m]);
 
-        byte[] extraMap = ArpgUtility.hasBytes(arpg, EngineSetting.TEXTURE_BAKE_KEY_EXTRA)
-                ? ArpgUtility.validateBytes(arpg, EngineSetting.TEXTURE_BAKE_KEY_EXTRA)
+        byte[] extraMap = ArpgUtility.hasBytes(arpg, ShaderSetting.TEXTURE_BAKE_KEY_EXTRA)
+                ? ArpgUtility.validateBytes(arpg, ShaderSetting.TEXTURE_BAKE_KEY_EXTRA)
                 : null;
 
         TextureData textureData = new TextureData(
@@ -72,8 +73,8 @@ class TextureBuilder extends BuilderPackage {
                 EngineSetting.GL_HANDLE_NONE,
                 size, size,
                 0f, 0f, 1f, 1f,
-                ArpgUtility.validateInt(arpg, EngineSetting.TEXTURE_BAKE_KEY_AVERAGE),
-                TextureBakeUtility.readReveal(ArpgUtility.validateObject(arpg, EngineSetting.TEXTURE_BAKE_KEY_REVEAL)));
+                ArpgUtility.validateInt(arpg, ShaderSetting.TEXTURE_BAKE_KEY_AVERAGE),
+                TextureBakeUtility.readReveal(ArpgUtility.validateObject(arpg, ShaderSetting.TEXTURE_BAKE_KEY_REVEAL)));
 
         TextureHandle textureHandle = create(TextureHandle.class);
 

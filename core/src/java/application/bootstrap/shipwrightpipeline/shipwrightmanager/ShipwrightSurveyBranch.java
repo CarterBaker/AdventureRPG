@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipSurveyStruct;
@@ -152,7 +153,7 @@ class ShipwrightSurveyBranch extends BranchPackage {
         if (!blueprint.resolveExtent(bounds))
             return 0f;
 
-        return (bounds[1] - bounds[0] + 1) * EngineSetting.SUB_BLOCK_SIZE;
+        return (bounds[1] - bounds[0] + 1) * GeometrySetting.SUB_BLOCK_SIZE;
     }
 
     private float resolveBeam(ShipBlueprintStruct blueprint) {
@@ -163,6 +164,6 @@ class ShipwrightSurveyBranch extends BranchPackage {
             for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
                 widest = Math.max(widest, blueprint.getOutline(deck, x));
 
-        return widest * 2 * EngineSetting.SUB_BLOCK_SIZE;
+        return widest * 2 * GeometrySetting.SUB_BLOCK_SIZE;
     }
 }

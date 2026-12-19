@@ -6,6 +6,7 @@ import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
@@ -18,7 +19,6 @@ import application.runtime.RuntimeSetting;
 import application.runtime.inventory.InventoryViewUtility;
 import engine.input.Input;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -347,7 +347,7 @@ public class InventoryBranch extends BranchPackage {
     // Keeps the framed share of the character on the character itself at the current zoom
     private float clampFocus(InventorySessionStruct session, float focus) {
 
-        float center = EngineSetting.CHARACTER_PREVIEW_CENTER_HEIGHT;
+        float center = RenderSetting.CHARACTER_PREVIEW_CENTER_HEIGHT;
         float slack = 1f - 1f / session.getPreviewZoom();
 
         return Math.max(center - slack * center, Math.min(center + slack * (1f - center), focus));
@@ -370,7 +370,7 @@ public class InventoryBranch extends BranchPackage {
                 preview.getComputedW() * size.y / Math.max(size.x, size.z))
                 * RuntimeSetting.INVENTORY_PREVIEW_FILL * session.getPreviewZoom();
         float centerY = preview.getComputedTop() + preview.getComputedH() * 0.5f
-                - (session.getPreviewFocus() - EngineSetting.CHARACTER_PREVIEW_CENTER_HEIGHT) * characterHeight;
+                - (session.getPreviewFocus() - RenderSetting.CHARACTER_PREVIEW_CENTER_HEIGHT) * characterHeight;
 
         playerManager.frameCharacterPreview(
                 window.getWindowID(),

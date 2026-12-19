@@ -3,6 +3,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 import application.bootstrap.contentpipeline.content.ContentHandle;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.VertBlockNeighbor3Vector;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
@@ -74,20 +75,20 @@ class SurfaceEmissionBranch extends BranchPackage {
 
         // Settings
         this.divisions = SubBlockUtility.DIVISIONS;
-        this.edgeBitsPerCell = EngineSetting.GEOMETRY_EDGE_BITS_PER_CELL;
+        this.edgeBitsPerCell = GeometrySetting.GEOMETRY_EDGE_BITS_PER_CELL;
         this.edgeCellMask = (1 << edgeBitsPerCell) - 1;
-        this.edgeWordBits = edgeBitsPerCell * EngineSetting.GEOMETRY_EDGE_CELLS_PER_WORD;
+        this.edgeWordBits = edgeBitsPerCell * GeometrySetting.GEOMETRY_EDGE_CELLS_PER_WORD;
         this.edgeWordMask = (1 << edgeWordBits) - 1;
-        this.faceBits = EngineSetting.GEOMETRY_META_FACE_BITS;
-        this.encodedFaceShift = EngineSetting.GEOMETRY_META_ENCODED_FACE_SHIFT;
-        this.encodedFaceMask = (1 << EngineSetting.GEOMETRY_META_ENCODED_FACE_BITS) - 1;
-        this.sizeMask = (1 << EngineSetting.GEOMETRY_META_SIZE_BITS) - 1;
-        this.sizeAShift = EngineSetting.GEOMETRY_META_SIZE_A_SHIFT;
-        this.sizeBShift = EngineSetting.GEOMETRY_META_SIZE_B_SHIFT;
-        this.naturalShift = EngineSetting.GEOMETRY_META_NATURAL_SHIFT;
-        this.edgeUnitShift = EngineSetting.GEOMETRY_META_EDGE_UNIT_SHIFT;
-        this.contentShift = EngineSetting.GEOMETRY_META_CONTENT_SHIFT;
-        this.tileShift = EngineSetting.QUAD_RECORD_TILE_SHIFT;
+        this.faceBits = GeometrySetting.GEOMETRY_META_FACE_BITS;
+        this.encodedFaceShift = GeometrySetting.GEOMETRY_META_ENCODED_FACE_SHIFT;
+        this.encodedFaceMask = (1 << GeometrySetting.GEOMETRY_META_ENCODED_FACE_BITS) - 1;
+        this.sizeMask = (1 << GeometrySetting.GEOMETRY_META_SIZE_BITS) - 1;
+        this.sizeAShift = GeometrySetting.GEOMETRY_META_SIZE_A_SHIFT;
+        this.sizeBShift = GeometrySetting.GEOMETRY_META_SIZE_B_SHIFT;
+        this.naturalShift = GeometrySetting.GEOMETRY_META_NATURAL_SHIFT;
+        this.edgeUnitShift = GeometrySetting.GEOMETRY_META_EDGE_UNIT_SHIFT;
+        this.contentShift = GeometrySetting.GEOMETRY_META_CONTENT_SHIFT;
+        this.tileShift = GeometrySetting.QUAD_RECORD_TILE_SHIFT;
     }
 
     @Override
@@ -190,7 +191,7 @@ class SurfaceEmissionBranch extends BranchPackage {
                 | ContentUtility.toMetaBits(content, contentShift);
 
         IntArrayList records = quadPacketInstance.getRecords(
-                blockHandle.getMaterialID(), EngineSetting.QUAD_RECORD_SOLID_INTS);
+                blockHandle.getMaterialID(), GeometrySetting.QUAD_RECORD_SOLID_INTS);
 
         addTiles(quadPacketInstance, textureHandle.getTileID(), subChunkInstance, cellXYZ, faceDirection, coverageWord,
                 content);

@@ -1,6 +1,6 @@
 package application.bootstrap.geometrypipeline.subvoxel;
 
-import engine.root.EngineSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -46,7 +46,7 @@ public class SubVoxelQuadListStruct extends StructPackage {
     // Accessible \\
 
     public int size() {
-        return quads.size() / EngineSetting.SUB_VOXEL_QUAD_STRIDE;
+        return quads.size() / GeometrySetting.SUB_VOXEL_QUAD_STRIDE;
     }
 
     public boolean isEmpty() {
@@ -54,30 +54,30 @@ public class SubVoxelQuadListStruct extends StructPackage {
     }
 
     public int getFace(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_FACE);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_FACE);
     }
 
     public int getPlane(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_PLANE);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_PLANE);
     }
 
     public int getU(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_U);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_U);
     }
 
     public int getV(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_V);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_V);
     }
 
     public int getWidth(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_WIDTH);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_WIDTH);
     }
 
     public int getHeight(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_HEIGHT);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_HEIGHT);
     }
 
     public int getPart(int quad) {
-        return quads.getInt(quad * EngineSetting.SUB_VOXEL_QUAD_STRIDE + EngineSetting.SUB_VOXEL_QUAD_PART);
+        return quads.getInt(quad * GeometrySetting.SUB_VOXEL_QUAD_STRIDE + GeometrySetting.SUB_VOXEL_QUAD_PART);
     }
 }

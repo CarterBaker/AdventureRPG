@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
@@ -233,7 +234,7 @@ class CharacterPlacementBranch extends BranchPackage {
             return;
         }
 
-        int loop = (attachPoint - attachJoints.size()) * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int loop = (attachPoint - attachJoints.size()) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         out.set(loopCentres.getFloat(loop), loopCentres.getFloat(loop + 1), loopCentres.getFloat(loop + 2));
     }
@@ -356,7 +357,7 @@ class CharacterPlacementBranch extends BranchPackage {
         if (isLoopPoint(attachPoint)) {
 
             int loop = attachPoint - attachJoints.size();
-            int at = loop * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int at = loop * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             out.setTarget(
                     loopCentres.getFloat(at),

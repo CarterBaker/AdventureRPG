@@ -3,6 +3,7 @@ package application.bootstrap.imagepipeline.imagemanager;
 import application.bootstrap.brushpipeline.brush.BrushHandle;
 import application.bootstrap.brushpipeline.util.BrushField;
 import application.bootstrap.brushpipeline.util.BrushUtility;
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
@@ -57,13 +58,13 @@ class ImageEditBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int side = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS * EngineSetting.RADIUS_SIDES + 1;
+        int side = ImageSetting.IMAGE_SMOOTH_REACH_PIXELS * EngineSetting.RADIUS_SIDES + 1;
 
         this.fillStack = new IntArrayList();
         this.tipPixels = new IntArrayList();
         this.neighbourColors = new int[side * side];
         this.neighbourCounts = new int[side * side];
-        this.randomState = EngineSetting.IMAGE_BRUSH_RANDOM_SEED;
+        this.randomState = ImageSetting.IMAGE_BRUSH_RANDOM_SEED;
     }
 
     @Override
@@ -150,7 +151,7 @@ class ImageEditBranch extends BranchPackage {
 
         BrushHandle brushHandle = imageBrushStruct.getBrush();
         int radius = imageBrushStruct.getRadius();
-        float reach = radius + EngineSetting.IMAGE_BRUSH_EDGE_PIXELS;
+        float reach = radius + ImageSetting.IMAGE_BRUSH_EDGE_PIXELS;
         float density = brushHandle.getValue(BrushField.DENSITY);
 
         imageDocumentInstance.anchorCube(centerX);
@@ -224,9 +225,9 @@ class ImageEditBranch extends BranchPackage {
     private int reliefPixel(int before, ImageBrushStruct imageBrushStruct, int dx, int dy) {
 
         BrushHandle brushHandle = imageBrushStruct.getBrush();
-        float reach = imageBrushStruct.getRadius() + EngineSetting.IMAGE_BRUSH_EDGE_PIXELS;
+        float reach = imageBrushStruct.getRadius() + ImageSetting.IMAGE_BRUSH_EDGE_PIXELS;
         float scale = imageBrushStruct.getRelief() * imageBrushStruct.getStrength() * imageBrushStruct.getRadius()
-                * EngineSetting.IMAGE_RELIEF_SLOPE * EngineSetting.HALF;
+                * ImageSetting.IMAGE_RELIEF_SLOPE * EngineSetting.HALF;
         float slopeX = (BrushUtility.resolveCoverage(brushHandle, dx + 1, -dy, reach)
                 - BrushUtility.resolveCoverage(brushHandle, dx - 1, -dy, reach)) * scale;
         float slopeY = (BrushUtility.resolveCoverage(brushHandle, dx, 1 - dy, reach)
@@ -236,7 +237,7 @@ class ImageEditBranch extends BranchPackage {
         float ny = toNormalComponent(ImageColorUtility.toChannel(before, EngineSetting.RGBA_GREEN_OFFSET));
         float nz = Math.max(
                 toNormalComponent(ImageColorUtility.toChannel(before, EngineSetting.RGBA_BLUE_OFFSET)),
-                EngineSetting.IMAGE_RELIEF_MIN_Z);
+                ImageSetting.IMAGE_RELIEF_MIN_Z);
         float sx = nx / nz - slopeX;
         float sy = ny / nz - slopeY;
         float length = (float) Math.sqrt(sx * sx + sy * sy + 1f);
@@ -261,7 +262,7 @@ class ImageEditBranch extends BranchPackage {
         if (!blending)
             return before;
 
-        float levels = share * EngineSetting.IMAGE_RAISE_LEVELS;
+        float levels = share * ImageSetting.IMAGE_RAISE_LEVELS;
         int whole = (int) Math.floor(levels);
         int shift = whole + (nextRandom() < levels - whole ? 1 : 0);
         int color = before >>> Byte.SIZE;
@@ -310,7 +311,7 @@ class ImageEditBranch extends BranchPackage {
 
     private int averagePixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        int reach = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS;
+        int reach = ImageSetting.IMAGE_SMOOTH_REACH_PIXELS;
         float red = 0f;
         float green = 0f;
         float blue = 0f;
@@ -334,7 +335,7 @@ class ImageEditBranch extends BranchPackage {
 
     private int commonestPixel(ImageDocumentInstance imageDocumentInstance, int x, int y) {
 
-        int reach = EngineSetting.IMAGE_SMOOTH_REACH_PIXELS;
+        int reach = ImageSetting.IMAGE_SMOOTH_REACH_PIXELS;
         int own = readPixel(imageDocumentInstance, x, y);
         int distinct = 0;
         int commonest = own;
@@ -372,7 +373,7 @@ class ImageEditBranch extends BranchPackage {
 
         randomState = RandomUtility.xorshift(randomState);
 
-        return (randomState >>> Byte.SIZE) * EngineSetting.IMAGE_BRUSH_RANDOM_SCALE;
+        return (randomState >>> Byte.SIZE) * ImageSetting.IMAGE_BRUSH_RANDOM_SCALE;
     }
 
     private int randomIndex(int size) {

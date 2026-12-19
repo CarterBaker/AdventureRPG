@@ -8,6 +8,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStr
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedBufferInstance;
 import application.bootstrap.geometrypipeline.skinnedbuffermanager.SkinnedBufferManager;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.cameramanager.CameraManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.render.MaskStruct;
@@ -338,11 +339,11 @@ class RenderSystem extends SystemPackage {
 
         if (tessellated) {
             RenderGLSLUtility.drawPatches(meshData.getVertexCount());
-            triangles = meshData.getVertexCount() / EngineSetting.QUAD_VERTEX_COUNT
-                    * (EngineSetting.QUAD_INDEX_COUNT / EngineSetting.TRIANGLE_VERTEX_COUNT);
+            triangles = meshData.getVertexCount() / RenderSetting.QUAD_VERTEX_COUNT
+                    * (RenderSetting.QUAD_INDEX_COUNT / RenderSetting.TRIANGLE_VERTEX_COUNT);
         } else {
             RenderGLSLUtility.drawElements(modelInstance.getIndexCount(), modelInstance.getIndexType());
-            triangles = modelInstance.getIndexCount() / EngineSetting.TRIANGLE_VERTEX_COUNT;
+            triangles = modelInstance.getIndexCount() / RenderSetting.TRIANGLE_VERTEX_COUNT;
         }
 
         RenderGLSLUtility.unbindVAO();
@@ -587,10 +588,10 @@ class RenderSystem extends SystemPackage {
 
             materialInstance.setUniform(EngineSetting.UNIFORM_BONE_PALETTE, skinnedBufferInstance.getPaletteTexture());
             materialInstance.setUniform(
-                    EngineSetting.UNIFORM_MORPH_TARGETS, skinnedBufferInstance.getMeshHandle().getMorphTexture());
+                    RenderSetting.UNIFORM_MORPH_TARGETS, skinnedBufferInstance.getMeshHandle().getMorphTexture());
             materialInstance.setUniform(
-                    EngineSetting.UNIFORM_APPEARANCE_BASE, skinnedBufferInstance.getAppearanceBase());
-            materialInstance.setUniform(EngineSetting.UNIFORM_MORPH_BASE, skinnedBufferInstance.getMorphBase());
+                    RenderSetting.UNIFORM_APPEARANCE_BASE, skinnedBufferInstance.getAppearanceBase());
+            materialInstance.setUniform(RenderSetting.UNIFORM_MORPH_BASE, skinnedBufferInstance.getMorphBase());
 
             profilerManager.beginGpuBatch(windowInstance, materialInstance.getShaderHandle().getShaderName());
             bindSkinnedMaterial(skinnedBatchStruct, materialInstance);
@@ -605,7 +606,7 @@ class RenderSystem extends SystemPackage {
             RenderGLSLUtility.unbindVAO();
 
             profilerManager.recordDraw(windowInstance, skinnedBufferInstance.getMeshHandle().getIndexCount()
-                    / EngineSetting.TRIANGLE_VERTEX_COUNT * skinnedBufferInstance.getInstanceCount());
+                    / RenderSetting.TRIANGLE_VERTEX_COUNT * skinnedBufferInstance.getInstanceCount());
             profilerManager.endGpuScope(windowInstance);
         }
     }
@@ -671,7 +672,7 @@ class RenderSystem extends SystemPackage {
                 skinnedBufferInstance.getMeshHandle().getMeshData().getVAOData(),
                 skinnedBufferInstance.getMeshHandle().getIndexHandle(),
                 skinnedBufferInstance.getInstanceVBO(),
-                EngineSetting.SKINNED_INSTANCE_ATTRIBUTE_SIZES);
+                RenderSetting.SKINNED_INSTANCE_ATTRIBUTE_SIZES);
 
         buffer2VAO.put(skinnedBufferInstance, vao);
 

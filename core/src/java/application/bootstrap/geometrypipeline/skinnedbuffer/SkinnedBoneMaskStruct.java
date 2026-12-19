@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.skinnedbuffer;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -27,7 +28,7 @@ public class SkinnedBoneMaskStruct extends StructPackage {
     public SkinnedBoneMaskStruct() {
 
         // Bits
-        this.bits = new float[EngineSetting.SKINNED_BONE_MASK_TEXELS * EngineSetting.COLOR_CHANNEL_COUNT];
+        this.bits = new float[GeometrySetting.SKINNED_BONE_MASK_TEXELS * EngineSetting.COLOR_CHANNEL_COUNT];
 
         clear();
     }
@@ -46,16 +47,16 @@ public class SkinnedBoneMaskStruct extends StructPackage {
 
     public void addBone(int boneIndex) {
 
-        int channel = boneIndex / EngineSetting.SKINNED_BONE_MASK_BITS;
-        int bit = 1 << (boneIndex % EngineSetting.SKINNED_BONE_MASK_BITS);
+        int channel = boneIndex / GeometrySetting.SKINNED_BONE_MASK_BITS;
+        int bit = 1 << (boneIndex % GeometrySetting.SKINNED_BONE_MASK_BITS);
 
         bits[channel] = (int) bits[channel] | bit;
     }
 
     public void removeBone(int boneIndex) {
 
-        int channel = boneIndex / EngineSetting.SKINNED_BONE_MASK_BITS;
-        int bit = 1 << (boneIndex % EngineSetting.SKINNED_BONE_MASK_BITS);
+        int channel = boneIndex / GeometrySetting.SKINNED_BONE_MASK_BITS;
+        int bit = 1 << (boneIndex % GeometrySetting.SKINNED_BONE_MASK_BITS);
 
         bits[channel] = (int) bits[channel] & ~bit;
     }
@@ -107,8 +108,8 @@ public class SkinnedBoneMaskStruct extends StructPackage {
 
     public boolean hasBone(int boneIndex) {
 
-        int channel = boneIndex / EngineSetting.SKINNED_BONE_MASK_BITS;
-        int bit = 1 << (boneIndex % EngineSetting.SKINNED_BONE_MASK_BITS);
+        int channel = boneIndex / GeometrySetting.SKINNED_BONE_MASK_BITS;
+        int bit = 1 << (boneIndex % GeometrySetting.SKINNED_BONE_MASK_BITS);
 
         return ((int) bits[channel] & bit) != 0;
     }

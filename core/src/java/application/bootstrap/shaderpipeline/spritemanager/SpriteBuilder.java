@@ -4,8 +4,8 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -44,14 +44,14 @@ class SpriteBuilder extends BuilderPackage {
 
     float parseBorder(ArpgObjectStruct arpg, int side) {
 
-        if (arpg == null || !arpg.has(EngineSetting.SPRITE_KEY_BORDER))
+        if (arpg == null || !arpg.has(ShaderSetting.SPRITE_KEY_BORDER))
             return 0f;
 
-        return ArpgUtility.validateArray(arpg, EngineSetting.SPRITE_KEY_BORDER, EngineSetting.SPRITE_BORDER_COUNT)
+        return ArpgUtility.validateArray(arpg, ShaderSetting.SPRITE_KEY_BORDER, ShaderSetting.SPRITE_BORDER_COUNT)
                 .get(side).getAsFloat();
     }
 
     boolean parseStretch(ArpgObjectStruct arpg) {
-        return arpg != null && ArpgUtility.getBoolean(arpg, EngineSetting.SPRITE_KEY_STRETCH, false);
+        return arpg != null && ArpgUtility.getBoolean(arpg, ShaderSetting.SPRITE_KEY_STRETCH, false);
     }
 }

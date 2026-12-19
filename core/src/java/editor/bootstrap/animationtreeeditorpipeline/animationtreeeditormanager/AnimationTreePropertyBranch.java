@@ -1,5 +1,6 @@
 package editor.bootstrap.animationtreeeditorpipeline.animationtreeeditormanager;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.entitypipeline.animationtree.AnimationBlendMode;
 import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.entity.EntityAction;
@@ -7,10 +8,9 @@ import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
 import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -261,21 +261,21 @@ class AnimationTreePropertyBranch extends BranchPackage {
         return ArpgUtility.getFloat(
                 getLayerArpg(),
                 EditorSetting.ANIMATION_TREE_EDITOR_FIELD_WEIGHT,
-                EngineSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
+                AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
     }
 
     private float getLayerBlend() {
         return ArpgUtility.getFloat(
                 getLayerArpg(),
                 EditorSetting.ANIMATION_TREE_EDITOR_FIELD_BLEND,
-                EngineSetting.ANIMATION_BLEND_SECONDS);
+                AnimationSetting.ANIMATION_BLEND_SECONDS);
     }
 
     private float getNodeRate() {
         return ArpgUtility.getFloat(
                 getNodeArpg(),
                 EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RATE,
-                EngineSetting.DEFAULT_ANIMATION_NODE_RATE);
+                AnimationSetting.DEFAULT_ANIMATION_NODE_RATE);
     }
 
     // A node's blend falls back to its layer's, as the builder reads it
@@ -287,7 +287,7 @@ class AnimationTreePropertyBranch extends BranchPackage {
         return ArpgUtility.getFloat(
                 getNodeArpg(),
                 EditorSetting.ANIMATION_TREE_EDITOR_FIELD_DELAY,
-                EngineSetting.DEFAULT_ANIMATION_NODE_DELAY);
+                AnimationSetting.DEFAULT_ANIMATION_NODE_DELAY);
     }
 
     private float getSpaceValue(int entry) {

@@ -1,8 +1,10 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
@@ -53,7 +55,7 @@ public class VehicleMeshBranch extends BranchPackage {
         // Quads
         this.quadVertices = new FloatArrayList();
         this.quadIndices = new ShortArrayList();
-        this.corners = new float[EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+        this.corners = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
 
         // Count
         this.countSubVoxelGridStruct = new SubVoxelGridStruct();
@@ -152,12 +154,12 @@ public class VehicleMeshBranch extends BranchPackage {
             int tile,
             ObjectArrayList<MeshInstance> meshInstances) {
 
-        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
 
         for (int quad = 0; quad < vehiclePartStruct.getQuadCount(); quad++) {
 
-            if (quadVertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE + sideVertices
-                    > EngineSetting.MESH_VERT_LIMIT)
+            if (quadVertices.size() / GeometrySetting.SUB_VOXEL_VERTEX_STRIDE + sideVertices
+                    > GeometrySetting.MESH_VERT_LIMIT)
                 flushQuads(meshInstances);
 
             int face = vehiclePartStruct.getQuadFace(quad);
@@ -175,9 +177,9 @@ public class VehicleMeshBranch extends BranchPackage {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
-            int source = reversed ? EngineSetting.QUAD_VERTEX_COUNT - 1 - corner : corner;
+            int source = reversed ? RenderSetting.QUAD_VERTEX_COUNT - 1 - corner : corner;
 
             for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
                 corners[corner * EngineSetting.AXIS_COUNT + axis] =
@@ -233,9 +235,9 @@ public class VehicleMeshBranch extends BranchPackage {
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row), 0);
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row + 1), 1);
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row + 1),
-                            EngineSetting.QUAD_CORNER_THIRD);
+                            GeometrySetting.QUAD_CORNER_THIRD);
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column + 1, row),
-                            EngineSetting.QUAD_CORNER_FOURTH);
+                            GeometrySetting.QUAD_CORNER_FOURTH);
 
                     if (designTile != 0)
                         writeDesignSheet(sail, column, row, designTile, paintedVertices, paintedIndices);
@@ -288,16 +290,17 @@ public class VehicleMeshBranch extends BranchPackage {
 
         setCorner(0, points[from] - spreadX, points[fromY], points[fromZ] - spreadZ);
         setCorner(1, points[to] - spreadX, points[toY], points[toZ] - spreadZ);
-        setCorner(EngineSetting.QUAD_CORNER_THIRD, points[to] + spreadX, points[toY], points[toZ] + spreadZ);
-        setCorner(EngineSetting.QUAD_CORNER_FOURTH, points[from] + spreadX, points[fromY], points[fromZ] + spreadZ);
+        setCorner(GeometrySetting.QUAD_CORNER_THIRD, points[to] + spreadX, points[toY], points[toZ] + spreadZ);
+        setCorner(GeometrySetting.QUAD_CORNER_FOURTH, points[from] + spreadX, points[fromY], points[fromZ] + spreadZ);
         writeSheet(axis, tile, rigVertices, rigIndices);
     }
 
     private void writeSheet(int axis, int tile, FloatArrayList rigVertices, ShortArrayList rigIndices) {
 
-        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
 
-        if (rigVertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE + sideVertices > EngineSetting.MESH_VERT_LIMIT)
+        if (rigVertices.size() / GeometrySetting.SUB_VOXEL_VERTEX_STRIDE
+                + sideVertices > GeometrySetting.MESH_VERT_LIMIT)
             return;
 
         subVoxelManager.emitQuad(subVoxelManager.resolveFace(axis, true), corners, tile, rigVertices, rigIndices);
@@ -313,10 +316,10 @@ public class VehicleMeshBranch extends BranchPackage {
             FloatArrayList paintedVertices,
             ShortArrayList paintedIndices) {
 
-        int sideVertices = EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
 
         if (paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE + sideVertices
-                > EngineSetting.MESH_VERT_LIMIT)
+                > GeometrySetting.MESH_VERT_LIMIT)
             return;
 
         NormalUtility.resolveQuadNormal(corners, sheetNormal);
@@ -325,14 +328,15 @@ public class VehicleMeshBranch extends BranchPackage {
 
             boolean front = side == 0;
             float facing = front ? 1f : -1f;
-            int[] indexCorners = front ? EngineSetting.QUAD_INDEX_CORNERS : EngineSetting.QUAD_INDEX_CORNERS_REVERSED;
+            int[] indexCorners = front ? GeometrySetting.QUAD_INDEX_CORNERS
+                    : GeometrySetting.QUAD_INDEX_CORNERS_REVERSED;
             int base = paintedVertices.size() / EngineSetting.PAINTED_ITEM_VERTEX_STRIDE;
 
             writeDesignCorner(0, sail, column, row, facing, tile, paintedVertices);
             writeDesignCorner(1, sail, column, row + 1, facing, tile, paintedVertices);
-            writeDesignCorner(EngineSetting.QUAD_CORNER_THIRD, sail, column + 1, row + 1, facing, tile,
+            writeDesignCorner(GeometrySetting.QUAD_CORNER_THIRD, sail, column + 1, row + 1, facing, tile,
                     paintedVertices);
-            writeDesignCorner(EngineSetting.QUAD_CORNER_FOURTH, sail, column + 1, row, facing, tile,
+            writeDesignCorner(GeometrySetting.QUAD_CORNER_FOURTH, sail, column + 1, row, facing, tile,
                     paintedVertices);
 
             for (int i = 0; i < indexCorners.length; i++)
@@ -380,7 +384,7 @@ public class VehicleMeshBranch extends BranchPackage {
     private void reverseCorners() {
 
         int second = EngineSetting.AXIS_COUNT;
-        int fourth = EngineSetting.QUAD_CORNER_FOURTH * EngineSetting.AXIS_COUNT;
+        int fourth = GeometrySetting.QUAD_CORNER_FOURTH * EngineSetting.AXIS_COUNT;
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 

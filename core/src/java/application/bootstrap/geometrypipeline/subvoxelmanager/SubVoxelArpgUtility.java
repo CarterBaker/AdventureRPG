@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelPartStruct;
 import engine.root.EngineSetting;
@@ -23,21 +24,21 @@ class SubVoxelArpgUtility extends EngineUtility {
     // Detection \\
 
     static boolean hasSubVoxels(ArpgObjectStruct meshArpg) {
-        return ArpgUtility.hasObject(meshArpg, EngineSetting.MESH_KEY_SUB_VOXELS);
+        return ArpgUtility.hasObject(meshArpg, GeometrySetting.MESH_KEY_SUB_VOXELS);
     }
 
     // Parse \\
 
     static SubVoxelModelStruct parse(ArpgObjectStruct meshArpg) {
 
-        ArpgObjectStruct subVoxelArpg = ArpgUtility.validateObject(meshArpg, EngineSetting.MESH_KEY_SUB_VOXELS);
-        int resolution = ArpgUtility.validateInt(subVoxelArpg, EngineSetting.SUB_VOXEL_KEY_RESOLUTION);
+        ArpgObjectStruct subVoxelArpg = ArpgUtility.validateObject(meshArpg, GeometrySetting.MESH_KEY_SUB_VOXELS);
+        int resolution = ArpgUtility.validateInt(subVoxelArpg, GeometrySetting.SUB_VOXEL_KEY_RESOLUTION);
 
         if (resolution != EngineSetting.SUB_VOXEL_RESOLUTION)
             throwException("Sub-voxel resolution " + resolution + " does not match the engine resolution "
                     + EngineSetting.SUB_VOXEL_RESOLUTION + ".");
 
-        ArpgArrayStruct partsArpg = ArpgUtility.validateArray(subVoxelArpg, EngineSetting.SUB_VOXEL_KEY_PARTS);
+        ArpgArrayStruct partsArpg = ArpgUtility.validateArray(subVoxelArpg, GeometrySetting.SUB_VOXEL_KEY_PARTS);
         SubVoxelModelStruct subVoxelModelStruct = parseSize(subVoxelArpg);
 
         for (int i = 0; i < partsArpg.size(); i++)
@@ -48,10 +49,10 @@ class SubVoxelArpgUtility extends EngineUtility {
 
     private static SubVoxelModelStruct parseSize(ArpgObjectStruct subVoxelArpg) {
 
-        if (!ArpgUtility.hasArray(subVoxelArpg, EngineSetting.SUB_VOXEL_KEY_SIZE))
+        if (!ArpgUtility.hasArray(subVoxelArpg, GeometrySetting.SUB_VOXEL_KEY_SIZE))
             return new SubVoxelModelStruct();
 
-        ArpgArrayStruct sizeArpg = ArpgUtility.validateArray(subVoxelArpg, EngineSetting.SUB_VOXEL_KEY_SIZE,
+        ArpgArrayStruct sizeArpg = ArpgUtility.validateArray(subVoxelArpg, GeometrySetting.SUB_VOXEL_KEY_SIZE,
                 EngineSetting.AXIS_COUNT);
 
         return new SubVoxelModelStruct(
@@ -62,9 +63,9 @@ class SubVoxelArpgUtility extends EngineUtility {
 
     private static void parsePart(SubVoxelModelStruct subVoxelModelStruct, ArpgObjectStruct partArpg) {
 
-        String partName = ArpgUtility.validateString(partArpg, EngineSetting.SUB_VOXEL_KEY_NAME);
-        String textureName = ArpgUtility.validateString(partArpg, EngineSetting.SUB_VOXEL_KEY_TEXTURE);
-        ArpgArrayStruct boxesArpg = ArpgUtility.validateArray(partArpg, EngineSetting.SUB_VOXEL_KEY_BOXES);
+        String partName = ArpgUtility.validateString(partArpg, GeometrySetting.SUB_VOXEL_KEY_NAME);
+        String textureName = ArpgUtility.validateString(partArpg, GeometrySetting.SUB_VOXEL_KEY_TEXTURE);
+        ArpgArrayStruct boxesArpg = ArpgUtility.validateArray(partArpg, GeometrySetting.SUB_VOXEL_KEY_BOXES);
         int partIndex = subVoxelModelStruct.addPart(new SubVoxelPartStruct(partName, textureName));
         int[] min = new int[EngineSetting.AXIS_COUNT];
         int[] max = new int[EngineSetting.AXIS_COUNT];
@@ -89,8 +90,8 @@ class SubVoxelArpgUtility extends EngineUtility {
                     }
         }
 
-        if (ArpgUtility.hasObject(partArpg, EngineSetting.SUB_VOXEL_KEY_WALLS))
-            parseWalls(subVoxelModelStruct, partArpg.getAsObject(EngineSetting.SUB_VOXEL_KEY_WALLS), partName,
+        if (ArpgUtility.hasObject(partArpg, GeometrySetting.SUB_VOXEL_KEY_WALLS))
+            parseWalls(subVoxelModelStruct, partArpg.getAsObject(GeometrySetting.SUB_VOXEL_KEY_WALLS), partName,
             partIndex);
     }
 
@@ -103,9 +104,9 @@ class SubVoxelArpgUtility extends EngineUtility {
         int[] min = new int[EngineSetting.AXIS_COUNT];
         int[] max = new int[EngineSetting.AXIS_COUNT];
 
-        for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++) {
+        for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++) {
 
-            String axisKey = EngineSetting.SUB_VOXEL_WALL_AXIS_KEYS[axis];
+            String axisKey = GeometrySetting.SUB_VOXEL_WALL_AXIS_KEYS[axis];
 
             if (!wallsArpg.has(axisKey))
                 continue;
@@ -137,7 +138,7 @@ class SubVoxelArpgUtility extends EngineUtility {
             String partName,
             int partIndex) {
 
-        String axisKey = EngineSetting.SUB_VOXEL_WALL_AXIS_KEYS[axis];
+        String axisKey = GeometrySetting.SUB_VOXEL_WALL_AXIS_KEYS[axis];
 
         if (!subVoxelModelStruct.isWallInside(axis, x, y, z))
             throwException("Sub-voxel wall (" + x + ", " + y + ", " + z + ") facing " + axisKey
@@ -152,9 +153,9 @@ class SubVoxelArpgUtility extends EngineUtility {
 
     private static void parseBox(ArpgObjectStruct boxArpg, int[] min, int[] max) {
 
-        ArpgArrayStruct from = ArpgUtility.validateArray(boxArpg, EngineSetting.SUB_VOXEL_KEY_FROM,
+        ArpgArrayStruct from = ArpgUtility.validateArray(boxArpg, GeometrySetting.SUB_VOXEL_KEY_FROM,
                 EngineSetting.AXIS_COUNT);
-        ArpgArrayStruct to = ArpgUtility.validateArray(boxArpg, EngineSetting.SUB_VOXEL_KEY_TO,
+        ArpgArrayStruct to = ArpgUtility.validateArray(boxArpg, GeometrySetting.SUB_VOXEL_KEY_TO,
                 EngineSetting.AXIS_COUNT);
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
@@ -173,8 +174,8 @@ class SubVoxelArpgUtility extends EngineUtility {
 
         ArpgObjectStruct meshArpg = new ArpgObjectStruct();
 
-        meshArpg.addProperty(EngineSetting.MESH_KEY_VAO, EngineSetting.SUB_VOXEL_VAO);
-        meshArpg.add(EngineSetting.MESH_KEY_SUB_VOXELS, toSubVoxelArpg(subVoxelModelStruct));
+        meshArpg.addProperty(GeometrySetting.MESH_KEY_VAO, GeometrySetting.SUB_VOXEL_VAO);
+        meshArpg.add(GeometrySetting.MESH_KEY_SUB_VOXELS, toSubVoxelArpg(subVoxelModelStruct));
 
         return meshArpg;
     }
@@ -188,7 +189,7 @@ class SubVoxelArpgUtility extends EngineUtility {
 
         ArpgObjectStruct subVoxelArpg = new ArpgObjectStruct();
 
-        subVoxelArpg.addProperty(EngineSetting.SUB_VOXEL_KEY_RESOLUTION, EngineSetting.SUB_VOXEL_RESOLUTION);
+        subVoxelArpg.addProperty(GeometrySetting.SUB_VOXEL_KEY_RESOLUTION, EngineSetting.SUB_VOXEL_RESOLUTION);
 
         if (!subVoxelModelStruct.isSingleBlock()) {
 
@@ -197,10 +198,10 @@ class SubVoxelArpgUtility extends EngineUtility {
             for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
                 sizeArpg.add(subVoxelModelStruct.getBlocks(axis));
 
-            subVoxelArpg.add(EngineSetting.SUB_VOXEL_KEY_SIZE, sizeArpg);
+            subVoxelArpg.add(GeometrySetting.SUB_VOXEL_KEY_SIZE, sizeArpg);
         }
 
-        subVoxelArpg.add(EngineSetting.SUB_VOXEL_KEY_PARTS, partsArpg);
+        subVoxelArpg.add(GeometrySetting.SUB_VOXEL_KEY_PARTS, partsArpg);
 
         return subVoxelArpg;
     }
@@ -219,15 +220,15 @@ class SubVoxelArpgUtility extends EngineUtility {
         SubVoxelPartStruct subVoxelPartStruct = subVoxelModelStruct.getPart(partIndex);
         ArpgObjectStruct partArpg = new ArpgObjectStruct();
 
-        partArpg.addProperty(EngineSetting.SUB_VOXEL_KEY_NAME, subVoxelPartStruct.getPartName());
-        partArpg.addProperty(EngineSetting.SUB_VOXEL_KEY_TEXTURE, subVoxelPartStruct.getTextureName());
-        partArpg.add(EngineSetting.SUB_VOXEL_KEY_BOXES,
+        partArpg.addProperty(GeometrySetting.SUB_VOXEL_KEY_NAME, subVoxelPartStruct.getPartName());
+        partArpg.addProperty(GeometrySetting.SUB_VOXEL_KEY_TEXTURE, subVoxelPartStruct.getTextureName());
+        partArpg.add(GeometrySetting.SUB_VOXEL_KEY_BOXES,
                 toBoxesArpg(mergeBoxes(members, size, EngineSetting.INDEX_NOT_FOUND)));
 
         ArpgObjectStruct wallsArpg = toWallsArpg(subVoxelModelStruct, partIndex);
 
         if (!wallsArpg.isEmpty())
-            partArpg.add(EngineSetting.SUB_VOXEL_KEY_WALLS, wallsArpg);
+            partArpg.add(GeometrySetting.SUB_VOXEL_KEY_WALLS, wallsArpg);
 
         return partArpg;
     }
@@ -236,7 +237,7 @@ class SubVoxelArpgUtility extends EngineUtility {
 
         ArpgObjectStruct wallsArpg = new ArpgObjectStruct();
 
-        for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++) {
+        for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++) {
 
             int[] size = { subVoxelModelStruct.getSizeX(), subVoxelModelStruct.getSizeY(),
                     subVoxelModelStruct.getSizeZ() };
@@ -258,7 +259,7 @@ class SubVoxelArpgUtility extends EngineUtility {
                     }
 
             if (any)
-                wallsArpg.add(EngineSetting.SUB_VOXEL_WALL_AXIS_KEYS[axis],
+                wallsArpg.add(GeometrySetting.SUB_VOXEL_WALL_AXIS_KEYS[axis],
                         toBoxesArpg(mergeBoxes(members, size, axis)));
         }
 
@@ -281,8 +282,8 @@ class SubVoxelArpgUtility extends EngineUtility {
 
             ArpgObjectStruct boxArpg = new ArpgObjectStruct();
 
-            boxArpg.add(EngineSetting.SUB_VOXEL_KEY_FROM, from);
-            boxArpg.add(EngineSetting.SUB_VOXEL_KEY_TO, to);
+            boxArpg.add(GeometrySetting.SUB_VOXEL_KEY_FROM, from);
+            boxArpg.add(GeometrySetting.SUB_VOXEL_KEY_TO, to);
             boxesArpg.add(boxArpg);
         }
 

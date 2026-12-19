@@ -1,8 +1,10 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelMeshUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import engine.root.EngineSetting;
@@ -63,7 +65,7 @@ public final class TreeMeshUtility extends EngineUtility {
             int edges = resolveEdges(subVoxelGridStruct, subVoxelQuadListStruct, quad, cell);
             float meta = face | edges << EngineSetting.TREE_META_EDGE_SHIFT;
 
-            for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
+            for (int vertex = 0; vertex < RenderSetting.QUAD_VERTEX_COUNT; vertex++) {
 
                 int corner = vertex * EngineSetting.AXIS_COUNT;
                 float localU = isHighU(vertex) ? subVoxelQuadListStruct.getWidth(quad) : 0f;
@@ -109,7 +111,7 @@ public final class TreeMeshUtility extends EngineUtility {
         scratch[size + EngineSetting.AXIS_Y] = (maxY - minY) * EngineSetting.SUB_VOXEL_RESOLUTION;
         scratch[size + EngineSetting.AXIS_Z] = (maxZ - minZ) * EngineSetting.SUB_VOXEL_RESOLUTION;
 
-        for (int face = 0; face < EngineSetting.SUB_VOXEL_FACE_COUNT; face++) {
+        for (int face = 0; face < GeometrySetting.SUB_VOXEL_FACE_COUNT; face++) {
 
             int axis = SubVoxelMeshUtility.resolveAxis(face);
 
@@ -130,7 +132,7 @@ public final class TreeMeshUtility extends EngineUtility {
 
             scratch[corner + axis] = SubVoxelMeshUtility.getFaceNormal(face, axis) > 0 ? scratch[size + axis] : 0f;
 
-            for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
+            for (int vertex = 0; vertex < RenderSetting.QUAD_VERTEX_COUNT; vertex++) {
 
                 float localU = isHighU(vertex) ? width : 0f;
                 float localV = isHighV(vertex) ? height : 0f;
@@ -175,7 +177,7 @@ public final class TreeMeshUtility extends EngineUtility {
         int highU = lowU + subVoxelQuadListStruct.getWidth(quad);
         int highV = lowV + subVoxelQuadListStruct.getHeight(quad);
 
-        for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
+        for (int vertex = 0; vertex < RenderSetting.QUAD_VERTEX_COUNT; vertex++) {
 
             int corner = vertex * EngineSetting.AXIS_COUNT;
 
@@ -193,11 +195,11 @@ public final class TreeMeshUtility extends EngineUtility {
     }
 
     private static boolean isHighU(int vertex) {
-        return vertex == 1 || vertex == EngineSetting.QUAD_CORNER_THIRD;
+        return vertex == 1 || vertex == GeometrySetting.QUAD_CORNER_THIRD;
     }
 
     private static boolean isHighV(int vertex) {
-        return vertex >= EngineSetting.QUAD_CORNER_THIRD;
+        return vertex >= GeometrySetting.QUAD_CORNER_THIRD;
     }
 
     // Edges \\
@@ -416,7 +418,7 @@ public final class TreeMeshUtility extends EngineUtility {
             float seed,
             int card,
             FloatArrayList out) {
-        for (int vertex = 0; vertex < EngineSetting.QUAD_VERTEX_COUNT; vertex++) {
+        for (int vertex = 0; vertex < RenderSetting.QUAD_VERTEX_COUNT; vertex++) {
 
             float cardU = isHighU(vertex) ? 1f : -1f;
             float cardV = isHighV(vertex) ? 1f : -1f;

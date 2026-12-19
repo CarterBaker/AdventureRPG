@@ -1,6 +1,7 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
@@ -154,8 +155,8 @@ class CharacterEdgeBranch extends BranchPackage {
         this.faceFlags = new BooleanArrayList();
         this.vertexList = new IntArrayList();
         this.cornerUVs = new FloatArrayList();
-        this.quadScratch = new int[EngineSetting.QUAD_VERTEX_COUNT];
-        this.quadUVScratch = new float[EngineSetting.QUAD_VERTEX_COUNT * 2];
+        this.quadScratch = new int[RenderSetting.QUAD_VERTEX_COUNT];
+        this.quadUVScratch = new float[RenderSetting.QUAD_VERTEX_COUNT * 2];
         this.normal = new Vector3();
     }
 
@@ -338,7 +339,7 @@ class CharacterEdgeBranch extends BranchPackage {
 
         RiggedMeshStruct mesh = document.getMesh();
 
-        if (countDistinct(mesh, faceIndex) != EngineSetting.QUAD_VERTEX_COUNT) {
+        if (countDistinct(mesh, faceIndex) != RenderSetting.QUAD_VERTEX_COUNT) {
             characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_TOPOLOGY_MESSAGE_RING_TRIANGLE);
             return;
         }
@@ -396,7 +397,7 @@ class CharacterEdgeBranch extends BranchPackage {
         int twinCorner = findEdgeCorner(mesh, twinFace, twinA, twinB);
 
         if (ringFaceSet.contains(twinFace) || twinCorner == EngineSetting.INDEX_NOT_FOUND
-                || countDistinct(mesh, twinFace) != EngineSetting.QUAD_VERTEX_COUNT)
+                || countDistinct(mesh, twinFace) != RenderSetting.QUAD_VERTEX_COUNT)
             return;
 
         int kept = ringFaces.size();
@@ -417,7 +418,7 @@ class CharacterEdgeBranch extends BranchPackage {
     private void collectRing(RiggedMeshStruct mesh, int faceIndex, int corner) {
 
         addRingFace(faceIndex, corner);
-        walkRing(mesh, faceIndex, (corner + 2) % EngineSetting.QUAD_VERTEX_COUNT);
+        walkRing(mesh, faceIndex, (corner + 2) % RenderSetting.QUAD_VERTEX_COUNT);
         walkRing(mesh, faceIndex, corner);
     }
 
@@ -437,7 +438,7 @@ class CharacterEdgeBranch extends BranchPackage {
                 return;
             }
 
-            if (next == EngineSetting.INDEX_NOT_FOUND || countDistinct(mesh, next) != EngineSetting.QUAD_VERTEX_COUNT)
+            if (next == EngineSetting.INDEX_NOT_FOUND || countDistinct(mesh, next) != RenderSetting.QUAD_VERTEX_COUNT)
                 return;
 
             int entry = findEdgeCorner(mesh, next, x, y);
@@ -447,7 +448,7 @@ class CharacterEdgeBranch extends BranchPackage {
 
             addRingFace(next, entry);
             face = next;
-            exit = (entry + 2) % EngineSetting.QUAD_VERTEX_COUNT;
+            exit = (entry + 2) % RenderSetting.QUAD_VERTEX_COUNT;
         }
     }
 
@@ -465,9 +466,9 @@ class CharacterEdgeBranch extends BranchPackage {
         float[] uvs = quadUVScratch;
         boolean authored = mesh.hasAuthoredUVs(faceIndex);
 
-        for (int i = 0; i < EngineSetting.QUAD_VERTEX_COUNT; i++) {
+        for (int i = 0; i < RenderSetting.QUAD_VERTEX_COUNT; i++) {
 
-            int source = (corner + i) % EngineSetting.QUAD_VERTEX_COUNT;
+            int source = (corner + i) % RenderSetting.QUAD_VERTEX_COUNT;
 
             quad[i] = mesh.getFaceVertex(faceIndex, source);
             uvs[i * 2] = mesh.getFaceU(faceIndex, source);
@@ -664,7 +665,7 @@ class CharacterEdgeBranch extends BranchPackage {
     // by, the edge their other neighbours share; INDEX_NOT_FOUND at a pole or a triangle
     private int findStraightOn(RiggedMeshStruct mesh, int previous, int current) {
 
-        if (vertexFaceCounts.getInt(current) != EngineSetting.QUAD_VERTEX_COUNT || boundaryVertices.getBoolean(current))
+        if (vertexFaceCounts.getInt(current) != RenderSetting.QUAD_VERTEX_COUNT || boundaryVertices.getBoolean(current))
             return EngineSetting.INDEX_NOT_FOUND;
 
         long packed = edgeFaces.get(RiggedMeshStruct.toEdgeKey(previous, current));
@@ -703,8 +704,8 @@ class CharacterEdgeBranch extends BranchPackage {
         int first = unpackFirst(packed);
         int second = unpackSecond(packed);
 
-        if (countDistinct(mesh, first) != EngineSetting.QUAD_VERTEX_COUNT
-                || countDistinct(mesh, second) != EngineSetting.QUAD_VERTEX_COUNT)
+        if (countDistinct(mesh, first) != RenderSetting.QUAD_VERTEX_COUNT
+                || countDistinct(mesh, second) != RenderSetting.QUAD_VERTEX_COUNT)
             return EditorSetting.CHARACTER_TOPOLOGY_MESSAGE_POLE;
 
         if (findWindingFace(mesh, key, a, b) == EngineSetting.INDEX_NOT_FOUND
@@ -802,7 +803,7 @@ class CharacterEdgeBranch extends BranchPackage {
             for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
                 mesh.setFaceVertex(f, c, vertexRemap.getInt(mesh.getFaceVertex(f, c)));
 
-            faceFlags.add(countDistinct(mesh, f) < EngineSetting.QUAD_VERTEX_COUNT - 1);
+            faceFlags.add(countDistinct(mesh, f) < RenderSetting.QUAD_VERTEX_COUNT - 1);
         }
 
         mesh.removeFaces(faceFlags);
@@ -922,7 +923,7 @@ class CharacterEdgeBranch extends BranchPackage {
         int copy = mesh.duplicateFace(faceIndex);
 
         mesh.setTriangle(faceIndex, lead, lead + 1, lead + 2);
-        mesh.setTriangle(copy, lead + 2, (lead + 3) % EngineSetting.QUAD_VERTEX_COUNT, lead);
+        mesh.setTriangle(copy, lead + 2, (lead + 3) % RenderSetting.QUAD_VERTEX_COUNT, lead);
     }
 
     // The squared length of the diagonal from a corner to the one opposite it
@@ -959,7 +960,7 @@ class CharacterEdgeBranch extends BranchPackage {
             if (faceFlags.getBoolean(f) || !isSelectedTriangle(document, f))
                 continue;
 
-            for (int c = 0; c < EngineSetting.TRIANGLE_VERTEX_COUNT; c++) {
+            for (int c = 0; c < RenderSetting.TRIANGLE_VERTEX_COUNT; c++) {
 
                 int partner = findJoinPartner(document, f, c);
 
@@ -1020,7 +1021,7 @@ class CharacterEdgeBranch extends BranchPackage {
         int s = mesh.getNextCorner(faceIndex, q);
         int r = EngineSetting.INDEX_NOT_FOUND;
 
-        for (int c = 0; c < EngineSetting.TRIANGLE_VERTEX_COUNT; c++)
+        for (int c = 0; c < RenderSetting.TRIANGLE_VERTEX_COUNT; c++)
             if (!mesh.usesVertex(faceIndex, mesh.getFaceVertex(partner, c)))
                 r = c;
 
@@ -1037,9 +1038,9 @@ class CharacterEdgeBranch extends BranchPackage {
                 mesh.isCornerPinned(faceIndex, q), mesh.isCornerPinned(faceIndex, s) };
         boolean authored = mesh.hasAuthoredUVs(faceIndex) || mesh.hasAuthoredUVs(partner);
 
-        mesh.setFaceCornerCount(faceIndex, EngineSetting.QUAD_VERTEX_COUNT);
+        mesh.setFaceCornerCount(faceIndex, RenderSetting.QUAD_VERTEX_COUNT);
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             mesh.setFaceVertex(faceIndex, c, vertices[c]);
             mesh.setCornerPinned(faceIndex, c, pins[c]);
@@ -1087,7 +1088,7 @@ class CharacterEdgeBranch extends BranchPackage {
 
         for (int f = 0; f < mesh.getFaceCount(); f++) {
 
-            boolean degenerate = countDistinct(mesh, f) < EngineSetting.QUAD_VERTEX_COUNT - 1 || !hasArea(mesh, f);
+            boolean degenerate = countDistinct(mesh, f) < RenderSetting.QUAD_VERTEX_COUNT - 1 || !hasArea(mesh, f);
 
             faceFlags.add(degenerate);
 
@@ -1151,7 +1152,7 @@ class CharacterEdgeBranch extends BranchPackage {
         vertexList.clear();
 
         for (int f = 0; f < mesh.getFaceCount(); f++)
-            if (countDistinct(mesh, f) == EngineSetting.QUAD_VERTEX_COUNT - 1)
+            if (countDistinct(mesh, f) == RenderSetting.QUAD_VERTEX_COUNT - 1)
                 for (int c = 0; c < mesh.getFaceCornerCount(f); c++)
                     vertexList.add(mesh.getFaceVertex(f, c));
 
@@ -1186,7 +1187,7 @@ class CharacterEdgeBranch extends BranchPackage {
 
         int faces = vertexFaceCounts.getInt(vertexIndex);
 
-        return faces > 0 && faces != EngineSetting.QUAD_VERTEX_COUNT && !boundaryVertices.getBoolean(vertexIndex);
+        return faces > 0 && faces != RenderSetting.QUAD_VERTEX_COUNT && !boundaryVertices.getBoolean(vertexIndex);
     }
 
     // Stats \\
@@ -1217,9 +1218,9 @@ class CharacterEdgeBranch extends BranchPackage {
 
             int distinct = countDistinct(mesh, f);
 
-            if (distinct == EngineSetting.QUAD_VERTEX_COUNT)
+            if (distinct == RenderSetting.QUAD_VERTEX_COUNT)
                 statsQuads++;
-            else if (distinct == EngineSetting.QUAD_VERTEX_COUNT - 1)
+            else if (distinct == RenderSetting.QUAD_VERTEX_COUNT - 1)
                 statsTriangles++;
         }
 
@@ -1243,7 +1244,7 @@ class CharacterEdgeBranch extends BranchPackage {
 
             collectCycle(mesh, f, cycleA, cornersA);
 
-            if (cycleA.size() < EngineSetting.QUAD_VERTEX_COUNT - 1)
+            if (cycleA.size() < RenderSetting.QUAD_VERTEX_COUNT - 1)
                 continue;
 
             for (int i = 0; i < cycleA.size(); i++) {
@@ -1425,9 +1426,9 @@ class CharacterEdgeBranch extends BranchPackage {
             FloatArrayList uvs,
             boolean authored) {
 
-        mesh.setFaceCornerCount(faceIndex, EngineSetting.QUAD_VERTEX_COUNT);
+        mesh.setFaceCornerCount(faceIndex, RenderSetting.QUAD_VERTEX_COUNT);
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             int place = Math.min(c, vertices.size() - 1);
 

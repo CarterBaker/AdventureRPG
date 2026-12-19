@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.texturemanager;
 
 import java.io.File;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.io.FileUtility;
@@ -36,8 +37,8 @@ class TextureLoader extends LoaderPackage {
     @Override
     protected void scan() {
 
-        this.bakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
-        this.root = new File(bakeRoot, EngineSetting.BAKED_TEXTURE_TILE_DIRECTORY);
+        this.bakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
+        this.root = new File(bakeRoot, ShaderSetting.BAKED_TEXTURE_TILE_DIRECTORY);
         this.arrayName2File = new Object2ObjectOpenHashMap<>();
         this.arrayNames = new ObjectArrayList<>();
 
@@ -114,7 +115,7 @@ class TextureLoader extends LoaderPackage {
 
     void loadBakedTile(File tileBakeRoot, String tileName) {
 
-        String arrayName = tileName.substring(0, tileName.lastIndexOf(EngineSetting.TEXTURE_TILE_NAME_SEPARATOR));
+        String arrayName = tileName.substring(0, tileName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR));
         File definitionFile = TextureBakeUtility.resolveDefinitionFile(tileBakeRoot, tileName);
 
         if (!definitionFile.isFile())

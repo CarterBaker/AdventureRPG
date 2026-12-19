@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.mesh;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
@@ -79,7 +80,7 @@ public class MeshHandle extends HandlePackage {
 
         // Morphs
         if (morphNames == null)
-            this.morphNames = EngineSetting.RIGGED_MESH_NO_MORPHS;
+            this.morphNames = GeometrySetting.RIGGED_MESH_NO_MORPHS;
     }
 
     // Morphs \\

@@ -1,5 +1,6 @@
 package editor.runtime.voxelpreview;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
@@ -250,7 +251,7 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
 
         int part = tile2Part.get(tile);
 
-        if (part != EngineSetting.INDEX_NOT_FOUND || partTiles.size() >= EngineSetting.SUB_VOXEL_MAX_PARTS)
+        if (part != EngineSetting.INDEX_NOT_FOUND || partTiles.size() >= GeometrySetting.SUB_VOXEL_MAX_PARTS)
             return part;
 
         part = partTiles.size();

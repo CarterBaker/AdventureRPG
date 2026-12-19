@@ -2,9 +2,10 @@ package editor.bootstrap.charactereditorpipeline.util;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix4;
@@ -201,20 +202,20 @@ public class CharacterMeshUtility extends EngineUtility {
     // Moves the positions back into a morph as their offsets from base, and the positions back onto base
     public static void bakeShapeKey(RiggedMeshStruct mesh, int morphIndex, FloatArrayList base) {
 
-        int vertexCount = Math.min(mesh.getVertexCount(), base.size() / EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+        int vertexCount = Math.min(mesh.getVertexCount(), base.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
         mesh.clearMorph(morphIndex);
 
         for (int v = 0; v < vertexCount; v++) {
 
-            int i = v * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int i = v * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             float dx = mesh.getX(v) - base.getFloat(i);
             float dy = mesh.getY(v) - base.getFloat(i + 1);
             float dz = mesh.getZ(v) - base.getFloat(i + 2);
 
-            if (Math.abs(dx) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                    || Math.abs(dy) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                    || Math.abs(dz) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON)
+            if (Math.abs(dx) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                    || Math.abs(dy) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                    || Math.abs(dz) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON)
                 mesh.setMorphDelta(morphIndex, v, dx, dy, dz);
 
             mesh.setPosition(v, base.getFloat(i), base.getFloat(i + 1), base.getFloat(i + 2));

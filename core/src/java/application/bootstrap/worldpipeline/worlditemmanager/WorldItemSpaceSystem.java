@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worlditemmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
@@ -161,7 +162,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
     // The sub-blocks the largest shape can span on an axis, turned any way and wherever its corner falls
     private int countSolidCells() {
 
-        int modelSize = EngineSetting.SUB_VOXEL_MAX_MODEL_BLOCKS * resolution;
+        int modelSize = GeometrySetting.SUB_VOXEL_MAX_MODEL_BLOCKS * resolution;
         int span = (2 * modelSize - resolution) / subVoxelsPerSubBlock + 1;
 
         return span * span * span;

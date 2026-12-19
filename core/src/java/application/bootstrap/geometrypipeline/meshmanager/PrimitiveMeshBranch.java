@@ -1,10 +1,11 @@
 package application.bootstrap.geometrypipeline.meshmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 
@@ -86,7 +87,7 @@ public class PrimitiveMeshBranch extends BranchPackage {
         }
 
         for (int i = 0; i < segments; i++)
-            addRibbonQuad(i * EngineSetting.PRIMITIVE_RIBBON_VERTICES_PER_STEP);
+            addRibbonQuad(i * GeometrySetting.PRIMITIVE_RIBBON_VERTICES_PER_STEP);
 
         return meshManager.createMeshHandle(meshName, vaoHandle, vertices, indices);
     }
@@ -98,17 +99,17 @@ public class PrimitiveMeshBranch extends BranchPackage {
         vertices.add(x);
         vertices.add(y);
 
-        for (int pad = EngineSetting.PRIMITIVE_VERTEX_POSITION_FLOATS; pad < stride; pad++)
+        for (int pad = GeometrySetting.PRIMITIVE_VERTEX_POSITION_FLOATS; pad < stride; pad++)
             vertices.add(0f);
     }
 
     private void addQuad(int base) {
-        for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
-            indices.add((short) (base + EngineSetting.QUAD_INDEX_CORNERS[i]));
+        for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++)
+            indices.add((short) (base + GeometrySetting.QUAD_INDEX_CORNERS[i]));
     }
 
     private void addRibbonQuad(int base) {
-        for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
-            indices.add((short) (base + EngineSetting.PRIMITIVE_RIBBON_QUAD_CORNERS[i]));
+        for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++)
+            indices.add((short) (base + GeometrySetting.PRIMITIVE_RIBBON_QUAD_CORNERS[i]));
     }
 }

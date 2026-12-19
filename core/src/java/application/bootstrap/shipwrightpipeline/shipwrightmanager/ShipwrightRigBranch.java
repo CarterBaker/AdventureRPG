@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
@@ -508,7 +509,7 @@ class ShipwrightRigBranch extends BranchPackage {
             int high,
             int innerZ,
             int outerZ) {
-        shrouds.addQuad(EngineSetting.SUB_VOXEL_FACE_POSITIVE_Z,
+        shrouds.addQuad(GeometrySetting.SUB_VOXEL_FACE_POSITIVE_Z,
                 middleX - lowSpan, low, outerZ,
                 middleX + lowSpan, low, outerZ,
                 middleX + highSpan, high, innerZ,

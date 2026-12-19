@@ -9,11 +9,11 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import javax.imageio.ImageIO;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class ImageLibraryBranch extends BranchPackage {
 
@@ -36,13 +36,13 @@ class ImageLibraryBranch extends BranchPackage {
 
     boolean write(File file, Pixmap pixmap) {
 
-        File temporary = new File(file.getPath() + EngineSetting.IMAGE_TEMP_SUFFIX);
+        File temporary = new File(file.getPath() + ImageSetting.IMAGE_TEMP_SUFFIX);
 
         try {
 
             if (!ImageIO.write(
-                    PixmapUtility.toBufferedImage(pixmap), EngineSetting.IMAGE_FORMAT, temporary)) {
-                errorLog("No image writer for format '" + EngineSetting.IMAGE_FORMAT + "': " + file.getAbsolutePath());
+                    PixmapUtility.toBufferedImage(pixmap), ImageSetting.IMAGE_FORMAT, temporary)) {
+                errorLog("No image writer for format '" + ImageSetting.IMAGE_FORMAT + "': " + file.getAbsolutePath());
                 return false;
             }
 
@@ -92,8 +92,8 @@ class ImageLibraryBranch extends BranchPackage {
 
         try {
 
-            if (!ImageIO.write(PixmapUtility.toBufferedImage(pixmap), EngineSetting.IMAGE_FORMAT, bytes)) {
-                errorLog("No image writer for format '" + EngineSetting.IMAGE_FORMAT + "'");
+            if (!ImageIO.write(PixmapUtility.toBufferedImage(pixmap), ImageSetting.IMAGE_FORMAT, bytes)) {
+                errorLog("No image writer for format '" + ImageSetting.IMAGE_FORMAT + "'");
                 return null;
             }
 

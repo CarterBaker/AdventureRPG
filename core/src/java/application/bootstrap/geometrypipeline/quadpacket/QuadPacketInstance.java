@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.quadpacket;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketState;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import engine.root.EngineSetting;
@@ -42,10 +43,10 @@ public class QuadPacketInstance extends InstancePackage {
         this.state = DynamicPacketState.EMPTY;
 
         // Buckets
-        this.bucketMaterialIDs = new int[EngineSetting.QUAD_PACKET_INITIAL_BUCKETS];
-        this.bucketStrides = new int[EngineSetting.QUAD_PACKET_INITIAL_BUCKETS];
-        this.bucketReserved = new int[EngineSetting.QUAD_PACKET_INITIAL_BUCKETS];
-        this.bucketRecords = new IntArrayList[EngineSetting.QUAD_PACKET_INITIAL_BUCKETS];
+        this.bucketMaterialIDs = new int[GeometrySetting.QUAD_PACKET_INITIAL_BUCKETS];
+        this.bucketStrides = new int[GeometrySetting.QUAD_PACKET_INITIAL_BUCKETS];
+        this.bucketReserved = new int[GeometrySetting.QUAD_PACKET_INITIAL_BUCKETS];
+        this.bucketRecords = new IntArrayList[GeometrySetting.QUAD_PACKET_INITIAL_BUCKETS];
 
         // Tiles
         this.textureTileSetStruct = new TextureTileSetStruct();

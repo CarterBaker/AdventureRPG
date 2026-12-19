@@ -3,6 +3,7 @@ package application.runtime.shipwright;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
@@ -461,7 +462,7 @@ public class ShipwrightSystem extends SystemPackage {
         if (!layout.isAfloat())
             return text.toString();
 
-        boolean under = (deck * EngineSetting.SHIP_DECK_HEIGHT + 1) * EngineSetting.SUB_BLOCK_SIZE
+        boolean under = (deck * EngineSetting.SHIP_DECK_HEIGHT + 1) * GeometrySetting.SUB_BLOCK_SIZE
                 <= layout.getDraft();
 
         return text.append(under
@@ -552,7 +553,7 @@ public class ShipwrightSystem extends SystemPackage {
         if (mastIndex < 0 || mastIndex >= layout.getMastCount())
             return out;
 
-        out.append(layout.getMastHeight(mastIndex) * EngineSetting.SUB_BLOCK_SIZE)
+        out.append(layout.getMastHeight(mastIndex) * GeometrySetting.SUB_BLOCK_SIZE)
                 .append(EngineSetting.SHIPWRIGHT_TEXT_BLOCKS)
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
                 .append(layout.getMastSailCount(mastIndex))

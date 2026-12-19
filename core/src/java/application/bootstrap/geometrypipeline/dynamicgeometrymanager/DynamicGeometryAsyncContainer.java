@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import engine.graphics.color.Color;
@@ -40,7 +41,7 @@ public class DynamicGeometryAsyncContainer extends AsyncContainerPackage {
 
         this.batchReturn = new BitSet();
 
-        int subCellCount = ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT * EngineSetting.SUB_BLOCK_OCTANT_COUNT;
+        int subCellCount = ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT * GeometrySetting.SUB_BLOCK_OCTANT_COUNT;
 
         this.subDirectionalBatches = new BitSet[Direction3Vector.LENGTH];
 

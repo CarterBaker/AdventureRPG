@@ -2,6 +2,7 @@ package editor.bootstrap.treeimpostorpipeline.util;
 
 import java.nio.ByteBuffer;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
 import editor.runtime.EditorSetting;
@@ -204,7 +205,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
                 float green = 0f;
                 float blue = 0f;
 
-                for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+                for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
                     int texel = ((y * 2 + (corner >> 1)) * edge + x * 2 + (corner & 1)) * channels;
                     float covered = (coverage[texel + 3] & 0xFF) / 255f;
@@ -219,7 +220,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
                 }
 
                 int to = (y * half + x) * channels;
-                int meanAlpha = Math.round(alpha / EngineSetting.QUAD_VERTEX_COUNT * 255f);
+                int meanAlpha = Math.round(alpha / RenderSetting.QUAD_VERTEX_COUNT * 255f);
 
                 smaller[to] = (byte) Math.round(red / weight);
                 smaller[to + 1] = (byte) Math.round(green / weight);

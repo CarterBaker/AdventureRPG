@@ -1,5 +1,6 @@
 package application.bootstrap.renderpipeline.fbomanager;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.AttachmentStruct;
 import application.bootstrap.renderpipeline.fbo.FBOData;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -25,7 +26,7 @@ class FBOBuilder extends BuilderPackage {
 
     ObjectArrayList<FBOData> buildData(ArpgObjectStruct arpg) {
 
-        ArpgArrayStruct fbosArpg = ArpgUtility.validateArray(arpg, EngineSetting.FBO_KEY_ENTRIES);
+        ArpgArrayStruct fbosArpg = ArpgUtility.validateArray(arpg, RenderSetting.FBO_KEY_ENTRIES);
         ObjectArrayList<FBOData> dataList = new ObjectArrayList<>(fbosArpg.size());
 
         for (int i = 0; i < fbosArpg.size(); i++)
@@ -113,32 +114,32 @@ class FBOBuilder extends BuilderPackage {
 
     private FBOData buildDataEntry(ArpgObjectStruct arpg) {
 
-        String name = ArpgUtility.validateString(arpg, EngineSetting.FBO_KEY_NAME);
+        String name = ArpgUtility.validateString(arpg, RenderSetting.FBO_KEY_NAME);
         FBOSizingStrategy fboSizingStrategy = FBOSizingStrategy.valueOf(ArpgUtility.getString(
-                arpg, EngineSetting.FBO_KEY_SIZING_STRATEGY, EngineSetting.FBO_DEFAULT_SIZING_STRATEGY));
-        int width = ArpgUtility.getInt(arpg, EngineSetting.FBO_KEY_WIDTH, settings.windowWidth);
-        int height = ArpgUtility.getInt(arpg, EngineSetting.FBO_KEY_HEIGHT, settings.windowHeight);
-        boolean premultipliedBlend = ArpgUtility.getBoolean(arpg, EngineSetting.FBO_KEY_PREMULTIPLIED_BLEND, false);
-        boolean premultipliedBlit = ArpgUtility.getBoolean(arpg, EngineSetting.FBO_KEY_PREMULTIPLIED_BLIT, false);
-        boolean resolveBlit = ArpgUtility.getBoolean(arpg, EngineSetting.FBO_KEY_RESOLVE_BLIT, false);
+                arpg, RenderSetting.FBO_KEY_SIZING_STRATEGY, RenderSetting.FBO_DEFAULT_SIZING_STRATEGY));
+        int width = ArpgUtility.getInt(arpg, RenderSetting.FBO_KEY_WIDTH, settings.windowWidth);
+        int height = ArpgUtility.getInt(arpg, RenderSetting.FBO_KEY_HEIGHT, settings.windowHeight);
+        boolean premultipliedBlend = ArpgUtility.getBoolean(arpg, RenderSetting.FBO_KEY_PREMULTIPLIED_BLEND, false);
+        boolean premultipliedBlit = ArpgUtility.getBoolean(arpg, RenderSetting.FBO_KEY_PREMULTIPLIED_BLIT, false);
+        boolean resolveBlit = ArpgUtility.getBoolean(arpg, RenderSetting.FBO_KEY_RESOLVE_BLIT, false);
         Color clearColor = parseClearColor(arpg);
         float resolutionScale = ArpgUtility.getFloat(
-                arpg, EngineSetting.FBO_KEY_RESOLUTION_SCALE, EngineSetting.DEFAULT_FBO_RESOLUTION_SCALE);
+                arpg, RenderSetting.FBO_KEY_RESOLUTION_SCALE, RenderSetting.DEFAULT_FBO_RESOLUTION_SCALE);
 
         if (resolutionScale <= 0f || resolutionScale > 1f)
             throwException("FBO \"" + name + "\" resolutionScale must be greater than 0.0 and at most 1.0, got: "
                     + resolutionScale);
 
-        ArpgArrayStruct attachmentsArpg = ArpgUtility.validateArray(arpg, EngineSetting.FBO_KEY_ATTACHMENTS);
+        ArpgArrayStruct attachmentsArpg = ArpgUtility.validateArray(arpg, RenderSetting.FBO_KEY_ATTACHMENTS);
         ObjectArrayList<AttachmentStruct> attachments = new ObjectArrayList<>(attachmentsArpg.size());
 
         for (int i = 0; i < attachmentsArpg.size(); i++) {
             ArpgObjectStruct attachmentArpg = attachmentsArpg.get(i).getAsObject();
-            boolean isDepth = ArpgUtility.getString(attachmentArpg, EngineSetting.FBO_KEY_ATTACHMENT_TYPE,
-                    EngineSetting.FBO_ATTACHMENT_TYPE_COLOR).equals(EngineSetting.FBO_ATTACHMENT_TYPE_DEPTH);
-            String formatName = ArpgUtility.getString(attachmentArpg, EngineSetting.FBO_KEY_ATTACHMENT_FORMAT,
-                    isDepth ? EngineSetting.FBO_DEFAULT_DEPTH_FORMAT : EngineSetting.FBO_DEFAULT_COLOR_FORMAT);
-            String attachmentName = ArpgUtility.getString(attachmentArpg, EngineSetting.FBO_KEY_ATTACHMENT_NAME, "");
+            boolean isDepth = ArpgUtility.getString(attachmentArpg, RenderSetting.FBO_KEY_ATTACHMENT_TYPE,
+                    RenderSetting.FBO_ATTACHMENT_TYPE_COLOR).equals(RenderSetting.FBO_ATTACHMENT_TYPE_DEPTH);
+            String formatName = ArpgUtility.getString(attachmentArpg, RenderSetting.FBO_KEY_ATTACHMENT_FORMAT,
+                    isDepth ? RenderSetting.FBO_DEFAULT_DEPTH_FORMAT : RenderSetting.FBO_DEFAULT_COLOR_FORMAT);
+            String attachmentName = ArpgUtility.getString(attachmentArpg, RenderSetting.FBO_KEY_ATTACHMENT_NAME, "");
 
             attachments.add(new AttachmentStruct(attachmentName, isDepth, resolveInternalFormat(name, formatName)));
         }
@@ -149,11 +150,11 @@ class FBOBuilder extends BuilderPackage {
 
     private Color parseClearColor(ArpgObjectStruct arpg) {
 
-        if (!arpg.has(EngineSetting.FBO_KEY_CLEAR_COLOR))
+        if (!arpg.has(RenderSetting.FBO_KEY_CLEAR_COLOR))
             return new Color(EngineSetting.COLOR_CLEAR);
 
         ArpgArrayStruct clearColorArpg = ArpgUtility.validateArray(
-                arpg, EngineSetting.FBO_KEY_CLEAR_COLOR, EngineSetting.COLOR_CHANNEL_COUNT);
+                arpg, RenderSetting.FBO_KEY_CLEAR_COLOR, EngineSetting.COLOR_CHANNEL_COUNT);
 
         return new Color(
                 clearColorArpg.get(EngineSetting.RGBA_RED_OFFSET).getAsFloat(),
@@ -164,9 +165,9 @@ class FBOBuilder extends BuilderPackage {
 
     private int resolveInternalFormat(String fboName, String formatName) {
 
-        for (int i = 0; i < EngineSetting.FBO_FORMAT_NAMES.length; i++)
-            if (EngineSetting.FBO_FORMAT_NAMES[i].equals(formatName))
-                return EngineSetting.FBO_FORMAT_VALUES[i];
+        for (int i = 0; i < RenderSetting.FBO_FORMAT_NAMES.length; i++)
+            if (RenderSetting.FBO_FORMAT_NAMES[i].equals(formatName))
+                return RenderSetting.FBO_FORMAT_VALUES[i];
 
         return throwException("FBO \"" + fboName + "\" names an unknown attachment format: " + formatName);
     }

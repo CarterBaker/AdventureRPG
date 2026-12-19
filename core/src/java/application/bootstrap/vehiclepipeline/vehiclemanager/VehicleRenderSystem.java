@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
@@ -135,7 +136,7 @@ public class VehicleRenderSystem extends SystemPackage {
         this.cableTile = subVoxelManager.resolveTile(EngineSetting.VEHICLE_CABLE_TEXTURE);
 
         // Rig
-        this.rigVAO = vaoManager.getVAOHandleFromVAOName(EngineSetting.SUB_VOXEL_VAO);
+        this.rigVAO = vaoManager.getVAOHandleFromVAOName(GeometrySetting.SUB_VOXEL_VAO);
 
         // Designs
         this.paintedVAO = vaoManager.getVAOHandleFromVAOName(EngineSetting.PAINTED_ITEM_VAO);

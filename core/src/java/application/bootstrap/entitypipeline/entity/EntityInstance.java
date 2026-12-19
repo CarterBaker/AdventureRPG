@@ -1,5 +1,6 @@
 package application.bootstrap.entitypipeline.entity;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.entitypipeline.animationtree.AnimationParameter;
 import application.bootstrap.entitypipeline.animationtree.AnimationStateHandle;
@@ -16,7 +17,6 @@ import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.entitypipeline.race.RaceGenderStruct;
 import application.bootstrap.entitypipeline.statistics.StatisticsHandle;
-import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.weatherpipeline.wind.WindHandle;
@@ -27,6 +27,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.extras.Coordinate2Long;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -314,10 +315,10 @@ public class EntityInstance extends InstancePackage {
         WindHandle windHandle = windManager.getWindHandle();
         Vector3 direction = windHandle.getGlobalWindDirection();
         float time = windManager.getGustTime();
-        float swell = 0.5f + 0.5f * (float) (Math.sin(time * EngineSetting.RIG_SPRING_GUST_SPEED)
-                * Math.sin(time * EngineSetting.RIG_SPRING_GUST_SWELL + EngineSetting.RIG_SPRING_GUST_PHASE));
-        float gust = EngineSetting.RIG_SPRING_GUST_FLOOR + (1f - EngineSetting.RIG_SPRING_GUST_FLOOR) * swell;
-        float speed = windHandle.getGlobalWindSpeed() * EngineSetting.RIG_SPRING_WIND_SHARE * gust;
+        float swell = 0.5f + 0.5f * (float) (Math.sin(time * AnimationSetting.RIG_SPRING_GUST_SPEED)
+                * Math.sin(time * AnimationSetting.RIG_SPRING_GUST_SWELL + AnimationSetting.RIG_SPRING_GUST_PHASE));
+        float gust = AnimationSetting.RIG_SPRING_GUST_FLOOR + (1f - AnimationSetting.RIG_SPRING_GUST_FLOOR) * swell;
+        float speed = windHandle.getGlobalWindSpeed() * AnimationSetting.RIG_SPRING_WIND_SHARE * gust;
 
         animationStateHandle.setSpringWind(direction.x * speed, direction.y * speed, direction.z * speed);
 

@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.subvoxelmanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -64,9 +65,9 @@ public class SubVoxelMeshAsyncContainer extends AsyncContainerPackage {
         // Occupancy
         this.block2Planes = new Long2ObjectOpenHashMap<>();
         this.sparePlanes = new ObjectArrayList<>();
-        this.exposedScratch = new long[EngineSetting.SUB_VOXEL_PLANE_WORDS];
-        this.fullPlanes = new long[EngineSetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
-        this.emptyPlanes = new long[EngineSetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
+        this.exposedScratch = new long[GeometrySetting.SUB_VOXEL_PLANE_WORDS];
+        this.fullPlanes = new long[GeometrySetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
+        this.emptyPlanes = new long[GeometrySetting.SUB_VOXEL_BLOCK_PLANE_WORDS];
         Arrays.fill(fullPlanes, -1L);
 
         // Plane

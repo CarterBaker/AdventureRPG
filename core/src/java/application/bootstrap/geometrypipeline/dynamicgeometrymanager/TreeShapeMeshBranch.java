@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeMeshUtility;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
@@ -8,6 +9,7 @@ import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -49,15 +51,15 @@ public class TreeShapeMeshBranch extends BranchPackage {
         this.treeShapeMeshAsyncContainer = create(TreeShapeMeshAsyncContainer.class);
 
         // Upload
-        this.quadsPerMesh = EngineSetting.MESH_VERT_LIMIT / EngineSetting.QUAD_VERTEX_COUNT;
-        this.quadIndexPattern = new short[quadsPerMesh * EngineSetting.QUAD_INDEX_COUNT];
+        this.quadsPerMesh = GeometrySetting.MESH_VERT_LIMIT / RenderSetting.QUAD_VERTEX_COUNT;
+        this.quadIndexPattern = new short[quadsPerMesh * RenderSetting.QUAD_INDEX_COUNT];
         this.meshVertices = new FloatArrayList();
         this.meshIndices = new ShortArrayList();
 
         for (int quad = 0; quad < quadsPerMesh; quad++)
-            for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
-                quadIndexPattern[quad * EngineSetting.QUAD_INDEX_COUNT + i] =
-                        (short) (quad * EngineSetting.QUAD_VERTEX_COUNT + EngineSetting.QUAD_INDEX_CORNERS[i]);
+            for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++)
+                quadIndexPattern[quad * RenderSetting.QUAD_INDEX_COUNT + i] =
+                        (short) (quad * RenderSetting.QUAD_VERTEX_COUNT + GeometrySetting.QUAD_INDEX_CORNERS[i]);
     }
 
     @Override
@@ -135,7 +137,7 @@ public class TreeShapeMeshBranch extends BranchPackage {
 
     public void uploadMeshes(FloatArrayList vertices, ObjectArrayList<MeshInstance> meshInstances) {
 
-        int quadFloats = EngineSetting.CHUNK_VERTEX_FLOAT_COUNT * EngineSetting.QUAD_VERTEX_COUNT;
+        int quadFloats = GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT * RenderSetting.QUAD_VERTEX_COUNT;
         int quadCount = vertices.size() / quadFloats;
 
         for (int first = 0; first < quadCount; first += quadsPerMesh) {
@@ -145,7 +147,7 @@ public class TreeShapeMeshBranch extends BranchPackage {
             meshVertices.clear();
             meshVertices.addElements(0, vertices.elements(), first * quadFloats, count * quadFloats);
             meshIndices.clear();
-            meshIndices.addElements(0, quadIndexPattern, 0, count * EngineSetting.QUAD_INDEX_COUNT);
+            meshIndices.addElements(0, quadIndexPattern, 0, count * RenderSetting.QUAD_INDEX_COUNT);
             meshInstances.add(meshManager.createMesh(chunkVAOHandle, meshVertices, meshIndices));
         }
     }

@@ -3,6 +3,7 @@ package application.bootstrap.shaderpipeline.shadermanager;
 import java.nio.IntBuffer;
 import java.util.regex.Matcher;
 
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.shader.ShaderSourceStruct;
 import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
 import engine.root.EngineContext;
@@ -152,7 +153,7 @@ class ShaderGLSLUtility extends EngineUtility {
             String includeSource = stripDirectives(
                     ShaderParserUtility.convertFileToRawText(shaderSourceStruct.getShaderFile()));
 
-            bodyStringBuilder.append(includeSource).append(EngineSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
+            bodyStringBuilder.append(includeSource).append(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
         }
 
         bodyStringBuilder.append(
@@ -162,7 +163,7 @@ class ShaderGLSLUtility extends EngineUtility {
         String version = rootShaderSourceStruct.getVersion();
 
         if (version != null && !version.isEmpty())
-            headerStringBuilder.append(version).append(EngineSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
+            headerStringBuilder.append(version).append(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
 
         appendSettingDefines(headerStringBuilder, bodyStringBuilder);
 
@@ -171,7 +172,7 @@ class ShaderGLSLUtility extends EngineUtility {
 
     private static void appendSettingDefines(StringBuilder stringBuilder, CharSequence source) {
 
-        Matcher matcher = EngineSetting.SHADER_GLSL_SETTING_TOKEN_PATTERN.matcher(source);
+        Matcher matcher = ShaderSetting.SHADER_GLSL_SETTING_TOKEN_PATTERN.matcher(source);
         ObjectOpenHashSet<String> settingNames = new ObjectOpenHashSet<>();
 
         while (matcher.find()) {
@@ -181,22 +182,22 @@ class ShaderGLSLUtility extends EngineUtility {
             if (!settingNames.add(settingName))
                 continue;
 
-            stringBuilder.append(EngineSetting.SHADER_GLSL_DEFINE_DIRECTIVE)
-                    .append(EngineSetting.SHADER_GLSL_SETTING_PREFIX).append(settingName).append(' ')
+            stringBuilder.append(ShaderSetting.SHADER_GLSL_DEFINE_DIRECTIVE)
+                    .append(ShaderSetting.SHADER_GLSL_SETTING_PREFIX).append(settingName).append(' ')
                     .append(ShaderSettingUtility.resolveLiteral(settingName))
-                    .append(EngineSetting.SHADER_GLSL_LINE_SEPARATOR);
+                    .append(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR);
         }
 
         if (!settingNames.isEmpty())
-            stringBuilder.append(EngineSetting.SHADER_GLSL_LINE_SEPARATOR);
+            stringBuilder.append(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR);
     }
 
     private static String stripDirectives(String source) {
 
-        String stripped = EngineSetting.SHADER_GLSL_DIRECTIVE_LINE_PATTERN.matcher(source).replaceAll("");
+        String stripped = ShaderSetting.SHADER_GLSL_DIRECTIVE_LINE_PATTERN.matcher(source).replaceAll("");
 
-        return EngineSetting.SHADER_GLSL_BLANK_RUN_PATTERN.matcher(stripped)
-                .replaceAll(EngineSetting.SHADER_GLSL_INCLUDE_SEPARATOR).trim();
+        return ShaderSetting.SHADER_GLSL_BLANK_RUN_PATTERN.matcher(stripped)
+                .replaceAll(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR).trim();
     }
 
     // Uniform Location \\

@@ -1,9 +1,9 @@
 package application.bootstrap.geometrypipeline.dynamicgeometry;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import engine.graphics.color.Color;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class SubCellGridStruct extends StructPackage {
@@ -39,7 +39,7 @@ public class SubCellGridStruct extends StructPackage {
 
     public SubCellGridStruct(int chunkSize) {
 
-        int side = chunkSize + EngineSetting.SUB_CELL_GRID_BORDER_CELLS;
+        int side = chunkSize + GeometrySetting.SUB_CELL_GRID_BORDER_CELLS;
         int cellCount = side * side * side;
 
         // Layout

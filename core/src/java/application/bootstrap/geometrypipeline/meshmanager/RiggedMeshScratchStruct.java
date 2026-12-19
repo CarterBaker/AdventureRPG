@@ -1,5 +1,7 @@
 package application.bootstrap.geometrypipeline.meshmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -68,8 +70,8 @@ class RiggedMeshScratchStruct extends StructPackage {
         this.vertexMorphStarts = new IntArrayList();
 
         // Sharing
-        this.corner = new int[EngineSetting.RIGGED_MESH_VERTEX_INTS];
-        this.quadVertices = new int[EngineSetting.QUAD_VERTEX_COUNT];
+        this.corner = new int[GeometrySetting.RIGGED_MESH_VERTEX_INTS];
+        this.quadVertices = new int[RenderSetting.QUAD_VERTEX_COUNT];
         this.vertexTable = new int[0];
 
         // Textures

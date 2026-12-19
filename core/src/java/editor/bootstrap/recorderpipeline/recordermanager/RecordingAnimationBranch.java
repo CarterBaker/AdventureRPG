@@ -1,5 +1,6 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
@@ -12,13 +13,13 @@ import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingBoneTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
-import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveTrackStruct;
+import editor.bootstrap.recorderpipeline.recording.RecordingExportStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingMorphTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingTakeStruct;
-import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
@@ -98,9 +99,9 @@ class RecordingAnimationBranch extends BranchPackage {
     private RecordingInstance parseClip(ArpgObjectStruct clipArpg, String clipName) {
 
         RigHandle rigHandle = rigManager.getRigHandleFromRigName(
-                ArpgUtility.validateString(clipArpg, EngineSetting.ANIMATION_FIELD_RIG));
+                ArpgUtility.validateString(clipArpg, AnimationSetting.ANIMATION_FIELD_RIG));
         CurveEnds ends = AnimationCurveArpgUtility.resolveEnds(
-                ArpgUtility.getBoolean(clipArpg, EngineSetting.ANIMATION_FIELD_LOOP, false));
+                ArpgUtility.getBoolean(clipArpg, AnimationSetting.ANIMATION_FIELD_LOOP, false));
         ObjectArrayList<String> partNames = readPartNames(clipArpg);
 
         if (partNames.size() + 1 > EngineSetting.SONG_LANE_COUNT)
@@ -148,7 +149,7 @@ class RecordingAnimationBranch extends BranchPackage {
     private static ObjectArrayList<String> readPartNames(ArpgObjectStruct clipArpg) {
 
         ObjectArrayList<String> partNames = new ObjectArrayList<>();
-        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, EngineSetting.ANIMATION_FIELD_PARTS);
+        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, AnimationSetting.ANIMATION_FIELD_PARTS);
 
         if (parts != null)
             partNames.addAll(parts.keySet());
@@ -275,7 +276,7 @@ class RecordingAnimationBranch extends BranchPackage {
     // The clip's morph curves, one slot each in the order it lists them, null when it keys none
     private static RecordingMorphTrackStruct readMorphs(ArpgObjectStruct clipArpg, CurveEnds ends, String clipName) {
 
-        ArpgObjectStruct morphs = CharacterViewUtility.findObject(clipArpg, EngineSetting.ANIMATION_FIELD_MORPHS);
+        ArpgObjectStruct morphs = CharacterViewUtility.findObject(clipArpg, AnimationSetting.ANIMATION_FIELD_MORPHS);
 
         if (morphs == null || morphs.isEmpty())
             return null;
@@ -296,7 +297,7 @@ class RecordingAnimationBranch extends BranchPackage {
     // The joined part whose tracks key the bone, null when the clip's own do or nothing does
     private static String findPart(ArpgObjectStruct clipArpg, String boneName) {
 
-        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, EngineSetting.ANIMATION_FIELD_PARTS);
+        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, AnimationSetting.ANIMATION_FIELD_PARTS);
 
         if (parts == null)
             return null;
@@ -315,12 +316,12 @@ class RecordingAnimationBranch extends BranchPackage {
     private static ArpgObjectStruct findTracks(ArpgObjectStruct clipArpg, String partName) {
 
         if (partName == null)
-            return CharacterViewUtility.findObject(clipArpg, EngineSetting.ANIMATION_FIELD_TRACKS);
+            return CharacterViewUtility.findObject(clipArpg, AnimationSetting.ANIMATION_FIELD_TRACKS);
 
-        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, EngineSetting.ANIMATION_FIELD_PARTS);
+        ArpgObjectStruct parts = CharacterViewUtility.findObject(clipArpg, AnimationSetting.ANIMATION_FIELD_PARTS);
         ArpgObjectStruct part = parts != null ? CharacterViewUtility.findObject(parts, partName) : null;
 
-        return part != null ? CharacterViewUtility.findObject(part, EngineSetting.ANIMATION_FIELD_TRACKS) : null;
+        return part != null ? CharacterViewUtility.findObject(part, AnimationSetting.ANIMATION_FIELD_TRACKS) : null;
     }
 
     // Length \\
@@ -390,7 +391,7 @@ class RecordingAnimationBranch extends BranchPackage {
 
     private static void writeMorphs(ArpgObjectStruct clipArpg, RecordingMorphTrackStruct track) {
 
-        ArpgObjectStruct morphs = CharacterViewUtility.requireObject(clipArpg, EngineSetting.ANIMATION_FIELD_MORPHS);
+        ArpgObjectStruct morphs = CharacterViewUtility.requireObject(clipArpg, AnimationSetting.ANIMATION_FIELD_MORPHS);
 
         for (int slot = 0; slot < track.getCurveCount(); slot++)
             if (!track.getCurve(slot).isEmpty())
@@ -401,7 +402,7 @@ class RecordingAnimationBranch extends BranchPackage {
 
         ArpgObjectStruct tracks = track.getPartName() != null
                 ? findTracks(clipArpg, track.getPartName())
-                : CharacterViewUtility.requireObject(clipArpg, EngineSetting.ANIMATION_FIELD_TRACKS);
+                : CharacterViewUtility.requireObject(clipArpg, AnimationSetting.ANIMATION_FIELD_TRACKS);
 
         if (tracks == null)
             return;

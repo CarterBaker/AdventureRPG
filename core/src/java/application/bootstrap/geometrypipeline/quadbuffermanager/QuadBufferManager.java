@@ -1,5 +1,6 @@
 package application.bootstrap.geometrypipeline.quadbuffermanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.ibo.IBOData;
 import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.quadbuffer.QuadBufferData;
@@ -7,6 +8,7 @@ import application.bootstrap.geometrypipeline.quadbuffer.QuadBufferInstance;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.geometrypipeline.vbo.VBOData;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -60,7 +62,7 @@ public class QuadBufferManager extends ManagerPackage {
 
         quadBufferData.setCapacityInts(capacityInts);
         quadBufferData.setMeshData(buildMeshData(bufferHandle,
-                records.size() / stride * EngineSetting.QUAD_VERTEX_COUNT));
+                records.size() / stride * RenderSetting.QUAD_VERTEX_COUNT));
 
         QuadBufferInstance quadBufferInstance = create(QuadBufferInstance.class);
 
@@ -72,7 +74,7 @@ public class QuadBufferManager extends ManagerPackage {
     public void upload(QuadBufferInstance quadBufferInstance, IntArrayList records, int stride) {
 
         QuadBufferData quadBufferData = quadBufferInstance.getQuadBufferData();
-        int vertexCount = records.size() / stride * EngineSetting.QUAD_VERTEX_COUNT;
+        int vertexCount = records.size() / stride * RenderSetting.QUAD_VERTEX_COUNT;
 
         quadBufferData.setCapacityInts(QuadBufferGLSLUtility.upload(
                 quadBufferData.getBufferHandle(),
@@ -108,7 +110,8 @@ public class QuadBufferManager extends ManagerPackage {
     private MeshData buildMeshData(int bufferHandle, int vertexCount) {
 
         if (quadVAOInstance == null)
-            quadVAOInstance = vaoManager.createVAOInstance(vaoManager.getVAOHandleFromVAOName(EngineSetting.QUAD_VAO));
+            quadVAOInstance = vaoManager.createVAOInstance(
+                    vaoManager.getVAOHandleFromVAOName(GeometrySetting.QUAD_VAO));
 
         return new MeshData(
                 quadVAOInstance.getVAOData(),
@@ -120,10 +123,10 @@ public class QuadBufferManager extends ManagerPackage {
 
     private int resolveFormat(int stride) {
 
-        if (stride % EngineSetting.QUAD_RECORD_TEXEL_INTS == 0)
+        if (stride % GeometrySetting.QUAD_RECORD_TEXEL_INTS == 0)
             return EngineSetting.GL_RGBA32UI;
 
-        if (stride % EngineSetting.QUAD_RECORD_LIQUID_INTS == 0)
+        if (stride % GeometrySetting.QUAD_RECORD_LIQUID_INTS == 0)
             return EngineSetting.GL_RG32UI;
 
         return throwException("A quad record stride of " + stride + " ints fits no buffer texel format.");

@@ -1,7 +1,8 @@
 package application.bootstrap.geometrypipeline.dynamicmodel;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
-import engine.root.EngineSetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
@@ -39,14 +40,14 @@ public class DynamicModelHandle extends HandlePackage {
 
     public int tryAddVertices(FloatArrayList sourceVerts, int offset, int length) {
 
-        int floatsPerQuad = vertStride * EngineSetting.QUAD_VERTEX_COUNT;
+        int floatsPerQuad = vertStride * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (length % floatsPerQuad != 0)
             throwException("Vertex data must be quad-aligned");
 
         int currentVertCount = vertices.size() / vertStride;
-        int availableVerts = EngineSetting.MESH_VERT_LIMIT - currentVertCount;
-        int availableQuads = availableVerts / EngineSetting.QUAD_VERTEX_COUNT;
+        int availableVerts = GeometrySetting.MESH_VERT_LIMIT - currentVertCount;
+        int availableQuads = availableVerts / RenderSetting.QUAD_VERTEX_COUNT;
 
         if (availableQuads <= 0)
             return 0;
@@ -78,7 +79,7 @@ public class DynamicModelHandle extends HandlePackage {
 
     public void addQuadVertices(FloatArrayList sourceVerts) {
 
-        int floatsPerQuad = vertStride * EngineSetting.QUAD_VERTEX_COUNT;
+        int floatsPerQuad = vertStride * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (sourceVerts.size() % floatsPerQuad != 0)
             throwException("Vertex data must be quad-aligned");
@@ -124,10 +125,10 @@ public class DynamicModelHandle extends HandlePackage {
     private void appendQuadIndices(int baseVertex, int quadCount) {
         for (int q = 0; q < quadCount; q++) {
 
-            int base = baseVertex + q * EngineSetting.QUAD_VERTEX_COUNT;
+            int base = baseVertex + q * RenderSetting.QUAD_VERTEX_COUNT;
 
-            for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
-                indices.add((short) (base + EngineSetting.QUAD_INDEX_CORNERS[i]));
+            for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++)
+                indices.add((short) (base + GeometrySetting.QUAD_INDEX_CORNERS[i]));
         }
     }
 
@@ -160,8 +161,8 @@ public class DynamicModelHandle extends HandlePackage {
     public boolean isFull() {
 
         int currentVertCount = vertices.size() / vertStride;
-        int availableVerts = EngineSetting.MESH_VERT_LIMIT - currentVertCount;
+        int availableVerts = GeometrySetting.MESH_VERT_LIMIT - currentVertCount;
 
-        return availableVerts < EngineSetting.QUAD_VERTEX_COUNT;
+        return availableVerts < RenderSetting.QUAD_VERTEX_COUNT;
     }
 }

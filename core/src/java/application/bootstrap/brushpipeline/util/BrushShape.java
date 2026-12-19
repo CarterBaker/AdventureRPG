@@ -1,6 +1,6 @@
 package application.bootstrap.brushpipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.imagepipeline.ImageSetting;
 
 public enum BrushShape {
 
@@ -12,19 +12,19 @@ public enum BrushShape {
      * draws, so the order is fixed.
      */
 
-    ROUND(EngineSetting.BRUSH_SHAPE_ROUND) {
+    ROUND(ImageSetting.BRUSH_SHAPE_ROUND) {
         @Override
         public float measure(float dx, float dy) {
             return (float) Math.sqrt(dx * dx + dy * dy);
         }
     },
-    SQUARE(EngineSetting.BRUSH_SHAPE_SQUARE) {
+    SQUARE(ImageSetting.BRUSH_SHAPE_SQUARE) {
         @Override
         public float measure(float dx, float dy) {
             return Math.max(Math.abs(dx), Math.abs(dy));
         }
     },
-    DIAMOND(EngineSetting.BRUSH_SHAPE_DIAMOND) {
+    DIAMOND(ImageSetting.BRUSH_SHAPE_DIAMOND) {
         @Override
         public float measure(float dx, float dy) {
             return Math.abs(dx) + Math.abs(dy);

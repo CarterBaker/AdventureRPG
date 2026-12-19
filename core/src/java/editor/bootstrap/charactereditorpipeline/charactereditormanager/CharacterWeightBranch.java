@@ -2,16 +2,17 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterDigitStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
-import editor.runtime.characterview.util.CharacterViewUtility;
+import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.runtime.EditorSetting;
+import editor.runtime.characterview.util.CharacterViewUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -74,8 +75,8 @@ class CharacterWeightBranch extends BranchPackage {
         this.rig2MirrorBones = new Object2ObjectOpenHashMap<>();
 
         // Scratch
-        this.boneScratch = new int[EngineSetting.MAX_BONE_INFLUENCES * 2];
-        this.weightScratch = new float[EngineSetting.MAX_BONE_INFLUENCES * 2];
+        this.boneScratch = new int[GeometrySetting.MAX_BONE_INFLUENCES * 2];
+        this.weightScratch = new float[GeometrySetting.MAX_BONE_INFLUENCES * 2];
         this.boneTotals = new float[0];
         this.touchedBones = new IntArrayList();
         this.blendBones = new IntArrayList();
@@ -682,7 +683,7 @@ class CharacterWeightBranch extends BranchPackage {
             if (weightScratch[i] <= EditorSetting.CHARACTER_MESH_WEIGHT_EPSILON && count > 1)
                 count = removeSlot(i, count);
 
-        while (count > EngineSetting.MAX_BONE_INFLUENCES)
+        while (count > GeometrySetting.MAX_BONE_INFLUENCES)
             count = removeSlot(findLightest(count), count);
 
         return count;
@@ -726,7 +727,7 @@ class CharacterWeightBranch extends BranchPackage {
 
         int count = mesh.getInfluenceCount(vertexIndex);
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
             blendBones.add(i < count ? mesh.getInfluenceBone(vertexIndex, i) : EngineSetting.INDEX_NOT_FOUND);
             blendWeights.add(i < count ? mesh.getInfluenceWeight(vertexIndex, i) : 0f);
         }
@@ -758,7 +759,7 @@ class CharacterWeightBranch extends BranchPackage {
 
             int bone = touchedBones.getInt(i);
 
-            if (count <= EngineSetting.MAX_BONE_INFLUENCES) {
+            if (count <= GeometrySetting.MAX_BONE_INFLUENCES) {
                 boneScratch[count] = bone;
                 weightScratch[count] = boneTotals[bone];
                 count++;
@@ -781,14 +782,14 @@ class CharacterWeightBranch extends BranchPackage {
         for (int i = 0; i < count; i++)
             sum += weightScratch[i];
 
-        int base = vertexIndex * EngineSetting.MAX_BONE_INFLUENCES;
+        int base = vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES;
 
-        while (blendBones.size() < base + EngineSetting.MAX_BONE_INFLUENCES) {
+        while (blendBones.size() < base + GeometrySetting.MAX_BONE_INFLUENCES) {
             blendBones.add(EngineSetting.INDEX_NOT_FOUND);
             blendWeights.add(0f);
         }
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
             blendBones.set(base + i, i < count ? boneScratch[i] : EngineSetting.INDEX_NOT_FOUND);
             blendWeights.set(base + i, i < count && sum > 0f ? weightScratch[i] / sum : 0f);
         }
@@ -844,10 +845,10 @@ class CharacterWeightBranch extends BranchPackage {
             if (!changedVertices.getBoolean(v))
                 continue;
 
-            int base = v * EngineSetting.MAX_BONE_INFLUENCES;
+            int base = v * GeometrySetting.MAX_BONE_INFLUENCES;
             int count = 0;
 
-            for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+            for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
 
                 int bone = blendBones.getInt(base + i);
 
@@ -940,7 +941,7 @@ class CharacterWeightBranch extends BranchPackage {
 
             int bone = touchedBones.getInt(i);
 
-            if (count <= EngineSetting.MAX_BONE_INFLUENCES) {
+            if (count <= GeometrySetting.MAX_BONE_INFLUENCES) {
                 boneScratch[count] = bone;
                 weightScratch[count] = boneTotals[bone];
                 count++;

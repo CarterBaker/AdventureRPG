@@ -1,6 +1,8 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.util.MacroTerrainUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -67,12 +69,12 @@ public class MacroMeshBranch extends BranchPackage {
         int cellsPerSide = latticeCellsPerSide / stride;
         int cornersPerSide = cellsPerSide + 1;
         float cellSizeBlocks = (float) EngineSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
-        float skirtBottom = minHeightBlocks - cellSizeBlocks * EngineSetting.MACRO_SKIRT_DEPTH_CELLS;
-        int edgeCount = cellsPerSide * EngineSetting.MACRO_TILE_EDGE_COUNT;
+        float skirtBottom = minHeightBlocks - cellSizeBlocks * GeometrySetting.MACRO_SKIRT_DEPTH_CELLS;
+        int edgeCount = cellsPerSide * GeometrySetting.MACRO_TILE_EDGE_COUNT;
 
-        vertices.ensureCapacity((cornersPerSide * cornersPerSide + edgeCount * EngineSetting.MACRO_SKIRT_VERTICES)
-                * EngineSetting.MACRO_VERTEX_FLOAT_COUNT);
-        indices.ensureCapacity((cellsPerSide * cellsPerSide + edgeCount) * EngineSetting.QUAD_INDEX_COUNT);
+        vertices.ensureCapacity((cornersPerSide * cornersPerSide + edgeCount * GeometrySetting.MACRO_SKIRT_VERTICES)
+                * GeometrySetting.MACRO_VERTEX_FLOAT_COUNT);
+        indices.ensureCapacity((cellsPerSide * cellsPerSide + edgeCount) * RenderSetting.QUAD_INDEX_COUNT);
 
         for (int z = 0; z < cornersPerSide; z++)
             for (int x = 0; x < cornersPerSide; x++) {
@@ -108,7 +110,7 @@ public class MacroMeshBranch extends BranchPackage {
 
     private void pushSkirt(FloatArrayList vertices, ShortArrayList indices, int top, int topNext, float bottom) {
 
-        int base = vertices.size() / EngineSetting.MACRO_VERTEX_FLOAT_COUNT;
+        int base = vertices.size() / GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
 
         pushDroppedVertex(vertices, top, bottom);
         pushDroppedVertex(vertices, topNext, bottom);
@@ -117,16 +119,16 @@ public class MacroMeshBranch extends BranchPackage {
 
     private void pushDroppedVertex(FloatArrayList vertices, int vertex, float bottom) {
 
-        int offset = vertex * EngineSetting.MACRO_VERTEX_FLOAT_COUNT;
+        int offset = vertex * GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
 
         pushVertex(
                 vertices,
-                vertices.getFloat(offset + EngineSetting.MACRO_VERTEX_X),
+                vertices.getFloat(offset + GeometrySetting.MACRO_VERTEX_X),
                 bottom,
-                vertices.getFloat(offset + EngineSetting.MACRO_VERTEX_Z),
-                vertices.getFloat(offset + EngineSetting.MACRO_VERTEX_TOP_COLOR),
-                vertices.getFloat(offset + EngineSetting.MACRO_VERTEX_SIDE_COLOR),
-                vertices.getFloat(offset + EngineSetting.MACRO_VERTEX_COVER));
+                vertices.getFloat(offset + GeometrySetting.MACRO_VERTEX_Z),
+                vertices.getFloat(offset + GeometrySetting.MACRO_VERTEX_TOP_COLOR),
+                vertices.getFloat(offset + GeometrySetting.MACRO_VERTEX_SIDE_COLOR),
+                vertices.getFloat(offset + GeometrySetting.MACRO_VERTEX_COVER));
     }
 
     // Raised \\
@@ -149,7 +151,7 @@ public class MacroMeshBranch extends BranchPackage {
 
         int samplesPerSide = cellsPerSide + 1;
         float cellSizeBlocks = (float) EngineSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
-        int base = vertices.size() / EngineSetting.MACRO_VERTEX_FLOAT_COUNT;
+        int base = vertices.size() / GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
 
         for (int z = 0; z < samplesPerSide; z++)
             for (int x = 0; x < samplesPerSide; x++) {
@@ -211,14 +213,14 @@ public class MacroMeshBranch extends BranchPackage {
 
             int vertexCount = macroStandInStruct.getShapeVertexCount(shape);
             int indexCount = macroStandInStruct.getShapeIndexCount(shape);
-            int base = vertices.size() / EngineSetting.MACRO_VERTEX_FLOAT_COUNT;
+            int base = vertices.size() / GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
 
-            if (base + vertexCount > EngineSetting.MESH_VERT_LIMIT)
+            if (base + vertexCount > GeometrySetting.MESH_VERT_LIMIT)
                 return false;
 
             vertices.addElements(
-                    vertices.size(), shapeVertices, vertexCursor * EngineSetting.MACRO_VERTEX_FLOAT_COUNT,
-                    vertexCount * EngineSetting.MACRO_VERTEX_FLOAT_COUNT);
+                    vertices.size(), shapeVertices, vertexCursor * GeometrySetting.MACRO_VERTEX_FLOAT_COUNT,
+                    vertexCount * GeometrySetting.MACRO_VERTEX_FLOAT_COUNT);
 
             for (int index = 0; index < indexCount; index++)
                 indices.add((short) (base + shapeIndices.getShort(indexCursor + index)));

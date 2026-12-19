@@ -2,6 +2,7 @@ package application.bootstrap.shaderpipeline.spritemanager;
 
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.sprite.SpriteData;
@@ -142,7 +143,7 @@ public class SpriteManager extends ManagerPackage {
         uboInstance.updateUniform(EngineSetting.UNIFORM_TEX_SIZE, new Vector2(
                 (float) spriteHandle.getWidth(),
                 (float) spriteHandle.getHeight()));
-        uboInstance.updateUniform(EngineSetting.SPRITE_STRETCH_UNIFORM, spriteHandle.isStretch() ? 1f : 0f);
+        uboInstance.updateUniform(ShaderSetting.SPRITE_STRETCH_UNIFORM, spriteHandle.isStretch() ? 1f : 0f);
 
         uboManager.push(uboInstance);
 

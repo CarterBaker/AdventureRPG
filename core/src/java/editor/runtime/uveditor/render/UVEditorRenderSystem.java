@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -205,8 +206,8 @@ public class UVEditorRenderSystem extends SystemPackage {
         RiggedMeshStruct mesh = document.getMesh();
 
         characterEditorManager.collectUVFaces(faces);
-        vertices.ensureCapacity(faces.size() * EngineSetting.QUAD_VERTEX_COUNT * 2
-                * EngineSetting.QUAD_VERTEX_COUNT * UVEditorSetting.OVERLAY_VERTEX_FLOATS);
+        vertices.ensureCapacity(faces.size() * RenderSetting.QUAD_VERTEX_COUNT * 2
+                * RenderSetting.QUAD_VERTEX_COUNT * UVEditorSetting.OVERLAY_VERTEX_FLOATS);
 
         for (int i = 0; i < faces.size(); i++) {
 

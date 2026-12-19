@@ -8,6 +8,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.GltfExportUtility;
@@ -83,7 +84,7 @@ public class CharacterModelBranch extends BranchPackage {
         }
 
         RiggedMeshStruct mesh = document.getMesh();
-        int[] normals = new int[mesh.getFaceCount() * EngineSetting.QUAD_VERTEX_COUNT];
+        int[] normals = new int[mesh.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT];
         String name = new File(document.getMeshName()).getName();
         File file = resolveModelFile(name);
 

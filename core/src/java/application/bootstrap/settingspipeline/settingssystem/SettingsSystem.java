@@ -1,5 +1,7 @@
 package application.bootstrap.settingspipeline.settingssystem;
 
+import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
@@ -82,7 +84,7 @@ public class SettingsSystem extends SystemPackage {
                 EngineSetting.UNIFORM_CHARACTER_DETAIL,
                 (float) settings.characterDetailDistance);
         renderSettingsUBOHandle.updateUniform(
-                EngineSetting.UNIFORM_TEXTURE_ANISOTROPY,
+                ShaderSetting.UNIFORM_TEXTURE_ANISOTROPY,
                 textureManager.getTextureAnisotropy());
         uboManager.push(renderSettingsUBOHandle);
     }
@@ -145,27 +147,27 @@ public class SettingsSystem extends SystemPackage {
     public void applyPostProcessing() {
 
         // Outlines
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_ENABLED, settings.outlines);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_THICKNESS, settings.outlineThickness);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_OUTLINE_STRENGTH, settings.outlineStrength);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_OUTLINE_ENABLED, settings.outlines);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_OUTLINE_THICKNESS, settings.outlineThickness);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_OUTLINE_STRENGTH, settings.outlineStrength);
 
         // Image
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_ANTI_ALIASING, settings.antiAliasing);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_ENABLED, settings.depthOfField);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_STRENGTH, settings.depthOfFieldStrength);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_DOF_BLUR, settings.depthOfFieldBlur);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BLOOM_ENABLED, settings.bloom);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BLOOM_INTENSITY, settings.bloomIntensity);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_ANTI_ALIASING, settings.antiAliasing);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_DOF_ENABLED, settings.depthOfField);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_DOF_STRENGTH, settings.depthOfFieldStrength);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_DOF_BLUR, settings.depthOfFieldBlur);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_BLOOM_ENABLED, settings.bloom);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_BLOOM_INTENSITY, settings.bloomIntensity);
 
         // Color
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_BRIGHTNESS, settings.brightness);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_CONTRAST, settings.contrast);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_SATURATION, settings.saturation);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_BRIGHTNESS, settings.brightness);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_CONTRAST, settings.contrast);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_SATURATION, settings.saturation);
 
         // Lens
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_VIGNETTE, settings.vignette);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_CHROMATIC_ABERRATION, settings.chromaticAberration);
-        postProcessUBOHandle.updateUniform(EngineSetting.UNIFORM_FILM_GRAIN, settings.filmGrain);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_VIGNETTE, settings.vignette);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_CHROMATIC_ABERRATION, settings.chromaticAberration);
+        postProcessUBOHandle.updateUniform(RenderSetting.UNIFORM_FILM_GRAIN, settings.filmGrain);
 
         uboManager.push(postProcessUBOHandle);
     }

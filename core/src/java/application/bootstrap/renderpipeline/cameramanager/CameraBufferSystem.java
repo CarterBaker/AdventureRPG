@@ -1,5 +1,6 @@
 package application.bootstrap.renderpipeline.cameramanager;
 
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -34,8 +35,8 @@ class CameraBufferSystem extends SystemPackage {
     @Override
     protected void awake() {
 
-        this.cameraDataUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.CAMERA_DATA_UBO);
-        this.orthoDataUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.ORTHO_DATA_UBO);
+        this.cameraDataUBOHandle = uboManager.getUBOHandleFromUBOName(RenderSetting.CAMERA_DATA_UBO);
+        this.orthoDataUBOHandle = uboManager.getUBOHandleFromUBOName(RenderSetting.ORTHO_DATA_UBO);
     }
 
     // Push \\

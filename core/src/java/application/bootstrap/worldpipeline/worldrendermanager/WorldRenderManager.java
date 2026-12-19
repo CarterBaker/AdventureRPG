@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldrendermanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicmodel.DynamicModelHandle;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketInstance;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketState;
@@ -1189,7 +1190,7 @@ public class WorldRenderManager extends ManagerPackage {
         QuadBufferInstance quadBuffer = quadBufferManager.createQuadBuffer(records, stride);
         MaterialInstance clonedMaterial = materialManager.cloneMaterial(materialID);
 
-        clonedMaterial.setUniform(EngineSetting.UNIFORM_QUAD_BUFFER, quadBuffer.getTextureHandle());
+        clonedMaterial.setUniform(GeometrySetting.UNIFORM_QUAD_BUFFER, quadBuffer.getTextureHandle());
 
         ModelInstance modelInstance = modelManager.createModel(quadBuffer.getMeshData(), clonedMaterial);
 

@@ -1,5 +1,6 @@
 package editor.runtime.layoutplanner.view;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
@@ -226,7 +227,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
                     lot.getAnchorY() + offsetY[i] - originY,
                     (int) (baseZ + ConstructPlacementUtility.rotateZ(offsetX[i], offsetZ[i], turns)),
                     blockID,
-                    ConstructPlacementUtility.rotateMask(blockMasks[i] & EngineSetting.SUB_BLOCK_MASK_FULL, turns));
+                    ConstructPlacementUtility.rotateMask(blockMasks[i] & GeometrySetting.SUB_BLOCK_MASK_FULL, turns));
         }
     }
 

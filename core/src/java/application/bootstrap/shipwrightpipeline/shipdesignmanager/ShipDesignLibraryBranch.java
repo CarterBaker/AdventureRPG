@@ -9,8 +9,10 @@ import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.shaderpipeline.texturemanager.AliasStruct;
@@ -65,7 +67,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
 
         // Directory
         this.assetPictureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH, EngineSetting.SHIP_DESIGN_PACK);
-        this.assetBakeRoot = new File(EngineSetting.BAKED_TEXTURE_PATH);
+        this.assetBakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
 
         // Scratch
         this.compressionScratch = new TextureCompressionScratchStruct();
@@ -246,7 +248,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
         boolean deleted = deleteLayers(storage, savedName) & deleteFile(resolvePicture(storage, savedName))
                 & deleteFile(TextureBakeUtility.resolveDefinitionFile(bakeRoot, designName));
 
-        for (int tier = 0; tier < EngineSetting.TEXTURE_TIER_COUNT; tier++)
+        for (int tier = 0; tier < ShaderSetting.TEXTURE_TIER_COUNT; tier++)
             deleted &= deleteFile(TextureBakeUtility.resolveTierFile(bakeRoot, designName, tier));
 
         return deleted;
@@ -281,7 +283,7 @@ class ShipDesignLibraryBranch extends BranchPackage {
     private TextureSourceStruct createSource(File picture, String designName) {
 
         TextureSourceStruct source = new TextureSourceStruct(designName);
-        source.addSource(picture, textureManager.getAliasLibrary().findAlias(EngineSetting.SHADER_ALIAS_ALBEDO));
+        source.addSource(picture, textureManager.getAliasLibrary().findAlias(RenderSetting.SHADER_ALIAS_ALBEDO));
 
         return source;
     }

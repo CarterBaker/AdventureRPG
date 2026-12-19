@@ -1,8 +1,10 @@
 package application.bootstrap.geometrypipeline.subvoxelmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -36,7 +38,7 @@ public class SubVoxelMeshUtility extends EngineUtility {
                         subVoxelGridStruct.setPart(x, y, z, part);
                 }
 
-        for (int axis = 0; axis < EngineSetting.SUB_VOXEL_AXIS_COUNT; axis++)
+        for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
             writeWalls(subVoxelModelStruct, subVoxelGridStruct, axis);
     }
 
@@ -103,11 +105,11 @@ public class SubVoxelMeshUtility extends EngineUtility {
         float[] min = new float[EngineSetting.AXIS_COUNT];
         float[] max = new float[EngineSetting.AXIS_COUNT];
 
-        for (int face = 0; face < EngineSetting.SUB_VOXEL_FACE_COUNT; face++) {
+        for (int face = 0; face < GeometrySetting.SUB_VOXEL_FACE_COUNT; face++) {
 
             int axis = resolveAxis(face);
 
-            if (axis == EngineSetting.AXIS_Y && EngineSetting.SUB_VOXEL_FACE_NORMALS[face][axis] < 0)
+            if (axis == EngineSetting.AXIS_Y && GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis] < 0)
                 continue;
 
             for (int component = 0; component < EngineSetting.AXIS_COUNT; component++) {
@@ -115,7 +117,7 @@ public class SubVoxelMeshUtility extends EngineUtility {
                 max[component] = size[component] / resolution;
             }
 
-            float plane = EngineSetting.SUB_VOXEL_FACE_NORMALS[face][axis] > 0 ? 0f : size[axis] / resolution;
+            float plane = GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis] > 0 ? 0f : size[axis] / resolution;
 
             min[axis] = plane;
             max[axis] = plane;
@@ -134,10 +136,10 @@ public class SubVoxelMeshUtility extends EngineUtility {
             FloatArrayList vertices,
             ShortArrayList indices) {
 
-        int baseVertex = vertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE;
-        int[] cornerTable = EngineSetting.SUB_VOXEL_FACE_CORNERS[face];
+        int baseVertex = vertices.size() / GeometrySetting.SUB_VOXEL_VERTEX_STRIDE;
+        int[] cornerTable = GeometrySetting.SUB_VOXEL_FACE_CORNERS[face];
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
             int base = corner * EngineSetting.AXIS_COUNT;
 
@@ -159,9 +161,9 @@ public class SubVoxelMeshUtility extends EngineUtility {
             FloatArrayList vertices,
             ShortArrayList indices) {
 
-        int baseVertex = vertices.size() / EngineSetting.SUB_VOXEL_VERTEX_STRIDE;
+        int baseVertex = vertices.size() / GeometrySetting.SUB_VOXEL_VERTEX_STRIDE;
 
-        for (int corner = 0; corner < EngineSetting.QUAD_VERTEX_COUNT; corner++) {
+        for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
             int base = corner * EngineSetting.AXIS_COUNT;
 
@@ -178,7 +180,7 @@ public class SubVoxelMeshUtility extends EngineUtility {
 
     static void resolveCorners(int face, float[] min, float[] max, float[] corners) {
 
-        int[] cornerTable = EngineSetting.SUB_VOXEL_FACE_CORNERS[face];
+        int[] cornerTable = GeometrySetting.SUB_VOXEL_FACE_CORNERS[face];
 
         for (int i = 0; i < cornerTable.length; i++)
             corners[i] = resolveCorner(cornerTable, i - i % EngineSetting.AXIS_COUNT, i % EngineSetting.AXIS_COUNT,
@@ -190,8 +192,8 @@ public class SubVoxelMeshUtility extends EngineUtility {
     }
 
     private static void emitIndices(int baseVertex, ShortArrayList indices) {
-        for (int i = 0; i < EngineSetting.QUAD_INDEX_COUNT; i++)
-            indices.add((short) (baseVertex + EngineSetting.QUAD_INDEX_CORNERS[i]));
+        for (int i = 0; i < RenderSetting.QUAD_INDEX_COUNT; i++)
+            indices.add((short) (baseVertex + GeometrySetting.QUAD_INDEX_CORNERS[i]));
     }
 
     static void resolveQuadBounds(SubVoxelQuadListStruct subVoxelQuadListStruct, int quad, float[] min, float[] max) {
@@ -228,23 +230,23 @@ public class SubVoxelMeshUtility extends EngineUtility {
 
     public static void collectTiles(float[] vertices, int length, TextureTileSetStruct textureTileSetStruct) {
 
-        int stride = EngineSetting.SUB_VOXEL_VERTEX_STRIDE;
+        int stride = GeometrySetting.SUB_VOXEL_VERTEX_STRIDE;
 
-        for (int v = EngineSetting.SUB_VOXEL_TILE_OFFSET; v < length; v += stride)
+        for (int v = GeometrySetting.SUB_VOXEL_TILE_OFFSET; v < length; v += stride)
             textureTileSetStruct.add((int) vertices[v]);
     }
 
     // Utility \\
 
     public static int getFaceNormal(int face, int axis) {
-        return EngineSetting.SUB_VOXEL_FACE_NORMALS[face][axis];
+        return GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis];
     }
 
     static int resolveFace(int axis, boolean positive) {
-        return EngineSetting.SUB_VOXEL_AXIS_FACES[axis][positive ? 1 : 0];
+        return GeometrySetting.SUB_VOXEL_AXIS_FACES[axis][positive ? 1 : 0];
     }
 
     public static int resolveAxis(int face) {
-        return EngineSetting.SUB_VOXEL_FACE_AXES[face];
+        return GeometrySetting.SUB_VOXEL_FACE_AXES[face];
     }
 }

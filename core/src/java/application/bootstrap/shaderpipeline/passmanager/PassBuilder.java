@@ -5,12 +5,12 @@ import java.io.File;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.pass.PassData;
 import application.bootstrap.shaderpipeline.pass.PassHandle;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
 
@@ -44,7 +44,7 @@ class PassBuilder extends BuilderPackage {
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
         int materialID = materialManager.getMaterialIDFromMaterialName(
-                ArpgUtility.validateString(arpg, EngineSetting.PASS_KEY_MATERIAL));
+                ArpgUtility.validateString(arpg, ShaderSetting.PASS_KEY_MATERIAL));
         MaterialInstance materialInstance = materialManager.cloneMaterial(materialID);
 
         MeshHandle meshHandle = getMeshHandleFromArpg(arpg);
@@ -65,7 +65,7 @@ class PassBuilder extends BuilderPackage {
 
     private MeshHandle getMeshHandleFromArpg(ArpgObjectStruct arpg) {
 
-        String meshName = ArpgUtility.getString(arpg, EngineSetting.PASS_KEY_MESH, EngineSetting.PASS_DEFAULT_MESH);
+        String meshName = ArpgUtility.getString(arpg, ShaderSetting.PASS_KEY_MESH, ShaderSetting.PASS_DEFAULT_MESH);
 
         return meshManager.getMeshHandleFromMeshName(meshName);
     }

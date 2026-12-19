@@ -1,6 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactermesh;
 
-import engine.root.EngineSetting;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -77,11 +77,11 @@ public class CharacterPaintStampStruct extends StructPackage {
     }
 
     public float getCornerX(int index, int corner) {
-        return corners.getFloat((index * EngineSetting.QUAD_VERTEX_COUNT + corner) * 2);
+        return corners.getFloat((index * RenderSetting.QUAD_VERTEX_COUNT + corner) * 2);
     }
 
     public float getCornerY(int index, int corner) {
-        return corners.getFloat((index * EngineSetting.QUAD_VERTEX_COUNT + corner) * 2 + 1);
+        return corners.getFloat((index * RenderSetting.QUAD_VERTEX_COUNT + corner) * 2 + 1);
     }
 
     public boolean isEmpty() {

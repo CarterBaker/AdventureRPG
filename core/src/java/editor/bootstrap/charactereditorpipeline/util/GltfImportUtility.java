@@ -2,9 +2,11 @@ package editor.bootstrap.charactereditorpipeline.util;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshZone;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -263,10 +265,10 @@ public class GltfImportUtility extends EngineUtility {
         geometry.positions.addElements(geometry.positions.size(), positions);
         geometry.hasUVs |= appendAttribute(document, attributes, "TEXCOORD_0", 2, vertexCount, geometry.uvs);
         geometry.hasMasks |= appendAttribute(
-                document, attributes, EditorSetting.GLTF_ATTRIBUTE_MASKS, EngineSetting.RIGGED_MESH_MASK_FLOATS,
+                document, attributes, EditorSetting.GLTF_ATTRIBUTE_MASKS, GeometrySetting.RIGGED_MESH_MASK_FLOATS,
                 vertexCount, geometry.masks);
         appendAttribute(
-                document, attributes, "WEIGHTS_0", EngineSetting.MAX_BONE_INFLUENCES, vertexCount, geometry.weights);
+                document, attributes, "WEIGHTS_0", GeometrySetting.MAX_BONE_INFLUENCES, vertexCount, geometry.weights);
         appendJoints(document, attributes, vertexCount, geometry.joints);
 
         if (model.skinned && !ArpgUtility.hasNumber(attributes, "JOINTS_0"))
@@ -274,7 +276,7 @@ public class GltfImportUtility extends EngineUtility {
 
         if (ArpgUtility.hasNumber(attributes, "JOINTS_1"))
             throw new InternalException("The model weighs vertices onto more than "
-                    + EngineSetting.MAX_BONE_INFLUENCES + " bones each");
+                    + GeometrySetting.MAX_BONE_INFLUENCES + " bones each");
 
         for (int t = 0; t < targets.size(); t++)
             appendAttribute(document, targets.get(t).getAsObject(), "POSITION", 3, vertexCount,
@@ -287,7 +289,7 @@ public class GltfImportUtility extends EngineUtility {
         boolean fans = ArpgUtility.hasObject(primitive, "extensions")
                 && primitive.getAsObject("extensions").has(EditorSetting.GLTF_EXTENSION_NGON);
 
-        if (indices.length % EngineSetting.TRIANGLE_VERTEX_COUNT != 0)
+        if (indices.length % RenderSetting.TRIANGLE_VERTEX_COUNT != 0)
             throw new InternalException("A part of the model does not list whole triangles");
 
         for (int index : indices)
@@ -329,7 +331,7 @@ public class GltfImportUtility extends EngineUtility {
             int vertexCount,
             IntArrayList joints) {
 
-        int count = vertexCount * EngineSetting.MAX_BONE_INFLUENCES;
+        int count = vertexCount * GeometrySetting.MAX_BONE_INFLUENCES;
 
         if (!ArpgUtility.hasNumber(attributes, "JOINTS_0")) {
             joints.size(joints.size() + count);
@@ -360,18 +362,18 @@ public class GltfImportUtility extends EngineUtility {
     // triangle face, two a quad
     private static void joinFans(int[] indices, int base, int material, GeometryStruct geometry) {
 
-        int triangleCount = indices.length / EngineSetting.TRIANGLE_VERTEX_COUNT;
+        int triangleCount = indices.length / RenderSetting.TRIANGLE_VERTEX_COUNT;
         int t = 0;
 
         while (t < triangleCount) {
 
-            int first = indices[t * EngineSetting.TRIANGLE_VERTEX_COUNT];
+            int first = indices[t * RenderSetting.TRIANGLE_VERTEX_COUNT];
             int end = t + 1;
 
-            while (end < triangleCount && indices[end * EngineSetting.TRIANGLE_VERTEX_COUNT] == first)
+            while (end < triangleCount && indices[end * RenderSetting.TRIANGLE_VERTEX_COUNT] == first)
                 end++;
 
-            int a = t * EngineSetting.TRIANGLE_VERTEX_COUNT;
+            int a = t * RenderSetting.TRIANGLE_VERTEX_COUNT;
 
             if (end - t == 1) {
                 addTriangle(geometry, base, material, first, indices[a + 1], indices[a + 2]);
@@ -396,7 +398,7 @@ public class GltfImportUtility extends EngineUtility {
     // that shares an edge with it and lies flat against it; one with no such neighbour stays a triangle face
     private static void joinPairs(int[] indices, float[] positions, int base, int material, GeometryStruct geometry) {
 
-        int triangleCount = indices.length / EngineSetting.TRIANGLE_VERTEX_COUNT;
+        int triangleCount = indices.length / RenderSetting.TRIANGLE_VERTEX_COUNT;
         boolean[] joined = new boolean[triangleCount];
 
         for (int t = 0; t < triangleCount; t++) {
@@ -419,7 +421,7 @@ public class GltfImportUtility extends EngineUtility {
 
             if (partner == EngineSetting.INDEX_NOT_FOUND) {
 
-                int a = t * EngineSetting.TRIANGLE_VERTEX_COUNT;
+                int a = t * RenderSetting.TRIANGLE_VERTEX_COUNT;
 
                 addTriangle(geometry, base, material, indices[a], indices[a + 1], indices[a + 2]);
                 continue;
@@ -440,18 +442,18 @@ public class GltfImportUtility extends EngineUtility {
             int material,
             GeometryStruct geometry) {
 
-        int a = first * EngineSetting.TRIANGLE_VERTEX_COUNT;
-        int b = second * EngineSetting.TRIANGLE_VERTEX_COUNT;
+        int a = first * RenderSetting.TRIANGLE_VERTEX_COUNT;
+        int b = second * RenderSetting.TRIANGLE_VERTEX_COUNT;
 
-        for (int i = 0; i < EngineSetting.TRIANGLE_VERTEX_COUNT; i++)
-            for (int j = 0; j < EngineSetting.TRIANGLE_VERTEX_COUNT; j++) {
+        for (int i = 0; i < RenderSetting.TRIANGLE_VERTEX_COUNT; i++)
+            for (int j = 0; j < RenderSetting.TRIANGLE_VERTEX_COUNT; j++) {
 
                 int from = indices[a + i];
-                int to = indices[a + (i + 1) % EngineSetting.TRIANGLE_VERTEX_COUNT];
-                int apex = indices[a + (i + 2) % EngineSetting.TRIANGLE_VERTEX_COUNT];
-                int far = indices[b + (j + 2) % EngineSetting.TRIANGLE_VERTEX_COUNT];
+                int to = indices[a + (i + 1) % RenderSetting.TRIANGLE_VERTEX_COUNT];
+                int apex = indices[a + (i + 2) % RenderSetting.TRIANGLE_VERTEX_COUNT];
+                int far = indices[b + (j + 2) % RenderSetting.TRIANGLE_VERTEX_COUNT];
 
-                if (!samePosition(positions, from, indices[b + (j + 1) % EngineSetting.TRIANGLE_VERTEX_COUNT])
+                if (!samePosition(positions, from, indices[b + (j + 1) % RenderSetting.TRIANGLE_VERTEX_COUNT])
                         || !samePosition(positions, to, indices[b + j])
                         || !liesFlat(positions, from, to, apex, far, flatness))
                     continue;
@@ -509,7 +511,7 @@ public class GltfImportUtility extends EngineUtility {
         geometry.quads.add(base + b);
         geometry.quads.add(base + c);
         geometry.quads.add(base + d);
-        geometry.quadCorners.add(EngineSetting.QUAD_VERTEX_COUNT);
+        geometry.quadCorners.add(RenderSetting.QUAD_VERTEX_COUNT);
         geometry.quadMaterials.add(material);
     }
 
@@ -519,7 +521,7 @@ public class GltfImportUtility extends EngineUtility {
         geometry.quads.add(base + b);
         geometry.quads.add(base + c);
         geometry.quads.add(base + c);
-        geometry.quadCorners.add(EngineSetting.TRIANGLE_VERTEX_COUNT);
+        geometry.quadCorners.add(RenderSetting.TRIANGLE_VERTEX_COUNT);
         geometry.quadMaterials.add(material);
     }
 
@@ -563,14 +565,14 @@ public class GltfImportUtility extends EngineUtility {
         for (int q = 0; q < model.quadMaterials.length; q++) {
 
             int material = model.quadMaterials[q];
-            int base = q * EngineSetting.QUAD_VERTEX_COUNT;
+            int base = q * RenderSetting.QUAD_VERTEX_COUNT;
 
             if (textures[material] == null || zones[material] == null)
                 throw new InternalException("Material \"" + model.materialNames.get(material)
                         + "\" has no texture and zone chosen for it");
 
             int corners = model.quadCorners[q];
-            int face = corners == EngineSetting.TRIANGLE_VERTEX_COUNT
+            int face = corners == RenderSetting.TRIANGLE_VERTEX_COUNT
                     ? mesh.addTriangle(
                             meshVertices[model.quads[base]],
                             meshVertices[model.quads[base + 1]],
@@ -642,8 +644,8 @@ public class GltfImportUtility extends EngineUtility {
             key2Vertex.put(vertexKey, vertexIndex);
             meshVertices[vertex] = vertexIndex;
 
-            for (int m = 0; model.masks != null && m < EngineSetting.RIGGED_MESH_MASK_FLOATS; m++)
-                mesh.setMask(vertexIndex, m, model.masks[vertex * EngineSetting.RIGGED_MESH_MASK_FLOATS + m]);
+            for (int m = 0; model.masks != null && m < GeometrySetting.RIGGED_MESH_MASK_FLOATS; m++)
+                mesh.setMask(vertexIndex, m, model.masks[vertex * GeometrySetting.RIGGED_MESH_MASK_FLOATS + m]);
         }
 
         return meshVertices;
@@ -657,10 +659,10 @@ public class GltfImportUtility extends EngineUtility {
             int vertexIndex,
             RiggedMeshStruct mesh) {
 
-        int base = vertex * EngineSetting.MAX_BONE_INFLUENCES;
+        int base = vertex * GeometrySetting.MAX_BONE_INFLUENCES;
         float sum = 0f;
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++)
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
             sum += Math.max(0f, model.weights[base + i]);
 
         if (sum <= 0f)
@@ -668,7 +670,7 @@ public class GltfImportUtility extends EngineUtility {
 
         float scale = Math.abs(sum - 1f) > EngineSetting.BONE_WEIGHT_SUM_EPSILON ? 1f / sum : 1f;
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++)
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
             if (model.weights[base + i] > 0f)
                 mesh.addInfluence(
                         vertexIndex,
@@ -686,9 +688,9 @@ public class GltfImportUtility extends EngineUtility {
             for (int vertex = 0; vertex < meshVertices.length; vertex++) {
 
                 int vertexIndex = meshVertices[vertex];
-                boolean moves = Math.abs(deltas[vertex * 3]) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                        || Math.abs(deltas[vertex * 3 + 1]) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON
-                        || Math.abs(deltas[vertex * 3 + 2]) > EngineSetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
+                boolean moves = Math.abs(deltas[vertex * 3]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                        || Math.abs(deltas[vertex * 3 + 1]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON
+                        || Math.abs(deltas[vertex * 3 + 2]) > GeometrySetting.RIGGED_MESH_MORPH_DELTA_EPSILON;
 
                 if (vertexIndex == EngineSetting.INDEX_NOT_FOUND || !moves
                         || mesh.findMorphEntry(morphIndex, vertexIndex) != EngineSetting.INDEX_NOT_FOUND)

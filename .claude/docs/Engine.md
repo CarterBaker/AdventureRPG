@@ -72,16 +72,31 @@ is in `Syntax.md`.
   the one string that stays inline.
 - **Name a constant for what it means where it is used.** Never borrow one whose name means something else because
   its value matches (`AXIS_Z` is not "two fields up"); add the right one instead.
-- **Where:** `EngineSetting` for the engine and anything contexts share; a context's own `<Name>Setting` beside it for
-  what that context alone uses. Each constant lives in exactly one file.
-- **Order:** one `// Name \\` header per pipeline in engine order (kernel, bootstrap pipelines in assembly order,
-  runtime), a short `// Label` per class or feature inside it, constants in the order the class uses them. Setting
-  classes are plain `public static final` holders.
+- **Where (owner's rule):** each constant lives in exactly one Setting file, chosen by who owns it:
+  - `EngineSetting` (`engine/root/`): the engine itself. The OpenGL and OpenAL enum values (never duplicated
+    elsewhere), sentinels, shared math, units and colours, file paths, the ARPG format, tools, the camera, the math
+    library's tuning, the kernel pipelines, and any value the code under `engine/` reads. Engine code never reads a
+    pipeline's Setting.
+  - `<Pipeline>Setting` beside `<Pipeline>Pipeline.java` (`geometrypipeline/GeometrySetting.java`): everything that
+    pipeline owns. Another pipeline reading it names the owner's class (`GeometrySetting.SUB_VOXEL_RESOLUTION`);
+    never a copy.
+  - `<Context>Setting` beside a runtime or editor context: what that context alone uses.
+  - A value several pipelines read with no owner among them (a unit, a colour formula, a shared count) is
+    `EngineSetting`'s.
+- **Moving out:** a pipeline's batch moves its section out of `EngineSetting` into its own file. Sections not yet
+  moved stay under their `// Name \\` header in `EngineSetting`, in engine order, and may name a moved pipeline's
+  constant until their own batch moves them.
+- **Order:** inside a file, a short `// Label` per class or feature, the labels in the order the pipeline creates and
+  runs its classes, each label's constants in the order its class reads them. `EngineSetting` keeps its
+  `// Name \\` section headers (Internal, the kernel pipelines, then the unmoved pipelines); a pipeline file has
+  labels only. A constant may only name constants above it in its own file. Setting classes are plain
+  `public static final` holders.
 - The math library (`engine/util/mathematics/`) keeps the numbers that define its algorithms as named
   `private static final` values; its tuning values are still settings.
 - Shader values have one source each: a system's state reaches GLSL in its UBO, a player setting in the settings UBO,
-  an engine constant as an `ENGINE_<NAME>` token injected from `EngineSetting`; a look value only one shader uses is a
-  named `const` atop that file (`ShaderPipeline.md`).
+  a Java constant as an `ENGINE_<NAME>` token (`ShaderSetting.SHADER_TOKEN_SETTING_CLASSES` lists the Setting
+  classes searched: add a pipeline's file there when it is made); a look value only one shader uses is a named
+  `const` atop that file (`ShaderPipeline.md`).
 
 ## Shaders
 

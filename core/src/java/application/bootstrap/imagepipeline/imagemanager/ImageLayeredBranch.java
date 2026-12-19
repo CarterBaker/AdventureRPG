@@ -1,5 +1,6 @@
 package application.bootstrap.imagepipeline.imagemanager;
 
+import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
@@ -50,7 +51,7 @@ class ImageLayeredBranch extends BranchPackage {
 
     void openComposite(ImageLayeredInstance imageLayeredInstance) {
         imageLayeredInstance.setComposite(imageManager.openImage(
-                toDocumentName(imageLayeredInstance, EngineSetting.IMAGE_DOCUMENT_COMPOSITE),
+                toDocumentName(imageLayeredInstance, ImageSetting.IMAGE_DOCUMENT_COMPOSITE),
                 imageLayeredInstance.getFile(),
                 imageLayeredInstance.getStack().getComposite(),
                 false));
@@ -65,7 +66,7 @@ class ImageLayeredBranch extends BranchPackage {
 
         ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
         String imageName = toDocumentName(
-                imageLayeredInstance, EngineSetting.IMAGE_DOCUMENT_LAYER + imageLayerStackStruct.getNextLayerNumber());
+                imageLayeredInstance, ImageSetting.IMAGE_DOCUMENT_LAYER + imageLayerStackStruct.getNextLayerNumber());
         ImageDocumentInstance imageDocumentInstance = imageManager.openImage(
                 imageName, imageLayeredInstance.getFile(), pixmap, false);
 
@@ -98,12 +99,12 @@ class ImageLayeredBranch extends BranchPackage {
 
         ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
 
-        if (imageLayerStackStruct.getLayerCount() >= EngineSetting.IMAGE_MAX_LAYERS)
+        if (imageLayerStackStruct.getLayerCount() >= ImageSetting.IMAGE_MAX_LAYERS)
             return false;
 
         openLayer(imageLayeredInstance, new Pixmap(
                 imageLayeredInstance.getWidth(), imageLayeredInstance.getHeight(), Pixmap.Format.RGBA8888),
-                EngineSetting.IMAGE_LAYER_NAME + imageLayerStackStruct.getNextLayerNumber(), 1f, true);
+                ImageSetting.IMAGE_LAYER_NAME + imageLayerStackStruct.getNextLayerNumber(), 1f, true);
         imageLayerStackStruct.setActiveLayer(imageLayerStackStruct.getLayerCount() - 1);
         changed(imageLayeredInstance);
 
@@ -221,7 +222,7 @@ class ImageLayeredBranch extends BranchPackage {
         imageLayeredInstance.getUndoDocuments().add(imageDocumentInstance);
         imageLayeredInstance.getRedoDocuments().clear();
 
-        while (imageLayeredInstance.getUndoDocuments().size() > EngineSetting.IMAGE_HISTORY_MAX_STEPS)
+        while (imageLayeredInstance.getUndoDocuments().size() > ImageSetting.IMAGE_HISTORY_MAX_STEPS)
             imageLayeredInstance.getUndoDocuments().remove(0);
 
         return true;
@@ -270,23 +271,23 @@ class ImageLayeredBranch extends BranchPackage {
     // File \\
 
     int readWidth(ArpgObjectStruct arpg) {
-        return ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_WIDTH, 0);
+        return ArpgUtility.getInt(arpg, ImageSetting.IMAGE_FILE_KEY_WIDTH, 0);
     }
 
     int readHeight(ArpgObjectStruct arpg) {
-        return ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_HEIGHT, 0);
+        return ArpgUtility.getInt(arpg, ImageSetting.IMAGE_FILE_KEY_HEIGHT, 0);
     }
 
     boolean readLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
 
         ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
-        ArpgArrayStruct layerArray = ArpgUtility.validateArray(arpg, EngineSetting.IMAGE_FILE_KEY_LAYERS);
+        ArpgArrayStruct layerArray = ArpgUtility.validateArray(arpg, ImageSetting.IMAGE_FILE_KEY_LAYERS);
 
         for (int i = 0; i < layerArray.size(); i++) {
 
             ArpgObjectStruct layerArpg = layerArray.get(i).getAsObject();
             Pixmap pixmap = decode(
-                    imageLayeredInstance, ArpgUtility.validateBytes(layerArpg, EngineSetting.IMAGE_FILE_KEY_PIXELS));
+                    imageLayeredInstance, ArpgUtility.validateBytes(layerArpg, ImageSetting.IMAGE_FILE_KEY_PIXELS));
 
             if (pixmap == null)
                 return false;
@@ -294,22 +295,22 @@ class ImageLayeredBranch extends BranchPackage {
             openLayer(
                     imageLayeredInstance,
                     pixmap,
-                    ArpgUtility.validateString(layerArpg, EngineSetting.IMAGE_FILE_KEY_NAME),
-                    ArpgUtility.validateFloat(layerArpg, EngineSetting.IMAGE_FILE_KEY_OPACITY),
-                    ArpgUtility.validateBoolean(layerArpg, EngineSetting.IMAGE_FILE_KEY_VISIBLE));
+                    ArpgUtility.validateString(layerArpg, ImageSetting.IMAGE_FILE_KEY_NAME),
+                    ArpgUtility.validateFloat(layerArpg, ImageSetting.IMAGE_FILE_KEY_OPACITY),
+                    ArpgUtility.validateBoolean(layerArpg, ImageSetting.IMAGE_FILE_KEY_VISIBLE));
         }
 
         if (imageLayerStackStruct.getLayerCount() == 0)
             return false;
 
         imageLayerStackStruct.setActiveLayer(Math.clamp(
-                ArpgUtility.getInt(arpg, EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0),
+                ArpgUtility.getInt(arpg, ImageSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0),
                 0,
                 imageLayerStackStruct.getLayerCount() - 1));
         imageLayerStackStruct.setNextLayerNumber(Math.max(
                 imageLayerStackStruct.getNextLayerNumber(),
                 ArpgUtility.getInt(
-                        arpg, EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber())));
+                        arpg, ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber())));
 
         return true;
     }
@@ -336,10 +337,10 @@ class ImageLayeredBranch extends BranchPackage {
         ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
         ArpgArrayStruct layerArray = new ArpgArrayStruct();
 
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_WIDTH, imageLayeredInstance.getWidth());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_HEIGHT, imageLayeredInstance.getHeight());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, imageLayerStackStruct.getActiveLayer());
-        arpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_WIDTH, imageLayeredInstance.getWidth());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_HEIGHT, imageLayeredInstance.getHeight());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, imageLayerStackStruct.getActiveLayer());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber());
 
         for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++) {
 
@@ -349,14 +350,14 @@ class ImageLayeredBranch extends BranchPackage {
             if (pixels == null)
                 return false;
 
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_NAME, imageLayerStackStruct.getLayerName(i));
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_OPACITY, imageLayerStackStruct.getOpacity(i));
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_VISIBLE, imageLayerStackStruct.isLayerVisible(i));
-            layerArpg.addProperty(EngineSetting.IMAGE_FILE_KEY_PIXELS, pixels);
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NAME, imageLayerStackStruct.getLayerName(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_OPACITY, imageLayerStackStruct.getOpacity(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_VISIBLE, imageLayerStackStruct.isLayerVisible(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_PIXELS, pixels);
             layerArray.add(layerArpg);
         }
 
-        arpg.add(EngineSetting.IMAGE_FILE_KEY_LAYERS, layerArray);
+        arpg.add(ImageSetting.IMAGE_FILE_KEY_LAYERS, layerArray);
 
         return true;
     }
@@ -365,6 +366,6 @@ class ImageLayeredBranch extends BranchPackage {
 
     String toDocumentName(ImageLayeredInstance imageLayeredInstance, String part) {
         return imageLayeredInstance.getDocumentPrefix() + imageLayeredInstance.getImageName()
-                + EngineSetting.IMAGE_DOCUMENT_SEPARATOR + part;
+                + ImageSetting.IMAGE_DOCUMENT_SEPARATOR + part;
     }
 }

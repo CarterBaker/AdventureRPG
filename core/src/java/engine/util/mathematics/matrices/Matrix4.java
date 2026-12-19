@@ -525,7 +525,6 @@ public class Matrix4 extends EngineUtility {
     }
 
     public void writeAffineRows(float[] out, int offset) {
-
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 4; column++)
                 out[offset + row * 4 + column] = val[column * 4 + row];

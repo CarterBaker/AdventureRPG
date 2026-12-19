@@ -3,12 +3,12 @@ package application.bootstrap.lightingpipeline.naturallightmanager;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.lightingpipeline.LightingSetting;
 import application.bootstrap.lightingpipeline.directionallight.DirectionalLightStruct;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -99,14 +99,14 @@ public class NaturalLightManager extends ManagerPackage {
         moonDirectionalLightStruct.setIntensity(moonLightSystem.getIntensity());
 
         pushLight(sunDirectionalLightStruct, gridInstance.getSunLightUBO(),
-                EngineSetting.UNIFORM_SUN_DIRECTION,
-                EngineSetting.UNIFORM_SUN_INTENSITY,
-                EngineSetting.UNIFORM_SUN_COLOR);
+                LightingSetting.UNIFORM_SUN_DIRECTION,
+                LightingSetting.UNIFORM_SUN_INTENSITY,
+                LightingSetting.UNIFORM_SUN_COLOR);
 
         pushLight(moonDirectionalLightStruct, gridInstance.getMoonLightUBO(),
-                EngineSetting.UNIFORM_MOON_DIRECTION,
-                EngineSetting.UNIFORM_MOON_INTENSITY,
-                EngineSetting.UNIFORM_MOON_COLOR);
+                LightingSetting.UNIFORM_MOON_DIRECTION,
+                LightingSetting.UNIFORM_MOON_INTENSITY,
+                LightingSetting.UNIFORM_MOON_COLOR);
 
         pushCelestial(gridInstance.getCelestialDataUBO(), clockInstance);
     }
@@ -130,13 +130,13 @@ public class NaturalLightManager extends ManagerPackage {
 
         ClockHandle clockHandle = clockManager.getClockHandle();
 
-        uboInstance.updateUniform(EngineSetting.UNIFORM_STAR_ROTATION, starSphereSystem.getRotation());
+        uboInstance.updateUniform(LightingSetting.UNIFORM_STAR_ROTATION, starSphereSystem.getRotation());
         uboInstance.updateUniform(
-                EngineSetting.UNIFORM_SUN_SCALE,
+                LightingSetting.UNIFORM_SUN_SCALE,
                 (float) (clockHandle.getCalendarHandle().getStarApparentScale() / clockHandle.getSolarDistance()));
-        uboInstance.updateUniform(EngineSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
-        uboInstance.updateUniform(EngineSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
-        uboInstance.updateUniform(EngineSetting.UNIFORM_MOON_SQUASH, clockInstance.getMoonSquash());
+        uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_SCALE, clockHandle.getLunarSizeScale());
+        uboInstance.updateUniform(LightingSetting.UNIFORM_SUN_SQUASH, clockInstance.getSunSquash());
+        uboInstance.updateUniform(LightingSetting.UNIFORM_MOON_SQUASH, clockInstance.getMoonSquash());
         uboManager.push(uboInstance);
     }
 }

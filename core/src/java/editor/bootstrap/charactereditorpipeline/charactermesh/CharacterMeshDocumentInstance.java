@@ -2,6 +2,7 @@ package editor.bootstrap.charactereditorpipeline.charactermesh;
 
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -188,7 +189,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     // One flag per face corner; a change in the face count renumbers the faces, so the corners selected are dropped
     private void syncCornerSelection() {
 
-        int cornerCount = mesh.getFaceCount() * EngineSetting.QUAD_VERTEX_COUNT;
+        int cornerCount = mesh.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT;
 
         if (cornerSelection.size() == cornerCount)
             return;
@@ -198,7 +199,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public void setCornerSelected(int faceIndex, int corner, boolean selected) {
-        cornerSelection.set(faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner, selected);
+        cornerSelection.set(faceIndex * RenderSetting.QUAD_VERTEX_COUNT + corner, selected);
     }
 
     public void clearCornerSelection() {
@@ -271,7 +272,7 @@ public class CharacterMeshDocumentInstance extends InstancePackage {
     }
 
     public boolean isCornerSelected(int faceIndex, int corner) {
-        return cornerSelection.getBoolean(faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner);
+        return cornerSelection.getBoolean(faceIndex * RenderSetting.QUAD_VERTEX_COUNT + corner);
     }
 
     public FloatArrayList getSelectionWeights() {

@@ -1,5 +1,8 @@
 package editor.runtime.charactereditor.overlay;
 
+import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushUtility;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
@@ -7,20 +10,18 @@ import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.brushpipeline.util.BrushUtility;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStrandStruct;
-import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
+import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
 import editor.runtime.EditorSetting;
@@ -760,8 +761,8 @@ public class CharacterEditorOverlaySystem extends SystemPackage {
 
         vertices.clear();
         indices.clear();
-        vertices.ensureCapacity((mesh.getVertexCount() + mesh.getFaceCount() * EngineSetting.QUAD_VERTEX_COUNT)
-                * EngineSetting.QUAD_VERTEX_COUNT * CharacterEditorSetting.OVERLAY_VERTEX_FLOATS);
+        vertices.ensureCapacity((mesh.getVertexCount() + mesh.getFaceCount() * RenderSetting.QUAD_VERTEX_COUNT)
+                * RenderSetting.QUAD_VERTEX_COUNT * CharacterEditorSetting.OVERLAY_VERTEX_FLOATS);
 
         if (dots)
             for (int v = 0; v < mesh.getVertexCount(); v++)

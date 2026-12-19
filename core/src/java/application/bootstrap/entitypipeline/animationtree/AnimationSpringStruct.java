@@ -1,11 +1,13 @@
 package application.bootstrap.entitypipeline.animationtree;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.rig.RigColliderStruct;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
-import engine.util.mathematics.extras.TransformUtility;
 import application.bootstrap.geometrypipeline.rig.RigSpringChainStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
+import engine.util.mathematics.extras.TransformUtility;
 import engine.util.mathematics.matrices.Matrix4;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -94,7 +96,7 @@ public class AnimationSpringStruct extends StructPackage {
 
         for (int c = 0; c < chainCount; c++) {
 
-            int floats = rigHandle.getSpringChain(c).getBoneCount() * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int floats = rigHandle.getSpringChain(c).getBoneCount() * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
             positions[c] = new float[floats];
             previous[c] = new float[floats];
@@ -105,16 +107,16 @@ public class AnimationSpringStruct extends StructPackage {
         }
 
         // Colliders
-        this.colliderEnds = new float[EngineSetting.RIG_COLLIDER_MAX * EngineSetting.RIG_COLLIDER_END_FLOATS];
-        this.colliderRadii = new float[EngineSetting.RIG_COLLIDER_MAX];
+        this.colliderEnds = new float[AnimationSetting.RIG_COLLIDER_MAX * AnimationSetting.RIG_COLLIDER_END_FLOATS];
+        this.colliderRadii = new float[AnimationSetting.RIG_COLLIDER_MAX];
 
         // Frame
         this.frame = new Matrix4(1f);
         this.frameInverse = new Matrix4(1f);
 
         // Wind
-        this.wind = new float[EngineSetting.RIGGED_MESH_POSITION_FLOATS];
-        this.windDrift = new float[EngineSetting.RIGGED_MESH_POSITION_FLOATS];
+        this.wind = new float[GeometrySetting.RIGGED_MESH_POSITION_FLOATS];
+        this.windDrift = new float[GeometrySetting.RIGGED_MESH_POSITION_FLOATS];
 
         // Scratch
         this.jointScratch = new Vector3();
@@ -155,13 +157,13 @@ public class AnimationSpringStruct extends StructPackage {
         frameInverse.set(bodyFrame).inverse();
 
         if (travelX * travelX + travelY * travelY + travelZ * travelZ
-                > EngineSetting.RIG_SPRING_RESET_DISTANCE * EngineSetting.RIG_SPRING_RESET_DISTANCE) {
+                > AnimationSetting.RIG_SPRING_RESET_DISTANCE * AnimationSetting.RIG_SPRING_RESET_DISTANCE) {
             reset();
             return;
         }
 
         for (int c = 0; c < positions.length; c++)
-            for (int i = 0; i < positions[c].length; i += EngineSetting.RIGGED_MESH_POSITION_FLOATS) {
+            for (int i = 0; i < positions[c].length; i += GeometrySetting.RIGGED_MESH_POSITION_FLOATS) {
                 shift(positions[c], i, travelX, travelY, travelZ);
                 shift(previous[c], i, travelX, travelY, travelZ);
                 shift(lastPosed[c], i, travelX, travelY, travelZ);
@@ -199,7 +201,7 @@ public class AnimationSpringStruct extends StructPackage {
             RigSpringChainStruct chain = rigHandle.getSpringChain(c);
 
             for (int j = 0; j < chain.getBoneCount(); j++)
-                writeFramed(worldMatrices[chain.getBone(j)], posed[c], j * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+                writeFramed(worldMatrices[chain.getBone(j)], posed[c], j * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         }
     }
 
@@ -221,11 +223,11 @@ public class AnimationSpringStruct extends StructPackage {
 
         float[] w = worldMatrices[collider.getBoneIndex()].val;
         float[] m = frame.val;
-        int i = colliderIndex * EngineSetting.RIG_COLLIDER_END_FLOATS;
+        int i = colliderIndex * AnimationSetting.RIG_COLLIDER_END_FLOATS;
 
         writeCarried(w, collider.getStart().x, collider.getStart().y, collider.getStart().z, i);
         writeCarried(w, collider.getEnd().x, collider.getEnd().y, collider.getEnd().z,
-                i + EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+                i + GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
 
         float ax = m[0] * w[0] + m[4] * w[1] + m[8] * w[2];
         float ay = m[1] * w[0] + m[5] * w[1] + m[9] * w[2];
@@ -249,7 +251,7 @@ public class AnimationSpringStruct extends StructPackage {
     // past the most simulated is ridden with the pose
     public void step(float deltaTime) {
 
-        float time = Math.min(deltaTime, EngineSetting.RIG_SPRING_MAX_DELTA);
+        float time = Math.min(deltaTime, AnimationSetting.RIG_SPRING_MAX_DELTA);
 
         if (time <= 0f)
             return;
@@ -257,7 +259,7 @@ public class AnimationSpringStruct extends StructPackage {
         float ridden = 1f - time / deltaTime;
 
         int substeps = Math.clamp(
-                (int) Math.ceil(time / EngineSetting.RIG_SPRING_STEP), 1, EngineSetting.RIG_SPRING_MAX_STEPS);
+                (int) Math.ceil(time / AnimationSetting.RIG_SPRING_STEP), 1, AnimationSetting.RIG_SPRING_MAX_STEPS);
         float substep = time / substeps;
 
         for (int c = 0; c < positions.length; c++) {
@@ -318,25 +320,25 @@ public class AnimationSpringStruct extends StructPackage {
         float fall = chain.getGravity() * substep * substep;
         float share = 1f / substeps;
 
-        for (int axis = 0; axis < EngineSetting.RIGGED_MESH_POSITION_FLOATS; axis++)
+        for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++)
             windDrift[axis] = wind[axis] * substep * (1f - hold);
 
         for (int s = 1; s <= substeps; s++) {
 
             float t = s * share;
 
-            for (int axis = 0; axis < EngineSetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
+            for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
                 q[axis] = p[axis];
                 p[axis] = then[axis] + (now[axis] - then[axis]) * t;
             }
 
-            for (int i = EngineSetting.RIGGED_MESH_POSITION_FLOATS; i < p.length;
-                    i += EngineSetting.RIGGED_MESH_POSITION_FLOATS) {
+            for (int i = GeometrySetting.RIGGED_MESH_POSITION_FLOATS; i < p.length;
+                    i += GeometrySetting.RIGGED_MESH_POSITION_FLOATS) {
 
                 stepJoint(p, q, now, then, i, t, keep, hold, pull, fall);
 
                 if (collide(chain, p, q, i))
-                    holdLength(p, now, i, i - EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+                    holdLength(p, now, i, i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
             }
         }
     }
@@ -353,9 +355,9 @@ public class AnimationSpringStruct extends StructPackage {
             float pull,
             float fall) {
 
-        int parent = i - EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int parent = i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
-        for (int axis = 0; axis < EngineSetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
+        for (int axis = 0; axis < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; axis++) {
 
             int k = i + axis;
             float carried = p[parent + axis] - q[parent + axis];
@@ -399,7 +401,7 @@ public class AnimationSpringStruct extends StructPackage {
 
         float cos = dx * rx + dy * ry + dz * rz;
 
-        if (cos < EngineSetting.RIG_SPRING_SWING_COSINE) {
+        if (cos < AnimationSetting.RIG_SPRING_SWING_COSINE) {
 
             float ox = dx - rx * cos;
             float oy = dy - ry * cos;
@@ -408,7 +410,7 @@ public class AnimationSpringStruct extends StructPackage {
 
             if (off > EngineSetting.RIG_SPRING_DIRECTION_EPSILON) {
 
-                float cone = EngineSetting.RIG_SPRING_SWING_COSINE;
+                float cone = AnimationSetting.RIG_SPRING_SWING_COSINE;
                 float side = (float) Math.sqrt(1f - cone * cone) / off;
 
                 dx = rx * cone + ox * side;
@@ -428,19 +430,19 @@ public class AnimationSpringStruct extends StructPackage {
     // radius, its last place pushed with it so the contact is inelastic; true when it moved
     private boolean collide(RigSpringChainStruct chain, float[] p, float[] q, int i) {
 
-        int parent = i - EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int parent = i - GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
         boolean pushed = false;
 
         for (int k = 0; k < chain.getColliderCount(); k++) {
 
             int collider = chain.getCollider(k);
-            int start = collider * EngineSetting.RIG_COLLIDER_END_FLOATS;
-            int end = start + EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+            int start = collider * AnimationSetting.RIG_COLLIDER_END_FLOATS;
+            int end = start + GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
             float reach = colliderRadii[collider] + chain.getRadius();
 
             resolveClosest(p, parent, i, colliderEnds, start, end);
 
-            if (closestBone < EngineSetting.RIG_COLLIDER_SEGMENT_SHARE_MIN)
+            if (closestBone < AnimationSetting.RIG_COLLIDER_SEGMENT_SHARE_MIN)
                 continue;
 
             float dx = p[parent] + (p[i] - p[parent]) * closestBone
@@ -534,7 +536,7 @@ public class AnimationSpringStruct extends StructPackage {
             RigSpringChainStruct chain = rigHandle.getSpringChain(c);
 
             for (int j = 0; j < chain.getBoneCount() - 1; j++)
-                turnBone(chain, worldMatrices, j, positions[c], (j + 1) * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+                turnBone(chain, worldMatrices, j, positions[c], (j + 1) * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         }
     }
 

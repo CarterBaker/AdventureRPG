@@ -2,7 +2,9 @@ package application.bootstrap.geometrypipeline.mesh;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
+import application.bootstrap.renderpipeline.RenderSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -183,12 +185,12 @@ public class RiggedMeshStruct extends StructPackage {
         positions.add(y);
         positions.add(z);
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
             influenceBones.add(EngineSetting.INDEX_NOT_FOUND);
             influenceWeights.add(0f);
         }
 
-        for (int i = 0; i < EngineSetting.RIGGED_MESH_MASK_FLOATS; i++)
+        for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_FLOATS; i++)
             masks.add(0f);
 
         return getVertexCount() - 1;
@@ -206,7 +208,7 @@ public class RiggedMeshStruct extends StructPackage {
 
     public void setPosition(int vertexIndex, float x, float y, float z) {
 
-        int base = vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         positions.set(base + EngineSetting.AXIS_X, x);
         positions.set(base + EngineSetting.AXIS_Y, y);
@@ -214,23 +216,23 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public int getVertexCount() {
-        return positions.size() / EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        return positions.size() / GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
     }
 
     public float getX(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_X);
+        return positions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_X);
     }
 
     public float getY(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Y);
+        return positions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Y);
     }
 
     public float getZ(int vertexIndex) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Z);
+        return positions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + EngineSetting.AXIS_Z);
     }
 
     public float getAxis(int vertexIndex, int axis) {
-        return positions.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_POSITION_FLOATS + axis);
+        return positions.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + axis);
     }
 
     public void removeVertices(BooleanArrayList removed, IntArrayList remap) {
@@ -253,10 +255,10 @@ public class RiggedMeshStruct extends StructPackage {
             remap.add(kept++);
         }
 
-        positions.size(kept * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
-        influenceBones.size(kept * EngineSetting.MAX_BONE_INFLUENCES);
-        influenceWeights.size(kept * EngineSetting.MAX_BONE_INFLUENCES);
-        masks.size(kept * EngineSetting.RIGGED_MESH_MASK_FLOATS);
+        positions.size(kept * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+        influenceBones.size(kept * GeometrySetting.MAX_BONE_INFLUENCES);
+        influenceWeights.size(kept * GeometrySetting.MAX_BONE_INFLUENCES);
+        masks.size(kept * GeometrySetting.RIGGED_MESH_MASK_FLOATS);
         remapMorphs(remap);
 
         for (int i = 0; i < faceVertices.size(); i++) {
@@ -276,10 +278,10 @@ public class RiggedMeshStruct extends StructPackage {
 
         int vertexCount = getVertexCount() - 1;
 
-        positions.size(vertexCount * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
-        influenceBones.size(vertexCount * EngineSetting.MAX_BONE_INFLUENCES);
-        influenceWeights.size(vertexCount * EngineSetting.MAX_BONE_INFLUENCES);
-        masks.size(vertexCount * EngineSetting.RIGGED_MESH_MASK_FLOATS);
+        positions.size(vertexCount * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
+        influenceBones.size(vertexCount * GeometrySetting.MAX_BONE_INFLUENCES);
+        influenceWeights.size(vertexCount * GeometrySetting.MAX_BONE_INFLUENCES);
+        masks.size(vertexCount * GeometrySetting.RIGGED_MESH_MASK_FLOATS);
     }
 
     private void moveVertex(int from, int to) {
@@ -290,19 +292,19 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public float getMask(int vertexIndex, int channel) {
-        return masks.getFloat(vertexIndex * EngineSetting.RIGGED_MESH_MASK_FLOATS + channel);
+        return masks.getFloat(vertexIndex * GeometrySetting.RIGGED_MESH_MASK_FLOATS + channel);
     }
 
     public void setMask(int vertexIndex, int channel, float value) {
-        masks.set(vertexIndex * EngineSetting.RIGGED_MESH_MASK_FLOATS + channel, value);
+        masks.set(vertexIndex * GeometrySetting.RIGGED_MESH_MASK_FLOATS + channel, value);
     }
 
     public void copyMasks(int fromVertex, int toVertex) {
 
-        int from = fromVertex * EngineSetting.RIGGED_MESH_MASK_FLOATS;
-        int to = toVertex * EngineSetting.RIGGED_MESH_MASK_FLOATS;
+        int from = fromVertex * GeometrySetting.RIGGED_MESH_MASK_FLOATS;
+        int to = toVertex * GeometrySetting.RIGGED_MESH_MASK_FLOATS;
 
-        for (int i = 0; i < EngineSetting.RIGGED_MESH_MASK_FLOATS; i++)
+        for (int i = 0; i < GeometrySetting.RIGGED_MESH_MASK_FLOATS; i++)
             masks.set(to + i, masks.getFloat(from + i));
     }
 
@@ -341,7 +343,7 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public float getMorphDelta(int morphIndex, int entry, int axis) {
-        return morphDeltas.get(morphIndex).getFloat(entry * EngineSetting.RIGGED_MESH_POSITION_FLOATS + axis);
+        return morphDeltas.get(morphIndex).getFloat(entry * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + axis);
     }
 
     public int findMorphEntry(int morphIndex, int vertexIndex) {
@@ -371,7 +373,7 @@ public class RiggedMeshStruct extends StructPackage {
     public void setMorphEntryDelta(int morphIndex, int entry, float dx, float dy, float dz) {
 
         FloatArrayList deltas = morphDeltas.get(morphIndex);
-        int base = entry * EngineSetting.RIGGED_MESH_POSITION_FLOATS;
+        int base = entry * GeometrySetting.RIGGED_MESH_POSITION_FLOATS;
 
         deltas.set(base + EngineSetting.AXIS_X, dx);
         deltas.set(base + EngineSetting.AXIS_Y, dy);
@@ -400,15 +402,15 @@ public class RiggedMeshStruct extends StructPackage {
 
                 vertices.set(kept, vertexIndex);
 
-                for (int a = 0; a < EngineSetting.RIGGED_MESH_POSITION_FLOATS; a++)
-                    deltas.set(kept * EngineSetting.RIGGED_MESH_POSITION_FLOATS + a,
-                            deltas.getFloat(e * EngineSetting.RIGGED_MESH_POSITION_FLOATS + a));
+                for (int a = 0; a < GeometrySetting.RIGGED_MESH_POSITION_FLOATS; a++)
+                    deltas.set(kept * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + a,
+                            deltas.getFloat(e * GeometrySetting.RIGGED_MESH_POSITION_FLOATS + a));
 
                 kept++;
             }
 
             vertices.size(kept);
-            deltas.size(kept * EngineSetting.RIGGED_MESH_POSITION_FLOATS);
+            deltas.size(kept * GeometrySetting.RIGGED_MESH_POSITION_FLOATS);
         }
     }
 
@@ -416,10 +418,10 @@ public class RiggedMeshStruct extends StructPackage {
 
     public int getInfluenceCount(int vertexIndex) {
 
-        int base = vertexIndex * EngineSetting.MAX_BONE_INFLUENCES;
+        int base = vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES;
         int count = 0;
 
-        while (count < EngineSetting.MAX_BONE_INFLUENCES
+        while (count < GeometrySetting.MAX_BONE_INFLUENCES
                 && influenceBones.getInt(base + count) != EngineSetting.INDEX_NOT_FOUND)
             count++;
 
@@ -427,11 +429,11 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public int getInfluenceBone(int vertexIndex, int influence) {
-        return influenceBones.getInt(vertexIndex * EngineSetting.MAX_BONE_INFLUENCES + influence);
+        return influenceBones.getInt(vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES + influence);
     }
 
     public float getInfluenceWeight(int vertexIndex, int influence) {
-        return influenceWeights.getFloat(vertexIndex * EngineSetting.MAX_BONE_INFLUENCES + influence);
+        return influenceWeights.getFloat(vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES + influence);
     }
 
     public int findInfluence(int vertexIndex, int boneIndex) {
@@ -456,25 +458,25 @@ public class RiggedMeshStruct extends StructPackage {
 
         int count = getInfluenceCount(vertexIndex);
 
-        if (count == EngineSetting.MAX_BONE_INFLUENCES)
-            throwException("A rigged mesh vertex holds at most " + EngineSetting.MAX_BONE_INFLUENCES
+        if (count == GeometrySetting.MAX_BONE_INFLUENCES)
+            throwException("A rigged mesh vertex holds at most " + GeometrySetting.MAX_BONE_INFLUENCES
                     + " bone influences.");
 
-        int slot = vertexIndex * EngineSetting.MAX_BONE_INFLUENCES + count;
+        int slot = vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES + count;
 
         influenceBones.set(slot, boneIndex);
         influenceWeights.set(slot, weight);
     }
 
     public void setInfluenceWeight(int vertexIndex, int influence, float weight) {
-        influenceWeights.set(vertexIndex * EngineSetting.MAX_BONE_INFLUENCES + influence, weight);
+        influenceWeights.set(vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES + influence, weight);
     }
 
     public void clearInfluences(int vertexIndex) {
 
-        int base = vertexIndex * EngineSetting.MAX_BONE_INFLUENCES;
+        int base = vertexIndex * GeometrySetting.MAX_BONE_INFLUENCES;
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
             influenceBones.set(base + i, EngineSetting.INDEX_NOT_FOUND);
             influenceWeights.set(base + i, 0f);
         }
@@ -482,10 +484,10 @@ public class RiggedMeshStruct extends StructPackage {
 
     public void copyInfluences(int fromVertex, int toVertex) {
 
-        int from = fromVertex * EngineSetting.MAX_BONE_INFLUENCES;
-        int to = toVertex * EngineSetting.MAX_BONE_INFLUENCES;
+        int from = fromVertex * GeometrySetting.MAX_BONE_INFLUENCES;
+        int to = toVertex * GeometrySetting.MAX_BONE_INFLUENCES;
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++) {
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++) {
             influenceBones.set(to + i, influenceBones.getInt(from + i));
             influenceWeights.set(to + i, influenceWeights.getFloat(from + i));
         }
@@ -493,10 +495,10 @@ public class RiggedMeshStruct extends StructPackage {
 
     public boolean hasSameInfluences(int vertexA, int vertexB) {
 
-        int a = vertexA * EngineSetting.MAX_BONE_INFLUENCES;
-        int b = vertexB * EngineSetting.MAX_BONE_INFLUENCES;
+        int a = vertexA * GeometrySetting.MAX_BONE_INFLUENCES;
+        int b = vertexB * GeometrySetting.MAX_BONE_INFLUENCES;
 
-        for (int i = 0; i < EngineSetting.MAX_BONE_INFLUENCES; i++)
+        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
             if (influenceBones.getInt(a + i) != influenceBones.getInt(b + i)
                     || influenceWeights.getFloat(a + i) != influenceWeights.getFloat(b + i))
                 return false;
@@ -507,11 +509,11 @@ public class RiggedMeshStruct extends StructPackage {
     // Faces \\
 
     public int addFace(int v0, int v1, int v2, int v3, int textureIndex) {
-        return addFace(v0, v1, v2, v3, EngineSetting.QUAD_VERTEX_COUNT, textureIndex);
+        return addFace(v0, v1, v2, v3, RenderSetting.QUAD_VERTEX_COUNT, textureIndex);
     }
 
     public int addTriangle(int v0, int v1, int v2, int textureIndex) {
-        return addFace(v0, v1, v2, v2, EngineSetting.TRIANGLE_VERTEX_COUNT, textureIndex);
+        return addFace(v0, v1, v2, v2, RenderSetting.TRIANGLE_VERTEX_COUNT, textureIndex);
     }
 
     private int addFace(int v0, int v1, int v2, int v3, int corners, int textureIndex) {
@@ -522,7 +524,7 @@ public class RiggedMeshStruct extends StructPackage {
         faceVertices.add(v3);
         faceCorners.add(corners);
         faceTextures.add(textureIndex);
-        faceUVs.addElements(faceUVs.size(), EngineSetting.MESH_QUAD_DEFAULT_UVS);
+        faceUVs.addElements(faceUVs.size(), GeometrySetting.MESH_QUAD_DEFAULT_UVS);
         faceAuthoredUVs.add(false);
         faceUVPins.add(0);
         faceZones.add(MeshZone.SKIN.ordinal());
@@ -535,8 +537,8 @@ public class RiggedMeshStruct extends StructPackage {
         int copy = addFace(
                 getFaceVertex(faceIndex, 0),
                 getFaceVertex(faceIndex, 1),
-                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD),
-                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH),
+                getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD),
+                getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH),
                 getFaceCornerCount(faceIndex),
                 getFaceTexture(faceIndex));
 
@@ -555,7 +557,7 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public boolean isTriangle(int faceIndex) {
-        return faceCorners.getInt(faceIndex) == EngineSetting.TRIANGLE_VERTEX_COUNT;
+        return faceCorners.getInt(faceIndex) == RenderSetting.TRIANGLE_VERTEX_COUNT;
     }
 
     public int getNextCorner(int faceIndex, int corner) {
@@ -582,17 +584,17 @@ public class RiggedMeshStruct extends StructPackage {
         float vc = getFaceV(faceIndex, cornerC);
         boolean authored = hasAuthoredUVs(faceIndex);
         int pins = toPinBit(faceIndex, cornerA, 0) | toPinBit(faceIndex, cornerB, 1)
-                | toPinBit(faceIndex, cornerC, EngineSetting.QUAD_CORNER_THIRD);
+                | toPinBit(faceIndex, cornerC, GeometrySetting.QUAD_CORNER_THIRD);
 
         setFaceVertex(faceIndex, 0, a);
         setFaceVertex(faceIndex, 1, b);
-        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD, c);
-        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, c);
-        faceCorners.set(faceIndex, EngineSetting.TRIANGLE_VERTEX_COUNT);
+        setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, c);
+        setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, c);
+        faceCorners.set(faceIndex, RenderSetting.TRIANGLE_VERTEX_COUNT);
         writeUV(faceIndex, 0, ua, va);
         writeUV(faceIndex, 1, ub, vb);
-        writeUV(faceIndex, EngineSetting.QUAD_CORNER_THIRD, uc, vc);
-        writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, uc, vc);
+        writeUV(faceIndex, GeometrySetting.QUAD_CORNER_THIRD, uc, vc);
+        writeUV(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, uc, vc);
         faceAuthoredUVs.set(faceIndex, authored);
         faceUVPins.set(faceIndex, pins);
     }
@@ -601,13 +603,13 @@ public class RiggedMeshStruct extends StructPackage {
 
         faceCorners.set(faceIndex, corners);
 
-        if (corners != EngineSetting.TRIANGLE_VERTEX_COUNT)
+        if (corners != RenderSetting.TRIANGLE_VERTEX_COUNT)
             return;
 
-        setFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_FOURTH,
-                getFaceVertex(faceIndex, EngineSetting.QUAD_CORNER_THIRD));
-        writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, getFaceU(faceIndex, EngineSetting.QUAD_CORNER_THIRD),
-                getFaceV(faceIndex, EngineSetting.QUAD_CORNER_THIRD));
+        setFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH,
+                getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD));
+        writeUV(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, getFaceU(faceIndex, GeometrySetting.QUAD_CORNER_THIRD),
+                getFaceV(faceIndex, GeometrySetting.QUAD_CORNER_THIRD));
     }
 
     public void settleTriangles() {
@@ -619,8 +621,8 @@ public class RiggedMeshStruct extends StructPackage {
             int doubled = EngineSetting.INDEX_NOT_FOUND;
             int collapses = 0;
 
-            for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
-                if (getFaceVertex(f, c) == getFaceVertex(f, (c + 1) % EngineSetting.QUAD_VERTEX_COUNT)) {
+            for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
+                if (getFaceVertex(f, c) == getFaceVertex(f, (c + 1) % RenderSetting.QUAD_VERTEX_COUNT)) {
                     doubled = c;
                     collapses++;
                 }
@@ -628,24 +630,24 @@ public class RiggedMeshStruct extends StructPackage {
             if (collapses == 1)
                 setTriangle(
                         f,
-                        (doubled + 1) % EngineSetting.QUAD_VERTEX_COUNT,
-                        (doubled + EngineSetting.QUAD_CORNER_THIRD) % EngineSetting.QUAD_VERTEX_COUNT,
-                        (doubled + EngineSetting.QUAD_CORNER_FOURTH) % EngineSetting.QUAD_VERTEX_COUNT);
+                        (doubled + 1) % RenderSetting.QUAD_VERTEX_COUNT,
+                        (doubled + GeometrySetting.QUAD_CORNER_THIRD) % RenderSetting.QUAD_VERTEX_COUNT,
+                        (doubled + GeometrySetting.QUAD_CORNER_FOURTH) % RenderSetting.QUAD_VERTEX_COUNT);
         }
     }
 
     public int getFaceVertex(int faceIndex, int corner) {
-        return faceVertices.getInt(faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner);
+        return faceVertices.getInt(faceIndex * RenderSetting.QUAD_VERTEX_COUNT + corner);
     }
 
     public void setFaceVertex(int faceIndex, int corner, int vertexIndex) {
 
-        int base = faceIndex * EngineSetting.QUAD_VERTEX_COUNT;
+        int base = faceIndex * RenderSetting.QUAD_VERTEX_COUNT;
 
         faceVertices.set(base + corner, vertexIndex);
 
-        if (corner == EngineSetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
-            faceVertices.set(base + EngineSetting.QUAD_CORNER_FOURTH, vertexIndex);
+        if (corner == GeometrySetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
+            faceVertices.set(base + GeometrySetting.QUAD_CORNER_FOURTH, vertexIndex);
     }
 
     public int getFaceTexture(int faceIndex) {
@@ -684,8 +686,8 @@ public class RiggedMeshStruct extends StructPackage {
 
         writeUV(faceIndex, corner, u, v);
 
-        if (corner == EngineSetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
-            writeUV(faceIndex, EngineSetting.QUAD_CORNER_FOURTH, u, v);
+        if (corner == GeometrySetting.QUAD_CORNER_THIRD && isTriangle(faceIndex))
+            writeUV(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH, u, v);
 
         faceAuthoredUVs.set(faceIndex, true);
     }
@@ -700,7 +702,7 @@ public class RiggedMeshStruct extends StructPackage {
 
     public void copyFaceUVs(int fromFace, int toFace) {
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++) {
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++) {
 
             int from = toUVBase(fromFace, c);
             int to = toUVBase(toFace, c);
@@ -731,7 +733,7 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     public void setFacePins(int faceIndex, int pins) {
-        faceUVPins.set(faceIndex, pins & EngineSetting.RIGGED_MESH_UV_PIN_MASK);
+        faceUVPins.set(faceIndex, pins & GeometrySetting.RIGGED_MESH_UV_PIN_MASK);
     }
 
     public void removeFaces(BooleanArrayList removed) {
@@ -750,10 +752,10 @@ public class RiggedMeshStruct extends StructPackage {
             kept++;
         }
 
-        faceVertices.size(kept * EngineSetting.QUAD_VERTEX_COUNT);
+        faceVertices.size(kept * RenderSetting.QUAD_VERTEX_COUNT);
         faceCorners.size(kept);
         faceTextures.size(kept);
-        faceUVs.size(kept * EngineSetting.QUAD_VERTEX_COUNT * EngineSetting.RIGGED_MESH_UV_FLOATS);
+        faceUVs.size(kept * RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.RIGGED_MESH_UV_FLOATS);
         faceAuthoredUVs.size(kept);
         faceUVPins.size(kept);
         faceZones.size(kept);
@@ -761,7 +763,7 @@ public class RiggedMeshStruct extends StructPackage {
 
     private void moveFace(int from, int to) {
 
-        for (int c = 0; c < EngineSetting.QUAD_VERTEX_COUNT; c++)
+        for (int c = 0; c < RenderSetting.QUAD_VERTEX_COUNT; c++)
             setFaceVertex(to, c, getFaceVertex(from, c));
 
         faceCorners.set(to, faceCorners.getInt(from));
@@ -848,7 +850,7 @@ public class RiggedMeshStruct extends StructPackage {
     }
 
     private int toUVBase(int faceIndex, int corner) {
-        return (faceIndex * EngineSetting.QUAD_VERTEX_COUNT + corner) * EngineSetting.RIGGED_MESH_UV_FLOATS;
+        return (faceIndex * RenderSetting.QUAD_VERTEX_COUNT + corner) * GeometrySetting.RIGGED_MESH_UV_FLOATS;
     }
 
     // Utility \\

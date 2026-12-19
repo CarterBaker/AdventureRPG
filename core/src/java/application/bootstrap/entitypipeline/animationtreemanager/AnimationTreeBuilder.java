@@ -3,6 +3,7 @@ package application.bootstrap.entitypipeline.animationtreemanager;
 import java.io.File;
 import java.util.Arrays;
 
+import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.animationpipeline.animation.AnimationClipHandle;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import application.bootstrap.entitypipeline.animationtree.AnimationBlendMode;
@@ -92,8 +93,8 @@ class AnimationTreeBuilder extends BuilderPackage {
         AnimationBlendMode blendMode = ArpgUtility.hasString(layerArpg, "mode")
                 ? parseEnum(AnimationBlendMode.class, layerArpg.get("mode").getAsString(), layerName, sourceName)
                 : AnimationBlendMode.OVERRIDE;
-        float weight = ArpgUtility.getFloat(layerArpg, "weight", EngineSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
-        float blendDuration = ArpgUtility.getFloat(layerArpg, "blend", EngineSetting.ANIMATION_BLEND_SECONDS);
+        float weight = ArpgUtility.getFloat(layerArpg, "weight", AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
+        float blendDuration = ArpgUtility.getFloat(layerArpg, "blend", AnimationSetting.ANIMATION_BLEND_SECONDS);
 
         if (weight < 0f || weight > 1f)
             throwException("Layer \"" + layerName + "\" weight must be between 0 and 1. Source: " + sourceName);
@@ -151,7 +152,7 @@ class AnimationTreeBuilder extends BuilderPackage {
         if (layerArpg.has("mask"))
             throwException("Base layer \"" + layerName + "\" cannot declare a \"mask\". Source: " + sourceName);
 
-        if (weight != EngineSetting.DEFAULT_ANIMATION_LAYER_WEIGHT)
+        if (weight != AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT)
             throwException("Base layer \"" + layerName + "\" must play at full weight. Source: " + sourceName);
 
         if (layerArpg.has("actions"))
@@ -170,7 +171,7 @@ class AnimationTreeBuilder extends BuilderPackage {
         float[] boneMask = new float[rigHandle.getBoneCount()];
 
         if (!ArpgUtility.hasObject(layerArpg, "mask")) {
-            Arrays.fill(boneMask, EngineSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
+            Arrays.fill(boneMask, AnimationSetting.DEFAULT_ANIMATION_LAYER_WEIGHT);
             return boneMask;
         }
 
@@ -230,10 +231,10 @@ class AnimationTreeBuilder extends BuilderPackage {
             parseBlendSpace(clipsArpg, clips, values, nodeName, rigHandle, sourceName);
 
         boolean looping = resolveLooping(clips, nodeName, sourceName);
-        float rate = ArpgUtility.getFloat(nodeArpg, "rate", EngineSetting.DEFAULT_ANIMATION_NODE_RATE);
+        float rate = ArpgUtility.getFloat(nodeArpg, "rate", AnimationSetting.DEFAULT_ANIMATION_NODE_RATE);
         boolean rateScale = ArpgUtility.getBoolean(nodeArpg, "rate_scale", false);
         float blendDuration = ArpgUtility.getFloat(nodeArpg, "blend", layerBlendDuration);
-        float delay = ArpgUtility.getFloat(nodeArpg, "delay", EngineSetting.DEFAULT_ANIMATION_NODE_DELAY);
+        float delay = ArpgUtility.getFloat(nodeArpg, "delay", AnimationSetting.DEFAULT_ANIMATION_NODE_DELAY);
 
         if (rate <= 0f)
             throwException("Node \"" + nodeName + "\" must have a positive \"rate\". Source: " + sourceName);

@@ -1,11 +1,13 @@
 package editor.bootstrap.treeviewerpipeline.treeviewermanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
 import editor.runtime.EditorSetting;
@@ -220,9 +222,9 @@ class TreePreviewBranch extends BranchPackage {
             treeManager.uploadTreeMeshes(layer.getBuiltLeaves(), layer.getLeafMeshes());
             impostorLayers[i] = builtImpostorLayers[i];
             layer.setVertexCount(impostorLayers[i]
-                    ? EngineSetting.QUAD_VERTEX_COUNT
+                    ? RenderSetting.QUAD_VERTEX_COUNT
                     : (layer.getBuiltBark().size() + layer.getBuiltLeaves().size())
-                            / EngineSetting.CHUNK_VERTEX_FLOAT_COUNT);
+                            / GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT);
             layer.getBuiltBark().clear();
             layer.getBuiltBark().trim();
             layer.getBuiltLeaves().clear();
