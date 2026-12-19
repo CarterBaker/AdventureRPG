@@ -1,0 +1,127 @@
+# Editor: World Tabs
+
+The world area's tabs: world painting and maps, planners, construct and voxel tools, trees, ship styles and the
+Preview's read-outs. Shared editor rules are in `Editor.md`; the game design behind constructs, layouts, the drafting
+table and the builder's bench is in `World.md`.
+
+---
+
+## World Editor and World Map
+
+- **World Editor.** The Biomes layer paints biomes and places settlements and cameras; the Heights layer shapes ground
+  with Brush (Ctrl lowers, `WorldEditor/InvertStroke`), Smooth, Flatten, Swirl, Scatter, Erase, each stamping the
+  Brushes tab's tip. The Hand only looks. The Palette lists the biomes the world's `biomes` field names (on the Biomes
+  layer), the chosen one selected in the Hierarchy so Properties holds its fields. The Biome Planner only plans.
+- **Globe worlds** (`shape: globe`) show on a globe: `WorldEditorViewSystem` is the shared camera's subject, framed
+  from its surface so the wheel closes down to one pixel, drawn by one ray-cast pass
+  (`editor/worldeditor/WorldEditorGlobeShader`). Its images are cube faces side by side
+  (`ImageDocumentInstance.setCubeFaces`), so brushes and fills run across seams and poles (`ImageEditBranch`). The Cube
+  layer (globe only, on top) shows the block grid's cube: Select picks the world's entry, Rotate turns it as a
+  trackball, written to `cube_rotation` on release (`WorldCubeBranch`, own Undo and Redo), and the world turns and
+  restreams. Blocks and image positions meet only through `WorldImagePointStruct`.
+- **A globe in space.** On a globe the World Editor and World Map list Stars, Sun and Moon under the world and
+  Atmosphere over it (eyes only), drawn to scale by the one `GlobeSpaceRenderSystem` (`editor.runtime.globespace`,
+  `editor/globespace/GlobeSpaceShader`) with the globe's rays: the game's stars (`sky/util/StarField.glsl`), the sun at
+  its true direction and size, the moon at the calendar's `distance` and `radius`, tidally locked, phased and eclipsed,
+  and single-scattered air (Rayleigh and Mie, thickness `atmosphere_scale_height`, as `SkyColorSystem`). Places come
+  from the game clock through `CelestialUtility.resolveGlobeDirection`. A new body draws through it, never a renderer
+  of its own.
+- **World Map.** The active world from above, tiles generated on the fly (`MapManager`). On a globe it shares the World
+  Editor's anchored view: the tile pyramid stands on the cube's faces, refined by size and culled at the horizon
+  (`MapManager.resolveGlobeView`), each tile a ray-cast quad (`editor/worldmap/WorldMapGlobeTileShader`). Layers:
+  Player over Weather over Day And Night, eyes only (`WorldMapLayerSystem`); overlays a whole number of texels per face
+  (`MapOverlayBranch`). Every globe view casts and projects through one `GlobeViewStruct`.
+
+## Planners
+
+- **One planner path.** Every planner's numbers and choices are a field enum implementing `PlannerParameter`, read,
+  stepped, set and shown through `PlannerFieldUtility` in the content's entry, so edits rebuild live.
+- **Node graphs** are all drawn by `NodeGraphSystem` (`editor.runtime.nodegraph`, `menus/editor/NodeGraph.arpg`): the
+  window implements `NodeGraphSource` (revision, `NodeGraphStruct`, the clicked card's key, status line); the system
+  lays cards in columns from the links, draws arrowed links, slides the graph on a drag of empty ground, and rebuilds
+  cards only when the graph's shape changes. A new graph is a new source, never a canvas.
+- **Tree Planner and Tree Viewer.** The species' generator is a node graph (Tree, Trunk and Growth, Limbs and Wood,
+  Twigs, Leaves); the Palette lists every species (the Hierarchy's too); the planner's Properties hold the clicked
+  node's fields (`lod_seed` under Tree), the viewer's the whole entry. The viewer's LOD levels are its layers. Both
+  share the Tools tab's Preview actions (New Seed, Younger, Older) and New, Duplicate, Save, Revert
+  (`TreeViewerManager`).
+- **Tree impostors** (`editor.bootstrap.treeimpostorpipeline`) are baked by the editor as SpeedTree bakes billboards:
+  the shared tree grown from `lod_seed`, 8 by 8 hemi-octahedral views into BC7 albedo and normal atlases at
+  `assets/bakedimpostors/<Tree>.arpg` (`TreeImpostorArpgUtility`). At start every missing or stale species (its
+  `source` checksum) bakes a view a frame; a saved species bakes next (`InfoManager.addSaveListener`); the Tree Viewer's
+  status line says what bakes. Commit them with the trees. The game draws every tree from the Shared Tree LOD on as one
+  GPU instance of its impostor (`TreeImpostorRenderSystem`), three nearest frames blended, dithered against the mesh.
+- **Layout Planner** (`editor.bootstrap.layoutplannerpipeline`). The layout's nodes are layers: Layout, then for a
+  village Ground, Streets, Roads, Lots, Overpasses, Wall, Outposts; for a dungeon Ground, Roads, Dungeon (piece count,
+  branch chance, Start, Fill, End and Cap roles stepped through partial-construct tags, End and Cap after None). Eyes
+  of Streets, Lots, Wall hide what they lay. The node picked opens its numbers (`LayoutPlannerParameter`) and Center and
+  Fill roles (`LayoutPlannerRole`) in Properties; extra roles stay the Info Panel's. The Roads node edits road
+  constructs (`LayoutPlannerNode.editsRoad`): Road steps street, road, path, and the numbers are those of the road
+  construct the preview's architecture draws (`ConstructManager.resolveRoad`). Every road or partial construct edited
+  anywhere rebuilds live (`ConstructManager.rebuildConstruct`), restreaming the world; Save and Revert act on the file
+  the node edits. There is no Road Planner. The viewport shows `SettlementManager.planPlacement` once edits rest
+  `PLAN_REST_FRAMES`, at a site and variant (Tools: Next Site, Next Variant), in the architecture the Palette picks (As
+  The Ground Picks first), rasterized into one sub-voxel grid and greedily meshed. Only registered layouts and
+  architectures plan.
+
+## Construct and voxel tabs
+
+- **Voxel previews.** The Architecture Builder, Construct Editor, Connections and Layout Planner lay what they show into
+  their window's `VoxelPreviewSystem` (`editor.runtime.voxelpreview`), the camera's subject, drawn by
+  `VoxelPreviewRenderSystem`; tiles from `VoxelPreviewUtility.resolveBlockTile` (`resolveLaidTile`). Overlays
+  (`VOXEL_PREVIEW_OVERLAY_*`: highlight, entrance, exit) draw see-through over it. Palette content rows go through
+  `PaletteRowUtility.addEntryRows`. A tab editing what it shows holds the frame (`setFrameHeld`) so the camera never
+  reframes. A new voxel tab reuses these.
+- **Architecture Builder** (`editor.bootstrap.architecturebuilderpipeline`). An architecture fills block slots
+  (`siding/wall`; road slots `street/surface`, `road/bridge_deck`) and furnishing tables (`beds/Parents`) with its own
+  pieces, so every construct and road takes its look (`ConstructStampBranch`, `RoadStampBranch`,
+  `ConstructPlacementUtility.resolveBlockID`, carried on `LayoutPlanStruct`, `RoadPathStruct`). It names no constructs
+  or roles: every construct builds in every architecture. Slots are layers (Blocks over Furniture, grouped); the slot
+  picked shows in the viewport; the Palette lists architectures then what the slot takes (As Built first), filled
+  through `InfoManager.editEntry` (`ArchitectureBuilderManager`). Only a whole bare block takes a slot.
+- **Construct Editor** (`editor.bootstrap.constructeditorpipeline`). A voxel modeller over the sub-voxel grid mesher.
+  Layers are the construct's `parts` (lowest first, higher wins, palette shared), added, moved, renamed and deleted by
+  the Layers tab; eyes hide in the editor only. Each layer has five fixed jobs: Blocks, Coverage, Contents, Furniture,
+  Entities, each with Hand, Brush (Size in blocks, Strength a covering's level), Place, Fill, Pick; Ctrl takes away
+  (`ConstructEditor/InvertStroke`); no Erase tool.
+  - Brush paints freely; Place follows the game's rules (`SubBlockUtility.resolvePlacedMask`, furniture only where its
+    turned shape fits, Ctrl takes only what a blow breaks; `ConstructRuleBranch`) and shows the game's placement
+    preview (`PlacementPreviewRenderSystem` via `VoxelPreviewSystem.getPlacement`: green, red, black).
+  - Blocks' Piece option lays whole blocks or octants (`SubBlockUtility`), octants only within one full-geometry
+    block. A press drags only past `TOOL_CONSTRUCT_DRAG_THRESHOLD_PIXELS`; a drag keeps its first plane (Coverage and
+    Contents follow the ground).
+  - Palette: every construct but roads, then per job: Blocks (architecture, As Authored first; its slots; the
+    construct's blocks; every block), Coverage and Contents (after None; `ConstructPaintBranch`), Furniture (tables,
+    loot, turn), Entities (NPCs as marker posts).
+  - Cells key from the corner and never go below zero: building past the low edge shifts layers and origin together.
+    Every edit is one Undo step written through `InfoManager.editEntry` (`ConstructDocumentBranch`); Properties holds
+    the whole entry.
+- **Connections** (`ConnectionsContext`, `ConnectionsManager`). Joins partial constructs by connectors as the dungeon
+  formula does. The Palette lists partial constructs (those joining the picked piece marked); a click or a drop on the
+  tab or a Layers row (`ConnectionsDropProvider`, `LayersManager.findDropLayer`) joins at an exit by a matching
+  entrance, or at a piece by its first free exit. Layers list each piece with its connectors and joins; Delete removes
+  a piece and all beyond, or a connector. Tools: Add Entrance, Add Exit, Next Join. The piece picked is the
+  Hierarchy's selection. Edits go through `InfoManager.editEntry` and settle live; entrances draw green, exits orange,
+  joining pieces blue.
+- **Structure Table.** The game's architect's table in a tab (`World.md`): storeys are layers, Properties holds the
+  construct's entry, its own tools stay.
+
+## Ship styles
+
+- **Style Builder** (`editor.bootstrap.stylebuilderpipeline`, under Vehicles). As the Architecture Builder: slots are
+  layers (Hull with four bands, Decks, Walls, Rails, Roofs, Spars, Sails, Flag, Rigging, Glass, Iron), each a cube of
+  its material in the voxel preview, the picked one taller; a game texture dropped from Materials paints it
+  (`MaterialDropProvider`); edits through `InfoManager.editEntry` (`StyleBuilderManager`). The status line warns past
+  `SHIP_STYLE_MATERIAL_WARNING` materials.
+- **Shipwright.** The game's drafting table, own tools kept; the shared tabs drive it too: decks are layers (top
+  first), the catalogue tab's options are Palette rows (`ShipwrightPaletteBranch`), Properties holds the vehicle.
+
+## Preview read-outs
+
+- **Scene Assets** (`editor.bootstrap.sceneassetspipeline`, Debug menu). The block under the crosshair in full and
+  every block, biome, texture, material and shader in view, from a grid of rays `DevSceneAssetsSystem` casts about
+  once a second while the tab is open. A row naming content opens it in Properties.
+- **Preview read-out.** While the Preview was worked in last, Properties reads out (`DevInfoSystem`,
+  `menus/editor/DevInfo.arpg`) world, chunk, position, biome, latitude, clock, solar time, day length, altitude, air,
+  horizon dip, sun and moon, weather, and the life of the resident faced, refreshed every `DEV_INFO_REFRESH_SECONDS`.
+  A new value is a new row.

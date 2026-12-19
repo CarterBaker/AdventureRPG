@@ -768,6 +768,7 @@ public class EngineSetting {
     public static final int SUB_CELL_COLUMN_FRONT_NATURAL = 1;
     public static final int SUB_CELL_COLUMN_FRONT_ARTIFICIAL = 2;
     public static final int SUB_CELL_COLUMN_FRONT_SHIFT = 2;
+    public static final int SUB_CELL_SIDE_SIGN_STEP = 2;
     public static final int SUB_CELL_FRONT_OCTANT = 0;
     public static final int SUB_CELL_GRID_BORDER_CELLS = 2;
 
@@ -850,6 +851,8 @@ public class EngineSetting {
     public static final int RIGGED_MESH_TILE_SIZE = 1;
     public static final int RIGGED_MESH_VERT_LIMIT = 65536;
     public static final int RIGGED_MESH_SEAM_VERTICES = 2;
+    public static final int RIGGED_MESH_VERTEX_TABLE_SPARSITY = 2;
+    public static final int RIGGED_MESH_VERTEX_HASH_MIX_SHIFT = 16;
     public static final int RIGGED_MESH_MORPH_ENTRY_FLOATS = 4;
     public static final int RIGGED_MESH_MORPH_ENTRY_INDEX = 3;
     public static final String[] RIGGED_MESH_NO_MORPHS = {};

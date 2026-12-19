@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.vectors.Vector3;
+import it.unimi.dsi.fastutil.HashCommon;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -193,8 +194,8 @@ class RiggedMeshGeometryUtility extends EngineUtility {
 
     private static void clearVertexTable(RiggedMeshScratchStruct riggedMeshScratchStruct, int cornerCount) {
 
-        int capacity = Integer.highestOneBit(Math.max(1, cornerCount) * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR - 1)
-                * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR;
+        int capacity = HashCommon.nextPowerOfTwo(Math.max(1, cornerCount))
+                * EngineSetting.RIGGED_MESH_VERTEX_TABLE_SPARSITY;
 
         if (riggedMeshScratchStruct.vertexTable.length < capacity)
             riggedMeshScratchStruct.vertexTable = new int[capacity];
@@ -212,7 +213,7 @@ class RiggedMeshGeometryUtility extends EngineUtility {
         for (int i = 0; i < EngineSetting.RIGGED_MESH_VERTEX_INTS; i++)
             hash = hash * EngineSetting.HASH_PRIME + packed[i];
 
-        int slot = (hash ^ hash >>> Short.SIZE) & mask;
+        int slot = (hash ^ hash >>> EngineSetting.RIGGED_MESH_VERTEX_HASH_MIX_SHIFT) & mask;
 
         while (table[slot] != EngineSetting.INDEX_NOT_FOUND) {
 

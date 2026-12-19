@@ -278,7 +278,7 @@ class SubCellSampleBranch extends BranchPackage {
 
             int tangentOffset = subCellGridStruct.toOffset(tangent.x, tangent.y, tangent.z);
 
-            for (int sign = -1; sign <= 1; sign += EngineSetting.RADIUS_SIDES) {
+            for (int sign = -1; sign <= 1; sign += EngineSetting.SUB_CELL_SIDE_SIGN_STEP) {
 
                 int sideIndex = cellIndex + tangentOffset * sign;
 
