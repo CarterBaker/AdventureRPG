@@ -132,7 +132,6 @@ public class BlockStoragePoolStruct extends StructPackage {
         keep(paletteLists, paletteList);
     }
 
-    // The palette sets the index's miss value itself on every take
     synchronized Short2IntOpenHashMap takePaletteIndex() {
         return paletteIndexes.isEmpty() ? new Short2IntOpenHashMap() : paletteIndexes.pop();
     }

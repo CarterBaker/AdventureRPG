@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.cavebiome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class CaveSpeleothemStruct extends StructPackage {
@@ -15,11 +15,11 @@ public class CaveSpeleothemStruct extends StructPackage {
 
     public static final CaveSpeleothemStruct NONE = new CaveSpeleothemStruct(
             null,
-            EngineSetting.DEFAULT_SPELEOTHEM_STALACTITES,
-            EngineSetting.DEFAULT_SPELEOTHEM_STALAGMITES,
-            EngineSetting.DEFAULT_SPELEOTHEM_MAX_LENGTH_BLOCKS,
-            EngineSetting.DEFAULT_SPELEOTHEM_GIANTS,
-            EngineSetting.DEFAULT_SPELEOTHEM_MAX_GIANT_RADIUS_BLOCKS);
+            WorldSetting.DEFAULT_SPELEOTHEM_STALACTITES,
+            WorldSetting.DEFAULT_SPELEOTHEM_STALAGMITES,
+            WorldSetting.DEFAULT_SPELEOTHEM_MAX_LENGTH_BLOCKS,
+            WorldSetting.DEFAULT_SPELEOTHEM_GIANTS,
+            WorldSetting.DEFAULT_SPELEOTHEM_MAX_GIANT_RADIUS_BLOCKS);
 
     private final String blockName;
     private final float stalactites;

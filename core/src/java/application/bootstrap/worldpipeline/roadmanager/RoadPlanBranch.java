@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.roadmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -13,7 +14,6 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
 
@@ -118,7 +118,7 @@ class RoadPlanBranch extends BranchPackage {
             scratch.ground.add(ground);
             scratch.wet.add(wet);
             scratch.target.add(wet
-                    ? Math.max(ground, sample.getWaterSurfaceBlocks() + EngineSetting.ROAD_WATER_CLEARANCE_BLOCKS)
+                    ? Math.max(ground, sample.getWaterSurfaceBlocks() + WorldSetting.ROAD_WATER_CLEARANCE_BLOCKS)
                     : ground);
         }
     }
@@ -126,7 +126,7 @@ class RoadPlanBranch extends BranchPackage {
     // The aimed heights averaged over a few points either side, so the road rolls with the land
     private void smoothTarget(RoadPlanAsyncContainer scratch, int count) {
 
-        int radius = EngineSetting.ROAD_SMOOTHING_RADIUS_POINTS;
+        int radius = WorldSetting.ROAD_SMOOTHING_RADIUS_POINTS;
 
         for (int i = 0; i < count; i++) {
 
@@ -207,7 +207,7 @@ class RoadPlanBranch extends BranchPackage {
                 end++;
 
             if (spans[start] != RoadSpanType.GROUND
-                    && end - start + 1 < EngineSetting.ROAD_MIN_SPAN_POINTS
+                    && end - start + 1 < WorldSetting.ROAD_MIN_SPAN_POINTS
                     && !anyWet(scratch, start, end))
                 for (int i = start; i <= end; i++)
                     spans[i] = RoadSpanType.GROUND;

@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 class CaveLakeSiteStruct extends StructPackage {
@@ -47,18 +47,17 @@ class CaveLakeSiteStruct extends StructPackage {
     // Bounds \\
 
     float getReachBlocks() {
-        return Math.max(radiusX, radiusZ) + EngineSetting.CAVE_LAKE_GUARD_BLOCKS + EngineSetting.CAVE_LAKE_TAPER_BLOCKS;
+        return Math.max(radiusX, radiusZ) + WorldSetting.CAVE_LAKE_GUARD_BLOCKS + WorldSetting.CAVE_LAKE_TAPER_BLOCKS;
     }
 
     float getLowestY() {
-        return getSurfaceY() - depth - EngineSetting.CAVE_LAKE_GUARD_BLOCKS - EngineSetting.CAVE_LAKE_TAPER_BLOCKS;
+        return getSurfaceY() - depth - WorldSetting.CAVE_LAKE_GUARD_BLOCKS - WorldSetting.CAVE_LAKE_TAPER_BLOCKS;
     }
 
     float getHighestY() {
         return getSurfaceY() + headroom;
     }
 
-    // The top face of the highest water block
     float getSurfaceY() {
         return waterY + 1f;
     }

@@ -34,10 +34,11 @@ class BiomeBuilder extends BuilderPackage {
     private CaveBiomeManager caveBiomeManager;
     private ContentManager contentManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.biomeManager = get(BiomeManager.class);
         this.treeManager = get(TreeManager.class);
         this.caveBiomeManager = get(CaveBiomeManager.class);
@@ -74,6 +75,7 @@ class BiomeBuilder extends BuilderPackage {
             contentManager.getContentHandleFromContentName(veins.get(i).getContentName());
 
         BiomeHandle biomeHandle = create(BiomeHandle.class);
+
         biomeHandle.constructor(biomeData);
 
         return biomeHandle;

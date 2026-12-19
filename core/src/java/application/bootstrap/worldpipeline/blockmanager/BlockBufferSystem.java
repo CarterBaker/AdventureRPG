@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.blockmanager;
 
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -19,7 +20,7 @@ public class BlockBufferSystem extends SystemPackage {
     // Internal
     private UBOManager uboManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -35,27 +36,29 @@ public class BlockBufferSystem extends SystemPackage {
 
     private void pushBlockOrientationMap() {
 
-        UBOHandle ubo = uboManager.getUBOHandleFromUBOName(EngineSetting.BLOCK_ORIENTATION_MAP_DATA_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.BLOCK_ORIENTATION_MAP_DATA_UBO);
 
-        Vector2[] faceOrientations = new Vector2[EngineSetting.ENCODED_ORIENTATION_COUNT];
+        Vector2[] faceOrientations = new Vector2[WorldSetting.ENCODED_ORIENTATION_COUNT];
 
         for (Direction3Vector face : Direction3Vector.VALUES) {
 
             int axisMode;
-            if (face == Direction3Vector.UP || face == Direction3Vector.DOWN)
-                axisMode = 0;
-            else if (face == Direction3Vector.EAST || face == Direction3Vector.WEST)
-                axisMode = 1;
-            else
-                axisMode = 2;
 
-            for (int spin = 0; spin < 4; spin++) {
-                int index = face.ordinal() * 4 + spin;
+            if (face == Direction3Vector.UP || face == Direction3Vector.DOWN)
+                axisMode = WorldSetting.BLOCK_FACE_AXIS_MODE_HORIZONTAL;
+            else if (face == Direction3Vector.EAST || face == Direction3Vector.WEST)
+                axisMode = WorldSetting.BLOCK_FACE_AXIS_MODE_EAST_WEST;
+            else
+                axisMode = WorldSetting.BLOCK_FACE_AXIS_MODE_NORTH_SOUTH;
+
+            for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
+                int index = face.ordinal() * WorldSetting.ENCODED_FACE_SPIN_COUNT + spin;
+
                 faceOrientations[index] = new Vector2(axisMode, spin);
             }
         }
 
-        ubo.updateUniform(EngineSetting.UNIFORM_FACE_ORIENTATIONS, faceOrientations);
-        uboManager.push(ubo);
+        uboHandle.updateUniform(EngineSetting.UNIFORM_FACE_ORIENTATIONS, faceOrientations);
+        uboManager.push(uboHandle);
     }
 }

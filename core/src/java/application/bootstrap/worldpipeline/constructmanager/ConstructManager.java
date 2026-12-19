@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructmanager;
 import java.util.Arrays;
 import java.util.Comparator;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructData;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -232,7 +233,7 @@ public class ConstructManager extends ManagerPackage {
 
             ConstructHandle road = drawConstruct(
                     ConstructType.ROAD, tried.getTag(),
-                    BiomeFieldUtility.hash01(seed ^ EngineSetting.CONSTRUCT_ROAD_DRAW_SALT * (tried.ordinal() + 1)));
+                    BiomeFieldUtility.hash01(seed ^ WorldSetting.CONSTRUCT_ROAD_DRAW_SALT * (tried.ordinal() + 1)));
 
             if (road != null)
                 return road;

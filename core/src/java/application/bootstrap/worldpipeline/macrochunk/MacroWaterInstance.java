@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.macrochunk;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector2;
 
@@ -48,8 +48,9 @@ public class MacroWaterInstance extends InstancePackage {
 
     @Override
     protected void create() {
-        this.slotOwners = new MacroChunkInstance[EngineSetting.MACRO_WATER_MASK_TILES
-                * EngineSetting.MACRO_WATER_MASK_TILES];
+
+        this.slotOwners = new MacroChunkInstance[WorldSetting.MACRO_WATER_MASK_TILES
+                * WorldSetting.MACRO_WATER_MASK_TILES];
         this.anchorUniform = new Vector2();
     }
 
@@ -86,6 +87,7 @@ public class MacroWaterInstance extends InstancePackage {
     }
 
     public void anchor(long activeChunkCoordinate, int originChunkX, int originChunkZ) {
+
         this.anchored = true;
         this.lastActiveChunkCoordinate = activeChunkCoordinate;
         this.originChunkX = originChunkX;
@@ -112,8 +114,8 @@ public class MacroWaterInstance extends InstancePackage {
         return slotOwners[slot];
     }
 
-    public void setSlotOwner(int slot, MacroChunkInstance macro) {
-        slotOwners[slot] = macro;
+    public void setSlotOwner(int slot, MacroChunkInstance macroChunkInstance) {
+        slotOwners[slot] = macroChunkInstance;
     }
 
     // Coverage \\
@@ -123,6 +125,7 @@ public class MacroWaterInstance extends InstancePackage {
     }
 
     public void setCoverageCurrent(long anchorCoordinate, int drawnRevision) {
+
         this.coverageCurrent = true;
         this.coverageAnchorCoordinate = anchorCoordinate;
         this.coverageRevision = drawnRevision;

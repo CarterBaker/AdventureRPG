@@ -1,12 +1,12 @@
 package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.SubBlockShape;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorLayer;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -90,7 +90,7 @@ class ConstructPaintBranch extends BranchPackage {
             return coveringManager.hasCovering(choice)
                     && coveringManager.getCoveringHandleFromCoveringName(choice).canHost(blockID);
 
-        return resolveMask(entry) == SubBlockUtility.MASK_FULL
+        return resolveMask(entry) == GeometrySetting.SUB_BLOCK_MASK_FULL
                 && contentManager.hasContent(choice)
                 && contentManager.getContentHandleFromContentName(choice).canHost(blockID);
     }
@@ -105,7 +105,7 @@ class ConstructPaintBranch extends BranchPackage {
         masked.remove("shape");
         masked.remove("mask");
 
-        if (mask != SubBlockUtility.MASK_FULL)
+        if (mask != GeometrySetting.SUB_BLOCK_MASK_FULL)
             masked.addProperty("mask", (long) mask);
 
         return masked;
@@ -113,8 +113,8 @@ class ConstructPaintBranch extends BranchPackage {
 
     // Whether two block entries lay the same block alike, whatever octants each fills
     boolean isSameBlock(ArpgObjectStruct entry, ArpgObjectStruct other) {
-        return ArpgUtility.formatCompactText(withMask(entry, SubBlockUtility.MASK_FULL))
-                .equals(ArpgUtility.formatCompactText(withMask(other, SubBlockUtility.MASK_FULL)));
+        return ArpgUtility.formatCompactText(withMask(entry, GeometrySetting.SUB_BLOCK_MASK_FULL))
+                .equals(ArpgUtility.formatCompactText(withMask(other, GeometrySetting.SUB_BLOCK_MASK_FULL)));
     }
 
     // Whether a block entry may be laid as a partial block: only a block of whole-cube geometry is
@@ -141,6 +141,6 @@ class ConstructPaintBranch extends BranchPackage {
         if (entry.has("shape"))
             return ArpgUtility.getEnum(entry, "shape", SubBlockShape.class, SubBlockShape.FULL).getMask();
 
-        return ArpgUtility.getInt(entry, "mask", SubBlockUtility.MASK_FULL);
+        return ArpgUtility.getInt(entry, "mask", GeometrySetting.SUB_BLOCK_MASK_FULL);
     }
 }

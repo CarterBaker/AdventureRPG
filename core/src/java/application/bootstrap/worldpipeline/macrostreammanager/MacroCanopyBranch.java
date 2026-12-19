@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeTreeStruct;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
@@ -29,7 +30,7 @@ public class MacroCanopyBranch extends BranchPackage {
     // Internal
     private TreeManager treeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -38,27 +39,27 @@ public class MacroCanopyBranch extends BranchPackage {
 
     // Sample \\
 
-    // Worker — the canopy over one lattice point, read from the surface sample the point was just taken through
+    // Worker
     void sampleCanopy(
-            MacroBuildAsyncContainer scratch,
+            MacroBuildAsyncContainer macroBuildAsyncContainer,
             WorldHandle worldHandle,
             int index,
             double x,
             double z) {
 
-        scratch.canopyHeights[index] = 0f;
+        macroBuildAsyncContainer.canopyHeights[index] = 0f;
 
-        TerrainSurfaceSampleStruct sample = scratch.sample;
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = macroBuildAsyncContainer.terrainSurfaceSampleStruct;
 
-        if (sample.isOpenWater() || sample.isLakeWater())
+        if (terrainSurfaceSampleStruct.isOpenWater() || terrainSurfaceSampleStruct.isLakeWater())
             return;
 
-        BiomeHandle biome = sample.getBlend().getDominantBiome();
+        BiomeHandle biomeHandle = terrainSurfaceSampleStruct.getBlend().getDominantBiome();
 
-        if (biome == null)
+        if (biomeHandle == null)
             return;
 
-        ObjectArrayList<BiomeTreeStruct> kinds = biome.getTrees();
+        ObjectArrayList<BiomeTreeStruct> kinds = biomeHandle.getTrees();
         float coverage = 0f;
         float height = 0f;
         float red = 0f;
@@ -67,19 +68,19 @@ public class MacroCanopyBranch extends BranchPackage {
 
         for (int k = 0; k < kinds.size(); k++) {
 
-            BiomeTreeStruct kind = kinds.get(k);
-            TreeHandle treeHandle = treeManager.findTreeHandle(kind.getTreeName());
+            BiomeTreeStruct biomeTreeStruct = kinds.get(k);
+            TreeHandle treeHandle = treeManager.findTreeHandle(biomeTreeStruct.getTreeName());
 
             if (treeHandle == null)
                 continue;
 
             float share = TreeDistributionUtility.resolveCoverage(
-                    worldHandle.getSeed(), kind, treeHandle, sample.getPoint());
+                    worldHandle.getSeed(), biomeTreeStruct, treeHandle, terrainSurfaceSampleStruct.getPoint());
 
             if (share <= 0f)
                 continue;
 
-            int albedo = treeHandle.getPartAlbedos()[EngineSetting.TREE_PART_LEAF];
+            int albedo = treeHandle.getPartAlbedos()[WorldSetting.TREE_PART_LEAF];
 
             coverage += share;
             height += share * TreeDistributionUtility.resolveTypicalHeight(treeHandle);
@@ -88,17 +89,18 @@ public class MacroCanopyBranch extends BranchPackage {
             blue += share * PackedColorUtility.blue(albedo);
         }
 
-        if (coverage < EngineSetting.TREE_CANOPY_MIN_COVERAGE)
+        if (coverage < WorldSetting.TREE_CANOPY_MIN_COVERAGE)
             return;
 
         float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.TREE_CANOPY_SALT, (int) Math.floor(x), (int) Math.floor(z)));
+                worldHandle.getSeed() ^ WorldSetting.TREE_CANOPY_SALT, (int) Math.floor(x), (int) Math.floor(z)));
         int topColor = PackedColorUtility.pack(red / coverage, green / coverage, blue / coverage);
 
-        scratch.canopyHeights[index] = height / coverage
-                * (1f + EngineSetting.TREE_CANOPY_JITTER * (roll * 2f - 1f));
-        scratch.canopyTopColors[index] = topColor;
-        scratch.canopySideColors[index] = PackedColorUtility.scale(topColor, EngineSetting.TREE_CANOPY_SIDE_SHADE);
-        scratch.canopyCount++;
+        macroBuildAsyncContainer.canopyHeights[index] = height / coverage
+                * (1f + WorldSetting.TREE_CANOPY_JITTER * (roll * EngineSetting.SIGNED_UNIT_SPAN - 1f));
+        macroBuildAsyncContainer.canopyTopColors[index] = topColor;
+        macroBuildAsyncContainer.canopySideColors[index] =
+                PackedColorUtility.scale(topColor, WorldSetting.TREE_CANOPY_SIDE_SHADE);
+        macroBuildAsyncContainer.canopyCount++;
     }
 }

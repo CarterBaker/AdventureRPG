@@ -91,6 +91,9 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Editor keyboard shortcuts (any key or modifier) | `docs/Shortcut.md` |
 | glTF import and export | `docs/GLTF.md` |
 | Saves, anything under `Saves/`, what is saved | `docs/Save.md` |
+| Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
+| The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
+| Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
 | Weathering, away lives, constructs, layouts, the drafting table and builder's bench | `docs/World.md` |
 | NPCs: where they are, who they are, what they do (owner's settled design) | `docs/Population.md` |
 | Root classes, `engine/` utilities, kernel pipelines, settings, launcher | `docs/EngineCore.md` |

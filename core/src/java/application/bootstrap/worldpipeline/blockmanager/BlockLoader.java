@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.blockmanager;
 
 import java.io.File;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -23,17 +24,17 @@ class BlockLoader extends LoaderPackage {
     // Internal
     private File root;
     private BlockManager blockManager;
-    private BlockBuilder internalBuilder;
+    private BlockBuilder blockBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
     private Object2ObjectOpenHashMap<String, String> blockName2ResourceName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(BlockBuilder.class);
+        this.blockBuilder = create(BlockBuilder.class);
     }
 
     @Override
@@ -52,33 +53,10 @@ class BlockLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             preRegisterBlockNames(file, resourceName);
             queueFile(file);
-        }
-    }
-
-    // Pre-Registration \\
-
-    private void preRegisterBlockNames(File file, String resourceName) {
-
-        try {
-            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-            ArpgArrayStruct blockArray = arpg.getAsArray("blocks");
-
-            if (blockArray == null)
-                return;
-
-            for (int i = 0; i < blockArray.size(); i++) {
-                ArpgObjectStruct blockArpg = blockArray.get(i).getAsObject();
-                if (!blockArpg.has("name"))
-                    continue;
-                String localName = blockArpg.get("name").getAsString();
-                String blockName = resourceName + "/" + localName;
-                blockName2ResourceName.put(blockName, resourceName);
-            }
-        } catch (Exception e) {
-            throwException("Failed to pre-register block names from: " + file.getPath(), e);
         }
     }
 
@@ -87,7 +65,7 @@ class BlockLoader extends LoaderPackage {
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<BlockHandle> blocks = internalBuilder.build(file, root);
+        ObjectArrayList<BlockHandle> blocks = blockBuilder.build(file, root);
 
         for (int i = 0; i < blocks.size(); i++)
             blockManager.addBlock(blocks.get(i));
@@ -103,5 +81,24 @@ class BlockLoader extends LoaderPackage {
             throwException("On-demand block load failed — no file found for: \"" + blockName + "\"");
 
         request(resourceName2File.get(resourceName));
+    }
+
+    // Pre-Registration \\
+
+    private void preRegisterBlockNames(File file, String resourceName) {
+        try {
+            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+            ArpgArrayStruct blocksArpg = ArpgUtility.validateArray(arpg, WorldSetting.BLOCK_KEY_BLOCKS);
+
+            for (int i = 0; i < blocksArpg.size(); i++) {
+                ArpgObjectStruct blockArpg = blocksArpg.get(i).getAsObject();
+                String localName = ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_NAME);
+                String blockName = resourceName + EngineSetting.PATH_SEPARATOR + localName;
+
+                blockName2ResourceName.put(blockName, resourceName);
+            }
+        } catch (Exception e) {
+            throwException("Failed to pre-register block names from: " + file.getPath(), e);
+        }
     }
 }

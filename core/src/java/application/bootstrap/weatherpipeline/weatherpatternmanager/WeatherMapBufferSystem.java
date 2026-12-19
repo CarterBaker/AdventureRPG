@@ -9,6 +9,7 @@ import application.bootstrap.weatherpipeline.util.WeatherScaleUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherWindowStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
@@ -122,7 +123,7 @@ class WeatherMapBufferSystem extends SystemPackage {
                 weatherPatternManager.getCellSizeBlocks(),
                 weatherPatternManager.getShapePeriodBlocks());
 
-        dome.set(EngineSetting.MACRO_RENDER_DISTANCE_BLOCKS, EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS);
+        dome.set(WorldSetting.MACRO_RENDER_DISTANCE_BLOCKS, WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS);
 
         UBOInstance weatherMapUBO = grid.getWeatherMapUBO();
 
@@ -220,7 +221,7 @@ class WeatherMapBufferSystem extends SystemPackage {
                     cloud.getSaturation());
 
             layerShape[slot].set(
-                    EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS
+                    WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS
                             + WeatherScaleUtility.cloudAltitudeToBlocks(cloud.getBaseAltitudeKm()),
                     WeatherScaleUtility.cloudKilometersToBlocks(cloud.getVerticalThicknessKm()),
                     cloud.getDensity(),

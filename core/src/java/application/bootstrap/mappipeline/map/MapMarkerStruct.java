@@ -14,7 +14,7 @@ public class MapMarkerStruct extends StructPackage {
      */
 
     // Grid
-    private GridInstance grid;
+    private GridInstance gridInstance;
 
     // Position
     private double x;
@@ -32,13 +32,15 @@ public class MapMarkerStruct extends StructPackage {
 
     // Management \\
 
-    public void setPosition(GridInstance grid, double x, double z) {
-        this.grid = grid;
+    public void setPosition(GridInstance gridInstance, double x, double z) {
+
+        this.gridInstance = gridInstance;
         this.x = x;
         this.z = z;
     }
 
     public void setHeading(float headingX, float headingZ) {
+
         this.headingX = headingX;
         this.headingZ = headingZ;
     }
@@ -46,7 +48,7 @@ public class MapMarkerStruct extends StructPackage {
     // Accessible \\
 
     public GridInstance getGrid() {
-        return grid;
+        return gridInstance;
     }
 
     public double getX() {

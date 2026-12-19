@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
@@ -31,11 +32,10 @@ public class FrameTransformStruct extends StructPackage {
     private double deltaZ;
 
     // Fold
-    private final GlobeFrameStruct fold = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
 
     // Frames \\
 
-    // From the frame a source reference is measured in to the frame a target reference is
     public void setFrames(
             WorldHandle worldHandle,
             double sourceReferenceX,
@@ -53,40 +53,39 @@ public class FrameTransformStruct extends StructPackage {
             return;
         }
 
-        GlobeUtility.foldBlock(worldHandle, sourceReferenceX, sourceReferenceZ, fold);
+        GlobeUtility.foldBlock(worldHandle, sourceReferenceX, sourceReferenceZ, foldGlobeFrameStruct);
 
-        int sourceToTrue = fold.getTurns();
+        int sourceToTrue = foldGlobeFrameStruct.getTurns();
 
         layIntoTarget(
                 worldHandle,
-                GlobeUtility.toFoldedX(worldHandle, fold),
-                GlobeUtility.toFoldedZ(worldHandle, fold),
+                GlobeUtility.toFoldedX(worldHandle, foldGlobeFrameStruct),
+                GlobeUtility.toFoldedZ(worldHandle, foldGlobeFrameStruct),
                 sourceToTrue,
                 targetReferenceX);
     }
 
-    // From a home chunk's chart to the frame a target reference is measured in
     public void setChartToFrame(
-            SurfacePointStruct home,
+            SurfacePointStruct homeSurfacePointStruct,
             double chartX,
             double chartZ,
             double targetReferenceX,
             double targetReferenceZ) {
 
-        if (!home.isGlobe()) {
-            setFrames(home.getWorldHandle(), chartX, chartZ, targetReferenceX, targetReferenceZ);
+        if (!homeSurfacePointStruct.isGlobe()) {
+            setFrames(homeSurfacePointStruct.getWorldHandle(), chartX, chartZ, targetReferenceX, targetReferenceZ);
             return;
         }
 
         this.sourceX = chartX;
         this.sourceZ = chartZ;
 
-        home.resolve(chartX, chartZ);
+        homeSurfacePointStruct.resolve(chartX, chartZ);
         layIntoTarget(
-                home.getWorldHandle(), home.getCanonicalX(), home.getCanonicalZ(), home.getTurns(), targetReferenceX);
+                homeSurfacePointStruct.getWorldHandle(), homeSurfacePointStruct.getCanonicalX(),
+                homeSurfacePointStruct.getCanonicalZ(), homeSurfacePointStruct.getTurns(), targetReferenceX);
     }
 
-    // A canonical place the source reference truly stands at, unfolded into the target face's frame
     private void layIntoTarget(
             WorldHandle worldHandle,
             double canonicalX,
@@ -97,27 +96,26 @@ public class FrameTransformStruct extends StructPackage {
         int faceBlocks = GlobeUtility.getFaceBlocks(worldHandle);
         int targetFace = GlobeUtility.faceOf(targetReferenceX, faceBlocks);
 
-        GlobeUtility.unfoldBlock(worldHandle, targetFace, canonicalX, canonicalZ, fold);
+        GlobeUtility.unfoldBlock(worldHandle, targetFace, canonicalX, canonicalZ, foldGlobeFrameStruct);
 
-        if (fold.getFace() != targetFace) {
-            this.targetX = targetReferenceX + (double) faceBlocks * EngineSetting.GLOBE_FACE_STRIDE_SPANS;
+        if (foldGlobeFrameStruct.getFace() != targetFace) {
+            this.targetX = targetReferenceX + (double) faceBlocks * WorldSetting.GLOBE_FACE_STRIDE_SPANS;
             this.targetZ = canonicalZ;
             this.turns = 0;
             return;
         }
 
-        this.targetX = GlobeUtility.faceOriginX(targetFace, faceBlocks) + (fold.getFoldA() + faceBlocks) * 0.5;
-        this.targetZ = (fold.getFoldB() + faceBlocks) * 0.5;
+        this.targetX = GlobeUtility.faceOriginX(targetFace, faceBlocks)
+                + (foldGlobeFrameStruct.getFoldA() + faceBlocks) * EngineSetting.HALF_DOUBLE;
+        this.targetZ = (foldGlobeFrameStruct.getFoldB() + faceBlocks) * EngineSetting.HALF_DOUBLE;
 
-        GlobeUtility.foldBlock(worldHandle, targetX, targetZ, fold);
+        GlobeUtility.foldBlock(worldHandle, targetX, targetZ, foldGlobeFrameStruct);
 
-        this.turns = sourceToTrue - fold.getTurns();
+        this.turns = sourceToTrue - foldGlobeFrameStruct.getTurns();
     }
 
     // Measure \\
 
-    // How far a place lies from a reference, measured in the reference's frame: the torus's own wrapped difference,
-    // or on a globe the place carried into the reference face's frame
     public void measure(WorldHandle worldHandle, double x, double z, double referenceX, double referenceZ) {
 
         if (!worldHandle.isGlobe()) {
@@ -150,7 +148,6 @@ public class FrameTransformStruct extends StructPackage {
         return targetZ + GlobeUtility.turnZ(x - sourceX, z - sourceZ, turns);
     }
 
-    // A target place carried back into the source frame
     public double unmapX(double x, double z) {
         return sourceX + GlobeUtility.turnX(x - targetX, z - targetZ, -turns);
     }
@@ -159,7 +156,6 @@ public class FrameTransformStruct extends StructPackage {
         return sourceZ + GlobeUtility.turnZ(x - targetX, z - targetZ, -turns);
     }
 
-    // A heading or offset carried from the source frame's axes into the target's
     public double turnX(double x, double z) {
         return GlobeUtility.turnX(x, z, turns);
     }
@@ -170,7 +166,6 @@ public class FrameTransformStruct extends StructPackage {
 
     // Accessible \\
 
-    // Quarter turns, each taking +X to +Z, from the source frame's axes into the target's
     public int getTurns() {
         return turns;
     }

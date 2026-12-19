@@ -2,10 +2,11 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import java.util.BitSet;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -70,7 +71,7 @@ class GeometryBuildManager extends ManagerPackage {
         this.treeGeometryBranch = create(TreeGeometryBranch.class);
 
         // Settings
-        this.BLOCK_COORDINATE_COUNT = ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT;
+        this.BLOCK_COORDINATE_COUNT = WorldSetting.CHUNK_BLOCK_COUNT;
         this.worldHeight = EngineSetting.WORLD_HEIGHT;
     }
 

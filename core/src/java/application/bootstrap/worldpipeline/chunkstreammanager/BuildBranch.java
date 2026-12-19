@@ -1,7 +1,8 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -34,13 +35,13 @@ public class BuildBranch extends BranchPackage {
     private int buildDataIndex;
 
     // Lock Batches
-    private ChunkLockBatchPoolStruct lockBatchPool;
+    private ChunkLockBatchPoolStruct chunkLockBatchPoolStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.lockBatchPool = new ChunkLockBatchPoolStruct(Direction2Vector.LENGTH + 1);
+        this.chunkLockBatchPoolStruct = new ChunkLockBatchPoolStruct(Direction2Vector.LENGTH + 1);
     }
 
     @Override
@@ -61,41 +62,42 @@ public class BuildBranch extends BranchPackage {
 
     public void buildChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer ownSync = chunkInstance.getChunkDataSyncContainer();
-        ChunkLockBatchStruct batch = lockBatchPool.acquire();
+        ChunkDataSyncContainer ownChunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkLockBatchStruct chunkLockBatchStruct = chunkLockBatchPoolStruct.acquire();
 
-        if (!batch.addNeighborhood(chunkInstance)) {
-            lockBatchPool.release(batch);
-            ownSync.setData(ChunkData.NEIGHBOR_DATA, false);
-            ownSync.endWork(ChunkDataSyncContainer.WORK_BUILD);
+        if (!chunkLockBatchStruct.addNeighborhood(chunkInstance)) {
+            chunkLockBatchPoolStruct.release(chunkLockBatchStruct);
+            ownChunkDataSyncContainer.setData(ChunkData.NEIGHBOR_DATA, false);
+            ownChunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_BUILD);
             return;
         }
 
-        executeAsync(threadHandle, () -> runLockedBuild(chunkInstance, batch));
+        executeAsync(threadHandle, () -> runLockedBuild(chunkInstance, chunkLockBatchStruct));
     }
 
     // Locked Build \\
 
-    private void runLockedBuild(ChunkInstance chunkInstance, ChunkLockBatchStruct batch) {
+    private void runLockedBuild(ChunkInstance chunkInstance, ChunkLockBatchStruct chunkLockBatchStruct) {
 
-        DynamicGeometryAsyncContainer geo = dynamicGeometryAsyncContainer.getInstance();
-        ChunkDataSyncContainer ownSync = chunkInstance.getChunkDataSyncContainer();
+        DynamicGeometryAsyncContainer threadDynamicGeometryAsyncContainer = dynamicGeometryAsyncContainer.getInstance();
+        ChunkDataSyncContainer ownChunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
         ChunkLockResult result = ChunkLockResult.BUSY;
 
         try {
-            result = batch.tryLockAll(generationDataIndex);
+            result = chunkLockBatchStruct.tryLockAll(generationDataIndex);
 
-            if (result == ChunkLockResult.ACQUIRED && dynamicGeometryManager.build(geo, chunkInstance))
-                ownSync.getData()[buildDataIndex] = true;
+            if (result == ChunkLockResult.ACQUIRED
+                    && dynamicGeometryManager.build(threadDynamicGeometryAsyncContainer, chunkInstance))
+                ownChunkDataSyncContainer.getData()[buildDataIndex] = true;
         } finally {
 
             if (result == ChunkLockResult.STALE)
-                ownSync.getData()[neighborDataIndex] = false;
+                ownChunkDataSyncContainer.getData()[neighborDataIndex] = false;
 
-            batch.unlockAll();
-            ownSync.endWork(ChunkDataSyncContainer.WORK_BUILD);
-            geo.reset();
-            lockBatchPool.release(batch);
+            chunkLockBatchStruct.unlockAll();
+            ownChunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_BUILD);
+            threadDynamicGeometryAsyncContainer.reset();
+            chunkLockBatchPoolStruct.release(chunkLockBatchStruct);
         }
     }
 }

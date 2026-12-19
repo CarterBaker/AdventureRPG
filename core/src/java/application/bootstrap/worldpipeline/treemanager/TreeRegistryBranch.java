@@ -19,110 +19,96 @@ class TreeRegistryBranch extends BranchPackage {
      * drawn from the whole registry is built again by.
      */
 
-    // Registry — both guarded by key2Tree
+    // Registry
     private Long2ObjectOpenHashMap<TreeInstance> key2Tree;
     private ObjectArrayList<TreeInstance> plantedTrees;
 
-    // Revision — moves whenever a tree comes into the registry or leaves it
+    // Revision
     private volatile int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         this.key2Tree = new Long2ObjectOpenHashMap<>();
         this.plantedTrees = new ObjectArrayList<>();
     }
 
     // Management \\
 
-    // The tree already standing at a key, held once more — null when no chunk holds it yet
     TreeInstance acquire(long key) {
-
         synchronized (key2Tree) {
 
-            TreeInstance tree = key2Tree.get(key);
+            TreeInstance treeInstance = key2Tree.get(key);
 
-            if (tree != null)
-                tree.setReferences(tree.getReferences() + 1);
+            if (treeInstance != null)
+                treeInstance.setReferences(treeInstance.getReferences() + 1);
 
-            return tree;
+            return treeInstance;
         }
     }
 
-    // A freshly grown tree held by its first chunk — or, when another chunk registered one at the same key
-    // meanwhile, that tree held once more instead
-    TreeInstance register(TreeInstance tree) {
-
+    TreeInstance register(TreeInstance treeInstance) {
         synchronized (key2Tree) {
 
-            TreeInstance existing = key2Tree.get(tree.getRegistryKey());
+            TreeInstance existingTreeInstance = key2Tree.get(treeInstance.getRegistryKey());
 
-            if (existing != null) {
-                existing.setReferences(existing.getReferences() + 1);
-                return existing;
+            if (existingTreeInstance != null) {
+                existingTreeInstance.setReferences(existingTreeInstance.getReferences() + 1);
+                return existingTreeInstance;
             }
 
-            tree.setReferences(1);
-            key2Tree.put(tree.getRegistryKey(), tree);
+            treeInstance.setReferences(1);
+            key2Tree.put(treeInstance.getRegistryKey(), treeInstance);
             revision++;
-
-            return tree;
+            return treeInstance;
         }
     }
 
-    // A planted tree held once more by one more chunk
-    void hold(TreeInstance tree) {
-
+    void hold(TreeInstance treeInstance) {
         synchronized (key2Tree) {
-            tree.setReferences(tree.getReferences() + 1);
+            treeInstance.setReferences(treeInstance.getReferences() + 1);
         }
     }
 
-    // One chunk lets a tree go, a wild tree leaving the registry with its last holder
-    void release(TreeInstance tree) {
-
+    void release(TreeInstance treeInstance) {
         synchronized (key2Tree) {
 
-            int references = tree.getReferences() - 1;
+            int references = treeInstance.getReferences() - 1;
 
-            tree.setReferences(references);
+            treeInstance.setReferences(references);
 
-            if (references <= 0 && !tree.isPlanted() && key2Tree.get(tree.getRegistryKey()) == tree) {
-                key2Tree.remove(tree.getRegistryKey());
+            if (references <= 0 && !treeInstance.isPlanted()
+                    && key2Tree.get(treeInstance.getRegistryKey()) == treeInstance) {
+                key2Tree.remove(treeInstance.getRegistryKey());
                 revision++;
             }
         }
     }
 
-    // A tree a hand planted, kept for the session — false when a tree of its species already stands at its root
-    boolean plant(TreeInstance tree) {
-
+    boolean plant(TreeInstance treeInstance) {
         synchronized (key2Tree) {
 
-            if (key2Tree.containsKey(tree.getRegistryKey()))
+            if (key2Tree.containsKey(treeInstance.getRegistryKey()))
                 return false;
 
-            tree.setReferences(0);
-            key2Tree.put(tree.getRegistryKey(), tree);
-            plantedTrees.add(tree);
+            treeInstance.setReferences(0);
+            key2Tree.put(treeInstance.getRegistryKey(), treeInstance);
+            plantedTrees.add(treeInstance);
             revision++;
-
             return true;
         }
     }
 
     // Accessible \\
 
-    // The tree registered at a key, null when none is — never held for it
     TreeInstance find(long key) {
-
         synchronized (key2Tree) {
             return key2Tree.get(key);
         }
     }
 
-    // Every registered tree copied out, so the caller walks them without holding the lock
     void collectTrees(ObjectArrayList<TreeInstance> out) {
 
         out.clear();

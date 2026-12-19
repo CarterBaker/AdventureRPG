@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.liquidmanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
@@ -29,7 +31,7 @@ class LiquidTideBranch extends BranchPackage {
     private short airBlockID;
     private short waterBlockID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -43,21 +45,22 @@ class LiquidTideBranch extends BranchPackage {
     protected void awake() {
 
         // Block IDs
-        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
-        this.waterBlockID = (short) blockManager.getBlockIDFromBlockName(EngineSetting.DEFAULT_WATER_BLOCK_NAME);
+        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
+        this.waterBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.DEFAULT_WATER_BLOCK_NAME);
     }
 
     // Tide \\
 
     boolean applyTide(ChunkInstance chunkInstance, int surfaceLevels) {
 
-        GenerationCacheStruct terrainCache = chunkInstance.getTerrainCache();
-        boolean tidal = terrainCache.isValidFor(chunkInstance.getCoordinate()) && terrainCache.hasTidalColumns();
+        GenerationCacheStruct terrainGenerationCacheStruct = chunkInstance.getTerrainCache();
+        boolean tidal = terrainGenerationCacheStruct.isValidFor(chunkInstance.getCoordinate())
+                && terrainGenerationCacheStruct.hasTidalColumns();
 
         if (tidal)
             for (int localZ = 0; localZ < EngineSetting.CHUNK_SIZE; localZ++)
                 for (int localX = 0; localX < EngineSetting.CHUNK_SIZE; localX++)
-                    applyColumn(chunkInstance, terrainCache, localX, localZ, surfaceLevels);
+                    applyColumn(chunkInstance, terrainGenerationCacheStruct, localX, localZ, surfaceLevels);
 
         chunkInstance.setTideSurfaceLevels(surfaceLevels);
 
@@ -66,18 +69,19 @@ class LiquidTideBranch extends BranchPackage {
 
     private void applyColumn(
             ChunkInstance chunkInstance,
-            GenerationCacheStruct terrainCache,
+            GenerationCacheStruct terrainGenerationCacheStruct,
             int localX,
             int localZ,
             int surfaceLevels) {
 
         int columnIndex = localZ * EngineSetting.CHUNK_SIZE + localX;
-        int openY = terrainCache.hasOceanWater(columnIndex)
-                ? terrainCache.getGroundHeightBlocks(columnIndex) + 1
+        int openY = terrainGenerationCacheStruct.hasOceanWater(columnIndex)
+                ? terrainGenerationCacheStruct.getGroundHeightBlocks(columnIndex) + 1
                 : Integer.MAX_VALUE;
         boolean open = true;
 
-        for (int worldY = terrainCache.getTideFloorY(columnIndex); worldY <= TideUtility.BAND_MAX_Y; worldY++) {
+        for (int worldY = terrainGenerationCacheStruct.getTideFloorY(columnIndex);
+                worldY <= OceanSetting.OCEAN_TIDE_BAND_MAX_Y; worldY++) {
 
             if (worldY == openY)
                 open = true;
@@ -89,7 +93,7 @@ class LiquidTideBranch extends BranchPackage {
 
             if (blockID == airBlockID) {
 
-                if (open && level > EngineSetting.LIQUID_LEVEL_EMPTY)
+                if (open && level > WorldSetting.LIQUID_LEVEL_EMPTY)
                     liquidManager.writeTidalLiquid(chunkInstance, subChunkInstance, packedXYZ, waterBlockID, level);
 
                 continue;
@@ -103,7 +107,7 @@ class LiquidTideBranch extends BranchPackage {
             if (!subChunkInstance.isLiquidTidal(packedXYZ))
                 continue;
 
-            if (level == EngineSetting.LIQUID_LEVEL_EMPTY)
+            if (level == WorldSetting.LIQUID_LEVEL_EMPTY)
                 liquidManager.clearTidalLiquid(chunkInstance, subChunkInstance, packedXYZ);
             else if (level != subChunkInstance.getLiquidLevel(packedXYZ))
                 liquidManager.writeTidalLiquid(chunkInstance, subChunkInstance, packedXYZ, waterBlockID, level);

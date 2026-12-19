@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class BiomeReliefStruct extends StructPackage {
@@ -19,12 +19,13 @@ public class BiomeReliefStruct extends StructPackage {
      */
 
     public static final BiomeReliefStruct NONE = new BiomeReliefStruct(
-            false, EngineSetting.DEFAULT_BIOME_RELIEF_CROWN);
+            false, WorldSetting.DEFAULT_BIOME_RELIEF_CROWN);
 
     private final boolean relative;
     private final float crown;
 
     public BiomeReliefStruct(boolean relative, float crown) {
+
         this.relative = relative;
         this.crown = crown;
     }

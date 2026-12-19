@@ -55,12 +55,12 @@ public class BlockHandle extends HandlePackage {
         return blockData.getMaterialID();
     }
 
-    public int getTextureForFace(Direction3Vector direction) {
-        return blockData.getTextureForFace(direction);
+    public int getTextureForFace(Direction3Vector direction3Vector) {
+        return blockData.getTextureForFace(direction3Vector);
     }
 
-    public int getMapColorForFace(Direction3Vector direction) {
-        return blockData.getMapColorForFace(direction);
+    public int getMapColorForFace(Direction3Vector direction3Vector) {
+        return blockData.getMapColorForFace(direction3Vector);
     }
 
     public boolean hasMapColor() {

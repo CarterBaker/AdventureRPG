@@ -1,5 +1,6 @@
 package application.bootstrap.oceanpipeline.exposuremanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
@@ -20,7 +21,7 @@ class ExposureProbeBranch extends BranchPackage {
     private WorldGenerationManager worldGenerationManager;
 
     // Scratch
-    private final BiomeBlendStruct blendScratch = new BiomeBlendStruct();
+    private final BiomeBlendStruct biomeBlendStruct = new BiomeBlendStruct();
 
     // Internal \\
 
@@ -33,8 +34,8 @@ class ExposureProbeBranch extends BranchPackage {
 
     byte probeOpenWater(WorldHandle worldHandle, int cellX, int cellZ) {
 
-        int probesPerAxis = EngineSetting.OCEAN_EXPOSURE_PROBES_PER_AXIS;
-        double cellBlocks = EngineSetting.OCEAN_EXPOSURE_CELL_BLOCKS;
+        int probesPerAxis = OceanSetting.OCEAN_EXPOSURE_PROBES_PER_AXIS;
+        double cellBlocks = OceanSetting.OCEAN_EXPOSURE_CELL_BLOCKS;
         double stepBlocks = cellBlocks / probesPerAxis;
         double originX = cellX * cellBlocks;
         double originZ = cellZ * cellBlocks;
@@ -45,9 +46,9 @@ class ExposureProbeBranch extends BranchPackage {
 
                 boolean open = worldGenerationManager.sampleOpenWater(
                         worldHandle,
-                        originX + (x + 0.5) * stepBlocks,
-                        originZ + (z + 0.5) * stepBlocks,
-                        blendScratch);
+                        originX + (x + EngineSetting.CELL_CENTER_OFFSET) * stepBlocks,
+                        originZ + (z + EngineSetting.CELL_CENTER_OFFSET) * stepBlocks,
+                        biomeBlendStruct);
 
                 if (open)
                     openCount++;

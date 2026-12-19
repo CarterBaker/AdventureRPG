@@ -1,12 +1,12 @@
 package application.bootstrap.worldpipeline.layoutmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutData;
 import application.bootstrap.worldpipeline.layout.LayoutDungeonStruct;
 import application.bootstrap.worldpipeline.layout.LayoutKind;
 import application.bootstrap.worldpipeline.layout.LayoutRangeStruct;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import application.bootstrap.worldpipeline.layout.LayoutRoleStruct;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgArrayStruct;
@@ -45,11 +45,11 @@ class LayoutArpgUtility extends EngineUtility {
 
         ArpgObjectStruct groundArpg = resolveGroup(arpg, "ground");
         int minGroundHeightBlocks = ArpgUtility.getInt(
-                groundArpg, "min_height_blocks", EngineSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS);
+                groundArpg, "min_height_blocks", WorldSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS);
         int maxGroundHeightBlocks = ArpgUtility.getInt(
-                groundArpg, "max_height_blocks", EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
+                groundArpg, "max_height_blocks", WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
         int maxSlopeBlocks = ArpgUtility.getInt(
-                groundArpg, "max_slope_blocks", EngineSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS);
+                groundArpg, "max_slope_blocks", WorldSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS);
 
         if (LayoutKind.read(arpg) == LayoutKind.DUNGEON)
             return parseDungeon(layoutName, layoutID, arpg, weight, radiusBlocks,
@@ -60,11 +60,11 @@ class LayoutArpgUtility extends EngineUtility {
         LayoutRangeStruct spokeLengthBlocks = parseRange(streetsArpg, "spoke_length_blocks", layoutName);
         LayoutRangeStruct branches = parseOptionalRange(streetsArpg, "branches", layoutName);
         LayoutRangeStruct branchLengthBlocks = parseOptionalRange(streetsArpg, "branch_length_blocks", layoutName);
-        float bend = ArpgUtility.getFloat(streetsArpg, "bend", EngineSetting.DEFAULT_SETTLEMENT_STREET_BEND);
+        float bend = ArpgUtility.getFloat(streetsArpg, "bend", WorldSetting.DEFAULT_SETTLEMENT_STREET_BEND);
 
         ArpgObjectStruct lotsArpg = ArpgUtility.validateObject(arpg, "lots");
         int setbackBlocks = ArpgUtility.getInt(
-                lotsArpg, "setback_blocks", EngineSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS);
+                lotsArpg, "setback_blocks", WorldSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS);
         int maxLots = ArpgUtility.validateInt(lotsArpg, "max_lots");
         String fillRole = ArpgUtility.validateString(lotsArpg, "fill");
         ObjectArrayList<LayoutRoleStruct> roles = parseRoles(lotsArpg, layoutName);
@@ -72,17 +72,17 @@ class LayoutArpgUtility extends EngineUtility {
         ArpgObjectStruct wallArpg = resolveGroup(arpg, "wall");
         int wallRadiusBlocks = ArpgUtility.getInt(wallArpg, "radius_blocks", 0);
         int towerSpacingBlocks = ArpgUtility.getInt(
-                wallArpg, "tower_spacing_blocks", EngineSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS);
+                wallArpg, "tower_spacing_blocks", WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS);
 
         ArpgObjectStruct outpostsArpg = resolveGroup(arpg, "outposts");
         LayoutRangeStruct outposts = parseOptionalRange(outpostsArpg, "count", layoutName);
         LayoutRangeStruct trailLengthBlocks = parseOptionalRange(outpostsArpg, "trail_length_blocks", layoutName);
         float outpostChance = ArpgUtility.getFloat(
-                outpostsArpg, "chance", EngineSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE);
+                outpostsArpg, "chance", WorldSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE);
 
-        int reachBlocks = Math.max(radiusBlocks, EngineSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS
+        int reachBlocks = Math.max(radiusBlocks, WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS
                 + spokeLengthBlocks.getMax() + branchLengthBlocks.getMax() + trailLengthBlocks.getMax()
-                + EngineSetting.SETTLEMENT_REACH_MARGIN_BLOCKS);
+                + WorldSetting.SETTLEMENT_REACH_MARGIN_BLOCKS);
 
         validate(layoutName, weight, radiusBlocks, spokes, maxLots, wallRadiusBlocks, towerSpacingBlocks,
                 spokeLengthBlocks, outpostChance, reachBlocks);
@@ -139,7 +139,7 @@ class LayoutArpgUtility extends EngineUtility {
                 ArpgUtility.getString(dungeonArpg, "end", ""),
                 ArpgUtility.getString(dungeonArpg, "cap", ""),
                 parseRange(dungeonArpg, "pieces", layoutName),
-                ArpgUtility.getFloat(dungeonArpg, "branch_chance", EngineSetting.DEFAULT_DUNGEON_BRANCH_CHANCE));
+                ArpgUtility.getFloat(dungeonArpg, "branch_chance", WorldSetting.DEFAULT_DUNGEON_BRANCH_CHANCE));
 
         if (weight < 0f || radiusBlocks <= 0)
             throw fail(layoutName, "needs a weight of at least 0 and a radius greater than 0.");
@@ -150,9 +150,9 @@ class LayoutArpgUtility extends EngineUtility {
         if (dungeon.getBranchChance() < 0f || dungeon.getBranchChance() > 1f)
             throw fail(layoutName, "dungeon \"branch_chance\" must be from 0 to 1.");
 
-        if (radiusBlocks > EngineSetting.SETTLEMENT_MAX_REACH_BLOCKS)
+        if (radiusBlocks > WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS)
             throw fail(layoutName, "reaches " + radiusBlocks + " blocks from its start — no layout may reach past "
-                    + EngineSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
+                    + WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
 
         LayoutRangeStruct none = new LayoutRangeStruct(0, 0);
 
@@ -179,7 +179,7 @@ class LayoutArpgUtility extends EngineUtility {
                 new ObjectArrayList<>(),
                 none,
                 0,
-                EngineSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS,
+                WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS,
                 none,
                 none,
                 0f,
@@ -264,10 +264,10 @@ class LayoutArpgUtility extends EngineUtility {
         if (outpostChance < 0f || outpostChance > 1f)
             throw fail(layoutName, "outpost \"chance\" must be from 0 to 1.");
 
-        if (reachBlocks > EngineSetting.SETTLEMENT_MAX_REACH_BLOCKS)
+        if (reachBlocks > WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS)
             throw fail(layoutName, "reaches " + reachBlocks
                     + " blocks from its centre through its ring, streets, lanes and trails — no layout may "
-                    + "reach past " + EngineSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
+                    + "reach past " + WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS + ".");
     }
 
     private static InternalException fail(String layoutName, String message) {

@@ -7,11 +7,11 @@ import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.covering.CoveringData;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -31,7 +31,7 @@ class CoveringBuilder extends BuilderPackage {
      * live in the same texture array as each host's own faces, since the
      * surface shader reads both from the one array it draws the host with.
      * Chances run from 0 to 1, the spread level from 1 to the full level,
-     * and the tint strength from 0 to 1. "sound" names the surface stepped on
+     * and the tint strength from 0 to 1. WorldSetting.COVERING_KEY_SOUND names the surface stepped on
      * where it grows, in place of its host's. Bootstrap only.
      */
 
@@ -41,10 +41,11 @@ class CoveringBuilder extends BuilderPackage {
     private TextureManager textureManager;
     private SoundCueManager soundCueManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.coveringManager = get(CoveringManager.class);
         this.blockManager = get(BlockManager.class);
         this.textureManager = get(TextureManager.class);
@@ -62,45 +63,52 @@ class CoveringBuilder extends BuilderPackage {
         ShortOpenHashSet hostBlockIDs = parseHosts(arpg, coveringName);
 
         // Rendering
-        TextureHandle topTexture = textureManager.getTextureHandleFromTextureName(
-                ArpgUtility.validateString(arpg, "top_texture"));
+        TextureHandle topTextureHandle = textureManager.getTextureHandleFromTextureName(
+                ArpgUtility.validateString(arpg, WorldSetting.COVERING_KEY_TOP_TEXTURE));
+
         validateHostTextures(hostBlockIDs, coveringName);
 
-        int sideTileID = EngineSetting.BLOCK_TEXTURE_UNDEFINED;
-        TextureRevealStruct sideReveal = null;
-        String sideTextureName = ArpgUtility.getString(arpg, "side_texture", EngineSetting.COVERING_TEXTURE_NONE);
+        int sideTileID = WorldSetting.BLOCK_TEXTURE_UNDEFINED;
+        TextureRevealStruct sideTextureRevealStruct = null;
+        String sideTextureName =
+                ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_SIDE_TEXTURE, WorldSetting.COVERING_TEXTURE_NONE);
 
-        if (!sideTextureName.equals(EngineSetting.COVERING_TEXTURE_NONE)) {
-            TextureHandle sideTexture = textureManager.getTextureHandleFromTextureName(sideTextureName);
-            sideTileID = sideTexture.getTileID();
-            sideReveal = validateReveal(sideTexture, coveringName);
+        if (!sideTextureName.equals(WorldSetting.COVERING_TEXTURE_NONE)) {
+            TextureHandle sideTextureHandle = textureManager.getTextureHandleFromTextureName(sideTextureName);
+
+            sideTileID = sideTextureHandle.getTileID();
+            sideTextureRevealStruct = validateReveal(sideTextureHandle, coveringName);
         }
 
         float tintStrength = parseShare(
-                arpg, "tint_strength", EngineSetting.DEFAULT_COVERING_TINT_STRENGTH, coveringName);
+                arpg, WorldSetting.COVERING_KEY_TINT_STRENGTH, WorldSetting.DEFAULT_COVERING_TINT_STRENGTH,
+                coveringName);
 
         // Growth
         float growthChance = parseShare(
-                arpg, "growth_chance", EngineSetting.DEFAULT_COVERING_GROWTH_CHANCE, coveringName);
+                arpg, WorldSetting.COVERING_KEY_GROWTH_CHANCE, WorldSetting.DEFAULT_COVERING_GROWTH_CHANCE,
+                coveringName);
         float spreadChance = parseShare(
-                arpg, "spread_chance", EngineSetting.DEFAULT_COVERING_SPREAD_CHANCE, coveringName);
+                arpg, WorldSetting.COVERING_KEY_SPREAD_CHANCE, WorldSetting.DEFAULT_COVERING_SPREAD_CHANCE,
+                coveringName);
         int spreadLevel = parseSpreadLevel(arpg, coveringName);
         boolean requiresOpenTop = ArpgUtility.getBoolean(
-                arpg, "requires_open_top", EngineSetting.DEFAULT_COVERING_REQUIRES_OPEN_TOP);
+                arpg, WorldSetting.COVERING_KEY_REQUIRES_OPEN_TOP, WorldSetting.DEFAULT_COVERING_REQUIRES_OPEN_TOP);
         int moistureRadius = parseMoistureRadius(arpg, coveringName);
 
         // Drop
-        String dropItemName = ArpgUtility.getString(arpg, "drop", EngineSetting.COVERING_DROP_NONE);
+        String dropItemName =
+                ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_DROP, WorldSetting.COVERING_DROP_NONE);
 
         CoveringData coveringData = new CoveringData(
                 coveringName,
                 coveringID,
                 RegistryUtility.toNameSeed(coveringName),
                 hostBlockIDs,
-                topTexture.getTileID(),
+                topTextureHandle.getTileID(),
                 sideTileID,
-                validateReveal(topTexture, coveringName),
-                sideReveal,
+                validateReveal(topTextureHandle, coveringName),
+                sideTextureRevealStruct,
                 tintStrength,
                 growthChance,
                 spreadChance,
@@ -109,9 +117,11 @@ class CoveringBuilder extends BuilderPackage {
                 moistureRadius,
                 dropItemName,
                 soundCueManager.getSurfaceStruct(
-                        ArpgUtility.getString(arpg, "sound", EngineSetting.SOUND_SURFACE_NONE)));
+                        ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_SOUND,
+                        EngineSetting.SOUND_SURFACE_NONE)));
 
         CoveringHandle coveringHandle = create(CoveringHandle.class);
+
         coveringHandle.constructor(coveringData);
 
         return coveringHandle;
@@ -121,17 +131,17 @@ class CoveringBuilder extends BuilderPackage {
 
     private ShortOpenHashSet parseHosts(ArpgObjectStruct arpg, String coveringName) {
 
-        ArpgArrayStruct hostArray = ArpgUtility.validateArray(arpg, "hosts");
+        ArpgArrayStruct hostArpg = ArpgUtility.validateArray(arpg, WorldSetting.COVERING_KEY_HOSTS);
 
-        if (hostArray.size() == 0)
+        if (hostArpg.size() == 0)
             throwException("Covering \"" + coveringName
                     + "\" names no \"hosts\" — it must grow on at least one block.");
 
-        ShortOpenHashSet hostBlockIDs = new ShortOpenHashSet(hostArray.size());
+        ShortOpenHashSet hostBlockIDs = new ShortOpenHashSet(hostArpg.size());
 
-        for (int i = 0; i < hostArray.size(); i++) {
+        for (int i = 0; i < hostArpg.size(); i++) {
 
-            String blockName = hostArray.get(i).getAsString();
+            String blockName = hostArpg.get(i).getAsString();
             BlockHandle blockHandle = blockManager.getBlockHandleFromBlockName(blockName);
 
             if (blockHandle.getGeometry() != DynamicGeometryType.FULL)
@@ -155,24 +165,24 @@ class CoveringBuilder extends BuilderPackage {
 
         while (iterator.hasNext()) {
 
-            BlockHandle hostHandle = blockManager.getBlockHandleFromBlockID(iterator.nextShort());
-            int hostTileID = hostHandle.getTextureForFace(Direction3Vector.UP);
+            BlockHandle hostBlockHandle = blockManager.getBlockHandleFromBlockID(iterator.nextShort());
+            int hostTileID = hostBlockHandle.getTextureForFace(Direction3Vector.UP);
 
-            if (hostTileID == EngineSetting.BLOCK_TEXTURE_UNDEFINED)
-                throwException("Covering \"" + coveringName + "\" names host \"" + hostHandle.getBlockName()
+            if (hostTileID == WorldSetting.BLOCK_TEXTURE_UNDEFINED)
+                throwException("Covering \"" + coveringName + "\" names host \"" + hostBlockHandle.getBlockName()
                         + "\", which draws no texture to grow over.");
         }
     }
 
     private TextureRevealStruct validateReveal(TextureHandle textureHandle, String coveringName) {
 
-        TextureRevealStruct reveal = textureHandle.getReveal();
+        TextureRevealStruct textureRevealStruct = textureHandle.getReveal();
 
-        if (reveal == null)
+        if (textureRevealStruct == null)
             throwException("Covering \"" + coveringName + "\" texture \"" + textureHandle.getTileName()
                     + "\" carries no reveal — a covering's tiles must come from an image texture array.");
 
-        return reveal;
+        return textureRevealStruct;
     }
 
     // Growth \\
@@ -190,11 +200,12 @@ class CoveringBuilder extends BuilderPackage {
 
     private int parseSpreadLevel(ArpgObjectStruct arpg, String coveringName) {
 
-        int spreadLevel = ArpgUtility.getInt(arpg, "spread_level", EngineSetting.DEFAULT_COVERING_SPREAD_LEVEL);
+        int spreadLevel = ArpgUtility.getInt(arpg, WorldSetting.COVERING_KEY_SPREAD_LEVEL,
+                WorldSetting.DEFAULT_COVERING_SPREAD_LEVEL);
 
-        if (spreadLevel < 1 || spreadLevel > CoverageUtility.LEVEL_MAX)
+        if (spreadLevel < 1 || spreadLevel > WorldSetting.COVERAGE_LEVEL_MAX)
             throwException("Covering \"" + coveringName + "\" has \"spread_level\" " + spreadLevel
-                    + " — it must lie between 1 and " + CoverageUtility.LEVEL_MAX + ".");
+                    + " — it must lie between 1 and " + WorldSetting.COVERAGE_LEVEL_MAX + ".");
 
         return spreadLevel;
     }
@@ -202,7 +213,7 @@ class CoveringBuilder extends BuilderPackage {
     private int parseMoistureRadius(ArpgObjectStruct arpg, String coveringName) {
 
         int moistureRadius = ArpgUtility.getInt(
-                arpg, "moisture_radius", EngineSetting.DEFAULT_COVERING_MOISTURE_RADIUS);
+                arpg, WorldSetting.COVERING_KEY_MOISTURE_RADIUS, WorldSetting.DEFAULT_COVERING_MOISTURE_RADIUS);
 
         if (moistureRadius < 0 || moistureRadius >= EngineSetting.CHUNK_SIZE)
             throwException("Covering \"" + coveringName + "\" has \"moisture_radius\" " + moistureRadius

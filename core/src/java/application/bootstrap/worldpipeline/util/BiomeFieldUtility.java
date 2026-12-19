@@ -1,13 +1,16 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.ProbableBiomeStruct;
 import application.bootstrap.worldpipeline.biome.ProbableEdgeStruct;
 import application.bootstrap.worldpipeline.biome.ProbablePatchStruct;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.NoiseUtility;
+import engine.util.mathematics.extras.RandomUtility;
 import engine.util.mathematics.vectors.Vector3Double;
 
 public final class BiomeFieldUtility extends EngineUtility {
@@ -31,21 +34,7 @@ public final class BiomeFieldUtility extends EngineUtility {
      * along an edge.
      */
 
-    public static final int MAP_SAMPLE_COUNT = EngineSetting.BIOME_MAP_SAMPLE_COUNT;
-
-    private static final double SHAPE_BOUND_RADIUS = 0.5;
-    private static final double SHAPE_EXTENT_RADIUS = SHAPE_BOUND_RADIUS
-            + EngineSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
-    private static final double SHAPE_MAX_CAPSULE_RADIUS = Math.max(
-            EngineSetting.BIOME_PROBABLE_SHAPE_BODY_MAX_RADIUS,
-            EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_RADIUS * EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_TAPER);
     private static final float[] SHAPE_AREA_BY_ARMS = measureShapeAreas();
-
-    // A patch's draws follow its hash in this order
-    private static final int DRAW_CENTER_X = 1;
-    private static final int DRAW_CENTER_Z = 2;
-    private static final int DRAW_DIAMETER = 3;
-    private static final int DRAW_ARMS = 4;
 
     // Border Warp \\
 
@@ -53,20 +42,18 @@ public final class BiomeFieldUtility extends EngineUtility {
 
         float broad = NoiseUtility.noise2(
                 seed,
-                pixelX * EngineSetting.BIOME_BORDER_WARP_FREQUENCY,
-                pixelZ * EngineSetting.BIOME_BORDER_WARP_FREQUENCY);
+                pixelX * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
+                pixelZ * WorldSetting.BIOME_BORDER_WARP_FREQUENCY);
 
         float fine = NoiseUtility.noise2(
                 seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
-                pixelX * EngineSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
-                pixelZ * EngineSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY);
+                pixelX * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
+                pixelZ * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY);
 
-        return broad * EngineSetting.BIOME_BORDER_WARP_STRENGTH_PIXELS
-                + fine * EngineSetting.BIOME_BORDER_WARP_DETAIL_STRENGTH_PIXELS;
+        return broad * WorldSetting.BIOME_BORDER_WARP_STRENGTH_PIXELS
+                + fine * WorldSetting.BIOME_BORDER_WARP_DETAIL_STRENGTH_PIXELS;
     }
 
-    // The border warp of a globe place: a displacement of its direction across the ball, drawn from three noise
-    // fields read at the place's point on a ball one pixel to a unit, so borders wander alike over every image face
     public static void warpGlobeDirection(long seed, Vector3Double direction, double radiusPixels, Vector3Double out) {
 
         double pointX = direction.x * radiusPixels;
@@ -74,8 +61,10 @@ public final class BiomeFieldUtility extends EngineUtility {
         double pointZ = direction.z * radiusPixels;
 
         double warpX = computeBorderWarpOffset3(seed, pointX, pointY, pointZ);
-        double warpY = computeBorderWarpOffset3(seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1, pointX, pointY, pointZ);
-        double warpZ = computeBorderWarpOffset3(seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2, pointX, pointY, pointZ);
+        double warpY =
+                computeBorderWarpOffset3(seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1, pointX, pointY, pointZ);
+        double warpZ =
+                computeBorderWarpOffset3(seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2, pointX, pointY, pointZ);
         double radial = warpX * direction.x + warpY * direction.y + warpZ * direction.z;
 
         out.set(
@@ -88,18 +77,18 @@ public final class BiomeFieldUtility extends EngineUtility {
 
         float broad = NoiseUtility.noise3_Fallback(
                 seed,
-                x * EngineSetting.BIOME_BORDER_WARP_FREQUENCY,
-                y * EngineSetting.BIOME_BORDER_WARP_FREQUENCY,
-                z * EngineSetting.BIOME_BORDER_WARP_FREQUENCY);
+                x * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
+                y * WorldSetting.BIOME_BORDER_WARP_FREQUENCY,
+                z * WorldSetting.BIOME_BORDER_WARP_FREQUENCY);
 
         float fine = NoiseUtility.noise3_Fallback(
                 seed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
-                x * EngineSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
-                y * EngineSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
-                z * EngineSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY);
+                x * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
+                y * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY,
+                z * WorldSetting.BIOME_BORDER_WARP_DETAIL_FREQUENCY);
 
-        return broad * EngineSetting.BIOME_BORDER_WARP_STRENGTH_PIXELS
-                + fine * EngineSetting.BIOME_BORDER_WARP_DETAIL_STRENGTH_PIXELS;
+        return broad * WorldSetting.BIOME_BORDER_WARP_STRENGTH_PIXELS
+                + fine * WorldSetting.BIOME_BORDER_WARP_DETAIL_STRENGTH_PIXELS;
     }
 
     // Map Reconstruction \\
@@ -109,8 +98,8 @@ public final class BiomeFieldUtility extends EngineUtility {
             int mapWidth, int mapHeight,
             int[] outPixelX, int[] outPixelZ, float[] outWeights) {
 
-        double latticeX = pixelX - 0.5;
-        double latticeZ = pixelZ - 0.5;
+        double latticeX = pixelX - EngineSetting.HALF_DOUBLE;
+        double latticeZ = pixelZ - EngineSetting.HALF_DOUBLE;
 
         int baseX = floorToInt(latticeX);
         int baseZ = floorToInt(latticeZ);
@@ -123,32 +112,31 @@ public final class BiomeFieldUtility extends EngineUtility {
         int lowZ = wrapIndex(baseZ, mapHeight);
         int highZ = wrapIndex(baseZ + 1, mapHeight);
 
-        outPixelX[0] = lowX;
-        outPixelZ[0] = lowZ;
-        outWeights[0] = (1f - weightX) * (1f - weightZ);
+        outPixelX[WorldSetting.BIOME_FIELD_CORNER_LOW_LOW] = lowX;
+        outPixelZ[WorldSetting.BIOME_FIELD_CORNER_LOW_LOW] = lowZ;
+        outWeights[WorldSetting.BIOME_FIELD_CORNER_LOW_LOW] = (1f - weightX) * (1f - weightZ);
 
-        outPixelX[1] = highX;
-        outPixelZ[1] = lowZ;
-        outWeights[1] = weightX * (1f - weightZ);
+        outPixelX[WorldSetting.BIOME_FIELD_CORNER_HIGH_LOW] = highX;
+        outPixelZ[WorldSetting.BIOME_FIELD_CORNER_HIGH_LOW] = lowZ;
+        outWeights[WorldSetting.BIOME_FIELD_CORNER_HIGH_LOW] = weightX * (1f - weightZ);
 
-        outPixelX[2] = lowX;
-        outPixelZ[2] = highZ;
-        outWeights[2] = (1f - weightX) * weightZ;
+        outPixelX[WorldSetting.BIOME_FIELD_CORNER_LOW_HIGH] = lowX;
+        outPixelZ[WorldSetting.BIOME_FIELD_CORNER_LOW_HIGH] = highZ;
+        outWeights[WorldSetting.BIOME_FIELD_CORNER_LOW_HIGH] = (1f - weightX) * weightZ;
 
-        outPixelX[3] = highX;
-        outPixelZ[3] = highZ;
-        outWeights[3] = weightX * weightZ;
+        outPixelX[WorldSetting.BIOME_FIELD_CORNER_HIGH_HIGH] = highX;
+        outPixelZ[WorldSetting.BIOME_FIELD_CORNER_HIGH_HIGH] = highZ;
+        outWeights[WorldSetting.BIOME_FIELD_CORNER_HIGH_HIGH] = weightX * weightZ;
     }
 
-    // The four texels of a globe image around a texel position, past an image face's edge read on the face beside
     public static void computeGlobeMapSamples(
-            GlobeTexelStruct texel,
+            GlobeTexelStruct globeTexelStruct,
             int faceTexels,
             GlobeTexelStruct scratch,
             int[] outPixelX, int[] outPixelZ, float[] outWeights) {
 
-        double latticeX = texel.getX() - 0.5;
-        double latticeZ = texel.getY() - 0.5;
+        double latticeX = globeTexelStruct.getX() - EngineSetting.HALF_DOUBLE;
+        double latticeZ = globeTexelStruct.getY() - EngineSetting.HALF_DOUBLE;
 
         int baseX = floorToInt(latticeX);
         int baseZ = floorToInt(latticeZ);
@@ -156,12 +144,12 @@ public final class BiomeFieldUtility extends EngineUtility {
         float weightX = contrast((float) (latticeX - baseX));
         float weightZ = contrast((float) (latticeZ - baseZ));
 
-        for (int i = 0; i < MAP_SAMPLE_COUNT; i++) {
+        for (int i = 0; i < WorldSetting.BIOME_MAP_SAMPLE_COUNT; i++) {
 
             int stepX = i & 1;
             int stepZ = i >> 1;
             long pixel = GlobeUtility.resolveImagePixel(
-                    faceTexels, texel.getFace(), baseX + stepX, baseZ + stepZ, scratch);
+                    faceTexels, globeTexelStruct.getFace(), baseX + stepX, baseZ + stepZ, scratch);
 
             outPixelX[i] = Coordinate2Long.unpackX(pixel);
             outPixelZ[i] = Coordinate2Long.unpackY(pixel);
@@ -171,7 +159,6 @@ public final class BiomeFieldUtility extends EngineUtility {
 
     // Probable Biome Scatter \\
 
-    // Mean patch area for diameters drawn log-uniformly between the two sizes and arm counts drawn evenly
     public static double computeMeanPatchAreaBlocks(
             float minSizeBlocks,
             float maxSizeBlocks,
@@ -182,7 +169,8 @@ public final class BiomeFieldUtility extends EngineUtility {
         double maxSq = (double) maxSizeBlocks * maxSizeBlocks;
 
         double meanDiameterSq = maxSizeBlocks > minSizeBlocks
-                ? (maxSq - minSq) / (2.0 * Math.log((double) maxSizeBlocks / minSizeBlocks))
+                ? (maxSq - minSq)
+                / (EngineSetting.HALVES_PER_WHOLE_DOUBLE * Math.log((double) maxSizeBlocks / minSizeBlocks))
                 : minSq;
 
         double shapeArea = 0.0;
@@ -193,7 +181,6 @@ public final class BiomeFieldUtility extends EngineUtility {
         return meanDiameterSq * shapeArea / (maxArms - minArms + 1);
     }
 
-    // Patches per square block whose overlapping union covers the share
     public static double computePatchDensity(float share, double meanPatchAreaBlocks) {
 
         if (share <= 0f)
@@ -202,19 +189,16 @@ public final class BiomeFieldUtility extends EngineUtility {
         return -Math.log(1.0 - share) / meanPatchAreaBlocks;
     }
 
-    // How far past its outline, in its own outline metric, a patch with this edge still holds a share
-    public static float computePatchReach(ProbableEdgeStruct edge) {
-        return 1f + edge.getMaxBand() + edge.getRoughness();
+    public static float computePatchReach(ProbableEdgeStruct probableEdgeStruct) {
+        return 1f + probableEdgeStruct.getMaxBand() + probableEdgeStruct.getRoughness();
     }
 
-    // The radius around its center, in patch diameters, beyond which a patch of that reach holds nothing
     public static double computeShapeReachRadius(float patchReach) {
-        return SHAPE_BOUND_RADIUS
-                + SHAPE_MAX_CAPSULE_RADIUS * (patchReach - 1f)
-                + EngineSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
+        return WorldSetting.BIOME_FIELD_SHAPE_BOUND_RADIUS
+                + WorldSetting.BIOME_FIELD_SHAPE_MAX_CAPSULE_RADIUS * (patchReach - 1f)
+                + WorldSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
     }
 
-    // At least a patch's reach, and wider for sparse patches so most positions only touch one cell
     public static double computeScatterCellSizeBlocks(
             double patchDensity,
             float maxSizeBlocks,
@@ -225,45 +209,44 @@ public final class BiomeFieldUtility extends EngineUtility {
         if (patchDensity <= 0.0)
             return reachBlocks;
 
-        return Math.max(reachBlocks, Math.sqrt(EngineSetting.BIOME_PROBABLE_MAX_CELL_OCCUPANCY / patchDensity));
+        return Math.max(reachBlocks, Math.sqrt(WorldSetting.BIOME_PROBABLE_MAX_CELL_OCCUPANCY / patchDensity));
     }
 
-    // Exclusive patches never share ground with another of their biome, so each stays a body of its own
     public static void computeScatterCoverage(
             long seed,
-            ProbableBiomeStruct probableBiome,
-            ScatterLatticeStruct lattice,
+            ProbableBiomeStruct probableBiomeStruct,
+            ScatterLatticeStruct scatterLatticeStruct,
             boolean exclusive,
-            ProbablePatchStruct outPatch) {
+            ProbablePatchStruct outProbablePatchStruct) {
 
-        outPatch.reset();
+        outProbablePatchStruct.reset();
 
-        if (probableBiome.getPatchDensity() <= 0.0) {
-            outPatch.setCoverage(probableBiome.isInverted() ? 1f : 0f);
+        if (probableBiomeStruct.getPatchDensity() <= 0.0) {
+            outProbablePatchStruct.setCoverage(probableBiomeStruct.isInverted() ? 1f : 0f);
             return;
         }
 
-        lattice.configure(probableBiome.getCellSizeBlocks());
+        scatterLatticeStruct.configure(probableBiomeStruct.getCellSizeBlocks());
 
-        double cellWidthBlocks = lattice.getCellWidthBlocks();
-        double cellHeightBlocks = lattice.getCellHeightBlocks();
+        double cellWidthBlocks = scatterLatticeStruct.getCellWidthBlocks();
+        double cellHeightBlocks = scatterLatticeStruct.getCellHeightBlocks();
 
-        double meanPatchesPerCell = probableBiome.getPatchDensity() * cellWidthBlocks * cellHeightBlocks;
+        double meanPatchesPerCell = probableBiomeStruct.getPatchDensity() * cellWidthBlocks * cellHeightBlocks;
         double emptyCellChance = Math.exp(-meanPatchesPerCell);
 
-        double blockX = lattice.getQueryX();
-        double blockZ = lattice.getQueryZ();
+        double blockX = scatterLatticeStruct.getQueryX();
+        double blockZ = scatterLatticeStruct.getQueryZ();
 
-        double shapeReachRadius = probableBiome.getShapeReachRadius();
-        double maxReachBlocks = probableBiome.getMaxSizeBlocks() * shapeReachRadius;
+        double shapeReachRadius = probableBiomeStruct.getShapeReachRadius();
+        double maxReachBlocks = probableBiomeStruct.getMaxSizeBlocks() * shapeReachRadius;
 
         int firstCellX = floorToInt((blockX - maxReachBlocks) / cellWidthBlocks);
         int lastCellX = floorToInt((blockX + maxReachBlocks) / cellWidthBlocks);
         int firstCellZ = floorToInt((blockZ - maxReachBlocks) / cellHeightBlocks);
         int lastCellZ = floorToInt((blockZ + maxReachBlocks) / cellHeightBlocks);
 
-        long scatterSeed = seed ^ mix64(probableBiome.getNameSeed());
-        ProbableEdgeStruct edge = probableBiome.getEdge();
+        long scatterSeed = seed ^ RandomUtility.mix64(probableBiomeStruct.getNameSeed());
+        ProbableEdgeStruct probableEdgeStruct = probableBiomeStruct.getEdge();
 
         float uncovered = 1f;
         float bestMembership = 0f;
@@ -273,49 +256,49 @@ public final class BiomeFieldUtility extends EngineUtility {
         for (int cellZ = firstCellZ; cellZ <= lastCellZ; cellZ++) {
             for (int cellX = firstCellX; cellX <= lastCellX; cellX++) {
 
-                lattice.resolveCell(cellX, cellZ);
+                scatterLatticeStruct.resolveCell(cellX, cellZ);
 
-                long draw = drawCell(scatterSeed, lattice);
+                long draw = drawCell(scatterSeed, scatterLatticeStruct);
                 int patchCount = drawPatchCount(draw, meanPatchesPerCell, emptyCellChance);
 
                 for (int patch = 0; patch < patchCount; patch++) {
 
-                    long patchHash = mix64(draw + patch + 1);
-                    double fractionX = drawPatchFraction(patchHash, DRAW_CENTER_X);
-                    double fractionZ = drawPatchFraction(patchHash, DRAW_CENTER_Z);
-                    double offsetX = blockX - lattice.toQueryX(fractionX, fractionZ);
-                    double offsetZ = blockZ - lattice.toQueryZ(fractionX, fractionZ);
+                    long patchHash = RandomUtility.mix64(draw + patch + 1);
+                    double fractionX = drawPatchFraction(patchHash, WorldSetting.BIOME_FIELD_DRAW_CENTER_X);
+                    double fractionZ = drawPatchFraction(patchHash, WorldSetting.BIOME_FIELD_DRAW_CENTER_Z);
+                    double offsetX = blockX - scatterLatticeStruct.toQueryX(fractionX, fractionZ);
+                    double offsetZ = blockZ - scatterLatticeStruct.toQueryZ(fractionX, fractionZ);
 
                     if (offsetX * offsetX + offsetZ * offsetZ >= maxReachBlocks * maxReachBlocks)
                         continue;
 
-                    double diameter = drawPatchDiameter(probableBiome, patchHash);
+                    double diameter = drawPatchDiameter(probableBiomeStruct, patchHash);
 
-                    double shapeX = lattice.toCellX(offsetX, offsetZ) / diameter;
-                    double shapeZ = lattice.toCellZ(offsetX, offsetZ) / diameter;
+                    double shapeX = scatterLatticeStruct.toCellX(offsetX, offsetZ) / diameter;
+                    double shapeZ = scatterLatticeStruct.toCellZ(offsetX, offsetZ) / diameter;
 
                     if (shapeX * shapeX + shapeZ * shapeZ >= shapeReachRadius * shapeReachRadius)
                         continue;
 
-                    int arms = drawPatchArms(probableBiome, patchHash);
-                    long shapeHash = patchHash ^ EngineSetting.BIOME_PROBABLE_SHAPE_SEED;
+                    int arms = drawPatchArms(probableBiomeStruct, patchHash);
+                    long shapeHash = patchHash ^ WorldSetting.BIOME_PROBABLE_SHAPE_SEED;
 
                     float shape = computeShapeMetric(shapeHash, arms, shapeX, shapeZ);
 
-                    if (shape >= probableBiome.getPatchReach())
+                    if (shape >= probableBiomeStruct.getPatchReach())
                         continue;
 
                     float noise = computeEdgeNoise(shapeHash, shapeX, shapeZ);
-                    float edgeMetric = shape - noise * edge.getRoughness();
-                    float sharpness = computeSharpness(shapeHash, edge, shapeX, shapeZ);
-                    float membership = computeOutlineMembership(edgeMetric, edge, sharpness);
+                    float edgeMetric = shape - noise * probableEdgeStruct.getRoughness();
+                    float sharpness = computeSharpness(shapeHash, probableEdgeStruct, shapeX, shapeZ);
+                    float membership = computeOutlineMembership(edgeMetric, probableEdgeStruct, sharpness);
 
                     if (exclusive && membership > 0f) {
                         membership *= computeExclusiveShare(
-                                scatterSeed, probableBiome, lattice,
+                                scatterSeed, probableBiomeStruct, scatterLatticeStruct,
                                 meanPatchesPerCell, emptyCellChance,
                                 patchHash);
-                        lattice.resolveCell(cellX, cellZ);
+                        scatterLatticeStruct.resolveCell(cellX, cellZ);
                     }
 
                     if (membership <= 0f)
@@ -323,85 +306,84 @@ public final class BiomeFieldUtility extends EngineUtility {
 
                     uncovered *= 1f - membership;
                     membershipSum += membership;
-                    crestSum += membership * computeCrest(edgeMetric, edge, sharpness);
+                    crestSum += membership * computeCrest(edgeMetric, probableEdgeStruct, sharpness);
 
                     if (membership > bestMembership) {
                         bestMembership = membership;
-                        outPatch.set(
+                        outProbablePatchStruct.set(
                                 0f, patchHash, shape, noise, shapeX, shapeZ,
-                                lattice.toCanonicalX(fractionX, fractionZ),
-                                lattice.toCanonicalZ(fractionX, fractionZ));
+                                scatterLatticeStruct.toCanonicalX(fractionX, fractionZ),
+                                scatterLatticeStruct.toCanonicalZ(fractionX, fractionZ));
                     }
                 }
             }
         }
 
-        if (probableBiome.isInverted()) {
-            outPatch.set(uncovered, 0L, ProbablePatchStruct.NO_PATCH_SHAPE, 0f, 0.0, 0.0, 0.0, 0.0);
+        if (probableBiomeStruct.isInverted()) {
+            outProbablePatchStruct.set(uncovered, 0L, WorldSetting.BIOME_PROBABLE_NO_PATCH_SHAPE, 0f, 0.0, 0.0, 0.0,
+                    0.0);
             return;
         }
 
-        outPatch.setCoverage(1f - uncovered);
+        outProbablePatchStruct.setCoverage(1f - uncovered);
 
         if (membershipSum > 0f)
-            outPatch.setCrest(crestSum / membershipSum);
+            outProbablePatchStruct.setCrest(crestSum / membershipSum);
     }
 
-    // A core inside the host patch, its outline the host's shrunk by a drawn scale, sharing the host's center
     public static void computeCenterCoverage(
-            ProbableBiomeStruct probableBiome,
-            ProbablePatchStruct hostPatch,
-            ProbablePatchStruct outPatch) {
+            ProbableBiomeStruct probableBiomeStruct,
+            ProbablePatchStruct hostProbablePatchStruct,
+            ProbablePatchStruct outProbablePatchStruct) {
 
-        outPatch.reset();
+        outProbablePatchStruct.reset();
 
-        if (!hostPatch.hasPatch())
+        if (!hostProbablePatchStruct.hasPatch())
             return;
 
-        long coreHash = mix64(hostPatch.getPatchHash()
-                ^ mix64(probableBiome.getNameSeed())
-                ^ EngineSetting.BIOME_PROBABLE_CORE_SEED);
+        long coreHash = RandomUtility.mix64(hostProbablePatchStruct.getPatchHash()
+                ^ RandomUtility.mix64(probableBiomeStruct.getNameSeed())
+                ^ WorldSetting.BIOME_PROBABLE_CORE_SEED);
 
-        if (toUnit(coreHash) >= probableBiome.getChance())
+        if (RandomUtility.toUnitFloat(coreHash) >= probableBiomeStruct.getChance())
             return;
 
         float scale = lerp(
-                probableBiome.getMinCoreScale(), probableBiome.getMaxCoreScale(), toUnit(mix64(coreHash)));
+                probableBiomeStruct.getMinCoreScale(), probableBiomeStruct.getMaxCoreScale(),
+                RandomUtility.toUnitFloat(RandomUtility.mix64(coreHash)));
 
-        ProbableEdgeStruct edge = probableBiome.getEdge();
-        float coreShape = hostPatch.getPatchShape() / scale;
-        double coreX = hostPatch.getPatchX() / scale;
-        double coreZ = hostPatch.getPatchZ() / scale;
-        float edgeMetric = coreShape - hostPatch.getPatchNoise() * edge.getRoughness();
-        float sharpness = computeSharpness(coreHash, edge, coreX, coreZ);
-        float membership = computeOutlineMembership(edgeMetric, edge, sharpness);
+        ProbableEdgeStruct probableEdgeStruct = probableBiomeStruct.getEdge();
+        float coreShape = hostProbablePatchStruct.getPatchShape() / scale;
+        double coreX = hostProbablePatchStruct.getPatchX() / scale;
+        double coreZ = hostProbablePatchStruct.getPatchZ() / scale;
+        float edgeMetric = coreShape - hostProbablePatchStruct.getPatchNoise() * probableEdgeStruct.getRoughness();
+        float sharpness = computeSharpness(coreHash, probableEdgeStruct, coreX, coreZ);
+        float membership = computeOutlineMembership(edgeMetric, probableEdgeStruct, sharpness);
 
         if (membership <= 0f)
             return;
 
-        outPatch.set(
-                membership, coreHash, coreShape, hostPatch.getPatchNoise(),
-                coreX, coreZ, hostPatch.getCenterX(), hostPatch.getCenterZ());
-        outPatch.setCrest(computeCrest(edgeMetric, edge, sharpness));
+        outProbablePatchStruct.set(
+                membership, coreHash, coreShape, hostProbablePatchStruct.getPatchNoise(),
+                coreX, coreZ, hostProbablePatchStruct.getCenterX(), hostProbablePatchStruct.getCenterZ());
+        outProbablePatchStruct.setCrest(computeCrest(edgeMetric, probableEdgeStruct, sharpness));
     }
 
-    // The share a patch keeps against every patch of lower hash: none within their reach, returning across the
-    // divide beyond it
     private static float computeExclusiveShare(
             long scatterSeed,
-            ProbableBiomeStruct probableBiome,
-            ScatterLatticeStruct lattice,
+            ProbableBiomeStruct probableBiomeStruct,
+            ScatterLatticeStruct scatterLatticeStruct,
             double meanPatchesPerCell, double emptyCellChance,
             long patchHash) {
 
-        ProbableEdgeStruct edge = probableBiome.getEdge();
-        double reachRadius = probableBiome.getExclusiveReachRadius();
-        double maxReachBlocks = probableBiome.getMaxSizeBlocks() * reachRadius;
-        float divideStart = 1f + edge.getMaxBand();
-        double cellWidthBlocks = lattice.getCellWidthBlocks();
-        double cellHeightBlocks = lattice.getCellHeightBlocks();
-        double blockX = lattice.getQueryX();
-        double blockZ = lattice.getQueryZ();
+        ProbableEdgeStruct probableEdgeStruct = probableBiomeStruct.getEdge();
+        double reachRadius = probableBiomeStruct.getExclusiveReachRadius();
+        double maxReachBlocks = probableBiomeStruct.getMaxSizeBlocks() * reachRadius;
+        float divideStart = 1f + probableEdgeStruct.getMaxBand();
+        double cellWidthBlocks = scatterLatticeStruct.getCellWidthBlocks();
+        double cellHeightBlocks = scatterLatticeStruct.getCellHeightBlocks();
+        double blockX = scatterLatticeStruct.getQueryX();
+        double blockZ = scatterLatticeStruct.getQueryZ();
 
         int firstCellX = floorToInt((blockX - maxReachBlocks) / cellWidthBlocks);
         int lastCellX = floorToInt((blockX + maxReachBlocks) / cellWidthBlocks);
@@ -413,39 +395,41 @@ public final class BiomeFieldUtility extends EngineUtility {
         for (int cellZ = firstCellZ; cellZ <= lastCellZ; cellZ++) {
             for (int cellX = firstCellX; cellX <= lastCellX; cellX++) {
 
-                lattice.resolveCell(cellX, cellZ);
+                scatterLatticeStruct.resolveCell(cellX, cellZ);
 
-                long draw = drawCell(scatterSeed, lattice);
+                long draw = drawCell(scatterSeed, scatterLatticeStruct);
                 int patchCount = drawPatchCount(draw, meanPatchesPerCell, emptyCellChance);
 
                 for (int patch = 0; patch < patchCount; patch++) {
 
-                    long otherHash = mix64(draw + patch + 1);
+                    long otherHash = RandomUtility.mix64(draw + patch + 1);
 
                     if (otherHash >= patchHash)
                         continue;
 
-                    double fractionX = drawPatchFraction(otherHash, DRAW_CENTER_X);
-                    double fractionZ = drawPatchFraction(otherHash, DRAW_CENTER_Z);
-                    double offsetX = blockX - lattice.toQueryX(fractionX, fractionZ);
-                    double offsetZ = blockZ - lattice.toQueryZ(fractionX, fractionZ);
+                    double fractionX = drawPatchFraction(otherHash, WorldSetting.BIOME_FIELD_DRAW_CENTER_X);
+                    double fractionZ = drawPatchFraction(otherHash, WorldSetting.BIOME_FIELD_DRAW_CENTER_Z);
+                    double offsetX = blockX - scatterLatticeStruct.toQueryX(fractionX, fractionZ);
+                    double offsetZ = blockZ - scatterLatticeStruct.toQueryZ(fractionX, fractionZ);
 
                     if (offsetX * offsetX + offsetZ * offsetZ >= maxReachBlocks * maxReachBlocks)
                         continue;
 
-                    double diameter = drawPatchDiameter(probableBiome, otherHash);
-                    double shapeX = lattice.toCellX(offsetX, offsetZ) / diameter;
-                    double shapeZ = lattice.toCellZ(offsetX, offsetZ) / diameter;
+                    double diameter = drawPatchDiameter(probableBiomeStruct, otherHash);
+                    double shapeX = scatterLatticeStruct.toCellX(offsetX, offsetZ) / diameter;
+                    double shapeZ = scatterLatticeStruct.toCellZ(offsetX, offsetZ) / diameter;
 
                     if (shapeX * shapeX + shapeZ * shapeZ >= reachRadius * reachRadius)
                         continue;
 
-                    long shapeHash = otherHash ^ EngineSetting.BIOME_PROBABLE_SHAPE_SEED;
+                    long shapeHash = otherHash ^ WorldSetting.BIOME_PROBABLE_SHAPE_SEED;
                     float shape = computeShapeMetric(
-                            shapeHash, drawPatchArms(probableBiome, otherHash), shapeX, shapeZ);
-                    float edgeMetric = shape - computeEdgeNoise(shapeHash, shapeX, shapeZ) * edge.getRoughness();
+                            shapeHash, drawPatchArms(probableBiomeStruct, otherHash), shapeX, shapeZ);
+                    float edgeMetric = shape
+                            - computeEdgeNoise(shapeHash, shapeX, shapeZ) * probableEdgeStruct.getRoughness();
 
-                    share *= smoothstep((edgeMetric - divideStart) / EngineSetting.BIOME_PROBABLE_EXCLUSIVE_DIVIDE);
+                    share *= CurveUtility.smoothstepClamped((edgeMetric - divideStart)
+                            / WorldSetting.BIOME_PROBABLE_EXCLUSIVE_DIVIDE);
 
                     if (share <= 0f)
                         return 0f;
@@ -456,46 +440,44 @@ public final class BiomeFieldUtility extends EngineUtility {
         return share;
     }
 
-    // The draw of the cell the lattice resolved last, keyed by the cell it truly is
-    private static long drawCell(long scatterSeed, ScatterLatticeStruct lattice) {
-        return mix64(hashCell(scatterSeed, (int) lattice.getCellKeyX(), lattice.getCellKeyZ()));
+    private static long drawCell(long scatterSeed, ScatterLatticeStruct scatterLatticeStruct) {
+        return RandomUtility.mix64(hashCell(scatterSeed, (int) scatterLatticeStruct.getCellKeyX(),
+                scatterLatticeStruct.getCellKeyZ()));
     }
 
-    // The draw a patch takes at its place in the order, mixed on from its hash
     private static long drawPatch(long patchHash, int order) {
 
         long draw = patchHash;
 
         for (int i = 0; i < order; i++)
-            draw = mix64(draw);
+            draw = RandomUtility.mix64(draw);
 
         return draw;
     }
 
-    // A patch's center as a fraction across its cell along one of the cell's own axes
     private static double drawPatchFraction(long patchHash, int order) {
-        return toUnit(drawPatch(patchHash, order));
+        return RandomUtility.toUnitFloat(drawPatch(patchHash, order));
     }
 
-    // Diameters drawn log-uniformly between the entry's two sizes
-    private static double drawPatchDiameter(ProbableBiomeStruct probableBiome, long patchHash) {
-        return probableBiome.getMinSizeBlocks()
-                * Math.exp(probableBiome.getSizeLogRatio() * toUnit(drawPatch(patchHash, DRAW_DIAMETER)));
+    private static double drawPatchDiameter(ProbableBiomeStruct probableBiomeStruct, long patchHash) {
+        return probableBiomeStruct.getMinSizeBlocks()
+                * Math.exp(probableBiomeStruct.getSizeLogRatio()
+                * RandomUtility.toUnitFloat(drawPatch(patchHash, WorldSetting.BIOME_FIELD_DRAW_DIAMETER)));
     }
 
-    private static int drawPatchArms(ProbableBiomeStruct probableBiome, long patchHash) {
-        return drawArms(drawPatch(patchHash, DRAW_ARMS), probableBiome.getMinArms(), probableBiome.getMaxArms());
+    private static int drawPatchArms(ProbableBiomeStruct probableBiomeStruct, long patchHash) {
+        return drawArms(drawPatch(patchHash, WorldSetting.BIOME_FIELD_DRAW_ARMS), probableBiomeStruct.getMinArms(),
+                probableBiomeStruct.getMaxArms());
     }
 
-    // Poisson-distributed, so patches cluster and thin out the way scattered features do
     private static int drawPatchCount(long draw, double meanPatchesPerCell, double emptyCellChance) {
 
-        float roll = toUnit(draw);
+        float roll = RandomUtility.toUnitFloat(draw);
         double probability = emptyCellChance;
         double cumulative = probability;
         int count = 0;
 
-        while (roll > cumulative && count < EngineSetting.BIOME_PROBABLE_MAX_PATCHES_PER_CELL) {
+        while (roll > cumulative && count < WorldSetting.BIOME_PROBABLE_MAX_PATCHES_PER_CELL) {
             count++;
             probability *= meanPatchesPerCell / count;
             cumulative += probability;
@@ -508,84 +490,86 @@ public final class BiomeFieldUtility extends EngineUtility {
 
         int range = maxArms - minArms + 1;
 
-        return minArms + Math.min(range - 1, (int) (toUnit(draw) * range));
+        return minArms + Math.min(range - 1, (int) (RandomUtility.toUnitFloat(draw) * range));
     }
 
-    // Half the share at the outline whatever the band, so only the steepness of the fade follows sharpness
-    private static float computeOutlineMembership(float edgeMetric, ProbableEdgeStruct edge, float sharpness) {
+    private static float computeOutlineMembership(
+            float edgeMetric,
+            ProbableEdgeStruct probableEdgeStruct,
+            float sharpness) {
 
-        float band = lerp(edge.getSoftBand(), edge.getSharpBand(), sharpness);
+        float band = lerp(probableEdgeStruct.getSoftBand(), probableEdgeStruct.getSharpBand(), sharpness);
 
-        return 1f - smoothstep((edgeMetric - (1f - band)) / (2f * band));
+        return 1f
+                - CurveUtility.smoothstepClamped((edgeMetric - (1f - band))
+                / (EngineSetting.HALVES_PER_WHOLE_FLOAT * band));
     }
 
-    // 0 where the outline rolls and 1 where it breaks sharp, fading from one to the other along the outline
-    private static float computeSharpness(long shapeHash, ProbableEdgeStruct edge, double x, double z) {
+    private static float computeSharpness(long shapeHash, ProbableEdgeStruct probableEdgeStruct, double x, double z) {
 
-        if (!edge.hasSharpStretches())
+        if (!probableEdgeStruct.hasSharpStretches())
             return 0f;
 
-        if (edge.getSharpShare() >= 1f)
+        if (probableEdgeStruct.getSharpShare() >= 1f)
             return 1f;
 
-        double frequency = 1.0 / edge.getSharpWavelength();
+        double frequency = 1.0 / probableEdgeStruct.getSharpWavelength();
         float noise = NoiseUtility.noise2(
-                shapeHash ^ EngineSetting.BIOME_PROBABLE_EDGE_SHARP_SEED, x * frequency, z * frequency);
-        float threshold = (1f - 2f * edge.getSharpShare()) * EngineSetting.BIOME_PROBABLE_EDGE_SHARP_SPAN;
+                shapeHash ^ WorldSetting.BIOME_PROBABLE_EDGE_SHARP_SEED, x * frequency, z * frequency);
+        float threshold = (1f - EngineSetting.HALVES_PER_WHOLE_FLOAT * probableEdgeStruct.getSharpShare())
+                * WorldSetting.BIOME_PROBABLE_EDGE_SHARP_SPAN;
 
-        return smoothstep((noise - threshold) / EngineSetting.BIOME_PROBABLE_EDGE_SHARP_FADE + 0.5f);
+        return CurveUtility.smoothstepClamped((noise - threshold) / WorldSetting.BIOME_PROBABLE_EDGE_SHARP_FADE
+                + EngineSetting.CELL_CENTER_OFFSET);
     }
 
-    // A dome gathered toward the patch's heart; wherever the outline breaks sharp it climbs its sharp rise at the
-    // outline at once and the dome carries on from there, so a scarp never leaves a level top behind it
-    private static float computeCrest(float edgeMetric, ProbableEdgeStruct edge, float sharpness) {
-        return 1f - (1f - smoothstep(1f - edgeMetric)) * (1f - sharpness * edge.getSharpRise());
+    private static float computeCrest(float edgeMetric, ProbableEdgeStruct probableEdgeStruct, float sharpness) {
+        return 1f
+                - (1f - CurveUtility.smoothstepClamped(1f - edgeMetric))
+                * (1f - sharpness * probableEdgeStruct.getSharpRise());
     }
 
     // Patch Shape \\
 
-    // Below 1 inside the outline of a patch one block across, its skeleton bent by a broad warp
     private static float computeShapeMetric(long shapeHash, int arms, double x, double z) {
 
-        long warpSeed = shapeHash ^ EngineSetting.BIOME_PROBABLE_SHAPE_WARP_SEED;
-        double warpX = x * EngineSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
-        double warpZ = z * EngineSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
+        long warpSeed = shapeHash ^ WorldSetting.BIOME_PROBABLE_SHAPE_WARP_SEED;
+        double warpX = x * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
+        double warpZ = z * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_FREQUENCY;
 
         double warpedX = x + NoiseUtility.noise2(warpSeed, warpX, warpZ)
-                * EngineSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
+                * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
         double warpedZ = z + NoiseUtility.noise2(warpSeed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1, warpX, warpZ)
-                * EngineSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
+                * WorldSetting.BIOME_PROBABLE_SHAPE_WARP_STRENGTH;
 
         return computeSkeletonMetric(shapeHash, arms, warpedX, warpedZ);
     }
 
-    // Two octaves breaking the outline, broad lobes with finer ragged detail
     private static float computeEdgeNoise(long shapeHash, double x, double z) {
 
-        long noiseSeed = shapeHash ^ EngineSetting.BIOME_PROBABLE_EDGE_NOISE_SEED;
+        long noiseSeed = shapeHash ^ WorldSetting.BIOME_PROBABLE_EDGE_NOISE_SEED;
 
         float broad = NoiseUtility.noise2(
                 noiseSeed,
-                x * EngineSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY,
-                z * EngineSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY);
+                x * WorldSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY,
+                z * WorldSetting.BIOME_PROBABLE_EDGE_NOISE_FREQUENCY);
 
         float detail = NoiseUtility.noise2(
                 noiseSeed ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_2,
-                x * EngineSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY,
-                z * EngineSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY);
+                x * WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY,
+                z * WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_FREQUENCY);
 
-        return (broad + detail * EngineSetting.BIOME_PROBABLE_EDGE_DETAIL_WEIGHT)
-                / (1f + EngineSetting.BIOME_PROBABLE_EDGE_DETAIL_WEIGHT);
+        return (broad + detail * WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_WEIGHT)
+                / (1f + WorldSetting.BIOME_PROBABLE_EDGE_DETAIL_WEIGHT);
     }
 
-    // A body with arms that continue, bend, branch and cross, each arm a tapered capsule
     private static float computeSkeletonMetric(long shapeHash, int arms, double x, double z) {
 
-        long draw = mix64(shapeHash);
+        long draw = RandomUtility.mix64(shapeHash);
         float bodyRadius = lerp(
-                EngineSetting.BIOME_PROBABLE_SHAPE_BODY_MIN_RADIUS,
-                EngineSetting.BIOME_PROBABLE_SHAPE_BODY_MAX_RADIUS,
-                toUnit(draw));
+                WorldSetting.BIOME_PROBABLE_SHAPE_BODY_MIN_RADIUS,
+                WorldSetting.BIOME_PROBABLE_SHAPE_BODY_MAX_RADIUS,
+                RandomUtility.toUnitFloat(draw));
 
         float metric = (float) (Math.sqrt(x * x + z * z) / bodyRadius);
 
@@ -599,15 +583,21 @@ public final class BiomeFieldUtility extends EngineUtility {
 
         for (int arm = 0; arm < arms; arm++) {
 
-            draw = mix64(draw);
-            float mode = toUnit(draw);
+            draw = RandomUtility.mix64(draw);
 
-            draw = mix64(draw);
-            double randomX = toUnit(draw) * 2.0 - 1.0;
-            draw = mix64(draw);
-            double randomZ = toUnit(draw) * 2.0 - 1.0;
-            draw = mix64(draw);
-            float position = toUnit(draw);
+            float mode = RandomUtility.toUnitFloat(draw);
+
+            draw = RandomUtility.mix64(draw);
+
+            double randomX = RandomUtility.toUnitFloat(draw) * EngineSetting.HALVES_PER_WHOLE_DOUBLE - 1.0;
+
+            draw = RandomUtility.mix64(draw);
+
+            double randomZ = RandomUtility.toUnitFloat(draw) * EngineSetting.HALVES_PER_WHOLE_DOUBLE - 1.0;
+
+            draw = RandomUtility.mix64(draw);
+
+            float position = RandomUtility.toUnitFloat(draw);
 
             double startX;
             double startZ;
@@ -615,28 +605,28 @@ public final class BiomeFieldUtility extends EngineUtility {
             double directionZ;
             float attachRadius;
 
-            if (arm == 0 || mode < EngineSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE) {
+            if (arm == 0 || mode < WorldSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE) {
 
                 startX = 0.0;
                 startZ = 0.0;
                 directionX = randomX;
                 directionZ = randomZ;
                 attachRadius = bodyRadius;
-            } else if (mode < EngineSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE
-                    + EngineSetting.BIOME_PROBABLE_SHAPE_ARM_CONTINUE_CHANCE) {
+            } else if (mode < WorldSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE
+                    + WorldSetting.BIOME_PROBABLE_SHAPE_ARM_CONTINUE_CHANCE) {
 
-                double bend = randomX * EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_BEND;
+                double bend = randomX * WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_BEND;
 
                 startX = armStartX + armDirectionX * armLength;
                 startZ = armStartZ + armDirectionZ * armLength;
                 directionX = armDirectionX - armDirectionZ * bend;
                 directionZ = armDirectionZ + armDirectionX * bend;
                 attachRadius = armEndRadius;
-            } else if (mode < EngineSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE
-                    + EngineSetting.BIOME_PROBABLE_SHAPE_ARM_CONTINUE_CHANCE
-                    + EngineSetting.BIOME_PROBABLE_SHAPE_ARM_BRANCH_CHANCE) {
+            } else if (mode < WorldSetting.BIOME_PROBABLE_SHAPE_ARM_CENTER_CHANCE
+                    + WorldSetting.BIOME_PROBABLE_SHAPE_ARM_CONTINUE_CHANCE
+                    + WorldSetting.BIOME_PROBABLE_SHAPE_ARM_BRANCH_CHANCE) {
 
-                float along = lerp(EngineSetting.BIOME_PROBABLE_SHAPE_ARM_BRANCH_MIN_POSITION, 1f, position);
+                float along = lerp(WorldSetting.BIOME_PROBABLE_SHAPE_ARM_BRANCH_MIN_POSITION, 1f, position);
                 double side = randomZ < 0.0 ? -1.0 : 1.0;
 
                 startX = armStartX + armDirectionX * armLength * along;
@@ -661,24 +651,27 @@ public final class BiomeFieldUtility extends EngineUtility {
             directionX /= directionLength;
             directionZ /= directionLength;
 
-            draw = mix64(draw);
+            draw = RandomUtility.mix64(draw);
+
             float startRadius = Math.min(attachRadius, lerp(
-                    EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_RADIUS,
-                    EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_RADIUS,
-                    toUnit(draw)));
+                    WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_RADIUS,
+                    WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_RADIUS,
+                    RandomUtility.toUnitFloat(draw)));
 
-            draw = mix64(draw);
+            draw = RandomUtility.mix64(draw);
+
             float endRadius = startRadius * lerp(
-                    EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_TAPER,
-                    EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_TAPER,
-                    toUnit(draw));
+                    WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_TAPER,
+                    WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_TAPER,
+                    RandomUtility.toUnitFloat(draw));
 
-            draw = mix64(draw);
+            draw = RandomUtility.mix64(draw);
+
             double length = fitArmLength(
                     startX, startZ, directionX, directionZ,
-                    lerp(EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_LENGTH,
-                            EngineSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_LENGTH,
-                            toUnit(draw)),
+                    lerp(WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MIN_LENGTH,
+                            WorldSetting.BIOME_PROBABLE_SHAPE_ARM_MAX_LENGTH,
+                            RandomUtility.toUnitFloat(draw)),
                     Math.max(startRadius, endRadius));
 
             metric = Math.min(metric, computeCapsuleMetric(
@@ -696,14 +689,13 @@ public final class BiomeFieldUtility extends EngineUtility {
         return metric;
     }
 
-    // Shortens an arm so its far end, widened by its radius, stays inside the patch's bounding circle
     private static double fitArmLength(
             double startX, double startZ,
             double directionX, double directionZ,
             double length,
             float radius) {
 
-        double boundRadius = SHAPE_BOUND_RADIUS - radius;
+        double boundRadius = WorldSetting.BIOME_FIELD_SHAPE_BOUND_RADIUS - radius;
         double along = startX * directionX + startZ * directionZ;
         double discriminant = along * along - (startX * startX + startZ * startZ - boundRadius * boundRadius);
 
@@ -734,14 +726,13 @@ public final class BiomeFieldUtility extends EngineUtility {
                 / lerp(startRadius, endRadius, (float) t));
     }
 
-    // Mean area inside the outline of patches one block across, by arm count, measured once over sample shapes
     private static float[] measureShapeAreas() {
 
-        int resolution = EngineSetting.BIOME_PROBABLE_SHAPE_AREA_RESOLUTION;
-        int samples = EngineSetting.BIOME_PROBABLE_SHAPE_AREA_SAMPLES;
-        double step = 2.0 * SHAPE_EXTENT_RADIUS / resolution;
+        int resolution = WorldSetting.BIOME_PROBABLE_SHAPE_AREA_RESOLUTION;
+        int samples = WorldSetting.BIOME_PROBABLE_SHAPE_AREA_SAMPLES;
+        double step = EngineSetting.HALVES_PER_WHOLE_DOUBLE * WorldSetting.BIOME_FIELD_SHAPE_EXTENT_RADIUS / resolution;
 
-        float[] areas = new float[EngineSetting.BIOME_PROBABLE_SHAPE_MAX_ARMS + 1];
+        float[] areas = new float[WorldSetting.BIOME_PROBABLE_SHAPE_MAX_ARMS + 1];
 
         for (int arms = 0; arms < areas.length; arms++) {
 
@@ -749,14 +740,16 @@ public final class BiomeFieldUtility extends EngineUtility {
 
             for (int sample = 0; sample < samples; sample++) {
 
-                long shapeHash = mix64(sample ^ EngineSetting.BIOME_PROBABLE_SHAPE_SEED);
+                long shapeHash = RandomUtility.mix64(sample ^ WorldSetting.BIOME_PROBABLE_SHAPE_SEED);
 
                 for (int row = 0; row < resolution; row++)
                     for (int column = 0; column < resolution; column++)
                         if (computeShapeMetric(
                                 shapeHash, arms,
-                                (column + 0.5) * step - SHAPE_EXTENT_RADIUS,
-                                (row + 0.5) * step - SHAPE_EXTENT_RADIUS) < 1f)
+                                (column + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * step
+                                - WorldSetting.BIOME_FIELD_SHAPE_EXTENT_RADIUS,
+                                (row + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * step
+                                - WorldSetting.BIOME_FIELD_SHAPE_EXTENT_RADIUS) < 1f)
                             inside++;
             }
 
@@ -769,8 +762,7 @@ public final class BiomeFieldUtility extends EngineUtility {
     // Shore Buffer \\
 
     public static float computeShoreBufferFraction(float oceanWeight) {
-
-        return smoothstep(oceanWeight / EngineSetting.BIOME_SHORE_BUFFER_FULL_OCEAN_SHARE);
+        return CurveUtility.smoothstepClamped(oceanWeight / WorldSetting.BIOME_SHORE_BUFFER_FULL_OCEAN_SHARE);
     }
 
     // Hashing \\
@@ -782,46 +774,18 @@ public final class BiomeFieldUtility extends EngineUtility {
     }
 
     public static float hash01(long value) {
-        return toUnit(mix64(value));
-    }
-
-    private static float toUnit(long hash) {
-        return (float) ((hash >>> 11) / (double) (1L << 53));
-    }
-
-    private static long mix64(long value) {
-
-        long hash = value;
-
-        hash ^= (hash >>> 33);
-        hash *= EngineSetting.HASH_FINALIZER_MULTIPLIER_1;
-        hash ^= (hash >>> 33);
-        hash *= EngineSetting.HASH_FINALIZER_MULTIPLIER_2;
-        hash ^= (hash >>> 33);
-
-        return hash;
+        return RandomUtility.toUnitFloat(RandomUtility.mix64(value));
     }
 
     // Math \\
 
     private static float contrast(float t) {
-
-        return smoothstep((t - 0.5f) / EngineSetting.BIOME_BLEND_BAND_PIXELS + 0.5f);
+        return CurveUtility.smoothstepClamped((t - EngineSetting.HALF) / WorldSetting.BIOME_BLEND_BAND_PIXELS
+                + EngineSetting.CELL_CENTER_OFFSET);
     }
 
     private static float lerp(float from, float to, float t) {
         return from + (to - from) * t;
-    }
-
-    private static float smoothstep(float t) {
-
-        if (t <= 0f)
-            return 0f;
-
-        if (t >= 1f)
-            return 1f;
-
-        return t * t * (3f - 2f * t);
     }
 
     private static int floorToInt(double value) {

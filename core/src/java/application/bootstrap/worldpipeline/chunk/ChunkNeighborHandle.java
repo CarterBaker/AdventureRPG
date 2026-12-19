@@ -27,7 +27,7 @@ public class ChunkNeighborHandle extends HandlePackage {
     private long[] neighborCoordinates;
     private Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks;
 
-    // Locked — the neighbors a lock batch holds, by direction, bound only while it holds every lock
+    // Locked
     private ChunkInstance[] lockedNeighborChunks;
     private boolean locked;
 
@@ -35,6 +35,7 @@ public class ChunkNeighborHandle extends HandlePackage {
 
     @Override
     protected void create() {
+
         this.neighborCoordinates = new long[Direction2Vector.LENGTH];
         this.lockedNeighborChunks = new ChunkInstance[Direction2Vector.LENGTH];
     }
@@ -52,6 +53,7 @@ public class ChunkNeighborHandle extends HandlePackage {
             long neighborCoordinate = Coordinate2Long.getNeighbor(
                     chunkCoordinate,
                     Direction2Vector.VALUES[i]);
+
             neighborCoordinates[i] = WorldWrapUtility.wrapAroundWorld(
                     chunkInstance.getWorldHandle(),
                     neighborCoordinate);
@@ -60,7 +62,6 @@ public class ChunkNeighborHandle extends HandlePackage {
 
     // Lock \\
 
-    // Under the batch's locks — each direction bound to the chunk the batch holds at that coordinate
     void bindLockedNeighbors(ChunkInstance[] batchChunks, int batchCount) {
 
         for (int i = 0; i < Direction2Vector.LENGTH; i++)
@@ -69,8 +70,8 @@ public class ChunkNeighborHandle extends HandlePackage {
         this.locked = true;
     }
 
-    // Under the batch's locks, before they are released
     void unbindLockedNeighbors() {
+
         Arrays.fill(lockedNeighborChunks, null);
         this.locked = false;
     }
@@ -94,8 +95,6 @@ public class ChunkNeighborHandle extends HandlePackage {
         return activeChunks.get(neighborCoordinates[direction2VectorIndex]);
     }
 
-    // The neighbor a geometry build reads: the one its lock batch holds, or the active one for a main-thread
-    // build that holds no batch
     public ChunkInstance getBuildNeighborChunk(int direction2VectorIndex) {
         return locked ? lockedNeighborChunks[direction2VectorIndex] : getNeighborChunk(direction2VectorIndex);
     }

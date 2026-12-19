@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 class CaveFormationStruct extends StructPackage {
@@ -48,7 +48,6 @@ class CaveFormationStruct extends StructPackage {
 
     // Shape \\
 
-    // The radius the formation spreads to at a height, 0 where it does not reach
     float computeRadius(float pointY) {
 
         float spread = 0f;
@@ -68,21 +67,21 @@ class CaveFormationStruct extends StructPackage {
     private float computeCone(float fromBase, float reach) {
 
         if (fromBase < 0f)
-            return fromBase >= -EngineSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS ? radius : 0f;
+            return fromBase >= -WorldSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS ? radius : 0f;
 
         if (fromBase >= reach)
             return 0f;
 
-        return radius * (float) Math.pow(1f - fromBase / reach, EngineSetting.SPELEOTHEM_GIANT_TAPER_EXPONENT);
+        return radius * (float) Math.pow(1f - fromBase / reach, WorldSetting.SPELEOTHEM_GIANT_TAPER_EXPONENT);
     }
 
     // Bounds \\
 
     int getLowestY() {
-        return floorY + 1 - EngineSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS;
+        return floorY + 1 - WorldSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS;
     }
 
     int getHighestY() {
-        return ceilingY - 1 + EngineSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS;
+        return ceilingY - 1 + WorldSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS;
     }
 }

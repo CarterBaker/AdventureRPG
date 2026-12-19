@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.liquidmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 
 class LiquidBasinBranch extends BranchPackage {
@@ -14,11 +14,6 @@ class LiquidBasinBranch extends BranchPackage {
      * resolves at most once per flow pass.
      */
 
-    private static final Direction3Vector[] BODY_DIRECTIONS = {
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST,
-            Direction3Vector.DOWN
-    };
-
     // Internal
     private LiquidManager liquidManager;
 
@@ -27,38 +22,38 @@ class LiquidBasinBranch extends BranchPackage {
     private int layerSourceLevel;
     private boolean blocked;
 
-    // Scratch — basin layer scan
+    // Layer Scan
     private LiquidCellStruct[] layerCells;
-    private LiquidVisitedStruct layerVisited;
-    private LiquidCellStruct neighbor;
-    private LiquidCellStruct floor;
+    private LiquidVisitedStruct layerLiquidVisitedStruct;
+    private LiquidCellStruct neighborLiquidCellStruct;
+    private LiquidCellStruct floorLiquidCellStruct;
 
-    // Scratch — basins already resolved this pass
-    private LiquidVisitedStruct passVisited;
-    private LiquidVisitedStruct passFed;
+    // Basin Pass
+    private LiquidVisitedStruct passLiquidVisitedStruct;
+    private LiquidVisitedStruct passFedLiquidVisitedStruct;
 
-    // Scratch — permanence scan
+    // Permanence Scan
     private LiquidCellStruct[] bodyCells;
-    private LiquidVisitedStruct bodyVisited;
+    private LiquidVisitedStruct bodyLiquidVisitedStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        // Scratch — basin layer scan
-        this.layerCells = createCells(EngineSetting.LIQUID_BASIN_SCAN_LIMIT);
-        this.layerVisited = new LiquidVisitedStruct();
-        this.neighbor = new LiquidCellStruct();
-        this.floor = new LiquidCellStruct();
+        // Layer Scan
+        this.layerCells = createCells(WorldSetting.LIQUID_BASIN_SCAN_LIMIT);
+        this.layerLiquidVisitedStruct = new LiquidVisitedStruct();
+        this.neighborLiquidCellStruct = new LiquidCellStruct();
+        this.floorLiquidCellStruct = new LiquidCellStruct();
 
-        // Scratch — basins already resolved this pass
-        this.passVisited = new LiquidVisitedStruct();
-        this.passFed = new LiquidVisitedStruct();
+        // Basin Pass
+        this.passLiquidVisitedStruct = new LiquidVisitedStruct();
+        this.passFedLiquidVisitedStruct = new LiquidVisitedStruct();
 
-        // Scratch — permanence scan
-        this.bodyCells = createCells(EngineSetting.LIQUID_PERMANENCE_THRESHOLD);
-        this.bodyVisited = new LiquidVisitedStruct();
+        // Permanence Scan
+        this.bodyCells = createCells(WorldSetting.LIQUID_PERMANENCE_THRESHOLD);
+        this.bodyLiquidVisitedStruct = new LiquidVisitedStruct();
     }
 
     @Override
@@ -79,20 +74,21 @@ class LiquidBasinBranch extends BranchPackage {
     // Pass \\
 
     void beginPass() {
-        passVisited.clear();
-        passFed.clear();
+
+        passLiquidVisitedStruct.clear();
+        passFedLiquidVisitedStruct.clear();
     }
 
     // Fill \\
 
-    boolean tryFill(LiquidCellStruct origin, short liquidBlockID) {
+    boolean tryFill(LiquidCellStruct originLiquidCellStruct, short liquidBlockID) {
 
         blocked = false;
 
-        if (passVisited.isVisited(origin))
+        if (passLiquidVisitedStruct.isVisited(originLiquidCellStruct))
             return false;
 
-        int cellCount = scanLayer(origin, liquidBlockID);
+        int cellCount = scanLayer(originLiquidCellStruct, liquidBlockID);
 
         if (!layerEnclosed) {
             markResolved(cellCount);
@@ -106,14 +102,14 @@ class LiquidBasinBranch extends BranchPackage {
 
         markResolved(cellCount);
 
-        if (layerSourceLevel > EngineSetting.LIQUID_LEVEL_EMPTY) {
+        if (layerSourceLevel > WorldSetting.LIQUID_LEVEL_EMPTY) {
             joinSource(cellCount, liquidBlockID);
             return true;
         }
 
         int volume = measureVolume(cellCount);
 
-        if (volume < cellCount * EngineSetting.LIQUID_BASIN_MIN_DEPTH) {
+        if (volume < cellCount * WorldSetting.LIQUID_BASIN_MIN_DEPTH) {
 
             if (isPouredInto(cellCount, liquidBlockID))
                 markFed(cellCount);
@@ -129,67 +125,70 @@ class LiquidBasinBranch extends BranchPackage {
 
     // Layer Scan \\
 
-    private int scanLayer(LiquidCellStruct origin, short liquidBlockID) {
+    private int scanLayer(LiquidCellStruct originLiquidCellStruct, short liquidBlockID) {
 
-        layerVisited.clear();
+        layerLiquidVisitedStruct.clear();
         layerEnclosed = false;
-        layerSourceLevel = EngineSetting.LIQUID_LEVEL_EMPTY;
+        layerSourceLevel = WorldSetting.LIQUID_LEVEL_EMPTY;
 
-        if (!hasSealedFloor(origin, liquidBlockID))
+        if (!hasSealedFloor(originLiquidCellStruct, liquidBlockID))
             return 0;
 
         int cellCount = 0;
         int front = 0;
 
-        layerVisited.visit(origin);
-        layerCells[cellCount++].set(origin);
+        layerLiquidVisitedStruct.visit(originLiquidCellStruct);
+        layerCells[cellCount++].set(originLiquidCellStruct);
 
         while (front < cellCount) {
 
-            LiquidCellStruct current = layerCells[front++];
+            LiquidCellStruct currentLiquidCellStruct = layerCells[front++];
 
             for (int d = 0; d < Direction3Vector.LATERAL.length; d++) {
 
-                if (!liquidManager.resolveNeighbor(current, Direction3Vector.LATERAL[d], neighbor))
+                if (!liquidManager.resolveNeighbor(currentLiquidCellStruct, Direction3Vector.LATERAL[d],
+                        neighborLiquidCellStruct))
                     return cellCount;
 
-                if (!layerVisited.hasRoomFor(neighbor.getSubChunkInstance()))
+                if (!layerLiquidVisitedStruct.hasRoomFor(neighborLiquidCellStruct.getSubChunkInstance()))
                     return cellCount;
 
-                if (layerVisited.isVisited(neighbor))
+                if (layerLiquidVisitedStruct.isVisited(neighborLiquidCellStruct))
                     continue;
 
-                layerVisited.visit(neighbor);
+                layerLiquidVisitedStruct.visit(neighborLiquidCellStruct);
 
-                int neighborLevel = liquidManager.getFillableLevel(neighbor, liquidBlockID);
+                int neighborLevel = liquidManager.getFillableLevel(neighborLiquidCellStruct, liquidBlockID);
 
-                if (neighborLevel == EngineSetting.LIQUID_LEVEL_BLOCKED)
+                if (neighborLevel == WorldSetting.LIQUID_LEVEL_BLOCKED)
                     continue;
 
-                if (neighborLevel > EngineSetting.LIQUID_LEVEL_EMPTY && liquidManager.isPermanent(neighbor)) {
+                if (neighborLevel > WorldSetting.LIQUID_LEVEL_EMPTY
+                        && liquidManager.isPermanent(neighborLiquidCellStruct)) {
                     layerSourceLevel = Math.max(layerSourceLevel, neighborLevel);
                     continue;
                 }
 
-                if (cellCount == layerCells.length || !hasSealedFloor(neighbor, liquidBlockID))
+                if (cellCount == layerCells.length || !hasSealedFloor(neighborLiquidCellStruct, liquidBlockID))
                     return cellCount;
 
-                layerCells[cellCount++].set(neighbor);
+                layerCells[cellCount++].set(neighborLiquidCellStruct);
             }
         }
 
         layerEnclosed = true;
+
         return cellCount;
     }
 
-    private boolean hasSealedFloor(LiquidCellStruct cell, short liquidBlockID) {
+    private boolean hasSealedFloor(LiquidCellStruct liquidCellStruct, short liquidBlockID) {
 
-        if (!liquidManager.resolveNeighbor(cell, Direction3Vector.DOWN, floor))
+        if (!liquidManager.resolveNeighbor(liquidCellStruct, Direction3Vector.DOWN, floorLiquidCellStruct))
             return true;
 
-        int floorLevel = liquidManager.getFillableLevel(floor, liquidBlockID);
+        int floorLevel = liquidManager.getFillableLevel(floorLiquidCellStruct, liquidBlockID);
 
-        return floorLevel == EngineSetting.LIQUID_LEVEL_BLOCKED || floorLevel >= EngineSetting.LIQUID_LEVEL_MAX;
+        return floorLevel == WorldSetting.LIQUID_LEVEL_BLOCKED || floorLevel >= WorldSetting.LIQUID_LEVEL_MAX;
     }
 
     private boolean claimLayer(int cellCount) {
@@ -202,21 +201,20 @@ class LiquidBasinBranch extends BranchPackage {
     }
 
     private void markResolved(int cellCount) {
-        markLayer(passVisited, cellCount);
+        markLayer(passLiquidVisitedStruct, cellCount);
     }
 
     private void markFed(int cellCount) {
-        markLayer(passFed, cellCount);
+        markLayer(passFedLiquidVisitedStruct, cellCount);
     }
 
-    private void markLayer(LiquidVisitedStruct visited, int cellCount) {
-
+    private void markLayer(LiquidVisitedStruct liquidVisitedStruct, int cellCount) {
         for (int i = 0; i < cellCount; i++) {
 
-            LiquidCellStruct cell = layerCells[i];
+            LiquidCellStruct liquidCellStruct = layerCells[i];
 
-            if (visited.hasRoomFor(cell.getSubChunkInstance()))
-                visited.visit(cell);
+            if (liquidVisitedStruct.hasRoomFor(liquidCellStruct.getSubChunkInstance()))
+                liquidVisitedStruct.visit(liquidCellStruct);
         }
     }
 
@@ -225,8 +223,8 @@ class LiquidBasinBranch extends BranchPackage {
     private boolean isPouredInto(int cellCount, short liquidBlockID) {
 
         for (int i = 0; i < cellCount; i++)
-            if (liquidManager.resolveNeighbor(layerCells[i], Direction3Vector.UP, neighbor)
-                    && liquidManager.getBlock(neighbor) == liquidBlockID)
+            if (liquidManager.resolveNeighbor(layerCells[i], Direction3Vector.UP, neighborLiquidCellStruct)
+                    && liquidManager.getBlock(neighborLiquidCellStruct) == liquidBlockID)
                 return true;
 
         return false;
@@ -248,11 +246,11 @@ class LiquidBasinBranch extends BranchPackage {
 
         for (int i = 0; i < cellCount; i++) {
 
-            LiquidCellStruct cell = layerCells[i];
-            int level = Math.max(liquidManager.getLevel(cell), layerSourceLevel);
+            LiquidCellStruct liquidCellStruct = layerCells[i];
+            int level = Math.max(liquidManager.getLevel(liquidCellStruct), layerSourceLevel);
 
-            liquidManager.writeLiquid(cell, liquidBlockID, level);
-            liquidManager.setPermanent(cell, true);
+            liquidManager.writeLiquid(liquidCellStruct, liquidBlockID, level);
+            liquidManager.setPermanent(liquidCellStruct, true);
         }
 
         deactivateLayer(cellCount);
@@ -265,11 +263,12 @@ class LiquidBasinBranch extends BranchPackage {
 
         for (int i = 0; i < cellCount; i++) {
 
-            LiquidCellStruct cell = layerCells[i];
+            LiquidCellStruct liquidCellStruct = layerCells[i];
             int level = share + (i < remainder ? 1 : 0);
 
-            if (liquidManager.getBlock(cell) != liquidBlockID || liquidManager.getLevel(cell) != level)
-                liquidManager.writeLiquid(cell, liquidBlockID, level);
+            if (liquidManager.getBlock(liquidCellStruct) != liquidBlockID
+                    || liquidManager.getLevel(liquidCellStruct) != level)
+                liquidManager.writeLiquid(liquidCellStruct, liquidBlockID, level);
         }
 
         deactivateLayer(cellCount);
@@ -284,42 +283,43 @@ class LiquidBasinBranch extends BranchPackage {
 
     private void promoteIfLarge(int cellCount, short liquidBlockID) {
 
-        int threshold = EngineSetting.LIQUID_PERMANENCE_THRESHOLD;
+        int threshold = WorldSetting.LIQUID_PERMANENCE_THRESHOLD;
 
         if (cellCount >= threshold) {
             markPermanent(layerCells, cellCount);
             return;
         }
 
-        bodyVisited.clear();
+        bodyLiquidVisitedStruct.clear();
 
         int bodyCount = 0;
         int front = 0;
 
         for (int i = 0; i < cellCount; i++) {
-            bodyVisited.visit(layerCells[i]);
+            bodyLiquidVisitedStruct.visit(layerCells[i]);
             bodyCells[bodyCount++].set(layerCells[i]);
         }
 
         while (front < bodyCount && bodyCount < threshold) {
 
-            LiquidCellStruct current = bodyCells[front++];
+            LiquidCellStruct currentLiquidCellStruct = bodyCells[front++];
 
-            for (int d = 0; d < BODY_DIRECTIONS.length && bodyCount < threshold; d++) {
+            for (int d = 0; d < Direction3Vector.LATERAL_AND_DOWN.length && bodyCount < threshold; d++) {
 
-                if (!liquidManager.resolveNeighbor(current, BODY_DIRECTIONS[d], neighbor))
+                if (!liquidManager.resolveNeighbor(currentLiquidCellStruct, Direction3Vector.LATERAL_AND_DOWN[d],
+                        neighborLiquidCellStruct))
                     continue;
 
-                if (!bodyVisited.hasRoomFor(neighbor.getSubChunkInstance()))
+                if (!bodyLiquidVisitedStruct.hasRoomFor(neighborLiquidCellStruct.getSubChunkInstance()))
                     return;
 
-                if (bodyVisited.isVisited(neighbor))
+                if (bodyLiquidVisitedStruct.isVisited(neighborLiquidCellStruct))
                     continue;
 
-                bodyVisited.visit(neighbor);
+                bodyLiquidVisitedStruct.visit(neighborLiquidCellStruct);
 
-                if (liquidManager.getBlock(neighbor) == liquidBlockID)
-                    bodyCells[bodyCount++].set(neighbor);
+                if (liquidManager.getBlock(neighborLiquidCellStruct) == liquidBlockID)
+                    bodyCells[bodyCount++].set(neighborLiquidCellStruct);
             }
         }
 
@@ -339,7 +339,7 @@ class LiquidBasinBranch extends BranchPackage {
         return blocked;
     }
 
-    boolean isFed(LiquidCellStruct cell) {
-        return passFed.isVisited(cell);
+    boolean isFed(LiquidCellStruct liquidCellStruct) {
+        return passFedLiquidVisitedStruct.isVisited(liquidCellStruct);
     }
 }

@@ -8,6 +8,7 @@ import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import engine.assets.image.Pixmap;
 import engine.graphics.color.PackedColorUtility;
@@ -129,8 +130,8 @@ class ImageEditBranch extends BranchPackage {
         return GlobeUtility.unfoldImageTexel(
                 imageDocumentInstance.getCubeFaceTexels(),
                 imageDocumentInstance.getAnchorFace(),
-                toX + EngineSetting.PIXEL_CENTER_OFFSET,
-                toY + EngineSetting.PIXEL_CENTER_OFFSET,
+                toX + WorldSetting.PIXEL_CENTER_OFFSET,
+                toY + WorldSetting.PIXEL_CENTER_OFFSET,
                 imageDocumentInstance.getCubeDirection(),
                 imageDocumentInstance.getCubeTexel());
     }

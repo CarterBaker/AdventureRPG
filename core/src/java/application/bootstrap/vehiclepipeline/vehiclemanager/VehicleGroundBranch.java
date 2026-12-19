@@ -1,11 +1,11 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -42,7 +42,7 @@ class VehicleGroundBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.subBlockSize = SubBlockUtility.SIZE;
+        this.subBlockSize = GeometrySetting.SUB_BLOCK_SIZE;
 
         // Scratch
         this.pointScratch = new Vector3();

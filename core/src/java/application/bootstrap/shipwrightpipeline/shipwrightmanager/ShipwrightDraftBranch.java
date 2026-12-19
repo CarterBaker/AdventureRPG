@@ -19,6 +19,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -144,7 +145,7 @@ class ShipwrightDraftBranch extends BranchPackage {
     // True when an octant of a deck's outline lies at its edge, some octant beside it off the deck
     private boolean isOutlineRim(ShipBlueprintStruct blueprint, int deck, int x, int z) {
 
-        for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++)
+        for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
             if (!blueprint.isOnDeck(deck, x + ShipCellUtility.stepX(spin), z + ShipCellUtility.stepZ(spin)))
                 return true;
 

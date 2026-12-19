@@ -3,18 +3,19 @@ package application.bootstrap.worldpipeline.subchunk;
 import java.util.Arrays;
 
 import application.bootstrap.contentpipeline.util.ContentUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockPaletteHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemPaletteHandle;
-import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
-import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import application.bootstrap.worldpipeline.worldrendermanager.RenderType;
 import application.bootstrap.worldpipeline.worldrendermanager.WorldRenderInstance;
 import application.bootstrap.worldpipeline.worldrendermanager.WorldRenderManager;
+import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
+import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate3Int;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -42,28 +43,27 @@ public class SubChunkInstance extends WorldRenderInstance {
      */
 
     // Internal
-    private BlockPaletteHandle biomePaletteHandle;
+    private BlockPaletteHandle biomeBlockPaletteHandle;
     private BlockPaletteHandle blockPaletteHandle;
-    private BlockPaletteHandle blockRotationPaletteHandle;
-    private BlockPaletteHandle coveragePaletteHandle;
-    private BlockPaletteHandle contentPaletteHandle;
+    private BlockPaletteHandle rotationBlockPaletteHandle;
+    private BlockPaletteHandle coverageBlockPaletteHandle;
+    private BlockPaletteHandle contentBlockPaletteHandle;
     private WorldItemPaletteHandle worldItemPaletteHandle;
     private WorldSpawnPaletteHandle worldSpawnPaletteHandle;
     private BlockManager blockManager;
 
-    // Storage — lazily realized
+    // Storage
     private boolean populated;
     private short airBlockId;
     private short columnBiomeID;
 
-    // Coverage — set once any cell is covered, cleared only when the storage is released
+    // Coverage
     private boolean covered;
 
-    // Content — set once any cell holds a content, which realizes its palette, cleared only when the storage is
-    // released
+    // Content
     private boolean contained;
 
-    // Block Type Composition — tallied during geometry build
+    // Block Type Composition
     private ReferenceOpenHashSet<DynamicGeometryType> containedBlockTypes;
     private int[] blockTypeCounts;
 
@@ -71,20 +71,18 @@ public class SubChunkInstance extends WorldRenderInstance {
     private ShortOpenHashSet containedLiquidBlockIDs;
     private float liquidFlowAccumulator;
 
-    // Liquid Falls — the feet of the falls its last geometry build found
-    private LiquidFallStruct liquidFalls;
+    // Liquid Falls
+    private LiquidFallStruct liquidFallStruct;
 
-    // Empty Fast Path — set only by WorldGenerationManager when a subchunk
-    // is proven to hold no blocks at all
+    // Empty Fast Path
     private boolean knownEmpty;
 
-    // Uniform Fill Fast Path — set only by WorldGenerationManager when a
-    // subchunk's entire volume is a single geometry type and block ID
+    // Uniform Fill Fast Path
     private boolean uniformFill;
-    private DynamicGeometryType uniformGeometryType;
+    private DynamicGeometryType uniformDynamicGeometryType;
     private short uniformBlockID;
 
-    // Opaque Interior — every cell a FULL block with no air or liquid, whatever the IDs
+    // Opaque Interior
     private boolean opaqueInterior;
 
     // Internal \\
@@ -94,11 +92,11 @@ public class SubChunkInstance extends WorldRenderInstance {
 
         super.create();
 
-        this.biomePaletteHandle = create(BlockPaletteHandle.class);
+        this.biomeBlockPaletteHandle = create(BlockPaletteHandle.class);
         this.blockPaletteHandle = create(BlockPaletteHandle.class);
-        this.blockRotationPaletteHandle = create(BlockPaletteHandle.class);
-        this.coveragePaletteHandle = create(BlockPaletteHandle.class);
-        this.contentPaletteHandle = create(BlockPaletteHandle.class);
+        this.rotationBlockPaletteHandle = create(BlockPaletteHandle.class);
+        this.coverageBlockPaletteHandle = create(BlockPaletteHandle.class);
+        this.contentBlockPaletteHandle = create(BlockPaletteHandle.class);
         this.worldItemPaletteHandle = create(WorldItemPaletteHandle.class);
         this.worldItemPaletteHandle.constructor();
 
@@ -109,7 +107,7 @@ public class SubChunkInstance extends WorldRenderInstance {
 
         this.containedLiquidBlockIDs = new ShortOpenHashSet();
         this.liquidFlowAccumulator = 0f;
-        this.liquidFalls = new LiquidFallStruct();
+        this.liquidFallStruct = new LiquidFallStruct();
 
         this.knownEmpty = false;
         this.uniformFill = false;
@@ -151,7 +149,7 @@ public class SubChunkInstance extends WorldRenderInstance {
         Arrays.fill(blockTypeCounts, 0);
         containedLiquidBlockIDs.clear();
         liquidFlowAccumulator = 0f;
-        liquidFalls.release();
+        liquidFallStruct.release();
         knownEmpty = false;
         uniformFill = false;
         opaqueInterior = false;
@@ -164,20 +162,20 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (populated)
             return;
 
-        biomePaletteHandle.constructor(
+        biomeBlockPaletteHandle.constructor(
                 EngineSetting.CHUNK_SIZE / EngineSetting.BIOME_SIZE,
                 EngineSetting.BLOCK_PALETTE_THRESHOLD / EngineSetting.BIOME_SIZE,
                 EngineSetting.REGISTRY_RESERVED_ID,
                 blockManager.getStoragePool());
-        biomePaletteHandle.fill(columnBiomeID);
+        biomeBlockPaletteHandle.fill(columnBiomeID);
 
         blockPaletteHandle.constructor(
                 EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, airBlockId, blockManager);
-        blockRotationPaletteHandle.constructor(
+        rotationBlockPaletteHandle.constructor(
                 EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD,
-                EngineSetting.DEFAULT_BLOCK_ORIENTATION, blockManager.getStoragePool());
-        coveragePaletteHandle.constructor(
-                EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, CoverageUtility.NONE,
+                WorldSetting.DEFAULT_BLOCK_ORIENTATION, blockManager.getStoragePool());
+        coverageBlockPaletteHandle.constructor(
+                EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, WorldSetting.COVERAGE_NONE,
                 blockManager.getStoragePool());
 
         if (uniformFill)
@@ -191,13 +189,13 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (!populated)
             return;
 
-        biomePaletteHandle.releaseStorage();
+        biomeBlockPaletteHandle.releaseStorage();
         blockPaletteHandle.releaseStorage();
-        blockRotationPaletteHandle.releaseStorage();
-        coveragePaletteHandle.releaseStorage();
+        rotationBlockPaletteHandle.releaseStorage();
+        coverageBlockPaletteHandle.releaseStorage();
 
         if (contained)
-            contentPaletteHandle.releaseStorage();
+            contentBlockPaletteHandle.releaseStorage();
 
         populated = false;
         covered = false;
@@ -211,6 +209,7 @@ public class SubChunkInstance extends WorldRenderInstance {
     // Generation \\
 
     public void beginGeneration(short columnBiomeID) {
+
         releaseStorageIfPopulated();
         this.columnBiomeID = columnBiomeID;
         this.knownEmpty = false;
@@ -231,16 +230,17 @@ public class SubChunkInstance extends WorldRenderInstance {
     // Block Type Composition \\
 
     public void beginBlockTypeTally() {
+
         Arrays.fill(blockTypeCounts, 0);
         containedLiquidBlockIDs.clear();
     }
 
-    public void tallyBlockType(DynamicGeometryType type) {
-        blockTypeCounts[type.ordinal()]++;
+    public void tallyBlockType(DynamicGeometryType dynamicGeometryType) {
+        blockTypeCounts[dynamicGeometryType.ordinal()]++;
     }
 
-    public void tallyBlockType(DynamicGeometryType type, int count) {
-        blockTypeCounts[type.ordinal()] += count;
+    public void tallyBlockType(DynamicGeometryType dynamicGeometryType, int count) {
+        blockTypeCounts[dynamicGeometryType.ordinal()] += count;
     }
 
     public void tallyLiquidBlock(short blockID) {
@@ -248,14 +248,16 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public void finalizeBlockTypeTally() {
+
         containedBlockTypes.clear();
+
         for (DynamicGeometryType type : DynamicGeometryType.VALUES)
             if (blockTypeCounts[type.ordinal()] > 0)
                 containedBlockTypes.add(type);
     }
 
-    public boolean hasBlockType(DynamicGeometryType type) {
-        return blockTypeCounts[type.ordinal()] > 0;
+    public boolean hasBlockType(DynamicGeometryType dynamicGeometryType) {
+        return blockTypeCounts[dynamicGeometryType.ordinal()] > 0;
     }
 
     public ReferenceOpenHashSet<DynamicGeometryType> getContainedBlockTypes() {
@@ -291,7 +293,7 @@ public class SubChunkInstance extends WorldRenderInstance {
     // Liquid Falls \\
 
     public LiquidFallStruct getLiquidFalls() {
-        return liquidFalls;
+        return liquidFallStruct;
     }
 
     // Empty Fast Path \\
@@ -306,9 +308,10 @@ public class SubChunkInstance extends WorldRenderInstance {
 
     // Uniform Fill Fast Path \\
 
-    public void markUniformFill(DynamicGeometryType geometryType, short blockID) {
+    public void markUniformFill(DynamicGeometryType dynamicGeometryType, short blockID) {
+
         this.uniformFill = true;
-        this.uniformGeometryType = geometryType;
+        this.uniformDynamicGeometryType = dynamicGeometryType;
         this.uniformBlockID = blockID;
     }
 
@@ -321,18 +324,20 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public DynamicGeometryType getUniformGeometryType() {
-        return uniformGeometryType;
+        return uniformDynamicGeometryType;
     }
 
     public short getUniformBlockID() {
         return uniformBlockID;
     }
 
-    public void collapseGeneratedUniform(short resultBlockID, DynamicGeometryType resultGeometryType) {
+    public void collapseGeneratedUniform(short resultBlockID, DynamicGeometryType resultDynamicGeometryType) {
+
         if (resultBlockID == airBlockId)
             markKnownEmpty();
         else
-            markUniformFill(resultGeometryType, resultBlockID);
+            markUniformFill(resultDynamicGeometryType, resultBlockID);
+
         releaseStorageIfPopulated();
     }
 
@@ -357,7 +362,7 @@ public class SubChunkInstance extends WorldRenderInstance {
         ensurePopulated();
 
         if (blockPaletteHandle.getBlock(packedXYZ) != blockID
-                || blockPaletteHandle.getSubBlockMask(packedXYZ) != SubBlockUtility.MASK_FULL) {
+                || blockPaletteHandle.getSubBlockMask(packedXYZ) != GeometrySetting.SUB_BLOCK_MASK_FULL) {
             clearCoverage(packedXYZ);
             clearContent(packedXYZ);
         }
@@ -370,12 +375,12 @@ public class SubChunkInstance extends WorldRenderInstance {
 
     public void setSubBlocks(int packedXYZ, short blockID, int mask) {
 
-        if (mask == SubBlockUtility.MASK_EMPTY) {
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_EMPTY) {
             setBlock(packedXYZ, airBlockId);
             return;
         }
 
-        if (mask == SubBlockUtility.MASK_FULL) {
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL) {
             setBlock(packedXYZ, blockID);
             return;
         }
@@ -402,11 +407,13 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public void setLiquidLevel(int packedXYZ, short level) {
+
         ensurePopulated();
         blockPaletteHandle.setLiquidLevel(packedXYZ, level);
     }
 
     public void setLiquidPermanent(int packedXYZ, boolean permanent) {
+
         ensurePopulated();
         blockPaletteHandle.setLiquidPermanent(packedXYZ, permanent);
     }
@@ -427,7 +434,6 @@ public class SubChunkInstance extends WorldRenderInstance {
         blockPaletteHandle.setLiquidTidal(packedXYZ, true);
     }
 
-    // A full, permanent cell of still water that keeps its own level, untouched by the tide
     public void writeStillLiquid(int packedXYZ, short liquidBlockID) {
 
         ensurePopulated();
@@ -439,14 +445,14 @@ public class SubChunkInstance extends WorldRenderInstance {
         uniformFill = false;
         opaqueInterior = false;
 
-        blockPaletteHandle.setLiquidLevel(packedXYZ, EngineSetting.LIQUID_LEVEL_MAX);
+        blockPaletteHandle.setLiquidLevel(packedXYZ, WorldSetting.LIQUID_LEVEL_MAX);
         blockPaletteHandle.setLiquidPermanent(packedXYZ, true);
         blockPaletteHandle.setLiquidTidal(packedXYZ, false);
     }
 
     // Coverage \\
 
-    // The single write path for coverage — callers have already checked the cell's block can host the covering
+    // The single write path for coverage
     public void setCoverage(int packedXYZ, short coverage) {
 
         if (!CoverageUtility.isCovered(coverage)) {
@@ -455,7 +461,7 @@ public class SubChunkInstance extends WorldRenderInstance {
         }
 
         ensurePopulated();
-        coveragePaletteHandle.setBlock(packedXYZ, coverage);
+        coverageBlockPaletteHandle.setBlock(packedXYZ, coverage);
         covered = true;
     }
 
@@ -464,15 +470,15 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (!covered)
             return;
 
-        coveragePaletteHandle.setBlock(packedXYZ, CoverageUtility.NONE);
+        coverageBlockPaletteHandle.setBlock(packedXYZ, WorldSetting.COVERAGE_NONE);
     }
 
     public short getCoverage(int packedXYZ) {
 
         if (!covered)
-            return CoverageUtility.NONE;
+            return WorldSetting.COVERAGE_NONE;
 
-        return coveragePaletteHandle.getBlock(packedXYZ);
+        return coverageBlockPaletteHandle.getBlock(packedXYZ);
     }
 
     public boolean hasCoverage() {
@@ -481,8 +487,6 @@ public class SubChunkInstance extends WorldRenderInstance {
 
     // Content \\
 
-    // The single write path for contents, each packed with its amount — callers have already checked the cell's
-    // block can hold the content
     public void setContent(int packedXYZ, short content) {
 
         if (!ContentUtility.isContained(content)) {
@@ -493,11 +497,11 @@ public class SubChunkInstance extends WorldRenderInstance {
         ensurePopulated();
 
         if (!contained)
-            contentPaletteHandle.constructor(
+            contentBlockPaletteHandle.constructor(
                     EngineSetting.CHUNK_SIZE, EngineSetting.BLOCK_PALETTE_THRESHOLD, ContentUtility.NONE,
                     blockManager.getStoragePool());
 
-        contentPaletteHandle.setBlock(packedXYZ, content);
+        contentBlockPaletteHandle.setBlock(packedXYZ, content);
         contained = true;
     }
 
@@ -506,7 +510,7 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (!contained)
             return;
 
-        contentPaletteHandle.setBlock(packedXYZ, ContentUtility.NONE);
+        contentBlockPaletteHandle.setBlock(packedXYZ, ContentUtility.NONE);
     }
 
     public short getContent(int packedXYZ) {
@@ -514,7 +518,7 @@ public class SubChunkInstance extends WorldRenderInstance {
         if (!contained)
             return ContentUtility.NONE;
 
-        return contentPaletteHandle.getBlock(packedXYZ);
+        return contentBlockPaletteHandle.getBlock(packedXYZ);
     }
 
     public boolean hasContent() {
@@ -555,18 +559,24 @@ public class SubChunkInstance extends WorldRenderInstance {
     // Accessible \\
 
     public BlockPaletteHandle getBiomePaletteHandle() {
+
         ensurePopulated();
-        return biomePaletteHandle;
+
+        return biomeBlockPaletteHandle;
     }
 
     public BlockPaletteHandle getBlockPaletteHandle() {
+
         ensurePopulated();
+
         return blockPaletteHandle;
     }
 
     public BlockPaletteHandle getBlockRotationPaletteHandle() {
+
         ensurePopulated();
-        return blockRotationPaletteHandle;
+
+        return rotationBlockPaletteHandle;
     }
 
     public WorldItemPaletteHandle getWorldItemPaletteHandle() {
@@ -581,7 +591,6 @@ public class SubChunkInstance extends WorldRenderInstance {
         return worldSpawnPaletteHandle != null && !worldSpawnPaletteHandle.isEmpty();
     }
 
-    // Under the chunk's lock — the palette is made the first time a spawn is recorded here, and kept for reuse
     public void addWorldSpawn(WorldSpawnStruct worldSpawnStruct) {
 
         if (worldSpawnPaletteHandle == null) {
@@ -593,7 +602,6 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public void clearWorldSpawns() {
-
         if (worldSpawnPaletteHandle != null)
             worldSpawnPaletteHandle.clear();
     }
@@ -603,8 +611,10 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public short getBlock(int packedXYZ) {
+
         if (!populated)
             return uniformFill ? uniformBlockID : airBlockId;
+
         return blockPaletteHandle.getBlock(packedXYZ);
     }
 
@@ -613,8 +623,10 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public int getSubBlockMask(int packedXYZ) {
+
         if (!populated)
-            return SubBlockUtility.MASK_FULL;
+            return GeometrySetting.SUB_BLOCK_MASK_FULL;
+
         return blockPaletteHandle.getSubBlockMask(packedXYZ);
     }
 
@@ -623,26 +635,32 @@ public class SubChunkInstance extends WorldRenderInstance {
     }
 
     public short getLiquidLevel(int packedXYZ) {
+
         if (!populated)
             return isUniformLiquid()
-                    ? EngineSetting.LIQUID_LEVEL_MAX
-                    : EngineSetting.LIQUID_LEVEL_EMPTY;
+                    ? WorldSetting.LIQUID_LEVEL_MAX
+                    : WorldSetting.LIQUID_LEVEL_EMPTY;
+
         return blockPaletteHandle.getLiquidLevel(packedXYZ);
     }
 
     public boolean isLiquidPermanent(int packedXYZ) {
+
         if (!populated)
             return isUniformLiquid();
+
         return blockPaletteHandle.isLiquidPermanent(packedXYZ);
     }
 
     public boolean isLiquidTidal(int packedXYZ) {
+
         if (!populated)
             return isUniformLiquid();
+
         return blockPaletteHandle.isLiquidTidal(packedXYZ);
     }
 
     private boolean isUniformLiquid() {
-        return uniformFill && uniformGeometryType == DynamicGeometryType.LIQUID;
+        return uniformFill && uniformDynamicGeometryType == DynamicGeometryType.LIQUID;
     }
 }

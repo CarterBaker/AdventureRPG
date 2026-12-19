@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -25,8 +26,6 @@ public class SurfacePointStruct extends StructPackage {
      * One struct per thread, homed once per chunk and resolved per sample.
      */
 
-    private static final double TWO_PI = Math.PI * 2.0;
-
     // Home
     private WorldHandle worldHandle;
     private boolean globe;
@@ -47,25 +46,26 @@ public class SurfacePointStruct extends StructPackage {
     private double v;
     private int turns;
     private final Vector3Double direction = new Vector3Double();
-    private final GlobeTexelStruct texel = new GlobeTexelStruct();
-    private final GlobeTexelStruct texelScratch = new GlobeTexelStruct();
+    private final GlobeTexelStruct globeTexelStruct = new GlobeTexelStruct();
+    private final GlobeTexelStruct scratchGlobeTexelStruct = new GlobeTexelStruct();
 
     // Torus
     private double cosAngle;
     private double sinAngle;
 
     // Fold
-    private final GlobeFrameStruct fold = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
 
     // Home \\
 
-    // Homes the point on a chunk a grid holds at chartChunk, standing on canonicalChunk turned by turns
     public void setHome(WorldHandle worldHandle, long chartChunk, long canonicalChunk, int turns) {
 
         this.worldHandle = worldHandle;
         this.globe = worldHandle.isGlobe();
-        this.homeChartX = (Coordinate2Long.unpackX(chartChunk) + 0.5) * EngineSetting.CHUNK_SIZE;
-        this.homeChartZ = (Coordinate2Long.unpackY(chartChunk) + 0.5) * EngineSetting.CHUNK_SIZE;
+        this.homeChartX = (Coordinate2Long.unpackX(chartChunk) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                * EngineSetting.CHUNK_SIZE;
+        this.homeChartZ = (Coordinate2Long.unpackY(chartChunk) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                * EngineSetting.CHUNK_SIZE;
         this.homeFace = 0;
         this.homeTurns = 0;
 
@@ -78,13 +78,13 @@ public class SurfacePointStruct extends StructPackage {
         this.faceBlocks = GlobeUtility.getFaceBlocks(worldHandle);
         this.radiusBlocks = GlobeUtility.getRadiusBlocks(worldHandle);
         this.homeFace = GlobeUtility.faceOf(canonicalX, faceChunks);
-        this.homeU = (canonicalX - GlobeUtility.faceOriginX(homeFace, faceChunks) + 0.5) * EngineSetting.CHUNK_SIZE;
-        this.homeV = (Coordinate2Long.unpackY(canonicalChunk) + 0.5) * EngineSetting.CHUNK_SIZE;
+        this.homeU = (canonicalX - GlobeUtility.faceOriginX(homeFace, faceChunks)
+                + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * EngineSetting.CHUNK_SIZE;
+        this.homeV = (Coordinate2Long.unpackY(canonicalChunk) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                * EngineSetting.CHUNK_SIZE;
         this.homeTurns = turns;
     }
 
-    // Homes the point on the canonical chunk a canonical block position lies in, unturned, so positions given are
-    // the world's own coordinates
     public void setCanonicalHome(WorldHandle worldHandle, double blockX, double blockZ) {
 
         long chunk = Coordinate2Long.pack(
@@ -94,23 +94,22 @@ public class SurfacePointStruct extends StructPackage {
         setHome(worldHandle, chunk, chunk, 0);
     }
 
-    public void copyHome(SurfacePointStruct other) {
+    public void copyHome(SurfacePointStruct otherSurfacePointStruct) {
 
-        this.worldHandle = other.worldHandle;
-        this.globe = other.globe;
-        this.faceBlocks = other.faceBlocks;
-        this.radiusBlocks = other.radiusBlocks;
-        this.homeChartX = other.homeChartX;
-        this.homeChartZ = other.homeChartZ;
-        this.homeFace = other.homeFace;
-        this.homeU = other.homeU;
-        this.homeV = other.homeV;
-        this.homeTurns = other.homeTurns;
+        this.worldHandle = otherSurfacePointStruct.worldHandle;
+        this.globe = otherSurfacePointStruct.globe;
+        this.faceBlocks = otherSurfacePointStruct.faceBlocks;
+        this.radiusBlocks = otherSurfacePointStruct.radiusBlocks;
+        this.homeChartX = otherSurfacePointStruct.homeChartX;
+        this.homeChartZ = otherSurfacePointStruct.homeChartZ;
+        this.homeFace = otherSurfacePointStruct.homeFace;
+        this.homeU = otherSurfacePointStruct.homeU;
+        this.homeV = otherSurfacePointStruct.homeV;
+        this.homeTurns = otherSurfacePointStruct.homeTurns;
     }
 
     // Resolve \\
 
-    // The place a position in the home's coordinates stands
     public SurfacePointStruct resolve(double x, double z) {
 
         this.x = x;
@@ -118,7 +117,7 @@ public class SurfacePointStruct extends StructPackage {
 
         if (!globe) {
 
-            double spatialAngle = (x / worldHandle.getWorldScale().x) * TWO_PI;
+            double spatialAngle = (x / worldHandle.getWorldScale().x) * EngineSetting.FULL_TURN_RADIANS_DOUBLE;
 
             this.turns = 0;
 
@@ -129,35 +128,33 @@ public class SurfacePointStruct extends StructPackage {
 
         double offsetX = x - homeChartX;
         double offsetZ = z - homeChartZ;
-        double referenceA = 2.0 * homeU - faceBlocks;
-        double referenceB = 2.0 * homeV - faceBlocks;
+        double referenceA = EngineSetting.HALVES_PER_WHOLE_DOUBLE * homeU - faceBlocks;
+        double referenceB = EngineSetting.HALVES_PER_WHOLE_DOUBLE * homeV - faceBlocks;
 
         GlobeUtility.foldPoint(
                 faceBlocks,
                 homeFace,
-                referenceA + 2.0 * GlobeUtility.turnX(offsetX, offsetZ, homeTurns),
-                referenceB + 2.0 * GlobeUtility.turnZ(offsetX, offsetZ, homeTurns),
+                referenceA + EngineSetting.HALVES_PER_WHOLE_DOUBLE * GlobeUtility.turnX(offsetX, offsetZ, homeTurns),
+                referenceB + EngineSetting.HALVES_PER_WHOLE_DOUBLE * GlobeUtility.turnZ(offsetX, offsetZ, homeTurns),
                 referenceA,
                 referenceB,
                 homeTurns,
-                fold);
+                foldGlobeFrameStruct);
 
-        this.face = fold.getFace();
-        this.u = (fold.getFoldA() + faceBlocks) * 0.5;
-        this.v = (fold.getFoldB() + faceBlocks) * 0.5;
-        this.turns = fold.getTurns();
+        this.face = foldGlobeFrameStruct.getFace();
+        this.u = (foldGlobeFrameStruct.getFoldA() + faceBlocks) * EngineSetting.HALF_DOUBLE;
+        this.v = (foldGlobeFrameStruct.getFoldB() + faceBlocks) * EngineSetting.HALF_DOUBLE;
+        this.turns = foldGlobeFrameStruct.getTurns();
 
         GlobeUtility.resolveFaceDirection(worldHandle, face, u, v, direction);
         GlobeUtility.locateTexel(
-                direction.x, direction.y, direction.z, worldHandle.getWorld().getHeight(), texel);
+                direction.x, direction.y, direction.z, worldHandle.getWorld().getHeight(), globeTexelStruct);
 
         return this;
     }
 
     // Home Frame \\
 
-    // A position in the home's coordinates laid on the home face's own plane, run on past its edges — a torus
-    // home's plane is its own coordinates
     public double toFaceU(double x, double z) {
         return globe ? homeU + GlobeUtility.turnX(x - homeChartX, z - homeChartZ, homeTurns) : x;
     }
@@ -166,7 +163,6 @@ public class SurfacePointStruct extends StructPackage {
         return globe ? homeV + GlobeUtility.turnZ(x - homeChartX, z - homeChartZ, homeTurns) : z;
     }
 
-    // A place on the home face's plane in the home's coordinates
     public double toChartX(double faceU, double faceV) {
         return globe ? homeChartX + GlobeUtility.turnX(faceU - homeU, faceV - homeV, -homeTurns) : faceU;
     }
@@ -197,12 +193,10 @@ public class SurfacePointStruct extends StructPackage {
 
     // Blocks \\
 
-    // The place a block of the home's coordinates truly stands, read at its centre
     public SurfacePointStruct resolveBlock(long x, long z) {
-        return resolve(x + EngineSetting.BLOCK_CENTER_OFFSET, z + EngineSetting.BLOCK_CENTER_OFFSET);
+        return resolve(x + WorldSetting.BLOCK_CENTER_OFFSET, z + WorldSetting.BLOCK_CENTER_OFFSET);
     }
 
-    // The canonical block the last place resolved lies in
     public long getCanonicalBlockX() {
         return (long) Math.floor(getCanonicalX());
     }
@@ -211,16 +205,13 @@ public class SurfacePointStruct extends StructPackage {
         return (long) Math.floor(getCanonicalZ());
     }
 
-    // Where a canonical block stands in the home's coordinates — on a globe laid out from the home face, a face
-    // beside it unfolded across their edge and the far face a stride off, out of every reach; on a torus wrapped
-    // into the world
     public long toChartBlockX(long canonicalX, long canonicalZ) {
 
         if (!globe)
             return WorldWrapUtility.wrapBlockX(worldHandle, canonicalX);
 
         if (!unfoldFromHome(canonicalX, canonicalZ))
-            return (long) homeChartX - (long) faceBlocks * EngineSetting.GLOBE_FACE_STRIDE_SPANS;
+            return (long) homeChartX - (long) faceBlocks * WorldSetting.GLOBE_FACE_STRIDE_SPANS;
 
         return (long) Math.floor(toChartX(unfoldedU(), unfoldedV()));
     }
@@ -231,57 +222,58 @@ public class SurfacePointStruct extends StructPackage {
             return WorldWrapUtility.wrapBlockZ(worldHandle, canonicalZ);
 
         if (!unfoldFromHome(canonicalX, canonicalZ))
-            return (long) homeChartZ - (long) faceBlocks * EngineSetting.GLOBE_FACE_STRIDE_SPANS;
+            return (long) homeChartZ - (long) faceBlocks * WorldSetting.GLOBE_FACE_STRIDE_SPANS;
 
         return (long) Math.floor(toChartZ(unfoldedU(), unfoldedV()));
     }
 
-    // False for a place on the face opposite the home's, which no home reaches: it is held a stride away
     private boolean unfoldFromHome(long canonicalX, long canonicalZ) {
 
         GlobeUtility.unfoldBlock(
                 worldHandle,
                 homeFace,
-                canonicalX + EngineSetting.BLOCK_CENTER_OFFSET,
-                canonicalZ + EngineSetting.BLOCK_CENTER_OFFSET,
-                fold);
+                canonicalX + WorldSetting.BLOCK_CENTER_OFFSET,
+                canonicalZ + WorldSetting.BLOCK_CENTER_OFFSET,
+                foldGlobeFrameStruct);
 
-        return fold.getFace() == homeFace;
+        return foldGlobeFrameStruct.getFace() == homeFace;
     }
 
     private double unfoldedU() {
-        return (fold.getFoldA() + faceBlocks) * 0.5;
+        return (foldGlobeFrameStruct.getFoldA() + faceBlocks) * EngineSetting.HALF_DOUBLE;
     }
 
     private double unfoldedV() {
-        return (fold.getFoldB() + faceBlocks) * 0.5;
+        return (foldGlobeFrameStruct.getFoldB() + faceBlocks) * EngineSetting.HALF_DOUBLE;
     }
 
     // Home Block \\
 
-    // The canonical block a column of the home chunk stands on, from its place in the chunk — what a column is
-    // hashed by, so it draws the same wherever a chart lays it
     public long toHomeBlockX(int localX, int localZ) {
 
         if (!globe)
-            return (long) (homeChartX - EngineSetting.CHUNK_SIZE * 0.5) + localX;
+            return (long) (homeChartX - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE) + localX;
 
-        double offsetX = localX + 0.5 - EngineSetting.CHUNK_SIZE * 0.5;
-        double offsetZ = localZ + 0.5 - EngineSetting.CHUNK_SIZE * 0.5;
+        double offsetX = localX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE
+                - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
+        double offsetZ = localZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE
+                - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
 
         return GlobeUtility.faceOriginX(homeFace, faceBlocks)
-                + Math.round(homeU + GlobeUtility.turnX(offsetX, offsetZ, homeTurns) - 0.5);
+                + Math.round(homeU + GlobeUtility.turnX(offsetX, offsetZ, homeTurns) - EngineSetting.HALF_DOUBLE);
     }
 
     public long toHomeBlockZ(int localX, int localZ) {
 
         if (!globe)
-            return (long) (homeChartZ - EngineSetting.CHUNK_SIZE * 0.5) + localZ;
+            return (long) (homeChartZ - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE) + localZ;
 
-        double offsetX = localX + 0.5 - EngineSetting.CHUNK_SIZE * 0.5;
-        double offsetZ = localZ + 0.5 - EngineSetting.CHUNK_SIZE * 0.5;
+        double offsetX = localX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE
+                - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
+        double offsetZ = localZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE
+                - EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
 
-        return Math.round(homeV + GlobeUtility.turnZ(offsetX, offsetZ, homeTurns) - 0.5);
+        return Math.round(homeV + GlobeUtility.turnZ(offsetX, offsetZ, homeTurns) - EngineSetting.HALF_DOUBLE);
     }
 
     // Accessible \\
@@ -302,7 +294,6 @@ public class SurfacePointStruct extends StructPackage {
         return z;
     }
 
-    // The canonical block position of a globe place, its face packed into x
     public double getCanonicalX() {
         return globe ? GlobeUtility.faceOriginX(face, faceBlocks) + u : x;
     }
@@ -331,14 +322,12 @@ public class SurfacePointStruct extends StructPackage {
         return direction;
     }
 
-    // Where a globe place falls on the world's images
     public GlobeTexelStruct getTexel() {
-        return texel;
+        return globeTexelStruct;
     }
 
-    // Scratch for reading the images past an image face's edge around this place
     public GlobeTexelStruct getTexelScratch() {
-        return texelScratch;
+        return scratchGlobeTexelStruct;
     }
 
     public double getNoiseX() {
@@ -361,7 +350,6 @@ public class SurfacePointStruct extends StructPackage {
         return sinAngle;
     }
 
-    // The blocks a torus wraps after along each axis
     public double getWrapWidth() {
         return worldHandle.getWorldScale().x;
     }

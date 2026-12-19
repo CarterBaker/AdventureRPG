@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -19,15 +20,15 @@ public class WorldWrapUtility extends EngineUtility {
      * globe's positions as they are and every delta is a plain difference.
      */
 
-    private static final double TWO_PI = Math.PI * 2.0;
-
     public static Vector3 wrapAroundChunk(Vector3 input) {
 
         float x = input.x % EngineSetting.CHUNK_SIZE;
+
         if (x < 0)
             x += EngineSetting.CHUNK_SIZE;
 
         float z = input.z % EngineSetting.CHUNK_SIZE;
+
         if (z < 0)
             z += EngineSetting.CHUNK_SIZE;
 
@@ -49,10 +50,12 @@ public class WorldWrapUtility extends EngineUtility {
         int inputY = Coordinate2Long.unpackY(input);
 
         int x = inputX % maxX;
+
         if (x < 0)
             x += maxX;
 
         int y = inputY % maxY;
+
         if (y < 0)
             y += maxY;
 
@@ -87,7 +90,7 @@ public class WorldWrapUtility extends EngineUtility {
 
         int delta = ((coordinate - activeCoordinate) % worldSizeChunks + worldSizeChunks) % worldSizeChunks;
 
-        if (delta > worldSizeChunks / 2)
+        if (delta > worldSizeChunks / EngineSetting.HALVES_PER_WHOLE)
             delta -= worldSizeChunks;
 
         return delta;
@@ -101,18 +104,22 @@ public class WorldWrapUtility extends EngineUtility {
             return a - b;
 
         double delta = a - b;
-        double halfPeriod = period * 0.5;
+        double halfPeriod = period * EngineSetting.HALF;
 
         return ((delta + halfPeriod) % period + period) % period - halfPeriod;
     }
 
     public static double wrappedDeltaX(WorldHandle worldHandle, double a, double b) {
+
         int worldWidthChunks = spanX(worldHandle) / EngineSetting.CHUNK_SIZE;
+
         return wrappedDelta(a, b, worldWidthChunks);
     }
 
     public static double wrappedDeltaZ(WorldHandle worldHandle, double a, double b) {
+
         int worldHeightChunks = spanZ(worldHandle) / EngineSetting.CHUNK_SIZE;
+
         return wrappedDelta(a, b, worldHeightChunks);
     }
 
@@ -164,8 +171,6 @@ public class WorldWrapUtility extends EngineUtility {
         return wrappedDelta(a, b, spanZ(worldHandle));
     }
 
-    // The copy of a block position, across the world's wrap, nearest a reference — the unwrapped frame a plan
-    // measured around that reference keeps its positions in
     public static double unwrapBlockX(WorldHandle worldHandle, double blockX, double referenceX) {
         return referenceX + wrappedBlockDeltaX(worldHandle, blockX, referenceX);
     }
@@ -176,21 +181,17 @@ public class WorldWrapUtility extends EngineUtility {
 
     // Span \\
 
-    // The blocks a torus wraps after along each axis, none for a globe's chart
-    // The blocks across a torus world's X wrap, none for a globe
     public static int spanX(WorldHandle worldHandle) {
         return worldHandle.isGlobe() ? 0 : worldHandle.getWorldScale().x;
     }
 
-    // The blocks across a torus world's Z wrap, none for a globe
     public static int spanZ(WorldHandle worldHandle) {
         return worldHandle.isGlobe() ? 0 : worldHandle.getWorldScale().y;
     }
 
-    // The blocks once around the world: a torus's X span, or a great circle of a globe, four faces across
     public static double getCircumferenceBlocks(WorldHandle worldHandle) {
         return worldHandle.isGlobe()
-                ? (double) GlobeUtility.getFaceBlocks(worldHandle) * EngineSetting.GLOBE_GREAT_CIRCLE_FACES
+                ? (double) GlobeUtility.getFaceBlocks(worldHandle) * WorldSetting.GLOBE_GREAT_CIRCLE_FACES
                 : worldHandle.getWorldScale().x;
     }
 
@@ -243,12 +244,9 @@ public class WorldWrapUtility extends EngineUtility {
 
         double yFraction = wrappedYFraction(worldHandle, chunkCoordinate);
 
-        return Math.sin(yFraction * TWO_PI);
+        return Math.sin(yFraction * EngineSetting.FULL_TURN_RADIANS_DOUBLE);
     }
 
-    // North Heading \
-
-    // The angle in radians from the grid's +Z toward its +X at which true north lies — a torus grid's +Z is north
     public static double wrappedNorthHeading(
             WorldHandle worldHandle,
             long chunkCoordinate,

@@ -6,6 +6,7 @@ import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.weatherpipeline.season.SkyPhaseStruct;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -148,7 +149,7 @@ class SkyColorSystem extends SystemPackage {
 
         WorldHandle world = grid.getWorldHandle();
         CameraInstance camera = grid.getWindowInstance().getActiveCamera();
-        float altitude = camera == null ? 0f : camera.getPosition().y - EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float altitude = camera == null ? 0f : camera.getPosition().y - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
         float airAbove = SkyColorUtility.resolveAirAbove(altitude, world.getAtmosphereScaleHeight());
         float horizonAir = (float) Math.pow(airAbove, EngineSetting.SKY_ALTITUDE_HORIZON_EXPONENT);
 

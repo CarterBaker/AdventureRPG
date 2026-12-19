@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
@@ -32,7 +33,7 @@ class TreePlantBranch extends BranchPackage {
     // Settings
     private int chunkSize;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,6 +44,7 @@ class TreePlantBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRegistryBranch = get(TreeRegistryBranch.class);
         this.treeDetailBranch = get(TreeDetailBranch.class);
@@ -52,49 +54,49 @@ class TreePlantBranch extends BranchPackage {
 
     // Plant \\
 
-    // A tree of the species rooted at a world block column — false when one of its kind already stands there
     boolean plant(TreeHandle treeHandle, WorldHandle worldHandle, long anchorX, long anchorZ, int baseY) {
 
         long wrappedX = WorldWrapUtility.wrapBlockX(worldHandle, anchorX);
         long wrappedZ = WorldWrapUtility.wrapBlockZ(worldHandle, anchorZ);
         double currentDay = treeManager.getCurrentDay();
         long seed = BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.TREE_PLANTED_SEED_SALT
+                worldHandle.getSeed() ^ WorldSetting.TREE_PLANTED_SEED_SALT
                         ^ Double.doubleToLongBits(currentDay),
                 (int) wrappedX, (int) wrappedZ);
 
-        TreeInstance tree = create(TreeInstance.class);
-        tree.constructor(treeHandle, worldHandle, wrappedX, wrappedZ, baseY, seed, currentDay, true, currentDay);
-        treeDetailBranch.adopt(tree);
+        TreeInstance treeInstance = create(TreeInstance.class);
 
-        if (!treeRegistryBranch.plant(tree))
+        treeInstance.constructor(treeHandle, worldHandle, wrappedX, wrappedZ, baseY, seed, currentDay, true,
+                currentDay);
+        treeDetailBranch.adopt(treeInstance);
+
+        if (!treeRegistryBranch.plant(treeInstance))
             return false;
 
-        handToChunks(tree);
-        treeRebuildBranch.rebuildTree(tree, true);
+        handToChunks(treeInstance);
+        treeRebuildBranch.rebuildTree(treeInstance, true);
 
         return true;
     }
 
-    // Every loaded chunk the species can reach takes the tree into its palette
-    private void handToChunks(TreeInstance tree) {
+    private void handToChunks(TreeInstance treeInstance) {
 
-        WorldHandle worldHandle = tree.getWorldHandle();
-        int reach = (int) Math.ceil(tree.getTreeHandle().getReachBlocks());
-        int firstX = (int) Math.floorDiv(tree.getAnchorX() - reach, chunkSize);
-        int firstZ = (int) Math.floorDiv(tree.getAnchorZ() - reach, chunkSize);
-        int lastX = (int) Math.floorDiv(tree.getAnchorX() + reach, chunkSize);
-        int lastZ = (int) Math.floorDiv(tree.getAnchorZ() + reach, chunkSize);
+        WorldHandle worldHandle = treeInstance.getWorldHandle();
+        int reach = (int) Math.ceil(treeInstance.getTreeHandle().getReachBlocks());
+        int firstX = (int) Math.floorDiv(treeInstance.getAnchorX() - reach, chunkSize);
+        int firstZ = (int) Math.floorDiv(treeInstance.getAnchorZ() - reach, chunkSize);
+        int lastX = (int) Math.floorDiv(treeInstance.getAnchorX() + reach, chunkSize);
+        int lastZ = (int) Math.floorDiv(treeInstance.getAnchorZ() + reach, chunkSize);
 
         for (int chunkZ = firstZ; chunkZ <= lastZ; chunkZ++)
             for (int chunkX = firstX; chunkX <= lastX; chunkX++) {
 
-                ChunkInstance chunk = worldStreamManager.getChunkInstance(
+                ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
                         WorldWrapUtility.wrapAroundWorld(worldHandle, Coordinate2Long.pack(chunkX, chunkZ)));
 
-                if (chunk != null && chunk.getWorldHandle() == worldHandle
-                        && chunk.getTreePaletteHandle().add(tree))
-                    treeRegistryBranch.hold(tree);
+                if (chunkInstance != null && chunkInstance.getWorldHandle() == worldHandle
+                        && chunkInstance.getTreePaletteHandle().add(treeInstance))
+                    treeRegistryBranch.hold(treeInstance);
             }
     }
 }

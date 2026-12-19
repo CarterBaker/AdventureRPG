@@ -1,14 +1,14 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
-import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
-import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
+import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -30,9 +30,6 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
      * grown.
      */
 
-    static final int MAX_SAMPLES_PER_SIDE = EngineSetting.MACRO_CELLS_PER_SIDE_MAX + 1;
-    static final int MAX_SAMPLE_COUNT = MAX_SAMPLES_PER_SIDE * MAX_SAMPLES_PER_SIDE;
-
     // Lattice
     int cellsPerSide;
     float[] heightBlocks;
@@ -43,30 +40,29 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
     float minHeightBlocks;
     int openWaterCount;
 
-    // Canopy — blocks the woods stand above the ground, zero where none do
+    // Canopy
     float[] canopyHeights;
     float[] canopyTopColors;
     float[] canopySideColors;
     int canopyCount;
 
-    // Stand-Ins — crowns apart from trunks; set when the tile draws them
+    // Stand-Ins
     boolean standIns;
-    MacroStandInStruct standInCrowns;
-    MacroStandInStruct standInTrunks;
+    MacroStandInStruct crownsMacroStandInStruct;
+    MacroStandInStruct trunksMacroStandInStruct;
     ObjectArrayList<TreeSiteStruct> sites;
     float[] crown;
     float[] lumps;
 
-    // Tree Models — each tree at its LOD in the bark and leaf layouts, or as its impostor instance from the shared
-    // level on; set when the tile draws them
+    // Tree Models
     boolean treeModels;
     FloatArrayList modelBark;
     FloatArrayList modelLeaves;
     FloatArrayList modelImpostors;
     float[] impostor;
-    TreeModelStruct model;
+    TreeModelStruct treeModelStruct;
 
-    // Settlements — blocks constructs, walls and bridges stand above the ground, zero where none do
+    // Settlements
     float[] constructHeights;
     float[] constructTopColors;
     float[] constructSideColors;
@@ -74,50 +70,52 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
 
     // Layouts
     ObjectArrayList<LayoutPlanStruct> layouts;
-    LayoutSurfaceStruct layoutSurface;
+    LayoutSurfaceStruct layoutSurfaceStruct;
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
-    SurfacePointStruct home;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
+    SurfacePointStruct homeSurfacePointStruct;
 
     @Override
     protected void create() {
-        this.heightBlocks = new float[MAX_SAMPLE_COUNT];
-        this.topColors = new float[MAX_SAMPLE_COUNT];
-        this.sideColors = new float[MAX_SAMPLE_COUNT];
-        this.openWater = new boolean[MAX_SAMPLE_COUNT];
-        this.stillWater = new boolean[MAX_SAMPLE_COUNT];
-        this.canopyHeights = new float[MAX_SAMPLE_COUNT];
-        this.canopyTopColors = new float[MAX_SAMPLE_COUNT];
-        this.canopySideColors = new float[MAX_SAMPLE_COUNT];
-        this.standInCrowns = new MacroStandInStruct();
-        this.standInTrunks = new MacroStandInStruct();
+
+        this.heightBlocks = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.topColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.sideColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.openWater = new boolean[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.stillWater = new boolean[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.canopyHeights = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.canopyTopColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.canopySideColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.crownsMacroStandInStruct = new MacroStandInStruct();
+        this.trunksMacroStandInStruct = new MacroStandInStruct();
         this.sites = new ObjectArrayList<>();
-        this.crown = new float[EngineSetting.TREE_IMPOSTOR_CROWN_FLOATS];
-        this.lumps = new float[EngineSetting.TREE_IMPOSTOR_LUMPS_MAX_FLOATS];
+        this.crown = new float[WorldSetting.TREE_IMPOSTOR_CROWN_FLOATS];
+        this.lumps = new float[WorldSetting.TREE_IMPOSTOR_LUMPS_MAX_FLOATS];
         this.modelBark = new FloatArrayList();
         this.modelLeaves = new FloatArrayList();
         this.modelImpostors = new FloatArrayList();
-        this.impostor = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
-        this.model = new TreeModelStruct();
-        this.constructHeights = new float[MAX_SAMPLE_COUNT];
-        this.constructTopColors = new float[MAX_SAMPLE_COUNT];
-        this.constructSideColors = new float[MAX_SAMPLE_COUNT];
+        this.impostor = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.treeModelStruct = new TreeModelStruct();
+        this.constructHeights = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.constructTopColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
+        this.constructSideColors = new float[WorldSetting.MACRO_MAX_SAMPLE_COUNT];
         this.layouts = new ObjectArrayList<>();
-        this.layoutSurface = new LayoutSurfaceStruct();
-        this.sample = new TerrainSurfaceSampleStruct();
-        this.home = new SurfacePointStruct();
+        this.layoutSurfaceStruct = new LayoutSurfaceStruct();
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
+        this.homeSurfacePointStruct = new SurfacePointStruct();
     }
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+
+        terrainSurfaceSampleStruct.getBlend().reset();
         this.openWaterCount = 0;
         this.canopyCount = 0;
         this.constructCount = 0;
         this.layouts.clear();
-        standInCrowns.clear();
-        standInTrunks.clear();
+        crownsMacroStandInStruct.clear();
+        trunksMacroStandInStruct.clear();
         sites.clear();
         modelBark.clear();
         modelLeaves.clear();

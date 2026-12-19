@@ -1,5 +1,6 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
@@ -96,7 +97,7 @@ class WorldCubeBranch extends BranchPackage {
     }
 
     private boolean isTurnAllowed(float degrees) {
-        return Math.abs(degrees) <= EngineSetting.GLOBE_CUBE_ROTATION_MAX_DEGREES;
+        return Math.abs(degrees) <= WorldSetting.GLOBE_CUBE_ROTATION_MAX_DEGREES;
     }
 
     // Select \\

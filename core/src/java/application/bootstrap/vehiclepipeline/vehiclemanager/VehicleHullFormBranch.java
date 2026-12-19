@@ -2,6 +2,7 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleColumnStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleLumpStruct;
@@ -84,7 +85,7 @@ class VehicleHullFormBranch extends BranchPackage {
         ObjectArrayList<VehicleLumpStruct> lumps = gatherLumps(columnOrigins);
         Vector3 centerOfMass = new Vector3();
         float mass = resolveMass(vehicleName, lumps, draft, centerOfMassHeight, centerOfMass);
-        float[] maskHalfBeams = new float[EngineSetting.OCEAN_HULL_STATIONS];
+        float[] maskHalfBeams = new float[OceanSetting.OCEAN_HULL_STATIONS];
         float[] maskExtent = resolveMask(draft, maskHalfBeams);
         float[] form = resolveForm(draft);
 

@@ -29,7 +29,7 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
      * lattice laying the placement cells that place takes.
      */
 
-    // Region — the widened region, its corner and its span in blocks
+    // Region
     WorldHandle worldHandle;
     long minX;
     long minZ;
@@ -39,22 +39,22 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
     // Biomes
     IntOpenHashSet biomeIDs;
     ObjectArrayList<BiomeHandle> biomes;
-    BiomeBlendStruct blend;
+    BiomeBlendStruct biomeBlendStruct;
 
     // Placement Cells
     IntArrayList cellsX;
     IntArrayList cellsZ;
-    PlacementLatticeStruct lattice;
+    PlacementLatticeStruct placementLatticeStruct;
 
     // Surface
-    SurfacePointStruct point;
+    SurfacePointStruct surfacePointStruct;
 
-    // Sites — the pool, the first siteCount of it rolled this search
+    // Sites
     ObjectArrayList<TreeSiteStruct> sites;
     int siteCount;
     LongOpenHashSet siteKeys;
 
-    // Buckets — the first site of each bucket and the next site after each, INDEX_NOT_FOUND where none follows
+    // Buckets
     int bucketSize;
     int bucketsX;
     int bucketsZ;
@@ -67,15 +67,15 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
         // Biomes
         this.biomeIDs = new IntOpenHashSet();
         this.biomes = new ObjectArrayList<>();
-        this.blend = new BiomeBlendStruct();
+        this.biomeBlendStruct = new BiomeBlendStruct();
 
         // Placement Cells
         this.cellsX = new IntArrayList();
         this.cellsZ = new IntArrayList();
-        this.lattice = new PlacementLatticeStruct();
+        this.placementLatticeStruct = new PlacementLatticeStruct();
 
         // Surface
-        this.point = new SurfacePointStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
 
         // Sites
         this.sites = new ObjectArrayList<>();
@@ -88,6 +88,7 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
 
     @Override
     public void reset() {
+
         biomeIDs.clear();
         biomes.clear();
         siteKeys.clear();
@@ -96,7 +97,6 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
 
     // Sites \\
 
-    // The next pooled site, grown when every one is in use
     TreeSiteStruct nextSite() {
 
         if (siteCount == sites.size())
@@ -107,7 +107,6 @@ public class TreeSiteAsyncContainer extends AsyncContainerPackage {
 
     // Buckets \\
 
-    // Every bucket emptied, each array grown to hold the region's buckets and its sites
     void prepareBuckets(int bucketSize) {
 
         this.bucketSize = bucketSize;

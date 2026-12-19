@@ -18,20 +18,15 @@ public class RiverPathStruct extends StructPackage {
      * glance.
      */
 
-    public static final byte ZONE_OPEN = 0;
-    public static final byte ZONE_TUNNEL = 1;
-    public static final byte ZONE_CURTAIN = 2;
-    public static final byte ZONE_TRENCH = 3;
-
     // Network
-    private final RiverNetworkStruct network;
+    private final RiverNetworkStruct riverNetworkStruct;
     private final int sourceIndex;
 
-    // Origin — unwrapped blocks
+    // Origin
     private final double originX;
     private final double originZ;
 
-    // Points — offsets from the origin
+    // Points
     private final float[] pointX;
     private final float[] pointZ;
     private final float[] pointDistances;
@@ -42,7 +37,7 @@ public class RiverPathStruct extends StructPackage {
     private final byte[] pointBiomes;
     private final BiomeHandle[] biomes;
 
-    // Bounds — offsets from the origin
+    // Bounds
     private final float minX;
     private final float maxX;
     private final float minZ;
@@ -52,7 +47,7 @@ public class RiverPathStruct extends StructPackage {
     // Constructor \\
 
     public RiverPathStruct(
-            RiverNetworkStruct network,
+            RiverNetworkStruct riverNetworkStruct,
             int sourceIndex,
             double originX,
             double originZ,
@@ -68,7 +63,7 @@ public class RiverPathStruct extends StructPackage {
             float reachBlocks) {
 
         // Network
-        this.network = network;
+        this.riverNetworkStruct = riverNetworkStruct;
         this.sourceIndex = sourceIndex;
 
         // Origin
@@ -108,7 +103,6 @@ public class RiverPathStruct extends StructPackage {
 
     // Bounds \\
 
-    // Whether a span of offsets, inclusive, can lie within the reach's widest valley
     public boolean reaches(double fromX, double fromZ, double toX, double toZ) {
         return toX >= minX && fromX <= maxX && toZ >= minZ && fromZ <= maxZ;
     }
@@ -116,7 +110,7 @@ public class RiverPathStruct extends StructPackage {
     // Accessible \\
 
     public RiverNetworkStruct getNetwork() {
-        return network;
+        return riverNetworkStruct;
     }
 
     public int getSourceIndex() {

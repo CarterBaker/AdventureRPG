@@ -28,15 +28,15 @@ public class MacroStreamManager extends ManagerPackage {
 
     // Grid Events \\
 
-    public void onGridRebuilt(GridInstance grid) {
-        macroQueueManager.onGridRebuilt(grid);
+    public void onGridRebuilt(GridInstance gridInstance) {
+        macroQueueManager.onGridRebuilt(gridInstance);
     }
 
-    public void onGridRemoved(GridInstance grid) {
-        macroQueueManager.onGridRemoved(grid);
+    public void onGridRemoved(GridInstance gridInstance) {
+        macroQueueManager.onGridRemoved(gridInstance);
     }
 
-    public void restreamRegion(GridInstance grid, WorldEditRegionStruct region) {
-        macroQueueManager.restreamRegion(grid, region);
+    public void restreamRegion(GridInstance gridInstance, WorldEditRegionStruct worldEditRegionStruct) {
+        macroQueueManager.restreamRegion(gridInstance, worldEditRegionStruct);
     }
 }

@@ -21,6 +21,7 @@ import application.bootstrap.entitypipeline.schedule.ScheduleHandle;
 import application.bootstrap.entitypipeline.schedulemanager.ScheduleManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
@@ -540,8 +541,8 @@ class NpcRoutineBranch extends BranchPackage {
             return resolveHome(resident, out);
 
         npcManager.resolveSpot(chunk, spawn, sleeper, EngineSetting.NPC_BED_SALT, out);
-        out.x += (float) EngineSetting.BLOCK_CENTER_OFFSET;
-        out.z += (float) EngineSetting.BLOCK_CENTER_OFFSET;
+        out.x += (float) WorldSetting.BLOCK_CENTER_OFFSET;
+        out.z += (float) WorldSetting.BLOCK_CENTER_OFFSET;
 
         return true;
     }
@@ -629,10 +630,10 @@ class NpcRoutineBranch extends BranchPackage {
         out.set(
                 (float) (WorldWrapUtility.wrappedBlockDeltaX(entity.getWorldHandle(), blockX,
                         (long) Coordinate2Long.unpackX(homeChunk) * EngineSetting.CHUNK_SIZE)
-                        + EngineSetting.BLOCK_CENTER_OFFSET),
+                        + WorldSetting.BLOCK_CENTER_OFFSET),
                 blockY,
                 (float) (WorldWrapUtility.wrappedBlockDeltaZ(entity.getWorldHandle(), blockZ,
                         (long) Coordinate2Long.unpackY(homeChunk) * EngineSetting.CHUNK_SIZE)
-                        + EngineSetting.BLOCK_CENTER_OFFSET));
+                        + WorldSetting.BLOCK_CENTER_OFFSET));
     }
 }

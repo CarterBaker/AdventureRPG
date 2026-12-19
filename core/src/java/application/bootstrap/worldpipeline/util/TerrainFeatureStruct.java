@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class TerrainFeatureStruct extends StructPackage {
@@ -20,9 +20,6 @@ public class TerrainFeatureStruct extends StructPackage {
      * weight of the corners that share it.
      */
 
-    public static final int LAKE_LEVEL_UNDEFINED = EngineSetting.LAKE_LEVEL_UNDEFINED;
-    public static final int LAYERS_MAX = EngineSetting.TERRAIN_FEATURE_LAYERS_MAX;
-
     // Coast
     float coastalWeight;
     float oceanWeight;
@@ -31,18 +28,18 @@ public class TerrainFeatureStruct extends StructPackage {
     float seaCaves;
 
     // Detail Layers
-    final float[] detailWavelengthBlocks = new float[LAYERS_MAX];
-    final float[] detailAmplitudeBlocks = new float[LAYERS_MAX];
+    final float[] detailWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    final float[] detailAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
     int detailLayerCount;
 
     // Ridge Layers
-    final float[] ridgeWavelengthBlocks = new float[LAYERS_MAX];
-    final float[] ridgeAmplitudeBlocks = new float[LAYERS_MAX];
+    final float[] ridgeWavelengthBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    final float[] ridgeAmplitudeBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
     int ridgeLayerCount;
 
     // Cliff Layers
-    final float[] cliffStepBlocks = new float[LAYERS_MAX];
-    final float[] cliffStrength = new float[LAYERS_MAX];
+    final float[] cliffStepBlocks = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
+    final float[] cliffStrength = new float[WorldSetting.TERRAIN_FEATURE_LAYERS_MAX];
     int cliffLayerCount;
 
     // Caves
@@ -61,10 +58,10 @@ public class TerrainFeatureStruct extends StructPackage {
     // Blend \\
 
     public void blendBilinear(
-            TerrainFeatureStruct corner00,
-            TerrainFeatureStruct corner10,
-            TerrainFeatureStruct corner01,
-            TerrainFeatureStruct corner11,
+            TerrainFeatureStruct corner00TerrainFeatureStruct,
+            TerrainFeatureStruct corner10TerrainFeatureStruct,
+            TerrainFeatureStruct corner01TerrainFeatureStruct,
+            TerrainFeatureStruct corner11TerrainFeatureStruct,
             float tx,
             float tz) {
 
@@ -74,63 +71,66 @@ public class TerrainFeatureStruct extends StructPackage {
         float weight11 = tx * tz;
 
         coastalWeight = interpolate(
-                corner00.coastalWeight, corner10.coastalWeight,
-                corner01.coastalWeight, corner11.coastalWeight,
+                corner00TerrainFeatureStruct.coastalWeight, corner10TerrainFeatureStruct.coastalWeight,
+                corner01TerrainFeatureStruct.coastalWeight, corner11TerrainFeatureStruct.coastalWeight,
                 weight00, weight10, weight01, weight11);
         oceanWeight = interpolate(
-                corner00.oceanWeight, corner10.oceanWeight,
-                corner01.oceanWeight, corner11.oceanWeight,
+                corner00TerrainFeatureStruct.oceanWeight, corner10TerrainFeatureStruct.oceanWeight,
+                corner01TerrainFeatureStruct.oceanWeight, corner11TerrainFeatureStruct.oceanWeight,
                 weight00, weight10, weight01, weight11);
         coastCliffHeightBlocks = interpolate(
-                corner00.coastCliffHeightBlocks, corner10.coastCliffHeightBlocks,
-                corner01.coastCliffHeightBlocks, corner11.coastCliffHeightBlocks,
+                corner00TerrainFeatureStruct.coastCliffHeightBlocks,
+                corner10TerrainFeatureStruct.coastCliffHeightBlocks,
+                corner01TerrainFeatureStruct.coastCliffHeightBlocks,
+                corner11TerrainFeatureStruct.coastCliffHeightBlocks,
                 weight00, weight10, weight01, weight11);
         coastOverhangBlocks = interpolate(
-                corner00.coastOverhangBlocks, corner10.coastOverhangBlocks,
-                corner01.coastOverhangBlocks, corner11.coastOverhangBlocks,
+                corner00TerrainFeatureStruct.coastOverhangBlocks, corner10TerrainFeatureStruct.coastOverhangBlocks,
+                corner01TerrainFeatureStruct.coastOverhangBlocks, corner11TerrainFeatureStruct.coastOverhangBlocks,
                 weight00, weight10, weight01, weight11);
         seaCaves = interpolate(
-                corner00.seaCaves, corner10.seaCaves,
-                corner01.seaCaves, corner11.seaCaves,
+                corner00TerrainFeatureStruct.seaCaves, corner10TerrainFeatureStruct.seaCaves,
+                corner01TerrainFeatureStruct.seaCaves, corner11TerrainFeatureStruct.seaCaves,
                 weight00, weight10, weight01, weight11);
 
         clearLayers();
 
-        blendLayers(corner00, weight00);
-        blendLayers(corner10, weight10);
-        blendLayers(corner01, weight01);
-        blendLayers(corner11, weight11);
+        blendLayers(corner00TerrainFeatureStruct, weight00);
+        blendLayers(corner10TerrainFeatureStruct, weight10);
+        blendLayers(corner01TerrainFeatureStruct, weight01);
+        blendLayers(corner11TerrainFeatureStruct, weight11);
 
         caveTunnels = interpolate(
-                corner00.caveTunnels, corner10.caveTunnels,
-                corner01.caveTunnels, corner11.caveTunnels,
+                corner00TerrainFeatureStruct.caveTunnels, corner10TerrainFeatureStruct.caveTunnels,
+                corner01TerrainFeatureStruct.caveTunnels, corner11TerrainFeatureStruct.caveTunnels,
                 weight00, weight10, weight01, weight11);
         caveCaverns = interpolate(
-                corner00.caveCaverns, corner10.caveCaverns,
-                corner01.caveCaverns, corner11.caveCaverns,
+                corner00TerrainFeatureStruct.caveCaverns, corner10TerrainFeatureStruct.caveCaverns,
+                corner01TerrainFeatureStruct.caveCaverns, corner11TerrainFeatureStruct.caveCaverns,
                 weight00, weight10, weight01, weight11);
         caveNoodles = interpolate(
-                corner00.caveNoodles, corner10.caveNoodles,
-                corner01.caveNoodles, corner11.caveNoodles,
+                corner00TerrainFeatureStruct.caveNoodles, corner10TerrainFeatureStruct.caveNoodles,
+                corner01TerrainFeatureStruct.caveNoodles, corner11TerrainFeatureStruct.caveNoodles,
                 weight00, weight10, weight01, weight11);
         caveLakes = interpolate(
-                corner00.caveLakes, corner10.caveLakes,
-                corner01.caveLakes, corner11.caveLakes,
+                corner00TerrainFeatureStruct.caveLakes, corner10TerrainFeatureStruct.caveLakes,
+                corner01TerrainFeatureStruct.caveLakes, corner11TerrainFeatureStruct.caveLakes,
                 weight00, weight10, weight01, weight11);
         caveMinHeightBlocks = interpolate(
-                corner00.caveMinHeightBlocks, corner10.caveMinHeightBlocks,
-                corner01.caveMinHeightBlocks, corner11.caveMinHeightBlocks,
+                corner00TerrainFeatureStruct.caveMinHeightBlocks, corner10TerrainFeatureStruct.caveMinHeightBlocks,
+                corner01TerrainFeatureStruct.caveMinHeightBlocks, corner11TerrainFeatureStruct.caveMinHeightBlocks,
                 weight00, weight10, weight01, weight11);
         caveMaxDepthBlocks = interpolate(
-                corner00.caveMaxDepthBlocks, corner10.caveMaxDepthBlocks,
-                corner01.caveMaxDepthBlocks, corner11.caveMaxDepthBlocks,
+                corner00TerrainFeatureStruct.caveMaxDepthBlocks, corner10TerrainFeatureStruct.caveMaxDepthBlocks,
+                corner01TerrainFeatureStruct.caveMaxDepthBlocks, corner11TerrainFeatureStruct.caveMaxDepthBlocks,
                 weight00, weight10, weight01, weight11);
         caveEntrances = interpolate(
-                corner00.caveEntrances, corner10.caveEntrances,
-                corner01.caveEntrances, corner11.caveEntrances,
+                corner00TerrainFeatureStruct.caveEntrances, corner10TerrainFeatureStruct.caveEntrances,
+                corner01TerrainFeatureStruct.caveEntrances, corner11TerrainFeatureStruct.caveEntrances,
                 weight00, weight10, weight01, weight11);
 
-        blendLake(corner00, corner10, corner01, corner11, weight00, weight10, weight01, weight11);
+        blendLake(corner00TerrainFeatureStruct, corner10TerrainFeatureStruct, corner01TerrainFeatureStruct,
+                corner11TerrainFeatureStruct, weight00, weight10, weight01, weight11);
     }
 
     private static float interpolate(
@@ -139,21 +139,25 @@ public class TerrainFeatureStruct extends StructPackage {
         return value00 * weight00 + value10 * weight10 + value01 * weight01 + value11 * weight11;
     }
 
-    private void blendLayers(TerrainFeatureStruct corner, float weight) {
+    private void blendLayers(TerrainFeatureStruct cornerTerrainFeatureStruct, float weight) {
 
-        for (int i = 0; i < corner.detailLayerCount; i++)
-            addDetailLayer(corner.detailWavelengthBlocks[i], corner.detailAmplitudeBlocks[i] * weight);
+        for (int i = 0; i < cornerTerrainFeatureStruct.detailLayerCount; i++)
+            addDetailLayer(cornerTerrainFeatureStruct.detailWavelengthBlocks[i],
+                    cornerTerrainFeatureStruct.detailAmplitudeBlocks[i] * weight);
 
-        for (int i = 0; i < corner.ridgeLayerCount; i++)
-            addRidgeLayer(corner.ridgeWavelengthBlocks[i], corner.ridgeAmplitudeBlocks[i] * weight);
+        for (int i = 0; i < cornerTerrainFeatureStruct.ridgeLayerCount; i++)
+            addRidgeLayer(cornerTerrainFeatureStruct.ridgeWavelengthBlocks[i],
+                    cornerTerrainFeatureStruct.ridgeAmplitudeBlocks[i] * weight);
 
-        for (int i = 0; i < corner.cliffLayerCount; i++)
-            addCliffLayer(corner.cliffStepBlocks[i], corner.cliffStrength[i] * weight);
+        for (int i = 0; i < cornerTerrainFeatureStruct.cliffLayerCount; i++)
+            addCliffLayer(cornerTerrainFeatureStruct.cliffStepBlocks[i],
+                    cornerTerrainFeatureStruct.cliffStrength[i] * weight);
     }
 
     // Layers \\
 
     void clearLayers() {
+
         detailLayerCount = 0;
         ridgeLayerCount = 0;
         cliffLayerCount = 0;
@@ -173,7 +177,6 @@ public class TerrainFeatureStruct extends StructPackage {
         cliffLayerCount = mergeLayer(cliffStepBlocks, cliffStrength, cliffLayerCount, stepBlocks, strength);
     }
 
-    // Merges into the layer of the same scale, displacing the weakest once every layer is taken; returns the count
     private static int mergeLayer(float[] scales, float[] weights, int count, float scale, float weight) {
 
         if (weight <= 0f)
@@ -186,7 +189,7 @@ public class TerrainFeatureStruct extends StructPackage {
             }
         }
 
-        if (count < LAYERS_MAX) {
+        if (count < WorldSetting.TERRAIN_FEATURE_LAYERS_MAX) {
             scales[count] = scale;
             weights[count] = weight;
             return count + 1;
@@ -194,7 +197,7 @@ public class TerrainFeatureStruct extends StructPackage {
 
         int weakest = 0;
 
-        for (int i = 1; i < LAYERS_MAX; i++)
+        for (int i = 1; i < WorldSetting.TERRAIN_FEATURE_LAYERS_MAX; i++)
             if (weights[i] < weights[weakest])
                 weakest = i;
 
@@ -207,41 +210,42 @@ public class TerrainFeatureStruct extends StructPackage {
     }
 
     private void blendLake(
-            TerrainFeatureStruct corner00,
-            TerrainFeatureStruct corner10,
-            TerrainFeatureStruct corner01,
-            TerrainFeatureStruct corner11,
+            TerrainFeatureStruct corner00TerrainFeatureStruct,
+            TerrainFeatureStruct corner10TerrainFeatureStruct,
+            TerrainFeatureStruct corner01TerrainFeatureStruct,
+            TerrainFeatureStruct corner11TerrainFeatureStruct,
             float weight00,
             float weight10,
             float weight01,
             float weight11) {
 
-        TerrainFeatureStruct strongest = corner00;
+        TerrainFeatureStruct strongestTerrainFeatureStruct = corner00TerrainFeatureStruct;
 
-        if (corner10.lakeWeight > strongest.lakeWeight)
-            strongest = corner10;
+        if (corner10TerrainFeatureStruct.lakeWeight > strongestTerrainFeatureStruct.lakeWeight)
+            strongestTerrainFeatureStruct = corner10TerrainFeatureStruct;
 
-        if (corner01.lakeWeight > strongest.lakeWeight)
-            strongest = corner01;
+        if (corner01TerrainFeatureStruct.lakeWeight > strongestTerrainFeatureStruct.lakeWeight)
+            strongestTerrainFeatureStruct = corner01TerrainFeatureStruct;
 
-        if (corner11.lakeWeight > strongest.lakeWeight)
-            strongest = corner11;
+        if (corner11TerrainFeatureStruct.lakeWeight > strongestTerrainFeatureStruct.lakeWeight)
+            strongestTerrainFeatureStruct = corner11TerrainFeatureStruct;
 
-        lakeLevelBlocks = strongest.lakeLevelBlocks;
+        lakeLevelBlocks = strongestTerrainFeatureStruct.lakeLevelBlocks;
 
-        if (lakeLevelBlocks == LAKE_LEVEL_UNDEFINED) {
+        if (lakeLevelBlocks == WorldSetting.LAKE_LEVEL_UNDEFINED) {
             lakeWeight = 0f;
             return;
         }
 
-        lakeWeight = sharedLakeWeight(corner00, weight00)
-                + sharedLakeWeight(corner10, weight10)
-                + sharedLakeWeight(corner01, weight01)
-                + sharedLakeWeight(corner11, weight11);
+        lakeWeight = sharedLakeWeight(corner00TerrainFeatureStruct, weight00)
+                + sharedLakeWeight(corner10TerrainFeatureStruct, weight10)
+                + sharedLakeWeight(corner01TerrainFeatureStruct, weight01)
+                + sharedLakeWeight(corner11TerrainFeatureStruct, weight11);
     }
 
-    private float sharedLakeWeight(TerrainFeatureStruct corner, float weight) {
-        return corner.lakeLevelBlocks == lakeLevelBlocks ? corner.lakeWeight * weight : 0f;
+    private float sharedLakeWeight(TerrainFeatureStruct cornerTerrainFeatureStruct, float weight) {
+        return cornerTerrainFeatureStruct.lakeLevelBlocks == lakeLevelBlocks
+                ? cornerTerrainFeatureStruct.lakeWeight * weight : 0f;
     }
 
     // Accessible \\
@@ -283,7 +287,7 @@ public class TerrainFeatureStruct extends StructPackage {
     }
 
     public boolean hasCaveEntrances() {
-        return caveEntrances >= EngineSetting.CAVE_ENTRANCE_SHARE;
+        return caveEntrances >= WorldSetting.CAVE_ENTRANCE_SHARE;
     }
 
     public boolean hasCaves() {
@@ -299,6 +303,6 @@ public class TerrainFeatureStruct extends StructPackage {
     }
 
     public boolean hasLake() {
-        return lakeLevelBlocks != LAKE_LEVEL_UNDEFINED && lakeWeight > 0f;
+        return lakeLevelBlocks != WorldSetting.LAKE_LEVEL_UNDEFINED && lakeWeight > 0f;
     }
 }

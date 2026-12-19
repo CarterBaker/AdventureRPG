@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.macrochunk;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.SyncContainerPackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -42,6 +43,7 @@ public class MacroDataSyncContainer extends SyncContainerPackage {
 
     @Override
     protected void create() {
+
         this.vertices = new FloatArrayList();
         this.indices = new ShortArrayList();
         this.treeVertices = new FloatArrayList();
@@ -49,13 +51,14 @@ public class MacroDataSyncContainer extends SyncContainerPackage {
         this.treeBark = new FloatArrayList();
         this.treeLeaves = new FloatArrayList();
         this.treeImpostors = new FloatArrayList();
-        this.waterMask = new byte[EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE
-                * EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE * EngineSetting.COLOR_CHANNEL_COUNT];
+        this.waterMask = new byte[WorldSetting.MACRO_WATER_MASK_TEXELS_PER_TILE
+                * WorldSetting.MACRO_WATER_MASK_TEXELS_PER_TILE * EngineSetting.COLOR_CHANNEL_COUNT];
     }
 
     // Reset \\
 
     public void resetData() {
+
         clearGeometry();
         this.building = false;
     }
@@ -68,11 +71,14 @@ public class MacroDataSyncContainer extends SyncContainerPackage {
             return false;
 
         this.building = true;
+
         return true;
     }
 
     public void endWork() {
+
         acquire();
+
         try {
             this.building = false;
         } finally {
@@ -93,12 +99,14 @@ public class MacroDataSyncContainer extends SyncContainerPackage {
     // Geometry \\
 
     public void markBuilt(int cellsPerSide, boolean treeModels) {
+
         this.built = true;
         this.builtCellsPerSide = cellsPerSide;
         this.builtTreeModels = treeModels;
     }
 
     public void clearGeometry() {
+
         vertices.clear();
         indices.clear();
         treeVertices.clear();
@@ -139,7 +147,6 @@ public class MacroDataSyncContainer extends SyncContainerPackage {
         return treeLeaves;
     }
 
-    // The impostor instances of the trees its tree models leave to TreeImpostorRenderSystem
     public FloatArrayList getTreeImpostors() {
         return treeImpostors;
     }

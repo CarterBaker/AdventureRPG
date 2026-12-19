@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -35,18 +36,19 @@ public class MergeBranch extends BranchPackage {
     // Merge \\
 
     public void mergeChunk(ChunkInstance chunkInstance) {
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
         executeAsync(
                 threadHandle,
                 () -> {
                     try {
-                        syncContainer.acquire();
+                        chunkDataSyncContainer.acquire();
                         chunkInstance.merge();
-                        syncContainer.getData()[mergeIndex] = true;
+                        chunkDataSyncContainer.getData()[mergeIndex] = true;
                     } finally {
-                        syncContainer.release();
-                        syncContainer.endWork(ChunkDataSyncContainer.WORK_MERGE);
+                        chunkDataSyncContainer.release();
+                        chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_MERGE);
                     }
                 });
     }

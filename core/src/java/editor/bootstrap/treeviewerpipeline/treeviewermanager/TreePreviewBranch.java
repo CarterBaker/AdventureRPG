@@ -3,6 +3,7 @@ package editor.bootstrap.treeviewerpipeline.treeviewermanager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
@@ -77,14 +78,14 @@ class TreePreviewBranch extends BranchPackage {
 
         // Build
         this.model = new TreeModelStruct();
-        this.builtTreeInstance = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
-        this.builtSharedInstance = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.builtTreeInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.builtSharedInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
         this.builtImpostorLayers = new boolean[EditorSetting.TREE_VIEWER_LAYER_COUNT];
 
         // Impostor
         this.impostorLayers = new boolean[EditorSetting.TREE_VIEWER_LAYER_COUNT];
-        this.treeInstance = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
-        this.sharedInstance = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.treeInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.sharedInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
     }
 
     @Override
@@ -166,8 +167,8 @@ class TreePreviewBranch extends BranchPackage {
 
             builtHeight = Math.max(
                     Math.max(tree.getShape().getMaxY(), treeHandle.getImpostor() != null
-                            ? builtSharedInstance[EngineSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT]
-                                    + builtSharedInstance[EngineSetting.TREE_IMPOSTOR_RADIUS_FLOAT]
+                            ? builtSharedInstance[WorldSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT]
+                                    + builtSharedInstance[WorldSetting.TREE_IMPOSTOR_RADIUS_FLOAT]
                             : 0f),
                     EditorSetting.TREE_VIEWER_MIN_FRAME_BLOCKS);
         } finally {
@@ -187,7 +188,7 @@ class TreePreviewBranch extends BranchPackage {
         if (builtImpostorLayers[level])
             return;
 
-        if (level == EngineSetting.TREE_LOD_FULL) {
+        if (level == WorldSetting.TREE_LOD_FULL) {
             treeManager.buildShapeGeometry(tree.getShape(), layer.getBuiltBark(), layer.getBuiltLeaves());
             return;
         }
@@ -201,7 +202,7 @@ class TreePreviewBranch extends BranchPackage {
         boolean written = TreeLodUtility.writeImpostorInstance(
                 tree.getTreeHandle(), tree.getSeed(), tree.getMatureHeight(), tree.getAge(), 0L, 0L, 0f, out, 0);
 
-        out[EngineSetting.TREE_IMPOSTOR_TURN_FLOAT] = 0f;
+        out[WorldSetting.TREE_IMPOSTOR_TURN_FLOAT] = 0f;
 
         return written;
     }

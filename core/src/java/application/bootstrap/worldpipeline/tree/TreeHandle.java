@@ -14,7 +14,7 @@ public class TreeHandle extends HandlePackage {
     private TreeData treeData;
 
     // Impostor
-    private volatile TreeImpostorStruct impostor;
+    private volatile TreeImpostorStruct treeImpostorStruct;
 
     // Constructor \\
 
@@ -49,11 +49,11 @@ public class TreeHandle extends HandlePackage {
     }
 
     public TreeImpostorStruct getImpostor() {
-        return impostor;
+        return treeImpostorStruct;
     }
 
-    public void setImpostor(TreeImpostorStruct impostor) {
-        this.impostor = impostor;
+    public void setImpostor(TreeImpostorStruct treeImpostorStruct) {
+        this.treeImpostorStruct = treeImpostorStruct;
     }
 
     public TreeForm getForm() {

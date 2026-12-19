@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.exposuremanager.ExposureManager;
 import application.bootstrap.oceanpipeline.turbulencemanager.TurbulenceManager;
 import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
@@ -16,6 +17,7 @@ import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.bootstrap.weatherpipeline.precipitationmanager.PrecipitationManager;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.grid.GridRangeStruct;
 import application.bootstrap.worldpipeline.gridslot.GridSlotDetailLevel;
@@ -59,28 +61,30 @@ class GridBuildSystem extends SystemPackage {
     private int chunkPoolMaxOverflow;
 
     // Base UBO Handles
-    private UBOHandle timeDataBase;
-    private UBOHandle sunLightBase;
-    private UBOHandle moonLightBase;
-    private UBOHandle skyColorBase;
-    private UBOHandle celestialDataBase;
-    private UBOHandle weatherMapBase;
-    private UBOHandle windDataBase;
-    private UBOHandle precipitationDataBase;
-    private UBOHandle oceanDataBase;
-    private UBOHandle settingsDataBase;
+    private UBOHandle timeBaseUBOHandle;
+    private UBOHandle sunLightBaseUBOHandle;
+    private UBOHandle moonLightBaseUBOHandle;
+    private UBOHandle skyColorBaseUBOHandle;
+    private UBOHandle celestialBaseUBOHandle;
+    private UBOHandle weatherMapBaseUBOHandle;
+    private UBOHandle windBaseUBOHandle;
+    private UBOHandle precipitationBaseUBOHandle;
+    private UBOHandle oceanBaseUBOHandle;
+    private UBOHandle settingsBaseUBOHandle;
 
     // Internal \\
 
     @Override
     protected void create() {
+
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.megaChunkSize = EngineSetting.MEGA_CHUNK_SIZE;
-        this.chunkPoolMaxOverflow = EngineSetting.CHUNK_POOL_MAX_OVERFLOW;
+        this.chunkPoolMaxOverflow = WorldSetting.CHUNK_POOL_MAX_OVERFLOW;
     }
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.textureManager = get(TextureManager.class);
         this.clockManager = get(ClockManager.class);
@@ -94,27 +98,28 @@ class GridBuildSystem extends SystemPackage {
 
     @Override
     protected void awake() {
-        this.timeDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.UBO_TIME_DATA_NAME);
-        this.sunLightBase = uboManager.getUBOHandleFromUBOName(EngineSetting.SUN_LIGHT_UBO);
-        this.moonLightBase = uboManager.getUBOHandleFromUBOName(EngineSetting.MOON_LIGHT_UBO);
-        this.skyColorBase = uboManager.getUBOHandleFromUBOName(EngineSetting.SKY_COLOR_UBO);
-        this.celestialDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.CELESTIAL_DATA_UBO);
-        this.weatherMapBase = uboManager.getUBOHandleFromUBOName(EngineSetting.WEATHER_MAP_UBO);
-        this.windDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.WIND_DATA_UBO);
-        this.precipitationDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.PRECIPITATION_DATA_UBO);
-        this.oceanDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.OCEAN_DATA_UBO);
-        this.settingsDataBase = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
+
+        this.timeBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.UBO_TIME_DATA_NAME);
+        this.sunLightBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.SUN_LIGHT_UBO);
+        this.moonLightBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.MOON_LIGHT_UBO);
+        this.skyColorBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.SKY_COLOR_UBO);
+        this.celestialBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.CELESTIAL_DATA_UBO);
+        this.weatherMapBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.WEATHER_MAP_UBO);
+        this.windBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.WIND_DATA_UBO);
+        this.precipitationBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.PRECIPITATION_DATA_UBO);
+        this.oceanBaseUBOHandle = uboManager.getUBOHandleFromUBOName(OceanSetting.OCEAN_DATA_UBO);
+        this.settingsBaseUBOHandle = uboManager.getUBOHandleFromUBOName(EngineSetting.SETTINGS_UBO);
     }
 
     // Build \\
 
     GridInstance buildGrid(
-            EntityInstance focalEntity,
+            EntityInstance focalEntityInstance,
             WindowInstance windowInstance,
-            FBOInstance renderTargetFbo,
-            GridRangeStruct range) {
+            FBOInstance renderTargetFBOInstance,
+            GridRangeStruct gridRangeStruct) {
 
-        int renderDistance = range.getRenderDistance();
+        int renderDistance = gridRangeStruct.getRenderDistance();
         float radius = calculateRadius(renderDistance);
         float radiusSquared = radius * radius;
 
@@ -136,9 +141,9 @@ class GridBuildSystem extends SystemPackage {
         int prioritySlotCount = countPrioritySlots(loadOrder, gridSlots);
 
         gridInstance.constructor(
-                focalEntity,
+                focalEntityInstance,
                 windowInstance,
-                renderTargetFbo,
+                renderTargetFBOInstance,
                 totalSlots,
                 loadOrder,
                 immediateSlotCount,
@@ -146,26 +151,26 @@ class GridBuildSystem extends SystemPackage {
                 gridCoordinates,
                 gridSlots,
                 radiusSquared,
-                range,
-                uboManager.createUBOInstance(settingsDataBase),
+                gridRangeStruct,
+                uboManager.createUBOInstance(settingsBaseUBOHandle),
                 maxChunks,
                 clockManager.createClockInstance(),
-                uboManager.createUBOInstance(timeDataBase),
-                uboManager.createUBOInstance(sunLightBase),
-                uboManager.createUBOInstance(moonLightBase),
-                uboManager.createUBOInstance(skyColorBase),
-                uboManager.createUBOInstance(celestialDataBase),
-                uboManager.createUBOInstance(weatherMapBase),
+                uboManager.createUBOInstance(timeBaseUBOHandle),
+                uboManager.createUBOInstance(sunLightBaseUBOHandle),
+                uboManager.createUBOInstance(moonLightBaseUBOHandle),
+                uboManager.createUBOInstance(skyColorBaseUBOHandle),
+                uboManager.createUBOInstance(celestialBaseUBOHandle),
+                uboManager.createUBOInstance(weatherMapBaseUBOHandle),
                 weatherPatternManager.createLocalWeatherInstance(),
                 weatherPatternManager.createTemperatureInstance(),
                 windManager.createWindInstance(),
-                uboManager.createUBOInstance(windDataBase),
+                uboManager.createUBOInstance(windBaseUBOHandle),
                 precipitationManager.createPrecipitationInstance(),
-                uboManager.createUBOInstance(precipitationDataBase),
+                uboManager.createUBOInstance(precipitationBaseUBOHandle),
                 turbulenceManager.createTurbulenceInstance(),
                 exposureManager.createExposureInstance(),
                 waveManager.createWaveInstance(),
-                uboManager.createUBOInstance(oceanDataBase));
+                uboManager.createUBOInstance(oceanBaseUBOHandle));
 
         pushRenderSettings(gridInstance);
 
@@ -208,28 +213,29 @@ class GridBuildSystem extends SystemPackage {
 
     // Render Settings \\
 
-    // The grid's own reach for its shaders, so the fog's seam lands on the rim this grid actually draws
     void pushRenderSettings(GridInstance gridInstance) {
 
-        UBOInstance settingsData = gridInstance.getSettingsDataUBO();
+        UBOInstance settingsUBOInstance = gridInstance.getSettingsDataUBO();
 
-        settingsData.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE, (float) gridInstance.getRenderDistance());
-        settingsData.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
-        settingsData.updateUniform(ShaderSetting.UNIFORM_TEXTURE_ANISOTROPY, textureManager.getTextureAnisotropy());
-        uboManager.push(settingsData);
+        settingsUBOInstance.updateUniform(EngineSetting.UNIFORM_RENDER_DISTANCE,
+                (float) gridInstance.getRenderDistance());
+        settingsUBOInstance.updateUniform(EngineSetting.UNIFORM_DETAIL_RADIUS, (float) settings.detailRadius);
+        settingsUBOInstance.updateUniform(ShaderSetting.UNIFORM_TEXTURE_ANISOTROPY,
+                textureManager.getTextureAnisotropy());
+        uboManager.push(settingsUBOInstance);
     }
 
     // Radius \\
 
     private float calculateRadius(int renderDistance) {
-        return renderDistance / 2f;
+        return renderDistance * EngineSetting.HALF;
     }
 
     // Load Order \\
 
     private long[] assignLoadOrder(int renderDistance) {
 
-        int half = renderDistance / 2;
+        int half = renderDistance / EngineSetting.RADIUS_SIDES;
         float radius = calculateRadius(renderDistance);
         float radiusSquared = radius * radius;
 
@@ -246,7 +252,7 @@ class GridBuildSystem extends SystemPackage {
                     continue;
 
                 coordinates.add(Coordinate2Long.pack(x, y));
-                sortScratch[count] = ((long) distanceSq << 32) | (count & 0xFFFFFFFFL);
+                sortScratch[count] = Coordinate2Long.pack(distanceSq, count);
                 count++;
             }
         }
@@ -256,7 +262,8 @@ class GridBuildSystem extends SystemPackage {
         long[] sorted = new long[count];
 
         for (int i = 0; i < count; i++) {
-            int coordIndex = (int) (sortScratch[i] & 0xFFFFFFFFL);
+            int coordIndex = Coordinate2Long.unpackY(sortScratch[i]);
+
             sorted[i] = coordinates.getLong(coordIndex);
         }
 
@@ -281,7 +288,7 @@ class GridBuildSystem extends SystemPackage {
 
         Long2ObjectOpenHashMap<GridSlotHandle> gridSlots = new Long2ObjectOpenHashMap<>();
 
-        UBOHandle baseUBO = uboManager.getUBOHandleFromUBOName(EngineSetting.GRID_COORDINATE_UBO);
+        UBOHandle baseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.GRID_COORDINATE_UBO);
 
         LongIterator it = gridCoordinates.iterator();
 
@@ -289,7 +296,7 @@ class GridBuildSystem extends SystemPackage {
 
             long gridCoordinate = it.nextLong();
 
-            UBOInstance slotUBO = uboManager.createUBOInstance(baseUBO);
+            UBOInstance slotUBOInstance = uboManager.createUBOInstance(baseUBOHandle);
 
             int chunkX = Coordinate2Long.unpackX(gridCoordinate);
             int chunkY = Coordinate2Long.unpackY(gridCoordinate);
@@ -298,31 +305,32 @@ class GridBuildSystem extends SystemPackage {
             int gridY = chunkY * chunkSize;
 
             float absoluteChunkDistance = (float) Math.sqrt(chunkX * chunkX + chunkY * chunkY);
-            GridSlotDetailLevel detailLevel = GridSlotDetailLevel.getDetailLevelForDistance(absoluteChunkDistance);
+            GridSlotDetailLevel gridSlotDetailLevel =
+                    GridSlotDetailLevel.getDetailLevelForDistance(absoluteChunkDistance);
 
             float chunkDistanceFromCenter = chunkX * chunkX + chunkY * chunkY;
             float chunkAngleFromCenter = (float) Math.atan2(chunkY, chunkX);
 
-            float halfMega = megaChunkSize / 2f;
+            float halfMega = megaChunkSize * EngineSetting.HALF;
             float mcx = chunkX + halfMega;
             float mcy = chunkY + halfMega;
             float megaDistanceFromCenter = mcx * mcx + mcy * mcy;
             float megaAngleFromCenter = (float) Math.atan2(mcy, mcx);
 
-            slotUBO.updateUniform(EngineSetting.UNIFORM_GRID_POSITION, new Vector2(gridX, gridY));
-            slotUBO.updateUniform(EngineSetting.UNIFORM_DISTANCE_FROM_CENTER, chunkDistanceFromCenter);
-            uboManager.push(slotUBO);
+            slotUBOInstance.updateUniform(EngineSetting.UNIFORM_GRID_POSITION, new Vector2(gridX, gridY));
+            slotUBOInstance.updateUniform(EngineSetting.UNIFORM_DISTANCE_FROM_CENTER, chunkDistanceFromCenter);
+            uboManager.push(slotUBOInstance);
 
             gridSlots.putIfAbsent(
                     gridCoordinate,
                     createGridSlotHandle(
                             gridCoordinate,
-                            slotUBO,
+                            slotUBOInstance,
                             chunkDistanceFromCenter,
                             chunkAngleFromCenter,
                             megaDistanceFromCenter,
                             megaAngleFromCenter,
-                            detailLevel,
+                            gridSlotDetailLevel,
                             gridInstance));
         }
 
@@ -331,32 +339,32 @@ class GridBuildSystem extends SystemPackage {
 
     private GridSlotHandle createGridSlotHandle(
             long gridCoordinate,
-            UBOInstance slotUBO,
+            UBOInstance slotUBOInstance,
             float chunkDistanceFromCenter,
             float chunkAngleFromCenter,
             float megaDistanceFromCenter,
             float megaAngleFromCenter,
-            GridSlotDetailLevel detailLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             GridInstance gridInstance) {
 
-        GridSlotHandle handle = create(GridSlotHandle.class);
-        handle.constructor(
+        GridSlotHandle gridSlotHandle = create(GridSlotHandle.class);
+
+        gridSlotHandle.constructor(
                 gridCoordinate,
-                slotUBO,
+                slotUBOInstance,
                 chunkDistanceFromCenter,
                 chunkAngleFromCenter,
                 megaDistanceFromCenter,
                 megaAngleFromCenter,
-                detailLevel,
+                gridSlotDetailLevel,
                 gridInstance);
 
-        return handle;
+        return gridSlotHandle;
     }
 
     // Covered Slots \\
 
     private void populateCoveredSlots(Long2ObjectOpenHashMap<GridSlotHandle> gridSlots) {
-
         for (Long2ObjectOpenHashMap.Entry<GridSlotHandle> entry : gridSlots.long2ObjectEntrySet()) {
 
             long gridCoordinate = entry.getLongKey();
@@ -369,10 +377,10 @@ class GridBuildSystem extends SystemPackage {
                 for (int y = 0; y < megaChunkSize; y++) {
 
                     long coveredCoordinate = Coordinate2Long.pack(originX + x, originY + y);
-                    GridSlotHandle coveredSlot = gridSlots.get(coveredCoordinate);
+                    GridSlotHandle coveredGridSlotHandle = gridSlots.get(coveredCoordinate);
 
-                    if (coveredSlot != null)
-                        gridSlotHandle.getCoveredSlots().add(coveredSlot);
+                    if (coveredGridSlotHandle != null)
+                        gridSlotHandle.getCoveredSlots().add(coveredGridSlotHandle);
                 }
             }
         }

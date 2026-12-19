@@ -55,12 +55,16 @@ public class BiomeHandle extends HandlePackage {
     }
 
     public ObjectArrayList<String> getWeatherNamesForSeason(String seasonName) {
+
         ObjectArrayList<String> names = biomeData.getWeatherNamesForSeason(seasonName);
+
         return names != null ? names : EMPTY_NAMES;
     }
 
     public FloatArrayList getWeatherChancesForSeason(String seasonName) {
+
         FloatArrayList chances = biomeData.getWeatherChancesForSeason(seasonName);
+
         return chances != null ? chances : EMPTY_CHANCES;
     }
 
@@ -224,7 +228,6 @@ public class BiomeHandle extends HandlePackage {
         return biomeData.hasAwayLife();
     }
 
-    // How readily beings who roam the world are found on it, from 0 to 1
     public float getHabitability() {
         return biomeData.getHabitability();
     }

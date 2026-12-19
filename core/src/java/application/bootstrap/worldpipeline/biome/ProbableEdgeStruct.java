@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class ProbableEdgeStruct extends StructPackage {
@@ -18,12 +18,12 @@ public class ProbableEdgeStruct extends StructPackage {
      */
 
     public static final ProbableEdgeStruct DEFAULT = new ProbableEdgeStruct(
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_SHARE,
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_WAVELENGTH,
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_RISE,
-            EngineSetting.BIOME_PROBABLE_DEFAULT_EDGE_ROUGHNESS);
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_BAND,
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_SHARE,
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_WAVELENGTH,
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_SHARP_RISE,
+            WorldSetting.BIOME_PROBABLE_DEFAULT_EDGE_ROUGHNESS);
 
     private final float softBand;
     private final float sharpBand;

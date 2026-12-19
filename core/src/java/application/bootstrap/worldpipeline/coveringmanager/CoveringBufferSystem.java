@@ -5,6 +5,7 @@ import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.graphics.color.PackedColorUtility;
@@ -42,28 +43,28 @@ class CoveringBufferSystem extends SystemPackage {
     private Vector4[] coveringRevealTintable;
     private Vector4Int[] coveringRevealShares;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Table
-        this.coveringTiles = new Vector4[EngineSetting.COVERING_ID_COUNT];
-        this.coveringStyle = new Vector4[EngineSetting.COVERING_ID_COUNT];
+        this.coveringTiles = new Vector4[WorldSetting.COVERING_ID_COUNT];
+        this.coveringStyle = new Vector4[WorldSetting.COVERING_ID_COUNT];
 
-        for (int i = 0; i < EngineSetting.COVERING_ID_COUNT; i++) {
+        for (int i = 0; i < WorldSetting.COVERING_ID_COUNT; i++) {
             coveringTiles[i] = new Vector4(
-                    EngineSetting.COVERING_TILE_NONE, EngineSetting.COVERING_TILE_NONE,
-                    EngineSetting.COVERING_TILE_NONE, EngineSetting.COVERING_TILE_NONE);
+                    WorldSetting.COVERING_TILE_NONE, WorldSetting.COVERING_TILE_NONE,
+                    WorldSetting.COVERING_TILE_NONE, WorldSetting.COVERING_TILE_NONE);
             coveringStyle[i] = new Vector4();
         }
 
         // Reveal
-        this.coveringRevealColor = new Vector4[EngineSetting.COVERING_FACE_COUNT];
-        this.coveringRevealTintable = new Vector4[EngineSetting.COVERING_FACE_COUNT];
-        this.coveringRevealShares = new Vector4Int[EngineSetting.COVERING_FACE_COUNT];
+        this.coveringRevealColor = new Vector4[WorldSetting.COVERING_FACE_COUNT];
+        this.coveringRevealTintable = new Vector4[WorldSetting.COVERING_FACE_COUNT];
+        this.coveringRevealShares = new Vector4Int[WorldSetting.COVERING_FACE_COUNT];
 
-        for (int i = 0; i < EngineSetting.COVERING_FACE_COUNT; i++) {
+        for (int i = 0; i < WorldSetting.COVERING_FACE_COUNT; i++) {
             coveringRevealColor[i] = new Vector4();
             coveringRevealTintable[i] = new Vector4();
             coveringRevealShares[i] = new Vector4Int();
@@ -72,6 +73,7 @@ class CoveringBufferSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
         this.textureManager = get(TextureManager.class);
     }
@@ -88,28 +90,29 @@ class CoveringBufferSystem extends SystemPackage {
                 writeCovering(coveringID, coveringHandle);
         }
 
-        UBOHandle ubo = uboManager.getUBOHandleFromUBOName(EngineSetting.COVERING_DATA_UBO);
+        UBOHandle uboHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.COVERING_DATA_UBO);
 
-        ubo.updateUniform(EngineSetting.UNIFORM_COVERING_TILES, coveringTiles);
-        ubo.updateUniform(EngineSetting.UNIFORM_COVERING_STYLE, coveringStyle);
-        ubo.updateUniform(EngineSetting.UNIFORM_COVERING_REVEAL_COLOR, coveringRevealColor);
-        ubo.updateUniform(EngineSetting.UNIFORM_COVERING_REVEAL_TINTABLE, coveringRevealTintable);
-        ubo.updateUniform(EngineSetting.UNIFORM_COVERING_REVEAL_SHARES, coveringRevealShares);
-        uboManager.push(ubo);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_COVERING_TILES, coveringTiles);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_COVERING_STYLE, coveringStyle);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_COVERING_REVEAL_COLOR, coveringRevealColor);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_COVERING_REVEAL_TINTABLE, coveringRevealTintable);
+        uboHandle.updateUniform(WorldSetting.UNIFORM_COVERING_REVEAL_SHARES, coveringRevealShares);
+        uboManager.push(uboHandle);
     }
 
     private void writeCovering(int coveringID, CoveringHandle coveringHandle) {
 
-        TextureHandle topTexture = textureManager.getTextureHandleFromTileID(coveringHandle.getTopTileID());
+        TextureHandle topTextureHandle = textureManager.getTextureHandleFromTileID(coveringHandle.getTopTileID());
         Vector4 tiles = coveringTiles[coveringID];
-        int faceID = coveringID * EngineSetting.COVERING_FACES_PER_COVERING;
+        int faceID = coveringID * WorldSetting.COVERING_FACES_PER_COVERING;
 
-        tiles.x = topTexture.getTileID();
+        tiles.x = topTextureHandle.getTileID();
         writeReveal(faceID, coveringHandle.getTopReveal());
 
         if (coveringHandle.hasSide()) {
-            TextureHandle sideTexture = textureManager.getTextureHandleFromTileID(coveringHandle.getSideTileID());
-            tiles.z = sideTexture.getTileID();
+            TextureHandle sideTextureHandle = textureManager.getTextureHandleFromTileID(coveringHandle.getSideTileID());
+
+            tiles.z = sideTextureHandle.getTileID();
             writeReveal(faceID + 1, coveringHandle.getSideReveal());
         }
 
@@ -118,20 +121,22 @@ class CoveringBufferSystem extends SystemPackage {
 
     // Reveal \\
 
-    private void writeReveal(int faceID, TextureRevealStruct reveal) {
+    private void writeReveal(int faceID, TextureRevealStruct textureRevealStruct) {
 
-        writeColor(coveringRevealColor[faceID], reveal.getRevealColor());
-        writeColor(coveringRevealTintable[faceID], reveal.getTintableColor());
+        writeColor(coveringRevealColor[faceID], textureRevealStruct.getRevealColor());
+        writeColor(coveringRevealTintable[faceID], textureRevealStruct.getTintableColor());
 
         Vector4Int shares = coveringRevealShares[faceID];
+
         shares.set(
-                CoverageUtility.packRevealShares(reveal, 0),
-                CoverageUtility.packRevealShares(reveal, 1),
-                CoverageUtility.packRevealShares(reveal, 2),
-                CoverageUtility.packRevealShares(reveal, 3));
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_X),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_Y),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_Z),
+                CoverageUtility.packRevealShares(textureRevealStruct, EngineSetting.AXIS_W));
     }
 
     private void writeColor(Vector4 target, int packedColor) {
+
         target.x = PackedColorUtility.red(packedColor) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
         target.y = PackedColorUtility.green(packedColor) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
         target.z = PackedColorUtility.blue(packedColor) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;

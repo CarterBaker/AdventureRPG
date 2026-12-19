@@ -1,11 +1,12 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
-import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
+import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -14,7 +15,6 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -103,7 +103,7 @@ class SettlementSiteBranch extends BranchPackage {
 
     // The settlement cell a wrapped block column falls in, along either axis
     int resolveCell(long wrappedBlock) {
-        return (int) (wrappedBlock / EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS);
+        return (int) (wrappedBlock / WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS);
     }
 
     // Placed \\
@@ -165,18 +165,18 @@ class SettlementSiteBranch extends BranchPackage {
 
     private SettlementSiteStruct resolveNaturalSite(WorldHandle worldHandle, int cellX, int cellZ) {
 
-        long seed = worldHandle.getSeed() ^ EngineSetting.SETTLEMENT_SITE_SALT;
+        long seed = worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_SITE_SALT;
 
-        if (roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_CHANCE_SALT) >= EngineSetting.SETTLEMENT_CELL_CHANCE)
+        if (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_CHANCE_SALT) >= WorldSetting.SETTLEMENT_CELL_CHANCE)
             return null;
 
-        int cellSize = EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
-        int margin = EngineSetting.SETTLEMENT_CELL_MARGIN_BLOCKS;
+        int cellSize = WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        int margin = WorldSetting.SETTLEMENT_CELL_MARGIN_BLOCKS;
         int usable = cellSize - 2 * margin;
         long centerX = (long) cellX * cellSize + margin + Math.min(usable - 1,
-                (int) (roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_OFFSET_X_SALT) * usable));
+                (int) (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_OFFSET_X_SALT) * usable));
         long centerZ = (long) cellZ * cellSize + margin + Math.min(usable - 1,
-                (int) (roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_OFFSET_Z_SALT) * usable));
+                (int) (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_OFFSET_Z_SALT) * usable));
 
         ObjectList<String> allowed = sampleArchitectureNames(worldHandle, centerX, centerZ);
 
@@ -184,10 +184,10 @@ class SettlementSiteBranch extends BranchPackage {
             return null;
 
         int pick = Math.min(allowed.size() - 1,
-                (int) (roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_ARCHITECTURE_SALT) * allowed.size()));
+                (int) (roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_ARCHITECTURE_SALT) * allowed.size()));
         ArchitectureHandle architectureHandle = resolveArchitecture(allowed.get(pick), worldHandle.getWorldName());
         LayoutHandle layoutHandle = settlementManager.drawLayout(
-                architectureHandle, roll(seed, cellX, cellZ, EngineSetting.SETTLEMENT_TYPE_SALT));
+                architectureHandle, roll(seed, cellX, cellZ, WorldSetting.SETTLEMENT_TYPE_SALT));
 
         if (layoutHandle == null || !standsOnGround(worldHandle, layoutHandle, centerX, centerZ))
             return null;
@@ -206,22 +206,22 @@ class SettlementSiteBranch extends BranchPackage {
 
         int center = layoutManager.probeGround(worldHandle, centerX, centerZ);
 
-        if (center == EngineSetting.LAYOUT_GROUND_FLOODED
+        if (center == WorldSetting.LAYOUT_GROUND_FLOODED
                 || center < layoutHandle.getMinGroundHeightBlocks()
                 || center > layoutHandle.getMaxGroundHeightBlocks())
             return false;
 
-        double reach = layoutHandle.getRadiusBlocks() * EngineSetting.SETTLEMENT_SLOPE_PROBE_FRACTION;
+        double reach = layoutHandle.getRadiusBlocks() * WorldSetting.SETTLEMENT_SLOPE_PROBE_FRACTION;
         int lowest = center;
         int highest = center;
 
-        for (int i = 0; i < EngineSetting.SETTLEMENT_SLOPE_PROBES; i++) {
+        for (int i = 0; i < WorldSetting.SETTLEMENT_SLOPE_PROBES; i++) {
 
-            double angle = Math.PI * 2.0 * i / EngineSetting.SETTLEMENT_SLOPE_PROBES;
+            double angle = Math.PI * 2.0 * i / WorldSetting.SETTLEMENT_SLOPE_PROBES;
             int ground = layoutManager.probeGround(
                     worldHandle, centerX + Math.cos(angle) * reach, centerZ + Math.sin(angle) * reach);
 
-            if (ground == EngineSetting.LAYOUT_GROUND_FLOODED)
+            if (ground == WorldSetting.LAYOUT_GROUND_FLOODED)
                 return false;
 
             lowest = Math.min(lowest, ground);
@@ -258,12 +258,12 @@ class SettlementSiteBranch extends BranchPackage {
     }
 
     private long resolveSeed(WorldHandle worldHandle, int cellX, int cellZ) {
-        return BiomeFieldUtility.hashCell(worldHandle.getSeed() ^ EngineSetting.SETTLEMENT_PLAN_SALT, cellX, cellZ);
+        return BiomeFieldUtility.hashCell(worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_PLAN_SALT, cellX, cellZ);
     }
 
     // A numbered layout plans the same settlement in any world and any cell
     private long resolveLayoutSeed(int layout) {
-        return BiomeFieldUtility.hashCell(EngineSetting.SETTLEMENT_LAYOUT_SALT, layout, 0);
+        return BiomeFieldUtility.hashCell(WorldSetting.SETTLEMENT_LAYOUT_SALT, layout, 0);
     }
 
     private float roll(long seed, int cellX, int cellZ, long salt) {

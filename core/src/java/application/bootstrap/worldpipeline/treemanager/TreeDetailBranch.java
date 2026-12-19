@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
@@ -41,7 +42,7 @@ class TreeDetailBranch extends BranchPackage {
     private TreeRegistryBranch treeRegistryBranch;
     private TreeRebuildBranch treeRebuildBranch;
 
-    // Anchors — all five guarded by anchorChunks
+    // Anchors
     private LongArrayList anchorChunks;
     private ObjectArrayList<WorldHandle> anchorWorlds;
     private IntArrayList anchorReachesSq;
@@ -51,12 +52,12 @@ class TreeDetailBranch extends BranchPackage {
     // Settings
     private int chunkSize;
 
-    // Walk — and the revision that moves whenever a judged tree's LOD changes
+    // Walk
     private ObjectArrayList<TreeInstance> trees;
     private float sinceCheck;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -77,6 +78,7 @@ class TreeDetailBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.treeRegistryBranch = get(TreeRegistryBranch.class);
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
@@ -88,7 +90,7 @@ class TreeDetailBranch extends BranchPackage {
 
         sinceCheck += deltaTime;
 
-        if (!publishAnchors() && sinceCheck < EngineSetting.TREE_DETAIL_CHECK_SECONDS)
+        if (!publishAnchors() && sinceCheck < WorldSetting.TREE_DETAIL_CHECK_SECONDS)
             return;
 
         sinceCheck = 0f;
@@ -100,29 +102,28 @@ class TreeDetailBranch extends BranchPackage {
         trees.clear();
     }
 
-    // A tree whose LOD changed is redrawn at its new one; one passing between impostor levels changes only its
-    // instance, never what any chunk or mega draws
-    private void judge(TreeInstance tree) {
+    private void judge(TreeInstance treeInstance) {
 
-        int lod = resolveLod(tree.getWorldHandle(), tree.getRootChunkCoordinate(), tree.getLod());
+        int lod =
+                resolveLod(treeInstance.getWorldHandle(), treeInstance.getRootChunkCoordinate(), treeInstance.getLod());
 
-        if (lod == tree.getLod())
+        if (lod == treeInstance.getLod())
             return;
 
-        boolean impostor = TreeLodUtility.isImpostor(tree.getTreeHandle(), tree.getLod(), tree.isAltered());
+        boolean impostor = TreeLodUtility.isImpostor(treeInstance.getTreeHandle(), treeInstance.getLod(),
+                treeInstance.isAltered());
 
-        tree.setLod(lod);
+        treeInstance.setLod(lod);
         revision++;
 
-        if (impostor && TreeLodUtility.isImpostor(tree.getTreeHandle(), lod, tree.isAltered()))
+        if (impostor && TreeLodUtility.isImpostor(treeInstance.getTreeHandle(), lod, treeInstance.isAltered()))
             return;
 
-        treeRebuildBranch.rebuildTree(tree, false);
+        treeRebuildBranch.rebuildTree(treeInstance, false);
     }
 
     // Anchors \\
 
-    // True when a grid moved, came or went, or its distance changed, the anchors then published anew
     private boolean publishAnchors() {
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
@@ -140,15 +141,15 @@ class TreeDetailBranch extends BranchPackage {
 
             for (int i = 0; i < grids.size(); i++) {
 
-                GridInstance grid = grids.get(i);
-                int distance = grid.getTreeDetailDistance();
-                int keep = distance + EngineSetting.TREE_DETAIL_KEEP_CHUNKS;
+                GridInstance gridInstance = grids.get(i);
+                int distance = gridInstance.getTreeDetailDistance();
+                int keep = distance + WorldSetting.TREE_DETAIL_KEEP_CHUNKS;
 
-                anchorChunks.add(grid.getActiveChunkCoordinate());
-                anchorWorlds.add(grid.getWorldHandle());
+                anchorChunks.add(gridInstance.getActiveChunkCoordinate());
+                anchorWorlds.add(gridInstance.getWorldHandle());
                 anchorReachesSq.add(distance * distance);
                 anchorKeepsSq.add(keep * keep);
-                anchorSharedLevels.add(grid.getTreeSharedLevel());
+                anchorSharedLevels.add(gridInstance.getTreeSharedLevel());
             }
 
             return true;
@@ -162,13 +163,13 @@ class TreeDetailBranch extends BranchPackage {
 
         for (int i = 0; i < grids.size(); i++) {
 
-            GridInstance grid = grids.get(i);
-            int distance = grid.getTreeDetailDistance();
+            GridInstance gridInstance = grids.get(i);
+            int distance = gridInstance.getTreeDetailDistance();
 
-            if (grid.getActiveChunkCoordinate() != anchorChunks.getLong(i)
-                    || grid.getWorldHandle() != anchorWorlds.get(i)
+            if (gridInstance.getActiveChunkCoordinate() != anchorChunks.getLong(i)
+                    || gridInstance.getWorldHandle() != anchorWorlds.get(i)
                     || distance * distance != anchorReachesSq.getInt(i)
-                    || grid.getTreeSharedLevel() != anchorSharedLevels.getInt(i))
+                    || gridInstance.getTreeSharedLevel() != anchorSharedLevels.getInt(i))
                 return true;
         }
 
@@ -177,16 +178,14 @@ class TreeDetailBranch extends BranchPackage {
 
     // Detail \\
 
-    // Any thread — a tree first grown takes its LOD from where the grids stand now
-    void adopt(TreeInstance tree) {
-        tree.setLod(resolveLod(tree.getWorldHandle(), tree.getRootChunkCoordinate(), EngineSetting.TREE_LOD_NONE));
+    // Any thread
+    void adopt(TreeInstance treeInstance) {
+        treeInstance.setLod(resolveLod(treeInstance.getWorldHandle(), treeInstance.getRootChunkCoordinate(),
+                WorldSetting.TREE_LOD_NONE));
     }
 
-    // Any thread — the LOD a tree rooted in a chunk is drawn at, judged against the nearest anchor in its world and
-    // held near its current one, TREE_LOD_NONE holding to none; the finest coarse level while no grid stands in its
-    // world
+    // Any thread
     int resolveLod(WorldHandle worldHandle, long rootChunk, int currentLod) {
-
         synchronized (anchorChunks) {
 
             int nearest = EngineSetting.INDEX_NOT_FOUND;
@@ -209,18 +208,18 @@ class TreeDetailBranch extends BranchPackage {
             }
 
             if (nearest == EngineSetting.INDEX_NOT_FOUND)
-                return EngineSetting.TREE_LOD_FULL + 1;
+                return WorldSetting.TREE_LOD_FULL + 1;
 
             int sharedLevel = anchorSharedLevels.getInt(nearest);
-            int currentLevel = currentLod == EngineSetting.TREE_LOD_IMPOSTOR
+            int currentLevel = currentLod == WorldSetting.TREE_LOD_IMPOSTOR
                     ? Math.min(sharedLevel, EngineSetting.TREE_LOD_LEVEL_COUNT - 1)
                     : currentLod;
-            int reachSq = currentLevel == EngineSetting.TREE_LOD_FULL
+            int reachSq = currentLevel == WorldSetting.TREE_LOD_FULL
                     ? anchorKeepsSq.getInt(nearest)
                     : anchorReachesSq.getInt(nearest);
 
             if (nearestSq <= reachSq)
-                return EngineSetting.TREE_LOD_FULL;
+                return WorldSetting.TREE_LOD_FULL;
 
             int level = TreeLodUtility.resolveLevel((float) Math.sqrt(nearestSq) * chunkSize, currentLevel);
 

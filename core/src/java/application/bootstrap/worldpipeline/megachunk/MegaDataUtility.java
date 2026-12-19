@@ -15,40 +15,40 @@ public final class MegaDataUtility extends EngineUtility {
 
     // Load \\
 
-    public static MegaData nextToLoad(boolean[] flags, GridSlotDetailLevel slotLevel) {
+    public static MegaData nextToLoad(boolean[] flags, GridSlotDetailLevel gridSlotDetailLevel) {
 
-        for (MegaData stage : MegaData.VALUES) {
+        for (MegaData stageMegaData : MegaData.VALUES) {
 
-            if (flags[stage.index])
+            if (flags[stageMegaData.index])
                 continue;
 
-            if (!requiresMet(stage, flags))
+            if (!requiresMet(stageMegaData, flags))
                 continue;
 
-            if (!isNeeded(stage, slotLevel))
+            if (!isNeeded(stageMegaData, gridSlotDetailLevel))
                 continue;
 
-            return stage;
+            return stageMegaData;
         }
 
         return null;
     }
 
-    private static boolean isNeeded(MegaData stage, GridSlotDetailLevel slotLevel) {
+    private static boolean isNeeded(MegaData stageMegaData, GridSlotDetailLevel gridSlotDetailLevel) {
 
-        if (!stage.dumpable)
+        if (!stageMegaData.dumpable)
             return true;
 
-        if (stage.maximumLevel == null)
+        if (stageMegaData.maximumGridSlotDetailLevel == null)
             return false;
 
-        return slotLevel.level >= stage.maximumLevel.level;
+        return gridSlotDetailLevel.level >= stageMegaData.maximumGridSlotDetailLevel.level;
     }
 
-    private static boolean requiresMet(MegaData stage, boolean[] flags) {
+    private static boolean requiresMet(MegaData stageMegaData, boolean[] flags) {
 
-        for (MegaData req : stage.requires)
-            if (!flags[req.index])
+        for (MegaData requiredMegaData : stageMegaData.requires)
+            if (!flags[requiredMegaData.index])
                 return false;
 
         return true;
@@ -56,39 +56,39 @@ public final class MegaDataUtility extends EngineUtility {
 
     // Dump \\
 
-    public static MegaData nextToDump(boolean[] flags, GridSlotDetailLevel slotLevel) {
+    public static MegaData nextToDump(boolean[] flags, GridSlotDetailLevel gridSlotDetailLevel) {
 
         for (int i = MegaData.LENGTH - 1; i >= 0; i--) {
 
-            MegaData stage = MegaData.VALUES[i];
+            MegaData stageMegaData = MegaData.VALUES[i];
 
-            if (!flags[stage.index])
+            if (!flags[stageMegaData.index])
                 continue;
 
-            if (!stage.dumpable)
+            if (!stageMegaData.dumpable)
                 continue;
 
-            if (stage.maximumLevel == null)
+            if (stageMegaData.maximumGridSlotDetailLevel == null)
                 continue;
 
-            if (slotLevel.level >= stage.maximumLevel.level)
+            if (gridSlotDetailLevel.level >= stageMegaData.maximumGridSlotDetailLevel.level)
                 continue;
 
-            if (leadsToSafe(stage, flags))
-                return stage;
+            if (leadsToSafe(stageMegaData, flags))
+                return stageMegaData;
         }
 
         return null;
     }
 
-    private static boolean leadsToSafe(MegaData stage, boolean[] flags) {
+    private static boolean leadsToSafe(MegaData stageMegaData, boolean[] flags) {
 
-        for (MegaData next : stage.leadsTo) {
+        for (MegaData nextMegaData : stageMegaData.leadsTo) {
 
-            if (!flags[next.index])
+            if (!flags[nextMegaData.index])
                 return false;
 
-            if (!leadsToSafe(next, flags))
+            if (!leadsToSafe(nextMegaData, flags))
                 return false;
         }
 
@@ -97,19 +97,19 @@ public final class MegaDataUtility extends EngineUtility {
 
     // Cascade Clear \\
 
-    public static void cascadeClear(MegaData stage, boolean[] flags) {
+    public static void cascadeClear(MegaData stageMegaData, boolean[] flags) {
 
-        flags[stage.index] = false;
+        flags[stageMegaData.index] = false;
 
-        for (MegaData next : stage.leadsTo) {
+        for (MegaData nextMegaData : stageMegaData.leadsTo) {
 
-            if (!flags[next.index])
+            if (!flags[nextMegaData.index])
                 continue;
 
-            if (!next.dumpable)
+            if (!nextMegaData.dumpable)
                 continue;
 
-            cascadeClear(next, flags);
+            cascadeClear(nextMegaData, flags);
         }
     }
 }

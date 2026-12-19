@@ -12,9 +12,9 @@ import application.bootstrap.worldpipeline.block.BlockPaletteHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
+import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate3Int;
 import engine.util.mathematics.extras.Direction3Vector;
 
@@ -50,7 +50,7 @@ class FullGeometryBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.divisions = SubBlockUtility.DIVISIONS;
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
         this.maxMergeExtent = GeometrySetting.GEOMETRY_MAX_MERGE_EXTENT;
     }
 
@@ -310,7 +310,7 @@ class FullGeometryBranch extends BranchPackage {
         if (blockManager.getBlockHandleFromBlockID(blockPaletteHandle.getBlock(checkXYZ)) != blockHandle)
             return false;
 
-        if (blockPaletteHandle.getSubBlockMask(checkXYZ) != SubBlockUtility.MASK_FULL)
+        if (blockPaletteHandle.getSubBlockMask(checkXYZ) != GeometrySetting.SUB_BLOCK_MASK_FULL)
             return false;
 
         if (orientationSensitive && rotationBlockPaletteHandle.getBlock(checkXYZ) != baseOrientation)

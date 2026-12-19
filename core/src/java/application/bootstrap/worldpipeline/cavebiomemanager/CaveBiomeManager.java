@@ -23,7 +23,7 @@ public class CaveBiomeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> caveBiomeName2CaveBiomeID;
     private ObjectArrayList<CaveBiomeHandle> caveBiomeID2CaveBiomeHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,35 +71,34 @@ public class CaveBiomeManager extends ManagerPackage {
         return findCaveBiomeHandle(caveBiomeName) != null;
     }
 
-    // A loaded cave biome by name, null when none carries it — never loads, so any thread may ask
     public CaveBiomeHandle findCaveBiomeHandle(String caveBiomeName) {
         return RegistryUtility.getHandle(caveBiomeName2CaveBiomeID, caveBiomeID2CaveBiomeHandle, caveBiomeName);
     }
 
     public CaveBiomeHandle getCaveBiomeHandleFromCaveBiomeName(String caveBiomeName) {
 
-        CaveBiomeHandle handle = findCaveBiomeHandle(caveBiomeName);
+        CaveBiomeHandle caveBiomeHandle = findCaveBiomeHandle(caveBiomeName);
 
-        if (handle == null) {
+        if (caveBiomeHandle == null) {
             request(caveBiomeName);
-            handle = findCaveBiomeHandle(caveBiomeName);
+            caveBiomeHandle = findCaveBiomeHandle(caveBiomeName);
         }
 
-        if (handle == null)
+        if (caveBiomeHandle == null)
             throwException("Cave biome \"" + caveBiomeName
                     + "\" was not registered after its on-demand load completed — "
                     + "check for a resource-name/path mismatch in the cave biome directory.");
 
-        return handle;
+        return caveBiomeHandle;
     }
 
     public CaveBiomeHandle getCaveBiomeHandleFromCaveBiomeID(short caveBiomeID) {
 
-        CaveBiomeHandle handle = RegistryUtility.getHandle(caveBiomeID2CaveBiomeHandle, caveBiomeID);
+        CaveBiomeHandle caveBiomeHandle = RegistryUtility.getHandle(caveBiomeID2CaveBiomeHandle, caveBiomeID);
 
-        if (handle == null)
+        if (caveBiomeHandle == null)
             throwException("No handle registered for cave biome ID: " + caveBiomeID);
 
-        return handle;
+        return caveBiomeHandle;
     }
 }

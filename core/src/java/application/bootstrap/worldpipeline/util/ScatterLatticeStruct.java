@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class ScatterLatticeStruct extends StructPackage {
@@ -41,11 +42,12 @@ public class ScatterLatticeStruct extends StructPackage {
     private int cellKeyZ;
     private int cellFace;
     private int cellTurns;
-    private final GlobeFrameStruct fold = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
 
     // Query \\
 
     public void setTorusQuery(double blockX, double blockZ, double worldWidthBlocks, double worldHeightBlocks) {
+
         this.globe = false;
         this.queryX = blockX;
         this.queryZ = blockZ;
@@ -54,6 +56,7 @@ public class ScatterLatticeStruct extends StructPackage {
     }
 
     public void setGlobeQuery(int faceBlocks, int face, double faceU, double faceV) {
+
         this.globe = true;
         this.faceBlocks = faceBlocks;
         this.queryFace = face;
@@ -63,7 +66,6 @@ public class ScatterLatticeStruct extends StructPackage {
 
     // Lattice \\
 
-    // Cells as wide as the size asked for or a little wider, so a whole number of them fills the world or a face
     void configure(double cellSizeBlocks) {
 
         if (globe) {
@@ -80,7 +82,6 @@ public class ScatterLatticeStruct extends StructPackage {
         this.cellHeightBlocks = worldHeightBlocks / cellCountZ;
     }
 
-    // Resolves a cell of the place's lattice, its indices counted from the place's own frame
     void resolveCell(int cellX, int cellZ) {
 
         this.cellX = cellX;
@@ -98,32 +99,32 @@ public class ScatterLatticeStruct extends StructPackage {
         GlobeUtility.foldPoint(
                 span,
                 queryFace,
-                2.0 * cellX + 1.0 - span,
-                2.0 * cellZ + 1.0 - span,
-                2.0 * queryX / cellWidthBlocks - span,
-                2.0 * queryZ / cellHeightBlocks - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellX + 1.0 - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellZ + 1.0 - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * queryX / cellWidthBlocks - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * queryZ / cellHeightBlocks - span,
                 0,
-                fold);
+                foldGlobeFrameStruct);
 
-        int keyU = (int) Math.round((fold.getFoldA() - 1.0 + span) * 0.5);
-        int keyV = (int) Math.round((fold.getFoldB() - 1.0 + span) * 0.5);
+        int keyU = (int) Math.round((foldGlobeFrameStruct.getFoldA() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
+        int keyV = (int) Math.round((foldGlobeFrameStruct.getFoldB() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
 
-        this.cellFace = fold.getFace();
+        this.cellFace = foldGlobeFrameStruct.getFace();
         this.cellKeyX = (long) cellFace * span + keyU;
         this.cellKeyZ = keyV;
-        this.cellTurns = fold.getTurns();
+        this.cellTurns = foldGlobeFrameStruct.getTurns();
     }
 
     // Cell \\
 
-    // Where a point drawn at fractions of the cell's own axes stands in the place's frame
     double toQueryX(double fractionX, double fractionZ) {
 
         if (!globe)
             return (cellX + fractionX) * cellWidthBlocks;
 
-        return (cellX + 0.5) * cellWidthBlocks + GlobeUtility.turnX(
-                (fractionX - 0.5) * cellWidthBlocks, (fractionZ - 0.5) * cellHeightBlocks, -cellTurns);
+        return (cellX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellWidthBlocks + GlobeUtility.turnX(
+                (fractionX - EngineSetting.HALF_DOUBLE) * cellWidthBlocks, (fractionZ - EngineSetting.HALF_DOUBLE)
+                * cellHeightBlocks, -cellTurns);
     }
 
     double toQueryZ(double fractionX, double fractionZ) {
@@ -131,11 +132,11 @@ public class ScatterLatticeStruct extends StructPackage {
         if (!globe)
             return (cellZ + fractionZ) * cellHeightBlocks;
 
-        return (cellZ + 0.5) * cellHeightBlocks + GlobeUtility.turnZ(
-                (fractionX - 0.5) * cellWidthBlocks, (fractionZ - 0.5) * cellHeightBlocks, -cellTurns);
+        return (cellZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellHeightBlocks + GlobeUtility.turnZ(
+                (fractionX - EngineSetting.HALF_DOUBLE) * cellWidthBlocks, (fractionZ - EngineSetting.HALF_DOUBLE)
+                * cellHeightBlocks, -cellTurns);
     }
 
-    // The same point in the world's own coordinates — on a globe its face packed into x
     double toCanonicalX(double fractionX, double fractionZ) {
 
         if (!globe)
@@ -150,7 +151,6 @@ public class ScatterLatticeStruct extends StructPackage {
         return globe ? (cellKeyZ + fractionZ) * cellHeightBlocks : toQueryZ(fractionX, fractionZ);
     }
 
-    // An offset measured in the place's frame, turned into the cell's own axes
     double toCellX(double offsetX, double offsetZ) {
         return GlobeUtility.turnX(offsetX, offsetZ, cellTurns);
     }

@@ -2,6 +2,7 @@ package application.bootstrap.combatpipeline.projectilemanager;
 
 import application.bootstrap.combatpipeline.projectile.ProjectileInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
@@ -117,7 +118,7 @@ class ProjectileLandingBranch extends BranchPackage {
 
         Vector3 position = projectile.getWorldPositionStruct().getPosition();
         int subX = SubBlockSampleUtility.toSub(position.x);
-        int subY = SubBlockSampleUtility.toSub(projectile.getGroundY() + SubBlockUtility.SIZE * 0.5f);
+        int subY = SubBlockSampleUtility.toSub(projectile.getGroundY() + GeometrySetting.SUB_BLOCK_SIZE * 0.5f);
         int subZ = SubBlockSampleUtility.toSub(position.z);
 
         for (int climb = 0; climb < EngineSetting.PROJECTILE_PIECE_CLIMB_LIMIT; climb++)
@@ -146,9 +147,9 @@ class ProjectileLandingBranch extends BranchPackage {
 
     private boolean placePiece(ProjectileInstance projectile, int subX, int subY, int subZ) {
 
-        int cellX = Math.floorDiv(subX, SubBlockUtility.DIVISIONS);
-        int cellY = Math.floorDiv(subY, SubBlockUtility.DIVISIONS);
-        int cellZ = Math.floorDiv(subZ, SubBlockUtility.DIVISIONS);
+        int cellX = Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS);
+        int cellY = Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS);
+        int cellZ = Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS);
 
         if (cellY < 0 || cellY >= worldTopCell)
             return false;
@@ -166,9 +167,9 @@ class ProjectileLandingBranch extends BranchPackage {
                 cellY % chunkSize,
                 Math.floorMod(cellZ, chunkSize));
         int octant = SubBlockUtility.getOctant(
-                Math.floorMod(subX, SubBlockUtility.DIVISIONS),
-                Math.floorMod(subY, SubBlockUtility.DIVISIONS),
-                Math.floorMod(subZ, SubBlockUtility.DIVISIONS));
+                Math.floorMod(subX, EngineSetting.SUB_BLOCK_DIVISIONS),
+                Math.floorMod(subY, EngineSetting.SUB_BLOCK_DIVISIONS),
+                Math.floorMod(subZ, EngineSetting.SUB_BLOCK_DIVISIONS));
 
         return blockPlacementSystem.placeSubBlock(
                 chunk,

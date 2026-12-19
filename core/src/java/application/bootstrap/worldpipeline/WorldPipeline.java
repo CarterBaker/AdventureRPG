@@ -53,6 +53,7 @@ public class WorldPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(WorldManager.class);
         create(BlockManager.class);
         create(CoveringManager.class);

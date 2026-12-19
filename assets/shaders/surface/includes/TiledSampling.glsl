@@ -46,8 +46,8 @@ ivec2 resolveFaceLayout(vec3 localPos, vec3 normal, float encodedFaceF) {
 }
 
 vec2 resolveFacePlanar(vec3 localPos, int axisMode) {
-    if (axisMode == 0) return localPos.xz;
-    if (axisMode == 1) return localPos.zy;
+    if (axisMode == ENGINE_BLOCK_FACE_AXIS_MODE_HORIZONTAL) return localPos.xz;
+    if (axisMode == ENGINE_BLOCK_FACE_AXIS_MODE_EAST_WEST) return localPos.zy;
     return localPos.xy;
 }
 

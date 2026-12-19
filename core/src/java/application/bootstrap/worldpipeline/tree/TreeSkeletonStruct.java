@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.tree;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -18,7 +19,7 @@ public class TreeSkeletonStruct extends StructPackage {
      * skeleton is cleared and grown into again for each tree it draws coarse.
      */
 
-    // Segments — positions and radii in blocks at maturity
+    // Segments
     private final FloatArrayList startX;
     private final FloatArrayList startY;
     private final FloatArrayList startZ;
@@ -72,7 +73,6 @@ public class TreeSkeletonStruct extends StructPackage {
 
     // Growth \\
 
-    // A segment from start to end, returning its index — INDEX_NOT_FOUND once the tree holds as many as it may
     public int addSegment(
             float fromX,
             float fromY,
@@ -87,7 +87,7 @@ public class TreeSkeletonStruct extends StructPackage {
             int segmentDepth,
             float segmentBirth) {
 
-        if (startX.size() >= EngineSetting.TREE_MAX_SEGMENTS)
+        if (startX.size() >= WorldSetting.TREE_MAX_SEGMENTS)
             return EngineSetting.INDEX_NOT_FOUND;
 
         startX.add(fromX);
@@ -108,7 +108,7 @@ public class TreeSkeletonStruct extends StructPackage {
 
     public void addLeaf(float x, float y, float z, float radiusH, float radiusV, int segment) {
 
-        if (leafX.size() >= EngineSetting.TREE_MAX_LEAF_CLUSTERS || segment == EngineSetting.INDEX_NOT_FOUND)
+        if (leafX.size() >= WorldSetting.TREE_MAX_LEAF_CLUSTERS || segment == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         leafX.add(x);
@@ -123,7 +123,6 @@ public class TreeSkeletonStruct extends StructPackage {
         this.matureHeight = matureHeight;
     }
 
-    // Every segment and leaf let go, the lists kept warm for the next tree grown into this one
     public void clear() {
 
         startX.clear();
@@ -210,7 +209,6 @@ public class TreeSkeletonStruct extends StructPackage {
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    // True when the segment grows, through any number of forks, from the given ancestor
     public boolean isDescendant(int segment, int ancestor) {
 
         int current = getParent(segment);

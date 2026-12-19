@@ -28,26 +28,29 @@ public class MegaStreamManager extends ManagerPackage {
 
     // Grid Events \\
 
-    public void onGridRebuilt(GridInstance grid) {
-        megaQueueManager.onGridRebuilt(grid);
+    public void onGridRebuilt(GridInstance gridInstance) {
+        megaQueueManager.onGridRebuilt(gridInstance);
     }
 
-    public void onGridRemoved(GridInstance grid) {
-        megaQueueManager.onGridRemoved(grid);
+    public void onGridRemoved(GridInstance gridInstance) {
+        megaQueueManager.onGridRemoved(gridInstance);
     }
 
-    public void onGridMoved(GridInstance grid) {
-        megaQueueManager.onGridMoved(grid);
+    public void onGridMoved(GridInstance gridInstance) {
+        megaQueueManager.onGridMoved(gridInstance);
     }
 
     // Accessible \\
 
-    public MegaChunkInstance resolveMegaForChunk(ChunkInstance chunkInstance, GridInstance grid) {
-        return megaQueueManager.resolveMegaForChunk(chunkInstance, grid);
+    public MegaChunkInstance resolveMegaForChunk(ChunkInstance chunkInstance, GridInstance gridInstance) {
+        return megaQueueManager.resolveMegaForChunk(chunkInstance, gridInstance);
     }
 
-    public void mergeIntoMega(ChunkInstance chunkInstance, MegaChunkInstance mega, long expectedMegaCoordinate) {
-        megaQueueManager.mergeIntoMega(chunkInstance, mega, expectedMegaCoordinate);
+    public void mergeIntoMega(
+            ChunkInstance chunkInstance,
+            MegaChunkInstance megaChunkInstance,
+            long expectedMegaCoordinate) {
+        megaQueueManager.mergeIntoMega(chunkInstance, megaChunkInstance, expectedMegaCoordinate);
     }
 
     public void invalidateMegaForChunk(long chunkCoordinate) {

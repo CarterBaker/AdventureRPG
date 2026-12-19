@@ -11,6 +11,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
@@ -18,6 +19,7 @@ import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
@@ -122,7 +124,7 @@ class BlockBranch extends BranchPackage {
         this.turnedCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TURNED);
 
         // Block IDs
-        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     // Break \\
@@ -157,7 +159,7 @@ class BlockBranch extends BranchPackage {
         }
 
         String coveringDrop = subdivided
-                ? EngineSetting.COVERING_DROP_NONE
+                ? WorldSetting.COVERING_DROP_NONE
                 : coverageBranch.resolveDrop(castStruct);
 
         boolean broken = subdivided
@@ -172,7 +174,7 @@ class BlockBranch extends BranchPackage {
         yieldContentPieces(blow, castStruct, content, ContentUtility.getAmount(contained));
         yieldPieces(blow, castStruct, block, subdivided);
 
-        if (!coveringDrop.equals(EngineSetting.COVERING_DROP_NONE))
+        if (!coveringDrop.equals(WorldSetting.COVERING_DROP_NONE))
             yieldItem(blow, itemManager.createItem(coveringDrop), castStruct, 0.5f, 0.5f, 0.5f);
 
         resetBreakTarget();
@@ -231,16 +233,16 @@ class BlockBranch extends BranchPackage {
 
         ItemDefinitionHandle piece = itemDefinitionManager.getBlockPieceHandle(block.getBlockID());
         int first = subdivided ? castStruct.getHitOctant() : 0;
-        int last = subdivided ? first + 1 : SubBlockUtility.OCTANT_COUNT;
+        int last = subdivided ? first + 1 : GeometrySetting.SUB_BLOCK_OCTANT_COUNT;
 
         for (int octant = first; octant < last; octant++)
             yieldItem(
                     blow,
                     itemManager.createItem(piece),
                     castStruct,
-                    (SubBlockUtility.getOctantX(octant) + 0.5f) * SubBlockUtility.SIZE,
-                    (SubBlockUtility.getOctantY(octant) + 0.5f) * SubBlockUtility.SIZE,
-                    (SubBlockUtility.getOctantZ(octant) + 0.5f) * SubBlockUtility.SIZE);
+                    (SubBlockUtility.getOctantX(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE,
+                    (SubBlockUtility.getOctantY(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE,
+                    (SubBlockUtility.getOctantZ(octant) + 0.5f) * GeometrySetting.SUB_BLOCK_SIZE);
     }
 
     // One thing the break yields: into the striker's hands when struck by hand and it fits, else let fall from a

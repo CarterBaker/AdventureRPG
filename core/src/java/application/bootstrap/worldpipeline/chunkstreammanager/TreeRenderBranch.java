@@ -38,27 +38,26 @@ public class TreeRenderBranch extends BranchPackage {
 
     public void renderTrees(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
-            syncContainer.getData()[treeRenderDataIndex] = uploadLocked(chunkInstance);
+            chunkDataSyncContainer.getData()[treeRenderDataIndex] = uploadLocked(chunkInstance);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
-    // Under the chunk's lock — false when no grid draws the chunk, which keeps its packet for the next upload
     boolean uploadLocked(ChunkInstance chunkInstance) {
 
-        DynamicPacketInstance treePacketInstance = chunkInstance.getTreePacketInstance();
+        DynamicPacketInstance treeDynamicPacketInstance = chunkInstance.getTreePacketInstance();
 
-        if (!worldRenderManager.addChunkTrees(chunkInstance.getCoordinate(), treePacketInstance))
+        if (!worldRenderManager.addChunkTrees(chunkInstance.getCoordinate(), treeDynamicPacketInstance))
             return false;
 
-        treePacketInstance.clear();
+        treeDynamicPacketInstance.clear();
 
         return true;
     }

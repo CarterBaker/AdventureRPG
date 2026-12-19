@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.river.RiverColumnStruct;
 import application.bootstrap.worldpipeline.river.RiverGatherStruct;
@@ -7,7 +9,6 @@ import application.bootstrap.worldpipeline.util.LatticePointStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
-import application.bootstrap.worldpipeline.util.TideUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
@@ -34,42 +35,11 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
      * stands, and its sample point serves the single-point samplers.
      */
 
-    static final int COLUMN_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE;
-
-    static final int MACRO_SAMPLE_STRIDE = EngineSetting.TERRAIN_MACRO_SAMPLE_STRIDE_BLOCKS;
-    static final int MACRO_SAMPLES_PER_AXIS = (EngineSetting.CHUNK_SIZE / MACRO_SAMPLE_STRIDE) + 1;
-    static final int MACRO_SAMPLE_COUNT = MACRO_SAMPLES_PER_AXIS * MACRO_SAMPLES_PER_AXIS;
-    static final int MACRO_CENTER_INDEX = (MACRO_SAMPLES_PER_AXIS / 2) * MACRO_SAMPLES_PER_AXIS
-            + (MACRO_SAMPLES_PER_AXIS / 2);
-
-    static final int DETAIL_SAMPLE_STRIDE = EngineSetting.TERRAIN_DETAIL_SAMPLE_STRIDE_BLOCKS;
-    static final int DETAIL_SAMPLES_PER_AXIS = (EngineSetting.CHUNK_SIZE / DETAIL_SAMPLE_STRIDE) + 1;
-    static final int DETAIL_SAMPLE_COUNT = DETAIL_SAMPLES_PER_AXIS * DETAIL_SAMPLES_PER_AXIS;
-
-    static final int CORNERS_PER_AXIS = EngineSetting.CHUNK_SIZE + 1;
-    static final int CORNER_COUNT = CORNERS_PER_AXIS * CORNERS_PER_AXIS;
-
-    static final int TIDE_LATTICE_ROWS = TerrainCarveUtility.computeLatticeRows(
-            TideUtility.BAND_MIN_Y, TideUtility.BAND_MAX_Y);
-    static final int LATTICE_ROWS = Math.max(CaveVolumeAsyncContainer.LATTICE_ROWS, TIDE_LATTICE_ROWS);
-    static final int LATTICE_POINTS = LATTICE_ROWS * TerrainCarveUtility.LATTICE_SIDE
-            * TerrainCarveUtility.LATTICE_SIDE;
-
-    static final int VEIN_PALETTE_MAX = EngineSetting.TERRAIN_VEIN_PALETTE_MAX;
-
-    static final byte SEA_ZONE_NONE = 0;
-    static final byte SEA_ZONE_BARRIER = 1;
-    static final byte SEA_ZONE_FLOOD = 2;
-
-    static final int NO_TIDE = Integer.MAX_VALUE;
-    static final int NO_CARVE = Integer.MIN_VALUE;
-    static final int NO_FLOOR = EngineSetting.CAVE_FLOOR_NONE;
-
     boolean hasComputedColumn;
     WorldHandle computedWorldHandle;
     long computedChunkCoordinate;
 
-    // Macro Grid — one biome field evaluation each
+    // Macro Grid
     BiomeBlendStruct[] macroBlend;
     TerrainFeatureStruct[] macroFeatures;
     float[] macroShapeGridBlocks;
@@ -81,10 +51,10 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     float[] detailGridBlocks;
     float[] ridgeGridBlocks;
 
-    // Corner Grid — shaped, and raw before any shaping
+    // Corner Grid
     float[] cornerHeightBlocks;
     float[] cornerRawHeightBlocks;
-    TerrainFeatureStruct features;
+    TerrainFeatureStruct terrainFeatureStruct;
 
     // Per Block Column
     int[] groundHeightBlocks;
@@ -99,7 +69,7 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     byte[] columnCapMask;
     TerrainSurfaceProfileStruct[] columnProfile;
 
-    // Per Block Column — Carving
+    // Per Block Column
     byte[] columnSeaZone;
     int[] columnCaveFloorY;
     int[] columnCaveCeilingY;
@@ -114,19 +84,19 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     float[] columnSeaCaves;
     int[] columnTideFloorY;
 
-    // Per Block Column — Rivers
+    // Per Block Column
     int[] columnTunnelFloorY;
     int[] columnTunnelCeilingY;
     int[] columnTunnelLevelY;
     short[] columnTunnelBedBlockID;
 
     // Rivers
-    RiverGatherStruct riverGather;
-    RiverColumnStruct riverColumn;
+    RiverGatherStruct riverGatherStruct;
+    RiverColumnStruct riverColumnStruct;
 
     // Surface
-    SurfacePointStruct point;
-    SurfacePointStruct samplePoint;
+    SurfacePointStruct surfacePointStruct;
+    SurfacePointStruct sampleSurfacePointStruct;
 
     // Whole Column
     int columnTopBlocks;
@@ -148,17 +118,17 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     boolean hasTidalColumns;
     boolean allFillBlocksFullGeometry;
 
-    // Vein Palette — the surface's veins, then those of every cave biome that can line the chunk's regions
+    // Vein Palette
     long[] veinSeeds;
     int[] veinSlotMinY;
     int[] veinSlotMaxY;
     int veinCount;
     ObjectArrayList<TerrainCaveProfileStruct> regionProfiles;
 
-    // Lattices — refilled per subchunk
+    // Lattices
     float[] caveLattice;
     float[] veinLattice;
-    LatticePointStruct veinLatticePoint;
+    LatticePointStruct veinLatticePointStruct;
     boolean[] activeVeins;
     int[] veinSlots;
 
@@ -168,72 +138,73 @@ public class TerrainColumnAsyncContainer extends AsyncContainerPackage {
     @Override
     protected void create() {
 
-        this.macroBlend = new BiomeBlendStruct[MACRO_SAMPLE_COUNT];
-        this.macroFeatures = new TerrainFeatureStruct[MACRO_SAMPLE_COUNT];
+        this.macroBlend = new BiomeBlendStruct[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
+        this.macroFeatures = new TerrainFeatureStruct[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
 
-        for (int i = 0; i < MACRO_SAMPLE_COUNT; i++) {
+        for (int i = 0; i < WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT; i++) {
             this.macroBlend[i] = new BiomeBlendStruct();
             this.macroFeatures[i] = new TerrainFeatureStruct();
         }
 
-        this.macroShapeGridBlocks = new float[MACRO_SAMPLE_COUNT];
-        this.macroBiomeIDGrid = new short[MACRO_SAMPLE_COUNT];
-        this.macroProfile = new TerrainSurfaceProfileStruct[MACRO_SAMPLE_COUNT];
-        this.macroInlandProfile = new TerrainSurfaceProfileStruct[MACRO_SAMPLE_COUNT];
+        this.macroShapeGridBlocks = new float[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
+        this.macroBiomeIDGrid = new short[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
+        this.macroProfile = new TerrainSurfaceProfileStruct[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
+        this.macroInlandProfile = new TerrainSurfaceProfileStruct[WorldSetting.TERRAIN_COLUMN_MACRO_SAMPLE_COUNT];
 
-        this.detailGridBlocks = new float[DETAIL_SAMPLE_COUNT];
-        this.ridgeGridBlocks = new float[DETAIL_SAMPLE_COUNT];
+        this.detailGridBlocks = new float[WorldSetting.TERRAIN_COLUMN_DETAIL_SAMPLE_COUNT];
+        this.ridgeGridBlocks = new float[WorldSetting.TERRAIN_COLUMN_DETAIL_SAMPLE_COUNT];
 
-        this.cornerHeightBlocks = new float[CORNER_COUNT];
-        this.cornerRawHeightBlocks = new float[CORNER_COUNT];
-        this.features = new TerrainFeatureStruct();
+        this.cornerHeightBlocks = new float[WorldSetting.TERRAIN_COLUMN_CORNER_COUNT];
+        this.cornerRawHeightBlocks = new float[WorldSetting.TERRAIN_COLUMN_CORNER_COUNT];
+        this.terrainFeatureStruct = new TerrainFeatureStruct();
 
-        this.groundHeightBlocks = new int[COLUMN_COUNT];
-        this.columnTopBlockID = new short[COLUMN_COUNT];
-        this.columnFillBlockID = new short[COLUMN_COUNT];
-        this.columnRockBlockID = new short[COLUMN_COUNT];
-        this.columnTopCoverage = new short[COLUMN_COUNT];
-        this.columnOceanWater = new boolean[COLUMN_COUNT];
-        this.columnLakeLevelBlocks = new int[COLUMN_COUNT];
-        this.columnFlow = new byte[COLUMN_COUNT];
-        this.columnGroundMask = new byte[COLUMN_COUNT];
-        this.columnCapMask = new byte[COLUMN_COUNT];
-        this.columnProfile = new TerrainSurfaceProfileStruct[COLUMN_COUNT];
+        this.groundHeightBlocks = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTopBlockID = new short[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnFillBlockID = new short[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnRockBlockID = new short[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTopCoverage = new short[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnOceanWater = new boolean[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnLakeLevelBlocks = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnFlow = new byte[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnGroundMask = new byte[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCapMask = new byte[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnProfile = new TerrainSurfaceProfileStruct[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
 
-        this.columnSeaZone = new byte[COLUMN_COUNT];
-        this.columnCaveFloorY = new int[COLUMN_COUNT];
-        this.columnCaveCeilingY = new int[COLUMN_COUNT];
-        this.columnCaveTunnels = new float[COLUMN_COUNT];
-        this.columnCaveCaverns = new float[COLUMN_COUNT];
-        this.columnCaveNoodles = new float[COLUMN_COUNT];
-        this.columnCaveBarrier = new float[COLUMN_COUNT];
-        this.columnSeaCeilingY = new int[COLUMN_COUNT];
-        this.columnShoreDistanceBlocks = new float[COLUMN_COUNT];
-        this.columnFaceDistanceBlocks = new float[COLUMN_COUNT];
-        this.columnOverhangBlocks = new float[COLUMN_COUNT];
-        this.columnSeaCaves = new float[COLUMN_COUNT];
-        this.columnTideFloorY = new int[COLUMN_COUNT];
+        this.columnSeaZone = new byte[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveFloorY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveCeilingY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveTunnels = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveCaverns = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveNoodles = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnCaveBarrier = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnSeaCeilingY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnShoreDistanceBlocks = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnFaceDistanceBlocks = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnOverhangBlocks = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnSeaCaves = new float[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTideFloorY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
 
-        this.columnTunnelFloorY = new int[COLUMN_COUNT];
-        this.columnTunnelCeilingY = new int[COLUMN_COUNT];
-        this.columnTunnelLevelY = new int[COLUMN_COUNT];
-        this.columnTunnelBedBlockID = new short[COLUMN_COUNT];
+        this.columnTunnelFloorY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTunnelCeilingY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTunnelLevelY = new int[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
+        this.columnTunnelBedBlockID = new short[WorldSetting.TERRAIN_COLUMN_COLUMN_COUNT];
 
-        this.riverGather = new RiverGatherStruct();
-        this.riverColumn = new RiverColumnStruct();
-        this.point = new SurfacePointStruct();
-        this.samplePoint = new SurfacePointStruct();
+        this.riverGatherStruct = new RiverGatherStruct();
+        this.riverColumnStruct = new RiverColumnStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
+        this.sampleSurfacePointStruct = new SurfacePointStruct();
 
-        this.veinSeeds = new long[VEIN_PALETTE_MAX];
-        this.veinSlotMinY = new int[VEIN_PALETTE_MAX];
-        this.veinSlotMaxY = new int[VEIN_PALETTE_MAX];
+        this.veinSeeds = new long[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+        this.veinSlotMinY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+        this.veinSlotMaxY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
         this.regionProfiles = new ObjectArrayList<>();
 
-        this.caveLattice = new float[LATTICE_POINTS * TerrainCarveUtility.CAVE_CHANNELS];
-        this.veinLattice = new float[LATTICE_POINTS * VEIN_PALETTE_MAX * TerrainCarveUtility.VEIN_CHANNELS_PER_VEIN];
-        this.veinLatticePoint = new LatticePointStruct();
-        this.activeVeins = new boolean[VEIN_PALETTE_MAX];
-        this.veinSlots = new int[EngineSetting.BIOME_MAX_VEINS];
+        this.caveLattice = new float[WorldSetting.TERRAIN_COLUMN_LATTICE_POINTS * WorldSetting.CAVE_CHANNELS];
+        this.veinLattice = new float[WorldSetting.TERRAIN_COLUMN_LATTICE_POINTS * WorldSetting.TERRAIN_VEIN_PALETTE_MAX
+                * WorldSetting.CAVE_VEIN_CHANNELS_PER_VEIN];
+        this.veinLatticePointStruct = new LatticePointStruct();
+        this.activeVeins = new boolean[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+        this.veinSlots = new int[WorldSetting.BIOME_MAX_VEINS];
 
         this.hasComputedColumn = false;
     }

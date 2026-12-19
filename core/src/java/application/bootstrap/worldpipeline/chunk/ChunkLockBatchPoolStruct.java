@@ -19,6 +19,7 @@ public class ChunkLockBatchPoolStruct extends StructPackage {
     // Constructor \\
 
     public ChunkLockBatchPoolStruct(int capacity) {
+
         this.batches = new ConcurrentLinkedQueue<>();
         this.capacity = capacity;
     }
@@ -27,13 +28,14 @@ public class ChunkLockBatchPoolStruct extends StructPackage {
 
     public ChunkLockBatchStruct acquire() {
 
-        ChunkLockBatchStruct batch = batches.poll();
+        ChunkLockBatchStruct chunkLockBatchStruct = batches.poll();
 
-        return batch != null ? batch : new ChunkLockBatchStruct(capacity);
+        return chunkLockBatchStruct != null ? chunkLockBatchStruct : new ChunkLockBatchStruct(capacity);
     }
 
-    public void release(ChunkLockBatchStruct batch) {
-        batch.clear();
-        batches.offer(batch);
+    public void release(ChunkLockBatchStruct chunkLockBatchStruct) {
+
+        chunkLockBatchStruct.clear();
+        batches.offer(chunkLockBatchStruct);
     }
 }

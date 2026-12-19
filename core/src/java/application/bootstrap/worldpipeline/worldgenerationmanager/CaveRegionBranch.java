@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
@@ -34,20 +35,21 @@ class CaveRegionBranch extends BranchPackage {
     private float warpBlocks;
     private float warpVerticalBlocks;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
-        this.cellBlocks = EngineSetting.CAVE_REGION_CELL_BLOCKS;
-        this.cellHeightBlocks = EngineSetting.CAVE_REGION_CELL_HEIGHT_BLOCKS;
-        this.warpBlocks = EngineSetting.CAVE_REGION_WARP_BLOCKS;
-        this.warpVerticalBlocks = EngineSetting.CAVE_REGION_WARP_VERTICAL_BLOCKS;
+        this.cellBlocks = WorldSetting.CAVE_REGION_CELL_BLOCKS;
+        this.cellHeightBlocks = WorldSetting.CAVE_REGION_CELL_HEIGHT_BLOCKS;
+        this.warpBlocks = WorldSetting.CAVE_REGION_WARP_BLOCKS;
+        this.warpVerticalBlocks = WorldSetting.CAVE_REGION_WARP_VERTICAL_BLOCKS;
     }
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.caveCarveBranch = get(CaveCarveBranch.class);
@@ -55,12 +57,10 @@ class CaveRegionBranch extends BranchPackage {
 
     // Region \\
 
-    // The cave profile lining a block, null where no cave biome does — the frame's origin lies at frameOriginX and
-    // frameOriginZ in the world, and the point is read where the block's centre falls in the frame
     TerrainCaveProfileStruct resolveProfile(
             WorldHandle worldHandle,
-            SurfacePointStruct home,
-            CaveFrameStruct frame,
+            SurfacePointStruct homeSurfacePointStruct,
+            CaveFrameStruct caveFrameStruct,
             long frameOriginX,
             long frameOriginZ,
             float frameX,
@@ -68,34 +68,34 @@ class CaveRegionBranch extends BranchPackage {
             float frameZ,
             int groundHeight) {
 
-        float pointY = worldY + 0.5f;
+        float pointY = worldY + EngineSetting.CELL_CENTER_OFFSET;
 
-        caveCarveBranch.resolveFramePoint(frame, frameX, pointY, frameZ);
+        caveCarveBranch.resolveFramePoint(caveFrameStruct, frameX, pointY, frameZ);
 
         double warpedX = frameOriginX + frameX
-                + caveCarveBranch.sampleFramePoint(frame, TerrainCarveUtility.CHANNEL_SPAGHETTI_A) * warpBlocks;
+                + caveCarveBranch.sampleFramePoint(caveFrameStruct, WorldSetting.CAVE_CHANNEL_SPAGHETTI_A) * warpBlocks;
         double warpedY = pointY
-                + caveCarveBranch.sampleFramePoint(frame, TerrainCarveUtility.CHANNEL_CHEESE) * warpVerticalBlocks;
+                + caveCarveBranch.sampleFramePoint(caveFrameStruct, WorldSetting.CAVE_CHANNEL_CHEESE)
+                * warpVerticalBlocks;
         double warpedZ = frameOriginZ + frameZ
-                + caveCarveBranch.sampleFramePoint(frame, TerrainCarveUtility.CHANNEL_SPAGHETTI_B) * warpBlocks;
+                + caveCarveBranch.sampleFramePoint(caveFrameStruct, WorldSetting.CAVE_CHANNEL_SPAGHETTI_B) * warpBlocks;
 
-        long cell = resolveRegionCell(home, warpedX, warpedZ);
+        long cell = resolveRegionCell(homeSurfacePointStruct, warpedX, warpedZ);
         int cellX = Coordinate2Long.unpackX(cell);
         int cellY = Math.floorDiv((int) Math.floor(warpedY), cellHeightBlocks);
         int cellZ = Coordinate2Long.unpackY(cell);
 
-        TerrainCaveEntryStruct entry = pickEntry(
+        TerrainCaveEntryStruct terrainCaveEntryStruct = pickEntry(
                 worldHandle, resolveCellSurface(worldHandle, cellX, cellZ), cellX, cellY, cellZ);
 
-        if (entry == null || !entry.reaches(worldY, groundHeight))
+        if (terrainCaveEntryStruct == null || !terrainCaveEntryStruct.reaches(worldY, groundHeight))
             return null;
 
-        return entry.profile;
+        return terrainCaveEntryStruct.terrainCaveProfileStruct;
     }
 
-    // Every cave profile any region reaching the chunk can hold, each once
     void collectProfiles(
-            SurfacePointStruct home,
+            SurfacePointStruct homeSurfacePointStruct,
             long chunkOriginX,
             long chunkOriginZ,
             ObjectArrayList<TerrainCaveProfileStruct> outProfiles) {
@@ -107,10 +107,14 @@ class CaveRegionBranch extends BranchPackage {
         double fromZ = chunkOriginZ - warpBlocks;
         double toZ = chunkOriginZ + EngineSetting.CHUNK_SIZE + warpBlocks;
 
-        addCellProfiles(home.getWorldHandle(), resolveRegionCell(home, fromX, fromZ), outProfiles);
-        addCellProfiles(home.getWorldHandle(), resolveRegionCell(home, toX, fromZ), outProfiles);
-        addCellProfiles(home.getWorldHandle(), resolveRegionCell(home, fromX, toZ), outProfiles);
-        addCellProfiles(home.getWorldHandle(), resolveRegionCell(home, toX, toZ), outProfiles);
+        addCellProfiles(homeSurfacePointStruct.getWorldHandle(),
+                resolveRegionCell(homeSurfacePointStruct, fromX, fromZ), outProfiles);
+        addCellProfiles(homeSurfacePointStruct.getWorldHandle(), resolveRegionCell(homeSurfacePointStruct, toX, fromZ),
+                outProfiles);
+        addCellProfiles(homeSurfacePointStruct.getWorldHandle(), resolveRegionCell(homeSurfacePointStruct, fromX, toZ),
+                outProfiles);
+        addCellProfiles(homeSurfacePointStruct.getWorldHandle(), resolveRegionCell(homeSurfacePointStruct, toX, toZ),
+                outProfiles);
     }
 
     private void addCellProfiles(
@@ -122,37 +126,34 @@ class CaveRegionBranch extends BranchPackage {
                 worldHandle, Coordinate2Long.unpackX(cell), Coordinate2Long.unpackY(cell)).caveEntries;
 
         for (int i = 0; i < entries.length; i++)
-            if (!outProfiles.contains(entries[i].profile))
-                outProfiles.add(entries[i].profile);
+            if (!outProfiles.contains(entries[i].terrainCaveProfileStruct))
+                outProfiles.add(entries[i].terrainCaveProfileStruct);
     }
 
     // Cells \\
 
-    // The region cell a place in a home's coordinates falls in, packed: its wrapped cell on a torus, on a globe the
-    // cell of the face it truly lies on, counted from that face's origin
-    private long resolveRegionCell(SurfacePointStruct home, double x, double z) {
+    private long resolveRegionCell(SurfacePointStruct homeSurfacePointStruct, double x, double z) {
 
-        WorldHandle worldHandle = home.getWorldHandle();
+        WorldHandle worldHandle = homeSurfacePointStruct.getWorldHandle();
 
         if (!worldHandle.isGlobe())
             return Coordinate2Long.pack(
                     resolveCell(x, worldHandle.getWorldScale().x), resolveCell(z, worldHandle.getWorldScale().y));
 
-        home.resolve(x, z);
+        homeSurfacePointStruct.resolve(x, z);
 
         int cellsPerFace = resolveCellsPerFace(worldHandle);
 
         return Coordinate2Long.pack(
-                (int) GlobeUtility.faceOriginX(home.getFace(), cellsPerFace)
-                        + Math.min((int) (home.getFaceU() / cellBlocks), cellsPerFace - 1),
-                Math.min((int) (home.getFaceV() / cellBlocks), cellsPerFace - 1));
+                (int) GlobeUtility.faceOriginX(homeSurfacePointStruct.getFace(), cellsPerFace)
+                        + Math.min((int) (homeSurfacePointStruct.getFaceU() / cellBlocks), cellsPerFace - 1),
+                Math.min((int) (homeSurfacePointStruct.getFaceV() / cellBlocks), cellsPerFace - 1));
     }
 
     private int resolveCellsPerFace(WorldHandle worldHandle) {
         return Math.max(1, GlobeUtility.getFaceBlocks(worldHandle) / cellBlocks);
     }
 
-    // A wrapped coordinate's cell; the last cell absorbs whatever part of a cell the world's width leaves over
     private int resolveCell(double coordinate, int worldSizeBlocks) {
 
         int cellCount = Math.max(1, worldSizeBlocks / cellBlocks);
@@ -161,21 +162,20 @@ class CaveRegionBranch extends BranchPackage {
         return (int) Math.min(wrapped / cellBlocks, cellCount - 1);
     }
 
-    // One roll per cell walks the surface biome's cave biomes by their chances, landing on none past their total
     private TerrainCaveEntryStruct pickEntry(
             WorldHandle worldHandle,
-            TerrainSurfaceProfileStruct surface,
+            TerrainSurfaceProfileStruct terrainSurfaceProfileStruct,
             int cellX,
             int cellY,
             int cellZ) {
 
-        TerrainCaveEntryStruct[] entries = surface.caveEntries;
+        TerrainCaveEntryStruct[] entries = terrainSurfaceProfileStruct.caveEntries;
 
         if (entries.length == 0)
             return null;
 
         float roll = TerrainCarveUtility.rollCell(
-                worldHandle.getSeed(), EngineSetting.CAVE_REGION_SEED_SALT, cellX, cellY, cellZ);
+                worldHandle.getSeed(), WorldSetting.CAVE_REGION_SEED_SALT, cellX, cellY, cellZ);
 
         for (int i = 0; i < entries.length; i++) {
 
@@ -188,21 +188,20 @@ class CaveRegionBranch extends BranchPackage {
         return null;
     }
 
-    // The surface biome over a cell's centre, memoized per worker
     private TerrainSurfaceProfileStruct resolveCellSurface(WorldHandle worldHandle, int cellX, int cellZ) {
 
-        CaveProbeAsyncContainer probe = worldGenerationManager.getCaveProbeContainer().getInstance();
-        long key = ((long) cellX << Integer.SIZE) | (cellZ & 0xFFFFFFFFL);
+        CaveProbeAsyncContainer caveProbeAsyncContainer = worldGenerationManager.getCaveProbeContainer().getInstance();
+        long key = Coordinate2Long.pack(cellX, cellZ);
         int revision = biomeManager.getRevision();
 
-        for (int slot = 0; slot < CaveProbeAsyncContainer.REGION_CACHE_SIZE; slot++)
-            if (probe.regionCellWorlds[slot] == worldHandle
-                    && probe.regionCellKeys[slot] == key
-                    && probe.regionCellRevisions[slot] == revision)
-                return probe.regionCellProfiles[slot];
+        for (int slot = 0; slot < WorldSetting.CAVE_REGION_CACHE_SIZE; slot++)
+            if (caveProbeAsyncContainer.regionCellWorlds[slot] == worldHandle
+                    && caveProbeAsyncContainer.regionCellKeys[slot] == key
+                    && caveProbeAsyncContainer.regionCellRevisions[slot] == revision)
+                return caveProbeAsyncContainer.regionCellProfiles[slot];
 
-        double centerX = (double) cellX * cellBlocks + cellBlocks * 0.5;
-        double centerZ = (double) cellZ * cellBlocks + cellBlocks * 0.5;
+        double centerX = (double) cellX * cellBlocks + cellBlocks * EngineSetting.HALF_DOUBLE;
+        double centerZ = (double) cellZ * cellBlocks + cellBlocks * EngineSetting.HALF_DOUBLE;
 
         if (worldHandle.isGlobe()) {
 
@@ -210,21 +209,22 @@ class CaveRegionBranch extends BranchPackage {
             int face = GlobeUtility.faceOf(cellX, cellsPerFace);
 
             centerX = GlobeUtility.faceOriginX(face, GlobeUtility.getFaceBlocks(worldHandle))
-                    + (cellX - GlobeUtility.faceOriginX(face, cellsPerFace) + 0.5) * cellBlocks;
+                    + (cellX - GlobeUtility.faceOriginX(face, cellsPerFace) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE)
+                    * cellBlocks;
         }
 
-        biomeManager.sampleBiomeField(worldHandle, centerX, centerZ, probe.blend);
+        biomeManager.sampleBiomeField(worldHandle, centerX, centerZ, caveProbeAsyncContainer.biomeBlendStruct);
 
-        TerrainSurfaceProfileStruct profile = worldGenerationManager.resolveSurfaceProfile(
-                probe.blend.getDominantBiome());
-        int slot = probe.regionCellNext;
+        TerrainSurfaceProfileStruct terrainSurfaceProfileStruct = worldGenerationManager.resolveSurfaceProfile(
+                caveProbeAsyncContainer.biomeBlendStruct.getDominantBiome());
+        int slot = caveProbeAsyncContainer.regionCellNext;
 
-        probe.regionCellNext = (slot + 1) % CaveProbeAsyncContainer.REGION_CACHE_SIZE;
-        probe.regionCellKeys[slot] = key;
-        probe.regionCellWorlds[slot] = worldHandle;
-        probe.regionCellRevisions[slot] = revision;
-        probe.regionCellProfiles[slot] = profile;
+        caveProbeAsyncContainer.regionCellNext = (slot + 1) % WorldSetting.CAVE_REGION_CACHE_SIZE;
+        caveProbeAsyncContainer.regionCellKeys[slot] = key;
+        caveProbeAsyncContainer.regionCellWorlds[slot] = worldHandle;
+        caveProbeAsyncContainer.regionCellRevisions[slot] = revision;
+        caveProbeAsyncContainer.regionCellProfiles[slot] = terrainSurfaceProfileStruct;
 
-        return profile;
+        return terrainSurfaceProfileStruct;
     }
 }

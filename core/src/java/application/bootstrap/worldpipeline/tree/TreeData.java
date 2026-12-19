@@ -24,11 +24,11 @@ public class TreeData extends DataPackage {
     private final int lodSeed;
 
     private final TreeForm form;
-    private final TreeTrunkStruct trunk;
-    private final TreeBranchStruct branches;
-    private final TreeLeafStruct leaves;
-    private final TreeWoodStruct wood;
-    private final TreeGrowthStruct growth;
+    private final TreeTrunkStruct treeTrunkStruct;
+    private final TreeBranchStruct branchesTreeBranchStruct;
+    private final TreeLeafStruct leavesTreeLeafStruct;
+    private final TreeWoodStruct treeWoodStruct;
+    private final TreeGrowthStruct treeGrowthStruct;
 
     private final float reachBlocks;
     private final float heightReachBlocks;
@@ -46,11 +46,11 @@ public class TreeData extends DataPackage {
             int nameSeed,
             int lodSeed,
             TreeForm form,
-            TreeTrunkStruct trunk,
-            TreeBranchStruct branches,
-            TreeLeafStruct leaves,
-            TreeWoodStruct wood,
-            TreeGrowthStruct growth,
+            TreeTrunkStruct treeTrunkStruct,
+            TreeBranchStruct branchesTreeBranchStruct,
+            TreeLeafStruct leavesTreeLeafStruct,
+            TreeWoodStruct treeWoodStruct,
+            TreeGrowthStruct treeGrowthStruct,
             float reachBlocks,
             float heightReachBlocks,
             int[] partTiles,
@@ -66,11 +66,11 @@ public class TreeData extends DataPackage {
         this.lodSeed = lodSeed;
 
         this.form = form;
-        this.trunk = trunk;
-        this.branches = branches;
-        this.leaves = leaves;
-        this.wood = wood;
-        this.growth = growth;
+        this.treeTrunkStruct = treeTrunkStruct;
+        this.branchesTreeBranchStruct = branchesTreeBranchStruct;
+        this.leavesTreeLeafStruct = leavesTreeLeafStruct;
+        this.treeWoodStruct = treeWoodStruct;
+        this.treeGrowthStruct = treeGrowthStruct;
 
         this.reachBlocks = reachBlocks;
         this.heightReachBlocks = heightReachBlocks;
@@ -107,23 +107,23 @@ public class TreeData extends DataPackage {
     }
 
     public TreeTrunkStruct getTrunk() {
-        return trunk;
+        return treeTrunkStruct;
     }
 
     public TreeBranchStruct getBranches() {
-        return branches;
+        return branchesTreeBranchStruct;
     }
 
     public TreeLeafStruct getLeaves() {
-        return leaves;
+        return leavesTreeLeafStruct;
     }
 
     public TreeWoodStruct getWood() {
-        return wood;
+        return treeWoodStruct;
     }
 
     public TreeGrowthStruct getGrowth() {
-        return growth;
+        return treeGrowthStruct;
     }
 
     public float getReachBlocks() {

@@ -12,6 +12,7 @@ import application.bootstrap.renderpipeline.pbomanager.PBOManager;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
@@ -97,7 +98,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
     @Override
     protected void create() {
 
-        int atlasTexels = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
+        int atlasTexels = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
 
         // Job
         this.barkMeshes = new ObjectArrayList<>();
@@ -135,7 +136,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
     @Override
     protected void start() {
 
-        int texels = EngineSetting.TREE_IMPOSTOR_FRAME_TEXELS;
+        int texels = WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS;
 
         // Target
         this.bakeFbo = fboManager.getFbo(EditorSetting.FBO_TREE_IMPOSTOR_BAKE);
@@ -238,7 +239,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
     // A view drawn into the bake target: its frame's camera, the map it writes, every mesh of the shared tree
     private void drawView(int view, WindowInstance window) {
 
-        int frames = EngineSetting.TREE_IMPOSTOR_FRAMES;
+        int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
         int frame = view % (frames * frames);
         int map = view / (frames * frames);
 
@@ -268,7 +269,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
         if (view == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        int frames = EngineSetting.TREE_IMPOSTOR_FRAMES;
+        int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
         int frame = view % (frames * frames);
         byte[] atlas = view / (frames * frames) == EditorSetting.TREE_IMPOSTOR_BAKE_MAP_ALBEDO ? albedo : normal;
 

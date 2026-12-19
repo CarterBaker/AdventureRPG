@@ -23,12 +23,12 @@ class WorldLoader extends LoaderPackage {
     // Internal
     private File root;
     private WorldManager worldManager;
-    private WorldBuilder internalBuilder;
+    private WorldBuilder worldBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> worldName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -44,6 +44,7 @@ class WorldLoader extends LoaderPackage {
                 continue;
 
             String worldName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             worldName2File.put(worldName, file);
             queueFile(file);
         }
@@ -51,7 +52,7 @@ class WorldLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(WorldBuilder.class);
+        this.worldBuilder = create(WorldBuilder.class);
     }
 
     @Override
@@ -65,18 +66,20 @@ class WorldLoader extends LoaderPackage {
     protected void load(File file) {
 
         String worldName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        WorldHandle handle = internalBuilder.build(file, root, worldName);
-        worldManager.addWorld(handle);
+        WorldHandle worldHandle = worldBuilder.build(file, root, worldName);
+
+        worldManager.addWorld(worldHandle);
     }
 
     // On-Demand \\
 
     WorldHandle buildVirtual(String worldName, Pixmap world) {
 
-        WorldHandle handle = internalBuilder.buildVirtual(worldName, world);
-        worldManager.addWorld(handle);
+        WorldHandle worldHandle = worldBuilder.buildVirtual(worldName, world);
 
-        return handle;
+        worldManager.addWorld(worldHandle);
+
+        return worldHandle;
     }
 
     void request(String worldName) {

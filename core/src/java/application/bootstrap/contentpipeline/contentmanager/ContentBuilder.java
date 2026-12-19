@@ -8,6 +8,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import engine.root.BuilderPackage;
@@ -142,7 +143,7 @@ class ContentBuilder extends BuilderPackage {
 
                 int hostTileID = hostHandle.getTextureForFace(face);
 
-                if (hostTileID == EngineSetting.BLOCK_TEXTURE_UNDEFINED)
+                if (hostTileID == WorldSetting.BLOCK_TEXTURE_UNDEFINED)
                     throwException("Content \"" + contentName + "\" names host \"" + hostHandle.getBlockName()
                             + "\", which draws no texture to lay its overlay over.");
             }
@@ -157,7 +158,7 @@ class ContentBuilder extends BuilderPackage {
             throwException("Content \"" + contentName + "\" texture \"" + textureHandle.getTileName()
                     + "\" carries no reveal — a content's tile must come from an image texture array.");
 
-        if (reveal.getLevelShare(EngineSetting.COVERAGE_LEVEL_MAX) <= 0f)
+        if (reveal.getLevelShare(WorldSetting.COVERAGE_LEVEL_MAX) <= 0f)
             throwException("Content \"" + contentName + "\" texture \"" + textureHandle.getTileName()
                     + "\" is transparent throughout — an overlay must show at least one texel.");
 

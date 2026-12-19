@@ -13,6 +13,7 @@ import application.bootstrap.entitypipeline.npc.NpcStayStruct;
 import application.bootstrap.entitypipeline.npc.NpcTenureStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -213,8 +214,8 @@ class NpcHouseholdBranch extends BranchPackage {
         near = new IntArrayList();
         npcPlaceBranch.collect(
                 worldHandle,
-                places.getAnchorX(place) + EngineSetting.BLOCK_CENTER_OFFSET,
-                places.getAnchorZ(place) + EngineSetting.BLOCK_CENTER_OFFSET,
+                places.getAnchorX(place) + WorldSetting.BLOCK_CENTER_OFFSET,
+                places.getAnchorZ(place) + WorldSetting.BLOCK_CENTER_OFFSET,
                 EngineSetting.NPC_PLACE_REACH_BLOCKS,
                 near);
 

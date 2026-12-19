@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.constructdraft;
 
 import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
 import engine.root.EngineSetting;
 
@@ -49,7 +50,7 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
         super.create();
 
         // Sheet
-        createSheet(EngineSetting.CONSTRUCT_DRAFT_SHEET_TEXELS, EngineSetting.CONSTRUCT_DRAFT_SHEET_TEXELS);
+        createSheet(WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS, WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS);
     }
 
     // Constructor \\
@@ -62,13 +63,13 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
         // Tool
         this.tool = ConstructDraftTool.FLOOR;
         this.roofKind = ConstructRoofKind.GABLE;
-        this.roofPitch = EngineSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH;
-        this.wear = EngineSetting.CONSTRUCT_DRAFT_DEFAULT_WEAR;
+        this.roofPitch = WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH;
+        this.wear = WorldSetting.CONSTRUCT_DRAFT_DEFAULT_WEAR;
 
         // Cursor
         moveCursor(
-                EngineSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2,
-                EngineSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2);
+                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2,
+                WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / 2);
 
         load(blueprint, EngineSetting.DRAFTING_NAME_NONE);
     }

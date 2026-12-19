@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
@@ -14,7 +15,6 @@ import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class SettlementTrailBranch extends BranchPackage {
 
@@ -56,7 +56,7 @@ class SettlementTrailBranch extends BranchPackage {
 
         ConstructRoadStruct road = roadConstruct.getRoad();
 
-        return road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + EngineSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS;
+        return road.getHalfWidthBlocks() + road.getShoulderWidthBlocks() + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS;
     }
 
     // Trails \\
@@ -83,19 +83,19 @@ class SettlementTrailBranch extends BranchPackage {
         RoadPathUtility.buildCurve(
                 startX, startZ,
                 startX + headingX * lengthBlocks, startZ + headingZ * lengthBlocks,
-                EngineSetting.SETTLEMENT_TRAIL_BEND, random.nextSeed(),
+                WorldSetting.SETTLEMENT_TRAIL_BEND, random.nextSeed(),
                 scratch.pointX, scratch.pointZ);
 
         RoadPathStruct trail = roadManager.planPath(
                 draft.getWorldHandle(), pathRoad, architectureHandle, scratch.pointX, scratch.pointZ,
-                startY, EngineSetting.ROAD_HEIGHT_FREE);
+                startY, WorldSetting.ROAD_HEIGHT_FREE);
 
         addRoad(draft, trail);
 
         if (random.next() >= outpostChance)
             return;
 
-        ConstructHandle outpost = drawRole(EngineSetting.SETTLEMENT_ROLE_OUTPOST, random);
+        ConstructHandle outpost = drawRole(WorldSetting.SETTLEMENT_ROLE_OUTPOST, random);
 
         if (outpost == null)
             return;
@@ -107,7 +107,7 @@ class SettlementTrailBranch extends BranchPackage {
         layoutManager.placeLotFacing(
                 draft, outpost, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
                 query.getHeadingZ(), -query.getHeadingX(), 1,
-                resolveClearance(pathRoad) + EngineSetting.LAYOUT_LOT_GAP_BLOCKS);
+                resolveClearance(pathRoad) + WorldSetting.LAYOUT_LOT_GAP_BLOCKS);
     }
 
     // Roles \\

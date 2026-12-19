@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -22,11 +23,6 @@ public class LiquidColumnUtility extends EngineUtility {
      * (0..WORLD_HEIGHT * CHUNK_SIZE), not a chunk-local coordinate.
      */
 
-    public static final float NO_SURFACE = EngineSetting.LIQUID_NO_SURFACE;
-    public static final int NO_WATER = EngineSetting.INDEX_NOT_FOUND;
-
-    private static final int WORLD_TOP_Y = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE;
-
     // Lookup \\
 
     public static BlockHandle getBlockAt(
@@ -36,37 +32,34 @@ public class LiquidColumnUtility extends EngineUtility {
             int totalY,
             int blockZ) {
 
-        if (totalY < 0 || totalY >= WORLD_TOP_Y)
+        if (totalY < 0 || totalY >= EngineSetting.WORLD_HEIGHT_BLOCKS)
             return null;
 
         int subChunkIndex = totalY / EngineSetting.CHUNK_SIZE;
         int localY = totalY % EngineSetting.CHUNK_SIZE;
 
-        SubChunkInstance subChunk = chunkInstance.getSubChunk(subChunkIndex);
-        short blockID = subChunk.getBlock(blockX, localY, blockZ);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
+        short blockID = subChunkInstance.getBlock(blockX, localY, blockZ);
 
         return blockManager.getBlockHandleFromBlockID(blockID);
     }
 
-    public static boolean isLiquid(BlockHandle block) {
-        return block != null && block.getGeometry() == DynamicGeometryType.LIQUID;
+    public static boolean isLiquid(BlockHandle blockHandle) {
+        return blockHandle != null && blockHandle.getGeometry() == DynamicGeometryType.LIQUID;
     }
 
     public static boolean isTidal(ChunkInstance chunkInstance, int blockX, int totalY, int blockZ) {
 
-        if (totalY < 0 || totalY >= WORLD_TOP_Y)
+        if (totalY < 0 || totalY >= EngineSetting.WORLD_HEIGHT_BLOCKS)
             return false;
 
-        SubChunkInstance subChunk = chunkInstance.getSubChunk(totalY / EngineSetting.CHUNK_SIZE);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(totalY / EngineSetting.CHUNK_SIZE);
 
-        return subChunk.isLiquidTidal(Coordinate3Int.pack(blockX, totalY % EngineSetting.CHUNK_SIZE, blockZ));
+        return subChunkInstance.isLiquidTidal(Coordinate3Int.pack(blockX, totalY % EngineSetting.CHUNK_SIZE, blockZ));
     }
 
     // Water \\
 
-    // The totalY of the liquid block a position at totalY can be under: its own block when that is liquid, or the
-    // tidal block just beneath the tide line when the position is in the open air above it, where a wave crest
-    // still passes over. Whether the surface actually covers the position is the caller's to compare.
     public static int findWaterY(
             ChunkInstance chunkInstance,
             BlockManager blockManager,
@@ -81,12 +74,12 @@ public class LiquidColumnUtility extends EngineUtility {
         int beneathTideY = (int) Math.floor(tideSurfaceHeight) - 1;
 
         if (totalY <= beneathTideY)
-            return NO_WATER;
+            return EngineSetting.INDEX_NOT_FOUND;
 
         boolean tidalBeneath = isLiquid(getBlockAt(chunkInstance, blockManager, blockX, beneathTideY, blockZ))
                 && isTidal(chunkInstance, blockX, beneathTideY, blockZ);
 
-        return tidalBeneath ? beneathTideY : NO_WATER;
+        return tidalBeneath ? beneathTideY : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Surface \\
@@ -98,32 +91,32 @@ public class LiquidColumnUtility extends EngineUtility {
             int fromTotalY,
             int blockZ) {
 
-        BlockHandle startBlock = getBlockAt(chunkInstance, blockManager, blockX, fromTotalY, blockZ);
+        BlockHandle startBlockHandle = getBlockAt(chunkInstance, blockManager, blockX, fromTotalY, blockZ);
 
-        if (!isLiquid(startBlock))
-            return NO_SURFACE;
+        if (!isLiquid(startBlockHandle))
+            return WorldSetting.LIQUID_NO_SURFACE;
 
-        short liquidBlockID = startBlock.getBlockID();
+        short liquidBlockID = startBlockHandle.getBlockID();
         int scanY = Math.max(0, fromTotalY);
 
-        for (; scanY < WORLD_TOP_Y; scanY++) {
+        for (; scanY < EngineSetting.WORLD_HEIGHT_BLOCKS; scanY++) {
 
             int subChunkIndex = scanY / EngineSetting.CHUNK_SIZE;
             int localY = scanY % EngineSetting.CHUNK_SIZE;
 
-            SubChunkInstance subChunk = chunkInstance.getSubChunk(subChunkIndex);
-            short blockID = subChunk.getBlock(blockX, localY, blockZ);
+            SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
+            short blockID = subChunkInstance.getBlock(blockX, localY, blockZ);
 
             if (blockID != liquidBlockID)
                 return scanY;
 
-            int level = subChunk.getLiquidLevel(blockX, localY, blockZ);
+            int level = subChunkInstance.getLiquidLevel(blockX, localY, blockZ);
 
-            if (level < EngineSetting.LIQUID_LEVEL_MAX)
-                return scanY + ((float) level / EngineSetting.LIQUID_LEVEL_MAX);
+            if (level < WorldSetting.LIQUID_LEVEL_MAX)
+                return scanY + ((float) level / WorldSetting.LIQUID_LEVEL_MAX);
         }
 
-        return WORLD_TOP_Y;
+        return EngineSetting.WORLD_HEIGHT_BLOCKS;
     }
 
     // Floor \\
@@ -140,9 +133,9 @@ public class LiquidColumnUtility extends EngineUtility {
 
         for (int scanY = fromTotalY; scanY >= floorLimit; scanY--) {
 
-            BlockHandle block = getBlockAt(chunkInstance, blockManager, blockX, scanY, blockZ);
+            BlockHandle blockHandle = getBlockAt(chunkInstance, blockManager, blockX, scanY, blockZ);
 
-            if (!isLiquid(block))
+            if (!isLiquid(blockHandle))
                 return scanY + 1;
         }
 

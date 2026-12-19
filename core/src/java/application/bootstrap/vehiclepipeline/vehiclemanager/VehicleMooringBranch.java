@@ -9,6 +9,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
@@ -446,7 +447,7 @@ class VehicleMooringBranch extends BranchPackage {
         ChunkInstance chunk = worldStreamManager.getChunkInstance(point.getChunkCoordinate());
 
         if (chunk == null)
-            return EngineSetting.LIQUID_NO_SURFACE;
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         Vector3 position = point.getPosition();
         int blockX = Math.floorMod((int) Math.floor(position.x), EngineSetting.CHUNK_SIZE);
@@ -454,8 +455,8 @@ class VehicleMooringBranch extends BranchPackage {
         float tide = tideManager.getSurfaceHeightBlocks();
         int waterY = LiquidColumnUtility.findWaterY(chunk, blockManager, blockX, (int) Math.floor(tide), blockZ, tide);
 
-        if (waterY == LiquidColumnUtility.NO_WATER)
-            return EngineSetting.LIQUID_NO_SURFACE;
+        if (waterY == EngineSetting.INDEX_NOT_FOUND)
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         if (LiquidColumnUtility.isTidal(chunk, blockX, waterY, blockZ))
             return tide;

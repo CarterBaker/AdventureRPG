@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -36,30 +37,32 @@ public class BatchBranch extends BranchPackage {
 
     // Batch \\
 
-    public void batchChunk(ChunkInstance chunkInstance, GridInstance grid) {
+    public void batchChunk(ChunkInstance chunkInstance, GridInstance gridInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
-        syncContainer.setData(ChunkData.BATCH_DATA, false);
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        MegaChunkInstance mega = megaStreamManager.resolveMegaForChunk(chunkInstance, grid);
+        chunkDataSyncContainer.setData(ChunkData.BATCH_DATA, false);
 
-        if (mega == null) {
-            syncContainer.endWork(ChunkDataSyncContainer.WORK_BATCH);
+        MegaChunkInstance megaChunkInstance = megaStreamManager.resolveMegaForChunk(chunkInstance, gridInstance);
+
+        if (megaChunkInstance == null) {
+            chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_BATCH);
             return;
         }
 
-        long expectedMegaCoordinate = mega.getCoordinate();
+        long expectedMegaCoordinate = megaChunkInstance.getCoordinate();
 
         executeAsync(threadHandle, () -> {
             try {
-                syncContainer.acquire();
+                chunkDataSyncContainer.acquire();
+
                 try {
-                    megaStreamManager.mergeIntoMega(chunkInstance, mega, expectedMegaCoordinate);
+                    megaStreamManager.mergeIntoMega(chunkInstance, megaChunkInstance, expectedMegaCoordinate);
                 } finally {
-                    syncContainer.release();
+                    chunkDataSyncContainer.release();
                 }
             } finally {
-                syncContainer.endWork(ChunkDataSyncContainer.WORK_BATCH);
+                chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_BATCH);
             }
         });
     }

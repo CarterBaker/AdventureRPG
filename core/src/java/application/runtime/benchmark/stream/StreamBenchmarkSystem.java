@@ -1,14 +1,13 @@
-package application.benchmark.stream;
+package application.runtime.benchmark.stream;
 
 import java.lang.management.ManagementFactory;
 import java.util.Arrays;
 
-import com.sun.management.ThreadMXBean;
-
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockPaletteHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -22,6 +21,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.bootstrap.worldpipeline.worldrendermanager.WorldRenderManager;
 import application.kernel.kernelpipeline.kernelmanager.KernelManager;
+import com.sun.management.ThreadMXBean;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -126,7 +126,7 @@ public class StreamBenchmarkSystem extends SystemPackage {
     private void buildCorpus() {
 
         this.worldHandle = worldManager.getWorldHandleFromWorldName(EngineSetting.BENCHMARK_WORLD_NAME);
-        this.airBlockId = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockId = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
 
         for (int i = 0; i < corpusChunks.length; i++) {
 
@@ -291,7 +291,7 @@ public class StreamBenchmarkSystem extends SystemPackage {
                 BlockPaletteHandle biomePaletteHandle = subChunkInstance.getBiomePaletteHandle();
                 BlockPaletteHandle rotationPaletteHandle = subChunkInstance.getBlockRotationPaletteHandle();
 
-                for (int i = 0; i < ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT; i++) {
+                for (int i = 0; i < WorldSetting.CHUNK_BLOCK_COUNT; i++) {
 
                     int xyz = ChunkCoordinateUtility.getBlockCoordinate(i);
 

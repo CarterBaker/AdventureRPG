@@ -2,6 +2,7 @@ package editor.runtime.treeviewer.layer;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
 import editor.runtime.EditorSetting;
@@ -124,7 +125,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
         if (layer == EditorSetting.TREE_VIEWER_LAYER_SHARED)
             return TreeViewerSetting.LAYER_NAME_SHARED;
 
-        if (layer == EngineSetting.TREE_LOD_FULL)
+        if (layer == WorldSetting.TREE_LOD_FULL)
             return TreeViewerSetting.LAYER_NAME_FULL;
 
         return TreeViewerSetting.LAYER_NAME_LEVEL + layer;

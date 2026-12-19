@@ -1,5 +1,6 @@
 package editor.bootstrap.layoutplannerpipeline.layoutplanner;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutRoadKind;
 import editor.bootstrap.propertiespipeline.util.PlannerParameter;
 import editor.runtime.EditorSetting;
@@ -29,13 +30,13 @@ public enum LayoutPlannerParameter implements PlannerParameter {
             1f, 0f, LayoutRoadKind.values().length - 1, true, LayoutRoadKind.PATH.ordinal(), LayoutRoadKind.class),
     MIN_HEIGHT(LayoutPlannerNode.GROUND, "ground", "min_height_blocks", EngineSetting.INDEX_NOT_FOUND, "Lowest ground",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_HEIGHT_BLOCKS, true,
-            EngineSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS, null),
+            WorldSetting.DEFAULT_SETTLEMENT_MIN_GROUND_HEIGHT_BLOCKS, null),
     MAX_HEIGHT(LayoutPlannerNode.GROUND, "ground", "max_height_blocks", EngineSetting.INDEX_NOT_FOUND, "Highest ground",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_HEIGHT_BLOCKS, true,
             EditorSetting.LAYOUT_PLANNER_MAX_HEIGHT_BLOCKS, null),
     MAX_SLOPE(LayoutPlannerNode.GROUND, "ground", "max_slope_blocks", EngineSetting.INDEX_NOT_FOUND, "Steepest slope",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_SLOPE_BLOCKS, true,
-            EngineSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS, null),
+            WorldSetting.DEFAULT_SETTLEMENT_MAX_SLOPE_BLOCKS, null),
     SPOKES_LOW(LayoutPlannerNode.STREETS, "streets", "spokes", 0, "Spokes (low)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_SPOKES, true, 1f, null),
     SPOKES_HIGH(LayoutPlannerNode.STREETS, "streets", "spokes", 1, "Spokes (high)",
@@ -53,18 +54,18 @@ public enum LayoutPlannerParameter implements PlannerParameter {
     BRANCH_LENGTH_HIGH(LayoutPlannerNode.STREETS, "streets", "branch_length_blocks", 1, "Branch length (high)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_STREET_BLOCKS, true, 0f, null),
     BEND(LayoutPlannerNode.STREETS, "streets", "bend", EngineSetting.INDEX_NOT_FOUND, "Bend",
-            0.05f, 0f, 1f, false, EngineSetting.DEFAULT_SETTLEMENT_STREET_BEND, null),
+            0.05f, 0f, 1f, false, WorldSetting.DEFAULT_SETTLEMENT_STREET_BEND, null),
     ROAD_WIDTH(LayoutPlannerNode.ROADS, "road", "width_blocks", EngineSetting.INDEX_NOT_FOUND, "Width",
             0.5f, 0.5f, EditorSetting.LAYOUT_PLANNER_MAX_ROAD_WIDTH_BLOCKS, false,
             EditorSetting.LAYOUT_PLANNER_DEFAULT_ROAD_WIDTH_BLOCKS, null),
     ROAD_CLEARANCE(LayoutPlannerNode.ROADS, "road", "clearance_blocks", EngineSetting.INDEX_NOT_FOUND, "Clearance",
             1f, 1f, EditorSetting.LAYOUT_PLANNER_MAX_ROAD_CLEARANCE_BLOCKS, true,
-            EngineSetting.DEFAULT_ROAD_CLEARANCE_BLOCKS, null),
+            WorldSetting.DEFAULT_ROAD_CLEARANCE_BLOCKS, null),
     ROAD_GRADE(LayoutPlannerNode.ROADS, "road", "max_grade", EngineSetting.INDEX_NOT_FOUND, "Steepest grade",
-            0.01f, 0.01f, 1f, false, EngineSetting.DEFAULT_ROAD_MAX_GRADE, null),
+            0.01f, 0.01f, 1f, false, WorldSetting.DEFAULT_ROAD_MAX_GRADE, null),
     SETBACK(LayoutPlannerNode.LOTS, "lots", "setback_blocks", EngineSetting.INDEX_NOT_FOUND, "Setback",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_SETBACK_BLOCKS, true,
-            EngineSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS, null),
+            WorldSetting.DEFAULT_SETTLEMENT_SETBACK_BLOCKS, null),
     MAX_LOTS(LayoutPlannerNode.LOTS, "lots", "max_lots", EngineSetting.INDEX_NOT_FOUND, "Most buildings",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_LOTS, true, 0f, null),
     OVERPASSES_LOW(LayoutPlannerNode.OVERPASSES, "", "overpasses", 0, "Overpasses (low)",
@@ -76,7 +77,7 @@ public enum LayoutPlannerParameter implements PlannerParameter {
     TOWER_SPACING(LayoutPlannerNode.WALL, "wall", "tower_spacing_blocks", EngineSetting.INDEX_NOT_FOUND,
             "Tower spacing",
             1f, 1f, EditorSetting.LAYOUT_PLANNER_MAX_TOWER_SPACING_BLOCKS, true,
-            EngineSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS, null),
+            WorldSetting.DEFAULT_SETTLEMENT_TOWER_SPACING_BLOCKS, null),
     OUTPOSTS_LOW(LayoutPlannerNode.OUTPOSTS, "outposts", "count", 0, "Outposts (low)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_OUTPOSTS, true, 0f, null),
     OUTPOSTS_HIGH(LayoutPlannerNode.OUTPOSTS, "outposts", "count", 1, "Outposts (high)",
@@ -86,14 +87,14 @@ public enum LayoutPlannerParameter implements PlannerParameter {
     TRAIL_HIGH(LayoutPlannerNode.OUTPOSTS, "outposts", "trail_length_blocks", 1, "Trail length (high)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_STREET_BLOCKS, true, 0f, null),
     CHANCE(LayoutPlannerNode.OUTPOSTS, "outposts", "chance", EngineSetting.INDEX_NOT_FOUND, "Chance",
-            0.05f, 0f, 1f, false, EngineSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE, null),
+            0.05f, 0f, 1f, false, WorldSetting.DEFAULT_SETTLEMENT_OUTPOST_CHANCE, null),
     PIECES_LOW(LayoutPlannerNode.DUNGEON, "dungeon", "pieces", 0, "Pieces (low)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_PIECES, true, 0f, null),
     PIECES_HIGH(LayoutPlannerNode.DUNGEON, "dungeon", "pieces", 1, "Pieces (high)",
             1f, 0f, EditorSetting.LAYOUT_PLANNER_MAX_PIECES, true, 0f, null),
     BRANCH_CHANCE(LayoutPlannerNode.DUNGEON, "dungeon", "branch_chance", EngineSetting.INDEX_NOT_FOUND,
             "Branch chance",
-            0.05f, 0f, 1f, false, EngineSetting.DEFAULT_DUNGEON_BRANCH_CHANCE, null);
+            0.05f, 0f, 1f, false, WorldSetting.DEFAULT_DUNGEON_BRANCH_CHANCE, null);
 
     public final LayoutPlannerNode node;
     public final String group;

@@ -6,7 +6,10 @@ import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.lightingpipeline.LightingSetting;
+import application.bootstrap.mappipeline.MapSetting;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 
 public class ShaderSetting {
@@ -24,7 +27,10 @@ public class ShaderSetting {
             ShaderSetting.class,
             RenderSetting.class,
             ImageSetting.class,
-            LightingSetting.class
+            LightingSetting.class,
+            WorldSetting.class,
+            OceanSetting.class,
+            MapSetting.class
     };
 
     // Shader Builder

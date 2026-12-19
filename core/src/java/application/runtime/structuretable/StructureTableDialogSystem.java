@@ -4,6 +4,7 @@ import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -156,14 +157,14 @@ public class StructureTableDialogSystem extends SystemPackage {
     // Every structure kept where the table writes, one row each
     public void openStructureList() {
 
-        if (!openDialog(EngineSetting.STRUCTURE_TABLE_MENU_STRUCTURES))
+        if (!openDialog(WorldSetting.STRUCTURE_TABLE_MENU_STRUCTURES))
             return;
 
         ObjectArrayList<String> constructNames = constructDraftManager.listStructures(
                 structureTableSystem.getSession());
 
         if (constructNames.isEmpty()) {
-            injectRow(EngineSetting.STRUCTURE_TABLE_STATUS_NONE_KEPT, EngineSetting.DRAFTING_NAME_NONE);
+            injectRow(WorldSetting.STRUCTURE_TABLE_STATUS_NONE_KEPT, EngineSetting.DRAFTING_NAME_NONE);
             return;
         }
 
@@ -172,10 +173,10 @@ public class StructureTableDialogSystem extends SystemPackage {
     }
 
     private void injectRow(String label, String constructName) {
-        menuManager.inject(dialogMenu, EngineSetting.STRUCTURE_TABLE_ENTRY_LIST,
-                EngineSetting.STRUCTURE_TABLE_TEMPLATE_ROW, element -> {
+        menuManager.inject(dialogMenu, WorldSetting.STRUCTURE_TABLE_ENTRY_LIST,
+                WorldSetting.STRUCTURE_TABLE_TEMPLATE_ROW, element -> {
                     element.setActionArgOverride(constructName);
-                    element.findChildById(EngineSetting.STRUCTURE_TABLE_ELEMENT_ROW_LABEL).setFontText(label);
+                    element.findChildById(WorldSetting.STRUCTURE_TABLE_ELEMENT_ROW_LABEL).setFontText(label);
                 });
     }
 
@@ -192,18 +193,18 @@ public class StructureTableDialogSystem extends SystemPackage {
 
     private void openConfirm() {
 
-        if (!openDialog(EngineSetting.STRUCTURE_TABLE_MENU_CONFIRM))
+        if (!openDialog(WorldSetting.STRUCTURE_TABLE_MENU_CONFIRM))
             return;
 
         String displayName = structureTableSystem.getSession().getBlueprint().getDisplayName();
 
-        setMessage((displayName.isEmpty() ? EngineSetting.STRUCTURE_TABLE_NAME_UNNAMED_STRUCTURE : displayName)
+        setMessage((displayName.isEmpty() ? WorldSetting.STRUCTURE_TABLE_NAME_UNNAMED_STRUCTURE : displayName)
                 + EngineSetting.SHIPWRIGHT_TEXT_UNSAVED_CHANGES);
     }
 
     private void openNotice(String message) {
 
-        if (openDialog(EngineSetting.STRUCTURE_TABLE_MENU_NOTICE))
+        if (openDialog(WorldSetting.STRUCTURE_TABLE_MENU_NOTICE))
             setMessage(message);
     }
 
@@ -222,7 +223,7 @@ public class StructureTableDialogSystem extends SystemPackage {
 
     private void setMessage(String message) {
 
-        ElementInstance label = dialogMenu.getEntryPoint(EngineSetting.STRUCTURE_TABLE_ENTRY_DIALOG_MESSAGE);
+        ElementInstance label = dialogMenu.getEntryPoint(WorldSetting.STRUCTURE_TABLE_ENTRY_DIALOG_MESSAGE);
 
         if (label != null)
             label.setFontText(message);

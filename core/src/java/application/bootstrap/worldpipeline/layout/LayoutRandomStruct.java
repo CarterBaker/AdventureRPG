@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.layout;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class LayoutRandomStruct extends StructPackage {
@@ -27,7 +27,7 @@ public class LayoutRandomStruct extends StructPackage {
     // A value from 0 up to 1
     public float next() {
 
-        state += EngineSetting.LAYOUT_RANDOM_STEP_SALT;
+        state += WorldSetting.LAYOUT_RANDOM_STEP_SALT;
 
         return BiomeFieldUtility.hash01(state);
     }
@@ -49,7 +49,7 @@ public class LayoutRandomStruct extends StructPackage {
     // A fresh seed for a sub-plan, such as one road's bends, drawn from the stream
     public long nextSeed() {
 
-        state += EngineSetting.LAYOUT_RANDOM_STEP_SALT;
+        state += WorldSetting.LAYOUT_RANDOM_STEP_SALT;
 
         return BiomeFieldUtility.hashCell(state, 0, 0);
     }

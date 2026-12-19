@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.util;
 
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
@@ -21,7 +22,7 @@ public class PlacementLatticeStruct extends StructPackage {
      */
 
     // Home
-    private SurfacePointStruct home;
+    private SurfacePointStruct homeSurfacePointStruct;
     private WorldHandle worldHandle;
     private boolean globe;
 
@@ -37,14 +38,15 @@ public class PlacementLatticeStruct extends StructPackage {
     private int keyZ;
     private int chartTurns;
     private int faceTurns;
-    private final GlobeFrameStruct fold = new GlobeFrameStruct();
+    private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
 
     // Home \\
 
-    public void setHome(SurfacePointStruct home) {
-        this.home = home;
-        this.worldHandle = home.getWorldHandle();
-        this.globe = home.isGlobe();
+    public void setHome(SurfacePointStruct homeSurfacePointStruct) {
+
+        this.homeSurfacePointStruct = homeSurfacePointStruct;
+        this.worldHandle = homeSurfacePointStruct.getWorldHandle();
+        this.globe = homeSurfacePointStruct.isGlobe();
     }
 
     // Lattice \\
@@ -56,11 +58,10 @@ public class PlacementLatticeStruct extends StructPackage {
         if (!globe)
             return;
 
-        this.cellsPerFace = Math.max(1, home.getFaceBlocks() / spacingBlocks);
-        this.cellBlocks = (double) home.getFaceBlocks() / cellsPerFace;
+        this.cellsPerFace = Math.max(1, homeSurfacePointStruct.getFaceBlocks() / spacingBlocks);
+        this.cellBlocks = (double) homeSurfacePointStruct.getFaceBlocks() / cellsPerFace;
     }
 
-    // Every cell whose spacing can reach a block range of the home's coordinates
     public void collectCells(
             long minX,
             long minZ,
@@ -77,10 +78,12 @@ public class PlacementLatticeStruct extends StructPackage {
             return;
         }
 
-        double firstU = Math.min(home.toFaceU(minX, minZ), home.toFaceU(maxX, maxZ));
-        double lastU = Math.max(home.toFaceU(minX, minZ), home.toFaceU(maxX, maxZ));
-        double firstV = Math.min(home.toFaceV(minX, minZ), home.toFaceV(maxX, maxZ));
-        double lastV = Math.max(home.toFaceV(minX, minZ), home.toFaceV(maxX, maxZ));
+        double firstU =
+                Math.min(homeSurfacePointStruct.toFaceU(minX, minZ), homeSurfacePointStruct.toFaceU(maxX, maxZ));
+        double lastU = Math.max(homeSurfacePointStruct.toFaceU(minX, minZ), homeSurfacePointStruct.toFaceU(maxX, maxZ));
+        double firstV =
+                Math.min(homeSurfacePointStruct.toFaceV(minX, minZ), homeSurfacePointStruct.toFaceV(maxX, maxZ));
+        double lastV = Math.max(homeSurfacePointStruct.toFaceV(minX, minZ), homeSurfacePointStruct.toFaceV(maxX, maxZ));
 
         addCellSpan(firstU, lastU, outCellsX);
         addCellSpan(firstV, lastV, outCellsZ);
@@ -94,7 +97,6 @@ public class PlacementLatticeStruct extends StructPackage {
             outCells.add(cell);
     }
 
-    // Resolves one collected cell: the cell it truly is and the turns into its axes
     public void resolveCell(int cellX, int cellZ) {
 
         this.cellX = cellX;
@@ -112,31 +114,29 @@ public class PlacementLatticeStruct extends StructPackage {
 
         GlobeUtility.foldPoint(
                 span,
-                home.getHomeFace(),
-                2.0 * cellX + 1.0 - span,
-                2.0 * cellZ + 1.0 - span,
-                2.0 * home.getHomeU() / cellBlocks - span,
-                2.0 * home.getHomeV() / cellBlocks - span,
-                home.getHomeTurns(),
-                fold);
+                homeSurfacePointStruct.getHomeFace(),
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellX + 1.0 - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellZ + 1.0 - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * homeSurfacePointStruct.getHomeU() / cellBlocks - span,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * homeSurfacePointStruct.getHomeV() / cellBlocks - span,
+                homeSurfacePointStruct.getHomeTurns(),
+                foldGlobeFrameStruct);
 
-        this.keyX = (int) GlobeUtility.faceOriginX(fold.getFace(), span)
-                + (int) Math.round((fold.getFoldA() - 1.0 + span) * 0.5);
-        this.keyZ = (int) Math.round((fold.getFoldB() - 1.0 + span) * 0.5);
-        this.chartTurns = fold.getTurns();
-        this.faceTurns = chartTurns - home.getHomeTurns();
+        this.keyX = (int) GlobeUtility.faceOriginX(foldGlobeFrameStruct.getFace(), span)
+                + (int) Math.round((foldGlobeFrameStruct.getFoldA() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
+        this.keyZ = (int) Math.round((foldGlobeFrameStruct.getFoldB() - 1.0 + span) * EngineSetting.HALF_DOUBLE);
+        this.chartTurns = foldGlobeFrameStruct.getTurns();
+        this.faceTurns = chartTurns - homeSurfacePointStruct.getHomeTurns();
     }
 
     // Anchor \\
 
-    // The anchor of the resolved cell, rolled along each of the cell's own axes and held separation blocks clear of
-    // its edges, in the home's coordinates
     public long anchorX(float rollX, float rollZ, int separationBlocks) {
 
         if (!globe)
             return ConstructPlacementUtility.computeCellAnchor(cellX, spacingBlocks, separationBlocks, rollX);
 
-        return (long) Math.floor(home.toChartX(anchorU(rollX, rollZ, separationBlocks),
+        return (long) Math.floor(homeSurfacePointStruct.toChartX(anchorU(rollX, rollZ, separationBlocks),
                 anchorV(rollX, rollZ, separationBlocks)));
     }
 
@@ -145,31 +145,30 @@ public class PlacementLatticeStruct extends StructPackage {
         if (!globe)
             return ConstructPlacementUtility.computeCellAnchor(cellZ, spacingBlocks, separationBlocks, rollZ);
 
-        return (long) Math.floor(home.toChartZ(anchorU(rollX, rollZ, separationBlocks),
+        return (long) Math.floor(homeSurfacePointStruct.toChartZ(anchorU(rollX, rollZ, separationBlocks),
                 anchorV(rollX, rollZ, separationBlocks)));
     }
 
     private double anchorU(float rollX, float rollZ, int separationBlocks) {
-        return (cellX + 0.5) * cellBlocks + GlobeUtility.turnX(
+        return (cellX + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellBlocks + GlobeUtility.turnX(
                 drawOffset(rollX, separationBlocks), drawOffset(rollZ, separationBlocks), -faceTurns);
     }
 
     private double anchorV(float rollX, float rollZ, int separationBlocks) {
-        return (cellZ + 0.5) * cellBlocks + GlobeUtility.turnZ(
+        return (cellZ + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * cellBlocks + GlobeUtility.turnZ(
                 drawOffset(rollX, separationBlocks), drawOffset(rollZ, separationBlocks), -faceTurns);
     }
 
-    // A rolled place along one of the cell's axes, from the cell's centre
     private double drawOffset(float roll, int separationBlocks) {
 
         double usable = cellBlocks - separationBlocks;
 
-        return separationBlocks * 0.5 + Math.min(roll * usable, usable - 1.0) - cellBlocks * 0.5;
+        return separationBlocks * EngineSetting.HALF_DOUBLE + Math.min(roll * usable, usable - 1.0)
+                - cellBlocks * EngineSetting.HALF_DOUBLE;
     }
 
     // Turns \\
 
-    // An offset drawn in the resolved cell's own axes, turned into the home's coordinates
     public double turnToChartX(double offsetX, double offsetZ) {
         return GlobeUtility.turnX(offsetX, offsetZ, -chartTurns);
     }
@@ -180,7 +179,6 @@ public class PlacementLatticeStruct extends StructPackage {
 
     // Accessible \\
 
-    // The cell's key, its own cell on the world, what every roll in it is drawn by
     public int getKeyX() {
         return keyX;
     }
@@ -189,7 +187,6 @@ public class PlacementLatticeStruct extends StructPackage {
         return keyZ;
     }
 
-    // Quarter turns, each taking +X to +Z, from the home's axes into the cell's own
     public int getChartTurns() {
         return chartTurns;
     }

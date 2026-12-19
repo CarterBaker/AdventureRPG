@@ -12,6 +12,7 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
@@ -47,7 +48,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
      * and one leaving it keeps it for a hold, falling away only once the mesh
      * taking its place has risen; trees arriving already there stand whole.
      * Each species' impostor is written into its layer the frame it is first
-     * seen or baked anew.
+     * seen or baked anew, and its atlases are then released from memory.
      */
 
     // Internal
@@ -63,35 +64,35 @@ public class TreeImpostorRenderSystem extends SystemPackage {
     private RenderManager renderManager;
 
     // Draw
-    private CompositeBufferInstance buffer;
-    private MaterialInstance material;
+    private CompositeBufferInstance compositeBufferInstance;
+    private MaterialInstance materialInstance;
 
-    // Arrays — one layer to each species, and the impostor each layer last took
+    // Arrays
     private int albedoArray;
     private int normalArray;
     private TreeImpostorStruct[] layer2Impostor;
     private ByteBuffer chainStaging;
 
-    // Macro — every tile's sites, laid as instances, and the revision moving with them
+    // Macro
     private Long2ObjectOpenHashMap<FloatArrayList> macroCoordinate2Sites;
     private ObjectArrayList<FloatArrayList> siteLists;
     private ObjectArrayList<FloatArrayList> siteListPool;
     private int macroRevision;
 
-    // Hold — the trees drawn by their impostor at the last laying, and those keeping it a while after leaving
+    // Hold
     private ReferenceOpenHashSet<TreeInstance> shownTrees;
     private ReferenceOpenHashSet<TreeInstance> nowShown;
     private ObjectArrayList<TreeInstance> holdTrees;
     private FloatArrayList holdSeconds;
     private FloatArrayList holdFallStarts;
 
-    // Fades — the trees in the registry at the last laying, and when each tree shown began rising
+    // Fades
     private ReferenceOpenHashSet<TreeInstance> registeredTrees;
     private ReferenceOpenHashSet<TreeInstance> nowRegistered;
     private Reference2FloatOpenHashMap<TreeInstance> riseStarts;
     private Reference2FloatOpenHashMap<TreeInstance> nowRiseStarts;
 
-    // Laying — the revisions the instances were last laid at, and the scratch they are laid through
+    // Laying
     private int laidRegistryRevision;
     private int laidDetailRevision;
     private int laidMacroRevision;
@@ -102,7 +103,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
     private ObjectArrayList<TreeInstance> trees;
     private float[] instance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -128,11 +129,12 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         // Laying
         this.laidRegistryRevision = EngineSetting.INDEX_NOT_FOUND;
         this.trees = new ObjectArrayList<>();
-        this.instance = new float[EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
+        this.instance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
     }
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRegistryBranch = get(TreeRegistryBranch.class);
         this.treeDetailBranch = get(TreeDetailBranch.class);
@@ -149,10 +151,12 @@ public class TreeImpostorRenderSystem extends SystemPackage {
     protected void start() {
 
         // Draw
-        this.buffer = create(CompositeBufferInstance.class);
-        compositeBufferManager.constructor(buffer, primitiveMeshBranch.resolveCard(EngineSetting.TREE_IMPOSTOR_MESH, EngineSetting.CHUNK_VAO), EngineSetting.TREE_IMPOSTOR_INSTANCE_ATTR_SIZES);
-        this.material = materialManager.cloneMaterial(
-                materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_IMPOSTOR_MATERIAL));
+        this.compositeBufferInstance = create(CompositeBufferInstance.class);
+        compositeBufferManager.constructor(compositeBufferInstance,
+                primitiveMeshBranch.resolveCard(WorldSetting.TREE_IMPOSTOR_MESH, WorldSetting.CHUNK_VAO),
+                WorldSetting.TREE_IMPOSTOR_INSTANCE_ATTR_SIZES);
+        this.materialInstance = materialManager.cloneMaterial(
+                materialManager.getMaterialIDFromMaterialName(WorldSetting.TREE_IMPOSTOR_MATERIAL));
 
         // Arrays
         int layers = treeManager.getTreeSlotCount();
@@ -161,14 +165,15 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         this.normalArray = TreeImpostorGLSLUtility.createArray(layers);
         this.layer2Impostor = new TreeImpostorStruct[layers];
         this.chainStaging = ByteBuffer.allocateDirect(
-                TextureCompressionUtility.getChainBytes(EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS));
+                TextureCompressionUtility.getChainBytes(WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS));
 
-        material.setUniform(EngineSetting.UNIFORM_TREE_IMPOSTOR_ALBEDO, albedoArray);
-        material.setUniform(EngineSetting.UNIFORM_TREE_IMPOSTOR_NORMAL, normalArray);
+        materialInstance.setUniform(WorldSetting.UNIFORM_TREE_IMPOSTOR_ALBEDO, albedoArray);
+        materialInstance.setUniform(WorldSetting.UNIFORM_TREE_IMPOSTOR_NORMAL, normalArray);
     }
 
     @Override
     protected void dispose() {
+
         TreeImpostorGLSLUtility.deleteArray(albedoArray);
         TreeImpostorGLSLUtility.deleteArray(normalArray);
     }
@@ -185,40 +190,40 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         if (isStale())
             layInstances();
 
-        if (buffer.isEmpty() || !worldStreamManager.hasGrids())
+        if (compositeBufferInstance.isEmpty() || !worldStreamManager.hasGrids())
             return;
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
 
         for (int i = 0; i < grids.size(); i++) {
 
-            WindowInstance window = grids.get(i).getWindowInstance();
-            FBOInstance worldFbo = grids.get(i).getRenderTargetFbo();
+            WindowInstance windowInstance = grids.get(i).getWindowInstance();
+            FBOInstance worldFBOInstance = grids.get(i).getRenderTargetFbo();
 
-            if (window == null || worldFbo == null)
+            if (windowInstance == null || worldFBOInstance == null)
                 continue;
 
-            renderManager.ensureFboRendered(worldFbo, window);
-            renderManager.pushCompositeCall(material, buffer, worldFbo, window);
+            renderManager.ensureFboRendered(worldFBOInstance, windowInstance);
+            renderManager.pushCompositeCall(materialInstance, compositeBufferInstance, worldFBOInstance,
+                    windowInstance);
         }
     }
 
     // Layers \\
 
-    // Every species whose impostor is new since its layer was last written, written now
     private void uploadLayers() {
-
         for (int layer = 1; layer < layer2Impostor.length; layer++) {
 
             TreeHandle treeHandle = treeManager.findTreeHandleByID((short) layer);
-            TreeImpostorStruct impostor = treeHandle != null ? treeHandle.getImpostor() : null;
+            TreeImpostorStruct treeImpostorStruct = treeHandle != null ? treeHandle.getImpostor() : null;
 
-            if (impostor == null || impostor == layer2Impostor[layer])
+            if (treeImpostorStruct == null || treeImpostorStruct == layer2Impostor[layer])
                 continue;
 
-            uploadChain(albedoArray, layer, impostor.getAlbedo());
-            uploadChain(normalArray, layer, impostor.getNormal());
-            layer2Impostor[layer] = impostor;
+            uploadChain(albedoArray, layer, treeImpostorStruct.getAlbedo());
+            uploadChain(normalArray, layer, treeImpostorStruct.getNormal());
+            treeImpostorStruct.releaseMaps();
+            layer2Impostor[layer] = treeImpostorStruct;
             impostorRevision++;
         }
     }
@@ -233,7 +238,6 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
     // Macro \\
 
-    // A macro tile's sites, laid as impostor instances, taking the place of any it handed over before
     public void setMacroSites(long macroCoordinate, FloatArrayList sites) {
 
         removeMacroSites(macroCoordinate);
@@ -264,9 +268,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
     // Hold \\
 
-    // Every held tree's hold run down by a frame, the instances laid again once one ends
     private void advanceHolds(float deltaTime) {
-
         for (int i = holdTrees.size() - 1; i >= 0; i--) {
 
             float seconds = holdSeconds.getFloat(i) - deltaTime;
@@ -285,9 +287,8 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
     // Laying \\
 
-    // Due when what the instances are laid from moved since, and no sooner than an interval after the last laying
     private boolean isStale() {
-        return sinceLaid >= EngineSetting.TREE_IMPOSTOR_LAY_SECONDS
+        return sinceLaid >= WorldSetting.TREE_IMPOSTOR_LAY_SECONDS
                 && (treeRegistryBranch.getRevision() != laidRegistryRevision
                         || treeDetailBranch.getRevision() != laidDetailRevision
                         || worldRenderManager.getTreeDrawnRevision() != laidTreeDrawnRevision
@@ -295,8 +296,6 @@ public class TreeImpostorRenderSystem extends SystemPackage {
                         || impostorRevision != laidImpostorRevision);
     }
 
-    // Every instance laid afresh: the registered trees at their impostor stage and those held, then every macro site
-    // the grid does not show itself
     private void layInstances() {
 
         float now = clockManager.getShaderTime();
@@ -308,7 +307,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         laidMacroRevision = macroRevision;
         laidImpostorRevision = impostorRevision;
 
-        buffer.clear();
+        compositeBufferInstance.clear();
         nowShown.clear();
         nowRegistered.clear();
         nowRiseStarts.clear();
@@ -319,7 +318,7 @@ public class TreeImpostorRenderSystem extends SystemPackage {
 
         for (int i = 0; i < holdTrees.size(); i++)
             if (!nowShown.contains(holdTrees.get(i)))
-                addTree(holdTrees.get(i), holdFallStarts.getFloat(i), EngineSetting.TREE_IMPOSTOR_FALLING);
+                addTree(holdTrees.get(i), holdFallStarts.getFloat(i), WorldSetting.TREE_IMPOSTOR_FALLING);
 
         trees.clear();
         swapLaying();
@@ -328,34 +327,31 @@ public class TreeImpostorRenderSystem extends SystemPackage {
             addSites(siteLists.get(i));
     }
 
-    // A registered tree at its impostor stage laid, rising when its LOD has just brought it there and whole when it
-    // came into the registry already there; one leaving its impostor held, falling away at its hold's end
-    private void layTree(TreeInstance tree, float now) {
+    private void layTree(TreeInstance treeInstance, float now) {
 
-        nowRegistered.add(tree);
+        nowRegistered.add(treeInstance);
 
-        if (!TreeLodUtility.isImpostor(tree.getTreeHandle(), tree.getLod(), tree.isAltered())) {
+        if (!TreeLodUtility.isImpostor(treeInstance.getTreeHandle(), treeInstance.getLod(), treeInstance.isAltered())) {
 
-            if (shownTrees.contains(tree) && !holdTrees.contains(tree)) {
-                holdTrees.add(tree);
-                holdSeconds.add(EngineSetting.TREE_IMPOSTOR_HOLD_SECONDS);
-                holdFallStarts.add(now + EngineSetting.TREE_IMPOSTOR_HOLD_SECONDS
-                        - EngineSetting.TREE_IMPOSTOR_FADE_SECONDS);
+            if (shownTrees.contains(treeInstance) && !holdTrees.contains(treeInstance)) {
+                holdTrees.add(treeInstance);
+                holdSeconds.add(WorldSetting.TREE_IMPOSTOR_HOLD_SECONDS);
+                holdFallStarts.add(now + WorldSetting.TREE_IMPOSTOR_HOLD_SECONDS
+                        - WorldSetting.TREE_IMPOSTOR_FADE_SECONDS);
             }
 
             return;
         }
 
-        float start = shownTrees.contains(tree)
-                ? riseStarts.getFloat(tree)
-                : registeredTrees.contains(tree) ? now : EngineSetting.TREE_IMPOSTOR_WHOLE_START;
+        float start = shownTrees.contains(treeInstance)
+                ? riseStarts.getFloat(treeInstance)
+                : registeredTrees.contains(treeInstance) ? now : WorldSetting.TREE_IMPOSTOR_WHOLE_START;
 
-        nowShown.add(tree);
-        nowRiseStarts.put(tree, start);
-        addTree(tree, start, EngineSetting.TREE_IMPOSTOR_RISING);
+        nowShown.add(treeInstance);
+        nowRiseStarts.put(treeInstance, start);
+        addTree(treeInstance, start, WorldSetting.TREE_IMPOSTOR_RISING);
     }
 
-    // This laying's sets taken as the last, the last ones emptied for the next
     private void swapLaying() {
 
         ReferenceOpenHashSet<TreeInstance> shown = shownTrees;
@@ -370,55 +366,53 @@ public class TreeImpostorRenderSystem extends SystemPackage {
         nowRiseStarts = starts;
     }
 
-    private void addTree(TreeInstance tree, float fadeStart, float fadeDirection) {
+    private void addTree(TreeInstance treeInstance, float fadeStart, float fadeDirection) {
 
         if (!TreeLodUtility.writeImpostorInstance(
-                tree.getTreeHandle(), tree.getSeed(), tree.getMatureHeight(), tree.getAge(),
-                tree.getAnchorX(), tree.getAnchorZ(), tree.getBaseY(), instance, 0))
+                treeInstance.getTreeHandle(), treeInstance.getSeed(), treeInstance.getMatureHeight(),
+                treeInstance.getAge(),
+                treeInstance.getAnchorX(), treeInstance.getAnchorZ(), treeInstance.getBaseY(), instance, 0))
             return;
 
-        instance[EngineSetting.TREE_IMPOSTOR_FADE_START_FLOAT] = fadeStart;
-        instance[EngineSetting.TREE_IMPOSTOR_FADE_DIRECTION_FLOAT] = fadeDirection;
-        buffer.addInstance(instance);
+        instance[WorldSetting.TREE_IMPOSTOR_FADE_START_FLOAT] = fadeStart;
+        instance[WorldSetting.TREE_IMPOSTOR_FADE_DIRECTION_FLOAT] = fadeDirection;
+        compositeBufferInstance.addInstance(instance);
     }
 
-    // Every site of a macro tile laid, but for those the grid shows itself: a tree registered there drawn by its
-    // impostor, held, or standing in trees the grid has on the GPU
     private void addSites(FloatArrayList sites) {
 
         float[] elements = sites.elements();
-        int floats = EngineSetting.TREE_IMPOSTOR_INSTANCE_FLOATS;
+        int floats = WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS;
 
         for (int offset = 0; offset + floats <= sites.size(); offset += floats) {
 
-            TreeInstance tree = treeRegistryBranch.find(resolveSiteKey(elements, offset));
+            TreeInstance treeInstance = treeRegistryBranch.find(resolveSiteKey(elements, offset));
 
-            if (tree != null && (shownTrees.contains(tree) || holdTrees.contains(tree)
-                    || worldRenderManager.isChunkTreesOnGpu(tree.getRootChunkCoordinate())))
+            if (treeInstance != null && (shownTrees.contains(treeInstance) || holdTrees.contains(treeInstance)
+                    || worldRenderManager.isChunkTreesOnGpu(treeInstance.getRootChunkCoordinate())))
                 continue;
 
             System.arraycopy(elements, offset, instance, 0, floats);
-            buffer.addInstance(instance);
+            compositeBufferInstance.addInstance(instance);
         }
     }
 
-    // The registry key of the tree a site's instance stands for, from its root chunk, its place in it and its layer
     private long resolveSiteKey(float[] elements, int offset) {
 
         int chunkSize = EngineSetting.CHUNK_SIZE;
-        long anchorX = (long) Float.floatToRawIntBits(elements[offset + EngineSetting.TREE_IMPOSTOR_CHUNK_X_FLOAT])
-                * chunkSize + (long) Math.floor(elements[offset + EngineSetting.TREE_IMPOSTOR_LOCAL_X_FLOAT]);
-        long anchorZ = (long) Float.floatToRawIntBits(elements[offset + EngineSetting.TREE_IMPOSTOR_CHUNK_Z_FLOAT])
-                * chunkSize + (long) Math.floor(elements[offset + EngineSetting.TREE_IMPOSTOR_LOCAL_Z_FLOAT]);
+        long anchorX = (long) Float.floatToRawIntBits(elements[offset + WorldSetting.TREE_IMPOSTOR_CHUNK_X_FLOAT])
+                * chunkSize + (long) Math.floor(elements[offset + WorldSetting.TREE_IMPOSTOR_LOCAL_X_FLOAT]);
+        long anchorZ = (long) Float.floatToRawIntBits(elements[offset + WorldSetting.TREE_IMPOSTOR_CHUNK_Z_FLOAT])
+                * chunkSize + (long) Math.floor(elements[offset + WorldSetting.TREE_IMPOSTOR_LOCAL_Z_FLOAT]);
 
         return TreeInstance.toRegistryKey(
-                anchorX, anchorZ, (short) elements[offset + EngineSetting.TREE_IMPOSTOR_LAYER_FLOAT]);
+                anchorX, anchorZ, (short) elements[offset + WorldSetting.TREE_IMPOSTOR_LAYER_FLOAT]);
     }
 
     // Accessible \\
 
     public MeshHandle getQuad() {
-        return buffer.getMeshHandle();
+        return compositeBufferInstance.getMeshHandle();
     }
 
     public int getAlbedoArray() {

@@ -11,6 +11,6 @@ public enum WorldShape {
      * direction (see GlobeUtility).
      */
 
-    TORUS, // One grid wrapping east to west and north to south
-    GLOBE // Six cube faces bent onto a ball, the images a cube map of the globe
+    TORUS,
+    GLOBE
 }

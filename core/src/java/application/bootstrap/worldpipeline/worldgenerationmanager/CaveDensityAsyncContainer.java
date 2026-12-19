@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.kernel.kernelpipeline.kernel.KernelArgumentInstance;
 import engine.root.AsyncContainerPackage;
@@ -24,14 +25,6 @@ class CaveDensityAsyncContainer extends AsyncContainerPackage {
      */
 
     // Capacity
-    static final int POINT_CAPACITY = CaveVolumeAsyncContainer.CELL_COUNT;
-    static final int LATTICE_CAPACITY = Math.max(
-            TerrainColumnAsyncContainer.LATTICE_POINTS,
-            TerrainCarveUtility.COLUMN_LATTICE_SIDE * TerrainCarveUtility.COLUMN_LATTICE_SIDE
-                    * Math.max(CaveProbeAsyncContainer.COLUMN_LATTICE_ROWS, CaveVolumeAsyncContainer.SCAN_LATTICE_ROWS))
-            * TerrainCarveUtility.CAVE_CHANNELS;
-    static final int LAKE_CAPACITY = EngineSetting.CAVE_LAKE_SITE_MAX * EngineSetting.CAVE_DENSITY_LAKE_FLOATS;
-    static final int COLUMN_COUNT = EngineSetting.CHUNK_SIZE * EngineSetting.CHUNK_SIZE;
 
     // Frame
     FloatBuffer lattice;
@@ -69,104 +62,103 @@ class CaveDensityAsyncContainer extends AsyncContainerPackage {
     FloatBuffer lakeScratch;
 
     // Kernel
-    KernelArgumentInstance arguments;
+    KernelArgumentInstance kernelArgumentInstance;
 
     @Override
     protected void create() {
 
         // Frame
-        this.lattice = BufferUtility.newFloatBuffer(LATTICE_CAPACITY);
-        this.lakes = BufferUtility.newFloatBuffer(LAKE_CAPACITY);
+        this.lattice = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_LATTICE_CAPACITY);
+        this.lakes = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_LAKE_CAPACITY);
 
         // Columns
-        this.columnFloorY = BufferUtility.newIntBuffer(COLUMN_COUNT);
-        this.columnCeilingY = BufferUtility.newIntBuffer(COLUMN_COUNT);
-        this.columnGroundY = BufferUtility.newIntBuffer(COLUMN_COUNT);
-        this.columnTunnels = BufferUtility.newFloatBuffer(COLUMN_COUNT);
-        this.columnNoodles = BufferUtility.newFloatBuffer(COLUMN_COUNT);
-        this.columnCaverns = BufferUtility.newFloatBuffer(COLUMN_COUNT);
-        this.columnBarrier = BufferUtility.newFloatBuffer(COLUMN_COUNT);
+        this.columnFloorY = BufferUtility.newIntBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnCeilingY = BufferUtility.newIntBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnGroundY = BufferUtility.newIntBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnTunnels = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnNoodles = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnCaverns = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
+        this.columnBarrier = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
 
         // Points
-        this.pointX = BufferUtility.newFloatBuffer(POINT_CAPACITY);
-        this.pointY = BufferUtility.newFloatBuffer(POINT_CAPACITY);
-        this.pointZ = BufferUtility.newFloatBuffer(POINT_CAPACITY);
-        this.pointColumn = BufferUtility.newIntBuffer(POINT_CAPACITY);
-        this.pointTags = new int[POINT_CAPACITY];
+        this.pointX = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.pointY = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.pointZ = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.pointColumn = BufferUtility.newIntBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.pointTags = new int[WorldSetting.CAVE_DENSITY_POINT_CAPACITY];
 
         // Results
-        this.densities = BufferUtility.newFloatBuffer(POINT_CAPACITY);
-        this.lakeWater = BufferUtility.newByteBuffer(POINT_CAPACITY);
+        this.densities = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.lakeWater = BufferUtility.newByteBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
 
         // Scratch
-        this.radiusScratch = BufferUtility.newFloatBuffer(POINT_CAPACITY);
-        this.lakeScratch = BufferUtility.newFloatBuffer(POINT_CAPACITY);
+        this.radiusScratch = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
+        this.lakeScratch = BufferUtility.newFloatBuffer(WorldSetting.CAVE_DENSITY_POINT_CAPACITY);
 
         // Kernel
-        this.arguments = create(KernelArgumentInstance.class);
+        this.kernelArgumentInstance = create(KernelArgumentInstance.class);
     }
 
     // Bind \\
 
-    // The frame and the chunk's columns every point after this reads, and no points yet
-    void bind(CaveFrameStruct frame, TerrainColumnAsyncContainer column) {
+    void bind(CaveFrameStruct caveFrameStruct, TerrainColumnAsyncContainer terrainColumnAsyncContainer) {
 
-        int latticeFloats = frame.side * frame.side * frame.rows * TerrainCarveUtility.CAVE_CHANNELS;
+        int latticeFloats = caveFrameStruct.side * caveFrameStruct.side * caveFrameStruct.rows
+                * WorldSetting.CAVE_CHANNELS;
 
-        if (latticeFloats > LATTICE_CAPACITY)
+        if (latticeFloats > WorldSetting.CAVE_DENSITY_LATTICE_CAPACITY)
             throwException("A cave frame of " + latticeFloats + " lattice values exceeds the density field's "
-                    + LATTICE_CAPACITY);
+                    + WorldSetting.CAVE_DENSITY_LATTICE_CAPACITY);
 
         lattice.clear();
-        lattice.put(frame.lattice, 0, latticeFloats);
-        this.latticeSide = frame.side;
-        this.latticeRows = frame.rows;
-        this.latticeOriginY = frame.originY;
-        this.latticeOffsetX = frame.latticeOffsetX;
-        this.latticeOffsetZ = frame.latticeOffsetZ;
+        lattice.put(caveFrameStruct.lattice, 0, latticeFloats);
+        this.latticeSide = caveFrameStruct.side;
+        this.latticeRows = caveFrameStruct.rows;
+        this.latticeOriginY = caveFrameStruct.originY;
+        this.latticeOffsetX = caveFrameStruct.latticeOffsetX;
+        this.latticeOffsetZ = caveFrameStruct.latticeOffsetZ;
 
-        bindLakes(frame);
-        bindColumns(column);
+        bindLakes(caveFrameStruct);
+        bindColumns(terrainColumnAsyncContainer);
         clearPoints();
     }
 
-    // Each lake as seven floats in CaveLakeStruct order
-    private void bindLakes(CaveFrameStruct frame) {
+    private void bindLakes(CaveFrameStruct caveFrameStruct) {
 
         lakes.clear();
 
-        for (int i = 0; i < frame.lakeSiteCount; i++) {
+        for (int i = 0; i < caveFrameStruct.lakeSiteCount; i++) {
 
-            CaveLakeSiteStruct site = frame.lakeSites[i];
+            CaveLakeSiteStruct caveLakeSiteStruct = caveFrameStruct.lakeSites[i];
 
-            lakes.put(site.centerX);
-            lakes.put(site.centerZ);
-            lakes.put(site.waterY);
-            lakes.put(site.radiusX);
-            lakes.put(site.radiusZ);
-            lakes.put(site.depth);
-            lakes.put(site.headroom);
+            lakes.put(caveLakeSiteStruct.centerX);
+            lakes.put(caveLakeSiteStruct.centerZ);
+            lakes.put(caveLakeSiteStruct.waterY);
+            lakes.put(caveLakeSiteStruct.radiusX);
+            lakes.put(caveLakeSiteStruct.radiusZ);
+            lakes.put(caveLakeSiteStruct.depth);
+            lakes.put(caveLakeSiteStruct.headroom);
         }
 
-        this.lakeCount = frame.lakeSiteCount;
+        this.lakeCount = caveFrameStruct.lakeSiteCount;
     }
 
-    private void bindColumns(TerrainColumnAsyncContainer column) {
+    private void bindColumns(TerrainColumnAsyncContainer terrainColumnAsyncContainer) {
 
         columnFloorY.clear();
-        columnFloorY.put(column.columnCaveFloorY, 0, COLUMN_COUNT);
+        columnFloorY.put(terrainColumnAsyncContainer.columnCaveFloorY, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnCeilingY.clear();
-        columnCeilingY.put(column.columnCaveCeilingY, 0, COLUMN_COUNT);
+        columnCeilingY.put(terrainColumnAsyncContainer.columnCaveCeilingY, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnGroundY.clear();
-        columnGroundY.put(column.groundHeightBlocks, 0, COLUMN_COUNT);
+        columnGroundY.put(terrainColumnAsyncContainer.groundHeightBlocks, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnTunnels.clear();
-        columnTunnels.put(column.columnCaveTunnels, 0, COLUMN_COUNT);
+        columnTunnels.put(terrainColumnAsyncContainer.columnCaveTunnels, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnNoodles.clear();
-        columnNoodles.put(column.columnCaveNoodles, 0, COLUMN_COUNT);
+        columnNoodles.put(terrainColumnAsyncContainer.columnCaveNoodles, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnCaverns.clear();
-        columnCaverns.put(column.columnCaveCaverns, 0, COLUMN_COUNT);
+        columnCaverns.put(terrainColumnAsyncContainer.columnCaveCaverns, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
         columnBarrier.clear();
-        columnBarrier.put(column.columnCaveBarrier, 0, COLUMN_COUNT);
+        columnBarrier.put(terrainColumnAsyncContainer.columnCaveBarrier, 0, WorldSetting.CAVE_DENSITY_COLUMN_COUNT);
     }
 
     // Points \\
@@ -176,14 +168,14 @@ class CaveDensityAsyncContainer extends AsyncContainerPackage {
     }
 
     boolean hasRoom(int points) {
-        return pointCount + points <= POINT_CAPACITY;
+        return pointCount + points <= WorldSetting.CAVE_DENSITY_POINT_CAPACITY;
     }
 
-    // Queues a point read in the frame's coordinates, tagged with whatever the caller needs back
     void addPoint(float frameX, float frameY, float frameZ, int columnIndex, int tag) {
 
-        if (pointCount >= POINT_CAPACITY)
-            throwException("A cave density field holds at most " + POINT_CAPACITY + " points");
+        if (pointCount >= WorldSetting.CAVE_DENSITY_POINT_CAPACITY)
+            throwException("A cave density field holds at most " + WorldSetting.CAVE_DENSITY_POINT_CAPACITY
+                    + " points");
 
         pointX.put(pointCount, frameX);
         pointY.put(pointCount, frameY);

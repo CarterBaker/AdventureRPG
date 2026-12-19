@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
@@ -8,6 +9,7 @@ import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
+import engine.util.mathematics.extras.Coordinate2Long;
 
 class CaveLakeBranch extends BranchPackage {
 
@@ -33,66 +35,67 @@ class CaveLakeBranch extends BranchPackage {
     private int cellHeightBlocks;
     private float anchorMargin;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
-        this.cellBlocks = EngineSetting.CAVE_LAKE_CELL_BLOCKS;
-        this.cellHeightBlocks = EngineSetting.CAVE_LAKE_CELL_HEIGHT_BLOCKS;
-        this.anchorMargin = EngineSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS + EngineSetting.CAVE_LAKE_GUARD_BLOCKS
-                + EngineSetting.CAVE_LAKE_TAPER_BLOCKS;
+        this.cellBlocks = WorldSetting.CAVE_LAKE_CELL_BLOCKS;
+        this.cellHeightBlocks = WorldSetting.CAVE_LAKE_CELL_HEIGHT_BLOCKS;
+        this.anchorMargin = WorldSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS + WorldSetting.CAVE_LAKE_GUARD_BLOCKS
+                + WorldSetting.CAVE_LAKE_TAPER_BLOCKS;
     }
 
     @Override
     protected void get() {
+
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.biomeManager = get(BiomeManager.class);
     }
 
     // Collection \\
 
-    // Every lake reaching widthBlocks from the frame's origin along each axis between minY and maxY, centred in the
-    // frame's coordinates
     void collectLakes(
             WorldHandle worldHandle,
-            SurfacePointStruct home,
-            CaveFrameStruct frame,
+            SurfacePointStruct homeSurfacePointStruct,
+            CaveFrameStruct caveFrameStruct,
             long frameOriginX,
             long frameOriginZ,
             int widthBlocks,
             int minY,
             int maxY) {
 
-        CaveProbeAsyncContainer probe = worldGenerationManager.getCaveProbeContainer().getInstance();
+        CaveProbeAsyncContainer caveProbeAsyncContainer = worldGenerationManager.getCaveProbeContainer().getInstance();
         int reach = (int) Math.ceil(anchorMargin);
 
-        frame.clearLakeSites();
+        caveFrameStruct.clearLakeSites();
 
-        probe.lakeLattice.setHome(home);
-        probe.lakeLattice.configure(cellBlocks);
-        probe.lakeLattice.collectCells(
+        caveProbeAsyncContainer.lakePlacementLatticeStruct.setHome(homeSurfacePointStruct);
+        caveProbeAsyncContainer.lakePlacementLatticeStruct.configure(cellBlocks);
+        caveProbeAsyncContainer.lakePlacementLatticeStruct.collectCells(
                 frameOriginX - reach, frameOriginZ - reach,
                 frameOriginX + widthBlocks - 1 + reach, frameOriginZ + widthBlocks - 1 + reach,
-                probe.lakeCellsX, probe.lakeCellsZ);
+                caveProbeAsyncContainer.lakeCellsX, caveProbeAsyncContainer.lakeCellsZ);
 
         int lowestCellY = Math.floorDiv(minY, cellHeightBlocks);
         int highestCellY = Math.floorDiv(maxY, cellHeightBlocks);
 
-        for (int indexZ = 0; indexZ < probe.lakeCellsZ.size(); indexZ++)
-            for (int indexX = 0; indexX < probe.lakeCellsX.size(); indexX++)
+        for (int indexZ = 0; indexZ < caveProbeAsyncContainer.lakeCellsZ.size(); indexZ++)
+            for (int indexX = 0; indexX < caveProbeAsyncContainer.lakeCellsX.size(); indexX++)
                 collectColumn(
-                        worldHandle, home, probe, frame, frameOriginX, frameOriginZ,
-                        probe.lakeCellsX.getInt(indexX), probe.lakeCellsZ.getInt(indexZ),
+                        worldHandle, homeSurfacePointStruct, caveProbeAsyncContainer, caveFrameStruct, frameOriginX,
+                        frameOriginZ,
+                        caveProbeAsyncContainer.lakeCellsX.getInt(indexX),
+                        caveProbeAsyncContainer.lakeCellsZ.getInt(indexZ),
                         lowestCellY, highestCellY, minY, maxY);
     }
 
     private void collectColumn(
             WorldHandle worldHandle,
-            SurfacePointStruct home,
-            CaveProbeAsyncContainer probe,
-            CaveFrameStruct frame,
+            SurfacePointStruct homeSurfacePointStruct,
+            CaveProbeAsyncContainer caveProbeAsyncContainer,
+            CaveFrameStruct caveFrameStruct,
             long frameOriginX,
             long frameOriginZ,
             int latticeX,
@@ -102,102 +105,108 @@ class CaveLakeBranch extends BranchPackage {
             int minY,
             int maxY) {
 
-        PlacementLatticeStruct lattice = probe.lakeLattice;
-        long seed = worldHandle.getSeed() ^ EngineSetting.CAVE_LAKE_SEED_SALT;
+        PlacementLatticeStruct placementLatticeStruct = caveProbeAsyncContainer.lakePlacementLatticeStruct;
+        long seed = worldHandle.getSeed() ^ WorldSetting.CAVE_LAKE_SEED_SALT;
 
-        lattice.resolveCell(latticeX, latticeZ);
+        placementLatticeStruct.resolveCell(latticeX, latticeZ);
 
-        int cellX = lattice.getKeyX();
-        int cellZ = lattice.getKeyZ();
-        float offsetRollX = TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_OFFSET_X_SALT, cellX, 0, cellZ);
-        float offsetRollZ = TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_OFFSET_Z_SALT, cellX, 0, cellZ);
-        int separation = 2 * (int) Math.ceil(anchorMargin);
+        int cellX = placementLatticeStruct.getKeyX();
+        int cellZ = placementLatticeStruct.getKeyZ();
+        float offsetRollX = TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_OFFSET_X_SALT, cellX, 0, cellZ);
+        float offsetRollZ = TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_OFFSET_Z_SALT, cellX, 0, cellZ);
+        int separation = EngineSetting.HALVES_PER_WHOLE * (int) Math.ceil(anchorMargin);
         long anchorX = worldHandle.isGlobe()
-                ? lattice.anchorX(offsetRollX, offsetRollZ, separation)
+                ? placementLatticeStruct.anchorX(offsetRollX, offsetRollZ, separation)
                 : computeAnchor(cellX, offsetRollX);
         long anchorZ = worldHandle.isGlobe()
-                ? lattice.anchorZ(offsetRollX, offsetRollZ, separation)
+                ? placementLatticeStruct.anchorZ(offsetRollX, offsetRollZ, separation)
                 : computeAnchor(cellZ, offsetRollZ);
         float rollRadiusX = lerp(
-                EngineSetting.CAVE_LAKE_MIN_RADIUS_BLOCKS, EngineSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS,
-                TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_RADIUS_X_SALT, cellX, 0, cellZ));
+                WorldSetting.CAVE_LAKE_MIN_RADIUS_BLOCKS, WorldSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS,
+                TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_RADIUS_X_SALT, cellX, 0, cellZ));
         float rollRadiusZ = lerp(
-                EngineSetting.CAVE_LAKE_MIN_RADIUS_BLOCKS, EngineSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS,
-                TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_RADIUS_Z_SALT, cellX, 0, cellZ));
-        boolean across = (lattice.getChartTurns() & 1) != 0;
+                WorldSetting.CAVE_LAKE_MIN_RADIUS_BLOCKS, WorldSetting.CAVE_LAKE_MAX_RADIUS_BLOCKS,
+                TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_RADIUS_Z_SALT, cellX, 0, cellZ));
+        boolean across = (placementLatticeStruct.getChartTurns() & 1) != 0;
         float radiusX = across ? rollRadiusZ : rollRadiusX;
         float radiusZ = across ? rollRadiusX : rollRadiusZ;
 
         int slot = resolveCellGround(
-                worldHandle, home, probe, cellX, cellZ, anchorX, anchorZ, radiusX, radiusZ);
+                worldHandle, homeSurfacePointStruct, caveProbeAsyncContainer, cellX, cellZ, anchorX, anchorZ, radiusX,
+                radiusZ);
 
-        if (!probe.lakeCellDry[slot] || probe.lakeCellLakes[slot] <= 0f)
+        if (!caveProbeAsyncContainer.lakeCellDry[slot] || caveProbeAsyncContainer.lakeCellLakes[slot] <= 0f)
             return;
 
-        float centerX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, anchorX, frameOriginX) + 0.5f;
-        float centerZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, anchorZ, frameOriginZ) + 0.5f;
+        float centerX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, anchorX, frameOriginX)
+                + EngineSetting.CELL_CENTER_OFFSET;
+        float centerZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, anchorZ, frameOriginZ)
+                + EngineSetting.CELL_CENTER_OFFSET;
 
         for (int cellY = lowestCellY; cellY <= highestCellY; cellY++) {
 
-            if (TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_CHANCE_SALT, cellX, cellY, cellZ)
-                    >= probe.lakeCellLakes[slot])
+            if (TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_CHANCE_SALT, cellX, cellY, cellZ)
+                    >= caveProbeAsyncContainer.lakeCellLakes[slot])
                 continue;
 
             float depth = lerp(
-                    EngineSetting.CAVE_LAKE_MIN_DEPTH_BLOCKS, EngineSetting.CAVE_LAKE_MAX_DEPTH_BLOCKS,
-                    TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_DEPTH_SALT, cellX, cellY, cellZ));
+                    WorldSetting.CAVE_LAKE_MIN_DEPTH_BLOCKS, WorldSetting.CAVE_LAKE_MAX_DEPTH_BLOCKS,
+                    TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_DEPTH_SALT, cellX, cellY, cellZ));
             float headroom = lerp(
-                    EngineSetting.CAVE_LAKE_MIN_HEADROOM_BLOCKS, EngineSetting.CAVE_LAKE_MAX_HEADROOM_BLOCKS,
-                    TerrainCarveUtility.rollCell(seed, EngineSetting.CAVE_LAKE_HEADROOM_SALT, cellX, cellY, cellZ));
+                    WorldSetting.CAVE_LAKE_MIN_HEADROOM_BLOCKS, WorldSetting.CAVE_LAKE_MAX_HEADROOM_BLOCKS,
+                    TerrainCarveUtility.rollCell(seed, WorldSetting.CAVE_LAKE_HEADROOM_SALT, cellX, cellY, cellZ));
 
             float lowestSurface = cellY * cellHeightBlocks + depth
-                    + EngineSetting.CAVE_LAKE_GUARD_BLOCKS + EngineSetting.CAVE_LAKE_TAPER_BLOCKS;
+                    + WorldSetting.CAVE_LAKE_GUARD_BLOCKS + WorldSetting.CAVE_LAKE_TAPER_BLOCKS;
             float highestSurface = (cellY + 1) * cellHeightBlocks - headroom - 1f;
 
             if (highestSurface <= lowestSurface)
                 continue;
 
             int waterY = (int) Math.floor(lerp(lowestSurface, highestSurface, TerrainCarveUtility.rollCell(
-                    seed, EngineSetting.CAVE_LAKE_OFFSET_Y_SALT, cellX, cellY, cellZ))) - 1;
+                    seed, WorldSetting.CAVE_LAKE_OFFSET_Y_SALT, cellX, cellY, cellZ))) - 1;
 
-            if (!fitsGround(probe, slot, waterY, depth, headroom))
+            if (!fitsGround(caveProbeAsyncContainer, slot, waterY, depth, headroom))
                 continue;
 
-            CaveLakeSiteStruct site = frame.addLakeSite();
+            CaveLakeSiteStruct caveLakeSiteStruct = caveFrameStruct.addLakeSite();
 
-            if (site == null)
+            if (caveLakeSiteStruct == null)
                 return;
 
-            site.set(centerX, centerZ, waterY, radiusX, radiusZ, depth, headroom);
+            caveLakeSiteStruct.set(centerX, centerZ, waterY, radiusX, radiusZ, depth, headroom);
 
-            if (site.getHighestY() < minY || site.getLowestY() > maxY + 1)
-                frame.lakeSiteCount--;
+            if (caveLakeSiteStruct.getHighestY() < minY || caveLakeSiteStruct.getLowestY() > maxY + 1)
+                caveFrameStruct.lakeSiteCount--;
         }
     }
 
     private long computeAnchor(int cell, float roll) {
         return (long) cell * cellBlocks + (long) Math.ceil(anchorMargin)
-                + (long) (roll * (cellBlocks - 2 * Math.ceil(anchorMargin)));
+                + (long) (roll * (cellBlocks - EngineSetting.HALVES_PER_WHOLE * Math.ceil(anchorMargin)));
     }
 
-    // Above the floor its caves fade toward, and under a full roof of the lowest ground around its basin
-    private boolean fitsGround(CaveProbeAsyncContainer probe, int slot, int waterY, float depth, float headroom) {
+    private boolean fitsGround(
+            CaveProbeAsyncContainer caveProbeAsyncContainer,
+            int slot,
+            int waterY,
+            float depth,
+            float headroom) {
 
         float surfaceY = waterY + 1f;
 
-        return surfaceY - depth - EngineSetting.CAVE_LAKE_GUARD_BLOCKS
-                >= probe.lakeCellFloor[slot] + EngineSetting.CAVE_FLOOR_FADE_BLOCKS
-                && surfaceY + headroom + EngineSetting.CAVE_LAKE_ROOF_BLOCKS <= probe.lakeCellGround[slot];
+        return surfaceY - depth - WorldSetting.CAVE_LAKE_GUARD_BLOCKS
+                >= caveProbeAsyncContainer.lakeCellFloor[slot] + WorldSetting.CAVE_FLOOR_FADE_BLOCKS
+                && surfaceY + headroom + WorldSetting.CAVE_LAKE_ROOF_BLOCKS
+                <= caveProbeAsyncContainer.lakeCellGround[slot];
     }
 
     // Ground \\
 
-    // The memo slot holding what the ground keeps around a cell column's basin, read at its centre and the four
-    // edges of its guard
     private int resolveCellGround(
             WorldHandle worldHandle,
-            SurfacePointStruct home,
-            CaveProbeAsyncContainer probe,
+            SurfacePointStruct homeSurfacePointStruct,
+            CaveProbeAsyncContainer caveProbeAsyncContainer,
             int cellX,
             int cellZ,
             long anchorX,
@@ -205,65 +214,66 @@ class CaveLakeBranch extends BranchPackage {
             float radiusX,
             float radiusZ) {
 
-        long key = ((long) cellX << Integer.SIZE) | (cellZ & 0xFFFFFFFFL);
+        long key = Coordinate2Long.pack(cellX, cellZ);
         int revision = biomeManager.getRevision();
 
-        for (int slot = 0; slot < CaveProbeAsyncContainer.LAKE_CACHE_SIZE; slot++)
-            if (probe.lakeCellWorlds[slot] == worldHandle
-                    && probe.lakeCellKeys[slot] == key
-                    && probe.lakeCellRevisions[slot] == revision)
+        for (int slot = 0; slot < WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE; slot++)
+            if (caveProbeAsyncContainer.lakeCellWorlds[slot] == worldHandle
+                    && caveProbeAsyncContainer.lakeCellKeys[slot] == key
+                    && caveProbeAsyncContainer.lakeCellRevisions[slot] == revision)
                 return slot;
 
-        int slot = probe.lakeCellNext;
-        probe.lakeCellNext = (slot + 1) % CaveProbeAsyncContainer.LAKE_CACHE_SIZE;
+        int slot = caveProbeAsyncContainer.lakeCellNext;
 
-        long reachX = (long) Math.ceil(radiusX + EngineSetting.CAVE_LAKE_GUARD_BLOCKS);
-        long reachZ = (long) Math.ceil(radiusZ + EngineSetting.CAVE_LAKE_GUARD_BLOCKS);
+        caveProbeAsyncContainer.lakeCellNext = (slot + 1) % WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE;
 
-        CaveSiteProbeStruct point = probe.point;
+        long reachX = (long) Math.ceil(radiusX + WorldSetting.CAVE_LAKE_GUARD_BLOCKS);
+        long reachZ = (long) Math.ceil(radiusZ + WorldSetting.CAVE_LAKE_GUARD_BLOCKS);
 
-        probeSite(worldHandle, home, probe, anchorX, anchorZ);
+        CaveSiteProbeStruct pointCaveSiteProbeStruct = caveProbeAsyncContainer.pointCaveSiteProbeStruct;
 
-        boolean dry = point.dry;
-        int ground = point.groundHeight;
-        float lakes = point.caveLakes;
-        int floor = point.caveFloorY;
+        probeSite(worldHandle, homeSurfacePointStruct, caveProbeAsyncContainer, anchorX, anchorZ);
 
-        for (int edge = 0; edge < 4 && dry; edge++) {
+        boolean dry = pointCaveSiteProbeStruct.dry;
+        int ground = pointCaveSiteProbeStruct.groundHeight;
+        float lakes = pointCaveSiteProbeStruct.caveLakes;
+        int floor = pointCaveSiteProbeStruct.caveFloorY;
 
-            long edgeX = anchorX + (edge == 0 ? reachX : edge == 1 ? -reachX : 0L);
-            long edgeZ = anchorZ + (edge == 2 ? reachZ : edge == 3 ? -reachZ : 0L);
+        for (int edge = 0; edge < WorldSetting.CAVE_LAKE_EDGE_STEP_X.length && dry; edge++) {
 
-            probeSite(worldHandle, home, probe, edgeX, edgeZ);
+            long edgeX = anchorX + reachX * WorldSetting.CAVE_LAKE_EDGE_STEP_X[edge];
+            long edgeZ = anchorZ + reachZ * WorldSetting.CAVE_LAKE_EDGE_STEP_Z[edge];
 
-            dry = point.dry;
-            ground = Math.min(ground, point.groundHeight);
-            floor = Math.max(floor, point.caveFloorY);
+            probeSite(worldHandle, homeSurfacePointStruct, caveProbeAsyncContainer, edgeX, edgeZ);
+
+            dry = pointCaveSiteProbeStruct.dry;
+            ground = Math.min(ground, pointCaveSiteProbeStruct.groundHeight);
+            floor = Math.max(floor, pointCaveSiteProbeStruct.caveFloorY);
         }
 
-        probe.lakeCellKeys[slot] = key;
-        probe.lakeCellWorlds[slot] = worldHandle;
-        probe.lakeCellRevisions[slot] = revision;
-        probe.lakeCellDry[slot] = dry;
-        probe.lakeCellGround[slot] = ground;
-        probe.lakeCellLakes[slot] = lakes;
-        probe.lakeCellFloor[slot] = floor;
+        caveProbeAsyncContainer.lakeCellKeys[slot] = key;
+        caveProbeAsyncContainer.lakeCellWorlds[slot] = worldHandle;
+        caveProbeAsyncContainer.lakeCellRevisions[slot] = revision;
+        caveProbeAsyncContainer.lakeCellDry[slot] = dry;
+        caveProbeAsyncContainer.lakeCellGround[slot] = ground;
+        caveProbeAsyncContainer.lakeCellLakes[slot] = lakes;
+        caveProbeAsyncContainer.lakeCellFloor[slot] = floor;
 
         return slot;
     }
 
-    // What the ground holds where a block of the home's coordinates truly stands
     private void probeSite(
             WorldHandle worldHandle,
-            SurfacePointStruct home,
-            CaveProbeAsyncContainer probe,
+            SurfacePointStruct homeSurfacePointStruct,
+            CaveProbeAsyncContainer caveProbeAsyncContainer,
             long chartX,
             long chartZ) {
 
-        SurfacePointStruct site = home.resolveBlock(chartX, chartZ);
+        SurfacePointStruct siteSurfacePointStruct = homeSurfacePointStruct.resolveBlock(chartX, chartZ);
 
         worldGenerationManager.probeCaveSite(
-                worldHandle, site.getCanonicalBlockX(), site.getCanonicalBlockZ(), probe);
+                worldHandle, siteSurfacePointStruct.getCanonicalBlockX(), siteSurfacePointStruct.getCanonicalBlockZ(),
+                caveProbeAsyncContainer);
     }
 
     // Math \\

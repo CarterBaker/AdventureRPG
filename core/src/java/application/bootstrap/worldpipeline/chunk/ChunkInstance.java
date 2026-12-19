@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketInstanc
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadRecordUtility;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.tree.TreePaletteHandle;
@@ -41,18 +42,18 @@ public class ChunkInstance extends WorldRenderInstance {
     // Internal
     private ChunkDataSyncContainer chunkDataSyncContainer;
     private SubChunkInstance[] subChunks;
-    private ChunkNeighborHandle chunkNeighbors;
+    private ChunkNeighborHandle chunkNeighborHandle;
     private WorldItemInstancePaletteHandle worldItemInstancePaletteHandle;
-    private GenerationCacheStruct terrainCache;
+    private GenerationCacheStruct terrainGenerationCacheStruct;
     private TreePaletteHandle treePaletteHandle;
-    private DynamicPacketInstance treePacketInstance;
+    private DynamicPacketInstance treeDynamicPacketInstance;
     private TreeManager treeManager;
 
     // Settings
     private int subChunkSpan;
 
-    // Frame — the face cell this chunk stands on and the turns from its grid's axes into that face's
-    private GlobeFrameStruct frame;
+    // Frame
+    private GlobeFrameStruct globeFrameStruct;
 
     // Merge Version
     private static final AtomicLong MERGE_VERSION_SEQUENCE = new AtomicLong();
@@ -70,13 +71,14 @@ public class ChunkInstance extends WorldRenderInstance {
         this.chunkDataSyncContainer = create(ChunkDataSyncContainer.class);
         this.worldItemInstancePaletteHandle = create(WorldItemInstancePaletteHandle.class);
         this.worldItemInstancePaletteHandle.constructor();
-        this.terrainCache = new GenerationCacheStruct();
-        this.chunkNeighbors = create(ChunkNeighborHandle.class);
+        this.terrainGenerationCacheStruct = new GenerationCacheStruct();
+        this.chunkNeighborHandle = create(ChunkNeighborHandle.class);
         this.treePaletteHandle = create(TreePaletteHandle.class);
         this.treePaletteHandle.constructor();
-        this.treePacketInstance = create(DynamicPacketInstance.class);
+        this.treeDynamicPacketInstance = create(DynamicPacketInstance.class);
 
         this.subChunks = new SubChunkInstance[EngineSetting.WORLD_HEIGHT];
+
         for (short i = 0; i < EngineSetting.WORLD_HEIGHT; i++)
             subChunks[i] = create(SubChunkInstance.class);
 
@@ -84,10 +86,10 @@ public class ChunkInstance extends WorldRenderInstance {
         this.subChunkSpan = EngineSetting.CHUNK_SIZE * EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Frame
-        this.frame = new GlobeFrameStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
 
         // Tide
-        this.tideSurfaceLevels = EngineSetting.OCEAN_TIDE_UNAPPLIED;
+        this.tideSurfaceLevels = OceanSetting.OCEAN_TIDE_UNAPPLIED;
 
         super.create();
     }
@@ -107,7 +109,7 @@ public class ChunkInstance extends WorldRenderInstance {
             Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks) {
 
         this.treeManager = treeManager;
-        this.frame.set(canonicalCoordinate, frameTurns);
+        this.globeFrameStruct.set(canonicalCoordinate, frameTurns);
 
         super.constructor(
                 worldRenderManager,
@@ -115,7 +117,7 @@ public class ChunkInstance extends WorldRenderInstance {
                 RenderType.INDIVIDUAL,
                 coordinate);
 
-        this.treePacketInstance.constructor(vaoHandle);
+        this.treeDynamicPacketInstance.constructor(vaoHandle);
 
         for (byte subChunkCoordinate = 0; subChunkCoordinate < EngineSetting.WORLD_HEIGHT; subChunkCoordinate++)
             subChunks[subChunkCoordinate].constructor(
@@ -125,21 +127,22 @@ public class ChunkInstance extends WorldRenderInstance {
                     airBlockId,
                     blockManager);
 
-        this.chunkNeighbors.reconfigure(coordinate, this, activeChunks);
+        this.chunkNeighborHandle.reconfigure(coordinate, this, activeChunks);
     }
 
     // Reset \\
 
     public void reset() {
+
         chunkDataSyncContainer.resetData();
         worldItemInstancePaletteHandle.clear();
         treeManager.releaseTrees(treePaletteHandle);
-        treePacketInstance.clear();
-        terrainCache.invalidate();
-        tideSurfaceLevels = EngineSetting.OCEAN_TIDE_UNAPPLIED;
+        treeDynamicPacketInstance.clear();
+        terrainGenerationCacheStruct.invalidate();
+        tideSurfaceLevels = OceanSetting.OCEAN_TIDE_UNAPPLIED;
 
-        for (SubChunkInstance subChunk : subChunks)
-            subChunk.reset();
+        for (SubChunkInstance subChunkInstance : subChunks)
+            subChunkInstance.reset();
     }
 
     // Geometry \\
@@ -148,22 +151,21 @@ public class ChunkInstance extends WorldRenderInstance {
         mergeVersion = MERGE_VERSION_SEQUENCE.incrementAndGet();
     }
 
-    // Every subchunk's records shifted from its own origin to the chunk's — callers hold the chunk's lock
-    public void assemble(QuadPacketInstance staging) {
+    public void assemble(QuadPacketInstance stagingQuadPacketInstance) {
 
-        staging.clear();
-
-        for (int i = 0; i < subChunks.length; i++)
-            staging.reserve(subChunks[i].getQuadPacketInstance());
-
-        staging.commitReserve();
+        stagingQuadPacketInstance.clear();
 
         for (int i = 0; i < subChunks.length; i++)
-            staging.merge(
+            stagingQuadPacketInstance.reserve(subChunks[i].getQuadPacketInstance());
+
+        stagingQuadPacketInstance.commitReserve();
+
+        for (int i = 0; i < subChunks.length; i++)
+            stagingQuadPacketInstance.merge(
                     subChunks[i].getQuadPacketInstance(),
                     QuadRecordUtility.packPosition(0, i * subChunkSpan, 0));
 
-        staging.finish();
+        stagingQuadPacketInstance.finish();
     }
 
     // Accessible \\
@@ -173,15 +175,15 @@ public class ChunkInstance extends WorldRenderInstance {
     }
 
     public GlobeFrameStruct getFrame() {
-        return frame;
+        return globeFrameStruct;
     }
 
     public long getCanonicalCoordinate() {
-        return frame.getCanonicalCoordinate();
+        return globeFrameStruct.getCanonicalCoordinate();
     }
 
     public int getFrameTurns() {
-        return frame.getTurns();
+        return globeFrameStruct.getTurns();
     }
 
     public SubChunkInstance[] getSubChunks() {
@@ -193,7 +195,7 @@ public class ChunkInstance extends WorldRenderInstance {
     }
 
     public ChunkNeighborHandle getChunkNeighbors() {
-        return chunkNeighbors;
+        return chunkNeighborHandle;
     }
 
     public WorldItemInstancePaletteHandle getWorldItemInstancePaletteHandle() {
@@ -205,11 +207,11 @@ public class ChunkInstance extends WorldRenderInstance {
     }
 
     public DynamicPacketInstance getTreePacketInstance() {
-        return treePacketInstance;
+        return treeDynamicPacketInstance;
     }
 
     public GenerationCacheStruct getTerrainCache() {
-        return terrainCache;
+        return terrainGenerationCacheStruct;
     }
 
     public long getMergeVersion() {

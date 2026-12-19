@@ -2,8 +2,8 @@ package application.bootstrap.worldpipeline.block;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 
 public class BlockData extends DataPackage {
@@ -21,8 +21,8 @@ public class BlockData extends DataPackage {
     private final String blockName;
     private final String localName;
     private final short blockID;
-    private final DynamicGeometryType geometry;
-    private final BlockRotationType rotationType;
+    private final DynamicGeometryType dynamicGeometryType;
+    private final BlockRotationType blockRotationType;
     private final boolean natural;
 
     // Rendering
@@ -35,14 +35,14 @@ public class BlockData extends DataPackage {
     private final short requiredToolTypeID;
     private final int durability;
 
-    // Piece — the item texture its block piece is drawn with, BLOCK_ITEM_TEXTURE_NONE for none
+    // Piece
     private final String itemTextureName;
 
     // Physics
     private final float viscosity;
 
-    // Sound — the surface it sounds with, null when it is silent
-    private final SoundSurfaceStruct soundSurface;
+    // Sound
+    private final SoundSurfaceStruct soundSurfaceStruct;
 
     // Constructor \\
 
@@ -50,8 +50,8 @@ public class BlockData extends DataPackage {
             String blockName,
             String localName,
             short blockID,
-            DynamicGeometryType geometry,
-            BlockRotationType rotationType,
+            DynamicGeometryType dynamicGeometryType,
+            BlockRotationType blockRotationType,
             boolean natural,
             int materialID,
             int northTexture, int eastTexture, int southTexture,
@@ -62,13 +62,13 @@ public class BlockData extends DataPackage {
             int durability,
             String itemTextureName,
             float viscosity,
-            SoundSurfaceStruct soundSurface) {
+            SoundSurfaceStruct soundSurfaceStruct) {
 
         this.blockName = blockName;
         this.localName = localName;
         this.blockID = blockID;
-        this.geometry = geometry;
-        this.rotationType = rotationType;
+        this.dynamicGeometryType = dynamicGeometryType;
+        this.blockRotationType = blockRotationType;
         this.natural = natural;
         this.materialID = materialID;
 
@@ -89,7 +89,7 @@ public class BlockData extends DataPackage {
 
         this.viscosity = viscosity;
 
-        this.soundSurface = soundSurface;
+        this.soundSurfaceStruct = soundSurfaceStruct;
     }
 
     // Accessible \\
@@ -107,11 +107,11 @@ public class BlockData extends DataPackage {
     }
 
     public DynamicGeometryType getGeometry() {
-        return geometry;
+        return dynamicGeometryType;
     }
 
     public BlockRotationType getRotationType() {
-        return rotationType;
+        return blockRotationType;
     }
 
     public boolean isNatural() {
@@ -122,16 +122,16 @@ public class BlockData extends DataPackage {
         return materialID;
     }
 
-    public int getTextureForFace(Direction3Vector direction) {
-        return faceTextures[direction.ordinal()];
+    public int getTextureForFace(Direction3Vector direction3Vector) {
+        return faceTextures[direction3Vector.ordinal()];
     }
 
-    public int getMapColorForFace(Direction3Vector direction) {
-        return faceMapColors[direction.ordinal()];
+    public int getMapColorForFace(Direction3Vector direction3Vector) {
+        return faceMapColors[direction3Vector.ordinal()];
     }
 
     public boolean hasMapColor() {
-        return faceMapColors[Direction3Vector.UP.ordinal()] != EngineSetting.BLOCK_MAP_COLOR_UNDEFINED;
+        return faceMapColors[Direction3Vector.UP.ordinal()] != WorldSetting.BLOCK_MAP_COLOR_UNDEFINED;
     }
 
     public int getBreakTier() {
@@ -163,14 +163,14 @@ public class BlockData extends DataPackage {
     }
 
     public boolean hasViscosity() {
-        return viscosity != EngineSetting.BLOCK_VISCOSITY_UNDEFINED;
+        return viscosity != WorldSetting.BLOCK_VISCOSITY_UNDEFINED;
     }
 
     public boolean hasSoundSurface() {
-        return soundSurface != null;
+        return soundSurfaceStruct != null;
     }
 
     public SoundSurfaceStruct getSoundSurface() {
-        return soundSurface;
+        return soundSurfaceStruct;
     }
 }

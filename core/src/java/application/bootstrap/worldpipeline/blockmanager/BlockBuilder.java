@@ -8,6 +8,7 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockData;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.BlockRotationType;
@@ -41,10 +42,11 @@ class BlockBuilder extends BuilderPackage {
     private ToolTypeManager toolTypeManager;
     private SoundCueManager soundCueManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.blockManager = get(BlockManager.class);
         this.textureManager = get(TextureManager.class);
         this.materialManager = get(MaterialManager.class);
@@ -58,15 +60,16 @@ class BlockBuilder extends BuilderPackage {
 
         String pathPrefix = FileUtility.getPathWithFileNameWithoutExtension(root, file);
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(file);
-        ArpgArrayStruct blockArray = ArpgUtility.validateArray(rootArpg, "blocks");
+        ArpgArrayStruct blocksArpg = ArpgUtility.validateArray(rootArpg, WorldSetting.BLOCK_KEY_BLOCKS);
 
         ObjectArrayList<BlockHandle> blocks = new ObjectArrayList<>();
 
-        for (int i = 0; i < blockArray.size(); i++) {
-            ArpgObjectStruct blockArpg = blockArray.get(i).getAsObject();
-            BlockHandle block = parseBlock(blockArpg, pathPrefix);
-            if (block != null)
-                blocks.add(block);
+        for (int i = 0; i < blocksArpg.size(); i++) {
+            ArpgObjectStruct blockArpg = blocksArpg.get(i).getAsObject();
+            BlockHandle blockHandle = parseBlock(blockArpg, pathPrefix);
+
+            if (blockHandle != null)
+                blocks.add(blockHandle);
         }
 
         return blocks;
@@ -77,111 +80,89 @@ class BlockBuilder extends BuilderPackage {
     private BlockHandle parseBlock(ArpgObjectStruct blockArpg, String pathPrefix) {
 
         // Identity
-        String localName = ArpgUtility.validateString(blockArpg, "name");
-        String blockName = pathPrefix + "/" + localName;
+        String localName = ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_NAME);
+        String blockName = pathPrefix + EngineSetting.PATH_SEPARATOR + localName;
         short blockID = blockManager.registerBlockName(blockName);
 
         // Geometry
-        String typeStr = ArpgUtility.getString(blockArpg, "type", "FULL");
-        DynamicGeometryType blockType = parseBlockType(typeStr);
+        DynamicGeometryType dynamicGeometryType = ArpgUtility.getEnum(
+                blockArpg, WorldSetting.BLOCK_KEY_TYPE, DynamicGeometryType.class, DynamicGeometryType.FULL);
+
+        if (dynamicGeometryType == DynamicGeometryType.PARTIAL)
+            throwException("Block \"" + blockName + "\" is PARTIAL, which is reserved for cells subdivided into "
+                    + "sub-blocks: declare the block FULL and subdivide it in the world instead.");
 
         // Rotation
-        BlockRotationType rotationType = BlockRotationType.NONE;
-        if (blockArpg.has("rotation")) {
-            try {
-                rotationType = BlockRotationType.valueOf(
-                        blockArpg.get("rotation").getAsString().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                throwException("Invalid rotation type in block: " + blockName);
-            }
-        }
+        BlockRotationType blockRotationType = ArpgUtility.getEnum(
+                blockArpg, WorldSetting.BLOCK_KEY_ROTATION, BlockRotationType.class, BlockRotationType.NONE);
 
         // Natural
-        boolean natural = ArpgUtility.getBoolean(blockArpg, "natural", false);
+        boolean natural = ArpgUtility.getBoolean(blockArpg, WorldSetting.BLOCK_KEY_NATURAL, false);
 
         // Material
-        int materialID = -1;
-        if (blockArpg.has("material")) {
-            String materialPath = blockArpg.get("material").getAsString();
-            materialID = materialManager.getMaterialIDFromMaterialName(materialPath);
-        }
+        int materialID = WorldSetting.BLOCK_MATERIAL_NONE;
+
+        if (blockArpg.has(WorldSetting.BLOCK_KEY_MATERIAL))
+            materialID = materialManager.getMaterialIDFromMaterialName(
+                    ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_MATERIAL));
 
         // Textures
         int[] textures = new int[Direction3Vector.LENGTH];
-        for (int i = 0; i < Direction3Vector.LENGTH; i++)
-            textures[i] = -1;
+        int sharedTileID = WorldSetting.BLOCK_TEXTURE_UNDEFINED;
 
-        if (blockArpg.has("texture")) {
-            int textureID = textureManager.getTextureHandleFromTextureName(
-                    blockArpg.get("texture").getAsString()).getTileID();
-            for (int i = 0; i < Direction3Vector.LENGTH; i++)
-                textures[i] = textureID;
+        if (blockArpg.has(WorldSetting.BLOCK_KEY_TEXTURE))
+            sharedTileID = textureManager.getTextureHandleFromTextureName(
+                    ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_TEXTURE)).getTileID();
+
+        for (Direction3Vector direction3Vector : Direction3Vector.VALUES) {
+
+            String faceKey = WorldSetting.BLOCK_KEY_FACE_TEXTURES[direction3Vector.ordinal()];
+
+            textures[direction3Vector.ordinal()] = blockArpg.has(faceKey)
+                    ? textureManager.getTextureHandleFromTextureName(
+                            ArpgUtility.validateString(blockArpg, faceKey)).getTileID()
+                    : sharedTileID;
         }
 
-        for (Direction3Vector dir : Direction3Vector.VALUES) {
-            String key = dir.name().toLowerCase() + "Tex";
-            if (blockArpg.has(key))
-                textures[dir.ordinal()] = textureManager.getTextureHandleFromTextureName(
-                        blockArpg.get(key).getAsString()).getTileID();
-        }
-
-        int lastDefined = -1;
-        for (int i = 0; i < Direction3Vector.LENGTH; i++)
-            if (textures[i] != -1) {
-                lastDefined = textures[i];
-                break;
-            }
-
-        if (lastDefined != -1)
-            for (int i = 0; i < Direction3Vector.LENGTH; i++) {
-                if (textures[i] == -1)
-                    textures[i] = lastDefined;
-                else
-                    lastDefined = textures[i];
-            }
+        fillUndefinedFaces(textures);
 
         // Map Colors
         int[] faceMapColors = resolveFaceMapColors(textures);
 
         // Breaking
-        int breakTier = ArpgUtility.getInt(blockArpg, "break_tier", 0);
-        int durability = ArpgUtility.getInt(blockArpg, "durability", 1);
+        int breakTier = ArpgUtility.getInt(blockArpg, WorldSetting.BLOCK_KEY_BREAK_TIER, 0);
+        int durability = ArpgUtility.getInt(blockArpg, WorldSetting.BLOCK_KEY_DURABILITY, 1);
 
         short requiredToolTypeID = EngineSetting.TOOL_NONE;
-        if (blockArpg.has("required_tool")) {
-            String toolPath = blockArpg.get("required_tool").getAsString();
-            requiredToolTypeID = toolTypeManager.getToolTypeIDFromToolTypeName(toolPath);
-        }
+
+        if (blockArpg.has(WorldSetting.BLOCK_KEY_REQUIRED_TOOL))
+            requiredToolTypeID = toolTypeManager.getToolTypeIDFromToolTypeName(
+                    ArpgUtility.validateString(blockArpg, WorldSetting.BLOCK_KEY_REQUIRED_TOOL));
 
         String itemTextureName = ArpgUtility.getString(
-                blockArpg, "item_texture", EngineSetting.BLOCK_ITEM_TEXTURE_NONE);
+                blockArpg, WorldSetting.BLOCK_KEY_ITEM_TEXTURE, EngineSetting.BLOCK_ITEM_TEXTURE_NONE);
 
-        if (isBreakableSolid(blockType, breakTier))
+        if (isBreakableSolid(dynamicGeometryType, breakTier))
             validatePieceSource(blockName, requiredToolTypeID, itemTextureName);
         else if (!itemTextureName.isEmpty())
             throwException("Block \"" + blockName + "\" names an \"item_texture\" but cannot be broken into pieces.");
 
-        // Physics — viscosity (Pa·s) is required for LIQUID blocks, since the
-        // physics pipeline has no sane fallback for how fast an undefined
-        // liquid should flow. Optional and stored as-is for anything else.
-        float viscosity = EngineSetting.BLOCK_VISCOSITY_UNDEFINED;
+        // Physics
+        float viscosity = WorldSetting.BLOCK_VISCOSITY_UNDEFINED;
 
-        if (blockType == DynamicGeometryType.LIQUID) {
-            if (!blockArpg.has("viscosity"))
-                throwException("Liquid block \"" + blockName + "\" is missing required \"viscosity\" (Pa\u00b7s).");
-            viscosity = blockArpg.get("viscosity").getAsFloat();
-        } else if (blockArpg.has("viscosity")) {
-            viscosity = blockArpg.get("viscosity").getAsFloat();
-        }
+        if (dynamicGeometryType == DynamicGeometryType.LIQUID)
+            viscosity = ArpgUtility.validateFloat(blockArpg, WorldSetting.BLOCK_KEY_VISCOSITY);
+        else
+            viscosity = ArpgUtility.getFloat(blockArpg, WorldSetting.BLOCK_KEY_VISCOSITY, viscosity);
 
-        // Sound — the surface it is stepped on, worked, broken and set down with
-        SoundSurfaceStruct soundSurface = soundCueManager.getSurfaceStruct(
-                ArpgUtility.getString(blockArpg, "sound", EngineSetting.SOUND_SURFACE_NONE));
+        // Sound
+        SoundSurfaceStruct soundSurfaceStruct = soundCueManager.getSurfaceStruct(
+                ArpgUtility.getString(blockArpg, WorldSetting.BLOCK_KEY_SOUND, EngineSetting.SOUND_SURFACE_NONE));
 
         // Construct
         BlockData blockData = new BlockData(
                 blockName, localName, blockID,
-                blockType, rotationType, natural,
+                dynamicGeometryType, blockRotationType, natural,
                 materialID,
                 textures[Direction3Vector.NORTH.ordinal()],
                 textures[Direction3Vector.EAST.ordinal()],
@@ -193,9 +174,10 @@ class BlockBuilder extends BuilderPackage {
                 breakTier, requiredToolTypeID, durability,
                 itemTextureName,
                 viscosity,
-                soundSurface);
+                soundSurfaceStruct);
 
         BlockHandle blockHandle = create(BlockHandle.class);
+
         blockHandle.constructor(blockData);
 
         return blockHandle;
@@ -208,19 +190,19 @@ class BlockBuilder extends BuilderPackage {
         int[] faceMapColors = new int[Direction3Vector.LENGTH];
 
         for (int i = 0; i < Direction3Vector.LENGTH; i++)
-            faceMapColors[i] = textures[i] != EngineSetting.BLOCK_TEXTURE_UNDEFINED
+            faceMapColors[i] = textures[i] != WorldSetting.BLOCK_TEXTURE_UNDEFINED
                     ? textureManager.getTextureHandleFromTileID(textures[i]).getAverageColor()
-                    : EngineSetting.BLOCK_MAP_COLOR_UNDEFINED;
+                    : WorldSetting.BLOCK_MAP_COLOR_UNDEFINED;
 
         return faceMapColors;
     }
 
     // Breaking \\
 
-    private boolean isBreakableSolid(DynamicGeometryType blockType, int breakTier) {
+    private boolean isBreakableSolid(DynamicGeometryType dynamicGeometryType, int breakTier) {
         return breakTier >= 0
-                && blockType != DynamicGeometryType.NONE
-                && blockType != DynamicGeometryType.LIQUID;
+                && dynamicGeometryType != DynamicGeometryType.NONE
+                && dynamicGeometryType != DynamicGeometryType.LIQUID;
     }
 
     private void validatePieceSource(String blockName, short requiredToolTypeID, String itemTextureName) {
@@ -237,20 +219,22 @@ class BlockBuilder extends BuilderPackage {
 
     // Utility \\
 
-    private DynamicGeometryType parseBlockType(String typeStr) {
+    private void fillUndefinedFaces(int[] textures) {
 
-        DynamicGeometryType blockType = null;
+        int lastDefined = WorldSetting.BLOCK_TEXTURE_UNDEFINED;
 
-        try {
-            blockType = DynamicGeometryType.valueOf(typeStr.toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throwException("Invalid block type: " + typeStr);
+        for (int i = 0; i < textures.length && lastDefined == WorldSetting.BLOCK_TEXTURE_UNDEFINED; i++)
+            lastDefined = textures[i];
+
+        if (lastDefined == WorldSetting.BLOCK_TEXTURE_UNDEFINED)
+            return;
+
+        for (int i = 0; i < textures.length; i++) {
+
+            if (textures[i] == WorldSetting.BLOCK_TEXTURE_UNDEFINED)
+                textures[i] = lastDefined;
+            else
+                lastDefined = textures[i];
         }
-
-        if (blockType == DynamicGeometryType.PARTIAL)
-            throwException("Block type PARTIAL is reserved for cells subdivided into sub-blocks — "
-                    + "declare the block FULL and subdivide it in the world instead");
-
-        return blockType;
     }
 }

@@ -18,6 +18,7 @@ public class BiomeCliffStruct extends StructPackage {
     private final float coverage;
 
     public BiomeCliffStruct(float stepBlocks, float strength, float coverage) {
+
         this.stepBlocks = stepBlocks;
         this.strength = strength;
         this.coverage = coverage;

@@ -1,5 +1,6 @@
 package application.bootstrap.physicspipeline.raycastmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
@@ -43,8 +44,8 @@ class BlockCastBranch extends BranchPackage {
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.subVoxelResolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.divisions = SubBlockUtility.DIVISIONS;
-        this.subBlockSize = SubBlockUtility.SIZE;
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
+        this.subBlockSize = GeometrySetting.SUB_BLOCK_SIZE;
     }
 
     @Override

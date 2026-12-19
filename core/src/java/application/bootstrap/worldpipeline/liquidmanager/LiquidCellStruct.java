@@ -21,13 +21,15 @@ class LiquidCellStruct extends StructPackage {
     // Management \\
 
     void set(ChunkInstance chunkInstance, SubChunkInstance subChunkInstance, int packedXYZ) {
+
         this.chunkInstance = chunkInstance;
         this.subChunkInstance = subChunkInstance;
         this.packedXYZ = packedXYZ;
     }
 
-    void set(LiquidCellStruct other) {
-        set(other.chunkInstance, other.subChunkInstance, other.packedXYZ);
+    void set(LiquidCellStruct otherLiquidCellStruct) {
+        set(otherLiquidCellStruct.chunkInstance, otherLiquidCellStruct.subChunkInstance,
+                otherLiquidCellStruct.packedXYZ);
     }
 
     // Accessible \\

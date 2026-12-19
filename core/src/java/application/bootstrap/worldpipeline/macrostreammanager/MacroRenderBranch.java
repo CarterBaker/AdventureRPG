@@ -27,22 +27,23 @@ public class MacroRenderBranch extends BranchPackage {
 
     // Render \\
 
-    public void renderMacro(MacroChunkInstance macro, GridInstance grid) {
+    public void renderMacro(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!macroDataSyncContainer.tryAcquire())
             return;
 
         try {
-            if (!sync.isBuilt())
+            if (!macroDataSyncContainer.isBuilt())
                 return;
 
-            worldRenderManager.addMacroInstance(macro, grid);
-            macro.setBuilt(sync.getBuiltCellsPerSide(), sync.isBuiltTreeModels());
-            sync.clearGeometry();
+            worldRenderManager.addMacroInstance(macroChunkInstance, gridInstance);
+            macroChunkInstance.setBuilt(macroDataSyncContainer.getBuiltCellsPerSide(),
+                    macroDataSyncContainer.isBuiltTreeModels());
+            macroDataSyncContainer.clearGeometry();
         } finally {
-            sync.release();
+            macroDataSyncContainer.release();
         }
     }
 }

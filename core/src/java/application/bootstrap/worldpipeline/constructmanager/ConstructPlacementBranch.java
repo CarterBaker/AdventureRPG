@@ -1,17 +1,18 @@
 package application.bootstrap.worldpipeline.constructmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
-import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.construct.ConstructFixedPlacementStruct;
 import application.bootstrap.worldpipeline.construct.ConstructFrequencyStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructRulesStruct;
 import application.bootstrap.worldpipeline.construct.ConstructSurfaceType;
+import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
@@ -155,21 +156,21 @@ class ConstructPlacementBranch extends BranchPackage {
         int cellZ = lattice.getKeyZ();
 
         float chanceRoll = ConstructPlacementUtility.rollCell(
-                seed, nameSeed, cellX, cellZ, EngineSetting.CONSTRUCT_CHANCE_SALT);
+                seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_CHANCE_SALT);
 
         if (chanceRoll >= frequency.getChance())
             return;
 
         float offsetRollX = ConstructPlacementUtility.rollCell(
-                seed, nameSeed, cellX, cellZ, EngineSetting.CONSTRUCT_OFFSET_X_SALT);
+                seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_OFFSET_X_SALT);
         float offsetRollZ = ConstructPlacementUtility.rollCell(
-                seed, nameSeed, cellX, cellZ, EngineSetting.CONSTRUCT_OFFSET_Z_SALT);
+                seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_OFFSET_Z_SALT);
         long anchorX = lattice.anchorX(offsetRollX, offsetRollZ, frequency.getSeparationBlocks());
         long anchorZ = lattice.anchorZ(offsetRollX, offsetRollZ, frequency.getSeparationBlocks());
 
         int quarterTurns = (frequency.hasRandomRotation()
                 ? ConstructPlacementUtility.rollQuarterTurns(ConstructPlacementUtility.rollCell(
-                        seed, nameSeed, cellX, cellZ, EngineSetting.CONSTRUCT_ROTATION_SALT))
+                        seed, nameSeed, cellX, cellZ, WorldSetting.CONSTRUCT_ROTATION_SALT))
                 : 0) + lattice.getChartTurns();
 
         if (!reachesChunk(scratch, constructHandle, anchorX, anchorZ))
@@ -343,7 +344,7 @@ class ConstructPlacementBranch extends BranchPackage {
                 scratch, constructHandle, anchorX, anchorZ,
                 rules.getMinGroundHeightBlocks(), rules.getMaxGroundHeightBlocks());
 
-        if (floorY == EngineSetting.CAVE_FLOOR_NONE)
+        if (floorY == WorldSetting.CAVE_FLOOR_NONE)
             return false;
 
         if (!rules.isSlopeLimited())
@@ -375,7 +376,7 @@ class ConstructPlacementBranch extends BranchPackage {
                 scratch,
                 anchorX + ConstructPlacementUtility.rotateX(offsetX, offsetZ, quarterTurns),
                 anchorZ + ConstructPlacementUtility.rotateZ(offsetX, offsetZ, quarterTurns),
-                lowestY, highestY, 1) != EngineSetting.CAVE_FLOOR_NONE;
+                lowestY, highestY, 1) != WorldSetting.CAVE_FLOOR_NONE;
     }
 
     // The highest dry cave floor in a height range with room above it for the whole construct
@@ -464,8 +465,8 @@ class ConstructPlacementBranch extends BranchPackage {
                     scratch, constructHandle, anchorX, anchorZ,
                     rules.getMinGroundHeightBlocks(), rules.getMaxGroundHeightBlocks());
 
-            return floorY == EngineSetting.CAVE_FLOOR_NONE
-                    ? EngineSetting.CAVE_FLOOR_NONE
+            return floorY == WorldSetting.CAVE_FLOOR_NONE
+                    ? WorldSetting.CAVE_FLOOR_NONE
                     : floorY + 1 + constructHandle.getYOffsetBlocks();
         }
 
@@ -518,12 +519,12 @@ class ConstructPlacementBranch extends BranchPackage {
             int anchorY,
             int quarterTurns) {
 
-        if (anchorY == EngineSetting.CAVE_FLOOR_NONE)
+        if (anchorY == WorldSetting.CAVE_FLOOR_NONE)
             return;
 
         constructStampBranch.stamp(
                 scratch.worldHandle, scratch.chunkCoordinate, scratch.subChunks,
                 constructHandle, architectureHandle, anchorX, anchorZ, anchorY, quarterTurns,
-                EngineSetting.CONSTRUCT_SITE_UNWEATHERED, EngineSetting.CONSTRUCT_SITE_UNWEATHERED);
+                WorldSetting.CONSTRUCT_SITE_UNWEATHERED, WorldSetting.CONSTRUCT_SITE_UNWEATHERED);
     }
 }

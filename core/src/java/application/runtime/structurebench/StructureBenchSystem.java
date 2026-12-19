@@ -6,6 +6,7 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -111,7 +112,7 @@ public class StructureBenchSystem extends SystemPackage {
         if (!constructDraftManager.openSite(site, entity))
             return;
 
-        this.benchMenu = menuManager.openMenu(EngineSetting.STRUCTURE_BENCH_MENU, context.getWindow());
+        this.benchMenu = menuManager.openMenu(WorldSetting.STRUCTURE_BENCH_MENU, context.getWindow());
         this.shownRevision = EngineSetting.INDEX_NOT_FOUND;
         this.opening = true;
         this.stepping = false;
@@ -130,10 +131,10 @@ public class StructureBenchSystem extends SystemPackage {
             String constructName = constructNames.get(i);
             String label = labels.get(i);
 
-            rows.add(menuManager.inject(benchMenu, EngineSetting.STRUCTURE_BENCH_ENTRY_LIST,
-                    EngineSetting.STRUCTURE_BENCH_TEMPLATE_ROW, element -> {
+            rows.add(menuManager.inject(benchMenu, WorldSetting.STRUCTURE_BENCH_ENTRY_LIST,
+                    WorldSetting.STRUCTURE_BENCH_TEMPLATE_ROW, element -> {
                         element.setActionArgOverride(constructName);
-                        element.findChildById(EngineSetting.STRUCTURE_BENCH_ELEMENT_ROW_LABEL).setFontText(label);
+                        element.findChildById(WorldSetting.STRUCTURE_BENCH_ELEMENT_ROW_LABEL).setFontText(label);
                     }));
         }
     }
@@ -213,10 +214,10 @@ public class StructureBenchSystem extends SystemPackage {
     // The site's blocks fitted into the map's area at the largest square that fits, centred
     private void fitMap() {
 
-        ElementInstance area = benchMenu.getEntryPoint(EngineSetting.STRUCTURE_BENCH_ENTRY_MAP);
+        ElementInstance area = benchMenu.getEntryPoint(WorldSetting.STRUCTURE_BENCH_ENTRY_MAP);
 
         this.mapSize = Math.max(0f, Math.min(area.getComputedW(), area.getComputedH()));
-        this.blockSize = mapSize / EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        this.blockSize = mapSize / WorldSetting.CONSTRUCT_SITE_BLOCKS;
         this.mapLeft = area.getComputedLeft() + (area.getComputedW() - mapSize) * 0.5f;
         this.mapBottom = area.getComputedTop() + (area.getComputedH() - mapSize) * 0.5f;
     }
@@ -289,9 +290,9 @@ public class StructureBenchSystem extends SystemPackage {
 
         this.shownRevision = site.getRevision();
 
-        setLabel(EngineSetting.STRUCTURE_BENCH_ENTRY_CHOSEN, resolveChosen());
-        setLabel(EngineSetting.STRUCTURE_BENCH_ENTRY_STATUS, site.getStatus());
-        setLabel(EngineSetting.STRUCTURE_BENCH_ENTRY_INSPECT, resolveInspection());
+        setLabel(WorldSetting.STRUCTURE_BENCH_ENTRY_CHOSEN, resolveChosen());
+        setLabel(WorldSetting.STRUCTURE_BENCH_ENTRY_STATUS, site.getStatus());
+        setLabel(WorldSetting.STRUCTURE_BENCH_ENTRY_INSPECT, resolveInspection());
 
         for (int i = 0; i < rows.size(); i++)
             rows.get(i).setColorOverride(i == site.getChosen() ? chosenColor : null);
@@ -301,15 +302,15 @@ public class StructureBenchSystem extends SystemPackage {
     private String resolveChosen() {
 
         if (!site.hasChosen())
-            return EngineSetting.STRUCTURE_BENCH_TEXT_NONE;
+            return WorldSetting.STRUCTURE_BENCH_TEXT_NONE;
 
         text.setLength(0);
 
         return text.append(site.getLabels().get(site.getChosen()))
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                .append(EngineSetting.STRUCTURE_TABLE_FACINGS[site.getCursorTurns()])
+                .append(WorldSetting.STRUCTURE_TABLE_FACINGS[site.getCursorTurns()])
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                .append(EngineSetting.STRUCTURE_TABLE_TEXT_STOREY).append(site.getLevel() + 1).toString();
+                .append(WorldSetting.STRUCTURE_TABLE_TEXT_STOREY).append(site.getLevel() + 1).toString();
     }
 
     // The block under the cursor, then the player's structure standing there and how to pick it up, or what placing
@@ -317,12 +318,12 @@ public class StructureBenchSystem extends SystemPackage {
     private String resolveInspection() {
 
         text.setLength(0);
-        text.append(EngineSetting.STRUCTURE_BENCH_TEXT_BLOCK).append(site.getCursorU())
+        text.append(WorldSetting.STRUCTURE_BENCH_TEXT_BLOCK).append(site.getCursorU())
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(site.getCursorV())
                 .append(EngineSetting.SHIPWRIGHT_TEXT_DASH);
 
         if (!site.isSurveyed())
-            return text.append(EngineSetting.CONSTRUCT_SITE_STATUS_SURVEYING).toString();
+            return text.append(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING).toString();
 
         int owner = site.getOwnerAtCursor();
 
@@ -331,19 +332,19 @@ public class StructureBenchSystem extends SystemPackage {
                     .append(EngineSetting.SHIPWRIGHT_TEXT_DASH)
                     .append(InputNameUtility.getName(KeyBindings.SPRINT))
                     .append(EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
-                    .append(EngineSetting.STRUCTURE_BENCH_TEXT_PICKS_UP).toString();
+                    .append(WorldSetting.STRUCTURE_BENCH_TEXT_PICKS_UP).toString();
 
         if (!site.hasChosen())
-            return text.append(EngineSetting.CONSTRUCT_SITE_STATUS_NOTHING).toString();
+            return text.append(WorldSetting.CONSTRUCT_SITE_STATUS_NOTHING).toString();
 
         if (!site.fitsAtCursor())
-            return text.append(EngineSetting.CONSTRUCT_SITE_REFUSAL_GROUND).toString();
+            return text.append(WorldSetting.CONSTRUCT_SITE_REFUSAL_GROUND).toString();
 
         return text.append(InputNameUtility.getName(KeyBindings.JUMP))
                 .append(EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
                 .append(site.getJoinAtCursor() != EngineSetting.INDEX_NOT_FOUND
-                        ? EngineSetting.STRUCTURE_BENCH_TEXT_JOINS
-                        : EngineSetting.STRUCTURE_BENCH_TEXT_PLACES).toString();
+                        ? WorldSetting.STRUCTURE_BENCH_TEXT_JOINS
+                        : WorldSetting.STRUCTURE_BENCH_TEXT_PLACES).toString();
     }
 
     private void setLabel(int entryPoint, String value) {

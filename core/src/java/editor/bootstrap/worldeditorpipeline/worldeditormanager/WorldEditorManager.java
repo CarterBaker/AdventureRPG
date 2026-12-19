@@ -2,28 +2,29 @@ package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import java.io.File;
 
-import application.bootstrap.mappipeline.mapmanager.MapManager;
-import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
-import application.bootstrap.worldpipeline.rivermanager.RiverManager;
-import application.bootstrap.worldpipeline.util.WorldElevationUtility;
-import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.bootstrap.worldpipeline.worldmanager.WorldManager;
-import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerManager;
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageStroke;
+import application.bootstrap.mappipeline.mapmanager.MapManager;
+import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
+import application.bootstrap.worldpipeline.rivermanager.RiverManager;
+import application.bootstrap.worldpipeline.util.WorldElevationUtility;
+import application.bootstrap.worldpipeline.world.WorldHandle;
+import application.bootstrap.worldpipeline.world.WorldPlacementKind;
+import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
+import editor.bootstrap.cameraplannerpipeline.cameraplannermanager.CameraPlannerManager;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
-import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import application.bootstrap.worldpipeline.world.WorldPlacementKind;
-import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
+import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
+import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
@@ -221,7 +222,7 @@ public class WorldEditorManager extends ManagerPackage {
                 activeWorld.getWorld());
         this.heightImage = openLayerImage(
                 activeWorld,
-                activeWorld.getWorldName() + EngineSetting.WORLD_HEIGHT_LAYER_SUFFIX,
+                activeWorld.getWorldName() + WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX,
                 activeWorld.getHeightFile(),
                 activeWorld.getHeightLayer());
         notifyChanged();
@@ -501,7 +502,7 @@ public class WorldEditorManager extends ManagerPackage {
     // selected biome
     private int resolvePaintColor(ImageDocumentInstance image, EditorTool tool, int pixelX, int pixelY) {
         return switch (tool) {
-            case ERASE -> WorldElevationUtility.toLayerColor(EngineSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
+            case ERASE -> WorldElevationUtility.toLayerColor(WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
             case FLATTEN -> imageManager.pickColor(image, pixelX, pixelY);
             default -> toImageColor(findEntry(selectedBiomeName).getMapColor());
         };

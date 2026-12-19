@@ -9,6 +9,7 @@ import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.savepipeline.chunkedit.ChunkEditRegionStruct;
 import application.bootstrap.savepipeline.chunkedit.ChunkEditStruct;
 import application.bootstrap.savepipeline.util.ChunkEditCellUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -183,9 +184,9 @@ class ChunkEditBranch extends BranchPackage {
 
         int cell = edits.getCell(index);
         float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                chunkCoordinate ^ EngineSetting.SETTLE_MEND_SALT, cell, (int) Math.floor(edits.getDay(index))));
-        double mendDay = edits.getDay(index) + EngineSetting.SETTLE_MEND_MIN_DAYS
-                + roll * (EngineSetting.SETTLE_MEND_MAX_DAYS - EngineSetting.SETTLE_MEND_MIN_DAYS);
+                chunkCoordinate ^ WorldSetting.SETTLE_MEND_SALT, cell, (int) Math.floor(edits.getDay(index))));
+        double mendDay = edits.getDay(index) + WorldSetting.SETTLE_MEND_MIN_DAYS
+                + roll * (WorldSetting.SETTLE_MEND_MAX_DAYS - WorldSetting.SETTLE_MEND_MIN_DAYS);
 
         return today >= mendDay && tallyMend(worldHandle, chunkCoordinate, edits, index);
     }
@@ -198,12 +199,12 @@ class ChunkEditBranch extends BranchPackage {
         long settlement = settlementManager.findMender(
                 worldHandle,
                 (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
-                        + ChunkEditCellUtility.getX(cell) + EngineSetting.BLOCK_CENTER_OFFSET,
-                ChunkEditCellUtility.getY(cell) + EngineSetting.BLOCK_CENTER_OFFSET,
+                        + ChunkEditCellUtility.getX(cell) + WorldSetting.BLOCK_CENTER_OFFSET,
+                ChunkEditCellUtility.getY(cell) + WorldSetting.BLOCK_CENTER_OFFSET,
                 (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
-                        + ChunkEditCellUtility.getZ(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+                        + ChunkEditCellUtility.getZ(cell) + WorldSetting.BLOCK_CENTER_OFFSET);
 
-        if (settlement == EngineSetting.SETTLEMENT_NONE)
+        if (settlement == WorldSetting.SETTLEMENT_NONE)
             return false;
 
         saveManager.tallyMaterial(worldHandle, settlement, resolveSource(edits.getOriginalBlock(index)), 1);
@@ -459,7 +460,7 @@ class ChunkEditBranch extends BranchPackage {
                     blockIDs[blocks.getInt(i)],
                     masks.getInt(i),
                     covering == 0
-                            ? CoverageUtility.NONE
+                            ? WorldSetting.COVERAGE_NONE
                             : CoverageUtility.pack(coveringIDs[covering - 1], levels.getInt(i)),
                     hours != null ? (double) hours.getInt(i) / EngineSetting.CHUNK_EDIT_HOURS_PER_DAY : readDay);
         }
@@ -553,7 +554,7 @@ class ChunkEditBranch extends BranchPackage {
             masks[i] = edits.getMask(i);
             hours[i] = (int) Math.floor(edits.getDay(i) * EngineSetting.CHUNK_EDIT_HOURS_PER_DAY);
 
-            if (coverage == CoverageUtility.NONE)
+            if (coverage == WorldSetting.COVERAGE_NONE)
                 continue;
 
             coverings[i] = 1 + indexName(

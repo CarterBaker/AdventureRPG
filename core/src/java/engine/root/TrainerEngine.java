@@ -6,7 +6,7 @@ import java.io.PrintStream;
 import application.bootstrap.ApplicationBootstrapAssembly;
 import application.kernel.ApplicationKernelAssembly;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
-import application.trainer.TrainerContext;
+import application.runtime.trainer.TrainerContext;
 
 public class TrainerEngine extends EnginePackage {
 

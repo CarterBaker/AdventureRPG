@@ -13,6 +13,7 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import application.bootstrap.weatherpipeline.wind.WindInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
@@ -318,9 +319,9 @@ public class FallingLeafSystem extends SystemPackage {
 
                     TreeInstance tree = trees[i];
                     float dx = (float) WorldWrapUtility.wrappedBlockDeltaX(
-                            world, tree.getAnchorX() + EngineSetting.TREE_ROOT_CENTER_BLOCKS, cameraX);
+                            world, tree.getAnchorX() + WorldSetting.TREE_ROOT_CENTER_BLOCKS, cameraX);
                     float dz = (float) WorldWrapUtility.wrappedBlockDeltaZ(
-                            world, tree.getAnchorZ() + EngineSetting.TREE_ROOT_CENTER_BLOCKS, cameraZ);
+                            world, tree.getAnchorZ() + WorldSetting.TREE_ROOT_CENTER_BLOCKS, cameraZ);
 
                     if (tree.isRealized() && dx * dx + dz * dz <= reach * reach)
                         sources.add(tree);
@@ -345,10 +346,10 @@ public class FallingLeafSystem extends SystemPackage {
         float turn = ParticleUtility.roll(random, 0f, RuntimeSetting.PARTICLE_FULL_TURN);
         float spread = (float) Math.sqrt(1f - rise * rise);
         float shell = ParticleUtility.roll(random, RuntimeSetting.LEAF_SHELL_MIN, 1f);
-        double x = tree.getAnchorX() + EngineSetting.TREE_ROOT_CENTER_BLOCKS + shape.getLeafX(cluster)
+        double x = tree.getAnchorX() + WorldSetting.TREE_ROOT_CENTER_BLOCKS + shape.getLeafX(cluster)
                 + Math.cos(turn) * spread * shape.getLeafRadiusH(cluster) * shell;
         double y = tree.getBaseY() + shape.getLeafY(cluster) + rise * shape.getLeafRadiusV(cluster) * shell;
-        double z = tree.getAnchorZ() + EngineSetting.TREE_ROOT_CENTER_BLOCKS + shape.getLeafZ(cluster)
+        double z = tree.getAnchorZ() + WorldSetting.TREE_ROOT_CENTER_BLOCKS + shape.getLeafZ(cluster)
                 + Math.sin(turn) * spread * shape.getLeafRadiusH(cluster) * shell;
         float dx = (float) WorldWrapUtility.wrappedBlockDeltaX(world, x, cameraX);
         float dy = (float) (y - cameraY);
@@ -378,7 +379,7 @@ public class FallingLeafSystem extends SystemPackage {
     private void colorLeaf(int leaf, TreeInstance tree, boolean accent) {
 
         int albedo = tree.getTreeHandle().getPartAlbedos()[
-                accent ? EngineSetting.TREE_PART_ACCENT : EngineSetting.TREE_PART_LEAF];
+                accent ? WorldSetting.TREE_PART_ACCENT : WorldSetting.TREE_PART_LEAF];
         float shade = ParticleUtility.roll(random, RuntimeSetting.LEAF_SHADE_MIN, RuntimeSetting.LEAF_SHADE_MAX)
                 * RuntimeSetting.LEAF_COLOR_SCALE;
         float dry = random.nextDouble() < RuntimeSetting.LEAF_DRY_SHARE ? RuntimeSetting.LEAF_DRY_MIX : 0f;

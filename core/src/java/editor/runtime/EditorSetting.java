@@ -3,6 +3,7 @@ package editor.runtime;
 import application.bootstrap.animationpipeline.AnimationSetting;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.util.ImageMap;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
@@ -3540,8 +3541,8 @@ public class EditorSetting {
     public static final String UNIFORM_TREE_IMPOSTOR_BAKE_MAP = "u_bakeMap";
     public static final int TREE_IMPOSTOR_BAKE_DEPTH = 0;
     public static final int TREE_IMPOSTOR_BAKE_MAP_ALBEDO = 0;
-    public static final int TREE_IMPOSTOR_BAKE_VIEWS = EngineSetting.TREE_IMPOSTOR_FRAMES
-            * EngineSetting.TREE_IMPOSTOR_FRAMES * 2;
+    public static final int TREE_IMPOSTOR_BAKE_VIEWS = WorldSetting.TREE_IMPOSTOR_FRAMES
+            * WorldSetting.TREE_IMPOSTOR_FRAMES * 2;
     public static final float TREE_IMPOSTOR_MIN_ACROSS = 0.0001f;
     public static final int TREE_IMPOSTOR_DILATE_RINGS = 4;
     public static final float TREE_IMPOSTOR_EMPTY_WEIGHT = 0.001f;

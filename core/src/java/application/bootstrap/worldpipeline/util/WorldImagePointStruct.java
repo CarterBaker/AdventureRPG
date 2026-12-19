@@ -30,11 +30,10 @@ public class WorldImagePointStruct extends StructPackage {
 
     // Scratch
     private final Vector3Double direction = new Vector3Double();
-    private final GlobeTexelStruct texel = new GlobeTexelStruct();
+    private final GlobeTexelStruct globeTexelStruct = new GlobeTexelStruct();
 
     // Locate \\
 
-    // The image position a block position falls on
     public void locateImage(WorldHandle worldHandle, double worldX, double worldZ) {
 
         if (!worldHandle.isGlobe()) {
@@ -46,13 +45,12 @@ public class WorldImagePointStruct extends StructPackage {
         int faceTexels = worldHandle.getWorld().getHeight();
 
         GlobeUtility.resolveDirection(worldHandle, worldX, worldZ, direction);
-        GlobeUtility.locateTexel(direction.x, direction.y, direction.z, faceTexels, texel);
+        GlobeUtility.locateTexel(direction.x, direction.y, direction.z, faceTexels, globeTexelStruct);
 
-        this.imageX = texel.getFace() * (double) faceTexels + texel.getX();
-        this.imageY = texel.getY();
+        this.imageX = globeTexelStruct.getFace() * (double) faceTexels + globeTexelStruct.getX();
+        this.imageY = globeTexelStruct.getY();
     }
 
-    // The block column an image position falls on
     public void locateBlock(WorldHandle worldHandle, double imageX, double imageY) {
 
         if (!worldHandle.isGlobe()) {
@@ -63,17 +61,17 @@ public class WorldImagePointStruct extends StructPackage {
 
         GlobeUtility.resolveImageDirection(worldHandle.getWorld().getHeight(), imageX, imageY, direction);
         direction.normalize();
-        GlobeUtility.locateBlock(worldHandle, direction.x, direction.y, direction.z, texel);
+        GlobeUtility.locateBlock(worldHandle, direction.x, direction.y, direction.z, globeTexelStruct);
 
         int faceBlocks = GlobeUtility.getFaceBlocks(worldHandle);
 
-        this.blockX = GlobeUtility.faceOriginX(texel.getFace(), faceBlocks) + (long) Math.floor(texel.getX());
-        this.blockZ = (long) Math.floor(texel.getY());
+        this.blockX = GlobeUtility.faceOriginX(globeTexelStruct.getFace(), faceBlocks)
+                + (long) Math.floor(globeTexelStruct.getX());
+        this.blockZ = (long) Math.floor(globeTexelStruct.getY());
     }
 
     // Image Delta \\
 
-    // How far one image position lies from another along each axis: across the wrap on a torus, plainly on a globe
     public double imageDeltaX(WorldHandle worldHandle, double a, double b) {
         return WorldWrapUtility.wrappedDelta(a, b, worldHandle.isGlobe() ? 0.0 : worldHandle.getWorld().getWidth());
     }
@@ -84,7 +82,6 @@ public class WorldImagePointStruct extends StructPackage {
 
     // Utility \\
 
-    // The blocks one image pixel spans, along a torus's axes and across a globe face's middle alike
     public static double resolvePixelBlocks() {
         return EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
     }

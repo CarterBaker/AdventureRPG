@@ -5,8 +5,10 @@ import java.util.Arrays;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructJoinStruct;
@@ -120,7 +122,7 @@ class ConstructSiteBranch extends BranchPackage {
 
     @Override
     protected void get() {
-        this.threadHandle = getThreadHandleFromThreadName(EngineSetting.MAP_THREAD_NAME);
+        this.threadHandle = getThreadHandleFromThreadName(MapSetting.MAP_THREAD_NAME);
         this.worldManager = get(WorldManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.worldGenerationManager = get(WorldGenerationManager.class);
@@ -158,7 +160,7 @@ class ConstructSiteBranch extends BranchPackage {
                 (long) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (long) position.x,
                 (long) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + (long) position.z,
                 entity);
-        site.setStatus(EngineSetting.CONSTRUCT_SITE_STATUS_SURVEYING);
+        site.setStatus(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING);
         collectOffered(site, entity);
         survey(site);
 
@@ -199,10 +201,10 @@ class ConstructSiteBranch extends BranchPackage {
                 || surfaceType == ConstructSurfaceType.UNDERWATER)
             return false;
 
-        return constructName.startsWith(EngineSetting.CONSTRUCT_SAVED_FOLDER)
+        return constructName.startsWith(WorldSetting.CONSTRUCT_SAVED_FOLDER)
                 || !craftingManager.isLocked(
                         entity,
-                        EngineSetting.CONSTRUCT_SITE_UNLOCK_PREFIX + constructName,
+                        WorldSetting.CONSTRUCT_SITE_UNLOCK_PREFIX + constructName,
                         EngineSetting.DISCOVERY_PREFIX_CONSTRUCT + constructName);
     }
 
@@ -240,7 +242,7 @@ class ConstructSiteBranch extends BranchPackage {
     // Every settlement and road reaching the square, gathered over the world blocks its corners stand on
     private void gatherLayouts(ConstructSiteAsyncContainer scratch, ConstructSiteInstance site) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         double minX = Double.MAX_VALUE;
         double minZ = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE;
@@ -263,7 +265,7 @@ class ConstructSiteBranch extends BranchPackage {
     // The ground of every block of the square, and whether water or a settlement or road lies on it
     private void sampleGround(ConstructSiteAsyncContainer scratch, ConstructSiteInstance site) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         WorldHandle worldHandle = site.getWorldHandle();
         TerrainSurfaceSampleStruct sample = scratch.sample;
         float[] heights = site.getHeights();
@@ -305,7 +307,7 @@ class ConstructSiteBranch extends BranchPackage {
             int groundColor) {
 
         layoutManager.sampleSurface(
-                worldHandle, scratch.layouts, worldX, worldZ, EngineSetting.BLOCK_CENTER_OFFSET, scratch.layoutSurface);
+                worldHandle, scratch.layouts, worldX, worldZ, WorldSetting.BLOCK_CENTER_OFFSET, scratch.layoutSurface);
 
         return scratch.layoutSurface.isFound() ? scratch.layoutSurface.getTopColor() : groundColor;
     }
@@ -313,7 +315,7 @@ class ConstructSiteBranch extends BranchPackage {
     // Dry ground hill-shaded by the slope across its neighbours, as the map shades it
     private void shadeGround(ConstructSiteInstance site) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         float[] heights = site.getHeights();
         int[] colors = site.getColors();
         boolean[] water = site.getWater();
@@ -333,7 +335,7 @@ class ConstructSiteBranch extends BranchPackage {
 
                 colors[texel] = MapShadeUtility.shadeLand(
                         colors[texel], colors[texel], slopeX, slopeZ,
-                        EngineSetting.MAP_LIGHT_X, EngineSetting.MAP_LIGHT_Z, 1f);
+                        MapSetting.MAP_LIGHT_X, MapSetting.MAP_LIGHT_Z, 1f);
             }
         }
     }
@@ -360,7 +362,7 @@ class ConstructSiteBranch extends BranchPackage {
             long anchorZ = siteHome.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
             int quarterTurns = Math.floorMod(
                     placement.getQuarterTurns() + siteHome.resolveBlock(anchorX, anchorZ).getTurns(),
-                    EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT);
+                    WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT);
             ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(placement.getName());
             long anchorU = anchorX - site.getOriginX();
             long anchorV = anchorZ - site.getOriginZ();
@@ -379,7 +381,7 @@ class ConstructSiteBranch extends BranchPackage {
             long anchorV,
             int[] footprint) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
 
         resolveBounds(constructHandle, quarterTurns, footprint);
 
@@ -395,7 +397,7 @@ class ConstructSiteBranch extends BranchPackage {
             long anchorV,
             int[] footprint) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         boolean[] taken = site.getTaken();
 
         resolveBounds(constructHandle, quarterTurns, footprint);
@@ -413,7 +415,7 @@ class ConstructSiteBranch extends BranchPackage {
     // Every block one of the player's structures covers named by it, a later one over an earlier
     private void stampOwners(ConstructSiteInstance site, int[] rect) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int[] owners = site.getOwners();
         boolean[] owned = site.getOwned();
 
@@ -457,7 +459,7 @@ class ConstructSiteBranch extends BranchPackage {
 
     private static void buildSums(boolean[] cells, int[] sums) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int stride = size + 1;
 
         for (int v = 0; v < size; v++) {
@@ -473,7 +475,7 @@ class ConstructSiteBranch extends BranchPackage {
 
     private static int sumRect(int[] sums, int minU, int minV, int maxU, int maxV) {
 
-        int stride = EngineSetting.CONSTRUCT_SITE_BLOCKS + 1;
+        int stride = WorldSetting.CONSTRUCT_SITE_BLOCKS + 1;
 
         return sums[(maxV + 1) * stride + maxU + 1] - sums[minV * stride + maxU + 1]
                 - sums[(maxV + 1) * stride + minU] + sums[minV * stride + minU];
@@ -498,12 +500,12 @@ class ConstructSiteBranch extends BranchPackage {
     }
 
     void turn(ConstructSiteInstance site, int step) {
-        site.setTurns(Math.floorMod(site.getTurns() + step, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT));
+        site.setTurns(Math.floorMod(site.getTurns() + step, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
     }
 
     // The storey of one of the player's structures the one chosen is set on, up or down
     void stepLevel(ConstructSiteInstance site, int step) {
-        site.setLevel(Math.max(0, Math.min(EngineSetting.CONSTRUCT_DRAFT_MAX_STOREYS - 1, site.getLevel() + step)));
+        site.setLevel(Math.max(0, Math.min(WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS - 1, site.getLevel() + step)));
     }
 
     // Fit \\
@@ -515,10 +517,10 @@ class ConstructSiteBranch extends BranchPackage {
         if (!site.isSurveyed() || !site.isFitStale())
             return;
 
-        if (site.getStatus().equals(EngineSetting.CONSTRUCT_SITE_STATUS_SURVEYING))
+        if (site.getStatus().equals(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING))
             site.setStatus(site.hasChosen()
                     ? EngineSetting.DRAFTING_STATUS_NONE
-                    : EngineSetting.CONSTRUCT_SITE_STATUS_NOTHING);
+                    : WorldSetting.CONSTRUCT_SITE_STATUS_NOTHING);
 
         resolveFits(site);
         draw(site);
@@ -527,7 +529,7 @@ class ConstructSiteBranch extends BranchPackage {
 
     private void resolveFits(ConstructSiteInstance site) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         boolean[] fits = site.getFits();
 
         if (!site.hasChosen()) {
@@ -541,7 +543,7 @@ class ConstructSiteBranch extends BranchPackage {
         ConstructRulesStruct rules = constructHandle.getRules();
         int maxSlope = rules.isSlopeLimited()
                 ? rules.getMaxSlopeBlocks()
-                : EngineSetting.CONSTRUCT_SITE_MAX_SLOPE_BLOCKS;
+                : WorldSetting.CONSTRUCT_SITE_MAX_SLOPE_BLOCKS;
         boolean dryOnly = rules.getSurfaceType() == ConstructSurfaceType.LAND;
 
         resolveBounds(constructHandle, site.getTurns(), bounds);
@@ -593,7 +595,7 @@ class ConstructSiteBranch extends BranchPackage {
             ConstructConnectorStruct exit,
             ConstructConnectorStruct entrance) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int[] owners = site.getOwners();
 
         ConstructPlacementUtility.resolveJoin(
@@ -648,7 +650,7 @@ class ConstructSiteBranch extends BranchPackage {
     // stands on its ground floor clear of everything, dry where it must be and within its climb
     private boolean fits(ConstructSiteInstance site, int u, int v, int maxSlope, boolean dryOnly) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int minU = u + bounds[0];
         int maxU = u + bounds[1];
         int minV = v + bounds[2];
@@ -688,7 +690,7 @@ class ConstructSiteBranch extends BranchPackage {
 
         return minU >= hostRects[rect] && maxU <= hostRects[rect + 1]
                 && minV >= hostRects[rect + 2] && maxV <= hostRects[rect + 3]
-                && site.getLevel() * EngineSetting.CONSTRUCT_SITE_STOREY_BLOCKS <= hostTops[host];
+                && site.getLevel() * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS <= hostTops[host];
     }
 
     // A construct's footprint about its anchor turned by quarter turns, as min and max across, then along
@@ -713,7 +715,7 @@ class ConstructSiteBranch extends BranchPackage {
     // and it does not, and red elsewhere it does not
     private void draw(ConstructSiteInstance site) {
 
-        int texels = EngineSetting.CONSTRUCT_SITE_BLOCKS * EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int texels = WorldSetting.CONSTRUCT_SITE_BLOCKS * WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int[] colors = site.getColors();
         boolean[] owned = site.getOwned();
         boolean[] fits = site.getFits();
@@ -726,13 +728,13 @@ class ConstructSiteBranch extends BranchPackage {
 
             if (site.hasChosen() && (fits[texel] || joinAt[texel] != EngineSetting.INDEX_NOT_FOUND))
                 color = PackedColorUtility.mix(
-                        color, EngineSetting.CONSTRUCT_SITE_COLOR_FITS, EngineSetting.CONSTRUCT_SITE_TINT);
+                        color, WorldSetting.CONSTRUCT_SITE_COLOR_FITS, WorldSetting.CONSTRUCT_SITE_TINT);
             else if (owned[texel])
                 color = PackedColorUtility.mix(
-                        color, EngineSetting.CONSTRUCT_SITE_COLOR_OWNED, EngineSetting.CONSTRUCT_SITE_TINT);
+                        color, WorldSetting.CONSTRUCT_SITE_COLOR_OWNED, WorldSetting.CONSTRUCT_SITE_TINT);
             else if (site.hasChosen())
                 color = PackedColorUtility.mix(
-                        color, EngineSetting.CONSTRUCT_SITE_COLOR_REFUSED, EngineSetting.CONSTRUCT_SITE_TINT);
+                        color, WorldSetting.CONSTRUCT_SITE_COLOR_REFUSED, WorldSetting.CONSTRUCT_SITE_TINT);
 
             MapShadeUtility.writeTexel(pixels, texel, color);
         }
@@ -745,12 +747,12 @@ class ConstructSiteBranch extends BranchPackage {
     void place(ConstructSiteInstance site) {
 
         if (!site.hasChosen()) {
-            site.setStatus(EngineSetting.CONSTRUCT_SITE_REFUSAL_UNCHOSEN);
+            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_UNCHOSEN);
             return;
         }
 
         if (!site.isSurveyed() || !site.fitsAtCursor()) {
-            site.setStatus(EngineSetting.CONSTRUCT_SITE_REFUSAL_GROUND);
+            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_GROUND);
             return;
         }
 
@@ -774,10 +776,10 @@ class ConstructSiteBranch extends BranchPackage {
                 WorldPlacementKind.CONSTRUCT,
                 site.getChosenName(),
                 EngineSetting.DRAFTING_NAME_NONE,
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 home.getCanonicalBlockX(),
                 home.getCanonicalBlockZ(),
-                Math.floorMod(quarterTurns - home.getTurns(), EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT),
+                Math.floorMod(quarterTurns - home.getTurns(), WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
                 anchorY,
                 0f,
                 0f,
@@ -788,8 +790,8 @@ class ConstructSiteBranch extends BranchPackage {
         refreshOwners(site);
         restream(worldHandle, placement);
         site.setStatus(kept
-                ? EngineSetting.CONSTRUCT_SITE_STATUS_PLACED + site.getLabels().get(site.getChosen())
-                : EngineSetting.CONSTRUCT_SITE_STATUS_NOT_KEPT);
+                ? WorldSetting.CONSTRUCT_SITE_STATUS_PLACED + site.getLabels().get(site.getChosen())
+                : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_KEPT);
     }
 
     // The block a structure set at the cursor stands at: on the storey chosen of the player's structure there, or on
@@ -803,7 +805,7 @@ class ConstructSiteBranch extends BranchPackage {
         int host = site.getOwnerAtCursor();
 
         return constructHandle.getYOffsetBlocks() + (host != EngineSetting.INDEX_NOT_FOUND
-                ? resolvePlacedY(site, host) + site.getLevel() * EngineSetting.CONSTRUCT_SITE_STOREY_BLOCKS
+                ? resolvePlacedY(site, host) + site.getLevel() * WorldSetting.CONSTRUCT_SITE_STOREY_BLOCKS
                 : resolveGroundY(site.getWorldHandle(), anchorX, anchorZ));
     }
 
@@ -843,9 +845,9 @@ class ConstructSiteBranch extends BranchPackage {
         choose(site, placement.getName());
         site.setTurns(takenTurns);
         site.setStatus(takenKept
-                ? EngineSetting.CONSTRUCT_SITE_STATUS_PICKED_UP + toLabel(placement.getName())
-                        + EngineSetting.CONSTRUCT_SITE_STATUS_PLACE_AGAIN
-                : EngineSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
+                ? WorldSetting.CONSTRUCT_SITE_STATUS_PICKED_UP + toLabel(placement.getName())
+                        + WorldSetting.CONSTRUCT_SITE_STATUS_PLACE_AGAIN
+                : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
     }
 
     void remove(ConstructSiteInstance site) {
@@ -854,8 +856,8 @@ class ConstructSiteBranch extends BranchPackage {
 
         if (placement != null)
             site.setStatus(takenKept
-                    ? EngineSetting.CONSTRUCT_SITE_STATUS_TAKEN_DOWN + toLabel(placement.getName())
-                    : EngineSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
+                    ? WorldSetting.CONSTRUCT_SITE_STATUS_TAKEN_DOWN + toLabel(placement.getName())
+                    : WorldSetting.CONSTRUCT_SITE_STATUS_NOT_FORGOTTEN);
     }
 
     // The player's structure under the cursor taken out of the world and their saves, its turn and whether the saves
@@ -866,13 +868,13 @@ class ConstructSiteBranch extends BranchPackage {
 
         if (owner == EngineSetting.INDEX_NOT_FOUND) {
             site.setStatus(site.isSurveyed() && site.isTakenAtCursor()
-                    ? EngineSetting.CONSTRUCT_SITE_REFUSAL_NOT_YOURS
-                    : EngineSetting.CONSTRUCT_SITE_REFUSAL_NOTHING_HERE);
+                    ? WorldSetting.CONSTRUCT_SITE_REFUSAL_NOT_YOURS
+                    : WorldSetting.CONSTRUCT_SITE_REFUSAL_NOTHING_HERE);
             return null;
         }
 
         if (holdsAnother(site, owner)) {
-            site.setStatus(EngineSetting.CONSTRUCT_SITE_REFUSAL_HOLDS);
+            site.setStatus(WorldSetting.CONSTRUCT_SITE_REFUSAL_HOLDS);
             return null;
         }
 
@@ -918,8 +920,8 @@ class ConstructSiteBranch extends BranchPackage {
 
         restreamAround(
                 worldHandle,
-                placement.getWorldX() + EngineSetting.BLOCK_CENTER_OFFSET,
-                placement.getWorldZ() + EngineSetting.BLOCK_CENTER_OFFSET,
+                placement.getWorldX() + WorldSetting.BLOCK_CENTER_OFFSET,
+                placement.getWorldZ() + WorldSetting.BLOCK_CENTER_OFFSET,
                 constructHandle.getHorizontalReachBlocks());
     }
 
@@ -930,7 +932,7 @@ class ConstructSiteBranch extends BranchPackage {
 
         int pixelX = (int) Math.floor(imagePoint.getImageX());
         int pixelZ = (int) Math.floor(imagePoint.getImageY());
-        int reach = EngineSetting.CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS + (int) Math.ceil(
+        int reach = WorldSetting.CONSTRUCT_SITE_RESTREAM_MARGIN_PIXELS + (int) Math.ceil(
                 reachBlocks / WorldImagePointStruct.resolvePixelBlocks());
 
         mapManager.invalidateWorldPixels(worldHandle, pixelX - reach, pixelZ - reach, pixelX + reach, pixelZ + reach);

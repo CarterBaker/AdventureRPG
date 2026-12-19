@@ -14,6 +14,7 @@ import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroDataSyncContainer;
@@ -74,9 +75,9 @@ class MacroRenderSystem extends SystemPackage {
     private FrustumCullingSystem frustumCullingSystem;
 
     // Handles
-    private UBOHandle gridCoordinateBase;
-    private UBOHandle macroCoverageBase;
-    private VAOHandle macroVAO;
+    private UBOHandle gridCoordinateBaseUBOHandle;
+    private UBOHandle macroCoverageBaseUBOHandle;
+    private VAOHandle macroVAOHandle;
     private int macroMaterialID;
 
     // Settings
@@ -94,7 +95,7 @@ class MacroRenderSystem extends SystemPackage {
     private Vector2 gridPositionScratch;
     private ObjectArrayList<MeshInstance> treeMeshScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -102,13 +103,13 @@ class MacroRenderSystem extends SystemPackage {
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.macroChunkSize = EngineSetting.MACRO_CHUNK_SIZE;
-        this.coverageBitsPerWord = EngineSetting.MACRO_COVERAGE_BITS_PER_WORD;
-        this.halfMacroChunks = macroChunkSize / 2f;
-        this.halfDiagonalChunks = (float) Math.sqrt(2.0) * halfMacroChunks;
+        this.coverageBitsPerWord = WorldSetting.MACRO_COVERAGE_BITS_PER_WORD;
+        this.halfMacroChunks = macroChunkSize * EngineSetting.HALF;
+        this.halfDiagonalChunks = (float) EngineSetting.SQUARE_DIAGONAL_RATIO * halfMacroChunks;
 
         // Coverage
-        this.coverageScratch = new int[EngineSetting.MACRO_COVERAGE_WORD_COUNT];
-        this.coverageVectors = new Vector4Int[EngineSetting.MACRO_COVERAGE_VECTOR_COUNT];
+        this.coverageScratch = new int[WorldSetting.MACRO_COVERAGE_WORD_COUNT];
+        this.coverageVectors = new Vector4Int[WorldSetting.MACRO_COVERAGE_VECTOR_COUNT];
 
         for (int i = 0; i < coverageVectors.length; i++)
             coverageVectors[i] = new Vector4Int();
@@ -134,34 +135,35 @@ class MacroRenderSystem extends SystemPackage {
 
     @Override
     protected void awake() {
-        this.gridCoordinateBase = uboManager.getUBOHandleFromUBOName(EngineSetting.GRID_COORDINATE_UBO);
-        this.macroCoverageBase = uboManager.getUBOHandleFromUBOName(EngineSetting.MACRO_COVERAGE_UBO);
+
+        this.gridCoordinateBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.GRID_COORDINATE_UBO);
+        this.macroCoverageBaseUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.MACRO_COVERAGE_UBO);
     }
 
     @Override
     protected void start() {
-        this.macroVAO = vaoManager.getVAOHandleFromVAOName(EngineSetting.MACRO_VAO);
-        this.macroMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.MACRO_MATERIAL);
+
+        this.macroVAOHandle = vaoManager.getVAOHandleFromVAOName(WorldSetting.MACRO_VAO);
+        this.macroMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.MACRO_MATERIAL);
     }
 
     // Placement \\
 
-    void placeMacro(MacroChunkInstance macro, GridInstance grid) {
+    void placeMacro(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
-        UBOInstance positionUBO = macro.getPositionUBO();
+        UBOInstance positionUBOInstance = macroChunkInstance.getPositionUBO();
 
-        // A fresh buffer holds undefined contents until written, so it starts from the words it mirrors
-        if (positionUBO == null) {
-            positionUBO = uboManager.createUBOInstance(gridCoordinateBase);
-            macro.setPositionUBO(positionUBO);
-            macro.setCoverageUBO(uboManager.createUBOInstance(macroCoverageBase));
-            pushCoverage(macro);
+        if (positionUBOInstance == null) {
+            positionUBOInstance = uboManager.createUBOInstance(gridCoordinateBaseUBOHandle);
+            macroChunkInstance.setPositionUBO(positionUBOInstance);
+            macroChunkInstance.setCoverageUBO(uboManager.createUBOInstance(macroCoverageBaseUBOHandle));
+            pushCoverage(macroChunkInstance);
         }
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                grid.getWorldHandle(),
-                grid.getActiveChunkCoordinate(),
-                macro.getCoordinate());
+                gridInstance.getWorldHandle(),
+                gridInstance.getActiveChunkCoordinate(),
+                macroChunkInstance.getCoordinate());
 
         int deltaX = Coordinate2Long.unpackX(delta);
         int deltaZ = Coordinate2Long.unpackY(delta);
@@ -173,126 +175,130 @@ class MacroRenderSystem extends SystemPackage {
 
         float angularRadius = distance > halfDiagonalChunks
                 ? (float) Math.atan(halfDiagonalChunks / distance)
-                : EngineSetting.FRUSTUM_PI;
+                : WorldSetting.FRUSTUM_PI;
 
-        macro.setPlacement((float) Math.atan2(centerZ, centerX), angularRadius);
+        macroChunkInstance.setPlacement((float) Math.atan2(centerZ, centerX), angularRadius);
 
-        positionUBO.updateUniform(EngineSetting.UNIFORM_GRID_POSITION,
+        positionUBOInstance.updateUniform(EngineSetting.UNIFORM_GRID_POSITION,
                 gridPositionScratch.set(deltaX * chunkSize, deltaZ * chunkSize));
-        positionUBO.updateUniform(EngineSetting.UNIFORM_DISTANCE_FROM_CENTER, distanceSq);
-        uboManager.push(positionUBO);
+        positionUBOInstance.updateUniform(EngineSetting.UNIFORM_DISTANCE_FROM_CENTER, distanceSq);
+        uboManager.push(positionUBOInstance);
     }
 
     // Upload \\
 
-    void uploadMacro(MacroChunkInstance macro) {
+    void uploadMacro(MacroChunkInstance macroChunkInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
-        MeshInstance meshInstance = macro.getMeshInstance();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
+        MeshInstance meshInstance = macroChunkInstance.getMeshInstance();
 
-        boolean drawn = macro.hasGeometry();
+        boolean drawn = macroChunkInstance.hasGeometry();
 
-        macro.setRendered(true);
-        macro.setHasGeometry(!sync.getIndices().isEmpty());
-        uploadTreeModels(macro, sync, drawn);
-        treeManager.setMacroImpostorSites(macro.getCoordinate(), sync.getTreeImpostors());
+        macroChunkInstance.setRendered(true);
+        macroChunkInstance.setHasGeometry(!macroDataSyncContainer.getIndices().isEmpty());
+        uploadTreeModels(macroChunkInstance, macroDataSyncContainer, drawn);
+        treeManager.setMacroImpostorSites(macroChunkInstance.getCoordinate(),
+                macroDataSyncContainer.getTreeImpostors());
 
-        if (!macro.hasGeometry())
+        if (!macroChunkInstance.hasGeometry())
             return;
 
         if (meshInstance == null) {
 
-            meshInstance = meshManager.createMesh(macroVAO, sync.getVertices(), sync.getIndices());
+            meshInstance = meshManager.createMesh(macroVAOHandle, macroDataSyncContainer.getVertices(),
+                    macroDataSyncContainer.getIndices());
 
-            MaterialInstance material = materialManager.cloneMaterial(macroMaterialID);
-            material.setUBO(macro.getPositionUBO());
-            material.setUBO(macro.getCoverageUBO());
+            MaterialInstance materialInstance = materialManager.cloneMaterial(macroMaterialID);
 
-            macro.setModel(meshInstance, modelManager.createModel(meshInstance, material));
+            materialInstance.setUBO(macroChunkInstance.getPositionUBO());
+            materialInstance.setUBO(macroChunkInstance.getCoverageUBO());
+
+            macroChunkInstance.setModel(meshInstance, modelManager.createModel(meshInstance, materialInstance));
         } else {
-            meshManager.updateMesh(meshInstance, sync.getVertices(), sync.getIndices());
-            macro.getModelInstance().updateMeshData(meshInstance.getMeshData());
+            meshManager.updateMesh(meshInstance, macroDataSyncContainer.getVertices(),
+                    macroDataSyncContainer.getIndices());
+            macroChunkInstance.getModelInstance().updateMeshData(meshInstance.getMeshData());
         }
     }
 
-    // The canopy and stand-ins a tile drew until now given up
-    private void disposeCanopy(MacroChunkInstance macro) {
+    private void disposeCanopy(MacroChunkInstance macroChunkInstance) {
 
-        ModelInstance canopy = macro.getCanopyModelInstance();
+        ModelInstance canopyModelInstance = macroChunkInstance.getCanopyModelInstance();
 
-        if (canopy == null)
+        if (canopyModelInstance == null)
             return;
 
-        modelManager.removeMesh(canopy);
-        macro.setCanopyModelInstance(null);
+        modelManager.removeMesh(canopyModelInstance);
+        macroChunkInstance.setCanopyModelInstance(null);
     }
 
     // Tree Models \\
 
-    // The tile's new trees rise over the ones it drew until now, which fall away; a tile not drawn until now has none
-    // to fall away. Its canopy and stand-ins, which cover the ground wide, take their new place at once: dithered over
-    // their old ones they would interleave two surfaces pixel by pixel, which the lighting pass inks as edges and so
-    // darkens across the whole tile
-    private void uploadTreeModels(MacroChunkInstance macro, MacroDataSyncContainer sync, boolean drawn) {
+    private void uploadTreeModels(
+            MacroChunkInstance macroChunkInstance,
+            MacroDataSyncContainer macroDataSyncContainer,
+            boolean drawn) {
 
-        disposeModels(macro.getFadingTreeModels());
+        disposeModels(macroChunkInstance.getFadingTreeModels());
 
         if (drawn)
-            macro.getFadingTreeModels().addAll(macro.getTreeModels());
+            macroChunkInstance.getFadingTreeModels().addAll(macroChunkInstance.getTreeModels());
         else
-            disposeModels(macro.getTreeModels());
+            disposeModels(macroChunkInstance.getTreeModels());
 
-        macro.getTreeModels().clear();
-        macro.setTreeFadeAge(0f);
+        macroChunkInstance.getTreeModels().clear();
+        macroChunkInstance.setTreeFadeAge(0f);
 
-        disposeCanopy(macro);
-        addCanopyModel(macro, sync);
-        addTreeModels(macro, sync.getTreeBark(), treeManager.getBarkMaterialID());
-        addTreeModels(macro, sync.getTreeLeaves(), treeManager.getLeafMaterialID());
+        disposeCanopy(macroChunkInstance);
+        addCanopyModel(macroChunkInstance, macroDataSyncContainer);
+        addTreeModels(macroChunkInstance, macroDataSyncContainer.getTreeBark(), treeManager.getBarkMaterialID());
+        addTreeModels(macroChunkInstance, macroDataSyncContainer.getTreeLeaves(), treeManager.getLeafMaterialID());
     }
 
-    // The canopy and stand-ins in the land's layout and material, under the tile's own coverage
-    private void addCanopyModel(MacroChunkInstance macro, MacroDataSyncContainer sync) {
+    private void addCanopyModel(MacroChunkInstance macroChunkInstance, MacroDataSyncContainer macroDataSyncContainer) {
 
-        if (sync.getTreeIndices().isEmpty())
+        if (macroDataSyncContainer.getTreeIndices().isEmpty())
             return;
 
-        MeshInstance meshInstance = meshManager.createMesh(macroVAO, sync.getTreeVertices(), sync.getTreeIndices());
-        MaterialInstance material = materialManager.cloneMaterial(macroMaterialID);
+        MeshInstance meshInstance = meshManager.createMesh(macroVAOHandle, macroDataSyncContainer.getTreeVertices(),
+                macroDataSyncContainer.getTreeIndices());
+        MaterialInstance materialInstance = materialManager.cloneMaterial(macroMaterialID);
 
-        material.setUBO(macro.getPositionUBO());
-        material.setUBO(macro.getCoverageUBO());
-        material.setUniform(EngineSetting.UNIFORM_TREE_FADE, EngineSetting.TREE_FADE_SHOWN);
+        materialInstance.setUBO(macroChunkInstance.getPositionUBO());
+        materialInstance.setUBO(macroChunkInstance.getCoverageUBO());
+        materialInstance.setUniform(WorldSetting.UNIFORM_TREE_FADE, WorldSetting.TREE_FADE_SHOWN);
 
-        macro.setCanopyModelInstance(modelManager.createModel(meshInstance, material));
+        macroChunkInstance.setCanopyModelInstance(modelManager.createModel(meshInstance, materialInstance));
     }
 
-    private void addTreeModels(MacroChunkInstance macro, FloatArrayList vertices, int materialID) {
+    private void addTreeModels(MacroChunkInstance macroChunkInstance, FloatArrayList vertices, int materialID) {
 
         if (vertices.isEmpty())
             return;
 
         treeManager.uploadTreeMeshes(vertices, treeMeshScratch);
 
-        ObjectArrayList<ModelInstance> treeModels = macro.getTreeModels();
+        ObjectArrayList<ModelInstance> treeModels = macroChunkInstance.getTreeModels();
 
         for (int i = 0; i < treeMeshScratch.size(); i++) {
 
-            MaterialInstance material = materialManager.cloneMaterial(materialID);
-            material.setUBO(macro.getPositionUBO());
-            material.setUBO(macro.getCoverageUBO());
-            material.setUniform(EngineSetting.UNIFORM_TREE_FADE, EngineSetting.TREE_FADE_SHOWN);
-            material.setUniform(EngineSetting.UNIFORM_TREE_FAR, EngineSetting.TREE_FAR_ON);
+            MaterialInstance materialInstance = materialManager.cloneMaterial(materialID);
 
-            treeModels.add(modelManager.createModel(treeMeshScratch.get(i), material));
+            materialInstance.setUBO(macroChunkInstance.getPositionUBO());
+            materialInstance.setUBO(macroChunkInstance.getCoverageUBO());
+            materialInstance.setUniform(WorldSetting.UNIFORM_TREE_FADE, WorldSetting.TREE_FADE_SHOWN);
+            materialInstance.setUniform(WorldSetting.UNIFORM_TREE_FAR, WorldSetting.TREE_FAR_ON);
+
+            treeModels.add(modelManager.createModel(treeMeshScratch.get(i), materialInstance));
         }
 
         treeMeshScratch.clear();
     }
 
-    private void disposeTreeModels(MacroChunkInstance macro) {
-        disposeModels(macro.getTreeModels());
-        disposeModels(macro.getFadingTreeModels());
+    private void disposeTreeModels(MacroChunkInstance macroChunkInstance) {
+
+        disposeModels(macroChunkInstance.getTreeModels());
+        disposeModels(macroChunkInstance.getFadingTreeModels());
     }
 
     private void disposeModels(ObjectArrayList<ModelInstance> models) {
@@ -303,138 +309,138 @@ class MacroRenderSystem extends SystemPackage {
         models.clear();
     }
 
-    // The fade between a tile's old trees and its new ones run on by a frame, the old ones given up once it ends
-    private void advanceTreeFade(MacroChunkInstance macro) {
+    private void advanceTreeFade(MacroChunkInstance macroChunkInstance) {
 
-        int step = worldRenderManager.resolveTreeFadeStep(macro.getTreeFadeAge());
+        int step = worldRenderManager.resolveTreeFadeStep(macroChunkInstance.getTreeFadeAge());
 
-        if (step == EngineSetting.TREE_FADE_STEPS)
-            disposeModels(macro.getFadingTreeModels());
+        if (step == WorldSetting.TREE_FADE_STEPS)
+            disposeModels(macroChunkInstance.getFadingTreeModels());
         else
-            macro.setTreeFadeAge(macro.getTreeFadeAge() + internal.getDeltaTime());
+            macroChunkInstance.setTreeFadeAge(macroChunkInstance.getTreeFadeAge() + internal.getDeltaTime());
 
-        applyTreeFade(macro.getTreeModels(), worldRenderManager.getTreeFade(step, true));
-        applyTreeFade(macro.getFadingTreeModels(), worldRenderManager.getTreeFade(step, false));
+        applyTreeFade(macroChunkInstance.getTreeModels(), worldRenderManager.getTreeFade(step, true));
+        applyTreeFade(macroChunkInstance.getFadingTreeModels(), worldRenderManager.getTreeFade(step, false));
     }
 
     private void applyTreeFade(ObjectArrayList<ModelInstance> models, Float fade) {
         for (int i = 0; i < models.size(); i++)
-            models.get(i).getMaterial().setUniform(EngineSetting.UNIFORM_TREE_FADE, fade);
+            models.get(i).getMaterial().setUniform(WorldSetting.UNIFORM_TREE_FADE, fade);
     }
 
     private void pushModels(
             ObjectArrayList<ModelInstance> models,
-            GridInstance grid,
-            WindowInstance window,
-            FBOInstance worldFbo) {
-
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
         for (int i = 0; i < models.size(); i++)
-            worldRenderManager.pushSurfaceModel(models.get(i), grid, worldFbo, window);
+            worldRenderManager.pushSurfaceModel(models.get(i), gridInstance, worldFBOInstance, windowInstance);
     }
 
     // Removal \\
 
-    void hideMacro(MacroChunkInstance macro) {
-        disposeTreeModels(macro);
-        disposeCanopy(macro);
-        treeManager.removeMacroImpostorSites(macro.getCoordinate());
-        macro.setRendered(false);
-        macro.setHasGeometry(false);
+    void hideMacro(MacroChunkInstance macroChunkInstance) {
+
+        disposeTreeModels(macroChunkInstance);
+        disposeCanopy(macroChunkInstance);
+        treeManager.removeMacroImpostorSites(macroChunkInstance.getCoordinate());
+        macroChunkInstance.setRendered(false);
+        macroChunkInstance.setHasGeometry(false);
     }
 
-    void disposeMacro(MacroChunkInstance macro) {
+    void disposeMacro(MacroChunkInstance macroChunkInstance) {
 
-        ModelInstance modelInstance = macro.getModelInstance();
+        ModelInstance modelInstance = macroChunkInstance.getModelInstance();
 
         if (modelInstance != null) {
             modelManager.removeMesh(modelInstance);
-            macro.clearModel();
+            macroChunkInstance.clearModel();
         }
 
-        disposeTreeModels(macro);
-        disposeCanopy(macro);
-        treeManager.removeMacroImpostorSites(macro.getCoordinate());
+        disposeTreeModels(macroChunkInstance);
+        disposeCanopy(macroChunkInstance);
+        treeManager.removeMacroImpostorSites(macroChunkInstance.getCoordinate());
 
-        UBOInstance positionUBO = macro.getPositionUBO();
+        UBOInstance positionUBOInstance = macroChunkInstance.getPositionUBO();
 
-        if (positionUBO != null) {
-            uboManager.destroyInstance(positionUBO);
-            uboManager.destroyInstance(macro.getCoverageUBO());
-            macro.setPositionUBO(null);
-            macro.setCoverageUBO(null);
+        if (positionUBOInstance != null) {
+            uboManager.destroyInstance(positionUBOInstance);
+            uboManager.destroyInstance(macroChunkInstance.getCoverageUBO());
+            macroChunkInstance.setPositionUBO(null);
+            macroChunkInstance.setCoverageUBO(null);
         }
 
-        macro.setRendered(false);
-        macro.setHasGeometry(false);
+        macroChunkInstance.setRendered(false);
+        macroChunkInstance.setHasGeometry(false);
     }
 
     // Render \\
 
-    void renderGridMacros(GridInstance grid, WindowInstance window, FBOInstance worldFbo) {
+    void renderGridMacros(GridInstance gridInstance, WindowInstance windowInstance, FBOInstance worldFBOInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = grid.getActiveMacroChunks();
+        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = gridInstance.getActiveMacroChunks();
         ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = activeMacroChunks
                 .long2ObjectEntrySet()
                 .fastIterator();
 
         while (iterator.hasNext()) {
 
-            MacroChunkInstance macro = iterator.next().getValue();
+            MacroChunkInstance macroChunkInstance = iterator.next().getValue();
 
-            if (!macro.hasGeometry())
+            if (!macroChunkInstance.hasGeometry())
                 continue;
 
-            advanceTreeFade(macro);
+            advanceTreeFade(macroChunkInstance);
 
-            if (!frustumCullingSystem.isMacroVisible(macro.getAngleFromCenter(), macro.getAngularRadius()))
+            if (!frustumCullingSystem.isMacroVisible(macroChunkInstance.getAngleFromCenter(),
+                    macroChunkInstance.getAngularRadius()))
                 continue;
 
-            refreshCoverage(macro, grid);
-            worldRenderManager.pushSurfaceModel(macro.getModelInstance(), grid, worldFbo, window);
+            refreshCoverage(macroChunkInstance, gridInstance);
+            worldRenderManager.pushSurfaceModel(macroChunkInstance.getModelInstance(), gridInstance, worldFBOInstance,
+                    windowInstance);
 
-            if (macro.getCanopyModelInstance() != null)
-                worldRenderManager.pushSurfaceModel(macro.getCanopyModelInstance(), grid, worldFbo, window);
+            if (macroChunkInstance.getCanopyModelInstance() != null)
+                worldRenderManager.pushSurfaceModel(macroChunkInstance.getCanopyModelInstance(), gridInstance,
+                        worldFBOInstance, windowInstance);
 
-            pushModels(macro.getTreeModels(), grid, window, worldFbo);
-            pushModels(macro.getFadingTreeModels(), grid, window, worldFbo);
+            pushModels(macroChunkInstance.getTreeModels(), gridInstance, windowInstance, worldFBOInstance);
+            pushModels(macroChunkInstance.getFadingTreeModels(), gridInstance, windowInstance, worldFBOInstance);
         }
     }
 
     // Coverage \\
 
-    private void refreshCoverage(MacroChunkInstance macro, GridInstance grid) {
+    private void refreshCoverage(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
-        long anchorCoordinate = grid.getActiveChunkCoordinate();
+        long anchorCoordinate = gridInstance.getActiveChunkCoordinate();
         int drawnRevision = worldRenderManager.getDrawnRevision();
 
-        if (macro.isCoverageCurrent(anchorCoordinate, drawnRevision))
+        if (macroChunkInstance.isCoverageCurrent(anchorCoordinate, drawnRevision))
             return;
 
-        resolveCoverage(macro, grid);
-        macro.setCoverageCurrent(anchorCoordinate, drawnRevision);
+        resolveCoverage(macroChunkInstance, gridInstance);
+        macroChunkInstance.setCoverageCurrent(anchorCoordinate, drawnRevision);
 
-        int[] coverageWords = macro.getCoverageWords();
+        int[] coverageWords = macroChunkInstance.getCoverageWords();
 
         if (Arrays.equals(coverageWords, coverageScratch))
             return;
 
         System.arraycopy(coverageScratch, 0, coverageWords, 0, coverageWords.length);
-        pushCoverage(macro);
+        pushCoverage(macroChunkInstance);
     }
 
-    // Only the stretch of the tile inside the grid's square footprint can hold a drawn chunk: the first mask marks
-    // every chunk whose ground the grid draws, the second every chunk whose trees the grid shows whole
-    private void resolveCoverage(MacroChunkInstance macro, GridInstance grid) {
+    private void resolveCoverage(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
         Arrays.fill(coverageScratch, 0);
 
-        long coordinate = macro.getCoordinate();
+        long coordinate = macroChunkInstance.getCoordinate();
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                grid.getWorldHandle(),
-                grid.getActiveChunkCoordinate(),
+                gridInstance.getWorldHandle(),
+                gridInstance.getActiveChunkCoordinate(),
                 coordinate);
 
-        int gridHalf = grid.getRenderDistance() / 2;
+        int gridHalf = gridInstance.getRenderHalf();
         int deltaX = Coordinate2Long.unpackX(delta);
         int deltaZ = Coordinate2Long.unpackY(delta);
         int firstX = Math.max(-gridHalf - deltaX, 0);
@@ -451,11 +457,11 @@ class MacroRenderSystem extends SystemPackage {
                 long chunkCoordinate = Coordinate2Long.pack(originX + x, originZ + z);
                 int index = z * macroChunkSize + x;
 
-                if (worldRenderManager.isChunkDrawn(grid, chunkCoordinate))
+                if (worldRenderManager.isChunkDrawn(gridInstance, chunkCoordinate))
                     markCoverage(index);
 
-                if (worldRenderManager.isChunkTreesShown(grid, chunkCoordinate))
-                    markCoverage(index + EngineSetting.MACRO_COVERAGE_TREE_BIT_OFFSET);
+                if (worldRenderManager.isChunkTreesShown(gridInstance, chunkCoordinate))
+                    markCoverage(index + WorldSetting.MACRO_COVERAGE_TREE_BIT_OFFSET);
             }
         }
     }
@@ -464,23 +470,24 @@ class MacroRenderSystem extends SystemPackage {
         coverageScratch[bit / coverageBitsPerWord] |= 1 << (bit % coverageBitsPerWord);
     }
 
-    private void pushCoverage(MacroChunkInstance macro) {
+    private void pushCoverage(MacroChunkInstance macroChunkInstance) {
 
-        int[] coverageWords = macro.getCoverageWords();
+        int[] coverageWords = macroChunkInstance.getCoverageWords();
         int componentCount = EngineSetting.VECTOR4_COMPONENT_COUNT;
 
         for (int i = 0; i < coverageVectors.length; i++) {
             int word = i * componentCount;
+
             coverageVectors[i].set(
-                    coverageWords[word],
-                    coverageWords[word + 1],
-                    coverageWords[word + 2],
-                    coverageWords[word + 3]);
+                    coverageWords[word + EngineSetting.AXIS_X],
+                    coverageWords[word + EngineSetting.AXIS_Y],
+                    coverageWords[word + EngineSetting.AXIS_Z],
+                    coverageWords[word + EngineSetting.AXIS_W]);
         }
 
-        UBOInstance coverageUBO = macro.getCoverageUBO();
+        UBOInstance coverageUBOInstance = macroChunkInstance.getCoverageUBO();
 
-        coverageUBO.updateUniform(EngineSetting.UNIFORM_MACRO_COVERAGE, coverageVectors);
-        uboManager.push(coverageUBO);
+        coverageUBOInstance.updateUniform(EngineSetting.UNIFORM_MACRO_COVERAGE, coverageVectors);
+        uboManager.push(coverageUBOInstance);
     }
 }

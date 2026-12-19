@@ -3,6 +3,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.MacroTerrainUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -68,7 +69,7 @@ public class MacroMeshBranch extends BranchPackage {
         int samplesPerSide = latticeCellsPerSide + 1;
         int cellsPerSide = latticeCellsPerSide / stride;
         int cornersPerSide = cellsPerSide + 1;
-        float cellSizeBlocks = (float) EngineSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
+        float cellSizeBlocks = (float) WorldSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
         float skirtBottom = minHeightBlocks - cellSizeBlocks * GeometrySetting.MACRO_SKIRT_DEPTH_CELLS;
         int edgeCount = cellsPerSide * GeometrySetting.MACRO_TILE_EDGE_COUNT;
 
@@ -83,7 +84,7 @@ public class MacroMeshBranch extends BranchPackage {
 
                 pushVertex(
                         vertices, x * cellSizeBlocks, heightBlocks[sample], z * cellSizeBlocks,
-                        topColors[sample], sideColors[sample], EngineSetting.MACRO_COVER_OWN_CHUNK);
+                        topColors[sample], sideColors[sample], WorldSetting.MACRO_COVER_OWN_CHUNK);
             }
 
         for (int z = 0; z < cellsPerSide; z++)
@@ -150,7 +151,7 @@ public class MacroMeshBranch extends BranchPackage {
             return;
 
         int samplesPerSide = cellsPerSide + 1;
-        float cellSizeBlocks = (float) EngineSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
+        float cellSizeBlocks = (float) WorldSetting.MACRO_TILE_SIZE_BLOCKS / cellsPerSide;
         int base = vertices.size() / GeometrySetting.MACRO_VERTEX_FLOAT_COUNT;
 
         for (int z = 0; z < samplesPerSide; z++)
@@ -166,7 +167,7 @@ public class MacroMeshBranch extends BranchPackage {
                         z * cellSizeBlocks,
                         raised ? raisedTopColors[sample] : topColors[sample],
                         raised ? raisedSideColors[sample] : sideColors[sample],
-                        EngineSetting.MACRO_COVER_OWN_CHUNK);
+                        WorldSetting.MACRO_COVER_OWN_CHUNK);
             }
 
         for (int z = 0; z < cellsPerSide; z++)
@@ -236,11 +237,11 @@ public class MacroMeshBranch extends BranchPackage {
 
     public void assembleWaterPlane(int renderDistance, FloatArrayList vertices, ShortArrayList indices) {
 
-        int tilesPerSide = EngineSetting.MACRO_WATER_MASK_TILES;
+        int tilesPerSide = WorldSetting.MACRO_WATER_MASK_TILES;
         int macroChunkSize = EngineSetting.MACRO_CHUNK_SIZE;
-        int reachChunks = EngineSetting.MACRO_RING_REACH_TILES * macroChunkSize;
+        int reachChunks = WorldSetting.MACRO_RING_REACH_TILES * macroChunkSize;
         int cornersPerSide = tilesPerSide + 1;
-        float cellSizeBlocks = EngineSetting.MACRO_TILE_SIZE_BLOCKS;
+        float cellSizeBlocks = WorldSetting.MACRO_TILE_SIZE_BLOCKS;
         float originBlocks = -reachChunks * EngineSetting.CHUNK_SIZE;
         int settledHalf = MacroTerrainUtility.resolveSettledHalf(renderDistance);
         float settledRadiusSq = MacroTerrainUtility.resolveSettledRadiusSq(renderDistance);

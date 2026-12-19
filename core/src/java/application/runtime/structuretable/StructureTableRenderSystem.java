@@ -14,6 +14,7 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -112,7 +113,7 @@ public class StructureTableRenderSystem extends SystemPackage {
         if (sheetTexture != EngineSetting.GL_HANDLE_NONE)
             return;
 
-        int texels = EngineSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
+        int texels = WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
         MeshHandle quad = meshManager.getMeshHandleFromMeshName(EngineSetting.SHIPWRIGHT_MESH_QUAD);
 
         this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, context.getWindow());
@@ -198,13 +199,13 @@ public class StructureTableRenderSystem extends SystemPackage {
     private void pushSheet(ConstructDraftSessionInstance session, WindowInstance window) {
 
         ElementInstance area = structureTableSystem.getTableMenu()
-                .getEntryPoint(EngineSetting.STRUCTURE_TABLE_ENTRY_SHEET);
+                .getEntryPoint(WorldSetting.STRUCTURE_TABLE_ENTRY_SHEET);
         float areaWidth = Math.max(1f, area.getComputedW());
         float areaHeight = Math.max(1f, area.getComputedH());
         float size = structureTableSystem.getSheetSize();
         float left = structureTableSystem.getSheetLeft() - area.getComputedLeft();
         float bottom = structureTableSystem.getSheetBottom() - area.getComputedTop();
-        float texels = EngineSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
+        float texels = WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
         MaterialInstance material = sheetModel.getMaterial();
 
         ShipwrightViewUtility.toViewRect(

@@ -1,8 +1,8 @@
 package application.bootstrap.worldpipeline.river;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.util.LiquidFlowUtility;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class RiverColumnStruct extends StructPackage {
@@ -18,24 +18,12 @@ public class RiverColumnStruct extends StructPackage {
      * ground and report no zone.
      */
 
-    public static final byte ZONE_NONE = 0;
-    public static final byte ZONE_CHANNEL = 1;
-    public static final byte ZONE_BANK = 2;
-    public static final byte ZONE_WALL = 3;
-    public static final byte ZONE_TUNNEL = 4;
-    public static final byte ZONE_CURTAIN = 5;
-    public static final byte ZONE_TRENCH = 6;
-
-    public static final int NONE = EngineSetting.RIVER_LEVEL_NONE;
-    public static final int CAVE_FLOOR_FREE = Integer.MIN_VALUE;
-    public static final int CAVE_CEILING_FREE = Integer.MAX_VALUE;
-
     // Ground
     private int groundHeightBlocks;
     private int waterLevelBlocks;
     private byte flow;
     private byte zone;
-    private BiomeHandle biome;
+    private BiomeHandle biomeHandle;
 
     // Tunnel
     private int tunnelFloorY;
@@ -49,34 +37,36 @@ public class RiverColumnStruct extends StructPackage {
     // Management \\
 
     public void reset(int groundHeightBlocks) {
+
         this.groundHeightBlocks = groundHeightBlocks;
-        this.waterLevelBlocks = NONE;
-        this.flow = LiquidFlowUtility.STILL;
-        this.zone = ZONE_NONE;
-        this.biome = null;
-        this.tunnelFloorY = NONE;
-        this.tunnelCeilingY = NONE;
-        this.tunnelLevelY = NONE;
-        this.caveFloorMinY = CAVE_FLOOR_FREE;
-        this.caveCeilingMaxY = CAVE_CEILING_FREE;
+        this.waterLevelBlocks = WorldSetting.RIVER_LEVEL_NONE;
+        this.flow = WorldSetting.LIQUID_FLOW_STILL;
+        this.zone = WorldSetting.RIVER_COLUMN_ZONE_NONE;
+        this.biomeHandle = null;
+        this.tunnelFloorY = WorldSetting.RIVER_LEVEL_NONE;
+        this.tunnelCeilingY = WorldSetting.RIVER_LEVEL_NONE;
+        this.tunnelLevelY = WorldSetting.RIVER_LEVEL_NONE;
+        this.caveFloorMinY = WorldSetting.RIVER_COLUMN_CAVE_FLOOR_FREE;
+        this.caveCeilingMaxY = WorldSetting.RIVER_COLUMN_CAVE_CEILING_FREE;
     }
 
-    public void setGround(int groundHeightBlocks, byte zone, BiomeHandle biome) {
+    public void setGround(int groundHeightBlocks, byte zone, BiomeHandle biomeHandle) {
+
         this.groundHeightBlocks = groundHeightBlocks;
         this.zone = zone;
-        this.biome = biome;
+        this.biomeHandle = biomeHandle;
     }
 
     public void setWaterLevel(int waterLevelBlocks) {
         this.waterLevelBlocks = waterLevelBlocks;
     }
 
-    // The way the column's water runs, as its faces carry it (LiquidFlowUtility)
     public void setFlow(byte flow) {
         this.flow = flow;
     }
 
     public void setTunnel(int floorY, int ceilingY, int levelY) {
+
         this.tunnelFloorY = floorY;
         this.tunnelCeilingY = ceilingY;
         this.tunnelLevelY = levelY;
@@ -93,7 +83,8 @@ public class RiverColumnStruct extends StructPackage {
     // Accessible \\
 
     public boolean isAffected() {
-        return zone != ZONE_NONE || caveFloorMinY != CAVE_FLOOR_FREE || caveCeilingMaxY != CAVE_CEILING_FREE;
+        return zone != WorldSetting.RIVER_COLUMN_ZONE_NONE || caveFloorMinY != WorldSetting.RIVER_COLUMN_CAVE_FLOOR_FREE
+                || caveCeilingMaxY != WorldSetting.RIVER_COLUMN_CAVE_CEILING_FREE;
     }
 
     public int getGroundHeightBlocks() {
@@ -101,7 +92,7 @@ public class RiverColumnStruct extends StructPackage {
     }
 
     public boolean hasWater() {
-        return waterLevelBlocks != NONE;
+        return waterLevelBlocks != WorldSetting.RIVER_LEVEL_NONE;
     }
 
     public int getWaterLevelBlocks() {
@@ -117,11 +108,11 @@ public class RiverColumnStruct extends StructPackage {
     }
 
     public BiomeHandle getBiome() {
-        return biome;
+        return biomeHandle;
     }
 
     public boolean hasTunnel() {
-        return tunnelFloorY != NONE;
+        return tunnelFloorY != WorldSetting.RIVER_LEVEL_NONE;
     }
 
     public int getTunnelFloorY() {

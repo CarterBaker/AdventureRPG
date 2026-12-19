@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructdraft;
 import java.util.Arrays;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import engine.root.EngineSetting;
@@ -101,7 +102,7 @@ public class ConstructSiteInstance extends InstancePackage {
     @Override
     protected void create() {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int texels = size * size;
         int sums = (size + 1) * (size + 1);
 
@@ -157,7 +158,7 @@ public class ConstructSiteInstance extends InstancePackage {
             long centreZ,
             EntityInstance crafter) {
 
-        int half = EngineSetting.CONSTRUCT_SITE_BLOCKS / 2;
+        int half = WorldSetting.CONSTRUCT_SITE_BLOCKS / 2;
 
         this.worldHandle = worldHandle;
         this.homeChunk = homeChunk;
@@ -259,7 +260,7 @@ public class ConstructSiteInstance extends InstancePackage {
     // A join the piece chosen may be set on, naming every block it covers that no earlier join does
     public void addJoin(int anchorU, int anchorV, int anchorY, int quarterTurns, int[] rect) {
 
-        int size = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int size = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         int index = joinU.size();
 
         joinU.add(anchorU);
@@ -280,7 +281,7 @@ public class ConstructSiteInstance extends InstancePackage {
 
     public void moveCursor(int u, int v) {
 
-        int last = EngineSetting.CONSTRUCT_SITE_BLOCKS - 1;
+        int last = WorldSetting.CONSTRUCT_SITE_BLOCKS - 1;
         int clampedU = Math.max(0, Math.min(last, u));
         int clampedV = Math.max(0, Math.min(last, v));
 
@@ -399,11 +400,11 @@ public class ConstructSiteInstance extends InstancePackage {
 
     // The player's structure standing on the block under the cursor, INDEX_NOT_FOUND for none
     public int getOwnerAtCursor() {
-        return owners[cursorV * EngineSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
+        return owners[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
     }
 
     public boolean isTakenAtCursor() {
-        return taken[cursorV * EngineSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
+        return taken[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
     }
 
     public ObjectArrayList<String> getConstructNames() {
@@ -459,7 +460,7 @@ public class ConstructSiteInstance extends InstancePackage {
     }
 
     public boolean fitsAtCursor() {
-        return hasChosen() && (fits[cursorV * EngineSetting.CONSTRUCT_SITE_BLOCKS + cursorU]
+        return hasChosen() && (fits[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU]
                 || getJoinAtCursor() != EngineSetting.INDEX_NOT_FOUND);
     }
 
@@ -469,7 +470,7 @@ public class ConstructSiteInstance extends InstancePackage {
 
     // The join covering the block under the cursor, INDEX_NOT_FOUND for none
     public int getJoinAtCursor() {
-        return joinAt[cursorV * EngineSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
+        return joinAt[cursorV * WorldSetting.CONSTRUCT_SITE_BLOCKS + cursorU];
     }
 
     public int getJoinU(int index) {

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
@@ -87,7 +88,7 @@ class SettlementLinkBranch extends BranchPackage {
                     from.getExitX(fromExit), from.getExitZ(fromExit),
                     toFrame.mapX(to.getExitX(toExit), to.getExitZ(toExit)),
                     toFrame.mapZ(to.getExitX(toExit), to.getExitZ(toExit)),
-                    EngineSetting.SETTLEMENT_LINK_BEND, random.nextSeed(), scratch.pointX, scratch.pointZ);
+                    WorldSetting.SETTLEMENT_LINK_BEND, random.nextSeed(), scratch.pointX, scratch.pointZ);
 
             ConstructHandle roadConstruct = constructManager.resolveRoad(
                     byRoad ? LayoutRoadKind.ROAD : LayoutRoadKind.PATH, architectureHandle);
@@ -141,18 +142,18 @@ class SettlementLinkBranch extends BranchPackage {
             RoadPathStruct road) {
 
         RoadQueryStruct query = scratch.query;
-        int count = random.nextInt(0, EngineSetting.SETTLEMENT_LINK_MAX_TRAILS);
+        int count = random.nextInt(0, WorldSetting.SETTLEMENT_LINK_MAX_TRAILS);
 
         for (int i = 0; i < count; i++) {
 
             float fraction = random.nextRange(
-                    EngineSetting.SETTLEMENT_LINK_TRAIL_START_FRACTION,
-                    EngineSetting.SETTLEMENT_LINK_TRAIL_END_FRACTION);
+                    WorldSetting.SETTLEMENT_LINK_TRAIL_START_FRACTION,
+                    WorldSetting.SETTLEMENT_LINK_TRAIL_END_FRACTION);
 
             RoadPathUtility.sampleAlong(road, road.getLength() * fraction, query);
 
             int side = random.next() < 0.5f ? -1 : 1;
-            double tilt = random.nextSigned() * EngineSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
+            double tilt = random.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
             double normalX = -query.getHeadingZ() * side;
             double normalZ = query.getHeadingX() * side;
             double startX = query.getCenterX();
@@ -163,9 +164,9 @@ class SettlementLinkBranch extends BranchPackage {
                     draft, scratch, architectureHandle, random, startX, startZ, startY,
                     RoadPathUtility.turnHeadingX(normalX, normalZ, tilt),
                     RoadPathUtility.turnHeadingZ(normalX, normalZ, tilt),
-                    random.nextInt(EngineSetting.SETTLEMENT_LINK_TRAIL_MIN_BLOCKS,
-                            EngineSetting.SETTLEMENT_LINK_TRAIL_MAX_BLOCKS),
-                    EngineSetting.SETTLEMENT_LINK_OUTPOST_CHANCE);
+                    random.nextInt(WorldSetting.SETTLEMENT_LINK_TRAIL_MIN_BLOCKS,
+                            WorldSetting.SETTLEMENT_LINK_TRAIL_MAX_BLOCKS),
+                    WorldSetting.SETTLEMENT_LINK_OUTPOST_CHANCE);
         }
     }
 }

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
 import engine.root.EngineSetting;
@@ -25,63 +26,54 @@ public final class TreeLodUtility extends EngineUtility {
 
     // Code \\
 
-    // The LOD a tree at a mesh level stands at: the impostor stage from the shared level on
     public static int resolveLod(int level, int sharedLevel) {
-        return level >= sharedLevel ? EngineSetting.TREE_LOD_IMPOSTOR : level;
+        return level >= sharedLevel ? WorldSetting.TREE_LOD_IMPOSTOR : level;
     }
 
-    // The mesh level a LOD draws its tree at: its own, or the coarsest at the impostor stage
     public static int toLevel(int lod) {
-        return lod == EngineSetting.TREE_LOD_IMPOSTOR ? EngineSetting.TREE_LOD_LEVEL_COUNT - 1 : lod;
+        return lod == WorldSetting.TREE_LOD_IMPOSTOR ? EngineSetting.TREE_LOD_LEVEL_COUNT - 1 : lod;
     }
 
     public static boolean isImpostorStage(int lod) {
-        return lod == EngineSetting.TREE_LOD_IMPOSTOR;
+        return lod == WorldSetting.TREE_LOD_IMPOSTOR;
     }
 
     // Level \\
 
-    // The coarse level a tree a distance from the grid stands at, kept at its current level within the margin
     public static int resolveLevel(float distanceBlocks, int currentLevel) {
 
-        if (currentLevel > EngineSetting.TREE_LOD_FULL) {
+        if (currentLevel > WorldSetting.TREE_LOD_FULL) {
 
-            float low = EngineSetting.TREE_LOD_START_BLOCKS[currentLevel] - EngineSetting.TREE_LOD_KEEP_BLOCKS;
+            float low = WorldSetting.TREE_LOD_START_BLOCKS[currentLevel] - WorldSetting.TREE_LOD_KEEP_BLOCKS;
             float high = currentLevel + 1 < EngineSetting.TREE_LOD_LEVEL_COUNT
-                    ? EngineSetting.TREE_LOD_START_BLOCKS[currentLevel + 1] + EngineSetting.TREE_LOD_KEEP_BLOCKS
+                    ? WorldSetting.TREE_LOD_START_BLOCKS[currentLevel + 1] + WorldSetting.TREE_LOD_KEEP_BLOCKS
                     : Float.MAX_VALUE;
 
             if (distanceBlocks >= low && distanceBlocks < high)
                 return currentLevel;
         }
 
-        int level = EngineSetting.TREE_LOD_FULL + 1;
+        int level = WorldSetting.TREE_LOD_FULL + 1;
 
         while (level + 1 < EngineSetting.TREE_LOD_LEVEL_COUNT
-                && distanceBlocks >= EngineSetting.TREE_LOD_START_BLOCKS[level + 1])
+                && distanceBlocks >= WorldSetting.TREE_LOD_START_BLOCKS[level + 1])
             level++;
 
         return level;
     }
 
-    // The girth below which a level leaves a limb out, unless it carries clusters too far to float
     public static float resolveGirth(int level) {
         return Math.max(
-                EngineSetting.TREE_LOD_MIN_GIRTH_BLOCKS,
-                EngineSetting.TREE_LOD_START_BLOCKS[level] * EngineSetting.TREE_LOD_GIRTH_PER_BLOCK);
+                WorldSetting.TREE_LOD_MIN_GIRTH_BLOCKS,
+                WorldSetting.TREE_LOD_START_BLOCKS[level] * WorldSetting.TREE_LOD_GIRTH_PER_BLOCK);
     }
 
     // Impostor \\
 
-    // True while a tree at a LOD is drawn as its species' impostor: at the impostor stage, nothing having altered
-    // it, once its species has one baked
     public static boolean isImpostor(TreeHandle treeHandle, int lod, boolean altered) {
         return isImpostorStage(lod) && !altered && treeHandle.getImpostor() != null;
     }
 
-    // One tree's impostor instance written at an offset: its root chunk as raw bits and its place in it, the height
-    // its framing sphere's centre stands at, that sphere's radius, its turn and its species' layer — false, nothing
-    // written, while its species has no impostor
     public static boolean writeImpostorInstance(
             TreeHandle treeHandle,
             long seed,
@@ -93,34 +85,33 @@ public final class TreeLodUtility extends EngineUtility {
             float[] out,
             int offset) {
 
-        TreeImpostorStruct impostor = treeHandle.getImpostor();
+        TreeImpostorStruct treeImpostorStruct = treeHandle.getImpostor();
 
-        if (impostor == null)
+        if (treeImpostorStruct == null)
             return false;
 
         int chunkSize = EngineSetting.CHUNK_SIZE;
         int chunkX = (int) Math.floorDiv(anchorX, chunkSize);
         int chunkZ = (int) Math.floorDiv(anchorZ, chunkSize);
-        float scale = matureHeight * TreeShapeUtility.resolveScale(matureHeight, age) / impostor.getHeight();
+        float scale = matureHeight * TreeShapeUtility.resolveScale(matureHeight, age) / treeImpostorStruct.getHeight();
 
-        out[offset + EngineSetting.TREE_IMPOSTOR_CHUNK_X_FLOAT] = Float.intBitsToFloat(chunkX);
-        out[offset + EngineSetting.TREE_IMPOSTOR_CHUNK_Z_FLOAT] = Float.intBitsToFloat(chunkZ);
-        out[offset + EngineSetting.TREE_IMPOSTOR_LOCAL_X_FLOAT] =
-                (float) (anchorX - (long) chunkX * chunkSize) + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-        out[offset + EngineSetting.TREE_IMPOSTOR_LOCAL_Z_FLOAT] =
-                (float) (anchorZ - (long) chunkZ * chunkSize) + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-        out[offset + EngineSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT] = baseY + impostor.getCenterY() * scale;
-        out[offset + EngineSetting.TREE_IMPOSTOR_RADIUS_FLOAT] = impostor.getRadius() * scale;
-        out[offset + EngineSetting.TREE_IMPOSTOR_TURN_FLOAT] = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                seed ^ EngineSetting.TREE_IMPOSTOR_TURN_SALT, 0, 0)) * EngineSetting.TREE_IMPOSTOR_FULL_TURN;
-        out[offset + EngineSetting.TREE_IMPOSTOR_LAYER_FLOAT] = treeHandle.getTreeID();
+        out[offset + WorldSetting.TREE_IMPOSTOR_CHUNK_X_FLOAT] = Float.intBitsToFloat(chunkX);
+        out[offset + WorldSetting.TREE_IMPOSTOR_CHUNK_Z_FLOAT] = Float.intBitsToFloat(chunkZ);
+        out[offset + WorldSetting.TREE_IMPOSTOR_LOCAL_X_FLOAT] =
+                (float) (anchorX - (long) chunkX * chunkSize) + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+        out[offset + WorldSetting.TREE_IMPOSTOR_LOCAL_Z_FLOAT] =
+                (float) (anchorZ - (long) chunkZ * chunkSize) + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+        out[offset + WorldSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT] = baseY + treeImpostorStruct.getCenterY() * scale;
+        out[offset + WorldSetting.TREE_IMPOSTOR_RADIUS_FLOAT] = treeImpostorStruct.getRadius() * scale;
+        out[offset + WorldSetting.TREE_IMPOSTOR_TURN_FLOAT] = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
+                seed ^ WorldSetting.TREE_IMPOSTOR_TURN_SALT, 0, 0)) * WorldSetting.TREE_IMPOSTOR_FULL_TURN;
+        out[offset + WorldSetting.TREE_IMPOSTOR_LAYER_FLOAT] = treeHandle.getTreeID();
 
         return true;
     }
 
-    // The seed a species' shared tree grows from: its LOD seed salted by its name, so species never share a tree
     public static long resolveSharedSeed(TreeHandle treeHandle) {
         return ((long) treeHandle.getNameSeed() << Integer.SIZE ^ treeHandle.getLodSeed())
-                ^ EngineSetting.TREE_LOD_SHARED_SEED_SALT;
+                ^ WorldSetting.TREE_LOD_SHARED_SEED_SALT;
     }
 }

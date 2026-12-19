@@ -24,13 +24,13 @@ public class MegaMergeBranch extends BranchPackage {
     private int renderDataIndex;
 
     // Lock Batches
-    private ChunkLockBatchPoolStruct lockBatchPool;
+    private ChunkLockBatchPoolStruct chunkLockBatchPoolStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.lockBatchPool = new ChunkLockBatchPoolStruct(
+        this.chunkLockBatchPoolStruct = new ChunkLockBatchPoolStruct(
                 EngineSetting.MEGA_CHUNK_SIZE * EngineSetting.MEGA_CHUNK_SIZE);
     }
 
@@ -41,74 +41,77 @@ public class MegaMergeBranch extends BranchPackage {
 
     // Merge \\
 
-    public void mergeChunkIntoMega(ChunkInstance chunkInstance, MegaChunkInstance mega, long expectedMegaCoordinate) {
+    public void mergeChunkIntoMega(
+            ChunkInstance chunkInstance,
+            MegaChunkInstance megaChunkInstance,
+            long expectedMegaCoordinate) {
 
-        MegaDataSyncContainer megaSync = mega.getMegaDataSyncContainer();
+        MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
 
-        if (!megaSync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return;
 
         try {
-            if (mega.getCoordinate() != expectedMegaCoordinate)
+            if (megaChunkInstance.getCoordinate() != expectedMegaCoordinate)
                 return;
 
-            if (!mega.needsMerge(chunkInstance))
+            if (!megaChunkInstance.needsMerge(chunkInstance))
                 return;
 
-            if (!mergeLocked(chunkInstance, mega))
+            if (!mergeLocked(chunkInstance, megaChunkInstance))
                 return;
 
-            megaSync.getData()[renderDataIndex] = false;
+            megaDataSyncContainer.getData()[renderDataIndex] = false;
 
-            if (mega.isReadyToRender())
-                mega.finalizeGeometry();
+            if (megaChunkInstance.isReadyToRender())
+                megaChunkInstance.finalizeGeometry();
         } finally {
-            megaSync.release();
+            megaDataSyncContainer.release();
         }
     }
 
     // Locked Merge \\
 
-    private boolean mergeLocked(ChunkInstance chunkInstance, MegaChunkInstance mega) {
+    private boolean mergeLocked(ChunkInstance chunkInstance, MegaChunkInstance megaChunkInstance) {
 
-        if (!mega.isRegistered(chunkInstance.getCoordinate()))
-            return mega.batchAndMergeSingle(chunkInstance);
+        if (!megaChunkInstance.isRegistered(chunkInstance.getCoordinate()))
+            return megaChunkInstance.batchAndMergeSingle(chunkInstance);
 
-        ChunkLockBatchStruct batch = lockBatchPool.acquire();
+        ChunkLockBatchStruct chunkLockBatchStruct = chunkLockBatchPoolStruct.acquire();
 
         try {
-            collectOtherChunks(chunkInstance, mega.getBatchedChunkList(), batch);
+            collectOtherChunks(chunkInstance, megaChunkInstance.getBatchedChunkList(), chunkLockBatchStruct);
 
-            if (batch.tryLockAll() != ChunkLockResult.ACQUIRED)
+            if (chunkLockBatchStruct.tryLockAll() != ChunkLockResult.ACQUIRED)
                 return false;
 
-            mega.batchAndMergeAll(chunkInstance);
+            megaChunkInstance.batchAndMergeAll(chunkInstance);
             return true;
         } finally {
-            batch.unlockAll();
-            lockBatchPool.release(batch);
+            chunkLockBatchStruct.unlockAll();
+            chunkLockBatchPoolStruct.release(chunkLockBatchStruct);
         }
     }
 
     private void collectOtherChunks(
-            ChunkInstance triggeringChunk,
+            ChunkInstance triggeringChunkInstance,
             ObjectArrayList<ChunkInstance> batchedChunks,
-            ChunkLockBatchStruct batch) {
+            ChunkLockBatchStruct chunkLockBatchStruct) {
 
-        long ownCoordinate = triggeringChunk.getCoordinate();
+        long ownCoordinate = triggeringChunkInstance.getCoordinate();
 
         for (int i = 0; i < batchedChunks.size(); i++) {
 
-            ChunkInstance candidate = batchedChunks.get(i);
+            ChunkInstance candidateChunkInstance = batchedChunks.get(i);
 
-            if (candidate.getCoordinate() == ownCoordinate)
+            if (candidateChunkInstance.getCoordinate() == ownCoordinate)
                 continue;
 
-            if (batch.isFull())
+            if (chunkLockBatchStruct.isFull())
                 throwException("Mega re-merge found more member chunks than the mega's own scale allows — "
                         + "the batch registry has drifted out of sync with MEGA_CHUNK_SIZE.");
 
-            batch.add(candidate);
+            chunkLockBatchStruct.add(candidateChunkInstance);
         }
     }
 }

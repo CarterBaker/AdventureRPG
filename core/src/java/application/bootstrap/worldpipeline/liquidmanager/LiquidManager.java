@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.liquidmanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
@@ -25,11 +26,6 @@ public class LiquidManager extends ManagerPackage {
      * writes re-level the ocean without waking anything.
      */
 
-    private static final Direction3Vector[] WAKE_DIRECTIONS = {
-            Direction3Vector.UP,
-            Direction3Vector.NORTH, Direction3Vector.EAST, Direction3Vector.SOUTH, Direction3Vector.WEST
-    };
-
     // Internal
     private BlockManager blockManager;
     private WorldStreamManager worldStreamManager;
@@ -45,7 +41,7 @@ public class LiquidManager extends ManagerPackage {
     private short airBlockID;
 
     // Chunk Tick
-    private ChunkInstance tickChunk;
+    private ChunkInstance tickChunkInstance;
     private ObjectArrayList<ChunkInstance> claimedChunks;
     private ObjectArrayList<ChunkInstance> touchedChunks;
     private IntArrayList touchedSubChunkY;
@@ -57,10 +53,10 @@ public class LiquidManager extends ManagerPackage {
     private IntArrayList deferredWakePackedXYZ;
 
     // Scratch
-    private LiquidCellStruct editCell;
-    private LiquidCellStruct wakeCell;
+    private LiquidCellStruct editLiquidCellStruct;
+    private LiquidCellStruct wakeLiquidCellStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -85,8 +81,8 @@ public class LiquidManager extends ManagerPackage {
         this.deferredWakePackedXYZ = new IntArrayList();
 
         // Scratch
-        this.editCell = new LiquidCellStruct();
-        this.wakeCell = new LiquidCellStruct();
+        this.editLiquidCellStruct = new LiquidCellStruct();
+        this.wakeLiquidCellStruct = new LiquidCellStruct();
     }
 
     @Override
@@ -99,18 +95,18 @@ public class LiquidManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     // Chunk Tick \\
 
     public void beginChunkTick(ChunkInstance chunkInstance) {
 
-        if (tickChunk != null)
+        if (tickChunkInstance != null)
             throwException("A liquid chunk tick was opened while another was still open — "
                     + "every beginChunkTick() must be closed by endChunkTick() first.");
 
-        this.tickChunk = chunkInstance;
+        this.tickChunkInstance = chunkInstance;
         claimedChunks.clear();
         touchedChunks.clear();
         touchedSubChunkY.clear();
@@ -118,7 +114,7 @@ public class LiquidManager extends ManagerPackage {
 
     public void flow(ChunkInstance chunkInstance, SubChunkInstance subChunkInstance) {
 
-        if (chunkInstance != tickChunk)
+        if (chunkInstance != tickChunkInstance)
             throwException("Liquid flow ran on a chunk outside the open chunk tick.");
 
         liquidFlowBranch.flow(chunkInstance, subChunkInstance);
@@ -126,7 +122,7 @@ public class LiquidManager extends ManagerPackage {
 
     public boolean tide(ChunkInstance chunkInstance, int surfaceLevels) {
 
-        if (chunkInstance != tickChunk)
+        if (chunkInstance != tickChunkInstance)
             throwException("The tide ran on a chunk outside the open chunk tick.");
 
         return liquidTideBranch.applyTide(chunkInstance, surfaceLevels);
@@ -138,30 +134,31 @@ public class LiquidManager extends ManagerPackage {
             claimedChunks.get(i).getChunkDataSyncContainer().release();
 
         claimedChunks.clear();
-        tickChunk = null;
+        tickChunkInstance = null;
     }
 
     // Claims \\
 
     boolean claimChunk(ChunkInstance chunkInstance) {
 
-        if (tickChunk == null)
+        if (tickChunkInstance == null)
             return false;
 
-        if (chunkInstance == tickChunk || claimedChunks.contains(chunkInstance))
+        if (chunkInstance == tickChunkInstance || claimedChunks.contains(chunkInstance))
             return true;
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return false;
 
-        if (!syncContainer.getData()[ChunkData.GENERATION_DATA.index]) {
-            syncContainer.release();
+        if (!chunkDataSyncContainer.getData()[ChunkData.GENERATION_DATA.index]) {
+            chunkDataSyncContainer.release();
             return false;
         }
 
         claimedChunks.add(chunkInstance);
+
         return true;
     }
 
@@ -181,37 +178,42 @@ public class LiquidManager extends ManagerPackage {
 
     // Neighbor Resolution \\
 
-    boolean resolveNeighbor(LiquidCellStruct from, Direction3Vector direction, LiquidCellStruct out) {
+    boolean resolveNeighbor(
+            LiquidCellStruct fromLiquidCellStruct,
+            Direction3Vector direction3Vector,
+            LiquidCellStruct outLiquidCellStruct) {
 
-        ChunkInstance chunkInstance = from.getChunkInstance();
-        SubChunkInstance subChunkInstance = from.getSubChunkInstance();
-        int packedXYZ = from.getPackedXYZ();
-        int neighborPackedXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction);
+        ChunkInstance chunkInstance = fromLiquidCellStruct.getChunkInstance();
+        SubChunkInstance subChunkInstance = fromLiquidCellStruct.getSubChunkInstance();
+        int packedXYZ = fromLiquidCellStruct.getPackedXYZ();
+        int neighborPackedXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction3Vector);
 
-        if (!ChunkCoordinateUtility.isAtEdge(packedXYZ, direction)) {
-            out.set(chunkInstance, subChunkInstance, neighborPackedXYZ);
+        if (!ChunkCoordinateUtility.isAtEdge(packedXYZ, direction3Vector)) {
+            outLiquidCellStruct.set(chunkInstance, subChunkInstance, neighborPackedXYZ);
             return true;
         }
 
         int subChunkY = (int) subChunkInstance.getCoordinate();
 
-        if (direction == Direction3Vector.UP || direction == Direction3Vector.DOWN) {
+        if (direction3Vector == Direction3Vector.UP || direction3Vector == Direction3Vector.DOWN) {
 
-            int neighborSubChunkY = subChunkY + direction.y;
+            int neighborSubChunkY = subChunkY + direction3Vector.y;
 
             if (neighborSubChunkY < 0 || neighborSubChunkY >= worldHeight)
                 return false;
 
-            out.set(chunkInstance, chunkInstance.getSubChunk(neighborSubChunkY), neighborPackedXYZ);
+            outLiquidCellStruct.set(chunkInstance, chunkInstance.getSubChunk(neighborSubChunkY), neighborPackedXYZ);
             return true;
         }
 
-        ChunkInstance neighborChunk = chunkInstance.getChunkNeighbors().getNeighborChunk(direction.to2D().index);
+        ChunkInstance neighborChunkInstance =
+                chunkInstance.getChunkNeighbors().getNeighborChunk(direction3Vector.to2D().index);
 
-        if (neighborChunk == null)
+        if (neighborChunkInstance == null)
             return false;
 
-        out.set(neighborChunk, neighborChunk.getSubChunk(subChunkY), neighborPackedXYZ);
+        outLiquidCellStruct.set(neighborChunkInstance, neighborChunkInstance.getSubChunk(subChunkY), neighborPackedXYZ);
+
         return true;
     }
 
@@ -221,42 +223,42 @@ public class LiquidManager extends ManagerPackage {
         return blockManager.getGeometryFromBlockID(blockID) == DynamicGeometryType.LIQUID;
     }
 
-    short getBlock(LiquidCellStruct cell) {
-        return cell.getSubChunkInstance().getBlock(cell.getPackedXYZ());
+    short getBlock(LiquidCellStruct liquidCellStruct) {
+        return liquidCellStruct.getSubChunkInstance().getBlock(liquidCellStruct.getPackedXYZ());
     }
 
-    int getLevel(LiquidCellStruct cell) {
-        return cell.getSubChunkInstance().getLiquidLevel(cell.getPackedXYZ());
+    int getLevel(LiquidCellStruct liquidCellStruct) {
+        return liquidCellStruct.getSubChunkInstance().getLiquidLevel(liquidCellStruct.getPackedXYZ());
     }
 
-    boolean isPermanent(LiquidCellStruct cell) {
-        return cell.getSubChunkInstance().isLiquidPermanent(cell.getPackedXYZ());
+    boolean isPermanent(LiquidCellStruct liquidCellStruct) {
+        return liquidCellStruct.getSubChunkInstance().isLiquidPermanent(liquidCellStruct.getPackedXYZ());
     }
 
-    int getFillableLevel(LiquidCellStruct cell, short liquidBlockID) {
+    int getFillableLevel(LiquidCellStruct liquidCellStruct, short liquidBlockID) {
 
-        short blockID = getBlock(cell);
+        short blockID = getBlock(liquidCellStruct);
 
         if (blockID == airBlockID)
-            return EngineSetting.LIQUID_LEVEL_EMPTY;
+            return WorldSetting.LIQUID_LEVEL_EMPTY;
 
         if (blockID == liquidBlockID)
-            return getLevel(cell);
+            return getLevel(liquidCellStruct);
 
-        return EngineSetting.LIQUID_LEVEL_BLOCKED;
+        return WorldSetting.LIQUID_LEVEL_BLOCKED;
     }
 
     // Cell Writes \\
 
-    void writeLiquid(LiquidCellStruct cell, short liquidBlockID, int level) {
+    void writeLiquid(LiquidCellStruct liquidCellStruct, short liquidBlockID, int level) {
 
-        if (level <= EngineSetting.LIQUID_LEVEL_EMPTY) {
-            clearLiquid(cell);
+        if (level <= WorldSetting.LIQUID_LEVEL_EMPTY) {
+            clearLiquid(liquidCellStruct);
             return;
         }
 
-        SubChunkInstance subChunkInstance = cell.getSubChunkInstance();
-        int packedXYZ = cell.getPackedXYZ();
+        SubChunkInstance subChunkInstance = liquidCellStruct.getSubChunkInstance();
+        int packedXYZ = liquidCellStruct.getPackedXYZ();
 
         if (subChunkInstance.getBlock(packedXYZ) != liquidBlockID)
             subChunkInstance.setBlock(packedXYZ, liquidBlockID);
@@ -264,20 +266,21 @@ public class LiquidManager extends ManagerPackage {
         subChunkInstance.setLiquidLevel(packedXYZ, (short) level);
         subChunkInstance.activateLiquid(packedXYZ);
 
-        commitChange(cell);
+        commitChange(liquidCellStruct);
     }
 
-    void clearLiquid(LiquidCellStruct cell) {
-        cell.getSubChunkInstance().setBlock(cell.getPackedXYZ(), airBlockID);
-        commitChange(cell);
+    void clearLiquid(LiquidCellStruct liquidCellStruct) {
+
+        liquidCellStruct.getSubChunkInstance().setBlock(liquidCellStruct.getPackedXYZ(), airBlockID);
+        commitChange(liquidCellStruct);
     }
 
-    void setPermanent(LiquidCellStruct cell, boolean permanent) {
-        cell.getSubChunkInstance().setLiquidPermanent(cell.getPackedXYZ(), permanent);
+    void setPermanent(LiquidCellStruct liquidCellStruct, boolean permanent) {
+        liquidCellStruct.getSubChunkInstance().setLiquidPermanent(liquidCellStruct.getPackedXYZ(), permanent);
     }
 
-    void deactivate(LiquidCellStruct cell) {
-        cell.getSubChunkInstance().deactivateLiquid(cell.getPackedXYZ());
+    void deactivate(LiquidCellStruct liquidCellStruct) {
+        liquidCellStruct.getSubChunkInstance().deactivateLiquid(liquidCellStruct.getPackedXYZ());
     }
 
     void writeTidalLiquid(
@@ -292,13 +295,15 @@ public class LiquidManager extends ManagerPackage {
     }
 
     void clearTidalLiquid(ChunkInstance chunkInstance, SubChunkInstance subChunkInstance, int packedXYZ) {
+
         subChunkInstance.setBlock(packedXYZ, airBlockID);
         markTouched(chunkInstance, subChunkInstance);
     }
 
-    private void commitChange(LiquidCellStruct cell) {
-        markTouched(cell.getChunkInstance(), cell.getSubChunkInstance());
-        wakeNeighbors(cell);
+    private void commitChange(LiquidCellStruct liquidCellStruct) {
+
+        markTouched(liquidCellStruct.getChunkInstance(), liquidCellStruct.getSubChunkInstance());
+        wakeNeighbors(liquidCellStruct);
     }
 
     // Wake \\
@@ -307,37 +312,37 @@ public class LiquidManager extends ManagerPackage {
 
         SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
 
-        editCell.set(chunkInstance, subChunkInstance, packedXYZ);
+        editLiquidCellStruct.set(chunkInstance, subChunkInstance, packedXYZ);
         subChunkInstance.activateLiquid(packedXYZ);
-        wakeNeighbors(editCell);
+        wakeNeighbors(editLiquidCellStruct);
     }
 
-    private void wakeNeighbors(LiquidCellStruct cell) {
+    private void wakeNeighbors(LiquidCellStruct liquidCellStruct) {
+        for (int d = 0; d < Direction3Vector.UP_AND_LATERAL.length; d++) {
 
-        for (int d = 0; d < WAKE_DIRECTIONS.length; d++) {
-
-            if (!resolveNeighbor(cell, WAKE_DIRECTIONS[d], wakeCell))
+            if (!resolveNeighbor(liquidCellStruct, Direction3Vector.UP_AND_LATERAL[d], wakeLiquidCellStruct))
                 continue;
 
-            if (!isLiquid(getBlock(wakeCell)))
+            if (!isLiquid(getBlock(wakeLiquidCellStruct)))
                 continue;
 
-            if (wakeCell.getChunkInstance() == cell.getChunkInstance() || claimChunk(wakeCell.getChunkInstance()))
-                wakeCell.getSubChunkInstance().activateLiquid(wakeCell.getPackedXYZ());
+            if (wakeLiquidCellStruct.getChunkInstance() == liquidCellStruct.getChunkInstance()
+                    || claimChunk(wakeLiquidCellStruct.getChunkInstance()))
+                wakeLiquidCellStruct.getSubChunkInstance().activateLiquid(wakeLiquidCellStruct.getPackedXYZ());
             else
-                deferWake(wakeCell);
+                deferWake(wakeLiquidCellStruct);
         }
     }
 
-    private void deferWake(LiquidCellStruct cell) {
+    private void deferWake(LiquidCellStruct liquidCellStruct) {
 
-        ChunkInstance chunkInstance = cell.getChunkInstance();
-        int subChunkY = (int) cell.getSubChunkInstance().getCoordinate();
+        ChunkInstance chunkInstance = liquidCellStruct.getChunkInstance();
+        int subChunkY = (int) liquidCellStruct.getSubChunkInstance().getCoordinate();
 
         deferredWakeChunks.add(chunkInstance);
         deferredWakeChunkCoordinates.add(chunkInstance.getCoordinate());
         deferredWakeSubChunkY.add(subChunkY);
-        deferredWakePackedXYZ.add(cell.getPackedXYZ());
+        deferredWakePackedXYZ.add(liquidCellStruct.getPackedXYZ());
     }
 
     public void retryDeferredWakes() {
@@ -352,9 +357,9 @@ public class LiquidManager extends ManagerPackage {
             if (worldStreamManager.getChunkInstance(chunkCoordinate) != chunkInstance)
                 continue;
 
-            ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+            ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-            if (!syncContainer.tryAcquire()) {
+            if (!chunkDataSyncContainer.tryAcquire()) {
                 deferredWakeChunks.set(kept, chunkInstance);
                 deferredWakeChunkCoordinates.set(kept, chunkCoordinate);
                 deferredWakeSubChunkY.set(kept, deferredWakeSubChunkY.getInt(i));
@@ -367,7 +372,7 @@ public class LiquidManager extends ManagerPackage {
                 chunkInstance.getSubChunk(deferredWakeSubChunkY.getInt(i))
                         .activateLiquid(deferredWakePackedXYZ.getInt(i));
             } finally {
-                syncContainer.release();
+                chunkDataSyncContainer.release();
             }
         }
 

@@ -1,6 +1,7 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 
 import application.bootstrap.geometrypipeline.dynamicgeometry.MacroStandInStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeForm;
 import application.bootstrap.worldpipeline.tree.TreeStandIn;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -29,7 +30,7 @@ public final class TreeStandInUtility extends EngineUtility {
     // Turn \\
 
     public static float resolveTurn(long seed) {
-        return BiomeFieldUtility.hash01(seed ^ EngineSetting.TREE_STAND_IN_TURN_SALT) * EngineSetting.FULL_TURN_RADIANS;
+        return BiomeFieldUtility.hash01(seed ^ WorldSetting.TREE_STAND_IN_TURN_SALT) * EngineSetting.FULL_TURN_RADIANS;
     }
 
     // Crown \\
@@ -74,33 +75,33 @@ public final class TreeStandInUtility extends EngineUtility {
             float cover) {
 
         boolean faceted = standIn == TreeStandIn.FACETED;
-        int sides = faceted ? EngineSetting.TREE_STAND_IN_FACETED_SIDES : EngineSetting.TREE_STAND_IN_PLAIN_SIDES;
+        int sides = faceted ? WorldSetting.TREE_STAND_IN_FACETED_SIDES : WorldSetting.TREE_STAND_IN_PLAIN_SIDES;
         int count = TreeImpostorUtility.layoutCrown(form, crown, lumps);
 
         for (int lump = 0; lump < count; lump++) {
 
-            int offset = lump * EngineSetting.TREE_IMPOSTOR_LUMP_FLOATS;
-            float centerY = rootY + lumps[offset + EngineSetting.TREE_IMPOSTOR_LUMP_CENTER_Y];
-            float radiusH = lumps[offset + EngineSetting.TREE_IMPOSTOR_LUMP_RADIUS_H];
-            float radiusV = lumps[offset + EngineSetting.TREE_IMPOSTOR_LUMP_RADIUS_V];
+            int offset = lump * WorldSetting.TREE_IMPOSTOR_LUMP_FLOATS;
+            float centerY = rootY + lumps[offset + WorldSetting.TREE_IMPOSTOR_LUMP_CENTER_Y];
+            float radiusH = lumps[offset + WorldSetting.TREE_IMPOSTOR_LUMP_RADIUS_H];
+            float radiusV = lumps[offset + WorldSetting.TREE_IMPOSTOR_LUMP_RADIUS_V];
 
             if (isPointed(form))
                 emitLathe(
                         macroStandInStruct, sides, turn, rootX, centerY, rootZ, radiusH, radiusV,
-                        EngineSetting.TREE_STAND_IN_CONE_LEVELS, EngineSetting.TREE_STAND_IN_CONE_REACHES,
-                        EngineSetting.TREE_STAND_IN_CONE_TIP, EngineSetting.TREE_STAND_IN_CONE_FOOT,
+                        WorldSetting.TREE_STAND_IN_CONE_LEVELS, WorldSetting.TREE_STAND_IN_CONE_REACHES,
+                        WorldSetting.TREE_STAND_IN_CONE_TIP, WorldSetting.TREE_STAND_IN_CONE_FOOT,
                         topColor, sideColor, cover);
             else if (faceted)
                 emitLathe(
                         macroStandInStruct, sides, turn, rootX, centerY, rootZ, radiusH, radiusV,
-                        EngineSetting.TREE_STAND_IN_DOME_LEVELS, EngineSetting.TREE_STAND_IN_DOME_REACHES,
-                        EngineSetting.TREE_STAND_IN_DOME_TIP, EngineSetting.TREE_STAND_IN_DOME_FOOT,
+                        WorldSetting.TREE_STAND_IN_DOME_LEVELS, WorldSetting.TREE_STAND_IN_DOME_REACHES,
+                        WorldSetting.TREE_STAND_IN_DOME_TIP, WorldSetting.TREE_STAND_IN_DOME_FOOT,
                         topColor, sideColor, cover);
             else
                 emitLathe(
                         macroStandInStruct, sides, turn, rootX, centerY, rootZ, radiusH, radiusV,
-                        EngineSetting.TREE_STAND_IN_DIAMOND_LEVELS, EngineSetting.TREE_STAND_IN_DIAMOND_REACHES,
-                        EngineSetting.TREE_STAND_IN_DIAMOND_TIP, EngineSetting.TREE_STAND_IN_DIAMOND_FOOT,
+                        WorldSetting.TREE_STAND_IN_DIAMOND_LEVELS, WorldSetting.TREE_STAND_IN_DIAMOND_REACHES,
+                        WorldSetting.TREE_STAND_IN_DIAMOND_TIP, WorldSetting.TREE_STAND_IN_DIAMOND_FOOT,
                         topColor, sideColor, cover);
         }
     }
@@ -117,22 +118,22 @@ public final class TreeStandInUtility extends EngineUtility {
             int sideColor,
             float cover) {
 
-        float radius = crown[EngineSetting.TREE_IMPOSTOR_CROWN_RADIUS];
+        float radius = crown[WorldSetting.TREE_IMPOSTOR_CROWN_RADIUS];
 
         if (radius <= 0f)
             return;
 
-        float bottom = crown[EngineSetting.TREE_IMPOSTOR_CROWN_BOTTOM];
-        float top = crown[EngineSetting.TREE_IMPOSTOR_CROWN_TOP];
+        float bottom = crown[WorldSetting.TREE_IMPOSTOR_CROWN_BOTTOM];
+        float top = crown[WorldSetting.TREE_IMPOSTOR_CROWN_TOP];
         float waist = bottom + (top - bottom) * (isPointed(form)
-                ? EngineSetting.TREE_STAND_IN_SPIRE_POINTED_WAIST
-                : EngineSetting.TREE_STAND_IN_SPIRE_ROUND_WAIST);
+                ? WorldSetting.TREE_STAND_IN_SPIRE_POINTED_WAIST
+                : WorldSetting.TREE_STAND_IN_SPIRE_ROUND_WAIST);
 
         emitLathe(
-                macroStandInStruct, EngineSetting.TREE_STAND_IN_PLAIN_SIDES, turn, rootX, rootY + waist, rootZ, radius,
+                macroStandInStruct, WorldSetting.TREE_STAND_IN_PLAIN_SIDES, turn, rootX, rootY + waist, rootZ, radius,
                 1f,
-                EngineSetting.TREE_STAND_IN_DIAMOND_LEVELS, EngineSetting.TREE_STAND_IN_DIAMOND_REACHES,
-                top - waist, -waist - EngineSetting.TREE_TRUNK_SINK_BLOCKS,
+                WorldSetting.TREE_STAND_IN_DIAMOND_LEVELS, WorldSetting.TREE_STAND_IN_DIAMOND_REACHES,
+                top - waist, -waist - WorldSetting.TREE_TRUNK_SINK_BLOCKS,
                 topColor, sideColor, cover);
     }
 
@@ -159,18 +160,18 @@ public final class TreeStandInUtility extends EngineUtility {
             return;
 
         int sides = standIn == TreeStandIn.FACETED
-                ? EngineSetting.TREE_STAND_IN_FACETED_TRUNK_SIDES
-                : EngineSetting.TREE_STAND_IN_PLAIN_TRUNK_SIDES;
-        float radius = halfWidth * EngineSetting.TREE_STAND_IN_TRUNK_REACH;
+                ? WorldSetting.TREE_STAND_IN_FACETED_TRUNK_SIDES
+                : WorldSetting.TREE_STAND_IN_PLAIN_TRUNK_SIDES;
+        float radius = halfWidth * WorldSetting.TREE_STAND_IN_TRUNK_REACH;
 
         macroStandInStruct.beginShape();
 
         int upper = emitRing(
                 macroStandInStruct, sides, turn, rootX, rootY + top, rootZ,
-                radius * EngineSetting.TREE_STAND_IN_TRUNK_TAPER,
+                radius * WorldSetting.TREE_STAND_IN_TRUNK_TAPER,
                 topColor, sideColor, cover);
         int lower = emitRing(
-                macroStandInStruct, sides, turn, rootX, rootY - EngineSetting.TREE_TRUNK_SINK_BLOCKS, rootZ, radius,
+                macroStandInStruct, sides, turn, rootX, rootY - WorldSetting.TREE_TRUNK_SINK_BLOCKS, rootZ, radius,
                 topColor, sideColor, cover);
 
         connectRings(macroStandInStruct, upper, lower, sides, false);

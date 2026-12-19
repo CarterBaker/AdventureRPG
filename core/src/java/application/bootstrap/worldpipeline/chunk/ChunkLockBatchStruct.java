@@ -26,13 +26,14 @@ public class ChunkLockBatchStruct extends StructPackage {
     private int count;
     private int heldCount;
 
-    // Neighborhood — the chunk whose neighbors this batch binds while it holds them
-    private ChunkInstance neighborhoodChunk;
+    // Neighborhood
+    private ChunkInstance neighborhoodChunkInstance;
     private boolean neighborsBound;
 
     // Constructor \\
 
     public ChunkLockBatchStruct(int capacity) {
+
         this.coordinates = new long[capacity];
         this.chunks = new ChunkInstance[capacity];
         this.locks = new ChunkDataSyncContainer[capacity];
@@ -40,9 +41,9 @@ public class ChunkLockBatchStruct extends StructPackage {
 
     // Collect \\
 
-    public void add(ChunkInstance chunk) {
+    public void add(ChunkInstance chunkInstance) {
 
-        long coordinate = chunk.getCoordinate();
+        long coordinate = chunkInstance.getCoordinate();
         int index = count - 1;
 
         for (int i = 0; i < count; i++)
@@ -56,28 +57,29 @@ public class ChunkLockBatchStruct extends StructPackage {
         }
 
         coordinates[index + 1] = coordinate;
-        chunks[index + 1] = chunk;
+        chunks[index + 1] = chunkInstance;
         count++;
     }
 
-    // A chunk and its eight neighbors — false when any neighbor is not loaded
-    public boolean addNeighborhood(ChunkInstance chunk) {
+    // A chunk and its eight neighbors
+    public boolean addNeighborhood(ChunkInstance chunkInstance) {
 
-        ChunkNeighborHandle neighbors = chunk.getChunkNeighbors();
+        ChunkNeighborHandle chunkNeighborHandle = chunkInstance.getChunkNeighbors();
 
-        add(chunk);
+        add(chunkInstance);
 
         for (int i = 0; i < Direction2Vector.LENGTH; i++) {
 
-            ChunkInstance neighborChunk = neighbors.getNeighborChunk(i);
+            ChunkInstance neighborChunkInstance = chunkNeighborHandle.getNeighborChunk(i);
 
-            if (neighborChunk == null)
+            if (neighborChunkInstance == null)
                 return false;
 
-            add(neighborChunk);
+            add(neighborChunkInstance);
         }
 
-        this.neighborhoodChunk = chunk;
+        this.neighborhoodChunkInstance = chunkInstance;
+
         return true;
     }
 
@@ -95,10 +97,11 @@ public class ChunkLockBatchStruct extends StructPackage {
 
         for (int i = 0; i < count; i++) {
 
-            ChunkDataSyncContainer lock = chunks[i].getChunkDataSyncContainer();
-            locks[i] = lock;
+            ChunkDataSyncContainer lockChunkDataSyncContainer = chunks[i].getChunkDataSyncContainer();
 
-            if (!lock.tryAcquire())
+            locks[i] = lockChunkDataSyncContainer;
+
+            if (!lockChunkDataSyncContainer.tryAcquire())
                 return ChunkLockResult.BUSY;
 
             heldCount = i + 1;
@@ -106,27 +109,29 @@ public class ChunkLockBatchStruct extends StructPackage {
             if (chunks[i].getCoordinate() != coordinates[i])
                 return ChunkLockResult.STALE;
 
-            if (requiredDataIndex != EngineSetting.INDEX_NOT_FOUND && !lock.getData()[requiredDataIndex])
+            if (requiredDataIndex != EngineSetting.INDEX_NOT_FOUND
+                    && !lockChunkDataSyncContainer.getData()[requiredDataIndex])
                 return ChunkLockResult.STALE;
         }
 
         bindNeighbors();
+
         return ChunkLockResult.ACQUIRED;
     }
 
     private void bindNeighbors() {
 
-        if (neighborhoodChunk == null)
+        if (neighborhoodChunkInstance == null)
             return;
 
-        neighborhoodChunk.getChunkNeighbors().bindLockedNeighbors(chunks, count);
+        neighborhoodChunkInstance.getChunkNeighbors().bindLockedNeighbors(chunks, count);
         this.neighborsBound = true;
     }
 
     public void unlockAll() {
 
         if (neighborsBound) {
-            neighborhoodChunk.getChunkNeighbors().unbindLockedNeighbors();
+            neighborhoodChunkInstance.getChunkNeighbors().unbindLockedNeighbors();
             this.neighborsBound = false;
         }
 
@@ -139,11 +144,12 @@ public class ChunkLockBatchStruct extends StructPackage {
     // Reset \\
 
     public void clear() {
+
         Arrays.fill(chunks, null);
         Arrays.fill(locks, null);
         count = 0;
         heldCount = 0;
-        neighborhoodChunk = null;
+        neighborhoodChunkInstance = null;
         neighborsBound = false;
     }
 }

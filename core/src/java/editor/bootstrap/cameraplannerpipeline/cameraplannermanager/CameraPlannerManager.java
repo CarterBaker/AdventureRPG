@@ -1,6 +1,7 @@
 package editor.bootstrap.cameraplannerpipeline.cameraplannermanager;
 
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -179,7 +180,7 @@ public class CameraPlannerManager extends ManagerPackage {
                 WorldPlacementKind.CAMERA,
                 name,
                 "",
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 worldX,
                 worldZ,
                 0,
@@ -355,16 +356,16 @@ public class CameraPlannerManager extends ManagerPackage {
     }
 
     private float clampHeight(float value) {
-        return Math.max(0f, Math.min(EngineSetting.MENU_CAMERA_HEIGHT_MAX, value));
+        return Math.max(0f, Math.min(WorldSetting.MENU_CAMERA_HEIGHT_MAX, value));
     }
 
     // A yaw held to one turn, from 0 up to but never reaching a full turn
     private float wrapYaw(float value) {
 
-        float wrapped = value % EngineSetting.MENU_CAMERA_YAW_TURN;
-        wrapped = wrapped < 0f ? wrapped + EngineSetting.MENU_CAMERA_YAW_TURN : wrapped;
+        float wrapped = value % WorldSetting.MENU_CAMERA_YAW_TURN;
+        wrapped = wrapped < 0f ? wrapped + WorldSetting.MENU_CAMERA_YAW_TURN : wrapped;
 
-        return wrapped < EngineSetting.MENU_CAMERA_YAW_TURN ? wrapped : 0f;
+        return wrapped < WorldSetting.MENU_CAMERA_YAW_TURN ? wrapped : 0f;
     }
 
     private float clampPitch(float value) {

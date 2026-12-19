@@ -9,10 +9,10 @@ public enum TreeForm {
      * gather.
      */
 
-    BROADLEAF, // Limbs fork from the upper trunk into a spreading crown, leaves at the twig tips
-    CONIFER, // A leader to the crown, whorls of near-level boughs shortening upward, needles along every bough
-    COLUMNAR, // A leader to the crown, short upswept boughs all along it, leaves along every bough
-    WEEPING, // A broadleaf crown whose twigs arc down into hanging curtains of leaves
-    SHRUB, // Several stems from the ground, short and twiggy, leaves along and at the tips
-    PALM // One bending trunk with a crown of arching fronds and no boughs
+    BROADLEAF,
+    CONIFER,
+    COLUMNAR,
+    WEEPING,
+    SHRUB,
+    PALM
 }

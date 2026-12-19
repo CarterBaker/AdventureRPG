@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.chunk;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.SyncContainerPackage;
 
 public class ChunkDataSyncContainer extends SyncContainerPackage {
@@ -19,26 +20,19 @@ public class ChunkDataSyncContainer extends SyncContainerPackage {
     boolean[] data;
     private boolean[] workInProgress;
 
-    // Work Flags
-    public static final int WORK_LOAD = 0;
-    public static final int WORK_BUILD = 1;
-    public static final int WORK_MERGE = 2;
-    public static final int WORK_ITEM_LOAD = 3;
-    public static final int WORK_BATCH = 4;
-    public static final int WORK_TREE = 5;
-    public static final int WORK_COUNT = 6;
-
     // Internal \\
 
     @Override
     protected void create() {
+
         this.data = new boolean[ChunkData.LENGTH];
-        this.workInProgress = new boolean[WORK_COUNT];
+        this.workInProgress = new boolean[WorldSetting.CHUNK_WORK_COUNT];
     }
 
     // Reset \\
 
     public void resetData() {
+
         Arrays.fill(data, false);
         Arrays.fill(workInProgress, false);
     }
@@ -61,11 +55,14 @@ public class ChunkDataSyncContainer extends SyncContainerPackage {
             return false;
 
         workInProgress[workType] = true;
+
         return true;
     }
 
     public void endWork(int workType) {
+
         acquire();
+
         try {
             workInProgress[workType] = false;
         } finally {
@@ -88,25 +85,25 @@ public class ChunkDataSyncContainer extends SyncContainerPackage {
         return data;
     }
 
-    public boolean hasData(ChunkData dataType) {
+    public boolean hasData(ChunkData chunkData) {
 
         if (!tryAcquire())
             return false;
 
         try {
-            return data[dataType.index];
+            return data[chunkData.index];
         } finally {
             release();
         }
     }
 
-    public boolean setData(ChunkData dataType, boolean value) {
+    public boolean setData(ChunkData chunkData, boolean value) {
 
         if (!tryAcquire())
             return false;
 
         try {
-            data[dataType.index] = value;
+            data[chunkData.index] = value;
             return true;
         } finally {
             release();

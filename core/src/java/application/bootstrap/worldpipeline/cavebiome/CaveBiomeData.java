@@ -26,11 +26,11 @@ public class CaveBiomeData extends DataPackage {
     private final String bedBlockName;
     private final int shellBlocks;
 
-    private final BiomeCoveringStruct floorCovering;
-    private final BiomeCoveringStruct wallCovering;
-    private final BiomeCoveringStruct ceilingCovering;
+    private final BiomeCoveringStruct floorBiomeCoveringStruct;
+    private final BiomeCoveringStruct wallBiomeCoveringStruct;
+    private final BiomeCoveringStruct ceilingBiomeCoveringStruct;
 
-    private final CaveSpeleothemStruct speleothems;
+    private final CaveSpeleothemStruct caveSpeleothemStruct;
     private final ObjectArrayList<BiomeVeinStruct> veins;
 
     public CaveBiomeData(
@@ -42,10 +42,10 @@ public class CaveBiomeData extends DataPackage {
             String ceilingBlockName,
             String bedBlockName,
             int shellBlocks,
-            BiomeCoveringStruct floorCovering,
-            BiomeCoveringStruct wallCovering,
-            BiomeCoveringStruct ceilingCovering,
-            CaveSpeleothemStruct speleothems,
+            BiomeCoveringStruct floorBiomeCoveringStruct,
+            BiomeCoveringStruct wallBiomeCoveringStruct,
+            BiomeCoveringStruct ceilingBiomeCoveringStruct,
+            CaveSpeleothemStruct caveSpeleothemStruct,
             ObjectArrayList<BiomeVeinStruct> veins) {
 
         this.caveBiomeName = caveBiomeName;
@@ -58,11 +58,11 @@ public class CaveBiomeData extends DataPackage {
         this.bedBlockName = bedBlockName;
         this.shellBlocks = shellBlocks;
 
-        this.floorCovering = floorCovering;
-        this.wallCovering = wallCovering;
-        this.ceilingCovering = ceilingCovering;
+        this.floorBiomeCoveringStruct = floorBiomeCoveringStruct;
+        this.wallBiomeCoveringStruct = wallBiomeCoveringStruct;
+        this.ceilingBiomeCoveringStruct = ceilingBiomeCoveringStruct;
 
-        this.speleothems = speleothems;
+        this.caveSpeleothemStruct = caveSpeleothemStruct;
         this.veins = veins;
     }
 
@@ -101,19 +101,19 @@ public class CaveBiomeData extends DataPackage {
     }
 
     public BiomeCoveringStruct getFloorCovering() {
-        return floorCovering;
+        return floorBiomeCoveringStruct;
     }
 
     public BiomeCoveringStruct getWallCovering() {
-        return wallCovering;
+        return wallBiomeCoveringStruct;
     }
 
     public BiomeCoveringStruct getCeilingCovering() {
-        return ceilingCovering;
+        return ceilingBiomeCoveringStruct;
     }
 
     public CaveSpeleothemStruct getSpeleothems() {
-        return speleothems;
+        return caveSpeleothemStruct;
     }
 
     public ObjectArrayList<BiomeVeinStruct> getVeins() {

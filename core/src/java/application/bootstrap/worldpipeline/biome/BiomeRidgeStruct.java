@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class BiomeRidgeStruct extends StructPackage {
@@ -12,12 +12,13 @@ public class BiomeRidgeStruct extends StructPackage {
      */
 
     public static final BiomeRidgeStruct NONE = new BiomeRidgeStruct(
-            0f, EngineSetting.DEFAULT_BIOME_RIDGE_WAVELENGTH_BLOCKS);
+            0f, WorldSetting.DEFAULT_BIOME_RIDGE_WAVELENGTH_BLOCKS);
 
     private final float amplitudeBlocks;
     private final float wavelengthBlocks;
 
     public BiomeRidgeStruct(float amplitudeBlocks, float wavelengthBlocks) {
+
         this.amplitudeBlocks = amplitudeBlocks;
         this.wavelengthBlocks = wavelengthBlocks;
     }

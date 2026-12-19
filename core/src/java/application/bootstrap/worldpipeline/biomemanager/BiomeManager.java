@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.ProbableBiomeStruct;
@@ -14,6 +15,7 @@ import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.assets.image.Pixmap;
+import engine.graphics.color.PackedColorUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -56,7 +58,7 @@ public class BiomeManager extends ManagerPackage {
 
     // Internal
     private DynamicGeometryManager dynamicGeometryManager;
-    private BiomeFieldAsyncContainer fieldContainer;
+    private BiomeFieldAsyncContainer biomeFieldAsyncContainer;
     private BiomeRebuildBranch biomeRebuildBranch;
 
     // Revision
@@ -70,17 +72,19 @@ public class BiomeManager extends ManagerPackage {
         final String[] names;
 
         ColorIndex(int[] colors, String[] names) {
+
             this.colors = colors;
             this.names = names;
         }
     }
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
+
         create(BiomeLoader.class);
-        this.fieldContainer = create(BiomeFieldAsyncContainer.class);
+        this.biomeFieldAsyncContainer = create(BiomeFieldAsyncContainer.class);
         this.biomeRebuildBranch = create(BiomeRebuildBranch.class);
     }
 
@@ -96,7 +100,6 @@ public class BiomeManager extends ManagerPackage {
 
     // Management \\
 
-    // A name keeps its ID for the engine lifetime, so a rebuilt biome replaces the handle under the same ID
     synchronized short registerBiomeName(String biomeName) {
 
         int biomeID = biomeName2BiomeID.getInt(biomeName);
@@ -120,8 +123,8 @@ public class BiomeManager extends ManagerPackage {
         biomeName2BiomeHandle.put(biomeHandle.getBiomeName(), biomeHandle);
         biomeID2BiomeHandle = nextID2BiomeHandle;
 
-        for (ProbableBiomeStruct probableBiome : biomeHandle.getProbableBiomes())
-            linkVariant(probableBiome.getBiomeName(), biomeHandle.getBiomeName());
+        for (ProbableBiomeStruct probableBiomeStruct : biomeHandle.getProbableBiomes())
+            linkVariant(probableBiomeStruct.getBiomeName(), biomeHandle.getBiomeName());
     }
 
     private void linkVariant(String variantName, String parentName) {
@@ -139,7 +142,6 @@ public class BiomeManager extends ManagerPackage {
                     + "\" — every variant belongs to exactly one parent biome.");
     }
 
-    // Replaces the color a biome already paints with, or appends it
     synchronized void registerMapColor(String biomeName, int mapColor) {
 
         ColorIndex current = colorIndex;
@@ -192,17 +194,14 @@ public class BiomeManager extends ManagerPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Live Edit \
-
-    // Throws a catchable InternalException, leaving the biome as it was, when the tree cannot go live
     public synchronized void rebuildBiome(String biomeName, ArpgObjectStruct biomeArpg) {
 
         BiomeHandle biomeHandle = biomeRebuildBranch.build(biomeName, biomeArpg);
-        BiomeHandle previous = biomeName2BiomeHandle.get(biomeName);
+        BiomeHandle previousBiomeHandle = biomeName2BiomeHandle.get(biomeName);
 
-        if (previous != null)
-            for (ProbableBiomeStruct probableBiome : previous.getProbableBiomes())
-                variantName2ParentName.remove(probableBiome.getBiomeName(), biomeName);
+        if (previousBiomeHandle != null)
+            for (ProbableBiomeStruct probableBiomeStruct : previousBiomeHandle.getProbableBiomes())
+                variantName2ParentName.remove(probableBiomeStruct.getBiomeName(), biomeName);
 
         addBiome(biomeHandle);
 
@@ -214,7 +213,6 @@ public class BiomeManager extends ManagerPackage {
         revision++;
     }
 
-    // A retired biome stays registered for what was generated with it, but no longer paints the world map
     public synchronized void retireBiome(String biomeName) {
 
         if (indexOfMapColor(colorIndex, biomeName) == EngineSetting.INDEX_NOT_FOUND)
@@ -239,7 +237,6 @@ public class BiomeManager extends ManagerPackage {
         return variantName2ParentName.get(variantName);
     }
 
-    // True when the biome is the descendant itself or anywhere up its chain of parents
     boolean isChainedBeneath(String descendantName, String biomeName) {
 
         String currentName = descendantName;
@@ -263,51 +260,58 @@ public class BiomeManager extends ManagerPackage {
 
     // Biome Field \\
 
-    // Any thread — the field at a position in the world's own coordinates, a globe's face packed into x
-    public void sampleBiomeField(WorldHandle worldHandle, double worldX, double worldZ, BiomeBlendStruct outBlend) {
+    // Any thread
+    public void sampleBiomeField(
+            WorldHandle worldHandle,
+            double worldX,
+            double worldZ,
+            BiomeBlendStruct outBiomeBlendStruct) {
 
-        BiomeFieldAsyncContainer scratch = fieldContainer.getInstance();
-        SurfacePointStruct point = scratch.canonicalPoint;
+        BiomeFieldAsyncContainer scratch = biomeFieldAsyncContainer.getInstance();
+        SurfacePointStruct surfacePointStruct = scratch.canonicalSurfacePointStruct;
 
-        point.setCanonicalHome(worldHandle, worldX, worldZ);
-        sampleBiomeField(point.resolve(worldX, worldZ), outBlend);
+        surfacePointStruct.setCanonicalHome(worldHandle, worldX, worldZ);
+        sampleBiomeField(surfacePointStruct.resolve(worldX, worldZ), outBiomeBlendStruct);
     }
 
-    // Any thread — the field at a surface point: the map read around it, its borders warped, then every probable
-    // biome's chain walked at the unwarped place
-    public void sampleBiomeField(SurfacePointStruct point, BiomeBlendStruct outBlend) {
+    // Any thread
+    public void sampleBiomeField(SurfacePointStruct surfacePointStruct, BiomeBlendStruct outBiomeBlendStruct) {
 
-        outBlend.reset();
+        outBiomeBlendStruct.reset();
 
-        BiomeFieldAsyncContainer scratch = fieldContainer.getInstance();
-        WorldHandle worldHandle = point.getWorldHandle();
+        BiomeFieldAsyncContainer scratch = biomeFieldAsyncContainer.getInstance();
+        WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
         Pixmap map = worldHandle.getWorld();
         long seed = worldHandle.getSeed();
 
-        if (point.isGlobe())
-            sampleGlobeMap(scratch, point, map, seed);
+        if (surfacePointStruct.isGlobe())
+            sampleGlobeMap(scratch, surfacePointStruct, map, seed);
         else
-            sampleTorusMap(scratch, point, map, seed);
+            sampleTorusMap(scratch, surfacePointStruct, map, seed);
 
         int mapBiomeCount = collectMapBiomes(scratch, map);
 
-        scratch.probableSeed = seed ^ EngineSetting.BIOME_PROBABLE_SEED;
+        scratch.probableSeed = seed ^ WorldSetting.BIOME_PROBABLE_SEED;
 
         for (int i = 0; i < mapBiomeCount; i++) {
             resolveChainLink(scratch, 0).resetRoot(scratch.mapBiomes[i]);
-            accumulateChain(scratch, scratch.mapBiomes[i], scratch.mapBiomeWeights[i], 0, outBlend);
+            accumulateChain(scratch, scratch.mapBiomes[i], scratch.mapBiomeWeights[i], 0, outBiomeBlendStruct);
         }
 
-        outBlend.normalize();
-        resolveShoreBuffers(outBlend);
+        outBiomeBlendStruct.normalize();
+        resolveShoreBuffers(outBiomeBlendStruct);
     }
 
-    private void sampleTorusMap(BiomeFieldAsyncContainer scratch, SurfacePointStruct point, Pixmap map, long seed) {
+    private void sampleTorusMap(
+            BiomeFieldAsyncContainer scratch,
+            SurfacePointStruct surfacePointStruct,
+            Pixmap map,
+            long seed) {
 
-        WorldHandle worldHandle = point.getWorldHandle();
+        WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
         double blocksPerPixel = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
-        double pixelX = point.getX() / blocksPerPixel;
-        double pixelZ = point.getZ() / blocksPerPixel;
+        double pixelX = surfacePointStruct.getX() / blocksPerPixel;
+        double pixelZ = surfacePointStruct.getZ() / blocksPerPixel;
 
         double borderPixelX = pixelX;
         double borderPixelZ = pixelZ;
@@ -315,10 +319,10 @@ public class BiomeManager extends ManagerPackage {
         if (worldHandle.hasWarpedBorders()) {
 
             borderPixelX += BiomeFieldUtility.computeBorderWarpOffset(
-                    seed ^ EngineSetting.BIOME_BORDER_WARP_SEED, pixelX, pixelZ);
+                    seed ^ WorldSetting.BIOME_BORDER_WARP_SEED, pixelX, pixelZ);
 
             borderPixelZ += BiomeFieldUtility.computeBorderWarpOffset(
-                    seed ^ EngineSetting.BIOME_BORDER_WARP_SEED ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1,
+                    seed ^ WorldSetting.BIOME_BORDER_WARP_SEED ^ EngineSetting.HASH_FINALIZER_MULTIPLIER_1,
                     pixelX, pixelZ);
         }
 
@@ -326,61 +330,66 @@ public class BiomeManager extends ManagerPackage {
                 borderPixelX, borderPixelZ, map.getWidth(), map.getHeight(),
                 scratch.mapPixelX, scratch.mapPixelZ, scratch.mapWeights);
 
-        scratch.lattice.setTorusQuery(
-                point.getX(), point.getZ(), worldHandle.getWorldScale().x, worldHandle.getWorldScale().y);
+        scratch.scatterLatticeStruct.setTorusQuery(
+                surfacePointStruct.getX(), surfacePointStruct.getZ(), worldHandle.getWorldScale().x,
+                worldHandle.getWorldScale().y);
     }
 
-    private void sampleGlobeMap(BiomeFieldAsyncContainer scratch, SurfacePointStruct point, Pixmap map, long seed) {
+    private void sampleGlobeMap(
+            BiomeFieldAsyncContainer scratch,
+            SurfacePointStruct surfacePointStruct,
+            Pixmap map,
+            long seed) {
 
-        WorldHandle worldHandle = point.getWorldHandle();
+        WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
         int faceTexels = map.getHeight();
-        GlobeTexelStruct texel = point.getTexel();
+        GlobeTexelStruct globeTexelStruct = surfacePointStruct.getTexel();
 
         if (worldHandle.hasWarpedBorders()) {
 
             Vector3Double warped = scratch.warpedDirection;
 
             BiomeFieldUtility.warpGlobeDirection(
-                    seed ^ EngineSetting.BIOME_BORDER_WARP_SEED,
-                    point.getDirection(),
+                    seed ^ WorldSetting.BIOME_BORDER_WARP_SEED,
+                    surfacePointStruct.getDirection(),
                     GlobeUtility.getRadiusBlocks(worldHandle)
                             / (EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE),
                     warped);
-            GlobeUtility.locateTexel(warped.x, warped.y, warped.z, faceTexels, scratch.warpedTexel);
-            texel = scratch.warpedTexel;
+            GlobeUtility.locateTexel(warped.x, warped.y, warped.z, faceTexels, scratch.warpedGlobeTexelStruct);
+            globeTexelStruct = scratch.warpedGlobeTexelStruct;
         }
 
         BiomeFieldUtility.computeGlobeMapSamples(
-                texel, faceTexels, point.getTexelScratch(),
+                globeTexelStruct, faceTexels, surfacePointStruct.getTexelScratch(),
                 scratch.mapPixelX, scratch.mapPixelZ, scratch.mapWeights);
 
-        scratch.lattice.setGlobeQuery(
-                GlobeUtility.getFaceBlocks(worldHandle), point.getFace(), point.getFaceU(), point.getFaceV());
+        scratch.scatterLatticeStruct.setGlobeQuery(
+                GlobeUtility.getFaceBlocks(worldHandle), surfacePointStruct.getFace(), surfacePointStruct.getFaceU(),
+                surfacePointStruct.getFaceV());
     }
 
-    // Merges map samples that resolve to the same biome, so each chain is walked once per position
     private int collectMapBiomes(BiomeFieldAsyncContainer scratch, Pixmap map) {
 
         int count = 0;
 
-        for (int i = 0; i < BiomeFieldUtility.MAP_SAMPLE_COUNT; i++) {
+        for (int i = 0; i < WorldSetting.BIOME_MAP_SAMPLE_COUNT; i++) {
 
             float mapWeight = scratch.mapWeights[i];
 
             if (mapWeight <= 0f)
                 continue;
 
-            BiomeHandle mapBiome = getBiomeHandleForColor(
+            BiomeHandle mapBiomeHandle = getBiomeHandleForColor(
                     scratch,
                     map.getPixelRGB(scratch.mapPixelX[i], scratch.mapPixelZ[i]));
 
             int index = 0;
 
-            while (index < count && scratch.mapBiomes[index] != mapBiome)
+            while (index < count && scratch.mapBiomes[index] != mapBiomeHandle)
                 index++;
 
             if (index == count) {
-                scratch.mapBiomes[count] = mapBiome;
+                scratch.mapBiomes[count] = mapBiomeHandle;
                 scratch.mapBiomeWeights[count] = 0f;
                 count++;
             }
@@ -391,79 +400,80 @@ public class BiomeManager extends ManagerPackage {
         return count;
     }
 
-    // Each probable biome claims what it covers of the share earlier entries left, then walks its own chain; the
-    // link at this depth already describes the patch the biome fills
     private void accumulateChain(
             BiomeFieldAsyncContainer scratch,
             BiomeHandle biome,
             float weight,
             int depth,
-            BiomeBlendStruct outBlend) {
+            BiomeBlendStruct outBiomeBlendStruct) {
 
-        BiomeChainStruct link = scratch.chain.get(depth);
+        BiomeChainStruct linkBiomeChainStruct = scratch.chain.get(depth);
         ObjectArrayList<ProbableBiomeStruct> probableBiomes = biome.getProbableBiomes();
         float remaining = 1f;
 
         for (int i = 0; i < probableBiomes.size() && remaining > 0f; i++) {
 
-            ProbableBiomeStruct probableBiome = probableBiomes.get(i);
-            BiomeChainStruct childLink = resolveChainLink(scratch, depth + 1);
-            ProbablePatchStruct patch = childLink.patch;
+            ProbableBiomeStruct probableBiomeStruct = probableBiomes.get(i);
+            BiomeChainStruct childLinkBiomeChainStruct = resolveChainLink(scratch, depth + 1);
+            ProbablePatchStruct probablePatchStruct = childLinkBiomeChainStruct.probablePatchStruct;
 
-            if (probableBiome.isCentered())
-                BiomeFieldUtility.computeCenterCoverage(probableBiome, link.patch, patch);
+            if (probableBiomeStruct.isCentered())
+                BiomeFieldUtility.computeCenterCoverage(probableBiomeStruct, linkBiomeChainStruct.probablePatchStruct,
+                        probablePatchStruct);
             else
-                computeScatterCoverage(scratch, probableBiome, false, patch);
+                computeScatterCoverage(scratch, probableBiomeStruct, false, probablePatchStruct);
 
-            if (patch.getCoverage() <= 0f)
+            if (probablePatchStruct.getCoverage() <= 0f)
                 continue;
 
-            BiomeHandle variant = getBiomeHandleFromBiomeName(probableBiome.getBiomeName());
+            BiomeHandle variantBiomeHandle = getBiomeHandleFromBiomeName(probableBiomeStruct.getBiomeName());
 
-            if (!link.lake && variant.hasRelativeStillWater()) {
+            if (!linkBiomeChainStruct.lake && variantBiomeHandle.hasRelativeStillWater()) {
 
-                if (!probableBiome.isCentered())
-                    computeScatterCoverage(scratch, probableBiome, true, patch);
+                if (!probableBiomeStruct.isCentered())
+                    computeScatterCoverage(scratch, probableBiomeStruct, true, probablePatchStruct);
 
-                if (patch.getCoverage() <= 0f)
+                if (probablePatchStruct.getCoverage() <= 0f)
                     continue;
 
-                if (!patch.hasPatch())
-                    throwException("Biome \"" + variant.getBiomeName() + "\" holds still water relative to "
+                if (!probablePatchStruct.hasPatch())
+                    throwException("Biome \"" + variantBiomeHandle.getBiomeName() + "\" holds still water relative to "
                             + "its host, but \"" + biome.getBiomeName() + "\" lists it to cover more than "
-                            + EngineSetting.BIOME_PROBABLE_INVERTED_COVERAGE + " of what its earlier entries leave, "
+                            + WorldSetting.BIOME_PROBABLE_INVERTED_COVERAGE + " of what its earlier entries leave, "
                             + "which makes it the ground with pockets rather than patches — a lake reads its level "
                             + "at the heart of its patch, so lower its chance or chain it beneath a lake of its own.");
             }
 
-            childLink.linkBeneath(link, variant);
+            childLinkBiomeChainStruct.linkBeneath(linkBiomeChainStruct, variantBiomeHandle);
 
-            float share = remaining * patch.getCoverage();
+            float share = remaining * probablePatchStruct.getCoverage();
+
             remaining -= share;
 
-            accumulateChain(scratch, variant, weight * share, depth + 1, outBlend);
+            accumulateChain(scratch, variantBiomeHandle, weight * share, depth + 1, outBiomeBlendStruct);
         }
 
         float ownWeight = weight * remaining;
-        int index = outBlend.accumulate(biome, ownWeight, link.patch.getCrest());
+        int index =
+                outBiomeBlendStruct.accumulate(biome, ownWeight, linkBiomeChainStruct.probablePatchStruct.getCrest());
 
-        outBlend.accumulateBase(link.baseBiome, ownWeight);
+        outBiomeBlendStruct.accumulateBase(linkBiomeChainStruct.baseBiomeHandle, ownWeight);
 
-        if (index != BiomeBlendStruct.INDEX_NONE && link.lake && biome.hasRelativeStillWater())
-            outBlend.setLake(index, link.lakeHash, link.lakeCenterX, link.lakeCenterZ, link.lakeOffsetBlocks);
+        if (index != EngineSetting.INDEX_NOT_FOUND && linkBiomeChainStruct.lake && biome.hasRelativeStillWater())
+            outBiomeBlendStruct.setLake(index, linkBiomeChainStruct.lakeHash, linkBiomeChainStruct.lakeCenterX,
+                    linkBiomeChainStruct.lakeCenterZ, linkBiomeChainStruct.lakeOffsetBlocks);
     }
 
     private void computeScatterCoverage(
             BiomeFieldAsyncContainer scratch,
-            ProbableBiomeStruct probableBiome,
+            ProbableBiomeStruct probableBiomeStruct,
             boolean exclusive,
-            ProbablePatchStruct outPatch) {
-
+            ProbablePatchStruct outProbablePatchStruct) {
         BiomeFieldUtility.computeScatterCoverage(
-                scratch.probableSeed, probableBiome, scratch.lattice, exclusive, outPatch);
+                scratch.probableSeed, probableBiomeStruct, scratch.scatterLatticeStruct, exclusive,
+                outProbablePatchStruct);
     }
 
-    // The link at a depth, grown once the first time a chain reaches that deep
     private BiomeChainStruct resolveChainLink(BiomeFieldAsyncContainer scratch, int depth) {
 
         ObjectArrayList<BiomeChainStruct> chain = scratch.chain;
@@ -474,39 +484,40 @@ public class BiomeManager extends ManagerPackage {
         return chain.get(depth);
     }
 
-    private void resolveShoreBuffers(BiomeBlendStruct blend) {
+    private void resolveShoreBuffers(BiomeBlendStruct biomeBlendStruct) {
 
-        float oceanWeight = blend.getOceanWeight();
+        float oceanWeight = biomeBlendStruct.getOceanWeight();
 
         if (oceanWeight <= 0f || oceanWeight >= 1f)
             return;
 
         float fraction = BiomeFieldUtility.computeShoreBufferFraction(oceanWeight);
-        int count = blend.getCount();
+        int count = biomeBlendStruct.getCount();
 
         for (int i = 0; i < count; i++) {
 
-            BiomeHandle biome = blend.getBiome(i);
+            BiomeHandle biomeHandle = biomeBlendStruct.getBiome(i);
 
-            if (biome.hasOceanWater() || !biome.hasBeachBiome())
+            if (biomeHandle.hasOceanWater() || !biomeHandle.hasBeachBiome())
                 continue;
 
-            blend.convertToBuffer(i, getBiomeHandleFromBiomeName(biome.getBeachBiomeName()), fraction);
+            biomeBlendStruct.convertToBuffer(i, getBiomeHandleFromBiomeName(biomeHandle.getBeachBiomeName()), fraction);
         }
 
-        int baseCount = blend.getBaseCount();
+        int baseCount = biomeBlendStruct.getBaseCount();
 
         for (int i = 0; i < baseCount; i++) {
 
-            BiomeHandle baseBiome = blend.getBaseBiome(i);
+            BiomeHandle baseBiomeHandle = biomeBlendStruct.getBaseBiome(i);
 
-            if (baseBiome.hasOceanWater() || !baseBiome.hasBeachBiome())
+            if (baseBiomeHandle.hasOceanWater() || !baseBiomeHandle.hasBeachBiome())
                 continue;
 
-            blend.convertBaseToBuffer(i, getBiomeHandleFromBiomeName(baseBiome.getBeachBiomeName()), fraction);
+            biomeBlendStruct.convertBaseToBuffer(i, getBiomeHandleFromBiomeName(baseBiomeHandle.getBeachBiomeName()),
+                    fraction);
         }
 
-        blend.normalize();
+        biomeBlendStruct.normalize();
     }
 
     // World Map Resolution \\
@@ -516,27 +527,28 @@ public class BiomeManager extends ManagerPackage {
         int chunkX = Coordinate2Long.unpackX(chunkCoordinate);
         int chunkZ = Coordinate2Long.unpackY(chunkCoordinate);
 
-        BiomeFieldAsyncContainer scratch = fieldContainer.getInstance();
+        BiomeFieldAsyncContainer scratch = biomeFieldAsyncContainer.getInstance();
 
-        double centerWorldX = (double) chunkX * EngineSetting.CHUNK_SIZE + EngineSetting.CHUNK_SIZE * 0.5;
-        double centerWorldZ = (double) chunkZ * EngineSetting.CHUNK_SIZE + EngineSetting.CHUNK_SIZE * 0.5;
+        double centerWorldX = (double) chunkX * EngineSetting.CHUNK_SIZE
+                + EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
+        double centerWorldZ = (double) chunkZ * EngineSetting.CHUNK_SIZE
+                + EngineSetting.CHUNK_SIZE * EngineSetting.HALF_DOUBLE;
 
-        sampleBiomeField(worldHandle, centerWorldX, centerWorldZ, scratch.queryBlend);
+        sampleBiomeField(worldHandle, centerWorldX, centerWorldZ, scratch.queryBiomeBlendStruct);
 
-        return scratch.queryBlend.getDominantBiome();
+        return scratch.queryBiomeBlendStruct.getDominantBiome();
     }
 
     public short getBiomeIDFromChunkCoordinate(WorldHandle worldHandle, long chunkCoordinate) {
         return getBiome(worldHandle, chunkCoordinate).getBiomeID();
     }
 
-    // The biome one world map pixel is painted with, wrapped around the map, before any blending or probable biome
     public BiomeHandle getPaintedBiome(WorldHandle worldHandle, int pixelX, int pixelZ) {
 
         Pixmap map = worldHandle.getWorld();
 
         return getBiomeHandleForColor(
-                fieldContainer.getInstance(),
+                biomeFieldAsyncContainer.getInstance(),
                 map.getPixelRGB(Math.floorMod(pixelX, map.getWidth()), Math.floorMod(pixelZ, map.getHeight())));
     }
 
@@ -549,14 +561,14 @@ public class BiomeManager extends ManagerPackage {
             scratch.colorIndexStamp = index;
         }
 
-        BiomeHandle handle = scratch.color2BiomeHandle.get(color);
+        BiomeHandle biomeHandle = scratch.color2BiomeHandle.get(color);
 
-        if (handle == null) {
-            handle = getBiomeHandleFromBiomeName(getNearestBiomeNameForColor(index, color));
-            scratch.color2BiomeHandle.put(color, handle);
+        if (biomeHandle == null) {
+            biomeHandle = getBiomeHandleFromBiomeName(getNearestBiomeNameForColor(index, color));
+            scratch.color2BiomeHandle.put(color, biomeHandle);
         }
 
-        return handle;
+        return biomeHandle;
     }
 
     private String getNearestBiomeNameForColor(ColorIndex index, int color) {
@@ -565,9 +577,9 @@ public class BiomeManager extends ManagerPackage {
             throwException(
                     "No biomes define a \"map_color\" — world generation cannot resolve a biome from the world map.");
 
-        int targetR = (color >> 16) & 0xFF;
-        int targetG = (color >> 8) & 0xFF;
-        int targetB = color & 0xFF;
+        int targetR = PackedColorUtility.red(color);
+        int targetG = PackedColorUtility.green(color);
+        int targetB = PackedColorUtility.blue(color);
 
         String nearestName = null;
         int nearestDistanceSq = Integer.MAX_VALUE;
@@ -575,9 +587,9 @@ public class BiomeManager extends ManagerPackage {
         for (int i = 0; i < index.colors.length; i++) {
 
             int candidate = index.colors[i];
-            int dr = ((candidate >> 16) & 0xFF) - targetR;
-            int dg = ((candidate >> 8) & 0xFF) - targetG;
-            int db = (candidate & 0xFF) - targetB;
+            int dr = PackedColorUtility.red(candidate) - targetR;
+            int dg = PackedColorUtility.green(candidate) - targetG;
+            int db = PackedColorUtility.blue(candidate) - targetB;
             int distanceSq = dr * dr + dg * dg + db * db;
 
             if (distanceSq < nearestDistanceSq) {
@@ -621,19 +633,19 @@ public class BiomeManager extends ManagerPackage {
 
     public BiomeHandle getBiomeHandleFromBiomeName(String biomeName) {
 
-        BiomeHandle handle = biomeName2BiomeHandle.get(biomeName);
+        BiomeHandle biomeHandle = biomeName2BiomeHandle.get(biomeName);
 
-        if (handle == null) {
+        if (biomeHandle == null) {
             request(biomeName);
-            handle = biomeName2BiomeHandle.get(biomeName);
+            biomeHandle = biomeName2BiomeHandle.get(biomeName);
         }
 
-        if (handle == null)
+        if (biomeHandle == null)
             throwException("Biome \"" + biomeName + "\" was not registered after its on-demand load completed — "
                     + "the loaded file must declare a different biome name than the one requested. "
                     + "Check for a resource-name/path mismatch between the biome directory and its declared name.");
 
-        return handle;
+        return biomeHandle;
     }
 
     public String getDisplayName(BiomeHandle biomeHandle) {
@@ -659,7 +671,7 @@ public class BiomeManager extends ManagerPackage {
         String parentName = variantName2ParentName.get(biomeHandle.getBiomeName());
 
         if (parentName == null)
-            return EngineSetting.BIOME_MAP_COLOR_UNDEFINED;
+            return WorldSetting.BIOME_MAP_COLOR_UNDEFINED;
 
         return getMapColor(getBiomeHandleFromBiomeName(parentName));
     }
@@ -675,11 +687,11 @@ public class BiomeManager extends ManagerPackage {
                     + "subchunk's biome palette holds until world generation actually runs on it. The caller "
                     + "read biome data before ChunkData.GENERATION_DATA was set for this chunk.");
 
-        BiomeHandle handle = RegistryUtility.getHandle(biomeID2BiomeHandle, biomeID);
+        BiomeHandle biomeHandle = RegistryUtility.getHandle(biomeID2BiomeHandle, biomeID);
 
-        if (handle == null)
+        if (biomeHandle == null)
             throwException("No handle registered for biome ID: " + biomeID);
 
-        return handle;
+        return biomeHandle;
     }
 }

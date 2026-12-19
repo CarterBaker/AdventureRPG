@@ -1,5 +1,6 @@
 package application.bootstrap.savepipeline.library;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 
 public enum SaveLibrary {
@@ -12,7 +13,7 @@ public enum SaveLibrary {
      */
 
     VEHICLES(EngineSetting.VEHICLE_SAVE_DIRECTORY),
-    STRUCTURES(EngineSetting.CONSTRUCT_DRAFT_SAVE_DIRECTORY),
+    STRUCTURES(WorldSetting.CONSTRUCT_DRAFT_SAVE_DIRECTORY),
     DESIGNS(EngineSetting.SHIP_DESIGN_SAVE_DIRECTORY);
 
     // Values

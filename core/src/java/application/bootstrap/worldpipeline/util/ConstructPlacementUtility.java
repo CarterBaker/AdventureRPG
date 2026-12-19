@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -82,15 +84,15 @@ public final class ConstructPlacementUtility extends EngineUtility {
 
     public static float rollCell(long seed, int nameSeed, int cellX, int cellZ, long salt) {
         return BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                seed ^ EngineSetting.CONSTRUCT_PLACEMENT_SEED ^ salt
-                        ^ (nameSeed * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
+                seed ^ WorldSetting.CONSTRUCT_PLACEMENT_SEED ^ salt
+                        ^ (nameSeed * WorldSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
                 cellX, cellZ));
     }
 
     public static int rollQuarterTurns(float roll) {
         return Math.min(
-                (int) (roll * EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT),
-                EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1);
+                (int) (roll * WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
+                WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1);
     }
 
     // Block Slots \\
@@ -111,7 +113,7 @@ public final class ConstructPlacementUtility extends EngineUtility {
     // Rotation \\
 
     public static int rotateX(int x, int z, int quarterTurns) {
-        return switch (Math.floorMod(quarterTurns, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
+        return switch (Math.floorMod(quarterTurns, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
             case 1 -> z;
             case 2 -> -x;
             case 3 -> -z;
@@ -120,7 +122,7 @@ public final class ConstructPlacementUtility extends EngineUtility {
     }
 
     public static int rotateZ(int x, int z, int quarterTurns) {
-        return switch (Math.floorMod(quarterTurns, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
+        return switch (Math.floorMod(quarterTurns, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)) {
             case 1 -> -x;
             case 2 -> -z;
             case 3 -> x;
@@ -131,12 +133,12 @@ public final class ConstructPlacementUtility extends EngineUtility {
     // Orientation \\
 
     public static short encodeOrientation(Direction3Vector facing, int spin) {
-        return (short) (facing.ordinal() * EngineSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT + spin);
+        return (short) (facing.ordinal() * WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT + spin);
     }
 
     public static short rotateOrientation(short orientation, int quarterTurns) {
 
-        int spinCount = EngineSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
+        int spinCount = WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
 
         Direction3Vector facing = Direction3Vector.VALUES[orientation / spinCount];
         int spin = orientation % spinCount;
@@ -167,7 +169,7 @@ public final class ConstructPlacementUtility extends EngineUtility {
         int best = 0;
         double bestAlignment = -Double.MAX_VALUE;
 
-        for (int quarterTurns = 0; quarterTurns < EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT; quarterTurns++) {
+        for (int quarterTurns = 0; quarterTurns < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; quarterTurns++) {
 
             Direction3Vector turned = rotateDirection(direction, quarterTurns);
             double alignment = turned.x * headingX + turned.z * headingZ;
@@ -188,12 +190,12 @@ public final class ConstructPlacementUtility extends EngineUtility {
     public static int rotateMask(int mask, int quarterTurns) {
 
         if (!SubBlockUtility.isSubdivided(mask)
-                || Math.floorMod(quarterTurns, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT) == 0)
+                || Math.floorMod(quarterTurns, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT) == 0)
             return mask;
 
-        int rotated = SubBlockUtility.MASK_EMPTY;
+        int rotated = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-        for (int octant = 0; octant < SubBlockUtility.OCTANT_COUNT; octant++) {
+        for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
             if (!SubBlockUtility.hasOctant(mask, octant))
                 continue;

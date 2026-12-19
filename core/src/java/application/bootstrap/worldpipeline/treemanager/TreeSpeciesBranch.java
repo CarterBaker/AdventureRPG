@@ -35,7 +35,7 @@ class TreeSpeciesBranch extends BranchPackage {
     // Scratch
     private ObjectArrayList<TreeInstance> trees;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -44,6 +44,7 @@ class TreeSpeciesBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
         this.textureManager = get(TextureManager.class);
@@ -58,7 +59,8 @@ class TreeSpeciesBranch extends BranchPackage {
         TreeHandle treeHandle = treeManager.findTreeHandle(treeName);
 
         if (treeHandle == null)
-            throw fail(treeName, "is not a loaded tree — only a species the game started with can be edited live.");
+            throwException("Tree \"" + treeName
+                    + "\" is not a loaded tree — only a species the game started with can be edited live.");
 
         TreeData treeData = TreeArpgUtility.parse(
                 treeName, treeHandle.getTreeID(), treeArpg,
@@ -72,20 +74,19 @@ class TreeSpeciesBranch extends BranchPackage {
         regrowTrees(treeHandle);
     }
 
-    // Every tree of the species standing in the loaded world grown again and redrawn
     private void regrowTrees(TreeHandle treeHandle) {
 
         treeManager.collectTrees(trees);
 
         for (int i = 0; i < trees.size(); i++) {
 
-            TreeInstance tree = trees.get(i);
+            TreeInstance treeInstance = trees.get(i);
 
-            if (tree.getTreeHandle() != treeHandle)
+            if (treeInstance.getTreeHandle() != treeHandle)
                 continue;
 
-            tree.regrowSpecies(treeManager.getCurrentDay());
-            treeRebuildBranch.rebuildTree(tree, false);
+            treeInstance.regrowSpecies(treeManager.getCurrentDay());
+            treeRebuildBranch.rebuildTree(treeInstance, false);
         }
 
         trees.clear();
@@ -96,7 +97,7 @@ class TreeSpeciesBranch extends BranchPackage {
     private int resolveTextureTile(String treeName, String textureName) {
 
         if (!textureManager.hasTexture(textureName))
-            throw fail(treeName, "names unknown texture \"" + textureName + "\".");
+            throwException("Tree \"" + treeName + "\" names unknown texture \"" + textureName + "\".");
 
         return textureManager.getTileIDFromTextureName(textureName);
     }
@@ -104,7 +105,7 @@ class TreeSpeciesBranch extends BranchPackage {
     private int resolveTextureColor(String treeName, String textureName) {
 
         if (!textureManager.hasTexture(textureName))
-            throw fail(treeName, "names unknown texture \"" + textureName + "\".");
+            throwException("Tree \"" + treeName + "\" names unknown texture \"" + textureName + "\".");
 
         return textureManager.getTextureHandleFromTextureName(textureName).getAverageColor();
     }
@@ -112,7 +113,7 @@ class TreeSpeciesBranch extends BranchPackage {
     private int resolveToolTypeID(String treeName, String toolTypeName) {
 
         if (!toolTypeManager.hasToolType(toolTypeName))
-            throw fail(treeName, "names unknown tool \"" + toolTypeName + "\".");
+            throwException("Tree \"" + treeName + "\" names unknown tool \"" + toolTypeName + "\".");
 
         return toolTypeManager.getToolTypeIDFromToolTypeName(toolTypeName);
     }
@@ -120,12 +121,8 @@ class TreeSpeciesBranch extends BranchPackage {
     private int resolveItemID(String treeName, String itemName) {
 
         if (!itemDefinitionManager.hasItem(itemName))
-            throw fail(treeName, "names unknown item \"" + itemName + "\".");
+            throwException("Tree \"" + treeName + "\" names unknown item \"" + itemName + "\".");
 
         return itemDefinitionManager.getItemIDFromItemName(itemName);
-    }
-
-    private InternalException fail(String treeName, String message) {
-        return new InternalException("Tree \"" + treeName + "\" " + message);
     }
 }

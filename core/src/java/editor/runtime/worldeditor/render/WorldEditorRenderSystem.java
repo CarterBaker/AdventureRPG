@@ -1,9 +1,15 @@
 package editor.runtime.worldeditor.render;
 
+import application.bootstrap.brushpipeline.brush.BrushHandle;
+import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import application.bootstrap.brushpipeline.util.BrushField;
+import application.bootstrap.brushpipeline.util.BrushShape;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.modelmanager.ModelManager;
+import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
+import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.mappipeline.map.MapMarkerStruct;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
@@ -12,18 +18,13 @@ import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeViewStruct;
 import application.bootstrap.worldpipeline.util.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
-import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import application.bootstrap.brushpipeline.brush.BrushHandle;
-import application.bootstrap.brushpipeline.brushmanager.BrushManager;
-import application.bootstrap.brushpipeline.util.BrushField;
-import application.bootstrap.brushpipeline.util.BrushShape;
 import editor.bootstrap.settlementplannerpipeline.settlementplannermanager.SettlementPlannerManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
@@ -36,7 +37,6 @@ import editor.runtime.worldeditor.WorldEditorSetting;
 import editor.runtime.worldeditor.layer.WorldEditorLayerSystem;
 import editor.runtime.worldeditor.tool.WorldEditorToolSystem;
 import editor.runtime.worldeditor.view.WorldEditorViewSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix3Double;
 import engine.util.mathematics.vectors.Vector2;
@@ -283,13 +283,13 @@ public class WorldEditorRenderSystem extends SystemPackage {
         BrushHandle brush = brushManager.getActiveBrush();
 
         brushCenter.set(
-                (float) (pixelX - face * faceTexels + EngineSetting.PIXEL_CENTER_OFFSET),
-                (float) (worldEditorToolSystem.getHoveredY() + EngineSetting.PIXEL_CENTER_OFFSET));
+                (float) (pixelX - face * faceTexels + WorldSetting.PIXEL_CENTER_OFFSET),
+                (float) (worldEditorToolSystem.getHoveredY() + WorldSetting.PIXEL_CENTER_OFFSET));
 
         material.setUniform(WorldEditorSetting.UNIFORM_BRUSH_FACE, (float) face);
         material.setUniform(WorldEditorSetting.UNIFORM_BRUSH_CENTER, brushCenter);
         material.setUniform(WorldEditorSetting.UNIFORM_BRUSH_RADIUS,
-                (float) (worldEditorManager.getBrushRadius(layer) + EngineSetting.PIXEL_CENTER_OFFSET));
+                (float) (worldEditorManager.getBrushRadius(layer) + WorldSetting.PIXEL_CENTER_OFFSET));
         material.setUniform(WorldEditorSetting.UNIFORM_BRUSH_SHAPE, (float) brush.getShape().ordinal());
         material.setUniform(WorldEditorSetting.UNIFORM_BRUSH_RATIO, brush.getValue(BrushField.RATIO));
         material.setUniform(

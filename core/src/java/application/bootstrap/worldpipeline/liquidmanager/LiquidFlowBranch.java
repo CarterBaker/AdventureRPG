@@ -1,11 +1,11 @@
 package application.bootstrap.worldpipeline.liquidmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 
 class LiquidFlowBranch extends BranchPackage {
@@ -30,29 +30,29 @@ class LiquidFlowBranch extends BranchPackage {
     private boolean reverseOrder;
     private boolean blocked;
 
-    // Scratch — step snapshot
+    // Step Snapshot
     private int[] activeCells;
-    private LiquidCellStruct cell;
-    private LiquidCellStruct below;
-    private LiquidCellStruct probe;
+    private LiquidCellStruct liquidCellStruct;
+    private LiquidCellStruct belowLiquidCellStruct;
+    private LiquidCellStruct probeLiquidCellStruct;
 
-    // Scratch — one spread target per lateral direction
+    // Spread Targets
     private LiquidCellStruct[] targets;
     private int[] targetLevels;
     private boolean[] targetDrops;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        // Scratch — step snapshot
-        this.activeCells = new int[ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT];
-        this.cell = new LiquidCellStruct();
-        this.below = new LiquidCellStruct();
-        this.probe = new LiquidCellStruct();
+        // Step Snapshot
+        this.activeCells = new int[WorldSetting.CHUNK_BLOCK_COUNT];
+        this.liquidCellStruct = new LiquidCellStruct();
+        this.belowLiquidCellStruct = new LiquidCellStruct();
+        this.probeLiquidCellStruct = new LiquidCellStruct();
 
-        // Scratch — one spread target per lateral direction
+        // Spread Targets
         this.targets = new LiquidCellStruct[Direction3Vector.LATERAL.length];
         this.targetLevels = new int[Direction3Vector.LATERAL.length];
         this.targetDrops = new boolean[Direction3Vector.LATERAL.length];
@@ -83,7 +83,7 @@ class LiquidFlowBranch extends BranchPackage {
 
             int cellIndex = activeCells[reverseOrder ? activeCount - 1 - i : i];
 
-            cell.set(chunkInstance, subChunkInstance, ChunkCoordinateUtility.getBlockCoordinate(cellIndex));
+            liquidCellStruct.set(chunkInstance, subChunkInstance, ChunkCoordinateUtility.getBlockCoordinate(cellIndex));
             stepCell();
         }
 
@@ -93,33 +93,35 @@ class LiquidFlowBranch extends BranchPackage {
 
     private void stepCell() {
 
-        short liquidBlockID = liquidManager.getBlock(cell);
+        short liquidBlockID = liquidManager.getBlock(liquidCellStruct);
 
         if (!liquidManager.isLiquid(liquidBlockID))
             return;
 
-        int level = liquidManager.getLevel(cell);
+        int level = liquidManager.getLevel(liquidCellStruct);
 
-        if (level <= EngineSetting.LIQUID_LEVEL_EMPTY) {
-            liquidManager.clearLiquid(cell);
+        if (level <= WorldSetting.LIQUID_LEVEL_EMPTY) {
+            liquidManager.clearLiquid(liquidCellStruct);
             return;
         }
 
-        boolean permanent = liquidManager.isPermanent(cell);
+        boolean permanent = liquidManager.isPermanent(liquidCellStruct);
+
         blocked = false;
 
         int fallen = fall(liquidBlockID, level);
         int remaining = drain(liquidBlockID, level, fallen, permanent);
 
-        if (remaining <= EngineSetting.LIQUID_LEVEL_EMPTY)
+        if (remaining <= WorldSetting.LIQUID_LEVEL_EMPTY)
             return;
 
         if (!permanent
-                && remaining <= EngineSetting.LIQUID_BASIN_TRIGGER_LEVEL
-                && liquidBasinBranch.tryFill(cell, liquidBlockID))
+                && remaining <= WorldSetting.LIQUID_BASIN_TRIGGER_LEVEL
+                && liquidBasinBranch.tryFill(liquidCellStruct, liquidBlockID))
             return;
 
         int spread = spread(liquidBlockID, remaining, permanent);
+
         drain(liquidBlockID, remaining, spread, permanent);
 
         if (fallen > 0 || spread > 0)
@@ -132,26 +134,27 @@ class LiquidFlowBranch extends BranchPackage {
 
     private int fall(short liquidBlockID, int level) {
 
-        if (!liquidManager.resolveNeighbor(cell, Direction3Vector.DOWN, below))
+        if (!liquidManager.resolveNeighbor(liquidCellStruct, Direction3Vector.DOWN, belowLiquidCellStruct))
             return 0;
 
-        int belowLevel = liquidManager.getFillableLevel(below, liquidBlockID);
+        int belowLevel = liquidManager.getFillableLevel(belowLiquidCellStruct, liquidBlockID);
 
-        if (belowLevel == EngineSetting.LIQUID_LEVEL_BLOCKED)
+        if (belowLevel == WorldSetting.LIQUID_LEVEL_BLOCKED)
             return 0;
 
-        int capacity = EngineSetting.LIQUID_LEVEL_MAX - belowLevel;
+        int capacity = WorldSetting.LIQUID_LEVEL_MAX - belowLevel;
 
         if (capacity <= 0)
             return 0;
 
-        if (!liquidManager.claimChunk(below.getChunkInstance())) {
+        if (!liquidManager.claimChunk(belowLiquidCellStruct.getChunkInstance())) {
             blocked = true;
             return 0;
         }
 
         int amount = Math.min(level, capacity);
-        liquidManager.writeLiquid(below, liquidBlockID, belowLevel + amount);
+
+        liquidManager.writeLiquid(belowLiquidCellStruct, liquidBlockID, belowLevel + amount);
 
         return amount;
     }
@@ -174,8 +177,8 @@ class LiquidFlowBranch extends BranchPackage {
 
             pool += targetLevels[i];
 
-            if (targetLevels[i] == EngineSetting.LIQUID_LEVEL_EMPTY)
-                loss = EngineSetting.LIQUID_SPREAD_LOSS;
+            if (targetLevels[i] == WorldSetting.LIQUID_LEVEL_EMPTY)
+                loss = WorldSetting.LIQUID_SPREAD_LOSS;
         }
 
         int poolSize = targetCount + 1;
@@ -186,7 +189,7 @@ class LiquidFlowBranch extends BranchPackage {
         if (budget <= 0)
             return 0;
 
-        int rate = permanent ? EngineSetting.LIQUID_LEVEL_MAX : EngineSetting.LIQUID_SPREAD_RATE;
+        int rate = permanent ? WorldSetting.LIQUID_LEVEL_MAX : WorldSetting.LIQUID_SPREAD_RATE;
 
         int delivered = 0;
 
@@ -214,22 +217,22 @@ class LiquidFlowBranch extends BranchPackage {
 
         for (int d = 0; d < Direction3Vector.LATERAL.length; d++) {
 
-            LiquidCellStruct target = targets[targetCount];
+            LiquidCellStruct targetLiquidCellStruct = targets[targetCount];
 
-            if (!liquidManager.resolveNeighbor(cell, Direction3Vector.LATERAL[d], target))
+            if (!liquidManager.resolveNeighbor(liquidCellStruct, Direction3Vector.LATERAL[d], targetLiquidCellStruct))
                 continue;
 
-            int targetLevel = liquidManager.getFillableLevel(target, liquidBlockID);
+            int targetLevel = liquidManager.getFillableLevel(targetLiquidCellStruct, liquidBlockID);
 
             if (!canSpreadInto(level, targetLevel))
                 continue;
 
-            if (!liquidManager.claimChunk(target.getChunkInstance())) {
+            if (!liquidManager.claimChunk(targetLiquidCellStruct.getChunkInstance())) {
                 blocked = true;
                 continue;
             }
 
-            boolean drop = opensOntoDrop(target, liquidBlockID);
+            boolean drop = opensOntoDrop(targetLiquidCellStruct, liquidBlockID);
 
             targetLevels[targetCount] = targetLevel;
             targetDrops[targetCount] = drop;
@@ -253,13 +256,13 @@ class LiquidFlowBranch extends BranchPackage {
 
     private boolean canSpreadInto(int level, int targetLevel) {
 
-        if (targetLevel == EngineSetting.LIQUID_LEVEL_BLOCKED)
+        if (targetLevel == WorldSetting.LIQUID_LEVEL_BLOCKED)
             return false;
 
-        if (targetLevel == EngineSetting.LIQUID_LEVEL_EMPTY)
-            return level >= EngineSetting.LIQUID_WET_MIN_LEVEL;
+        if (targetLevel == WorldSetting.LIQUID_LEVEL_EMPTY)
+            return level >= WorldSetting.LIQUID_WET_MIN_LEVEL;
 
-        return level - targetLevel >= EngineSetting.LIQUID_SPREAD_MIN_DIFFERENCE;
+        return level - targetLevel >= WorldSetting.LIQUID_SPREAD_MIN_DIFFERENCE;
     }
 
     private int keepOnlyTargetsBelowShare(int level, int targetCount) {
@@ -269,10 +272,12 @@ class LiquidFlowBranch extends BranchPackage {
         while (removed && targetCount > 0) {
 
             int pool = level;
+
             for (int i = 0; i < targetCount; i++)
                 pool += targetLevels[i];
 
             int share = pool / (targetCount + 1);
+
             removed = false;
 
             for (int i = targetCount - 1; i >= 0; i--) {
@@ -288,14 +293,14 @@ class LiquidFlowBranch extends BranchPackage {
         return targetCount;
     }
 
-    private boolean opensOntoDrop(LiquidCellStruct target, short liquidBlockID) {
+    private boolean opensOntoDrop(LiquidCellStruct targetLiquidCellStruct, short liquidBlockID) {
 
-        if (!liquidManager.resolveNeighbor(target, Direction3Vector.DOWN, probe))
+        if (!liquidManager.resolveNeighbor(targetLiquidCellStruct, Direction3Vector.DOWN, probeLiquidCellStruct))
             return false;
 
-        int dropLevel = liquidManager.getFillableLevel(probe, liquidBlockID);
+        int dropLevel = liquidManager.getFillableLevel(probeLiquidCellStruct, liquidBlockID);
 
-        return dropLevel != EngineSetting.LIQUID_LEVEL_BLOCKED && dropLevel < EngineSetting.LIQUID_LEVEL_MAX;
+        return dropLevel != WorldSetting.LIQUID_LEVEL_BLOCKED && dropLevel < WorldSetting.LIQUID_LEVEL_MAX;
     }
 
     private void swapTargets(int a, int b) {
@@ -303,15 +308,18 @@ class LiquidFlowBranch extends BranchPackage {
         if (a == b)
             return;
 
-        LiquidCellStruct target = targets[a];
+        LiquidCellStruct targetLiquidCellStruct = targets[a];
+
         targets[a] = targets[b];
-        targets[b] = target;
+        targets[b] = targetLiquidCellStruct;
 
         int targetLevel = targetLevels[a];
+
         targetLevels[a] = targetLevels[b];
         targetLevels[b] = targetLevel;
 
         boolean targetDrop = targetDrops[a];
+
         targetDrops[a] = targetDrops[b];
         targetDrops[b] = targetDrop;
     }
@@ -324,44 +332,45 @@ class LiquidFlowBranch extends BranchPackage {
             return;
 
         if (permanent) {
-            liquidManager.deactivate(cell);
+            liquidManager.deactivate(liquidCellStruct);
             return;
         }
 
-        if (liquidBasinBranch.tryFill(cell, liquidBlockID))
+        if (liquidBasinBranch.tryFill(liquidCellStruct, liquidBlockID))
             return;
 
         if (liquidBasinBranch.isBlocked())
             return;
 
-        if (level <= EngineSetting.LIQUID_EVAPORATION_LEVEL
-                && !liquidBasinBranch.isFed(cell)
+        if (level <= WorldSetting.LIQUID_EVAPORATION_LEVEL
+                && !liquidBasinBranch.isFed(liquidCellStruct)
                 && bordersDryGround(liquidBlockID)) {
             evaporate(liquidBlockID, level);
             return;
         }
 
-        liquidManager.deactivate(cell);
+        liquidManager.deactivate(liquidCellStruct);
     }
 
     private void evaporate(short liquidBlockID, int level) {
 
         long cellHash = BiomeFieldUtility.hashCell(
                 passCount,
-                ChunkCoordinateUtility.getIndex(cell.getPackedXYZ()),
-                (int) cell.getSubChunkInstance().getCoordinate());
+                ChunkCoordinateUtility.getIndex(liquidCellStruct.getPackedXYZ()),
+                (int) liquidCellStruct.getSubChunkInstance().getCoordinate());
 
-        if (BiomeFieldUtility.hash01(cellHash) >= EngineSetting.LIQUID_EVAPORATION_CHANCE)
+        if (BiomeFieldUtility.hash01(cellHash) >= WorldSetting.LIQUID_EVAPORATION_CHANCE)
             return;
 
-        liquidManager.writeLiquid(cell, liquidBlockID, level - EngineSetting.LIQUID_EVAPORATION_RATE);
+        liquidManager.writeLiquid(liquidCellStruct, liquidBlockID, level - WorldSetting.LIQUID_EVAPORATION_RATE);
     }
 
     private boolean bordersDryGround(short liquidBlockID) {
 
         for (int d = 0; d < Direction3Vector.LATERAL.length; d++)
-            if (liquidManager.resolveNeighbor(cell, Direction3Vector.LATERAL[d], probe)
-                    && liquidManager.getFillableLevel(probe, liquidBlockID) == EngineSetting.LIQUID_LEVEL_EMPTY)
+            if (liquidManager.resolveNeighbor(liquidCellStruct, Direction3Vector.LATERAL[d], probeLiquidCellStruct)
+                    && liquidManager.getFillableLevel(probeLiquidCellStruct, liquidBlockID)
+                    == WorldSetting.LIQUID_LEVEL_EMPTY)
                 return true;
 
         return false;
@@ -375,7 +384,8 @@ class LiquidFlowBranch extends BranchPackage {
             return level;
 
         int remaining = level - amount;
-        liquidManager.writeLiquid(cell, liquidBlockID, remaining);
+
+        liquidManager.writeLiquid(liquidCellStruct, liquidBlockID, remaining);
 
         return remaining;
     }

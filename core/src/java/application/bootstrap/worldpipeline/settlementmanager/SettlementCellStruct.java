@@ -1,10 +1,10 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 class SettlementCellStruct extends StructPackage {
@@ -46,8 +46,8 @@ class SettlementCellStruct extends StructPackage {
         this.site = site;
 
         // Links
-        this.links = new LayoutPlanStruct[EngineSetting.SETTLEMENT_LINK_SIDES];
-        this.linksResolved = new boolean[EngineSetting.SETTLEMENT_LINK_SIDES];
+        this.links = new LayoutPlanStruct[WorldSetting.SETTLEMENT_LINK_SIDES];
+        this.linksResolved = new boolean[WorldSetting.SETTLEMENT_LINK_SIDES];
     }
 
     // Management \\

@@ -1,6 +1,7 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeCarveStruct;
 import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
@@ -42,11 +43,11 @@ public final class TreeRasterUtility extends EngineUtility {
 
         int[] region = { regionMinX, regionMinY, regionMinZ, regionMaxX, regionMaxY, regionMaxZ };
         int[] root = { rootBlockX, rootBlockY, rootBlockZ };
-        int[] boxes = new int[EngineSetting.TREE_NODE_MAX_BOXES * EngineSetting.BOX_INT_STRIDE];
+        int[] boxes = new int[WorldSetting.TREE_NODE_MAX_BOXES * EngineSetting.BOX_INT_STRIDE];
         int[] box = new int[EngineSetting.BOX_INT_STRIDE];
         TreeNodeStruct treeNodeStruct = treeShapeStruct.getNodes();
-        int bark = partBase + EngineSetting.TREE_PART_BARK;
-        int wood = partBase + EngineSetting.TREE_PART_WOOD;
+        int bark = partBase + WorldSetting.TREE_PART_BARK;
+        int wood = partBase + WorldSetting.TREE_PART_WOOD;
         int barkDepth = treeShapeStruct.getTreeHandle().getWood().getBarkSubVoxels();
 
         for (int node = 0; node < treeNodeStruct.getCount(); node++)

@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.LatticePointStruct;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 class CaveFrameStruct extends StructPackage {
@@ -24,7 +24,7 @@ class CaveFrameStruct extends StructPackage {
     int originY;
     float latticeOffsetX;
     float latticeOffsetZ;
-    final LatticePointStruct latticePoint;
+    final LatticePointStruct latticePointStruct;
 
     // Lakes
     final CaveLakeSiteStruct[] lakeSites;
@@ -32,8 +32,8 @@ class CaveFrameStruct extends StructPackage {
 
     CaveFrameStruct() {
 
-        this.latticePoint = new LatticePointStruct();
-        this.lakeSites = new CaveLakeSiteStruct[EngineSetting.CAVE_LAKE_SITE_MAX];
+        this.latticePointStruct = new LatticePointStruct();
+        this.lakeSites = new CaveLakeSiteStruct[WorldSetting.CAVE_LAKE_SITE_MAX];
 
         for (int i = 0; i < lakeSites.length; i++)
             this.lakeSites[i] = new CaveLakeSiteStruct();
@@ -49,7 +49,6 @@ class CaveFrameStruct extends StructPackage {
         this.latticeOffsetZ = latticeOffsetZ;
     }
 
-    // The next free lake site, null once the frame holds as many as it can
     CaveLakeSiteStruct addLakeSite() {
 
         if (lakeSiteCount >= lakeSites.length)

@@ -2,7 +2,7 @@ package application.bootstrap.worldpipeline.block;
 
 import java.util.Arrays;
 
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 
 class SubBlockPaletteHandle extends BlockTypePaletteHandle {
 
@@ -19,18 +19,19 @@ class SubBlockPaletteHandle extends BlockTypePaletteHandle {
     // Constructor \\
 
     @Override
-    void constructor(int totalCells, BlockStoragePoolStruct storagePool) {
+    void constructor(int totalCells, BlockStoragePoolStruct blockStoragePoolStruct) {
 
-        super.constructor(totalCells, storagePool);
+        super.constructor(totalCells, blockStoragePoolStruct);
 
         if (masks != null)
-            Arrays.fill(masks, (byte) SubBlockUtility.MASK_FULL);
+            Arrays.fill(masks, (byte) GeometrySetting.SUB_BLOCK_MASK_FULL);
     }
 
     @Override
     void releaseStorage() {
+
         super.releaseStorage();
-        storagePool.giveBytes(masks);
+        blockStoragePoolStruct.giveBytes(masks);
         masks = null;
     }
 
@@ -39,14 +40,15 @@ class SubBlockPaletteHandle extends BlockTypePaletteHandle {
         if (masks != null)
             return;
 
-        masks = storagePool.takeBytes(totalCells);
-        Arrays.fill(masks, (byte) SubBlockUtility.MASK_FULL);
+        masks = blockStoragePoolStruct.takeBytes(totalCells);
+        Arrays.fill(masks, (byte) GeometrySetting.SUB_BLOCK_MASK_FULL);
     }
 
     // Management \\
 
     @Override
     void add(int cellIndex) {
+
         super.add(cellIndex);
         ensureMasks();
     }
@@ -57,7 +59,7 @@ class SubBlockPaletteHandle extends BlockTypePaletteHandle {
         super.remove(cellIndex);
 
         if (masks != null)
-            masks[cellIndex] = (byte) SubBlockUtility.MASK_FULL;
+            masks[cellIndex] = (byte) GeometrySetting.SUB_BLOCK_MASK_FULL;
     }
 
     @Override
@@ -72,7 +74,7 @@ class SubBlockPaletteHandle extends BlockTypePaletteHandle {
         super.clear();
 
         if (masks != null)
-            Arrays.fill(masks, (byte) SubBlockUtility.MASK_FULL);
+            Arrays.fill(masks, (byte) GeometrySetting.SUB_BLOCK_MASK_FULL);
     }
 
     // Mask \\
@@ -80,9 +82,9 @@ class SubBlockPaletteHandle extends BlockTypePaletteHandle {
     int getMask(int cellIndex) {
 
         if (!contains(cellIndex))
-            return SubBlockUtility.MASK_FULL;
+            return GeometrySetting.SUB_BLOCK_MASK_FULL;
 
-        return masks[cellIndex] & SubBlockUtility.MASK_FULL;
+        return masks[cellIndex] & GeometrySetting.SUB_BLOCK_MASK_FULL;
     }
 
     void setMask(int cellIndex, int mask) {

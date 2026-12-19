@@ -28,10 +28,11 @@ class TreeBuilder extends BuilderPackage {
     private ToolTypeManager toolTypeManager;
     private ItemDefinitionManager itemDefinitionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.textureManager = get(TextureManager.class);
         this.toolTypeManager = get(ToolTypeManager.class);
@@ -58,6 +59,7 @@ class TreeBuilder extends BuilderPackage {
         }
 
         TreeHandle treeHandle = create(TreeHandle.class);
+
         treeHandle.constructor(treeData);
         treeHandle.setImpostor(TreeImpostorArpgUtility.tryRead(treeName));
 

@@ -2,6 +2,7 @@ package application.bootstrap.oceanpipeline.exposure;
 
 import java.util.Arrays;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 
@@ -39,8 +40,8 @@ public class ExposureInstance extends InstancePackage {
     @Override
     protected void create() {
 
-        int cellCount = EngineSetting.OCEAN_EXPOSURE_GRID_SIZE * EngineSetting.OCEAN_EXPOSURE_GRID_SIZE;
-        int span = EngineSetting.OCEAN_EXPOSURE_GRID_SIZE + EngineSetting.OCEAN_EXPOSURE_BLUR_RADIUS_CELLS * 2;
+        int cellCount = OceanSetting.OCEAN_EXPOSURE_GRID_SIZE * OceanSetting.OCEAN_EXPOSURE_GRID_SIZE;
+        int span = OceanSetting.OCEAN_EXPOSURE_WINDOW_SPAN;
 
         // Values
         this.exposure = new float[cellCount];
@@ -84,6 +85,7 @@ public class ExposureInstance extends InstancePackage {
     }
 
     public void markKeys(long referenceCoordinate) {
+
         this.keysReference = referenceCoordinate;
         this.keysCurrent = true;
     }
@@ -97,7 +99,7 @@ public class ExposureInstance extends InstancePackage {
         if (shiftX == 0 && shiftZ == 0)
             return;
 
-        int size = EngineSetting.OCEAN_EXPOSURE_GRID_SIZE;
+        int size = OceanSetting.OCEAN_EXPOSURE_GRID_SIZE;
 
         for (int z = 0; z < size; z++) {
             for (int x = 0; x < size; x++) {
@@ -111,6 +113,7 @@ public class ExposureInstance extends InstancePackage {
         }
 
         float[] swap = exposure;
+
         exposure = shiftScratch;
         shiftScratch = swap;
     }
@@ -126,12 +129,14 @@ public class ExposureInstance extends InstancePackage {
 
     public float sample(float relativeX, float relativeZ) {
 
-        int size = EngineSetting.OCEAN_EXPOSURE_GRID_SIZE;
-        float cellBlocks = EngineSetting.OCEAN_EXPOSURE_CELL_BLOCKS;
+        int size = OceanSetting.OCEAN_EXPOSURE_GRID_SIZE;
+        float cellBlocks = OceanSetting.OCEAN_EXPOSURE_CELL_BLOCKS;
         float maxCell = size - 1;
 
-        float cellX = Math.max(0f, Math.min(maxCell, (relativeX - originXBlocks) / cellBlocks - 0.5f));
-        float cellZ = Math.max(0f, Math.min(maxCell, (relativeZ - originZBlocks) / cellBlocks - 0.5f));
+        float cellX = Math.max(0f,
+                Math.min(maxCell, (relativeX - originXBlocks) / cellBlocks - EngineSetting.CELL_CENTER_OFFSET));
+        float cellZ = Math.max(0f,
+                Math.min(maxCell, (relativeZ - originZBlocks) / cellBlocks - EngineSetting.CELL_CENTER_OFFSET));
 
         int x0 = (int) Math.floor(cellX);
         int z0 = (int) Math.floor(cellZ);

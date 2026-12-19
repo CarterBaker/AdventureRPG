@@ -1,11 +1,11 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -27,7 +27,7 @@ public class TreePlacementAsyncContainer extends AsyncContainerPackage {
     long chunkOriginX;
     long chunkOriginZ;
     double currentDay;
-    SurfacePointStruct home;
+    SurfacePointStruct homeSurfacePointStruct;
 
     // Sites
     ObjectArrayList<TreeSiteStruct> sites;
@@ -36,14 +36,14 @@ public class TreePlacementAsyncContainer extends AsyncContainerPackage {
     ObjectArrayList<TreeInstance> trees;
     ObjectArrayList<TreeInstance> planted;
 
-    // Ground — the anchor's ground height, TREE_GROUND_FLOODED under water
+    // Ground
     Long2IntOpenHashMap anchor2Ground;
 
     @Override
     protected void create() {
 
         // Chunk
-        this.home = new SurfacePointStruct();
+        this.homeSurfacePointStruct = new SurfacePointStruct();
 
         // Sites
         this.sites = new ObjectArrayList<>();
@@ -54,15 +54,16 @@ public class TreePlacementAsyncContainer extends AsyncContainerPackage {
 
         // Ground
         this.anchor2Ground = new Long2IntOpenHashMap();
-        this.anchor2Ground.defaultReturnValue(EngineSetting.TREE_GROUND_UNKNOWN);
+        this.anchor2Ground.defaultReturnValue(WorldSetting.TREE_GROUND_UNKNOWN);
     }
 
     @Override
     public void reset() {
+
         sites.clear();
         trees.clear();
 
-        if (anchor2Ground.size() > EngineSetting.TREE_GROUND_CACHE_MAX)
+        if (anchor2Ground.size() > WorldSetting.TREE_GROUND_CACHE_MAX)
             anchor2Ground.clear();
     }
 }

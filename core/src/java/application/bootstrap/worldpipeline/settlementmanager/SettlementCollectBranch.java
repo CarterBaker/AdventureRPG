@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementPlanStruct;
 import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
@@ -7,7 +8,6 @@ import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -96,22 +96,22 @@ class SettlementCollectBranch extends BranchPackage {
             double maxZ,
             int countX) {
 
-        int cellSize = EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
-        int window = EngineSetting.SETTLEMENT_LINK_WINDOW_CELLS;
+        int cellSize = WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        int window = WorldSetting.SETTLEMENT_LINK_WINDOW_CELLS;
         int firstX = (int) Math.floorDiv((long) Math.floor(minX), cellSize) - window;
         int lastX = (int) Math.floorDiv((long) Math.floor(maxX), cellSize) + 1;
         int firstZ = (int) Math.floorDiv((long) Math.floor(minZ), cellSize) - window;
         int lastZ = (int) Math.floorDiv((long) Math.floor(maxZ), cellSize) + 1;
         boolean globe = worldHandle.isGlobe();
-        int sides = globe ? EngineSetting.SETTLEMENT_LINK_SIDES : EngineSetting.SETTLEMENT_LINK_DIRECTIONS;
+        int sides = globe ? WorldSetting.SETTLEMENT_LINK_SIDES : WorldSetting.SETTLEMENT_LINK_DIRECTIONS;
 
         for (int cellZ = firstZ; cellZ <= lastZ; cellZ++) {
             for (int cellX = firstX; cellX <= lastX; cellX++) {
 
-                for (int direction = 0; direction < EngineSetting.SETTLEMENT_LINK_DIRECTIONS; direction++) {
+                for (int direction = 0; direction < WorldSetting.SETTLEMENT_LINK_DIRECTIONS; direction++) {
 
-                    int neighbourX = cellX + (direction == EngineSetting.SETTLEMENT_LINK_EAST ? 1 : 0);
-                    int neighbourZ = cellZ + (direction == EngineSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0);
+                    int neighbourX = cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0);
+                    int neighbourZ = cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0);
 
                     long from = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ, scratch.fold);
                     int fromSide = (direction + scratch.fold.getTurns()) & 3;
@@ -178,7 +178,7 @@ class SettlementCollectBranch extends BranchPackage {
 
         double toX = transform.mapX(to.getCenterX(), to.getCenterZ());
         double toZ = transform.mapZ(to.getCenterX(), to.getCenterZ());
-        double reach = EngineSetting.SETTLEMENT_LINK_REACH_BLOCKS;
+        double reach = WorldSetting.SETTLEMENT_LINK_REACH_BLOCKS;
 
         return Math.max(fromX, toX) + reach >= minX && Math.min(fromX, toX) - reach <= maxX
                 && Math.max(fromZ, toZ) + reach >= minZ && Math.min(fromZ, toZ) - reach <= maxZ;
@@ -196,13 +196,13 @@ class SettlementCollectBranch extends BranchPackage {
             int countX,
             int countZ) {
 
-        int cellSize = EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
-        int reach = EngineSetting.SETTLEMENT_MAX_REACH_BLOCKS;
+        int cellSize = WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        int reach = WorldSetting.SETTLEMENT_MAX_REACH_BLOCKS;
         int firstX = (int) Math.floorDiv((long) Math.floor(minX) - reach, cellSize);
         int lastX = (int) Math.floorDiv((long) Math.floor(maxX) + reach, cellSize);
         int firstZ = (int) Math.floorDiv((long) Math.floor(minZ) - reach, cellSize);
         int lastZ = (int) Math.floorDiv((long) Math.floor(maxZ) + reach, cellSize);
-        int sides = worldHandle.isGlobe() ? EngineSetting.SETTLEMENT_LINK_SIDES : EngineSetting.SETTLEMENT_LINK_DIRECTIONS;
+        int sides = worldHandle.isGlobe() ? WorldSetting.SETTLEMENT_LINK_SIDES : WorldSetting.SETTLEMENT_LINK_DIRECTIONS;
         long settlementOrder = (long) countX * countZ * sides;
 
         for (int cellZ = firstZ; cellZ <= lastZ; cellZ++) {

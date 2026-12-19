@@ -3,6 +3,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager.util;
 import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeModelStruct;
@@ -98,7 +99,7 @@ public final class TreeModelUtility extends EngineUtility {
         treeModelStruct.clear();
         gatherShape(treeShapeStruct, treeModelStruct);
         emitLevel(treeShapeStruct.getTreeHandle(), treeModelStruct, rootX, rootY, rootZ,
-                EngineSetting.TREE_LOD_FULL + 1, bark, leaves);
+                WorldSetting.TREE_LOD_FULL + 1, bark, leaves);
     }
 
     private static void emitLevel(
@@ -172,7 +173,7 @@ public final class TreeModelUtility extends EngineUtility {
             carryLeaf(treeModelStruct, leaf);
 
         float girth = TreeLodUtility.resolveGirth(level);
-        float cover = cellSize * EngineSetting.TREE_LOD_COVER_SHARE;
+        float cover = cellSize * WorldSetting.TREE_LOD_COVER_SHARE;
 
         for (int segment = 0; segment < treeModelStruct.getSegmentCount(); segment++)
             treeModelStruct.setKept(segment, treeModelStruct.getDepth(segment) == 0
@@ -251,7 +252,7 @@ public final class TreeModelUtility extends EngineUtility {
         float dx = treeModelStruct.getStartX(next) - treeModelStruct.getEndX(segment);
         float dy = treeModelStruct.getStartY(next) - treeModelStruct.getEndY(segment);
         float dz = treeModelStruct.getStartZ(next) - treeModelStruct.getEndZ(segment);
-        float reach = EngineSetting.TREE_MODEL_JOIN_BLOCKS;
+        float reach = WorldSetting.TREE_MODEL_JOIN_BLOCKS;
 
         return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
@@ -261,10 +262,10 @@ public final class TreeModelUtility extends EngineUtility {
         float radius = treeModelStruct.getStartRadius(first);
         float driftX = treeModelStruct.getEndX(segment) - treeModelStruct.getStartX(first);
         float driftZ = treeModelStruct.getEndZ(segment) - treeModelStruct.getStartZ(first);
-        float drift = radius * EngineSetting.TREE_MODEL_RUN_DRIFT_SHARE;
+        float drift = radius * WorldSetting.TREE_MODEL_RUN_DRIFT_SHARE;
 
         return driftX * driftX + driftZ * driftZ <= drift * drift
-                && treeModelStruct.getEndRadius(segment) >= radius * EngineSetting.TREE_MODEL_RUN_GIRTH_SHARE;
+                && treeModelStruct.getEndRadius(segment) >= radius * WorldSetting.TREE_MODEL_RUN_GIRTH_SHARE;
     }
 
     private static void emitRun(
@@ -282,8 +283,8 @@ public final class TreeModelUtility extends EngineUtility {
         float centerZ = rootZ + (treeModelStruct.getStartZ(first) + treeModelStruct.getEndZ(last)) * EngineSetting.HALF;
         float halfWidth = TreeImpostorUtility.resolveHalfWidth(
                 (treeModelStruct.getStartRadius(first) + treeModelStruct.getEndRadius(last)) * EngineSetting.HALF);
-        float bottom = treeModelStruct.getStartY(first) <= EngineSetting.TREE_SHARE_EPSILON
-                ? -EngineSetting.TREE_TRUNK_SINK_BLOCKS
+        float bottom = treeModelStruct.getStartY(first) <= WorldSetting.TREE_SHARE_EPSILON
+                ? -WorldSetting.TREE_TRUNK_SINK_BLOCKS
                 : Math.min(treeModelStruct.getStartY(first), treeModelStruct.getEndY(last));
         float top = Math.max(treeModelStruct.getStartY(first), treeModelStruct.getEndY(last));
 
@@ -325,7 +326,7 @@ public final class TreeModelUtility extends EngineUtility {
         float dz = treeModelStruct.getEndZ(segment) - treeModelStruct.getStartZ(segment);
         float reach = (float) Math.sqrt(dx * dx + dz * dz);
         int pieces = Math.clamp((int) Math.ceil(reach / (radius * EngineSetting.RADIUS_SIDES)), 1,
-                EngineSetting.TREE_MODEL_LIMB_PIECES);
+                WorldSetting.TREE_MODEL_LIMB_PIECES);
 
         for (int piece = 0; piece < pieces; piece++) {
 
@@ -363,8 +364,8 @@ public final class TreeModelUtility extends EngineUtility {
 
         TreeMeshUtility.emitWoodBox(
                 minX, minY, minZ, maxX, maxY, maxZ,
-                tiles[EngineSetting.TREE_PART_BARK],
-                treeHandle.getPartColors()[EngineSetting.TREE_PART_BARK],
+                tiles[WorldSetting.TREE_PART_BARK],
+                treeHandle.getPartColors()[WorldSetting.TREE_PART_BARK],
                 capped, treeModelStruct.getBox(), bark);
     }
 
@@ -400,9 +401,9 @@ public final class TreeModelUtility extends EngineUtility {
 
         return Math.max(
                 Math.max(
-                        Math.max(spanX, spanZ) / EngineSetting.TREE_LOD_CELLS_PER_AXIS[level],
-                        spanY / EngineSetting.TREE_LOD_MAX_TIERS[level]),
-                EngineSetting.TREE_MODEL_MIN_CELL_BLOCKS);
+                        Math.max(spanX, spanZ) / WorldSetting.TREE_LOD_CELLS_PER_AXIS[level],
+                        spanY / WorldSetting.TREE_LOD_MAX_TIERS[level]),
+                WorldSetting.TREE_MODEL_MIN_CELL_BLOCKS);
     }
 
     private static void emitCrown(
@@ -425,15 +426,15 @@ public final class TreeModelUtility extends EngineUtility {
         float minY = bounds[EngineSetting.AXIS_Y];
         float minZ = bounds[EngineSetting.AXIS_Z];
         int cellsX = resolveCells(bounds[EngineSetting.AXIS_COUNT + EngineSetting.AXIS_X] - minX, cellSize,
-                EngineSetting.TREE_LOD_CELLS_PER_AXIS[level]);
+                WorldSetting.TREE_LOD_CELLS_PER_AXIS[level]);
         int cellsY = resolveCells(bounds[EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Y] - minY, cellSize,
-                EngineSetting.TREE_LOD_MAX_TIERS[level]);
+                WorldSetting.TREE_LOD_MAX_TIERS[level]);
         int cellsZ = resolveCells(bounds[EngineSetting.AXIS_COUNT + EngineSetting.AXIS_Z] - minZ, cellSize,
-                EngineSetting.TREE_LOD_CELLS_PER_AXIS[level]);
+                WorldSetting.TREE_LOD_CELLS_PER_AXIS[level]);
         int cellCount = cellsX * cellsY * cellsZ;
         float[] cells = treeModelStruct.getCells();
 
-        Arrays.fill(cells, 0, cellCount * EngineSetting.TREE_MODEL_CELL_FLOATS, 0f);
+        Arrays.fill(cells, 0, cellCount * WorldSetting.TREE_MODEL_CELL_FLOATS, 0f);
 
         for (int leaf = 0; leaf < count; leaf++) {
 
@@ -442,11 +443,11 @@ public final class TreeModelUtility extends EngineUtility {
             int cellZ = Math.min((int) ((treeModelStruct.getLeafZ(leaf) - minZ) / cellSize), cellsZ - 1);
 
             addToCell(treeModelStruct, leaf,
-                    ((cellY * cellsZ + cellZ) * cellsX + cellX) * EngineSetting.TREE_MODEL_CELL_FLOATS);
+                    ((cellY * cellsZ + cellZ) * cellsX + cellX) * WorldSetting.TREE_MODEL_CELL_FLOATS);
         }
 
         for (int cell = 0; cell < cellCount; cell++)
-            emitCell(treeHandle, cells, cell * EngineSetting.TREE_MODEL_CELL_FLOATS, rootX, rootY, rootZ, leaves);
+            emitCell(treeHandle, cells, cell * WorldSetting.TREE_MODEL_CELL_FLOATS, rootX, rootY, rootZ, leaves);
     }
 
     private static int resolveCells(float span, float cellSize, int most) {
@@ -464,28 +465,28 @@ public final class TreeModelUtility extends EngineUtility {
         float highX = treeModelStruct.getLeafX(leaf) + radiusH;
         float highY = treeModelStruct.getLeafY(leaf) + radiusV;
         float highZ = treeModelStruct.getLeafZ(leaf) + radiusH;
-        boolean empty = cells[cell + EngineSetting.TREE_MODEL_CELL_COUNT] == 0f;
+        boolean empty = cells[cell + WorldSetting.TREE_MODEL_CELL_COUNT] == 0f;
 
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_X] = empty
-                ? lowX : Math.min(cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_X], lowX);
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Y] = empty
-                ? lowY : Math.min(cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Y], lowY);
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Z] = empty
-                ? lowZ : Math.min(cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Z], lowZ);
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_X] = empty
-                ? highX : Math.max(cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_X], highX);
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Y] = empty
-                ? highY : Math.max(cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Y], highY);
-        cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Z] = empty
-                ? highZ : Math.max(cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Z], highZ);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_X] = empty
+                ? lowX : Math.min(cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_X], lowX);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Y] = empty
+                ? lowY : Math.min(cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Y], lowY);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Z] = empty
+                ? lowZ : Math.min(cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Z], lowZ);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_X] = empty
+                ? highX : Math.max(cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_X], highX);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Y] = empty
+                ? highY : Math.max(cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Y], highY);
+        cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Z] = empty
+                ? highZ : Math.max(cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Z], highZ);
 
         if (empty)
-            cells[cell + EngineSetting.TREE_MODEL_CELL_SEED] = treeModelStruct.getLeafSeed(leaf);
+            cells[cell + WorldSetting.TREE_MODEL_CELL_SEED] = treeModelStruct.getLeafSeed(leaf);
 
         if (treeModelStruct.isLeafAccent(leaf))
-            cells[cell + EngineSetting.TREE_MODEL_CELL_ACCENTS]++;
+            cells[cell + WorldSetting.TREE_MODEL_CELL_ACCENTS]++;
 
-        cells[cell + EngineSetting.TREE_MODEL_CELL_COUNT]++;
+        cells[cell + WorldSetting.TREE_MODEL_CELL_COUNT]++;
     }
 
     private static void emitCell(
@@ -497,21 +498,21 @@ public final class TreeModelUtility extends EngineUtility {
             float rootZ,
             FloatArrayList leaves) {
 
-        float count = cells[cell + EngineSetting.TREE_MODEL_CELL_COUNT];
+        float count = cells[cell + WorldSetting.TREE_MODEL_CELL_COUNT];
 
         if (count == 0f)
             return;
 
-        float minX = cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_X];
-        float minY = cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Y];
-        float minZ = cells[cell + EngineSetting.TREE_MODEL_CELL_MIN_Z];
-        float maxX = cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_X];
-        float maxY = cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Y];
-        float maxZ = cells[cell + EngineSetting.TREE_MODEL_CELL_MAX_Z];
-        float reach = count > 1f ? EngineSetting.TREE_MODEL_MERGE_REACH_SHARE : 1f;
-        int part = cells[cell + EngineSetting.TREE_MODEL_CELL_ACCENTS] > count * EngineSetting.HALF
-                ? EngineSetting.TREE_PART_ACCENT
-                : EngineSetting.TREE_PART_LEAF;
+        float minX = cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_X];
+        float minY = cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Y];
+        float minZ = cells[cell + WorldSetting.TREE_MODEL_CELL_MIN_Z];
+        float maxX = cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_X];
+        float maxY = cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Y];
+        float maxZ = cells[cell + WorldSetting.TREE_MODEL_CELL_MAX_Z];
+        float reach = count > 1f ? WorldSetting.TREE_MODEL_MERGE_REACH_SHARE : 1f;
+        int part = cells[cell + WorldSetting.TREE_MODEL_CELL_ACCENTS] > count * EngineSetting.HALF
+                ? WorldSetting.TREE_PART_ACCENT
+                : WorldSetting.TREE_PART_LEAF;
         int[] tiles = treeHandle.getPartTiles();
 
         TreeMeshUtility.emitCluster(
@@ -522,14 +523,14 @@ public final class TreeModelUtility extends EngineUtility {
                 (maxY - minY) * EngineSetting.HALF * reach,
                 tiles[part],
                 treeHandle.getPartColors()[part],
-                cells[cell + EngineSetting.TREE_MODEL_CELL_SEED],
+                cells[cell + WorldSetting.TREE_MODEL_CELL_SEED],
                 leaves);
     }
 
     // Cover \\
 
     public static void markCover(FloatArrayList vertices, int start, float cover) {
-        for (int i = start + EngineSetting.TREE_VERTEX_COVER_OFFSET; i < vertices.size();
+        for (int i = start + WorldSetting.TREE_VERTEX_COVER_OFFSET; i < vertices.size();
                 i += GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT)
             vertices.set(i, cover);
     }

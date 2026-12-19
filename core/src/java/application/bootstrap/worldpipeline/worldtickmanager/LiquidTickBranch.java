@@ -1,6 +1,8 @@
 package application.bootstrap.worldpipeline.worldtickmanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
@@ -54,11 +56,11 @@ public class LiquidTickBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.intervalFrames = EngineSetting.LIQUID_TICK_INTERVAL_FRAMES;
-        this.tideRangeSquared = EngineSetting.OCEAN_TIDE_RANGE_CHUNKS * EngineSetting.OCEAN_TIDE_RANGE_CHUNKS;
+        this.intervalFrames = WorldSetting.LIQUID_TICK_INTERVAL_FRAMES;
+        this.tideRangeSquared = OceanSetting.OCEAN_TIDE_RANGE_CHUNKS * OceanSetting.OCEAN_TIDE_RANGE_CHUNKS;
 
         // State
-        this.frameCounter = EngineSetting.LIQUID_TICK_PHASE_FRAMES;
+        this.frameCounter = WorldSetting.LIQUID_TICK_PHASE_FRAMES;
         this.quadrantCursor = 0;
         this.lastQuadrantTickMillis = new long[TickQuadrant.VALUES.length];
     }
@@ -84,6 +86,7 @@ public class LiquidTickBranch extends BranchPackage {
             return false;
 
         frameCounter = 0;
+
         return true;
     }
 
@@ -95,10 +98,12 @@ public class LiquidTickBranch extends BranchPackage {
         tickTide();
 
         TickQuadrant quadrant = TickQuadrant.VALUES[quadrantCursor];
+
         quadrantCursor = (quadrantCursor + 1) % TickQuadrant.VALUES.length;
 
         long now = internal.getTime();
         long lastTick = lastQuadrantTickMillis[quadrant.ordinal()];
+
         lastQuadrantTickMillis[quadrant.ordinal()] = now;
 
         if (lastTick == 0L)
@@ -114,60 +119,60 @@ public class LiquidTickBranch extends BranchPackage {
             tickGrid((GridInstance) elements[i], delta, quadrant);
     }
 
-    private void tickGrid(GridInstance grid, float delta, TickQuadrant quadrant) {
+    private void tickGrid(GridInstance gridInstance, float delta, TickQuadrant quadrant) {
 
-        long[] loadOrder = grid.getLoadOrder();
-        int immediateSlotCount = grid.getImmediateSlotCount();
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
+        long[] loadOrder = gridInstance.getLoadOrder();
+        int immediateSlotCount = gridInstance.getImmediateSlotCount();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
 
         for (int i = 0; i < immediateSlotCount; i++) {
 
-            long chunkCoordinate = grid.getChunkCoordinateForSlot(loadOrder[i]);
+            long chunkCoordinate = gridInstance.getChunkCoordinateForSlot(loadOrder[i]);
 
             if (TickQuadrant.fromChunkCoordinate(chunkCoordinate) != quadrant)
                 continue;
 
-            ChunkInstance chunk = activeChunks.get(chunkCoordinate);
+            ChunkInstance chunkInstance = activeChunks.get(chunkCoordinate);
 
-            if (chunk != null)
-                tickChunk(chunk, delta);
+            if (chunkInstance != null)
+                tickChunk(chunkInstance, delta);
         }
     }
 
-    private void tickChunk(ChunkInstance chunk, float delta) {
+    private void tickChunk(ChunkInstance chunkInstance, float delta) {
 
-        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
-        liquidManager.beginChunkTick(chunk);
+        liquidManager.beginChunkTick(chunkInstance);
 
         try {
-            SubChunkInstance[] subChunks = chunk.getSubChunks();
+            SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
             for (int i = 0; i < subChunks.length; i++)
-                tickSubChunk(chunk, subChunks[i], delta);
+                tickSubChunk(chunkInstance, subChunks[i], delta);
 
             queueTouched(true);
         } finally {
             liquidManager.endChunkTick();
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
-    private void tickSubChunk(ChunkInstance chunk, SubChunkInstance subChunk, float delta) {
+    private void tickSubChunk(ChunkInstance chunkInstance, SubChunkInstance subChunkInstance, float delta) {
 
-        if (!subChunk.hasActiveLiquid())
+        if (!subChunkInstance.hasActiveLiquid())
             return;
 
-        subChunk.addLiquidFlowTime(delta);
+        subChunkInstance.addLiquidFlowTime(delta);
 
-        if (subChunk.getLiquidFlowAccumulator() < resolveFlowInterval(subChunk))
+        if (subChunkInstance.getLiquidFlowAccumulator() < resolveFlowInterval(subChunkInstance))
             return;
 
-        subChunk.resetLiquidFlowAccumulator();
-        liquidManager.flow(chunk, subChunk);
+        subChunkInstance.resetLiquidFlowAccumulator();
+        liquidManager.flow(chunkInstance, subChunkInstance);
     }
 
     // Tide \\
@@ -175,7 +180,7 @@ public class LiquidTickBranch extends BranchPackage {
     private void tickTide() {
 
         int surfaceLevels = tideManager.getSurfaceLevels();
-        int budget = EngineSetting.OCEAN_TIDE_CHUNKS_PER_TICK;
+        int budget = OceanSetting.OCEAN_TIDE_CHUNKS_PER_TICK;
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
         Object[] elements = grids.elements();
@@ -185,48 +190,49 @@ public class LiquidTickBranch extends BranchPackage {
             budget = tideGrid((GridInstance) elements[i], surfaceLevels, budget);
     }
 
-    private int tideGrid(GridInstance grid, int surfaceLevels, int budget) {
+    private int tideGrid(GridInstance gridInstance, int surfaceLevels, int budget) {
 
-        long[] loadOrder = grid.getLoadOrder();
-        int totalSlots = grid.getTotalSlots();
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
+        long[] loadOrder = gridInstance.getLoadOrder();
+        int totalSlots = gridInstance.getTotalSlots();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
 
         for (int i = 0; i < totalSlots && budget > 0; i++) {
 
-            GridSlotHandle slot = grid.getGridSlot(loadOrder[i]);
+            GridSlotHandle gridSlotHandle = gridInstance.getGridSlot(loadOrder[i]);
 
-            if (slot.getChunkDistanceFromCenter() > tideRangeSquared)
+            if (gridSlotHandle.getChunkDistanceFromCenter() > tideRangeSquared)
                 break;
 
-            ChunkInstance chunk = activeChunks.get(grid.getChunkCoordinateForSlot(loadOrder[i]));
+            ChunkInstance chunkInstance = activeChunks.get(gridInstance.getChunkCoordinateForSlot(loadOrder[i]));
 
-            if (chunk != null && chunk.getTideSurfaceLevels() != surfaceLevels && tideChunk(chunk, surfaceLevels))
+            if (chunkInstance != null && chunkInstance.getTideSurfaceLevels() != surfaceLevels
+                    && tideChunk(chunkInstance, surfaceLevels))
                 budget--;
         }
 
         return budget;
     }
 
-    private boolean tideChunk(ChunkInstance chunk, int surfaceLevels) {
+    private boolean tideChunk(ChunkInstance chunkInstance, int surfaceLevels) {
 
-        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return false;
 
         boolean tidal = false;
 
-        liquidManager.beginChunkTick(chunk);
+        liquidManager.beginChunkTick(chunkInstance);
 
         try {
-            if (syncContainer.getData()[ChunkData.GENERATION_DATA.index]
-                    && chunk.getTideSurfaceLevels() != surfaceLevels) {
-                tidal = liquidManager.tide(chunk, surfaceLevels);
+            if (chunkDataSyncContainer.getData()[ChunkData.GENERATION_DATA.index]
+                    && chunkInstance.getTideSurfaceLevels() != surfaceLevels) {
+                tidal = liquidManager.tide(chunkInstance, surfaceLevels);
                 queueTouched(false);
             }
         } finally {
             liquidManager.endChunkTick();
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
 
         return tidal;
@@ -234,7 +240,6 @@ public class LiquidTickBranch extends BranchPackage {
 
     // Rebuild \\
 
-    // Every subchunk the chunk tick touched queued for a rebuild — urgent for flow, behind the rest for the tide
     private void queueTouched(boolean urgent) {
 
         ObjectArrayList<ChunkInstance> touchedChunks = liquidManager.getTouchedChunks();
@@ -251,9 +256,9 @@ public class LiquidTickBranch extends BranchPackage {
         }
     }
 
-    private float resolveFlowInterval(SubChunkInstance subChunk) {
+    private float resolveFlowInterval(SubChunkInstance subChunkInstance) {
 
-        ShortOpenHashSet liquidBlockIDs = subChunk.getContainedLiquidBlockIDs();
+        ShortOpenHashSet liquidBlockIDs = subChunkInstance.getContainedLiquidBlockIDs();
         float fastestInterval = Float.MAX_VALUE;
 
         ShortIterator iterator = liquidBlockIDs.iterator();
@@ -263,10 +268,10 @@ public class LiquidTickBranch extends BranchPackage {
             BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(iterator.nextShort());
 
             float interval = Math.max(
-                    EngineSetting.LIQUID_FLOW_INTERVAL_MIN_SECONDS,
+                    WorldSetting.LIQUID_FLOW_INTERVAL_MIN_SECONDS,
                     Math.min(
-                            EngineSetting.LIQUID_FLOW_INTERVAL_MAX_SECONDS,
-                            blockHandle.getViscosity() * EngineSetting.LIQUID_VISCOSITY_TO_FLOW_SECONDS));
+                            WorldSetting.LIQUID_FLOW_INTERVAL_MAX_SECONDS,
+                            blockHandle.getViscosity() * WorldSetting.LIQUID_VISCOSITY_TO_FLOW_SECONDS));
 
             if (interval < fastestInterval)
                 fastestInterval = interval;

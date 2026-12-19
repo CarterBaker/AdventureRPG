@@ -10,6 +10,7 @@ import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.pbo.PBOInstance;
 import application.bootstrap.renderpipeline.pbomanager.PBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
@@ -24,8 +25,8 @@ import editor.bootstrap.recorderpipeline.video.AviVideoEncoderInstance;
 import editor.bootstrap.recorderpipeline.video.H264VideoEncoderInstance;
 import editor.bootstrap.recorderpipeline.video.ProresVideoEncoderInstance;
 import editor.bootstrap.recorderpipeline.video.VideoEncoderInstance;
-import editor.runtime.dev.DevContext;
 import editor.runtime.EditorSetting;
+import editor.runtime.dev.DevContext;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
@@ -128,7 +129,7 @@ public class DevRecorderExportSystem extends SystemPackage {
         this.devRecorderOverlaySystem = get(DevRecorderOverlaySystem.class);
         this.encodingThread = getThreadHandleFromThreadName(EditorSetting.RECORDER_ENCODING_THREAD_NAME);
         this.worldStreamingThread = getThreadHandleFromThreadName(EngineSetting.WORLD_STREAMING_THREAD_NAME);
-        this.macroStreamingThread = getThreadHandleFromThreadName(EngineSetting.MACRO_STREAMING_THREAD_NAME);
+        this.macroStreamingThread = getThreadHandleFromThreadName(WorldSetting.MACRO_STREAMING_THREAD_NAME);
     }
 
     @Override

@@ -22,12 +22,12 @@ public class WorldSpawnPaletteHandle extends HandlePackage {
 
     // Management \\
 
-    public void addSpawn(WorldSpawnStruct spawn) {
-        spawns.add(spawn);
+    public void addSpawn(WorldSpawnStruct worldSpawnStruct) {
+        spawns.add(worldSpawnStruct);
     }
 
-    public void removeSpawn(WorldSpawnStruct spawn) {
-        spawns.remove(spawn);
+    public void removeSpawn(WorldSpawnStruct worldSpawnStruct) {
+        spawns.remove(worldSpawnStruct);
     }
 
     public void clear() {

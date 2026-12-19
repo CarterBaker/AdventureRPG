@@ -19,7 +19,7 @@ public class MegaDumpBranch extends BranchPackage {
      */
 
     // Internal
-    private WorldRenderManager worldRenderSystem;
+    private WorldRenderManager systemWorldRenderManager;
 
     // Settings
     private int chunkBatchDataIndex;
@@ -30,7 +30,7 @@ public class MegaDumpBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.worldRenderSystem = get(WorldRenderManager.class);
+        this.systemWorldRenderManager = get(WorldRenderManager.class);
 
         // Settings
         this.chunkBatchDataIndex = ChunkData.BATCH_DATA.index;
@@ -38,36 +38,40 @@ public class MegaDumpBranch extends BranchPackage {
 
     // Dump \\
 
-    public void dumpMega(MegaChunkInstance mega, MegaDataSyncContainer sync, long megaCoord) {
+    public void dumpMega(
+            MegaChunkInstance megaChunkInstance,
+            MegaDataSyncContainer megaDataSyncContainer,
+            long megaCoord) {
 
-        if (!sync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return;
 
         try {
-            worldRenderSystem.removeMegaInstance(megaCoord);
-            clearChunkBatchFlags(mega);
-            mega.reset();
+            systemWorldRenderManager.removeMegaInstance(megaCoord);
+            clearChunkBatchFlags(megaChunkInstance);
+            megaChunkInstance.reset();
         } finally {
-            sync.release();
+            megaDataSyncContainer.release();
         }
     }
 
-    private void clearChunkBatchFlags(MegaChunkInstance mega) {
+    private void clearChunkBatchFlags(MegaChunkInstance megaChunkInstance) {
 
-        ObjectArrayList<ChunkInstance> list = mega.getBatchedChunkList();
+        ObjectArrayList<ChunkInstance> list = megaChunkInstance.getBatchedChunkList();
         Object[] elements = list.elements();
         int size = list.size();
 
         for (int i = 0; i < size; i++) {
 
-            ChunkInstance chunk = (ChunkInstance) elements[i];
-            ChunkDataSyncContainer chunkSync = chunk.getChunkDataSyncContainer();
+            ChunkInstance chunkInstance = (ChunkInstance) elements[i];
+            ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-            chunkSync.acquire();
+            chunkDataSyncContainer.acquire();
+
             try {
-                chunkSync.getData()[chunkBatchDataIndex] = false;
+                chunkDataSyncContainer.getData()[chunkBatchDataIndex] = false;
             } finally {
-                chunkSync.release();
+                chunkDataSyncContainer.release();
             }
         }
     }

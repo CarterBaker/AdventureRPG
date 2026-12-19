@@ -39,7 +39,7 @@ kernels have their own guide, `.claude/docs/KernelPipeline.md`. `.claude/CLAUDE.
 | `InstancePackage`, `HandlePackage` | Engine objects made only through `create(Class)` and set up in `constructor(...)` |
 | `AsyncContainerPackage`, `SyncContainerPackage` | Per-thread scratch (`getInstance`, `reset`); shared state behind one int lock (`tryAcquire`, `acquire`, `release`) |
 | `DataPackage`, `StructPackage` | Plain objects with Java constructors |
-| `GameEngine`, `EditorEngine`, `LauncherEngine`, `TrainerEngine`, `BenchmarkEngine` | The engines the entry points run: each creates the kernel assembly, then its bootstrap assembly and contexts |
+| `GameEngine`, `EditorEngine`, `LauncherEngine`, `TrainerEngine`, `BenchmarkEngine` | The engines the entry points run: each creates the kernel assembly, then its bootstrap assembly and contexts (the trainer's and benchmark's under `application/runtime/trainer/` and `application/runtime/benchmark/`) |
 | `EngineContext` | The platform singletons (`gl20`, `input`, the window platform), set once by the backend |
 | `EngineUtility` | Static access to the running engine for utilities: logging, `throwException`, async dispatch, camera instances |
 

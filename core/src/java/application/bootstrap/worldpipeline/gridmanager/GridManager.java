@@ -28,11 +28,11 @@ public class GridManager extends ManagerPackage {
     // Accessible \\
 
     public GridInstance buildGrid(
-            EntityInstance focalEntity,
+            EntityInstance focalEntityInstance,
             WindowInstance windowInstance,
-            FBOInstance renderTargetFbo,
-            GridRangeStruct range) {
-        return gridBuildSystem.buildGrid(focalEntity, windowInstance, renderTargetFbo, range);
+            FBOInstance renderTargetFBOInstance,
+            GridRangeStruct gridRangeStruct) {
+        return gridBuildSystem.buildGrid(focalEntityInstance, windowInstance, renderTargetFBOInstance, gridRangeStruct);
     }
 
     public void rebuildGrid(GridInstance gridInstance) {

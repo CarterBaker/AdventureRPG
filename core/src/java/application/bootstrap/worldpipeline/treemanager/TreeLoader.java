@@ -21,16 +21,16 @@ class TreeLoader extends LoaderPackage {
     // Internal
     private File root;
     private TreeManager treeManager;
-    private TreeBuilder internalBuilder;
+    private TreeBuilder treeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> treeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TreeBuilder.class);
+        this.treeBuilder = create(TreeBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class TreeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String treeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             treeName2File.put(treeName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class TreeLoader extends LoaderPackage {
     protected void load(File file) {
 
         String treeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        TreeHandle treeHandle = internalBuilder.build(file, treeName);
+        TreeHandle treeHandle = treeBuilder.build(file, treeName);
 
         if (treeHandle == null)
             throwException("Failed to build tree from: " + file.getAbsolutePath());

@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.worldtickmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 public class ComplexTickBranch extends BranchPackage {
 
@@ -24,10 +24,10 @@ public class ComplexTickBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.intervalFrames = EngineSetting.COMPLEX_TICK_INTERVAL_FRAMES;
+        this.intervalFrames = WorldSetting.COMPLEX_TICK_INTERVAL_FRAMES;
 
         // State
-        this.frameCounter = EngineSetting.COMPLEX_TICK_PHASE_FRAMES;
+        this.frameCounter = WorldSetting.COMPLEX_TICK_PHASE_FRAMES;
     }
 
     // Schedule \\
@@ -40,6 +40,7 @@ public class ComplexTickBranch extends BranchPackage {
             return false;
 
         frameCounter = 0;
+
         return true;
     }
 

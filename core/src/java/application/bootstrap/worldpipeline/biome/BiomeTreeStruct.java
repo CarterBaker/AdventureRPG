@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.biome;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeDistribution;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.registry.RegistryUtility;
 
@@ -92,8 +92,7 @@ public class BiomeTreeStruct extends StructPackage {
         return patchCoverage;
     }
 
-    // How far beyond its anchor cell a placement of this kind can stand
     public float getSpreadBlocks() {
-        return distribution == TreeDistribution.CLUSTERED ? clusterRadiusBlocks : EngineSetting.TREE_NO_SPREAD;
+        return distribution == TreeDistribution.CLUSTERED ? clusterRadiusBlocks : WorldSetting.TREE_NO_SPREAD;
     }
 }

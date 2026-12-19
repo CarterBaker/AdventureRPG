@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -23,7 +24,6 @@ import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class SettlementPlanBranch extends BranchPackage {
@@ -86,8 +86,8 @@ class SettlementPlanBranch extends BranchPackage {
 
             ArchitectureHandle architectureHandle = site.getArchitectureHandle();
             LayoutRandomStruct random = new LayoutRandomStruct(site.getSeed());
-            double centerX = site.getCenterX() + EngineSetting.BLOCK_CENTER_OFFSET;
-            double centerZ = site.getCenterZ() + EngineSetting.BLOCK_CENTER_OFFSET;
+            double centerX = site.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET;
+            double centerZ = site.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET;
             LayoutDraftStruct draft = new LayoutDraftStruct(
                     worldHandle, centerX, centerZ, site.getLayoutHandle(), architectureHandle);
             float centerY = resolveCenterY(worldHandle, centerX, centerZ);
@@ -123,7 +123,7 @@ class SettlementPlanBranch extends BranchPackage {
 
         int ground = layoutManager.probeGround(worldHandle, centerX, centerZ);
 
-        return ground == EngineSetting.LAYOUT_GROUND_FLOODED ? EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground;
+        return ground == WorldSetting.LAYOUT_GROUND_FLOODED ? WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground;
     }
 
     // Centre \\
@@ -140,13 +140,13 @@ class SettlementPlanBranch extends BranchPackage {
         ArchitectureHandle architectureHandle = site.getArchitectureHandle();
         ConstructHandle street = constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle);
         ConstructHandle center = settlementTrailBranch.drawRole(site.getLayoutHandle().getCenterRole(), random);
-        double radius = EngineSetting.SETTLEMENT_RING_MIN_RADIUS_BLOCKS;
+        double radius = WorldSetting.SETTLEMENT_RING_MIN_RADIUS_BLOCKS;
 
         if (center == null)
             return radius;
 
         LayoutLotStruct lot = layoutManager.placeLotAt(
-                draft, center, random.nextInt(0, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
+                draft, center, random.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
                 (long) Math.floor(centerX), (long) Math.floor(centerZ), centerY);
 
         if (lot == null)
@@ -156,7 +156,7 @@ class SettlementPlanBranch extends BranchPackage {
         double reachZ = Math.max(Math.abs(lot.getMinZ() - centerZ), Math.abs(lot.getMaxZ() - centerZ));
         double clear = Math.sqrt(reachX * reachX + reachZ * reachZ) + settlementTrailBranch.resolveClearance(street);
 
-        return Math.min(EngineSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS, Math.max(radius, clear));
+        return Math.min(WorldSetting.SETTLEMENT_RING_MAX_RADIUS_BLOCKS, Math.max(radius, clear));
     }
 
     private RoadPathStruct layRing(
@@ -170,7 +170,7 @@ class SettlementPlanBranch extends BranchPackage {
             float centerY) {
 
         RoadPathUtility.buildRing(
-                centerX, centerZ, ringRadius, EngineSetting.SETTLEMENT_RING_WOBBLE, random.nextSeed(),
+                centerX, centerZ, ringRadius, WorldSetting.SETTLEMENT_RING_WOBBLE, random.nextSeed(),
                 scratch.pointX, scratch.pointZ);
 
         RoadPathStruct ring = roadManager.planPath(
@@ -201,7 +201,7 @@ class SettlementPlanBranch extends BranchPackage {
         for (int spoke = 0; spoke < count; spoke++) {
 
             double angle = baseAngle + Math.PI * 2.0 * spoke / count
-                    + random.nextSigned() * EngineSetting.SETTLEMENT_SPOKE_JITTER * Math.PI / count;
+                    + random.nextSigned() * WorldSetting.SETTLEMENT_SPOKE_JITTER * Math.PI / count;
 
             laySpoke(draft, scratch, site, random, ring, centerX, centerZ, Math.cos(angle), Math.sin(angle));
         }
@@ -232,7 +232,7 @@ class SettlementPlanBranch extends BranchPackage {
 
         RoadPathStruct spoke = roadManager.planPath(
                 draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
-                ring.getPointY(start), EngineSetting.ROAD_HEIGHT_FREE);
+                ring.getPointY(start), WorldSetting.ROAD_HEIGHT_FREE);
 
         settlementTrailBranch.addRoad(draft, spoke);
         scratch.streets.add(spoke);
@@ -292,11 +292,11 @@ class SettlementPlanBranch extends BranchPackage {
         for (int branch = 0; branch < count; branch++) {
 
             RoadPathUtility.sampleAlong(spoke, spoke.getLength() * random.nextRange(
-                    EngineSetting.SETTLEMENT_BRANCH_START_FRACTION, EngineSetting.SETTLEMENT_BRANCH_END_FRACTION),
+                    WorldSetting.SETTLEMENT_BRANCH_START_FRACTION, WorldSetting.SETTLEMENT_BRANCH_END_FRACTION),
                     query);
 
             int side = random.next() < 0.5f ? -1 : 1;
-            double tilt = random.nextSigned() * EngineSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
+            double tilt = random.nextSigned() * WorldSetting.SETTLEMENT_BRANCH_TILT_RADIANS;
             double headingX = RoadPathUtility.turnHeadingX(-query.getHeadingZ() * side, query.getHeadingX() * side,
                     tilt);
             double headingZ = RoadPathUtility.turnHeadingZ(-query.getHeadingZ() * side, query.getHeadingX() * side,
@@ -317,7 +317,7 @@ class SettlementPlanBranch extends BranchPackage {
 
             RoadPathStruct lane = roadManager.planPath(
                     draft.getWorldHandle(), street, draft.getArchitectureHandle(), scratch.pointX, scratch.pointZ,
-                    startY, EngineSetting.ROAD_HEIGHT_FREE);
+                    startY, WorldSetting.ROAD_HEIGHT_FREE);
 
             settlementTrailBranch.addRoad(draft, lane);
             scratch.streets.add(lane);
@@ -339,19 +339,19 @@ class SettlementPlanBranch extends BranchPackage {
 
         RoadPathUtility.buildRing(
                 centerX, centerZ, site.getLayoutHandle().getWallRadiusBlocks(),
-                EngineSetting.SETTLEMENT_WALL_WOBBLE, random.nextSeed(), scratch.pointX, scratch.pointZ);
+                WorldSetting.SETTLEMENT_WALL_WOBBLE, random.nextSeed(), scratch.pointX, scratch.pointZ);
 
         RoadPathStruct centerline = roadManager.planPath(
                 draft.getWorldHandle(), constructManager.resolveRoad(LayoutRoadKind.STREET, architectureHandle),
                 architectureHandle, scratch.pointX, scratch.pointZ,
-                EngineSetting.ROAD_HEIGHT_FREE, EngineSetting.ROAD_HEIGHT_FREE);
+                WorldSetting.ROAD_HEIGHT_FREE, WorldSetting.ROAD_HEIGHT_FREE);
 
         cutGates(draft, scratch, site, random, centerline, wall);
         raiseTowers(draft, scratch, site, random, centerline, centerX, centerZ);
 
         draft.addWall(new LayoutWallStruct(
                 centerline, wall, scratch.gateStarts.toFloatArray(), scratch.gateEnds.toFloatArray()));
-        draft.addObstacle(centerline, wall.getHalfThicknessBlocks() + EngineSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS);
+        draft.addObstacle(centerline, wall.getHalfThicknessBlocks() + WorldSetting.LAYOUT_LOT_ROAD_GAP_BLOCKS);
     }
 
     // A gate wherever a street passes the wall, and a gatehouse over each main street there
@@ -367,7 +367,7 @@ class SettlementPlanBranch extends BranchPackage {
         RoadQueryStruct query = scratch.query;
         double crossing = street.getRoad().getHalfWidthBlocks() + wall.getHalfThicknessBlocks();
         float gateHalf = (float) settlementTrailBranch.resolveClearance(street)
-                + EngineSetting.SETTLEMENT_GATE_MARGIN_BLOCKS;
+                + WorldSetting.SETTLEMENT_GATE_MARGIN_BLOCKS;
         float length = centerline.getLength();
 
         for (int s = 1; s < scratch.streets.size(); s++) {
@@ -386,7 +386,7 @@ class SettlementPlanBranch extends BranchPackage {
             if (!scratch.spokes.contains(candidate))
                 continue;
 
-            ConstructHandle gatehouse = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_GATEHOUSE, random);
+            ConstructHandle gatehouse = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_GATEHOUSE, random);
 
             if (gatehouse == null)
                 continue;
@@ -460,10 +460,10 @@ class SettlementPlanBranch extends BranchPackage {
 
         for (float along = spacing * 0.5f; along < centerline.getLength(); along += spacing) {
 
-            if (nearGate(scratch, along, EngineSetting.SETTLEMENT_TOWER_GATE_CLEARANCE_BLOCKS))
+            if (nearGate(scratch, along, WorldSetting.SETTLEMENT_TOWER_GATE_CLEARANCE_BLOCKS))
                 continue;
 
-            ConstructHandle tower = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_WALL_TOWER, random);
+            ConstructHandle tower = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_WALL_TOWER, random);
 
             if (tower == null)
                 return;
@@ -495,10 +495,10 @@ class SettlementPlanBranch extends BranchPackage {
         for (int i = 0; i < count && !scratch.spokes.isEmpty(); i++) {
 
             RoadPathStruct spoke = scratch.spokes.get(random.nextInt(0, scratch.spokes.size() - 1));
-            ConstructHandle overpass = settlementTrailBranch.drawRole(EngineSetting.SETTLEMENT_ROLE_OVERPASS, random);
+            ConstructHandle overpass = settlementTrailBranch.drawRole(WorldSetting.SETTLEMENT_ROLE_OVERPASS, random);
 
             RoadPathUtility.sampleAlong(spoke, spoke.getLength() * random.nextRange(
-                    EngineSetting.SETTLEMENT_OVERPASS_START_FRACTION, EngineSetting.SETTLEMENT_OVERPASS_END_FRACTION),
+                    WorldSetting.SETTLEMENT_OVERPASS_START_FRACTION, WorldSetting.SETTLEMENT_OVERPASS_END_FRACTION),
                     query);
 
             if (overpass == null || query.getSpan() != RoadSpanType.GROUND)
@@ -536,10 +536,10 @@ class SettlementPlanBranch extends BranchPackage {
         for (int s = 0; s < scratch.streets.size() && queued < scratch.roleQueue.size(); s++) {
 
             RoadPathStruct path = scratch.streets.get(s);
-            float end = path.getLength() - EngineSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
+            float end = path.getLength() - WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS;
 
-            for (float along = EngineSetting.SETTLEMENT_LOT_EDGE_BLOCKS; along < end
-                    && queued < scratch.roleQueue.size(); along += EngineSetting.SETTLEMENT_LOT_STEP_BLOCKS) {
+            for (float along = WorldSetting.SETTLEMENT_LOT_EDGE_BLOCKS; along < end
+                    && queued < scratch.roleQueue.size(); along += WorldSetting.SETTLEMENT_LOT_STEP_BLOCKS) {
 
                 RoadPathUtility.sampleAlong(path, along, query);
 
@@ -557,7 +557,7 @@ class SettlementPlanBranch extends BranchPackage {
                             draft, construct, query.getCenterX(), query.getCenterZ(), query.getSurfaceY(),
                             query.getHeadingX(), query.getHeadingZ(), side, frontDistance) != null;
 
-                    if (placed || construct == null || ++attempts >= EngineSetting.SETTLEMENT_ROLE_ATTEMPTS) {
+                    if (placed || construct == null || ++attempts >= WorldSetting.SETTLEMENT_ROLE_ATTEMPTS) {
                         queued++;
                         attempts = 0;
                     }
@@ -602,7 +602,7 @@ class SettlementPlanBranch extends BranchPackage {
         for (int i = 0; i < count && !scratch.exitX.isEmpty(); i++) {
 
             int exit = random.nextInt(0, scratch.exitX.size() - 1);
-            double turn = random.nextSigned() * EngineSetting.SETTLEMENT_TRAIL_MAX_TURN_RADIANS;
+            double turn = random.nextSigned() * WorldSetting.SETTLEMENT_TRAIL_MAX_TURN_RADIANS;
             double headingX = scratch.exitHeadingX.getDouble(exit);
             double headingZ = scratch.exitHeadingZ.getDouble(exit);
 

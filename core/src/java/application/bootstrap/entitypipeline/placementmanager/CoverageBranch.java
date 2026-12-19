@@ -5,12 +5,12 @@ import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class CoverageBranch extends BranchPackage {
 
@@ -94,7 +94,7 @@ class CoverageBranch extends BranchPackage {
         CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(coverage);
 
         if (coveringHandle == null || !coveringHandle.hasDrop() || !CoverageUtility.isFull(coverage))
-            return EngineSetting.COVERING_DROP_NONE;
+            return WorldSetting.COVERING_DROP_NONE;
 
         return coveringHandle.getDropItemName();
     }

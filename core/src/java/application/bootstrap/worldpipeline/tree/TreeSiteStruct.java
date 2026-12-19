@@ -19,7 +19,7 @@ public class TreeSiteStruct extends StructPackage {
     private long registryKey;
     private long seed;
 
-    // Region — blocks from the corner of the region it was found in
+    // Region
     private int relativeX;
     private int relativeZ;
 
@@ -56,17 +56,15 @@ public class TreeSiteStruct extends StructPackage {
 
     // Room \\
 
-    // True when this site keeps its root where the other would stand — the one keeping more room, then the higher
-    // seed, then the higher key, so every site ranks every other the same way wherever it is asked
-    public boolean outranks(TreeSiteStruct other) {
+    public boolean outranks(TreeSiteStruct otherTreeSiteStruct) {
 
-        if (clearanceBlocks != other.clearanceBlocks)
-            return clearanceBlocks > other.clearanceBlocks;
+        if (clearanceBlocks != otherTreeSiteStruct.clearanceBlocks)
+            return clearanceBlocks > otherTreeSiteStruct.clearanceBlocks;
 
-        if (seed != other.seed)
-            return seed > other.seed;
+        if (seed != otherTreeSiteStruct.seed)
+            return seed > otherTreeSiteStruct.seed;
 
-        return registryKey > other.registryKey;
+        return registryKey > otherTreeSiteStruct.registryKey;
     }
 
     // Accessible \\

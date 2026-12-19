@@ -2,6 +2,7 @@ package application.bootstrap.physicspipeline.movementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
@@ -9,7 +10,6 @@ import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -175,7 +175,7 @@ class MovementSoundBranch extends BranchPackage {
         Vector3 size = entity.getSize();
         long chunkCoordinate = place.getChunkCoordinate();
         int subX = SubBlockSampleUtility.toSub(position.x + size.x * 0.5f);
-        int subY = SubBlockSampleUtility.toSub(position.y - SubBlockUtility.SIZE * 0.5f);
+        int subY = SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * 0.5f);
         int subZ = SubBlockSampleUtility.toSub(position.z + size.z * 0.5f);
 
         CoveringHandle covering = coveringManager.getCoveringHandleFromCoverage(

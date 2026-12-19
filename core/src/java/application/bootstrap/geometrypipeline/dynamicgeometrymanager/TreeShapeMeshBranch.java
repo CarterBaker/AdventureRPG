@@ -10,6 +10,7 @@ import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
 import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -72,7 +73,7 @@ public class TreeShapeMeshBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        this.chunkVAOHandle = vaoManager.getVAOHandleFromVAOName(EngineSetting.CHUNK_VAO);
+        this.chunkVAOHandle = vaoManager.getVAOHandleFromVAOName(WorldSetting.CHUNK_VAO);
     }
 
     // Build \\
@@ -95,7 +96,7 @@ public class TreeShapeMeshBranch extends BranchPackage {
             FloatArrayList leaves) {
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int margin = EngineSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
+        int margin = WorldSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
         int rootX = (int) Math.ceil(-treeShapeStruct.getMinX()) + margin;
         int rootY = (int) Math.ceil(-treeShapeStruct.getMinY()) + margin;
         int rootZ = (int) Math.ceil(-treeShapeStruct.getMinZ()) + margin;
@@ -103,7 +104,7 @@ public class TreeShapeMeshBranch extends BranchPackage {
         int sizeY = (rootY + (int) Math.ceil(treeShapeStruct.getMaxY()) + margin) * resolution;
         int sizeZ = (rootZ + (int) Math.ceil(treeShapeStruct.getMaxZ()) + margin) * resolution;
 
-        if ((long) sizeX * sizeY * sizeZ > EngineSetting.TREE_FULL_SHAPE_MAX_CELLS) {
+        if ((long) sizeX * sizeY * sizeZ > WorldSetting.TREE_FULL_SHAPE_MAX_CELLS) {
             TreeModelUtility.emitShape(treeShapeStruct, 0f, 0f, 0f, scratch.treeModelStruct, bark, leaves);
             return;
         }
@@ -112,8 +113,8 @@ public class TreeShapeMeshBranch extends BranchPackage {
 
         if (!treeShapeStruct.getNodes().isEmpty()) {
 
-            float centerX = rootX + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-            float centerZ = rootZ + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
+            float centerX = rootX + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+            float centerZ = rootZ + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
 
             TreeRasterUtility.rasterize(
                     treeShapeStruct, rootX, rootY, rootZ, 0, 0, 0, sizeX, sizeY, sizeZ, 0,

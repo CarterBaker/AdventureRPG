@@ -2,6 +2,7 @@ package application.bootstrap.oceanpipeline.turbulencemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.turbulence.TurbulenceInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
 import application.bootstrap.weatherpipeline.weather.WeatherWindowStruct;
@@ -11,6 +12,7 @@ import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.NoiseUtility;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -35,11 +37,11 @@ public class TurbulenceManager extends ManagerPackage {
     private double elapsedSeconds;
 
     // Scratch
-    private final WeatherWindowStruct windowScratch = new WeatherWindowStruct();
+    private final WeatherWindowStruct weatherWindowStruct = new WeatherWindowStruct();
     private long[] sortScratch;
     private float[] cellStrengthScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -49,6 +51,7 @@ public class TurbulenceManager extends ManagerPackage {
 
         // Scratch
         int mapCellCount = EngineSetting.WEATHER_MAP_RESOLUTION * EngineSetting.WEATHER_MAP_RESOLUTION;
+
         this.sortScratch = new long[mapCellCount];
         this.cellStrengthScratch = new float[mapCellCount];
     }
@@ -59,6 +62,30 @@ public class TurbulenceManager extends ManagerPackage {
         // Internal
         this.weatherPatternManager = get(WeatherPatternManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
+    }
+
+    // On-Demand \\
+
+    public float sampleTurbulence(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
+        return gridInstance.getTurbulenceInstance().sampleStrength(
+                toRelativeX(gridInstance, worldBlockX),
+                toRelativeZ(gridInstance, worldBlockZ));
+    }
+
+    public float toRelativeX(GridInstance gridInstance, double worldBlockX) {
+
+        double originX = (double) Coordinate2Long.unpackX(gridInstance.getActiveChunkCoordinate())
+                * EngineSetting.CHUNK_SIZE;
+
+        return (float) WorldWrapUtility.wrappedBlockDeltaX(gridInstance.getWorldHandle(), worldBlockX, originX);
+    }
+
+    public float toRelativeZ(GridInstance gridInstance, double worldBlockZ) {
+
+        double originZ = (double) Coordinate2Long.unpackY(gridInstance.getActiveChunkCoordinate())
+                * EngineSetting.CHUNK_SIZE;
+
+        return (float) WorldWrapUtility.wrappedBlockDeltaZ(gridInstance.getWorldHandle(), worldBlockZ, originZ);
     }
 
     // Update \\
@@ -79,79 +106,84 @@ public class TurbulenceManager extends ManagerPackage {
             resolveGrid((GridInstance) elements[i]);
     }
 
-    private void resolveGrid(GridInstance grid) {
+    private void resolveGrid(GridInstance gridInstance) {
 
-        TurbulenceInstance turbulence = grid.getTurbulenceInstance();
-        WeatherInstance localWeather = grid.getWeatherInstance();
+        TurbulenceInstance turbulenceInstance = gridInstance.getTurbulenceInstance();
+        WeatherInstance localWeatherInstance = gridInstance.getWeatherInstance();
 
-        float ambientStrength = localWeather.isConfigured()
-                ? computeStrength(localWeather, EngineSetting.WEATHER_LOCAL_KEY_SEED)
+        float ambientStrength = localWeatherInstance.isConfigured()
+                ? computeStrength(localWeatherInstance, EngineSetting.WEATHER_LOCAL_KEY_SEED)
                 : 0f;
-        float ambientWeatherStrength = localWeather.isConfigured()
-                ? computeWeatherStrength(localWeather)
+        float ambientWeatherStrength = localWeatherInstance.isConfigured()
+                ? computeWeatherStrength(localWeatherInstance)
                 : 0f;
 
-        turbulence.beginField(ambientStrength);
+        turbulenceInstance.beginField(ambientStrength);
 
-        resolveCells(turbulence, grid, ambientWeatherStrength);
+        resolveCells(turbulenceInstance, gridInstance, ambientWeatherStrength);
     }
 
     // Cells \\
 
-    private void resolveCells(TurbulenceInstance turbulence, GridInstance grid, float ambientWeatherStrength) {
+    private void resolveCells(
+            TurbulenceInstance turbulenceInstance,
+            GridInstance gridInstance,
+            float ambientWeatherStrength) {
 
         if (!weatherPatternManager.hasActiveMap())
             return;
 
-        weatherPatternManager.resolveWindow(grid, windowScratch);
+        weatherPatternManager.resolveWindow(gridInstance, weatherWindowStruct);
 
         int resolution = weatherPatternManager.getMapResolution();
         float cellSizeBlocks = weatherPatternManager.getCellSizeBlocks();
-        float rangeBlocks = EngineSetting.OCEAN_TURBULENCE_WEATHER_RANGE_CELLS * cellSizeBlocks;
+        float rangeBlocks = OceanSetting.OCEAN_TURBULENCE_WEATHER_RANGE_CELLS * cellSizeBlocks;
         int candidateCount = 0;
 
         for (int z = 0; z < resolution; z++) {
             for (int x = 0; x < resolution; x++) {
 
-                WeatherInstance cell = weatherPatternManager.getCell(windowScratch, x, z);
+                WeatherInstance cellWeatherInstance = weatherPatternManager.getCell(weatherWindowStruct, x, z);
 
-                if (cell == null)
+                if (cellWeatherInstance == null)
                     continue;
 
-                float centerX = (x + 0.5f) * cellSizeBlocks - windowScratch.getMapOriginXBlocks();
-                float centerZ = (z + 0.5f) * cellSizeBlocks - windowScratch.getMapOriginZBlocks();
+                float centerX = (x + EngineSetting.CELL_CENTER_OFFSET) * cellSizeBlocks
+                        - weatherWindowStruct.getMapOriginXBlocks();
+                float centerZ = (z + EngineSetting.CELL_CENTER_OFFSET) * cellSizeBlocks
+                        - weatherWindowStruct.getMapOriginZBlocks();
                 float distanceBlocks = (float) Math.sqrt(centerX * centerX + centerZ * centerZ);
 
                 if (distanceBlocks >= rangeBlocks)
                     continue;
 
-                if (Math.abs(computeWeatherStrength(cell) - ambientWeatherStrength)
-                        <= EngineSetting.OCEAN_TURBULENCE_STRENGTH_EPSILON)
+                if (Math.abs(computeWeatherStrength(cellWeatherInstance) - ambientWeatherStrength)
+                        <= OceanSetting.OCEAN_TURBULENCE_STRENGTH_EPSILON)
                     continue;
 
                 int index = z * resolution + x;
-                cellStrengthScratch[index] = computeStrength(cell, cell.getCellKey());
-                sortScratch[candidateCount++] = ((long) Float.floatToRawIntBits(distanceBlocks) << 32)
-                        | (index & 0xFFFFFFFFL);
+
+                cellStrengthScratch[index] = computeStrength(cellWeatherInstance, cellWeatherInstance.getCellKey());
+                sortScratch[candidateCount++] = Coordinate2Long.pack(Float.floatToRawIntBits(distanceBlocks), index);
             }
         }
 
         Arrays.sort(sortScratch, 0, candidateCount);
 
-        float radiusBlocks = cellSizeBlocks * EngineSetting.OCEAN_TURBULENCE_WEATHER_CELL_RADIUS_RATIO;
+        float radiusBlocks = cellSizeBlocks * OceanSetting.OCEAN_TURBULENCE_WEATHER_CELL_RADIUS_RATIO;
 
         for (int i = 0; i < candidateCount; i++) {
 
-            int index = (int) (sortScratch[i] & 0xFFFFFFFFL);
-            float distanceBlocks = Float.intBitsToFloat((int) (sortScratch[i] >>> 32));
+            int index = Coordinate2Long.unpackY(sortScratch[i]);
+            float distanceBlocks = Float.intBitsToFloat(Coordinate2Long.unpackX(sortScratch[i]));
             int x = index % resolution;
             int z = index / resolution;
 
-            boolean added = turbulence.addCell(
-                    (x + 0.5f) * cellSizeBlocks - windowScratch.getMapOriginXBlocks(),
-                    (z + 0.5f) * cellSizeBlocks - windowScratch.getMapOriginZBlocks(),
+            boolean added = turbulenceInstance.addCell(
+                    (x + EngineSetting.CELL_CENTER_OFFSET) * cellSizeBlocks - weatherWindowStruct.getMapOriginXBlocks(),
+                    (z + EngineSetting.CELL_CENTER_OFFSET) * cellSizeBlocks - weatherWindowStruct.getMapOriginZBlocks(),
                     radiusBlocks,
-                    EngineSetting.OCEAN_TURBULENCE_CELL_WEIGHT * resolveRangeFade(distanceBlocks, rangeBlocks),
+                    OceanSetting.OCEAN_TURBULENCE_CELL_WEIGHT * resolveRangeFade(distanceBlocks, rangeBlocks),
                     cellStrengthScratch[index]);
 
             if (!added)
@@ -161,63 +193,45 @@ public class TurbulenceManager extends ManagerPackage {
 
     private float resolveRangeFade(float distanceBlocks, float rangeBlocks) {
 
-        float fadeStart = rangeBlocks * EngineSetting.OCEAN_TURBULENCE_WEATHER_FADE_START_RATIO;
+        float fadeStart = rangeBlocks * OceanSetting.OCEAN_TURBULENCE_WEATHER_FADE_START_RATIO;
         float t = Math.max(0f, Math.min(1f, (distanceBlocks - fadeStart) / Math.max(rangeBlocks - fadeStart, 1f)));
 
-        return 1f - t * t * (3f - 2f * t);
+        return 1f - CurveUtility.smoothstep(t);
     }
 
-    private float computeStrength(WeatherInstance weather, long gustKey) {
+    private float computeStrength(WeatherInstance weatherInstance, long gustKey) {
 
         float gust = NoiseUtility.noise2(
-                EngineSetting.OCEAN_TURBULENCE_SEED ^ gustKey,
-                elapsedSeconds * EngineSetting.OCEAN_TURBULENCE_GUST_FREQUENCY,
+                OceanSetting.OCEAN_TURBULENCE_SEED ^ gustKey,
+                elapsedSeconds * OceanSetting.OCEAN_TURBULENCE_GUST_FREQUENCY,
                 0.0);
 
-        float strength = computeWeatherStrength(weather)
-                * (1f + gust * EngineSetting.OCEAN_TURBULENCE_GUST_VARIANCE);
+        float strength = computeWeatherStrength(weatherInstance)
+                * (1f + gust * OceanSetting.OCEAN_TURBULENCE_GUST_VARIANCE);
 
-        return Math.max(0f, Math.min(EngineSetting.OCEAN_TURBULENCE_MAX_STRENGTH, strength));
+        return Math.max(0f, Math.min(OceanSetting.OCEAN_TURBULENCE_MAX_STRENGTH, strength));
     }
 
-    private float computeWeatherStrength(WeatherInstance weather) {
+    private float computeWeatherStrength(WeatherInstance weatherInstance) {
 
-        float windStrength = weather.getBlendedWindSpeedScale() * weather.getBlendedWindTurbulenceScale()
-                * EngineSetting.OCEAN_TURBULENCE_WIND_WEIGHT;
-        float rainStrength = weather.getBlendedPrecipitationIntensity()
-                * EngineSetting.OCEAN_TURBULENCE_PRECIPITATION_WEIGHT;
+        float windStrength = weatherInstance.getBlendedWindSpeedScale()
+                * weatherInstance.getBlendedWindTurbulenceScale()
+                * OceanSetting.OCEAN_TURBULENCE_WIND_WEIGHT;
+        float rainStrength = weatherInstance.getBlendedPrecipitationIntensity()
+                * OceanSetting.OCEAN_TURBULENCE_PRECIPITATION_WEIGHT;
 
         return windStrength + rainStrength;
-    }
-
-    // On-Demand \\
-
-    public float sampleTurbulence(GridInstance grid, double worldBlockX, double worldBlockZ) {
-        return grid.getTurbulenceInstance().sampleStrength(
-                toRelativeX(grid, worldBlockX),
-                toRelativeZ(grid, worldBlockZ));
-    }
-
-    public float toRelativeX(GridInstance grid, double worldBlockX) {
-
-        double originX = (double) Coordinate2Long.unpackX(grid.getActiveChunkCoordinate()) * EngineSetting.CHUNK_SIZE;
-
-        return (float) WorldWrapUtility.wrappedBlockDeltaX(grid.getWorldHandle(), worldBlockX, originX);
-    }
-
-    public float toRelativeZ(GridInstance grid, double worldBlockZ) {
-
-        double originZ = (double) Coordinate2Long.unpackY(grid.getActiveChunkCoordinate()) * EngineSetting.CHUNK_SIZE;
-
-        return (float) WorldWrapUtility.wrappedBlockDeltaZ(grid.getWorldHandle(), worldBlockZ, originZ);
     }
 
     // Grid Factory \\
 
     public TurbulenceInstance createTurbulenceInstance() {
-        TurbulenceInstance instance = create(TurbulenceInstance.class);
-        instance.constructor();
-        return instance;
+
+        TurbulenceInstance turbulenceInstance = create(TurbulenceInstance.class);
+
+        turbulenceInstance.constructor();
+
+        return turbulenceInstance;
     }
 
     // Accessible \\

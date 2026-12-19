@@ -2,13 +2,13 @@ package application.bootstrap.worldpipeline.treemanager;
 
 import java.nio.ByteBuffer;
 
-import org.lwjgl.system.MemoryUtil;
-
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.graphics.gl.GL40;
 import engine.root.EngineContext;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import org.lwjgl.system.MemoryUtil;
 
 final class TreeImpostorGLSLUtility extends EngineUtility {
 
@@ -27,7 +27,7 @@ final class TreeImpostorGLSLUtility extends EngineUtility {
 
         GL40 gl = EngineContext.gl40;
         int handle = EngineContext.gl20.glGenTexture();
-        int size = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
+        int size = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         int levels = Integer.numberOfTrailingZeros(size) + 1;
 
         if (handle == EngineSetting.GL_HANDLE_NONE)
@@ -55,7 +55,6 @@ final class TreeImpostorGLSLUtility extends EngineUtility {
         return handle;
     }
 
-    // One species' chain written into its layer from a direct buffer holding it from position zero
     static void uploadLayer(int handle, int layer, ByteBuffer chain) {
 
         GL40 gl = EngineContext.gl40;
@@ -63,7 +62,7 @@ final class TreeImpostorGLSLUtility extends EngineUtility {
 
         gl.glBindTexture(EngineSetting.GL_TEXTURE_2D_ARRAY, handle);
 
-        for (int level = 0, edge = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS; edge >= 1; level++, edge >>= 1) {
+        for (int level = 0, edge = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS; edge >= 1; level++, edge >>= 1) {
 
             int bytes = TextureCompressionUtility.getLevelBytes(edge, edge);
 

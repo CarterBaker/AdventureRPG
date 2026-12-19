@@ -2,6 +2,7 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -58,7 +59,7 @@ public class DynamicGeometryManager extends ManagerPackage {
     public void bindBlockManager(BlockManager blockManager) {
 
         this.blockManager = blockManager;
-        this.airBlockHandle = blockManager.getBlockHandleFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockHandle = blockManager.getBlockHandleFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     public void bindBiomeManager(BiomeManager biomeManager) {

@@ -27,9 +27,9 @@ public class WorldSpawnStruct extends StructPackage {
     // NPC
     private final short npcID;
 
-    // Home — the construct a household lives in, null for a spot set by hand
-    private final ConstructHandle home;
-    private final ArchitectureHandle architecture;
+    // Home
+    private final ConstructHandle homeConstructHandle;
+    private final ArchitectureHandle architectureHandle;
     private final int quarterTurns;
     private final int originX;
     private final int originZ;
@@ -39,19 +39,17 @@ public class WorldSpawnStruct extends StructPackage {
 
     // Constructor \\
 
-    // A spot set by hand, holding one being
     public WorldSpawnStruct(int blockX, int blockY, int blockZ, short npcID) {
         this(blockX, blockY, blockZ, npcID, null, null, 0, 0, 0, 0L, 0L, 0);
     }
 
-    // A home, holding a household
     public WorldSpawnStruct(
             int blockX,
             int blockY,
             int blockZ,
             short npcID,
-            ConstructHandle home,
-            ArchitectureHandle architecture,
+            ConstructHandle homeConstructHandle,
+            ArchitectureHandle architectureHandle,
             int quarterTurns,
             int originX,
             int originZ,
@@ -68,8 +66,8 @@ public class WorldSpawnStruct extends StructPackage {
         this.npcID = npcID;
 
         // Home
-        this.home = home;
-        this.architecture = architecture;
+        this.homeConstructHandle = homeConstructHandle;
+        this.architectureHandle = architectureHandle;
         this.quarterTurns = quarterTurns;
         this.originX = originX;
         this.originZ = originZ;
@@ -97,16 +95,15 @@ public class WorldSpawnStruct extends StructPackage {
     }
 
     public boolean isHome() {
-        return home != null;
+        return homeConstructHandle != null;
     }
 
     public ConstructHandle getHome() {
-        return home;
+        return homeConstructHandle;
     }
 
-    // The architecture the home was built in, null for its own blocks
     public ArchitectureHandle getArchitecture() {
-        return architecture;
+        return architectureHandle;
     }
 
     public int getQuarterTurns() {

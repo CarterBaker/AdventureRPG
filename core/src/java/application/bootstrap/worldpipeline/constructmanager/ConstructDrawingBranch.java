@@ -4,6 +4,7 @@ import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -94,28 +95,28 @@ class ConstructDrawingBranch extends BranchPackage {
 
         for (int storey = 0; storey < storeyCount; storey++)
             wear(storeysArpg.get(storey).getAsObject(), toBaseY(storey), storey == storeyCount - 1,
-                    nameSeed ^ EngineSetting.CONSTRUCT_DRAWING_WEAR_SALT);
+                    nameSeed ^ WorldSetting.CONSTRUCT_DRAWING_WEAR_SALT);
 
         return block2Octants;
     }
 
     private int toBaseY(int storey) {
-        return storey * EngineSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
+        return storey * WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
     }
 
     private void layStorey(ArpgObjectStruct storeyArpg, int baseY) {
 
-        int storeyTop = EngineSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS - 1;
+        int storeyTop = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS - 1;
 
         layColumns(storeyArpg, "floors", baseY, 0, 0, ConstructDrawingRole.FLOOR.getCode());
         layColumns(storeyArpg, "walls", baseY, 1, storeyTop, ConstructDrawingRole.WALL.getCode());
-        layColumns(storeyArpg, "half_walls", baseY, 1, EngineSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS,
+        layColumns(storeyArpg, "half_walls", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_HALF_WALL_OCTANTS,
                 ConstructDrawingRole.WALL.getCode());
-        layColumns(storeyArpg, "railings", baseY, 1, EngineSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
+        layColumns(storeyArpg, "railings", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_RAILING_OCTANTS,
                 ConstructDrawingRole.BEAM.getCode());
-        layColumns(storeyArpg, "windows", baseY, EngineSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT,
-                EngineSetting.CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT, ConstructDrawingRole.WINDOW.getCode());
-        layColumns(storeyArpg, "doorways", baseY, 1, EngineSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS, 0);
+        layColumns(storeyArpg, "windows", baseY, WorldSetting.CONSTRUCT_DRAWING_WINDOW_SILL_OCTANT,
+                WorldSetting.CONSTRUCT_DRAWING_WINDOW_TOP_OCTANT, ConstructDrawingRole.WINDOW.getCode());
+        layColumns(storeyArpg, "doorways", baseY, 1, WorldSetting.CONSTRUCT_DRAWING_DOORWAY_OCTANTS, 0);
     }
 
     // Lays a role, or none, into every listed cell from one height above the storey's floor to another, both included
@@ -152,18 +153,18 @@ class ConstructDrawingBranch extends BranchPackage {
         if (stairs == null)
             return;
 
-        int run = EngineSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
+        int run = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
         int code = ConstructDrawingRole.STAIR.getCode();
 
         for (int i = 0; i < stairs.size(); i++) {
 
             int stair = stairs.getInt(i);
             int turn = validateTurn(toData(stair), constructName);
-            int stepX = EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn];
-            int stepZ = EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn];
+            int stepX = WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn];
+            int stepZ = WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn];
 
-            for (int across = 0; across < EngineSetting.CONSTRUCT_DRAWING_STAIR_WIDTH_OCTANTS; across++)
-                for (int along = -EngineSetting.CONSTRUCT_DRAWING_STAIR_HEADROOM_OCTANTS; along < run; along++) {
+            for (int across = 0; across < WorldSetting.CONSTRUCT_DRAWING_STAIR_WIDTH_OCTANTS; across++)
+                for (int along = -WorldSetting.CONSTRUCT_DRAWING_STAIR_HEADROOM_OCTANTS; along < run; along++) {
 
                     int u = toU(stair) + stepX * along - stepZ * across;
                     int v = toV(stair) + stepZ * along + stepX * across;
@@ -191,25 +192,25 @@ class ConstructDrawingBranch extends BranchPackage {
             ArpgObjectStruct roofArpg = element.getAsObject();
             ConstructRoofKind kind = ArpgUtility.getEnum(roofArpg, "kind", ConstructRoofKind.class,
                     ConstructRoofKind.GABLE);
-            float pitch = ArpgUtility.getFloat(roofArpg, "pitch", EngineSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH);
+            float pitch = ArpgUtility.getFloat(roofArpg, "pitch", WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH);
             int turn = validateTurn(ArpgUtility.getInt(roofArpg, "turn", 0), constructName);
             ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, "cells", ArpgBufferType.INT32);
 
-            if (pitch < EngineSetting.CONSTRUCT_DRAWING_MIN_PITCH || pitch > EngineSetting.CONSTRUCT_DRAWING_MAX_PITCH)
+            if (pitch < WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH || pitch > WorldSetting.CONSTRUCT_DRAWING_MAX_PITCH)
                 throwException("Construct \"" + constructName + "\" draws a roof of pitch " + pitch + " — a roof "
-                        + "rises from " + EngineSetting.CONSTRUCT_DRAWING_MIN_PITCH + " to "
-                        + EngineSetting.CONSTRUCT_DRAWING_MAX_PITCH + " octants for every octant it runs.");
+                        + "rises from " + WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH + " to "
+                        + WorldSetting.CONSTRUCT_DRAWING_MAX_PITCH + " octants for every octant it runs.");
 
             roofCells.clear();
 
             for (int i = 0; i < cells.size(); i++)
-                roofCells.add(cells.getInt(i) & EngineSetting.CONSTRUCT_DRAWING_POSITION_MASK);
+                roofCells.add(cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK);
 
             int fill = Math.max(0, (int) Math.ceil(pitch) - 1);
 
             for (int i = 0; i < cells.size(); i++)
                 layRoofCell(
-                        cells.getInt(i) & EngineSetting.CONSTRUCT_DRAWING_POSITION_MASK,
+                        cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK,
                         kind, turn, pitch, fill, baseY);
         }
     }
@@ -241,9 +242,9 @@ class ConstructDrawingBranch extends BranchPackage {
 
         for (int i = 0; i < kind.getSlopeCount(); i++) {
 
-            int slopeTurn = (turn + kind.getSlopeTurn(i)) % EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
-            int stepX = EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_X[slopeTurn];
-            int stepZ = EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[slopeTurn];
+            int slopeTurn = (turn + kind.getSlopeTurn(i)) % WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT;
+            int stepX = WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[slopeTurn];
+            int stepZ = WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[slopeTurn];
             int steps = 0;
 
             while (steps < distance && roofCells.contains(toCell(u + stepX * (steps + 1), v + stepZ * (steps + 1))))
@@ -257,10 +258,10 @@ class ConstructDrawingBranch extends BranchPackage {
 
     private boolean isRoofEdge(int u, int v) {
 
-        for (int turn = 0; turn < EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
+        for (int turn = 0; turn < WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT; turn++)
             if (!roofCells.contains(toCell(
-                    u + EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
-                    v + EngineSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn])))
+                    u + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_X[turn],
+                    v + WorldSetting.CONSTRUCT_DRAWING_TURN_STEP_Z[turn])))
                 return true;
 
         return false;
@@ -277,7 +278,7 @@ class ConstructDrawingBranch extends BranchPackage {
         if (worn == null)
             return;
 
-        int storeyHeight = EngineSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
+        int storeyHeight = WorldSetting.CONSTRUCT_DRAWING_STOREY_OCTANTS;
         int topY = last ? topOctantY : baseY + storeyHeight - 1;
 
         for (int i = 0; i < worn.size(); i++) {
@@ -285,14 +286,14 @@ class ConstructDrawingBranch extends BranchPackage {
             int cell = worn.getInt(i);
             int u = toU(cell);
             int v = toV(cell);
-            float amount = (float) toData(cell) / EngineSetting.CONSTRUCT_DRAWING_WEAR_MAX;
+            float amount = (float) toData(cell) / WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX;
             long cellSeed = BiomeFieldUtility.hashCell(seed, u, v);
 
             for (int y = baseY; y <= topY; y++) {
 
                 float rise = Math.min(1f, (float) (y - baseY) / (storeyHeight - 1));
-                float chance = amount * (EngineSetting.CONSTRUCT_DRAWING_WEAR_FLOOR_SHARE
-                        + EngineSetting.CONSTRUCT_DRAWING_WEAR_HEIGHT_SHARE * rise);
+                float chance = amount * (WorldSetting.CONSTRUCT_DRAWING_WEAR_FLOOR_SHARE
+                        + WorldSetting.CONSTRUCT_DRAWING_WEAR_HEIGHT_SHARE * rise);
 
                 if (BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(cellSeed, y, 0)) < chance)
                     setOctant(u, y, v, 0);
@@ -347,8 +348,8 @@ class ConstructDrawingBranch extends BranchPackage {
     private void setOctant(int u, int y, int v, int code) {
 
         long block = Coordinate3Long.pack(u >> 1, y >> 1, v >> 1);
-        int shift = SubBlockUtility.getOctant(u & 1, y & 1, v & 1) * EngineSetting.CONSTRUCT_DRAWING_ROLE_BITS;
-        int octants = (block2Octants.get(block) & ~(EngineSetting.CONSTRUCT_DRAWING_ROLE_MASK << shift))
+        int shift = SubBlockUtility.getOctant(u & 1, y & 1, v & 1) * WorldSetting.CONSTRUCT_DRAWING_ROLE_BITS;
+        int octants = (block2Octants.get(block) & ~(WorldSetting.CONSTRUCT_DRAWING_ROLE_MASK << shift))
                 | (code << shift);
 
         if (octants == 0) {
@@ -370,33 +371,33 @@ class ConstructDrawingBranch extends BranchPackage {
 
     private int validateTurn(int turn, String constructName) {
 
-        if (turn < 0 || turn >= EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)
+        if (turn < 0 || turn >= WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)
             throwException("Construct \"" + constructName + "\" draws something turned " + turn
-                    + " quarter turns, outside 0 to " + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + ".");
+                    + " quarter turns, outside 0 to " + (WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + ".");
 
         return turn;
     }
 
     private int toU(int cell) {
-        return cell & EngineSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        return cell & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
     }
 
     private int toV(int cell) {
-        return (cell >>> EngineSetting.CONSTRUCT_DRAWING_CELL_BITS) & EngineSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        return (cell >>> WorldSetting.CONSTRUCT_DRAWING_CELL_BITS) & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
     }
 
     private int toData(int cell) {
-        return (cell >>> EngineSetting.CONSTRUCT_DRAWING_DATA_SHIFT) & EngineSetting.CONSTRUCT_DRAWING_DATA_MASK;
+        return (cell >>> WorldSetting.CONSTRUCT_DRAWING_DATA_SHIFT) & WorldSetting.CONSTRUCT_DRAWING_DATA_MASK;
     }
 
     // A cell off the drawing's edge packs to none the drawing holds
     private int toCell(int u, int v) {
 
-        int cellMask = EngineSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        int cellMask = WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
 
         if (u < 0 || v < 0 || u > cellMask || v > cellMask)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        return u | (v << EngineSetting.CONSTRUCT_DRAWING_CELL_BITS);
+        return u | (v << WorldSetting.CONSTRUCT_DRAWING_CELL_BITS);
     }
 }

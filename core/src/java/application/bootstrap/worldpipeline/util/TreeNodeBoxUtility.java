@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -20,101 +21,97 @@ public final class TreeNodeBoxUtility extends EngineUtility {
      * clipped on its cut axis.
      */
 
-    private static final int BLOCK = EngineSetting.SUB_VOXEL_RESOLUTION;
-    private static final int CENTER = EngineSetting.SUB_VOXEL_RESOLUTION / 2;
-    private static final int AXES = EngineSetting.AXIS_COUNT;
-    private static final int STRIDE = EngineSetting.BOX_INT_STRIDE;
-
     // Boxes \\
 
-    // Writes the node's boxes into out, BOX_INT_STRIDE ints each, and returns how many it wrote — out holds
-    // TREE_NODE_MAX_BOXES boxes; an empty box is never written
-    public static int resolveBoxes(TreeNodeStruct nodes, int node, int inset, int[] out) {
+    public static int resolveBoxes(TreeNodeStruct treeNodeStruct, int node, int inset, int[] out) {
 
-        int radius = nodes.getRadius(node);
+        int radius = treeNodeStruct.getRadius(node);
 
-        if (radius > CENTER) {
+        if (radius > WorldSetting.TREE_NODE_BOX_CENTER) {
 
-            for (int axis = 0; axis < AXES; axis++) {
-                out[axis] = isJoinedThick(nodes, node, axis, false)
-                        ? resolveInset(nodes, node, axis, false, inset)
-                        : CENTER - radius + inset;
-                out[axis + AXES] = isJoinedThick(nodes, node, axis, true)
-                        ? BLOCK - resolveInset(nodes, node, axis, true, inset)
-                        : CENTER + radius - inset;
+            for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+                out[axis] = isJoinedThick(treeNodeStruct, node, axis, false)
+                        ? resolveInset(treeNodeStruct, node, axis, false, inset)
+                        : WorldSetting.TREE_NODE_BOX_CENTER - radius + inset;
+                out[axis + EngineSetting.AXIS_COUNT] = isJoinedThick(treeNodeStruct, node, axis, true)
+                        ? EngineSetting.SUB_VOXEL_RESOLUTION - resolveInset(treeNodeStruct, node, axis, true, inset)
+                        : WorldSetting.TREE_NODE_BOX_CENTER + radius - inset;
             }
 
-            return keep(nodes, node, out, 0);
+            return keep(treeNodeStruct, node, out, 0);
         }
 
-        for (int axis = 0; axis < AXES; axis++) {
-            out[axis] = CENTER - radius + resolveInset(nodes, node, axis, false, inset);
-            out[axis + AXES] = CENTER + radius - resolveInset(nodes, node, axis, true, inset);
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
+            out[axis] = WorldSetting.TREE_NODE_BOX_CENTER - radius
+                    + resolveInset(treeNodeStruct, node, axis, false, inset);
+            out[axis + EngineSetting.AXIS_COUNT] = WorldSetting.TREE_NODE_BOX_CENTER + radius
+                    - resolveInset(treeNodeStruct, node, axis, true, inset);
         }
 
-        int count = keep(nodes, node, out, 0);
+        int count = keep(treeNodeStruct, node, out, 0);
 
-        if (radius == CENTER)
+        if (radius == WorldSetting.TREE_NODE_BOX_CENTER)
             return count;
 
-        for (int axis = 0; axis < AXES; axis++)
-            for (int side = 0; side < 2; side++) {
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
+            for (int side = 0; side < EngineSetting.SIGNS_PER_AXIS; side++) {
 
                 boolean positive = side == 1;
-                int neighbor = nodes.getNeighbor(node, axis, positive);
+                int neighbor = treeNodeStruct.getNeighbor(node, axis, positive);
 
                 if (neighbor == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
-                int arm = Math.min(radius, nodes.getRadius(neighbor)) - inset;
-                int base = count * STRIDE;
+                int arm = Math.min(radius, treeNodeStruct.getRadius(neighbor)) - inset;
+                int base = count * EngineSetting.BOX_INT_STRIDE;
 
-                for (int other = 0; other < AXES; other++) {
-                    out[base + other] = CENTER - arm;
-                    out[base + other + AXES] = CENTER + arm;
+                for (int other = 0; other < EngineSetting.AXIS_COUNT; other++) {
+                    out[base + other] = WorldSetting.TREE_NODE_BOX_CENTER - arm;
+                    out[base + other + EngineSetting.AXIS_COUNT] = WorldSetting.TREE_NODE_BOX_CENTER + arm;
                 }
 
-                out[base + axis] = positive ? CENTER + radius : 0;
-                out[base + axis + AXES] = positive ? BLOCK : CENTER - radius;
+                out[base + axis] = positive ? WorldSetting.TREE_NODE_BOX_CENTER + radius : 0;
+                out[base + axis + EngineSetting.AXIS_COUNT] = positive ? EngineSetting.SUB_VOXEL_RESOLUTION
+                        : WorldSetting.TREE_NODE_BOX_CENTER - radius;
 
-                count = keep(nodes, node, out, count);
+                count = keep(treeNodeStruct, node, out, count);
             }
 
         return count;
     }
 
-    // A side runs on into its neighbour uninset only when the neighbour's wood is at least as thick, so heartwood
-    // never reaches a face a thinner neighbour leaves open
-    private static int resolveInset(TreeNodeStruct nodes, int node, int axis, boolean positive, int inset) {
+    private static int resolveInset(TreeNodeStruct treeNodeStruct, int node, int axis, boolean positive, int inset) {
 
-        int neighbor = nodes.getNeighbor(node, axis, positive);
+        int neighbor = treeNodeStruct.getNeighbor(node, axis, positive);
 
-        if (neighbor != EngineSetting.INDEX_NOT_FOUND && nodes.getRadius(neighbor) >= nodes.getRadius(node))
+        if (neighbor != EngineSetting.INDEX_NOT_FOUND
+                && treeNodeStruct.getRadius(neighbor) >= treeNodeStruct.getRadius(node))
             return 0;
 
         return inset;
     }
 
-    private static boolean isJoinedThick(TreeNodeStruct nodes, int node, int axis, boolean positive) {
+    private static boolean isJoinedThick(TreeNodeStruct treeNodeStruct, int node, int axis, boolean positive) {
 
-        int neighbor = nodes.getNeighbor(node, axis, positive);
+        int neighbor = treeNodeStruct.getNeighbor(node, axis, positive);
 
-        return neighbor != EngineSetting.INDEX_NOT_FOUND && nodes.getRadius(neighbor) > CENTER;
+        return neighbor != EngineSetting.INDEX_NOT_FOUND
+                && treeNodeStruct.getRadius(neighbor) > WorldSetting.TREE_NODE_BOX_CENTER;
     }
 
-    // Clips the box at index count by the node's cut, returning count plus one when anything of it is left
-    private static int keep(TreeNodeStruct nodes, int node, int[] out, int count) {
+    private static int keep(TreeNodeStruct treeNodeStruct, int node, int[] out, int count) {
 
-        int base = count * STRIDE;
-        int clipAxis = nodes.getClipAxis(node);
+        int base = count * EngineSetting.BOX_INT_STRIDE;
+        int clipAxis = treeNodeStruct.getClipAxis(node);
 
         if (clipAxis != EngineSetting.INDEX_NOT_FOUND) {
-            out[base + clipAxis] = Math.max(out[base + clipAxis], nodes.getClipLow(node));
-            out[base + clipAxis + AXES] = Math.min(out[base + clipAxis + AXES], nodes.getClipHigh(node));
+            out[base + clipAxis] = Math.max(out[base + clipAxis], treeNodeStruct.getClipLow(node));
+            out[base + clipAxis + EngineSetting.AXIS_COUNT] =
+                    Math.min(out[base + clipAxis + EngineSetting.AXIS_COUNT], treeNodeStruct.getClipHigh(node));
         }
 
-        for (int axis = 0; axis < AXES; axis++)
-            if (out[base + axis] >= out[base + axis + AXES])
+        for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
+            if (out[base + axis] >= out[base + axis + EngineSetting.AXIS_COUNT])
                 return count;
 
         return count + 1;

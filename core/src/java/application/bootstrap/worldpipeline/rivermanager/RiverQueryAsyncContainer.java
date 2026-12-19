@@ -18,20 +18,21 @@ public class RiverQueryAsyncContainer extends AsyncContainerPackage {
      */
 
     // Point
-    RiverGatherStruct pointGather;
+    RiverGatherStruct pointRiverGatherStruct;
 
     // Locate
-    RiverQueryStruct query;
+    RiverQueryStruct riverQueryStruct;
 
     // Globe
-    GlobeFrameStruct fold;
-    FrameTransformStruct transform;
+    GlobeFrameStruct foldGlobeFrameStruct;
+    FrameTransformStruct frameTransformStruct;
 
     @Override
     protected void create() {
-        this.pointGather = new RiverGatherStruct();
-        this.query = new RiverQueryStruct();
-        this.fold = new GlobeFrameStruct();
-        this.transform = new FrameTransformStruct();
+
+        this.pointRiverGatherStruct = new RiverGatherStruct();
+        this.riverQueryStruct = new RiverQueryStruct();
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
     }
 }

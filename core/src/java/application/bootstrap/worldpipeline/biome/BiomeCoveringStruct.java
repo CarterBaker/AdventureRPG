@@ -16,6 +16,7 @@ public class BiomeCoveringStruct extends StructPackage {
     private final int variance;
 
     public BiomeCoveringStruct(String coveringName, int level, int variance) {
+
         this.coveringName = coveringName;
         this.level = level;
         this.variance = variance;

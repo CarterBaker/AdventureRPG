@@ -11,6 +11,7 @@ import application.bootstrap.geometrypipeline.quadpacket.QuadRecordUtility;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.BlockPaletteHandle;
@@ -19,7 +20,6 @@ import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.graphics.color.Color;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -74,7 +74,7 @@ class SurfaceEmissionBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.divisions = SubBlockUtility.DIVISIONS;
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
         this.edgeBitsPerCell = GeometrySetting.GEOMETRY_EDGE_BITS_PER_CELL;
         this.edgeCellMask = (1 << edgeBitsPerCell) - 1;
         this.edgeWordBits = edgeBitsPerCell * GeometrySetting.GEOMETRY_EDGE_CELLS_PER_WORD;
@@ -269,7 +269,7 @@ class SurfaceEmissionBranch extends BranchPackage {
             return blockHandle.getTextureForFace(worldFace);
 
         Direction3Vector textureFace = Direction3Vector.VALUES[Direction3Vector.getEncodedFace(orientation, worldFace)
-                / EngineSetting.ENCODED_FACE_SPIN_COUNT];
+                / WorldSetting.ENCODED_FACE_SPIN_COUNT];
 
         return blockHandle.getTextureForFace(textureFace);
     }
@@ -279,13 +279,13 @@ class SurfaceEmissionBranch extends BranchPackage {
         BlockRotationType rotationType = blockHandle.getRotationType();
 
         if (rotationType == BlockRotationType.NONE)
-            return worldFace.ordinal() * EngineSetting.ENCODED_FACE_SPIN_COUNT;
+            return worldFace.ordinal() * WorldSetting.ENCODED_FACE_SPIN_COUNT;
 
         if (rotationType == BlockRotationType.NATURAL_FULL) {
             if (worldFace == Direction3Vector.UP || worldFace == Direction3Vector.DOWN)
-                return EngineSetting.ENCODED_FACE_NATURAL_FULL_OFFSET + worldFace.ordinal();
+                return WorldSetting.ENCODED_FACE_NATURAL_FULL_OFFSET + worldFace.ordinal();
             else
-                return worldFace.ordinal() * EngineSetting.ENCODED_FACE_SPIN_COUNT;
+                return worldFace.ordinal() * WorldSetting.ENCODED_FACE_SPIN_COUNT;
         }
 
         return Direction3Vector.getEncodedFace(orientation, worldFace);
@@ -311,7 +311,7 @@ class SurfaceEmissionBranch extends BranchPackage {
         if (contentHandle != null)
             textureTileSetStruct.add(contentHandle.getTileID());
 
-        if (coverageWord == CoverageUtility.NONE)
+        if (coverageWord == WorldSetting.COVERAGE_NONE)
             return;
 
         CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(
@@ -329,13 +329,13 @@ class SurfaceEmissionBranch extends BranchPackage {
         short coverage = subChunkInstance.getCoverage(cellXYZ);
 
         if (!CoverageUtility.isCovered(coverage) || faceDirection == Direction3Vector.DOWN)
-            return CoverageUtility.NONE;
+            return WorldSetting.COVERAGE_NONE;
 
         if (faceDirection == Direction3Vector.UP)
             return CoverageUtility.toVertexWord(coverage, false);
 
         if (!coveringManager.getCoveringHandleFromCoverage(coverage).hasSide())
-            return CoverageUtility.NONE;
+            return WorldSetting.COVERAGE_NONE;
 
         return CoverageUtility.toVertexWord(coverage, true);
     }

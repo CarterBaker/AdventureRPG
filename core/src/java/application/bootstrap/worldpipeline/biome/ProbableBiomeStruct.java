@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.biome;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.registry.RegistryUtility;
 
@@ -30,7 +30,7 @@ public class ProbableBiomeStruct extends StructPackage {
     private final int maxArms;
     private final float minCoreScale;
     private final float maxCoreScale;
-    private final ProbableEdgeStruct edge;
+    private final ProbableEdgeStruct probableEdgeStruct;
 
     private final double sizeLogRatio;
     private final boolean inverted;
@@ -51,7 +51,7 @@ public class ProbableBiomeStruct extends StructPackage {
             int maxArms,
             float minCoreScale,
             float maxCoreScale,
-            ProbableEdgeStruct edge) {
+            ProbableEdgeStruct probableEdgeStruct) {
 
         this.biomeName = biomeName;
         this.nameSeed = RegistryUtility.toNameSeed(biomeName);
@@ -64,20 +64,20 @@ public class ProbableBiomeStruct extends StructPackage {
         this.maxArms = maxArms;
         this.minCoreScale = minCoreScale;
         this.maxCoreScale = maxCoreScale;
-        this.edge = edge;
+        this.probableEdgeStruct = probableEdgeStruct;
 
         this.sizeLogRatio = Math.log((double) maxSizeBlocks / minSizeBlocks);
-        this.inverted = coverage > EngineSetting.BIOME_PROBABLE_INVERTED_COVERAGE;
+        this.inverted = coverage > WorldSetting.BIOME_PROBABLE_INVERTED_COVERAGE;
 
         double meanPatchAreaBlocks = BiomeFieldUtility.computeMeanPatchAreaBlocks(
                 minSizeBlocks, maxSizeBlocks, minArms, maxArms);
 
         this.patchDensity = BiomeFieldUtility.computePatchDensity(
                 inverted ? 1f - coverage : coverage, meanPatchAreaBlocks);
-        this.patchReach = BiomeFieldUtility.computePatchReach(edge);
+        this.patchReach = BiomeFieldUtility.computePatchReach(probableEdgeStruct);
         this.shapeReachRadius = BiomeFieldUtility.computeShapeReachRadius(patchReach);
         this.exclusiveReachRadius = BiomeFieldUtility.computeShapeReachRadius(
-                patchReach + EngineSetting.BIOME_PROBABLE_EXCLUSIVE_DIVIDE);
+                patchReach + WorldSetting.BIOME_PROBABLE_EXCLUSIVE_DIVIDE);
         this.cellSizeBlocks = BiomeFieldUtility.computeScatterCellSizeBlocks(
                 patchDensity, maxSizeBlocks, shapeReachRadius);
     }
@@ -131,7 +131,7 @@ public class ProbableBiomeStruct extends StructPackage {
     }
 
     public ProbableEdgeStruct getEdge() {
-        return edge;
+        return probableEdgeStruct;
     }
 
     public double getSizeLogRatio() {
@@ -154,7 +154,6 @@ public class ProbableBiomeStruct extends StructPackage {
         return shapeReachRadius;
     }
 
-    // How far a patch reaches when scattered exclusively, the divide beyond its outline included
     public double getExclusiveReachRadius() {
         return exclusiveReachRadius;
     }

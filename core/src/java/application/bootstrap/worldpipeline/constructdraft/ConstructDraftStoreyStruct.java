@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraft;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
@@ -57,15 +58,15 @@ public class ConstructDraftStoreyStruct extends StructPackage {
     // Cells \\
 
     public static int packCell(int u, int v) {
-        return u | v << EngineSetting.CONSTRUCT_DRAWING_CELL_BITS;
+        return u | v << WorldSetting.CONSTRUCT_DRAWING_CELL_BITS;
     }
 
     public static int toU(int cell) {
-        return cell & EngineSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        return cell & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
     }
 
     public static int toV(int cell) {
-        return cell >>> EngineSetting.CONSTRUCT_DRAWING_CELL_BITS & EngineSetting.CONSTRUCT_DRAWING_CELL_MASK;
+        return cell >>> WorldSetting.CONSTRUCT_DRAWING_CELL_BITS & WorldSetting.CONSTRUCT_DRAWING_CELL_MASK;
     }
 
     // Management \\

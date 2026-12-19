@@ -5,6 +5,7 @@ import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridRangeStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
@@ -131,13 +132,13 @@ public class SettingsSystem extends SystemPackage {
         playRangeGridRangeStruct.set(
                 settings.maxRenderDistance,
                 settings.treeDetailDistance,
-                EngineSetting.MACRO_RENDER_DISTANCE_BLOCKS * playMacros,
+                WorldSetting.MACRO_RENDER_DISTANCE_BLOCKS * playMacros,
                 settings.treeModelDistance,
                 settings.treeSharedLevel);
         menuRangeGridRangeStruct.set(
                 settings.menuRenderDistance * menuChunks,
                 settings.menuTreeDetailDistance,
-                EngineSetting.MACRO_RENDER_DISTANCE_BLOCKS * menuMacros,
+                WorldSetting.MACRO_RENDER_DISTANCE_BLOCKS * menuMacros,
                 settings.treeModelDistance,
                 settings.treeSharedLevel);
     }

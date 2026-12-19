@@ -255,48 +255,6 @@ gone, this file is deleted.
 
 ## World
 
-- **Globe.** A globe world's image holds its six cube faces side by side in the standard cube map order, each as tall as
-  the image, and its cube rotation turns the block grid's cube inside the globe, in degrees about X, Y and Z. Its
-  canonical coordinates lay face after face along x a stride of face spans apart, with a margin of spans before and
-  after each face, so a place measured past a face's edge still names that face
-- **World Map.** The shared day and night and weather overlays any view can show, and how far a world image edit reaches
-  past the pixels it changed, through the biome field's blend and warp
-- **World.** Live edits restream what they reach of every loaded grid once edits have been quiet this long, and an
-  edited world pixel reaches terrain this far past itself, through the biome field and the constructs it places
-- **Liquid Flow.** The way a column's water runs, one code per block column: still, one of a ring of directions (east
-  first, turning toward south), or churning where water pours onto it from beside; an upright face water pours out
-  through, over open air or down onto the same liquid standing lower, falls
-- **Liquid Falls.** Water pouring over open air: an upright face carries how far above its top edge its fall's lip
-  stands and a churning top face the drop poured onto it, both held to the most the record's fall bits hold; the foot of
-  a fall is kept per subchunk as one packed word: the cell it churns, the pool face's extents along x and z less one,
-  the drop and the side it pours from
-- **Coverage.** A covering's ID and level packed into one short per cell, the same with the face it shows on packed into
-  one exact float per vertex, and the table the surface shader reads every covering's tiles from
-- **Coverage Reveal.** How a covering's tile shows over a face, which the surface shader draws in full within the detail
-  radius and the texture builder bakes for every tile so distant faces and maps approximate it: a texel shows once its
-  growth is reached and its alpha clears the cutoff, and takes the biome's tint as far as its chroma stays below the
-  band. Shares travel one byte per level, four levels to an int.
-- **Coverage Growth.** How often coverage ticks, how many cells of a covered subchunk each tick draws, how far up or
-  down a covering spreads, and the salts its rolls are drawn with
-- **Covering Defaults.** Every optional field of a covering file
-- **Biome Coverings.** The tint a biome lends the coverings that grow in it, and the optional coverings it lays
-- **Biome Habitability.** How readily beings who roam the world are found on a biome that names none, and on an ocean
-  that names none
-- **Terrain Elevation.** A world's height layer, a grey image beside its world image with one level per world pixel,
-  neutral leaving the biomes as they are. Raising pulls land toward the height limit and the sea floor toward the
-  surface, lowering pulls land toward the shore and the sea floor toward the bottom of the world, each by its share of
-  the way there, and elevation fades in across the shore so the coastlines, islands and lakes the biome map draws keep
-  their shape
-- **Caves.** Long tunnels, deep caverns and thin passages, measured in blocks from the nearest wall
-- **Cave Lakes.** Still water standing in basin chambers at their own level, at any height
-- **Cave Regions.** Which cave biome lines each stretch of the underground
-- **Speleothems.** Small stalactites and stalagmites cut from sub-blocks, giant ones built of blocks
-- **Biome Trees.** How a biome spreads each kind of tree it links
-- **Rivers.** A world drains over a grid of map cells, each shedding its biome's runoff down the lowest way to the sea;
-  a cell whose gathered flow passes the threshold carries a river to the cell it drains into, traced over the real
-  ground between their jittered hearts, wound across flat land and cut into the land by its biome. No river above ground
-  runs below the highest tide, so where one meets the sea it pours over its lip whenever the tide falls, and a reach a
-  biome sends underground runs as a cave river beneath the land
 - **Construct Drawing.** A construct drawn at a land drafting table, in octants: each storey's height, how high its half
   walls, railings, doorways and windows reach above its floor, how a cell is packed (across, along, then a byte of its
   own: a stair's turn or a cell's wear), how steep a roof may be, and how wear crumbles a storey, the floor least and
@@ -337,61 +295,6 @@ gone, this file is deleted.
   height of a construct standing on the ground of its column rather than at a block of its own
 - **Menu Cameras.** How far above the ground of its column a camera placement may look out from and the one turn its yaw
   is held to; the view the main menu takes above the column its player stands on in a world without one
-- **Tree Parts.** The four parts every tree species is drawn with, and the texture corner each carries
-- **Tree Mesh.** How a wood vertex packs its face and edge kinds, the slots a wood and a leaf vertex leave empty, the
-  last of which a macro tile's tree model fills with the chunk of the tile its tree roots in, and how many upright leaf
-  cards a cluster turns about its centre beside its level one
-- **Tree Defaults.** Every optional field of a tree species file
-- **Tree Growth.** How a species grows its skeleton, every share of its height or length
-- **Tree Raster.** A node's radius in sub-voxels, and the salts of a leaf cluster's keep and accent rolls
-- **Tree Placement.** The salts every placement roll is drawn with, the spacing biomes are looked for at around a chunk,
-  and the ground cache's bound and markers
-- **Tree Clearance.** The room a wild tree keeps around its root: a share of its typical crown, never less than its
-  trunk and a margin
-- **Tree Geometry.** The blocks of wood laid around a chunk so its borders mesh as if nothing ended there, and where a
-  root's centre lies across its block
-- **Tree Lifetime.** How long a tree nothing has touched keeps its grown shape before letting it go
-- **Tree Detail.** How often every tree is judged against the LOD ladder besides whenever a grid moves, and the chunks
-  past the tree detail distance a tree drawn in full keeps its detail for
-- **Tree Fade.** How long a chunk's or mega's old trees take to fall away under its new ones, the steps of the dither
-  pattern they fall through (TreeFade.glsl draws sixteen), the fade age that marks none under way, the uniform each
-  standing tree material takes its fade through, the fade that shows a tree whole, and the uniform marking a macro
-  tile's tree models as the far side of the grid's hand-over band
-- **Tree LOD.** The ladder every tree is drawn by, whatever chunk, mega or macro tile draws it, judged from its own
-  distance to the grid: level 0 grown in full within the tree detail distance, then each coarser level from the distance
-  it starts at, its crown merged on a lattice of cells across and tiers up, never smaller than a block, each merged
-  cluster pulled in to a share of its bounds and its cell laid out as below. A limb thinner than its level's girth (the
-  level's distance times the girth a block of distance hides, never under the least girth) is left out only when every
-  cluster it carries lies within half a cell of where it sets out, so a cluster never floats from the wood drawn. How
-  near a segment must set out to the last one's end to carry its trunk on, how far a trunk box runs before its top
-  strays past a share of its foot's radius or thins below a share of its girth, the steps a limb is boxed in, and the
-  blocks past a level's start a tree keeps its level for. From the shared level on a tree stands at the one last stage,
-  its species' impostor (Tree Impostor, below), drawn as such while nothing has altered it and its species has one
-  baked; the shared level equal to the level count never reaches it. A tree with no LOD yet is judged without holding to
-  any
-- **Tree Impostor.** Each species' shared tree, grown from its LOD seed at full age, baked by the editor into a
-  hemi-octahedral atlas of frames across and down, each seen from its own direction over the upper hemisphere, every
-  frame square in texels and every map a BC7 chain from the atlas down to one texel, in its own directory beside the
-  baked textures with the bake's version in its source checksum: albedo with the coverage the cutout keeps above a
-  share, and the object-space normal with the occlusion. In the world every tree from the shared level on is one
-  instance of its species' camera-facing quad, laid in per-species buffers rebuilt only when the trees they hold change,
-  at most once a check; the instance carries its root chunk (as raw bits), its place in it, the height its framing
-  sphere's centre stands at, that sphere's radius, its turn and its species' layer, then when its fade starts on the
-  shaders' clock and which way it runs. A tree's turn is rolled from its seed; a tree reaching its impostor rises in
-  over the fade, one leaving it keeps it for a hold while the mesh taking its place lands and falls away over the hold's
-  last fade, and one arriving there stands whole from long before; the instances are laid again no more often than an
-  interval
-- **Tree Impostor.** A tree's trunk and the few lumps its crown is judged as without growing it, what macro terrain
-  shapes its stand-ins from
-- **Tree Stand-In.** The trees macro terrain draws one by one in flat colors on every tile sampled at least as finely as
-  its coarsest tier, coarser tiles laying the canopy instead: the resolution each tier starts at, the sides its shapes
-  turn with, the levels and reaches of a cone's, diamond's and dome's rings as shares of a lump's half-height and radius
-  with the tip above and the foot below, how far up its crown a spire is widest, a trunk's reach from its box's
-  half-width and its taper, and the salt every shape's turn is rolled with
-- **Tree Canopy.** The jagged blanket distant macro terrain lays over its woods
-- **Tree Fall.** How a felled piece comes down, rests and breaks into its drops
-- **Tree Chop.** A level stroke's wedge, in sub-voxels, and the share of a cross-section that must stand for the wood to
-  hold
 - **Storms And Mending.** What the weather does to settlements' buildings and how a settlement mends them and what
   players broke: the site no lot weathers at, how many days, least and most, a block a player broke stands before its
   settlement mends it, no settlement, how far past a settlement's edge its quarry and wood lot stand and how far about a
@@ -423,12 +326,6 @@ gone, this file is deleted.
 - **Combat.** A blow's momentum is the mass it drives times its speed, and does a point of durability's work for every
   BLOW_MOMENTUM_PER_DURABILITY of it
 - **Combat Gestures.** A step's side read from the movement axes, each a whole step of one
-
-## Map
-
-- **World Map.** A tile pyramid whose finest tile spans one macro tile at one block per texel
-- **Map Globe.** A globe tile's reach from its middle as a share of its side, how many steps along each side its window
-  rectangle is found from, and how far that rectangle is widened for the bow of its edges between them
 
 ## Menu
 

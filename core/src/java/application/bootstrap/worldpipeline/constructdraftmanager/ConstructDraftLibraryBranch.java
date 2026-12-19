@@ -8,6 +8,7 @@ import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.savepipeline.library.SaveLibrary;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
@@ -66,7 +67,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
     protected void create() {
 
         // Directory
-        this.assetRoot = new File(EngineSetting.CONSTRUCT_PATH, EngineSetting.CONSTRUCT_DRAFT_ASSET_FOLDER);
+        this.assetRoot = new File(EngineSetting.CONSTRUCT_PATH, WorldSetting.CONSTRUCT_DRAFT_ASSET_FOLDER);
 
         // Scratch
         this.bounds = new int[4];
@@ -142,7 +143,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
     private ConstructBlueprintStruct parse(ArpgObjectStruct drawingArpg, String constructName) {
 
         ConstructBlueprintStruct blueprint = new ConstructBlueprintStruct();
-        int border = EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
+        int border = WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
 
         blueprint.setConstructName(constructName);
         blueprint.setDisplayName(ArpgUtility.getString(drawingArpg, "display_name",
@@ -189,8 +190,8 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
             for (int i = 0; i < cells.size(); i++) {
                 int packed = cells.getInt(i);
-                layerCells.put(packed & EngineSetting.CONSTRUCT_DRAWING_POSITION_MASK,
-                        packed >>> EngineSetting.CONSTRUCT_DRAWING_DATA_SHIFT);
+                layerCells.put(packed & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK,
+                        packed >>> WorldSetting.CONSTRUCT_DRAWING_DATA_SHIFT);
             }
         }
 
@@ -200,12 +201,12 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                 ArpgObjectStruct roofArpg = element.getAsObject();
                 ConstructDraftRoofStruct roof = new ConstructDraftRoofStruct(
                         ArpgUtility.getEnum(roofArpg, "kind", ConstructRoofKind.class, ConstructRoofKind.GABLE),
-                        ArpgUtility.getFloat(roofArpg, "pitch", EngineSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH),
+                        ArpgUtility.getFloat(roofArpg, "pitch", WorldSetting.CONSTRUCT_DRAWING_DEFAULT_PITCH),
                         ArpgUtility.getInt(roofArpg, "turn", 0));
                 ArpgBufferStruct cells = ArpgUtility.validateBuffer(roofArpg, "cells", ArpgBufferType.INT32);
 
                 for (int i = 0; i < cells.size(); i++)
-                    roof.getCells().add(cells.getInt(i) & EngineSetting.CONSTRUCT_DRAWING_POSITION_MASK);
+                    roof.getCells().add(cells.getInt(i) & WorldSetting.CONSTRUCT_DRAWING_POSITION_MASK);
 
                 storey.getRoofs().add(roof);
             }
@@ -219,7 +220,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                         ArpgUtility.validateString(pieceArpg, "furnishing"),
                         ArpgUtility.validateInt(pieceArpg, "cell"),
                         ArpgUtility.getInt(pieceArpg, "spin", 0),
-                        ArpgUtility.getFloat(pieceArpg, "chance", EngineSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE),
+                        ArpgUtility.getFloat(pieceArpg, "chance", WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE),
                         ArpgUtility.getString(pieceArpg, "loot", EngineSetting.LOOT_TABLE_NAME_NONE)));
             }
     }
@@ -242,7 +243,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
         ArpgObjectStruct arpg = write(blueprint);
 
         if (storage == DraftStorage.ASSETS && assetWriter != null)
-            return assetWriter.write(EngineSetting.CONSTRUCT_DRAFT_ASSET_FOLDER + EngineSetting.PATH_SEPARATOR
+            return assetWriter.write(WorldSetting.CONSTRUCT_DRAFT_ASSET_FOLDER + EngineSetting.PATH_SEPARATOR
                     + blueprint.getConstructName(), arpg);
 
         boolean written = storage == DraftStorage.SAVES
@@ -251,7 +252,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
         return written
                 ? EngineSetting.DRAFTING_STATUS_NONE
-                : EngineSetting.CONSTRUCT_DRAFT_STATUS_SAVE_FAILED;
+                : WorldSetting.CONSTRUCT_DRAFT_STATUS_SAVE_FAILED;
     }
 
     private boolean writeAsset(String constructName, ArpgObjectStruct arpg) {
@@ -288,7 +289,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
         drawingArpg.addProperty("display_name", blueprint.getDisplayName());
         drawingArpg.add("materials", materialsArpg);
         drawingArpg.add("storeys", storeysArpg);
-        arpg.addProperty("type", EngineSetting.CONSTRUCT_DRAFT_TYPE);
+        arpg.addProperty("type", WorldSetting.CONSTRUCT_DRAFT_TYPE);
         arpg.add("drawing", drawingArpg);
 
         return arpg;
@@ -310,7 +311,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
 
             for (Int2IntMap.Entry entry : cells.int2IntEntrySet())
                 packed[count++] = shiftCell(entry.getIntKey(), minU, minV)
-                        | entry.getIntValue() << EngineSetting.CONSTRUCT_DRAWING_DATA_SHIFT;
+                        | entry.getIntValue() << WorldSetting.CONSTRUCT_DRAWING_DATA_SHIFT;
 
             Arrays.sort(packed, 0, count);
             storeyArpg.add(layer.getKey(), ArpgUtility.toBuffer(ArpgBufferType.INT32, packed, count));

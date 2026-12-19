@@ -10,20 +10,20 @@ class TerrainCaveEntryStruct extends StructPackage {
      * of heights it lies in and how far below the ground it may reach.
      */
 
-    final TerrainCaveProfileStruct profile;
+    final TerrainCaveProfileStruct terrainCaveProfileStruct;
     final float chance;
     final int minHeightBlocks;
     final int maxHeightBlocks;
     final int maxDepthBlocks;
 
     TerrainCaveEntryStruct(
-            TerrainCaveProfileStruct profile,
+            TerrainCaveProfileStruct terrainCaveProfileStruct,
             float chance,
             int minHeightBlocks,
             int maxHeightBlocks,
             int maxDepthBlocks) {
 
-        this.profile = profile;
+        this.terrainCaveProfileStruct = terrainCaveProfileStruct;
         this.chance = chance;
         this.minHeightBlocks = minHeightBlocks;
         this.maxHeightBlocks = maxHeightBlocks;
@@ -32,7 +32,6 @@ class TerrainCaveEntryStruct extends StructPackage {
 
     // Accessible \\
 
-    // Whether a block at this height and depth below the ground lies within the cave biome's band
     boolean reaches(int worldY, int groundHeight) {
         return worldY >= minHeightBlocks && worldY <= maxHeightBlocks && groundHeight - worldY <= maxDepthBlocks;
     }

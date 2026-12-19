@@ -9,21 +9,23 @@ public class TreeImpostorStruct extends StructPackage {
      * species and bake it was made from, the shared tree's height and the
      * sphere about its trunk every frame was framed on, in blocks from the
      * centre of its root, and the albedo and normal atlases as BC7 chains from
-     * the whole atlas down to one texel. Immutable once read, so any thread
-     * may hold it.
+     * the whole atlas down to one texel. Its frame is fixed once read, so any
+     * thread may hold it; the atlases are written to file before the impostor
+     * is handed over and are released once uploaded, as nothing reads them
+     * after.
      */
 
     // Source
     private final long source;
 
-    // Frame — blocks
+    // Frame
     private final float height;
     private final float centerY;
     private final float radius;
 
     // Maps
-    private final byte[] albedo;
-    private final byte[] normal;
+    private byte[] albedo;
+    private byte[] normal;
 
     // Constructor \\
 
@@ -40,6 +42,14 @@ public class TreeImpostorStruct extends StructPackage {
         // Maps
         this.albedo = albedo;
         this.normal = normal;
+    }
+
+    // Release \\
+
+    public void releaseMaps() {
+
+        this.albedo = null;
+        this.normal = null;
     }
 
     // Accessible \\

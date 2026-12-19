@@ -1,7 +1,7 @@
 package application.bootstrap.worldpipeline.worldtickmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 public class PartialTickBranch extends BranchPackage {
 
@@ -24,10 +24,10 @@ public class PartialTickBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.intervalFrames = EngineSetting.PARTIAL_TICK_INTERVAL_FRAMES;
+        this.intervalFrames = WorldSetting.PARTIAL_TICK_INTERVAL_FRAMES;
 
         // State
-        this.frameCounter = EngineSetting.PARTIAL_TICK_PHASE_FRAMES;
+        this.frameCounter = WorldSetting.PARTIAL_TICK_PHASE_FRAMES;
     }
 
     // Schedule \\
@@ -40,6 +40,7 @@ public class PartialTickBranch extends BranchPackage {
             return false;
 
         frameCounter = 0;
+
         return true;
     }
 

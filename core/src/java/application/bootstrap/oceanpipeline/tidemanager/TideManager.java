@@ -3,8 +3,9 @@ package application.bootstrap.oceanpipeline.tidemanager;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.TideUtility;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.vectors.Vector3;
 
@@ -42,7 +43,7 @@ public class TideManager extends ManagerPackage {
     // Scratch
     private final Vector3 bodyDirection = new Vector3();
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -72,37 +73,38 @@ public class TideManager extends ManagerPackage {
         double solarNearness = 1.0 / clockHandle.getSolarDistance();
 
         CelestialUtility.resolveHorizonDirection(clockHandle.getLunarPlace(), siderealTime, 0.0, bodyDirection);
-        double lunarPull = EngineSetting.OCEAN_TIDE_LUNAR_SHARE * sizeScale * sizeScale * sizeScale
+
+        double lunarPull = OceanSetting.OCEAN_TIDE_LUNAR_SHARE * sizeScale * sizeScale * sizeScale
                 * computeBulge(bodyDirection);
 
         CelestialUtility.resolveHorizonDirection(clockHandle.getSolarPlace(), siderealTime, 0.0, bodyDirection);
-        double solarPull = EngineSetting.OCEAN_TIDE_SOLAR_SHARE * solarNearness * solarNearness * solarNearness
+
+        double solarPull = OceanSetting.OCEAN_TIDE_SOLAR_SHARE * solarNearness * solarNearness * solarNearness
                 * computeBulge(bodyDirection);
 
-        tideOffsetBlocks = (float) (EngineSetting.OCEAN_TIDE_AMPLITUDE_BLOCKS
+        tideOffsetBlocks = (float) (OceanSetting.OCEAN_TIDE_AMPLITUDE_BLOCKS
                 * Math.max(-1.0, Math.min(1.0, lunarPull + solarPull)));
-        surfaceHeightBlocks = EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS + 1f + tideOffsetBlocks;
+        surfaceHeightBlocks = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS + 1f + tideOffsetBlocks;
         surfaceLevels = TideUtility.toVoxelSurfaceLevels(surfaceHeightBlocks);
     }
 
     // Hold \\
 
-    // The sea held still at its mean level from now on
     public void holdStill() {
+
         this.held = true;
         settleAtMean();
     }
 
     private void settleAtMean() {
+
         this.tideOffsetBlocks = 0f;
-        this.surfaceHeightBlocks = EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS + 1f;
+        this.surfaceHeightBlocks = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS + 1f;
         this.surfaceLevels = TideUtility.toVoxelSurfaceLevels(surfaceHeightBlocks);
     }
 
-    // Height of the two tidal bulges a body raises under a direction toward it: 1 with the body overhead or
-    // underfoot, -1 with it on the horizon
     private double computeBulge(Vector3 direction) {
-        return 2.0 * direction.y * direction.y - 1.0;
+        return OceanSetting.OCEAN_TIDE_DOUBLE_ANGLE_FACTOR * direction.y * direction.y - 1.0;
     }
 
     // Accessible \\

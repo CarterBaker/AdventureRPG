@@ -8,6 +8,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -98,8 +99,8 @@ public class SwimBranch extends BranchPackage {
     private boolean resolveLiquid(EntityInstance entity) {
 
         this.speedMultiplier = 1f;
-        this.liquidViscosity = EngineSetting.SWIM_VISCOSITY_REFERENCE;
-        this.surfaceY = LiquidColumnUtility.NO_SURFACE;
+        this.liquidViscosity = WorldSetting.SWIM_VISCOSITY_REFERENCE;
+        this.surfaceY = WorldSetting.LIQUID_NO_SURFACE;
         this.depth = 0f;
         this.depthFactor = 0f;
         this.currentChunk = null;
@@ -132,7 +133,7 @@ public class SwimBranch extends BranchPackage {
                 blockZ,
                 tideManager.getSurfaceHeightBlocks());
 
-        if (waterY == LiquidColumnUtility.NO_WATER)
+        if (waterY == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
         float waterSurfaceY = waveManager.sampleWaterSurface(
@@ -150,9 +151,9 @@ public class SwimBranch extends BranchPackage {
 
         BlockHandle touched = LiquidColumnUtility.getBlockAt(chunk, blockManager, blockX, waterY, blockZ);
         float entityHeight = size.y;
-        float swimDepth = entityHeight * EngineSetting.SWIM_DEPTH_FRACTION;
+        float swimDepth = entityHeight * WorldSetting.SWIM_DEPTH_FRACTION;
 
-        this.liquidViscosity = touched.hasViscosity() ? touched.getViscosity() : EngineSetting.SWIM_VISCOSITY_REFERENCE;
+        this.liquidViscosity = touched.hasViscosity() ? touched.getViscosity() : WorldSetting.SWIM_VISCOSITY_REFERENCE;
         this.speedMultiplier = calculateSpeedMultiplier(liquidViscosity);
         this.surfaceY = waterSurfaceY;
 
@@ -185,10 +186,10 @@ public class SwimBranch extends BranchPackage {
 
     private float calculateSpeedMultiplier(float viscosity) {
 
-        float overage = Math.max(0f, viscosity - EngineSetting.SWIM_VISCOSITY_REFERENCE);
-        float multiplier = 1f / (1f + EngineSetting.SWIM_VISCOSITY_DRAG_SCALE * overage);
+        float overage = Math.max(0f, viscosity - WorldSetting.SWIM_VISCOSITY_REFERENCE);
+        float multiplier = 1f / (1f + WorldSetting.SWIM_VISCOSITY_DRAG_SCALE * overage);
 
-        return Math.max(EngineSetting.SWIM_MIN_SPEED_MULTIPLIER, Math.min(1f, multiplier));
+        return Math.max(WorldSetting.SWIM_MIN_SPEED_MULTIPLIER, Math.min(1f, multiplier));
     }
 
     // Accessible \\
@@ -212,12 +213,12 @@ public class SwimBranch extends BranchPackage {
 
     private float calculateWadeMultiplier(EntityInstance entity) {
 
-        float depthDrag = 1f - depthFactor * (1f - EngineSetting.WADE_DEEP_SPEED_MULTIPLIER);
+        float depthDrag = 1f - depthFactor * (1f - WorldSetting.WADE_DEEP_SPEED_MULTIPLIER);
 
         if (entity.getEntityStateHandle().getMovementState() != EntityState.RUNNING)
             return depthDrag;
 
-        return depthDrag * (1f - depthFactor * (1f - EngineSetting.WADE_RUN_SPEED_MULTIPLIER));
+        return depthDrag * (1f - depthFactor * (1f - WorldSetting.WADE_RUN_SPEED_MULTIPLIER));
     }
 
     // Current \\
@@ -226,7 +227,7 @@ public class SwimBranch extends BranchPackage {
     void carry(Vector3 movement, EntityInstance entity, boolean swimming) {
 
         float immersion = swimming ? 1f : depthFactor;
-        float carried = EngineSetting.SWIM_WAVE_CURRENT_SCALE * immersion * internal.getDeltaTime();
+        float carried = WorldSetting.SWIM_WAVE_CURRENT_SCALE * immersion * internal.getDeltaTime();
 
         movement.x += waterMotion.x * carried;
         movement.z += waterMotion.z * carried;
@@ -241,25 +242,25 @@ public class SwimBranch extends BranchPackage {
         if (!submerged)
             return jumpHeight;
 
-        float nerfedHeight = jumpHeight * (1f - depthFactor * (1f - EngineSetting.WATER_JUMP_DEEP_MULTIPLIER));
-        float minimumHeight = Math.min(jumpHeight, EngineSetting.WATER_JUMP_MIN_HEIGHT);
+        float nerfedHeight = jumpHeight * (1f - depthFactor * (1f - WorldSetting.WATER_JUMP_DEEP_MULTIPLIER));
+        float minimumHeight = Math.min(jumpHeight, WorldSetting.WATER_JUMP_MIN_HEIGHT);
 
         return Math.max(nerfedHeight, minimumHeight);
     }
 
     boolean isEntryLeap(EntityInstance entity) {
 
-        if (!entering || depthFactor < EngineSetting.WATER_ENTRY_LEAP_MIN_DEPTH_FACTOR)
+        if (!entering || depthFactor < WorldSetting.WATER_ENTRY_LEAP_MIN_DEPTH_FACTOR)
             return false;
 
         EntityStateHandle state = entity.getEntityStateHandle();
 
         return state.getMovementState() == EntityState.RUNNING
-                && state.getGravityVelocity().y > -EngineSetting.WATER_ENTRY_LEAP_MAX_FALL_SPEED;
+                && state.getGravityVelocity().y > -WorldSetting.WATER_ENTRY_LEAP_MAX_FALL_SPEED;
     }
 
     float getEntryLeapHeight(EntityInstance entity) {
-        return entity.getStatisticsHandle().getJumpHeight() * EngineSetting.WATER_ENTRY_LEAP_MULTIPLIER * depthFactor;
+        return entity.getStatisticsHandle().getJumpHeight() * WorldSetting.WATER_ENTRY_LEAP_MULTIPLIER * depthFactor;
     }
 
     boolean isSurfaceLeap(EntityInstance entity) {
@@ -272,8 +273,8 @@ public class SwimBranch extends BranchPackage {
         Vector3 position = entity.getWorldPositionStruct().getPosition();
         float restY = Math.max(calculateTreadHeight(entity), surfaceY - depth);
 
-        return calculateGapAboveEye(entity) <= EngineSetting.SWIM_DEEP_THRESHOLD
-                && position.y <= restY + EngineSetting.SWIM_LEAP_REST_TOLERANCE;
+        return calculateGapAboveEye(entity) <= WorldSetting.SWIM_DEEP_THRESHOLD
+                && position.y <= restY + WorldSetting.SWIM_LEAP_REST_TOLERANCE;
     }
 
     // State \\
@@ -300,10 +301,10 @@ public class SwimBranch extends BranchPackage {
 
         float verticalSpeed = entity.getEntityStateHandle().getGravityVelocity().y;
 
-        if (verticalSpeed < -EngineSetting.SWIM_VERTICAL_STATE_SPEED)
+        if (verticalSpeed < -WorldSetting.SWIM_VERTICAL_STATE_SPEED)
             return EntityState.DIVING;
 
-        if (verticalSpeed > EngineSetting.SWIM_VERTICAL_STATE_SPEED)
+        if (verticalSpeed > WorldSetting.SWIM_VERTICAL_STATE_SPEED)
             return EntityState.SURFACING;
 
         return moving ? EntityState.UNDERWATER_SWIMMING : EntityState.UNDERWATER_TREADING;
@@ -311,7 +312,7 @@ public class SwimBranch extends BranchPackage {
 
     private EntityState resolveWadeState(EntityState movementState) {
 
-        boolean shallow = depthFactor < EngineSetting.WADE_SHALLOW_DEPTH_FACTOR;
+        boolean shallow = depthFactor < WorldSetting.WADE_SHALLOW_DEPTH_FACTOR;
 
         return switch (movementState) {
             case IDLE -> shallow ? EntityState.SHALLOW_WADING_IDLE : EntityState.WADING_IDLE;
@@ -330,10 +331,10 @@ public class SwimBranch extends BranchPackage {
         EntityInputHandle input = entity.getEntityInputHandle();
         Vector3 vertical = state.getGravityVelocity();
         float delta = internal.getDeltaTime();
-        float smoothing = Math.min(1f, delta * EngineSetting.SWIM_VERTICAL_RESPONSIVENESS);
+        float smoothing = Math.min(1f, delta * WorldSetting.SWIM_VERTICAL_RESPONSIVENESS);
         float surfaceDepth = isAtSurface(state.getMovementState())
-                ? EngineSetting.SWIM_SURFACE_HOLD_DEPTH
-                : EngineSetting.SWIM_DEEP_THRESHOLD;
+                ? WorldSetting.SWIM_SURFACE_HOLD_DEPTH
+                : WorldSetting.SWIM_DEEP_THRESHOLD;
 
         state.setMovementState(EntityState.SWIMMING);
 
@@ -359,34 +360,34 @@ public class SwimBranch extends BranchPackage {
     private float resolveTreadSpeed(EntityInstance entity) {
 
         float diff = calculateTreadHeight(entity) - entity.getWorldPositionStruct().getPosition().y;
-        float maxStep = EngineSetting.SWIM_TREAD_SPEED * speedMultiplier;
+        float maxStep = WorldSetting.SWIM_TREAD_SPEED * speedMultiplier;
 
-        return waterMotion.y + Math.max(-maxStep, Math.min(maxStep, diff * EngineSetting.SWIM_TREAD_RESPONSIVENESS));
+        return waterMotion.y + Math.max(-maxStep, Math.min(maxStep, diff * WorldSetting.SWIM_TREAD_RESPONSIVENESS));
     }
 
     // Underwater — jump swims up, walk dives, a stroke follows the facing pitch, and a still swimmer drifts down
     private float resolveUnderwaterSpeed(EntityInputHandle input) {
 
         if (input.isJump())
-            return EngineSetting.SWIM_UP_SPEED * speedMultiplier;
+            return WorldSetting.SWIM_UP_SPEED * speedMultiplier;
 
         if (input.isWalk())
-            return -EngineSetting.SWIM_DIVE_SPEED * speedMultiplier;
+            return -WorldSetting.SWIM_DIVE_SPEED * speedMultiplier;
 
         if (input.getHorizontalZ() != 0)
-            return resolveStrokePitch(input) * EngineSetting.SWIM_DIVE_SPEED * speedMultiplier;
+            return resolveStrokePitch(input) * WorldSetting.SWIM_DIVE_SPEED * speedMultiplier;
 
-        return -EngineSetting.SWIM_SINK_SPEED * speedMultiplier;
+        return -WorldSetting.SWIM_SINK_SPEED * speedMultiplier;
     }
 
     private boolean isDiving(EntityInputHandle input) {
-        return input.isWalk() || resolveStrokePitch(input) < -EngineSetting.SWIM_DIVE_PITCH_THRESHOLD;
+        return input.isWalk() || resolveStrokePitch(input) < -WorldSetting.SWIM_DIVE_PITCH_THRESHOLD;
     }
 
     // Sinking faster than treading ever moves on the surface means the swimmer arrived from a fall and is still
     // plunging
     private boolean isPlunging(Vector3 vertical) {
-        return vertical.y - waterMotion.y < -EngineSetting.SWIM_TREAD_SPEED * speedMultiplier;
+        return vertical.y - waterMotion.y < -WorldSetting.SWIM_TREAD_SPEED * speedMultiplier;
     }
 
     // How steeply the stroke heads up or down — the facing pitch, reversed when swimming backward
@@ -405,7 +406,7 @@ public class SwimBranch extends BranchPackage {
     }
 
     private float calculateTreadHeight(EntityInstance entity) {
-        return surfaceY + EngineSetting.SWIM_HEAD_CLEARANCE - entity.getEyeHeight();
+        return surfaceY + WorldSetting.SWIM_HEAD_CLEARANCE - entity.getEyeHeight();
     }
 
     private float calculateGapAboveEye(EntityInstance entity) {
@@ -423,7 +424,7 @@ public class SwimBranch extends BranchPackage {
         if (!submerged || currentChunk == null)
             return false;
 
-        if (liquidViscosity > EngineSetting.SWIM_CLIMB_OUT_MAX_VISCOSITY)
+        if (liquidViscosity > WorldSetting.SWIM_CLIMB_OUT_MAX_VISCOSITY)
             return false;
 
         if (!swimming && !entity.getEntityInputHandle().isJump())
@@ -456,7 +457,7 @@ public class SwimBranch extends BranchPackage {
 
         Vector3 position = entity.getWorldPositionStruct().getPosition();
         float entityHeight = entity.getSize().y;
-        float reachY = surfaceY + entityHeight * EngineSetting.SWIM_CLIMB_OUT_HEIGHT_FRACTION;
+        float reachY = surfaceY + entityHeight * WorldSetting.SWIM_CLIMB_OUT_HEIGHT_FRACTION;
         float standingY = findClimbOutHeight(
                 neighborChunk,
                 neighborBlockX,
@@ -468,7 +469,7 @@ public class SwimBranch extends BranchPackage {
         if (Float.isNaN(standingY) || standingY > reachY)
             return false;
 
-        postCollision.y = standingY + EngineSetting.SWIM_CLIMB_OUT_LIFT - position.y;
+        postCollision.y = standingY + WorldSetting.SWIM_CLIMB_OUT_LIFT - position.y;
 
         EntityStateHandle state = entity.getEntityStateHandle();
         state.getGravityVelocity().set(0, 0, 0);
@@ -511,7 +512,7 @@ public class SwimBranch extends BranchPackage {
             int scanTop,
             float entityHeight) {
 
-        int scanBottom = Math.max(Math.max(0, feetTotalY), scanTop - EngineSetting.SWIM_CLIMB_OUT_SCAN_DEPTH);
+        int scanBottom = Math.max(Math.max(0, feetTotalY), scanTop - WorldSetting.SWIM_CLIMB_OUT_SCAN_DEPTH);
         int clearanceBlocks = Math.max(1, (int) Math.ceil(entityHeight));
 
         for (int y = scanTop; y >= scanBottom; y--) {

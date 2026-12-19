@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -41,18 +42,18 @@ public class ItemLoadBranch extends BranchPackage {
     public void loadItems(ChunkInstance chunkInstance) {
 
         long chunkCoordinate = chunkInstance.getCoordinate();
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
         executeAsync(
                 threadHandle,
                 () -> {
                     try {
-                        syncContainer.acquire();
+                        chunkDataSyncContainer.acquire();
                         worldItemPlacementSystem.buildChunkInstances(chunkInstance, chunkCoordinate);
-                        syncContainer.getData()[itemDataIndex] = true;
+                        chunkDataSyncContainer.getData()[itemDataIndex] = true;
                     } finally {
-                        syncContainer.release();
-                        syncContainer.endWork(ChunkDataSyncContainer.WORK_ITEM_LOAD);
+                        chunkDataSyncContainer.release();
+                        chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_ITEM_LOAD);
                     }
                 });
     }

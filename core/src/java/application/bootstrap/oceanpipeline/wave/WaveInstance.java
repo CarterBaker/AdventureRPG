@@ -2,7 +2,7 @@ package application.bootstrap.oceanpipeline.wave;
 
 import java.util.Arrays;
 
-import engine.root.EngineSetting;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import engine.root.InstancePackage;
 
 public class WaveInstance extends InstancePackage {
@@ -33,7 +33,7 @@ public class WaveInstance extends InstancePackage {
     protected void create() {
 
         // Waves
-        this.wavePhases = new float[EngineSetting.OCEAN_WAVE_COUNT];
+        this.wavePhases = new float[OceanSetting.OCEAN_WAVE_COUNT];
     }
 
     // Constructor \\
@@ -55,11 +55,13 @@ public class WaveInstance extends InstancePackage {
     }
 
     public void setNoiseOffset(float noiseOffsetX, float noiseOffsetZ) {
+
         this.noiseOffsetX = noiseOffsetX;
         this.noiseOffsetZ = noiseOffsetZ;
     }
 
     public void setCamera(boolean cameraSubmerged, float cameraSurfaceHeightBlocks, float cameraDepthBlocks) {
+
         this.cameraSubmerged = cameraSubmerged;
         this.cameraSurfaceHeightBlocks = cameraSurfaceHeightBlocks;
         this.cameraDepthBlocks = cameraDepthBlocks;

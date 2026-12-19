@@ -9,7 +9,6 @@ import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBuffer
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemCastStruct;
@@ -113,7 +112,7 @@ public class WorldItemSpaceSystem extends SystemPackage {
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
         this.chunkSpan = chunkSize * resolution;
-        this.subVoxelsPerSubBlock = resolution / SubBlockUtility.DIVISIONS;
+        this.subVoxelsPerSubBlock = resolution / EngineSetting.SUB_BLOCK_DIVISIONS;
         this.worldTopBlock = EngineSetting.WORLD_HEIGHT * chunkSize;
         this.worldTop = worldTopBlock * resolution;
         this.placementPushLimit = EngineSetting.ITEM_PLACEMENT_PUSH_LIMIT;

@@ -5,6 +5,7 @@ import java.nio.ByteBuffer;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -32,7 +33,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
     // The direction a frame stands for, in out as x, y and z
     public static void resolveDirection(int frameX, int frameY, float[] out) {
 
-        int frames = EngineSetting.TREE_IMPOSTOR_FRAMES;
+        int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
         float u = (frameX + 0.5f) / frames * 2f - 1f;
         float v = (frameY + 0.5f) / frames * 2f - 1f;
         float x = (u + v) * 0.5f;
@@ -80,8 +81,8 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
     // A frame read back as BGRA, rows bottom first, copied into its place in an RGBA atlas
     public static void copyFrame(ByteBuffer bgra, byte[] atlas, int frameX, int frameY) {
 
-        int texels = EngineSetting.TREE_IMPOSTOR_FRAME_TEXELS;
-        int atlasTexels = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
+        int texels = WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS;
+        int atlasTexels = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
 
         for (int row = 0; row < texels; row++)
@@ -102,7 +103,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
     // Every map's empty texels given a covered neighbour's colour, a few rings out, judged by the albedo's coverage
     public static void dilate(byte[] albedo, byte[] normal, boolean[] covered, boolean[] scratch) {
 
-        int size = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
+        int size = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
 
         for (int texel = 0; texel < covered.length; texel++)
@@ -160,7 +161,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
             boolean coverageChannel,
             TextureCompressionScratchStruct scratch) {
 
-        int size = EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
+        int size = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         byte[] out = new byte[TextureCompressionUtility.getChainBytes(size)];
         byte[] level = map.clone();
         byte[] levelCoverage = albedo.clone();

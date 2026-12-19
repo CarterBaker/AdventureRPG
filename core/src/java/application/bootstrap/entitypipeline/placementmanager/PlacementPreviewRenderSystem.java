@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.placementmanager;
 
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewStruct;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
@@ -166,7 +167,7 @@ public class PlacementPreviewRenderSystem extends SystemPackage {
         float size = EngineSetting.BLOCK_SIZE;
 
         if (preview.hasOctant()) {
-            size = SubBlockUtility.SIZE;
+            size = GeometrySetting.SUB_BLOCK_SIZE;
             cornerX += SubBlockUtility.getOctantX(preview.getOctant()) * size;
             cornerY += SubBlockUtility.getOctantY(preview.getOctant()) * size;
             cornerZ += SubBlockUtility.getOctantZ(preview.getOctant()) * size;

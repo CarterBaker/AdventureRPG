@@ -16,7 +16,6 @@ import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
@@ -277,7 +276,7 @@ public class LayoutPlannerViewSystem extends SystemPackage {
                 for (int dz = -half; dz <= half; dz++)
                     for (int dx = -half; dx <= half; dx++)
                         for (int dy = 0; dy < height; dy++)
-                            layBlock(x + dx, y + dy, z + dz, blockID, SubBlockUtility.MASK_FULL);
+                            layBlock(x + dx, y + dy, z + dz, blockID, GeometrySetting.SUB_BLOCK_MASK_FULL);
             }
         }
     }

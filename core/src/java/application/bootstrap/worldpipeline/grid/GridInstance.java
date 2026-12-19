@@ -58,12 +58,12 @@ public class GridInstance extends InstancePackage {
      */
 
     // Focal
-    private EntityInstance focalEntity;
+    private EntityInstance focalEntityInstance;
 
     // Window
     private WindowInstance windowInstance;
-    private FBOInstance renderTargetFbo;
-    private WaterTargetStruct waterTarget;
+    private FBOInstance renderTargetFBOInstance;
+    private WaterTargetStruct waterTargetStruct;
 
     // Grid
     private int totalSlots;
@@ -74,20 +74,19 @@ public class GridInstance extends InstancePackage {
     private Long2ObjectOpenHashMap<GridSlotHandle> gridSlots;
     private float radiusSquared;
 
-    // Range — the profile followed, and the one the slots and macro ring were last laid for
-    private GridRangeStruct range;
-    private GridRangeStruct layoutRange;
+    // Range
+    private GridRangeStruct gridRangeStruct;
+    private GridRangeStruct layoutGridRangeStruct;
 
     // Render Settings UBO
-    private UBOInstance settingsDataUBO;
+    private UBOInstance settingsUBOInstance;
 
     // Active State
     private long activeChunkCoordinate;
 
-    // Globe Chart — the chart the grid's coordinates are cells of, the active chunk's frame in it, a restart asked
-    // for by a placement at a canonical position, and whether loaded frames need checking after a restart
-    private GlobeChartStruct globeChart;
-    private GlobeFrameStruct activeFrame;
+    // Globe Chart
+    private GlobeChartStruct globeChartStruct;
+    private GlobeFrameStruct activeGlobeFrameStruct;
     private boolean chartRestart;
     private boolean framesStale;
 
@@ -95,14 +94,14 @@ public class GridInstance extends InstancePackage {
     private ClockInstance clockInstance;
 
     // Location Lighting UBOs
-    private UBOInstance timeDataUBO;
-    private UBOInstance sunLightUBO;
-    private UBOInstance moonLightUBO;
-    private UBOInstance skyColorUBO;
-    private UBOInstance celestialDataUBO;
+    private UBOInstance timeUBOInstance;
+    private UBOInstance sunLightUBOInstance;
+    private UBOInstance moonLightUBOInstance;
+    private UBOInstance skyColorUBOInstance;
+    private UBOInstance celestialUBOInstance;
 
     // Weather Map
-    private UBOInstance weatherMapUBO;
+    private UBOInstance weatherMapUBOInstance;
 
     // Weather / Temperature
     private WeatherInstance weatherInstance;
@@ -110,17 +109,17 @@ public class GridInstance extends InstancePackage {
 
     // Wind
     private WindInstance windInstance;
-    private UBOInstance windDataUBO;
+    private UBOInstance windUBOInstance;
 
     // Precipitation
     private PrecipitationInstance precipitationInstance;
-    private UBOInstance precipitationDataUBO;
+    private UBOInstance precipitationUBOInstance;
 
     // Ocean
     private TurbulenceInstance turbulenceInstance;
     private ExposureInstance exposureInstance;
     private WaveInstance waveInstance;
-    private UBOInstance oceanDataUBO;
+    private UBOInstance oceanUBOInstance;
 
     // Chunk State
     private Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks;
@@ -128,7 +127,7 @@ public class GridInstance extends InstancePackage {
     private LongLinkedOpenHashSet loadRequests;
     private LongLinkedOpenHashSet unloadRequests;
 
-    // Macro State — wanted macro coordinates, near to far, for the anchor chunk
+    // Macro State
     private Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks;
     private LongArrayList macroLoadOrder;
     private LongOpenHashSet macroCoordinates;
@@ -136,10 +135,10 @@ public class GridInstance extends InstancePackage {
     private int macroAdmitCursor;
     private float macroTreeModelBlocks;
 
-    // Macro Water — created the first time a macro writes its water or the grid draws its sea
+    // Macro Water
     private MacroWaterInstance macroWaterInstance;
 
-    // Render Queues — chunk/mega world coordinate → slot handle
+    // Render Queues
     private Long2ObjectLinkedOpenHashMap<GridSlotHandle> chunkRenderQueue;
     private Long2ObjectLinkedOpenHashMap<GridSlotHandle> megaRenderQueue;
     private Long2ObjectLinkedOpenHashMap<GridSlotHandle> previousChunkRenderQueue;
@@ -154,9 +153,9 @@ public class GridInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            EntityInstance focalEntity,
+            EntityInstance focalEntityInstance,
             WindowInstance windowInstance,
-            FBOInstance renderTargetFbo,
+            FBOInstance renderTargetFBOInstance,
             int totalSlots,
             long[] loadOrder,
             int immediateSlotCount,
@@ -164,34 +163,34 @@ public class GridInstance extends InstancePackage {
             LongOpenHashSet gridCoordinates,
             Long2ObjectOpenHashMap<GridSlotHandle> gridSlots,
             float radiusSquared,
-            GridRangeStruct range,
-            UBOInstance settingsDataUBO,
+            GridRangeStruct gridRangeStruct,
+            UBOInstance settingsUBOInstance,
             int maxChunks,
             ClockInstance clockInstance,
-            UBOInstance timeDataUBO,
-            UBOInstance sunLightUBO,
-            UBOInstance moonLightUBO,
-            UBOInstance skyColorUBO,
-            UBOInstance celestialDataUBO,
-            UBOInstance weatherMapUBO,
+            UBOInstance timeUBOInstance,
+            UBOInstance sunLightUBOInstance,
+            UBOInstance moonLightUBOInstance,
+            UBOInstance skyColorUBOInstance,
+            UBOInstance celestialUBOInstance,
+            UBOInstance weatherMapUBOInstance,
             WeatherInstance weatherInstance,
             TemperatureInstance temperatureInstance,
             WindInstance windInstance,
-            UBOInstance windDataUBO,
+            UBOInstance windUBOInstance,
             PrecipitationInstance precipitationInstance,
-            UBOInstance precipitationDataUBO,
+            UBOInstance precipitationUBOInstance,
             TurbulenceInstance turbulenceInstance,
             ExposureInstance exposureInstance,
             WaveInstance waveInstance,
-            UBOInstance oceanDataUBO) {
+            UBOInstance oceanUBOInstance) {
 
         // Focal
-        this.focalEntity = focalEntity;
+        this.focalEntityInstance = focalEntityInstance;
 
         // Window
         this.windowInstance = windowInstance;
-        this.renderTargetFbo = renderTargetFbo;
-        this.waterTarget = null;
+        this.renderTargetFBOInstance = renderTargetFBOInstance;
+        this.waterTargetStruct = null;
 
         // Grid
         assignSlots(
@@ -204,32 +203,32 @@ public class GridInstance extends InstancePackage {
                 radiusSquared);
 
         // Range
-        this.range = range;
-        this.layoutRange = new GridRangeStruct();
-        layoutRange.copy(range);
+        this.gridRangeStruct = gridRangeStruct;
+        this.layoutGridRangeStruct = new GridRangeStruct();
+        layoutGridRangeStruct.copy(gridRangeStruct);
 
         // Render Settings UBO
-        this.settingsDataUBO = settingsDataUBO;
+        this.settingsUBOInstance = settingsUBOInstance;
 
         // Active State
         this.activeChunkCoordinate = Coordinate2Long.pack(-1, -1);
 
         // Globe Chart
-        this.globeChart = new GlobeChartStruct();
-        this.activeFrame = new GlobeFrameStruct();
+        this.globeChartStruct = new GlobeChartStruct();
+        this.activeGlobeFrameStruct = new GlobeFrameStruct();
 
         // Location Time
         this.clockInstance = clockInstance;
 
         // Location Lighting UBOs
-        this.timeDataUBO = timeDataUBO;
-        this.sunLightUBO = sunLightUBO;
-        this.moonLightUBO = moonLightUBO;
-        this.skyColorUBO = skyColorUBO;
-        this.celestialDataUBO = celestialDataUBO;
+        this.timeUBOInstance = timeUBOInstance;
+        this.sunLightUBOInstance = sunLightUBOInstance;
+        this.moonLightUBOInstance = moonLightUBOInstance;
+        this.skyColorUBOInstance = skyColorUBOInstance;
+        this.celestialUBOInstance = celestialUBOInstance;
 
         // Weather Map
-        this.weatherMapUBO = weatherMapUBO;
+        this.weatherMapUBOInstance = weatherMapUBOInstance;
 
         // Weather / Temperature
         this.weatherInstance = weatherInstance;
@@ -237,17 +236,17 @@ public class GridInstance extends InstancePackage {
 
         // Wind
         this.windInstance = windInstance;
-        this.windDataUBO = windDataUBO;
+        this.windUBOInstance = windUBOInstance;
 
         // Precipitation
         this.precipitationInstance = precipitationInstance;
-        this.precipitationDataUBO = precipitationDataUBO;
+        this.precipitationUBOInstance = precipitationUBOInstance;
 
         // Ocean
         this.turbulenceInstance = turbulenceInstance;
         this.exposureInstance = exposureInstance;
         this.waveInstance = waveInstance;
-        this.oceanDataUBO = oceanDataUBO;
+        this.oceanUBOInstance = oceanUBOInstance;
 
         // Chunk State
         this.activeChunks = new Long2ObjectLinkedOpenHashMap<>(maxChunks);
@@ -292,7 +291,7 @@ public class GridInstance extends InstancePackage {
                 gridCoordinates,
                 gridSlots,
                 radiusSquared);
-        layoutRange.copy(range);
+        layoutGridRangeStruct.copy(gridRangeStruct);
         restartScan();
         rebuildRenderQueue();
     }
@@ -324,13 +323,13 @@ public class GridInstance extends InstancePackage {
         for (int i = 0; i < totalSlots; i++) {
 
             long gridCoordinate = loadOrder[i];
-            GridSlotHandle slot = gridSlots.get(gridCoordinate);
+            GridSlotHandle gridSlotHandle = gridSlots.get(gridCoordinate);
             long chunkCoordinate = getChunkCoordinateForSlot(gridCoordinate);
 
-            queueChunk(slot, chunkCoordinate);
+            queueChunk(gridSlotHandle, chunkCoordinate);
 
-            if (slot.getDetailLevel().renderMode == RenderType.BATCHED)
-                queueMega(slot, chunkCoordinate);
+            if (gridSlotHandle.getDetailLevel().renderType == RenderType.BATCHED)
+                queueMega(gridSlotHandle, chunkCoordinate);
         }
 
         promoteChangedRepresentations();
@@ -350,45 +349,44 @@ public class GridInstance extends InstancePackage {
         megaRenderQueue.clear();
     }
 
-    private void queueChunk(GridSlotHandle slot, long chunkCoordinate) {
+    private void queueChunk(GridSlotHandle gridSlotHandle, long chunkCoordinate) {
 
         long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
 
         if (megaRenderQueue.containsKey(megaCoordinate))
             return;
 
-        chunkRenderQueue.put(chunkCoordinate, slot);
+        chunkRenderQueue.put(chunkCoordinate, gridSlotHandle);
     }
 
-    private void queueMega(GridSlotHandle slot, long chunkCoordinate) {
+    private void queueMega(GridSlotHandle gridSlotHandle, long chunkCoordinate) {
 
         long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
 
         if (chunkCoordinate != megaCoordinate)
             return;
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = slot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = gridSlotHandle.getCoveredSlots();
 
         if (coveredSlots.size() != batchedChunks)
             return;
 
         for (int i = 0; i < coveredSlots.size(); i++)
-            if (coveredSlots.get(i).getDetailLevel().renderMode != RenderType.BATCHED)
+            if (coveredSlots.get(i).getDetailLevel().renderType != RenderType.BATCHED)
                 return;
 
-        megaRenderQueue.put(megaCoordinate, slot);
+        megaRenderQueue.put(megaCoordinate, gridSlotHandle);
 
         for (int i = 0; i < coveredSlots.size(); i++) {
             long coveredChunk = getChunkCoordinateForSlot(coveredSlots.get(i).getGridCoordinate());
+
             chunkRenderQueue.remove(coveredChunk);
         }
     }
 
     // Promotion \\
 
-    // Walked far to near so the nearest changed chunks end up first
     private void promoteChangedRepresentations() {
-
         for (int i = totalSlots - 1; i >= 0; i--) {
 
             long chunkCoordinate = getChunkCoordinateForSlot(loadOrder[i]);
@@ -403,9 +401,9 @@ public class GridInstance extends InstancePackage {
         }
     }
 
-    private void promoteMegaBlock(GridSlotHandle megaSlot, long megaCoordinate) {
+    private void promoteMegaBlock(GridSlotHandle megaGridSlotHandle, long megaCoordinate) {
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = megaSlot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = megaGridSlotHandle.getCoveredSlots();
 
         for (int i = 0; i < coveredSlots.size(); i++)
             promoteChunk(getChunkCoordinateForSlot(coveredSlots.get(i).getGridCoordinate()));
@@ -425,7 +423,7 @@ public class GridInstance extends InstancePackage {
 
     public boolean updateActiveChunkCoordinate() {
 
-        long entityChunkCoordinate = focalEntity
+        long entityChunkCoordinate = focalEntityInstance
                 .getWorldPositionStruct()
                 .getChunkCoordinate();
 
@@ -435,6 +433,7 @@ public class GridInstance extends InstancePackage {
         activeChunkCoordinate = entityChunkCoordinate;
         anchorChart();
         rebuildRenderQueue();
+
         return true;
     }
 
@@ -444,68 +443,64 @@ public class GridInstance extends InstancePackage {
 
     // Globe Chart \\
 
-    // The chart's first anchor is the focal entity's own coordinate, which a fresh grid holds on the face it stands
-    // on; every later anchor keeps the place and turns the chart already gave the new active chunk
     private void anchorChart() {
 
         WorldHandle worldHandle = getWorldHandle();
 
         if (!worldHandle.isGlobe()) {
-            activeFrame.set(activeChunkCoordinate, 0);
+            activeGlobeFrameStruct.set(activeChunkCoordinate, 0);
             return;
         }
 
         boolean restart = chartRestart
-                || !globeChart.isAnchored()
-                || globeChart.getWorldID() != worldHandle.getWorldID();
+                || !globeChartStruct.isAnchored()
+                || globeChartStruct.getWorldID() != worldHandle.getWorldID();
 
         if (restart)
-            activeFrame.set(activeChunkCoordinate, 0);
+            activeGlobeFrameStruct.set(activeChunkCoordinate, 0);
         else
-            resolveFrame(activeChunkCoordinate, activeFrame);
+            resolveFrame(activeChunkCoordinate, activeGlobeFrameStruct);
 
-        globeChart.anchor(
+        globeChartStruct.anchor(
                 worldHandle.getWorldID(),
                 activeChunkCoordinate,
-                activeFrame.getCanonicalCoordinate(),
-                activeFrame.getTurns());
+                activeGlobeFrameStruct.getCanonicalCoordinate(),
+                activeGlobeFrameStruct.getTurns());
 
         chartRestart = false;
         framesStale |= restart;
     }
 
-    // The focal entity was just placed at a canonical position — a teleport or a restore — so the chart starts over
-    // there the next time the active chunk is read
     public void restartChart() {
+
         this.chartRestart = true;
         this.activeChunkCoordinate = Coordinate2Long.pack(-1, -1);
     }
 
-    // True once after a chart restart, and every move near a corner: loaded chunks' frames need checking
     public boolean takeStaleFrames() {
 
         boolean stale = framesStale || isChartNearCorner();
+
         framesStale = false;
 
         return stale;
     }
 
-    // Any thread — the face cell a chunk of this grid stands on and the turns into its axes
-    public void resolveFrame(long chunkCoordinate, GlobeFrameStruct out) {
+    // Any thread
+    public void resolveFrame(long chunkCoordinate, GlobeFrameStruct outGlobeFrameStruct) {
 
         if (!getWorldHandle().isGlobe()) {
-            out.set(chunkCoordinate, 0);
+            outGlobeFrameStruct.set(chunkCoordinate, 0);
             return;
         }
 
         GlobeUtility.resolveChartCell(
                 GlobeUtility.getFaceChunks(getWorldHandle()),
-                globeChart,
+                globeChartStruct,
                 chunkCoordinate,
-                out);
+                outGlobeFrameStruct);
     }
 
-    // True while the grid's reach takes in a cube corner, the only place a move can change a loaded chunk's frame
     public boolean isChartNearCorner() {
 
         if (!getWorldHandle().isGlobe())
@@ -513,17 +508,18 @@ public class GridInstance extends InstancePackage {
 
         return GlobeUtility.isNearCorner(
                 GlobeUtility.getFaceChunks(getWorldHandle()),
-                activeFrame.getCanonicalCoordinate(),
+                activeGlobeFrameStruct.getCanonicalCoordinate(),
                 (int) Math.ceil(Math.sqrt(radiusSquared)) + 1);
     }
 
     public long getActiveCanonicalCoordinate() {
-        return activeFrame.getCanonicalCoordinate();
+        return activeGlobeFrameStruct.getCanonicalCoordinate();
     }
 
     // Macro Ring \\
 
     public void resetMacroRing() {
+
         macroLoadOrder.clear();
         macroCoordinates.clear();
         this.macroAnchorCoordinate = Coordinate2Long.pack(-1, -1);
@@ -531,12 +527,12 @@ public class GridInstance extends InstancePackage {
     }
 
     public void anchorMacroRing(long anchorCoordinate) {
+
         this.macroAnchorCoordinate = anchorCoordinate;
         this.macroAdmitCursor = 0;
         this.macroTreeModelBlocks = getTreeModelBlocks();
     }
 
-    // True once when the tree model distance moved since the ring's tiles were last placed against it
     public boolean takeMacroTreeModelChange() {
 
         float treeModelBlocks = getTreeModelBlocks();
@@ -545,6 +541,7 @@ public class GridInstance extends InstancePackage {
             return false;
 
         this.macroTreeModelBlocks = treeModelBlocks;
+
         return true;
     }
 
@@ -572,6 +569,7 @@ public class GridInstance extends InstancePackage {
             scanCursor = 0;
 
         long gridCoordinate = loadOrder[scanCursor];
+
         scanCursor++;
 
         return gridSlots.get(gridCoordinate);
@@ -580,7 +578,9 @@ public class GridInstance extends InstancePackage {
     // Computed Slot Lookups \\
 
     public long getChunkCoordinateForSlot(long gridCoordinate) {
+
         long raw = Coordinate2Long.add(activeChunkCoordinate, gridCoordinate);
+
         return WorldWrapUtility.wrapAroundWorld(getWorldHandle(), raw);
     }
 
@@ -601,7 +601,7 @@ public class GridInstance extends InstancePackage {
     // Accessible \\
 
     public EntityInstance getFocalEntity() {
-        return focalEntity;
+        return focalEntityInstance;
     }
 
     public WindowInstance getWindowInstance() {
@@ -609,19 +609,19 @@ public class GridInstance extends InstancePackage {
     }
 
     public FBOInstance getRenderTargetFbo() {
-        return renderTargetFbo;
+        return renderTargetFBOInstance;
     }
 
     public WaterTargetStruct getWaterTarget() {
-        return waterTarget;
+        return waterTargetStruct;
     }
 
-    public void setWaterTarget(WaterTargetStruct waterTarget) {
-        this.waterTarget = waterTarget;
+    public void setWaterTarget(WaterTargetStruct waterTargetStruct) {
+        this.waterTargetStruct = waterTargetStruct;
     }
 
     public WorldHandle getWorldHandle() {
-        return focalEntity.getWorldHandle();
+        return focalEntityInstance.getWorldHandle();
     }
 
     public int getTotalSlots() {
@@ -661,41 +661,47 @@ public class GridInstance extends InstancePackage {
     }
 
     public GridRangeStruct getRange() {
-        return range;
+        return gridRangeStruct;
     }
 
-    public void setRange(GridRangeStruct range) {
-        this.range = range;
+    public void setRange(GridRangeStruct gridRangeStruct) {
+        this.gridRangeStruct = gridRangeStruct;
     }
 
-    public boolean isLaidFor(GridRangeStruct range) {
-        return layoutRange.matchesLayout(range);
+    public boolean isLaidFor(GridRangeStruct gridRangeStruct) {
+        return layoutGridRangeStruct.matchesLayout(gridRangeStruct);
     }
 
     public int getRenderDistance() {
-        return layoutRange.getRenderDistance();
+        return layoutGridRangeStruct.getRenderDistance();
+    }
+
+    public int getRenderHalf() {
+        return layoutGridRangeStruct.getRenderHalf();
+    }
+
+    public float getRenderRadius() {
+        return layoutGridRangeStruct.getRenderRadius();
     }
 
     public float getMacroReachBlocks() {
-        return layoutRange.getMacroReachBlocks();
+        return layoutGridRangeStruct.getMacroReachBlocks();
     }
 
     public int getTreeDetailDistance() {
-        return range.getTreeDetailDistance();
+        return gridRangeStruct.getTreeDetailDistance();
     }
 
-    // The LOD level from which its trees draw their species' shared model, followed live from the range
     public int getTreeSharedLevel() {
-        return range.getTreeSharedLevel();
+        return gridRangeStruct.getTreeSharedLevel();
     }
 
-    // How far beyond its rim the macro terrain draws trees as models of themselves, followed live from the range
     public float getTreeModelBlocks() {
-        return range.getTreeModelBlocks();
+        return gridRangeStruct.getTreeModelBlocks();
     }
 
     public UBOInstance getSettingsDataUBO() {
-        return settingsDataUBO;
+        return settingsUBOInstance;
     }
 
     public ClockInstance getClockInstance() {
@@ -703,27 +709,27 @@ public class GridInstance extends InstancePackage {
     }
 
     public UBOInstance getTimeDataUBO() {
-        return timeDataUBO;
+        return timeUBOInstance;
     }
 
     public UBOInstance getSunLightUBO() {
-        return sunLightUBO;
+        return sunLightUBOInstance;
     }
 
     public UBOInstance getMoonLightUBO() {
-        return moonLightUBO;
+        return moonLightUBOInstance;
     }
 
     public UBOInstance getSkyColorUBO() {
-        return skyColorUBO;
+        return skyColorUBOInstance;
     }
 
     public UBOInstance getCelestialDataUBO() {
-        return celestialDataUBO;
+        return celestialUBOInstance;
     }
 
     public UBOInstance getWeatherMapUBO() {
-        return weatherMapUBO;
+        return weatherMapUBOInstance;
     }
 
     public WeatherInstance getWeatherInstance() {
@@ -739,7 +745,7 @@ public class GridInstance extends InstancePackage {
     }
 
     public UBOInstance getWindDataUBO() {
-        return windDataUBO;
+        return windUBOInstance;
     }
 
     public PrecipitationInstance getPrecipitationInstance() {
@@ -747,7 +753,7 @@ public class GridInstance extends InstancePackage {
     }
 
     public UBOInstance getPrecipitationDataUBO() {
-        return precipitationDataUBO;
+        return precipitationUBOInstance;
     }
 
     public TurbulenceInstance getTurbulenceInstance() {
@@ -763,7 +769,7 @@ public class GridInstance extends InstancePackage {
     }
 
     public UBOInstance getOceanDataUBO() {
-        return oceanDataUBO;
+        return oceanUBOInstance;
     }
 
     public Long2ObjectLinkedOpenHashMap<ChunkInstance> getActiveChunks() {

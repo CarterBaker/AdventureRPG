@@ -8,7 +8,6 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
 import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
-import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.oceanpipeline.wave.WaveInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -24,6 +23,7 @@ import application.runtime.world.WorldSystem;
 import engine.assets.camera.CameraInstance;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.vectors.Vector3;
 
 public class BubbleSystem extends SystemPackage {
@@ -199,7 +199,7 @@ public class BubbleSystem extends SystemPackage {
         if (depth < RuntimeSetting.BUBBLE_DEPTH_MIN)
             return;
 
-        float deep = OceanWaveUtility.smoothstep(
+        float deep = CurveUtility.smoothstep(
                 RuntimeSetting.BUBBLE_DEPTH_SHALLOW, RuntimeSetting.BUBBLE_DEPTH_DEEP, depth);
 
         breathSeconds -= deltaTime;

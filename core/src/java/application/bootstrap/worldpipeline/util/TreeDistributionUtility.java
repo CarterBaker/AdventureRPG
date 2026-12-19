@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeTreeStruct;
 import application.bootstrap.worldpipeline.tree.TreeDistribution;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
@@ -22,58 +23,59 @@ public final class TreeDistributionUtility extends EngineUtility {
 
     // Patch \\
 
-    // True where a field kind's slow patch noise keeps woods rather than clearings
-    public static boolean isInPatch(long worldSeed, BiomeTreeStruct kind, SurfacePointStruct point) {
+    public static boolean isInPatch(
+            long worldSeed,
+            BiomeTreeStruct biomeTreeStruct,
+            SurfacePointStruct surfacePointStruct) {
 
-        long seed = worldSeed ^ EngineSetting.TREE_PATCH_SALT ^ kind.getNameSeed();
-        double wavelength = kind.getPatchWavelengthBlocks();
-        float noise = point.isGlobe()
+        long seed = worldSeed ^ WorldSetting.TREE_PATCH_SALT ^ biomeTreeStruct.getNameSeed();
+        double wavelength = biomeTreeStruct.getPatchWavelengthBlocks();
+        float noise = surfacePointStruct.isGlobe()
                 ? NoiseUtility.noise3_Fallback(
-                        seed, point.getNoiseX() / wavelength, point.getNoiseY() / wavelength,
-                        point.getNoiseZ() / wavelength)
-                : NoiseUtility.noise2(seed, point.getX() / wavelength, point.getZ() / wavelength);
+                        seed, surfacePointStruct.getNoiseX() / wavelength, surfacePointStruct.getNoiseY() / wavelength,
+                        surfacePointStruct.getNoiseZ() / wavelength)
+                : NoiseUtility.noise2(seed, surfacePointStruct.getX() / wavelength,
+                surfacePointStruct.getZ() / wavelength);
 
-        return (noise + 1f) * 0.5f < kind.getPatchCoverage();
+        return (noise + 1f) * EngineSetting.HALF < biomeTreeStruct.getPatchCoverage();
     }
 
     // Coverage \\
 
-    // The share of the ground a kind's crowns cover around a place, from none to all of it
     public static float resolveCoverage(
             long worldSeed,
-            BiomeTreeStruct kind,
+            BiomeTreeStruct biomeTreeStruct,
             TreeHandle treeHandle,
-            SurfacePointStruct point) {
+            SurfacePointStruct surfacePointStruct) {
 
-        if (kind.getDistribution() == TreeDistribution.FIELD && !isInPatch(worldSeed, kind, point))
+        if (biomeTreeStruct.getDistribution() == TreeDistribution.FIELD
+                && !isInPatch(worldSeed, biomeTreeStruct, surfacePointStruct))
             return 0f;
 
-        float trees = kind.getDistribution() == TreeDistribution.CLUSTERED
-                ? kind.getChance() * (kind.getMinClusterTrees() + kind.getMaxClusterTrees()) * 0.5f
-                : kind.getChance();
+        float trees = biomeTreeStruct.getDistribution() == TreeDistribution.CLUSTERED
+                ? biomeTreeStruct.getChance()
+                * (biomeTreeStruct.getMinClusterTrees() + biomeTreeStruct.getMaxClusterTrees()) * EngineSetting.HALF
+                : biomeTreeStruct.getChance();
         float radius = resolveTypicalCrownRadius(treeHandle);
-        float spacing = kind.getSpacingBlocks();
+        float spacing = biomeTreeStruct.getSpacingBlocks();
 
         return Math.min(1f, trees * (float) Math.PI * radius * radius / (spacing * spacing));
     }
 
     // Clearance \\
 
-    // How far a wild tree of a species keeps its neighbours' roots from its own: a share of its typical crown, never
-    // less than its trunk and stems spread with a margin, so no two trunks ever grow into one another
     public static float resolveClearance(TreeHandle treeHandle) {
 
         float matureHeight = resolveTypicalMatureHeight(treeHandle);
         float scale = TreeShapeUtility.resolveScale(matureHeight, resolveTypicalAge(treeHandle));
         float trunk = (treeHandle.getTrunk().getRadiusBlocks() + treeHandle.getTrunk().getStemSpreadBlocks()) * scale
-                + EngineSetting.TREE_CLEARANCE_TRUNK_MARGIN_BLOCKS;
+                + WorldSetting.TREE_CLEARANCE_TRUNK_MARGIN_BLOCKS;
 
-        return Math.max(trunk, resolveTypicalCrownRadius(treeHandle) * EngineSetting.TREE_CLEARANCE_CROWN_SHARE);
+        return Math.max(trunk, resolveTypicalCrownRadius(treeHandle) * WorldSetting.TREE_CLEARANCE_CROWN_SHARE);
     }
 
     // Typical Tree \\
 
-    // How high a typical wild tree of a species stands, crown included
     public static float resolveTypicalHeight(TreeHandle treeHandle) {
 
         float matureHeight = resolveTypicalMatureHeight(treeHandle);
@@ -91,10 +93,11 @@ public final class TreeDistributionUtility extends EngineUtility {
     }
 
     private static float resolveTypicalMatureHeight(TreeHandle treeHandle) {
-        return (treeHandle.getTrunk().getMinHeightBlocks() + treeHandle.getTrunk().getMaxHeightBlocks()) * 0.5f;
+        return (treeHandle.getTrunk().getMinHeightBlocks() + treeHandle.getTrunk().getMaxHeightBlocks())
+                * EngineSetting.HALF;
     }
 
     private static float resolveTypicalAge(TreeHandle treeHandle) {
-        return (treeHandle.getGrowth().getWildMinAge() + treeHandle.getGrowth().getWildMaxAge()) * 0.5f;
+        return (treeHandle.getGrowth().getWildMinAge() + treeHandle.getGrowth().getWildMaxAge()) * EngineSetting.HALF;
     }
 }

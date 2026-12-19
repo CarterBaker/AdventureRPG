@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.tree;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -23,10 +24,9 @@ public class TreeRandomStruct extends StructPackage {
 
     // Draws \\
 
-    // A value from 0 up to 1
     public float next() {
 
-        state += EngineSetting.TERRAIN_OCTAVE_HASH_SALT;
+        state += WorldSetting.TERRAIN_OCTAVE_HASH_SALT;
 
         return BiomeFieldUtility.hash01(state);
     }
@@ -35,13 +35,11 @@ public class TreeRandomStruct extends StructPackage {
         return min + (max - min) * next();
     }
 
-    // A whole number from min to max, both included
     public int nextInt(int min, int max) {
         return Math.min(max, min + (int) (next() * (max - min + 1)));
     }
 
-    // A value from -1 up to 1
     public float nextSigned() {
-        return next() * 2f - 1f;
+        return next() * EngineSetting.HALVES_PER_WHOLE_FLOAT - 1f;
     }
 }

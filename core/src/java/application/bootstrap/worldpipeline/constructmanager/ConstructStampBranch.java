@@ -12,6 +12,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -137,14 +138,14 @@ class ConstructStampBranch extends BranchPackage {
                 chunkCoordinate, subChunks, constructHandle, architectureHandle,
                 relativeX, relativeZ, anchorY, quarterTurns);
 
-        if (siteX != EngineSetting.CONSTRUCT_SITE_UNWEATHERED)
+        if (siteX != WorldSetting.CONSTRUCT_SITE_UNWEATHERED)
             weather(
                     worldHandle, subChunks, constructHandle, architectureHandle,
                     relativeX, relativeZ, anchorY, quarterTurns, siteX, siteZ);
 
         long placementSeed = BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.CONSTRUCT_FURNISHING_SALT
-                        ^ (constructHandle.getNameSeed() * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
+                worldHandle.getSeed() ^ WorldSetting.CONSTRUCT_FURNISHING_SALT
+                        ^ (constructHandle.getNameSeed() * WorldSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
                 (int) anchorX, (int) anchorZ);
 
         furnish(
@@ -288,7 +289,7 @@ class ConstructStampBranch extends BranchPackage {
     // The first whole solid block below a height, no further down than a cave foundation reaches
     private int findSolidBelow(SubChunkInstance[] subChunks, int localX, int fromY, int localZ) {
 
-        int lowestY = Math.max(fromY - EngineSetting.CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS, 0);
+        int lowestY = Math.max(fromY - WorldSetting.CONSTRUCT_CAVE_FOUNDATION_MAX_BLOCKS, 0);
 
         for (int worldY = fromY - 1; worldY > lowestY; worldY--) {
 
@@ -371,7 +372,7 @@ class ConstructStampBranch extends BranchPackage {
         subChunks[restY / chunkSize].getWorldItemPaletteHandle().addItem(new WorldItemStruct(
                 Coordinate4Long.pack(
                         localX * subVoxelResolution, restY * subVoxelResolution, localZ * subVoxelResolution,
-                        EngineSetting.DEFAULT_BLOCK_ORIENTATION),
+                        WorldSetting.DEFAULT_BLOCK_ORIENTATION),
                 itemDefinitionManager.getBlockPieceHandle(blockID).getItemID(),
                 EngineSetting.LOOT_TABLE_NONE,
                 null));
@@ -442,7 +443,7 @@ class ConstructStampBranch extends BranchPackage {
                 ? item
                 : furnishingManager.drawItem(
                         furnishingID,
-                        BiomeFieldUtility.hash01(slotSeed ^ EngineSetting.CONSTRUCT_FURNISHING_ITEM_SALT));
+                        BiomeFieldUtility.hash01(slotSeed ^ WorldSetting.CONSTRUCT_FURNISHING_ITEM_SALT));
     }
 
     // Residents \\
@@ -475,7 +476,7 @@ class ConstructStampBranch extends BranchPackage {
                 continue;
 
             long spawnSeed = BiomeFieldUtility.hashCell(
-                    placementSeed ^ EngineSetting.CONSTRUCT_SPAWN_SALT, i, spawn.getNameSeed());
+                    placementSeed ^ WorldSetting.CONSTRUCT_SPAWN_SALT, i, spawn.getNameSeed());
 
             if (BiomeFieldUtility.hash01(spawnSeed) >= spawn.getChance())
                 continue;

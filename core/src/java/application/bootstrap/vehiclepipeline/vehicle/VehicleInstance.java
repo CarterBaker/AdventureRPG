@@ -3,6 +3,7 @@ package application.bootstrap.vehiclepipeline.vehicle;
 import java.util.Arrays;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
@@ -145,7 +146,7 @@ public class VehicleInstance extends InstancePackage {
         int columnCount = vehicleHandle.getHull().getColumns().size();
         this.columnSurfaces = new float[columnCount];
         this.columnMotion = new float[columnCount * EngineSetting.AXIS_COUNT];
-        Arrays.fill(columnSurfaces, EngineSetting.LIQUID_NO_SURFACE);
+        Arrays.fill(columnSurfaces, WorldSetting.LIQUID_NO_SURFACE);
 
         // Rig
         this.braceAngles = new float[vehicleHandle.getMastCount()];

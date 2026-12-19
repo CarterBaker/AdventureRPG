@@ -14,6 +14,7 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.shipwright.ShipwrightViewUtility;
@@ -82,7 +83,7 @@ public class StructureBenchRenderSystem extends SystemPackage {
         this.inkRect = new Vector4();
         this.contentRect = new Vector4();
         this.cursorRect = new Vector4();
-        this.cells = new Vector2(EngineSetting.CONSTRUCT_SITE_BLOCKS, EngineSetting.CONSTRUCT_SITE_BLOCKS);
+        this.cells = new Vector2(WorldSetting.CONSTRUCT_SITE_BLOCKS, WorldSetting.CONSTRUCT_SITE_BLOCKS);
     }
 
     @Override
@@ -109,7 +110,7 @@ public class StructureBenchRenderSystem extends SystemPackage {
         if (mapTexture != EngineSetting.GL_HANDLE_NONE)
             return;
 
-        int texels = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int texels = WorldSetting.CONSTRUCT_SITE_BLOCKS;
         MeshHandle quad = meshManager.getMeshHandleFromMeshName(EngineSetting.SHIPWRIGHT_MESH_QUAD);
 
         this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, context.getWindow());
@@ -165,7 +166,7 @@ public class StructureBenchRenderSystem extends SystemPackage {
         if (site.getRevision() == drawnRevision)
             return;
 
-        int texels = EngineSetting.CONSTRUCT_SITE_BLOCKS;
+        int texels = WorldSetting.CONSTRUCT_SITE_BLOCKS;
 
         this.drawnRevision = site.getRevision();
 
@@ -188,7 +189,7 @@ public class StructureBenchRenderSystem extends SystemPackage {
     private void pushMap(ConstructSiteInstance site, WindowInstance window) {
 
         ElementInstance area = structureBenchSystem.getBenchMenu()
-                .getEntryPoint(EngineSetting.STRUCTURE_BENCH_ENTRY_MAP);
+                .getEntryPoint(WorldSetting.STRUCTURE_BENCH_ENTRY_MAP);
         float areaWidth = Math.max(1f, area.getComputedW());
         float areaHeight = Math.max(1f, area.getComputedH());
         float size = structureBenchSystem.getMapSize();

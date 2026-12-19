@@ -29,31 +29,29 @@ public class ColumnHeightUtility extends EngineUtility {
 
     // Column \\
 
-    // The top of an absolute block column, read from the chunk holding it, or INDEX_NOT_FOUND while that chunk is not
-    // loaded or not yet generated
     public static int findColumnTop(
             WorldStreamManager worldStreamManager,
             BlockManager blockManager,
-            WorldHandle world,
+            WorldHandle worldHandle,
             int columnX,
             int columnZ) {
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(resolveColumnChunk(world, columnX, columnZ));
+        ChunkInstance chunkInstance =
+                worldStreamManager.getChunkInstance(resolveColumnChunk(worldHandle, columnX, columnZ));
 
-        if (chunk == null || !chunk.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
+        if (chunkInstance == null || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
             return EngineSetting.INDEX_NOT_FOUND;
 
         return findColumnTop(
-                chunk,
+                chunkInstance,
                 blockManager,
                 Math.floorMod(columnX, EngineSetting.CHUNK_SIZE),
                 Math.floorMod(columnZ, EngineSetting.CHUNK_SIZE));
     }
 
-    // The chunk an absolute block column stands in, wrapped into the world
-    public static long resolveColumnChunk(WorldHandle world, int columnX, int columnZ) {
+    public static long resolveColumnChunk(WorldHandle worldHandle, int columnX, int columnZ) {
         return WorldWrapUtility.wrapAroundWorld(
-                world,
+                worldHandle,
                 Coordinate2Long.pack(
                         Math.floorDiv(columnX, EngineSetting.CHUNK_SIZE),
                         Math.floorDiv(columnZ, EngineSetting.CHUNK_SIZE)));
@@ -63,16 +61,16 @@ public class ColumnHeightUtility extends EngineUtility {
 
         for (int subChunkIndex = EngineSetting.WORLD_HEIGHT - 1; subChunkIndex >= 0; subChunkIndex--) {
 
-            SubChunkInstance subChunk = chunkInstance.getSubChunk(subChunkIndex);
+            SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
 
-            if (subChunk == null || subChunk.isKnownEmpty())
+            if (subChunkInstance == null || subChunkInstance.isKnownEmpty())
                 continue;
 
             int subChunkBase = subChunkIndex * EngineSetting.CHUNK_SIZE;
 
-            if (subChunk.isUniformFill()) {
+            if (subChunkInstance.isUniformFill()) {
 
-                if (subChunk.getUniformGeometryType() != DynamicGeometryType.NONE)
+                if (subChunkInstance.getUniformGeometryType() != DynamicGeometryType.NONE)
                     return subChunkBase + EngineSetting.CHUNK_SIZE;
 
                 continue;
@@ -80,9 +78,10 @@ public class ColumnHeightUtility extends EngineUtility {
 
             for (int localY = EngineSetting.CHUNK_SIZE - 1; localY >= 0; localY--) {
 
-                BlockHandle block = blockManager.getBlockHandleFromBlockID(subChunk.getBlock(blockX, localY, blockZ));
+                BlockHandle blockHandle =
+                        blockManager.getBlockHandleFromBlockID(subChunkInstance.getBlock(blockX, localY, blockZ));
 
-                if (block != null && block.getGeometry() != DynamicGeometryType.NONE)
+                if (blockHandle != null && blockHandle.getGeometry() != DynamicGeometryType.NONE)
                     return subChunkBase + localY + 1;
             }
         }

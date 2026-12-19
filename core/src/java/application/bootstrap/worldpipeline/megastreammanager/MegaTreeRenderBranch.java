@@ -35,21 +35,21 @@ public class MegaTreeRenderBranch extends BranchPackage {
 
     // Tree Render \\
 
-    public void renderTrees(MegaChunkInstance mega, MegaDataSyncContainer sync) {
+    public void renderTrees(MegaChunkInstance megaChunkInstance, MegaDataSyncContainer megaDataSyncContainer) {
 
-        if (!sync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return;
 
         try {
-            DynamicPacketInstance treePacketInstance = mega.getTreePacketInstance();
+            DynamicPacketInstance treeDynamicPacketInstance = megaChunkInstance.getTreePacketInstance();
 
-            if (!worldRenderManager.addMegaTrees(mega.getCoordinate(), treePacketInstance))
+            if (!worldRenderManager.addMegaTrees(megaChunkInstance.getCoordinate(), treeDynamicPacketInstance))
                 return;
 
-            treePacketInstance.clear();
-            sync.getData()[treeRenderDataIndex] = true;
+            treeDynamicPacketInstance.clear();
+            megaDataSyncContainer.getData()[treeRenderDataIndex] = true;
         } finally {
-            sync.release();
+            megaDataSyncContainer.release();
         }
     }
 }

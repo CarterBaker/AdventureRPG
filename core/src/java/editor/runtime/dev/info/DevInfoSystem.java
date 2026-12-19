@@ -14,6 +14,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.entitypipeline.progression.LifeHandle;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
@@ -173,7 +174,7 @@ public class DevInfoSystem extends SystemPackage {
         ClockInstance clockInstance = grid.getClockInstance();
         ClockHandle clockHandle = clockManager.getClockHandle();
         WorldHandle world = grid.getWorldHandle();
-        float altitude = position.getPosition().y - EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float altitude = position.getPosition().y - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.DEV_INFO_HEADER_SKY));
         rows.add(text(EditorSetting.DEV_INFO_ROW_ALTITUDE, String.format(

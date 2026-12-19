@@ -2,6 +2,7 @@ package editor.bootstrap.settlementplannerpipeline.settlementplannermanager;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -238,8 +239,8 @@ public class SettlementPlannerManager extends ManagerPackage {
         }
 
         this.layout = Math.max(
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
-                Math.min(EngineSetting.WORLD_PLACEMENT_LAYOUT_MAX, layout + step));
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                Math.min(WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX, layout + step));
         applyDesign();
     }
 
@@ -251,7 +252,7 @@ public class SettlementPlannerManager extends ManagerPackage {
         }
 
         this.layout = ThreadLocalRandom.current().nextInt(
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL + 1, EngineSetting.WORLD_PLACEMENT_LAYOUT_MAX + 1);
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL + 1, WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX + 1);
         applyDesign();
     }
 
@@ -264,7 +265,7 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
         }
 
-        this.quarterTurns = (quarterTurns + 1) % EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
+        this.quarterTurns = (quarterTurns + 1) % WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT;
         applyDesign();
     }
 
@@ -504,7 +505,7 @@ public class SettlementPlannerManager extends ManagerPackage {
                 entry.getName(),
                 settlement ? settlementCatalogueBranch.getArchitectures().get(architectureIndex).getArchitectureName()
                         : "",
-                settlement ? layout : EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                settlement ? layout : WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 worldX,
                 worldZ,
                 settlement ? 0 : quarterTurns);
@@ -610,7 +611,7 @@ public class SettlementPlannerManager extends ManagerPackage {
                 : EditorSetting.SETTLEMENT_PLANNER_STATUS_NO_ARCHITECTURE)
                 .append(EditorSetting.SETTLEMENT_PLANNER_STATUS_SEPARATOR);
 
-        return layout == EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL
+        return layout == WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL
                 ? values.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_CELL_LAYOUT).toString()
                 : values.append(EditorSetting.SETTLEMENT_PLANNER_STATUS_LAYOUT).append(layout).toString();
     }

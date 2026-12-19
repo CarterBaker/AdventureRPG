@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeShapeMeshBranch;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeFallInstance;
 import application.bootstrap.worldpipeline.tree.TreeFallState;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
@@ -59,7 +60,7 @@ class TreeFallBranch extends BranchPackage {
     private int chunkSize;
     private int resolution;
 
-    // Scratch — main thread
+    // Scratch
     private float[] pointScratch;
     private float[] logLength;
     private Vector3 positionScratch;
@@ -67,7 +68,7 @@ class TreeFallBranch extends BranchPackage {
     private Vector3 spinScratch;
     private Quaternion orientationScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -81,7 +82,7 @@ class TreeFallBranch extends BranchPackage {
 
         // Scratch
         this.pointScratch = new float[EngineSetting.AXIS_COUNT];
-        this.logLength = new float[EngineSetting.TREE_MAX_LOG_KINDS];
+        this.logLength = new float[WorldSetting.TREE_MAX_LOG_KINDS];
         this.positionScratch = new Vector3();
         this.velocityScratch = new Vector3();
         this.spinScratch = new Vector3();
@@ -90,6 +91,7 @@ class TreeFallBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
         this.treeShapeMeshBranch = get(TreeShapeMeshBranch.class);
         this.itemManager = get(ItemManager.class);
@@ -108,11 +110,10 @@ class TreeFallBranch extends BranchPackage {
 
     // Fell \\
 
-    // A piece freed by a cut set falling — pivot and heading in blocks from the centre of the tree's root
     void fell(
-            TreeInstance tree,
-            TreeShapeStruct piece,
-            EntityInstance feller,
+            TreeInstance treeInstance,
+            TreeShapeStruct pieceTreeShapeStruct,
+            EntityInstance fellerEntityInstance,
             float pivotX,
             float pivotY,
             float pivotZ,
@@ -120,163 +121,174 @@ class TreeFallBranch extends BranchPackage {
             float headingZ,
             boolean toppling) {
 
-        if (piece.isEmpty()) {
-            treeRebuildBranch.rebuildTree(tree, false);
+        if (pieceTreeShapeStruct.isEmpty()) {
+            treeRebuildBranch.rebuildTree(treeInstance, false);
             return;
         }
 
-        TreeFallInstance fall = create(TreeFallInstance.class);
-        fall.constructor(tree, piece, feller, pivotX, pivotY, pivotZ, headingX, headingZ, toppling);
-        falls.add(fall);
+        TreeFallInstance treeFallInstance = create(TreeFallInstance.class);
 
-        executeAsync(threadHandle, () -> buildGeometry(fall));
+        treeFallInstance.constructor(treeInstance, pieceTreeShapeStruct, fellerEntityInstance, pivotX, pivotY, pivotZ,
+                headingX, headingZ, toppling);
+        falls.add(treeFallInstance);
+
+        executeAsync(threadHandle, () -> buildGeometry(treeFallInstance));
     }
 
-    // Worker — the piece drawn whole, in blocks from the centre of its tree's root
-    private void buildGeometry(TreeFallInstance fall) {
+    // Worker
+    private void buildGeometry(TreeFallInstance treeFallInstance) {
 
         FloatArrayList bark = new FloatArrayList();
         FloatArrayList leaves = new FloatArrayList();
 
-        treeShapeMeshBranch.buildShape(fall.getPiece(), bark, leaves);
-        fall.publishGeometry(bark, leaves);
+        treeShapeMeshBranch.buildShape(treeFallInstance.getPiece(), bark, leaves);
+        treeFallInstance.publishGeometry(bark, leaves);
     }
 
     // Update \\
 
     void update(float deltaTime) {
-
         for (int i = falls.size() - 1; i >= 0; i--) {
 
-            TreeFallInstance fall = falls.get(i);
+            TreeFallInstance treeFallInstance = falls.get(i);
 
-            switch (fall.getState()) {
-                case BUILDING -> awaitPiece(fall);
-                case WAITING -> beginFall(fall, deltaTime);
-                case FALLING -> advanceFall(fall, deltaTime);
-                case RESTING -> rest(fall, deltaTime);
-                case DONE -> falls.remove(i);
+            switch (treeFallInstance.getState()) {
+                case BUILDING:
+                    awaitPiece(treeFallInstance);
+                    break;
+                case WAITING:
+                    beginFall(treeFallInstance, deltaTime);
+                    break;
+                case FALLING:
+                    advanceFall(treeFallInstance, deltaTime);
+                    break;
+                case RESTING:
+                    rest(treeFallInstance, deltaTime);
+                    break;
+                case DONE:
+                    falls.remove(i);
+                    break;
             }
         }
     }
 
-    // Once the piece's geometry is ready, the stump it leaves is drawn through the stream
-    private void awaitPiece(TreeFallInstance fall) {
+    private void awaitPiece(TreeFallInstance treeFallInstance) {
 
-        if (!fall.isBuilt())
+        if (!treeFallInstance.isBuilt())
             return;
 
-        treeRebuildBranch.rebuildTree(fall.getTree(), false);
-        fall.setState(TreeFallState.WAITING);
+        treeRebuildBranch.rebuildTree(treeFallInstance.getTree(), false);
+        treeFallInstance.setState(TreeFallState.WAITING);
     }
 
-    // Once the stump is drawn, or has kept the piece waiting long enough, the piece is uploaded and let go
-    private void beginFall(TreeFallInstance fall, float deltaTime) {
+    private void beginFall(TreeFallInstance treeFallInstance, float deltaTime) {
 
-        fall.setWaitSeconds(fall.getWaitSeconds() + deltaTime);
+        treeFallInstance.setWaitSeconds(treeFallInstance.getWaitSeconds() + deltaTime);
 
-        if (!treeRebuildBranch.isTreeRedrawn(fall.getTree())
-                && fall.getWaitSeconds() < EngineSetting.TREE_FALL_STUMP_WAIT_SECONDS)
+        if (!treeRebuildBranch.isTreeRedrawn(treeFallInstance.getTree())
+                && treeFallInstance.getWaitSeconds() < WorldSetting.TREE_FALL_STUMP_WAIT_SECONDS)
             return;
 
-        treeShapeMeshBranch.uploadMeshes(fall.getBuiltBark(), fall.getBarkMeshes());
-        treeShapeMeshBranch.uploadMeshes(fall.getBuiltLeaves(), fall.getLeafMeshes());
+        treeShapeMeshBranch.uploadMeshes(treeFallInstance.getBuiltBark(), treeFallInstance.getBarkMeshes());
+        treeShapeMeshBranch.uploadMeshes(treeFallInstance.getBuiltLeaves(), treeFallInstance.getLeafMeshes());
 
-        fall.setAngle(EngineSetting.TREE_FALL_START_RADIANS, 0f);
-        fall.setState(TreeFallState.FALLING);
-        playAtRoot(fallCueID, fall.getTree());
+        treeFallInstance.setAngle(WorldSetting.TREE_FALL_START_RADIANS, 0f);
+        treeFallInstance.setState(TreeFallState.FALLING);
+        playAtRoot(fallCueID, treeFallInstance.getTree());
     }
 
-    // A rod hinged at its foot swings faster the further it leans, by three halves of gravity over its length
-    private void advanceFall(TreeFallInstance fall, float deltaTime) {
+    private void advanceFall(TreeFallInstance treeFallInstance, float deltaTime) {
 
-        if (!fall.isToppling()) {
+        if (!treeFallInstance.isToppling()) {
 
-            float dropSpeed = fall.getDropSpeed() + EngineSetting.GRAVITY_FORCE * deltaTime;
+            float dropSpeed = treeFallInstance.getDropSpeed() + EngineSetting.GRAVITY_FORCE * deltaTime;
 
-            fall.setDrop(fall.getDrop() + dropSpeed * deltaTime, dropSpeed);
+            treeFallInstance.setDrop(treeFallInstance.getDrop() + dropSpeed * deltaTime, dropSpeed);
 
-            if (fall.getDrop() >= EngineSetting.TREE_FALL_DROP_BLOCKS)
-                settle(fall);
+            if (treeFallInstance.getDrop() >= WorldSetting.TREE_FALL_DROP_BLOCKS)
+                settle(treeFallInstance);
 
             return;
         }
 
         float length = Math.max(
-                fall.getPiece().getMaxY() - fall.getPivotY(),
-                EngineSetting.TREE_FALL_MIN_LENGTH_BLOCKS);
-        float acceleration = EngineSetting.TREE_FALL_HINGE_ACCELERATION * EngineSetting.GRAVITY_FORCE / length
-                * (float) Math.sin(fall.getAngle());
-        float angularSpeed = fall.getAngularSpeed() + acceleration * deltaTime;
-        float angle = Math.min(fall.getAngle() + angularSpeed * deltaTime, EngineSetting.TREE_FALL_REST_RADIANS);
+                treeFallInstance.getPiece().getMaxY() - treeFallInstance.getPivotY(),
+                WorldSetting.TREE_FALL_MIN_LENGTH_BLOCKS);
+        float acceleration = WorldSetting.TREE_FALL_HINGE_ACCELERATION * EngineSetting.GRAVITY_FORCE / length
+                * (float) Math.sin(treeFallInstance.getAngle());
+        float angularSpeed = treeFallInstance.getAngularSpeed() + acceleration * deltaTime;
+        float angle =
+                Math.min(treeFallInstance.getAngle() + angularSpeed * deltaTime, WorldSetting.TREE_FALL_REST_RADIANS);
 
-        fall.setAngle(angle, angularSpeed);
+        treeFallInstance.setAngle(angle, angularSpeed);
 
-        if (angle >= EngineSetting.TREE_FALL_REST_RADIANS)
-            settle(fall);
+        if (angle >= WorldSetting.TREE_FALL_REST_RADIANS)
+            settle(treeFallInstance);
     }
 
-    private void settle(TreeFallInstance fall) {
-        fall.setRestSeconds(EngineSetting.TREE_FALL_REST_SECONDS);
-        fall.setState(TreeFallState.RESTING);
-        playAtRoot(landCueID, fall.getTree());
+    private void settle(TreeFallInstance treeFallInstance) {
+
+        treeFallInstance.setRestSeconds(WorldSetting.TREE_FALL_REST_SECONDS);
+        treeFallInstance.setState(TreeFallState.RESTING);
+        playAtRoot(landCueID, treeFallInstance.getTree());
     }
 
-    // At the foot of the tree, where its trunk stood
-    private void playAtRoot(int cueID, TreeInstance tree) {
+    private void playAtRoot(int cueID, TreeInstance treeInstance) {
         soundCueManager.playCueAt(
                 cueID,
                 1f,
-                tree.getWorldHandle(),
-                tree.getRootChunkCoordinate(),
-                Math.floorMod(tree.getAnchorX(), EngineSetting.CHUNK_SIZE) + 0.5f,
-                tree.getBaseY(),
-                Math.floorMod(tree.getAnchorZ(), EngineSetting.CHUNK_SIZE) + 0.5f);
+                treeInstance.getWorldHandle(),
+                treeInstance.getRootChunkCoordinate(),
+                Math.floorMod(treeInstance.getAnchorX(), EngineSetting.CHUNK_SIZE) + EngineSetting.CELL_CENTER_OFFSET,
+                treeInstance.getBaseY(),
+                Math.floorMod(treeInstance.getAnchorZ(), EngineSetting.CHUNK_SIZE) + EngineSetting.CELL_CENTER_OFFSET);
     }
 
-    private void rest(TreeFallInstance fall, float deltaTime) {
+    private void rest(TreeFallInstance treeFallInstance, float deltaTime) {
 
-        fall.setRestSeconds(fall.getRestSeconds() - deltaTime);
+        treeFallInstance.setRestSeconds(treeFallInstance.getRestSeconds() - deltaTime);
 
-        if (fall.getRestSeconds() > 0f)
+        if (treeFallInstance.getRestSeconds() > 0f)
             return;
 
-        shatter(fall);
-        treeShapeMeshBranch.disposeMeshes(fall.getBarkMeshes());
-        treeShapeMeshBranch.disposeMeshes(fall.getLeafMeshes());
-        fall.setState(TreeFallState.DONE);
+        shatter(treeFallInstance);
+        treeShapeMeshBranch.disposeMeshes(treeFallInstance.getBarkMeshes());
+        treeShapeMeshBranch.disposeMeshes(treeFallInstance.getLeafMeshes());
+        treeFallInstance.setState(TreeFallState.DONE);
     }
 
     // Drops \\
 
-    // The piece broken into its logs and seeds, every one thrown out from where it lies
-    private void shatter(TreeFallInstance fall) {
+    private void shatter(TreeFallInstance treeFallInstance) {
 
-        TreeShapeStruct piece = fall.getPiece();
-        TreeHandle treeHandle = piece.getTreeHandle();
+        TreeShapeStruct pieceTreeShapeStruct = treeFallInstance.getPiece();
+        TreeHandle treeHandle = pieceTreeShapeStruct.getTreeHandle();
         ObjectArrayList<TreeLogStruct> logs = treeHandle.getWood().getLogs();
-        int kinds = Math.min(logs.size(), EngineSetting.TREE_MAX_LOG_KINDS);
+        int kinds = Math.min(logs.size(), WorldSetting.TREE_MAX_LOG_KINDS);
         int dropped = 0;
 
         for (int kind = 0; kind < kinds; kind++)
             logLength[kind] = 0f;
 
-        for (int segment = 0; segment < piece.getSegmentCount() && dropped < EngineSetting.TREE_MAX_LOG_DROPS;
+        for (int segment = 0;
+                segment < pieceTreeShapeStruct.getSegmentCount() && dropped < WorldSetting.TREE_MAX_LOG_DROPS;
                 segment++) {
 
-            int kind = resolveLogKind(logs, kinds, piece, segment);
+            int kind = resolveLogKind(logs, kinds, pieceTreeShapeStruct, segment);
 
             if (kind == EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            TreeLogStruct log = logs.get(kind);
+            TreeLogStruct treeLogStruct = logs.get(kind);
 
-            logLength[kind] += segmentLength(piece, segment);
+            logLength[kind] += segmentLength(pieceTreeShapeStruct, segment);
 
-            while (logLength[kind] >= log.getLengthBlocks() && dropped < EngineSetting.TREE_MAX_LOG_DROPS) {
-                logLength[kind] -= log.getLengthBlocks();
-                throwFromPiece(fall, log.getItemName(), segmentMiddle(piece, segment, 0),
-                        segmentMiddle(piece, segment, 1), segmentMiddle(piece, segment, 2), dropped++);
+            while (logLength[kind] >= treeLogStruct.getLengthBlocks() && dropped < WorldSetting.TREE_MAX_LOG_DROPS) {
+                logLength[kind] -= treeLogStruct.getLengthBlocks();
+                throwFromPiece(treeFallInstance, treeLogStruct.getItemName(),
+                        segmentMiddle(pieceTreeShapeStruct, segment, EngineSetting.AXIS_X),
+                        segmentMiddle(pieceTreeShapeStruct, segment, EngineSetting.AXIS_Y),
+                        segmentMiddle(pieceTreeShapeStruct, segment, EngineSetting.AXIS_Z), dropped++);
             }
         }
 
@@ -285,23 +297,30 @@ class TreeFallBranch extends BranchPackage {
 
         int seeds = 0;
 
-        for (int leaf = 0; leaf < piece.getLeafCount() && seeds < EngineSetting.TREE_MAX_SEED_DROPS; leaf++) {
+        for (int leaf = 0; leaf < pieceTreeShapeStruct.getLeafCount() && seeds < WorldSetting.TREE_MAX_SEED_DROPS;
+                leaf++) {
 
             float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                    piece.getSeed() ^ EngineSetting.TREE_SEED_DROP_SALT, piece.getLeafSource(leaf), 0));
+                    pieceTreeShapeStruct.getSeed() ^ WorldSetting.TREE_SEED_DROP_SALT,
+                    pieceTreeShapeStruct.getLeafSource(leaf), 0));
 
             if (roll >= treeHandle.getGrowth().getSeedChance())
                 continue;
 
-            throwFromPiece(fall, treeHandle.getGrowth().getSeedItemName(),
-                    piece.getLeafX(leaf), piece.getLeafY(leaf), piece.getLeafZ(leaf), dropped + seeds++);
+            throwFromPiece(treeFallInstance, treeHandle.getGrowth().getSeedItemName(),
+                    pieceTreeShapeStruct.getLeafX(leaf), pieceTreeShapeStruct.getLeafY(leaf),
+                    pieceTreeShapeStruct.getLeafZ(leaf), dropped + seeds++);
         }
     }
 
-    // The thickest log a stretch of wood is thick enough for, INDEX_NOT_FOUND for twigs thinner than every log
-    private int resolveLogKind(ObjectArrayList<TreeLogStruct> logs, int kinds, TreeShapeStruct piece, int segment) {
+    private int resolveLogKind(
+            ObjectArrayList<TreeLogStruct> logs,
+            int kinds,
+            TreeShapeStruct pieceTreeShapeStruct,
+            int segment) {
 
-        float radius = (piece.getStartRadius(segment) + piece.getEndRadius(segment)) * 0.5f * resolution;
+        float radius = (pieceTreeShapeStruct.getStartRadius(segment) + pieceTreeShapeStruct.getEndRadius(segment))
+                * EngineSetting.HALF * resolution;
 
         for (int kind = 0; kind < kinds; kind++)
             if (radius >= logs.get(kind).getMinRadiusSubVoxels())
@@ -310,63 +329,78 @@ class TreeFallBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    private float segmentLength(TreeShapeStruct piece, int segment) {
+    private float segmentLength(TreeShapeStruct pieceTreeShapeStruct, int segment) {
 
-        float dx = piece.getEndX(segment) - piece.getStartX(segment);
-        float dy = piece.getEndY(segment) - piece.getStartY(segment);
-        float dz = piece.getEndZ(segment) - piece.getStartZ(segment);
+        float dx = pieceTreeShapeStruct.getEndX(segment) - pieceTreeShapeStruct.getStartX(segment);
+        float dy = pieceTreeShapeStruct.getEndY(segment) - pieceTreeShapeStruct.getStartY(segment);
+        float dz = pieceTreeShapeStruct.getEndZ(segment) - pieceTreeShapeStruct.getStartZ(segment);
 
         return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
-    private float segmentMiddle(TreeShapeStruct piece, int segment, int axis) {
+    private float segmentMiddle(TreeShapeStruct pieceTreeShapeStruct, int segment, int axis) {
 
         if (axis == EngineSetting.AXIS_X)
-            return (piece.getStartX(segment) + piece.getEndX(segment)) * 0.5f;
+            return (pieceTreeShapeStruct.getStartX(segment) + pieceTreeShapeStruct.getEndX(segment))
+                    * EngineSetting.HALF;
 
         if (axis == EngineSetting.AXIS_Y)
-            return (piece.getStartY(segment) + piece.getEndY(segment)) * 0.5f;
+            return (pieceTreeShapeStruct.getStartY(segment) + pieceTreeShapeStruct.getEndY(segment))
+                    * EngineSetting.HALF;
 
-        return (piece.getStartZ(segment) + piece.getEndZ(segment)) * 0.5f;
+        return (pieceTreeShapeStruct.getStartZ(segment) + pieceTreeShapeStruct.getEndZ(segment)) * EngineSetting.HALF;
     }
 
-    // A point of the piece where it lies now, in blocks from the centre of its tree's root, thrown out as a drop
-    private void throwFromPiece(TreeFallInstance fall, String itemName, float x, float y, float z, int index) {
+    private void throwFromPiece(
+            TreeFallInstance treeFallInstance,
+            String itemName,
+            float x,
+            float y,
+            float z,
+            int index) {
 
-        fall.transformPoint(x, y, z, 0f, 0f, 0f, pointScratch);
-        throwDrop(fall.getTree(), fall.getFeller(), itemName, pointScratch[0], pointScratch[1], pointScratch[2], index);
+        treeFallInstance.transformPoint(x, y, z, 0f, 0f, 0f, pointScratch);
+        throwDrop(treeFallInstance.getTree(), treeFallInstance.getFeller(), itemName,
+                pointScratch[EngineSetting.AXIS_X], pointScratch[EngineSetting.AXIS_Y],
+                pointScratch[EngineSetting.AXIS_Z], index);
     }
 
-    // One item thrown up and out from a point in blocks from the centre of a tree's root, in the frame of the
-    // root's chunk, let fall loose so it lands no blow; whoever brought it down is the one it is thrown for
-    void throwDrop(TreeInstance tree, EntityInstance thrower, String itemName, float x, float y, float z, int index) {
+    void throwDrop(
+            TreeInstance treeInstance,
+            EntityInstance throwerEntityInstance,
+            String itemName,
+            float x,
+            float y,
+            float z,
+            int index) {
 
-        if (thrower == null)
+        if (throwerEntityInstance == null)
             return;
 
-        int chunkX = (int) Math.floorDiv(tree.getAnchorX(), chunkSize);
-        int chunkZ = (int) Math.floorDiv(tree.getAnchorZ(), chunkSize);
-        float rootX = tree.getAnchorX() - (long) chunkX * chunkSize + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-        float rootZ = tree.getAnchorZ() - (long) chunkZ * chunkSize + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
+        int chunkX = (int) Math.floorDiv(treeInstance.getAnchorX(), chunkSize);
+        int chunkZ = (int) Math.floorDiv(treeInstance.getAnchorZ(), chunkSize);
+        float rootX = treeInstance.getAnchorX() - (long) chunkX * chunkSize + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+        float rootZ = treeInstance.getAnchorZ() - (long) chunkZ * chunkSize + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
         float angle = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                tree.getSeed() ^ EngineSetting.TREE_DROP_ANGLE_SALT, index, 0)) * (float) (Math.PI * 2.0);
+                treeInstance.getSeed() ^ WorldSetting.TREE_DROP_ANGLE_SALT, index, 0))
+                * (float) (Math.PI * EngineSetting.HALVES_PER_WHOLE_DOUBLE);
 
-        positionScratch.set(rootX + x, tree.getBaseY() + y + EngineSetting.TREE_DROP_LIFT_BLOCKS, rootZ + z);
+        positionScratch.set(rootX + x, treeInstance.getBaseY() + y + WorldSetting.TREE_DROP_LIFT_BLOCKS, rootZ + z);
         velocityScratch.set(
-                (float) Math.cos(angle) * EngineSetting.TREE_DROP_SPREAD_SPEED,
-                EngineSetting.TREE_DROP_LIFT_SPEED,
-                (float) Math.sin(angle) * EngineSetting.TREE_DROP_SPREAD_SPEED);
+                (float) Math.cos(angle) * WorldSetting.TREE_DROP_SPREAD_SPEED,
+                WorldSetting.TREE_DROP_LIFT_SPEED,
+                (float) Math.sin(angle) * WorldSetting.TREE_DROP_SPREAD_SPEED);
         spinScratch.set((float) Math.sin(angle), 0f, (float) Math.cos(angle));
         orientationScratch.set(1f, 0f, 0f, 0f);
 
         projectileManager.drop(
-                thrower,
+                throwerEntityInstance,
                 itemManager.createItem(itemName),
                 Coordinate2Long.pack(chunkX, chunkZ),
                 positionScratch,
                 velocityScratch,
                 spinScratch,
-                EngineSetting.TREE_DROP_SPIN_RATE,
+                WorldSetting.TREE_DROP_SPIN_RATE,
                 orientationScratch);
     }
 

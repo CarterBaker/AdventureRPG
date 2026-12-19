@@ -2,12 +2,14 @@ package application.bootstrap.worldpipeline.util;
 
 import java.io.File;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.io.FileUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 
 public final class WorldElevationUtility extends EngineUtility {
@@ -24,26 +26,23 @@ public final class WorldElevationUtility extends EngineUtility {
      * same folder and format.
      */
 
-    private static final int SPLINE_TAPS = 4;
-
     // File \\
 
     public static File resolveHeightLayerFile(File worldFile) {
         return new File(
                 worldFile.getParentFile(),
-                FileUtility.getFileName(worldFile) + EngineSetting.WORLD_HEIGHT_LAYER_SUFFIX
-                        + "." + FileUtility.getExtension(worldFile));
+                FileUtility.getFileName(worldFile) + WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX
+                        + EngineSetting.EXTENSION_SEPARATOR + FileUtility.getExtension(worldFile));
     }
 
     public static boolean isHeightLayerFile(File file) {
-        return FileUtility.getFileName(file).endsWith(EngineSetting.WORLD_HEIGHT_LAYER_SUFFIX);
+        return FileUtility.getFileName(file).endsWith(WorldSetting.WORLD_HEIGHT_LAYER_SUFFIX);
     }
 
-    // A layer the size of the world image holding neutral everywhere, for a world not given one yet
     public static Pixmap createNeutralLayer(int width, int height) {
 
         Pixmap layer = new Pixmap(width, height, Pixmap.Format.RGBA8888);
-        int neutral = toLayerColor(EngineSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
+        int neutral = toLayerColor(WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL);
 
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
@@ -54,10 +53,9 @@ public final class WorldElevationUtility extends EngineUtility {
 
     // Level \\
 
-    // The opaque grey RGBA8888 pixel that paints a level
     public static int toLayerColor(int level) {
         return (level << EngineSetting.PACKED_COLOR_ALPHA_SHIFT)
-                | (level << (Byte.SIZE * 2))
+                | (level << (Byte.SIZE * EngineSetting.HALVES_PER_WHOLE))
                 | (level << Byte.SIZE)
                 | EngineSetting.PACKED_COLOR_CHANNEL_MASK;
     }
@@ -68,39 +66,40 @@ public final class WorldElevationUtility extends EngineUtility {
 
     public static float toElevation(int level) {
 
-        int offset = level - EngineSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL;
+        int offset = level - WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL;
 
         return offset >= 0
-                ? offset / (float) (EngineSetting.WORLD_HEIGHT_LAYER_MAX_LEVEL
-                        - EngineSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL)
-                : offset / (float) EngineSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL;
+                ? offset / (float) (WorldSetting.WORLD_HEIGHT_LAYER_MAX_LEVEL
+                        - WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL)
+                : offset / (float) WorldSetting.WORLD_HEIGHT_LAYER_NEUTRAL_LEVEL;
     }
 
     // Sample \\
 
-    // Any thread — the layer's elevation at a surface point, read live from the pixels the editor paints
-    public static float sampleElevation(SurfacePointStruct point) {
+    // Any thread
+    public static float sampleElevation(SurfacePointStruct surfacePointStruct) {
 
-        WorldHandle worldHandle = point.getWorldHandle();
+        WorldHandle worldHandle = surfacePointStruct.getWorldHandle();
         Pixmap layer = worldHandle.getHeightLayer();
 
-        if (point.isGlobe()) {
+        if (surfacePointStruct.isGlobe()) {
 
-            GlobeTexelStruct texel = point.getTexel();
+            GlobeTexelStruct globeTexelStruct = surfacePointStruct.getTexel();
 
             return sampleSpline(
-                    layer, texel.getX() - 0.5, texel.getY() - 0.5, texel.getFace(), layer.getHeight(),
-                    point.getTexelScratch());
+                    layer, globeTexelStruct.getX() - EngineSetting.HALF_DOUBLE, globeTexelStruct.getY()
+                    - EngineSetting.HALF_DOUBLE, globeTexelStruct.getFace(), layer.getHeight(),
+                    surfacePointStruct.getTexelScratch());
         }
 
         double blocksPerPixel = EngineSetting.CHUNKS_PER_PIXEL * (double) EngineSetting.CHUNK_SIZE;
 
         return sampleSpline(
-                layer, point.getX() / blocksPerPixel - 0.5, point.getZ() / blocksPerPixel - 0.5, -1, 0, null);
+                layer, surfacePointStruct.getX() / blocksPerPixel
+                - EngineSetting.HALF_DOUBLE, surfacePointStruct.getZ() / blocksPerPixel
+                - EngineSetting.HALF_DOUBLE, -1, 0, null);
     }
 
-    // The cubic B-spline over the four by four pixels around a lattice position: a torus layer (face -1) wraps both
-    // ways, a globe layer reads past an image face's edge onto the face beside it
     private static float sampleSpline(
             Pixmap layer,
             double latticeX,
@@ -118,11 +117,11 @@ public final class WorldElevationUtility extends EngineUtility {
 
         float elevation = 0f;
 
-        for (int j = 0; j < SPLINE_TAPS; j++) {
+        for (int j = 0; j < WorldSetting.WORLD_ELEVATION_SPLINE_TAPS; j++) {
 
             float row = 0f;
 
-            for (int i = 0; i < SPLINE_TAPS; i++) {
+            for (int i = 0; i < WorldSetting.WORLD_ELEVATION_SPLINE_TAPS; i++) {
 
                 int pixelX;
                 int pixelZ;
@@ -138,27 +137,12 @@ public final class WorldElevationUtility extends EngineUtility {
                     pixelZ = Math.floorMod(baseZ + j, height);
                 }
 
-                row += splineWeight(i, tx) * toElevation(toLevel(layer.getPixel(pixelX, pixelZ)));
+                row += CurveUtility.cubicBSplineWeight(i, tx) * toElevation(toLevel(layer.getPixel(pixelX, pixelZ)));
             }
 
-            elevation += row * splineWeight(j, tz);
+            elevation += row * CurveUtility.cubicBSplineWeight(j, tz);
         }
 
         return elevation;
-    }
-
-    // Math \\
-
-    // Uniform cubic B-spline basis: the four weights always sum to one and never overshoot
-    private static float splineWeight(int tap, float t) {
-
-        float s = 1f - t;
-
-        return switch (tap) {
-            case 0 -> s * s * s / 6f;
-            case 1 -> (3f * t * t * t - 6f * t * t + 4f) / 6f;
-            case 2 -> (3f * s * s * s - 6f * s * s + 4f) / 6f;
-            default -> t * t * t / 6f;
-        };
     }
 }

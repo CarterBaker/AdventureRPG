@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehiclemanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
@@ -42,7 +43,7 @@ public class VehicleHullMaskSystem extends SystemPackage {
         ObjectArrayList<VehicleInstance> vehicles = vehicleManager.getVehicles();
         int count = 0;
 
-        for (int i = 0; i < vehicles.size() && count < EngineSetting.OCEAN_HULL_MAX_ENTRIES; i++) {
+        for (int i = 0; i < vehicles.size() && count < OceanSetting.OCEAN_HULL_MAX_ENTRIES; i++) {
 
             VehicleInstance vehicle = vehicles.get(i);
 
@@ -51,7 +52,7 @@ public class VehicleHullMaskSystem extends SystemPackage {
                     || grid.getGridSlotForChunk(vehicle.getWorldPositionStruct().getChunkCoordinate()) == null)
                 continue;
 
-            writeHullMask(grid, vehicle, out, count * EngineSetting.OCEAN_HULL_VECTORS_PER_ENTRY);
+            writeHullMask(grid, vehicle, out, count * OceanSetting.OCEAN_HULL_VECTORS_PER_ENTRY);
             count++;
         }
 
@@ -83,7 +84,7 @@ public class VehicleHullMaskSystem extends SystemPackage {
                 centerOfMass.z - hull.getMaskCenterZ() - (m[8] * gridX + m[9] * gridY + m[10] * gridZ));
         out[base + 3].set(hull.getMaskLength(), hull.getMaskBottom(), hull.getMaskTop(), 0f);
 
-        int stationBase = base + EngineSetting.OCEAN_HULL_HEADER_VECTORS;
+        int stationBase = base + OceanSetting.OCEAN_HULL_HEADER_VECTORS;
 
         for (int station = 0; station < halfBeams.length; station++)
             setComponent(

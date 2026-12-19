@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.rivermanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeRiverStruct;
 import application.bootstrap.worldpipeline.river.RiverColumnStruct;
@@ -9,7 +11,6 @@ import application.bootstrap.worldpipeline.river.RiverPathStruct;
 import application.bootstrap.worldpipeline.river.RiverQueryStruct;
 import application.bootstrap.worldpipeline.util.LiquidFlowUtility;
 import application.bootstrap.worldpipeline.util.RiverPathUtility;
-import application.bootstrap.worldpipeline.util.TideUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -41,107 +42,106 @@ class RiverColumnBranch extends BranchPackage {
     // Internal
     private RiverNetworkBranch riverNetworkBranch;
     private RiverCacheBranch riverCacheBranch;
-    private RiverQueryAsyncContainer queryContainer;
+    private RiverQueryAsyncContainer riverQueryAsyncContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.queryContainer = create(RiverQueryAsyncContainer.class);
+        this.riverQueryAsyncContainer = create(RiverQueryAsyncContainer.class);
     }
 
     @Override
     protected void get() {
+
         this.riverNetworkBranch = get(RiverNetworkBranch.class);
         this.riverCacheBranch = get(RiverCacheBranch.class);
     }
 
     // Gather \\
 
-    // Every reach that can touch a span of world blocks, inclusive, from the drainage cells about its first corner
     void gather(WorldHandle worldHandle, double fromX, double fromZ, double spanBlocks, RiverGatherStruct out) {
 
         out.clear(fromX, fromZ);
 
-        RiverQueryAsyncContainer scratch = queryContainer.getInstance();
-        RiverNetworkStruct network = riverNetworkBranch.getNetwork(worldHandle);
-        int cellX = network.toCellX(fromX);
-        int cellZ = network.toCellZ(fromZ);
+        RiverQueryAsyncContainer scratch = riverQueryAsyncContainer.getInstance();
+        RiverNetworkStruct riverNetworkStruct = riverNetworkBranch.getNetwork(worldHandle);
+        int cellX = riverNetworkStruct.toCellX(fromX);
+        int cellZ = riverNetworkStruct.toCellZ(fromZ);
 
-        if (!network.isNear(network.toIndex(cellX, cellZ, scratch.fold)))
+        if (!riverNetworkStruct.isNear(riverNetworkStruct.toIndex(cellX, cellZ, scratch.foldGlobeFrameStruct)))
             return;
 
-        int radius = RiverNetworkStruct.NEAR_RADIUS_CELLS;
+        int radius = WorldSetting.RIVER_NETWORK_NEAR_RADIUS_CELLS;
 
         for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
             for (int offsetX = -radius; offsetX <= radius; offsetX++) {
 
-                int index = network.toIndex(cellX + offsetX, cellZ + offsetZ, scratch.fold);
+                int index = riverNetworkStruct.toIndex(cellX + offsetX, cellZ + offsetZ, scratch.foldGlobeFrameStruct);
 
-                if (!network.isRiver(index)
-                        || !canReach(scratch, network, worldHandle, index, fromX, fromZ, spanBlocks))
+                if (!riverNetworkStruct.isRiver(index)
+                        || !canReach(scratch, riverNetworkStruct, worldHandle, index, fromX, fromZ, spanBlocks))
                     continue;
 
-                RiverPathStruct path = riverCacheBranch.getPath(network, index);
+                RiverPathStruct riverPathStruct = riverCacheBranch.getPath(riverNetworkStruct, index);
 
-                scratch.transform.measure(worldHandle, fromX, fromZ, path.getOriginX(), path.getOriginZ());
+                scratch.frameTransformStruct.measure(worldHandle, fromX, fromZ, riverPathStruct.getOriginX(),
+                        riverPathStruct.getOriginZ());
 
-                double localFromX = scratch.transform.getDeltaX();
-                double localFromZ = scratch.transform.getDeltaZ();
+                double localFromX = scratch.frameTransformStruct.getDeltaX();
+                double localFromZ = scratch.frameTransformStruct.getDeltaZ();
                 double localToX = localFromX + spanBlocks;
                 double localToZ = localFromZ + spanBlocks;
 
-                if (!path.reaches(localFromX, localFromZ, localToX, localToZ))
+                if (!riverPathStruct.reaches(localFromX, localFromZ, localToX, localToZ))
                     continue;
 
                 int firstSegment = RiverPathUtility.findFirstSegment(
-                        path, localFromX, localFromZ, localToX, localToZ, path.getReachBlocks());
+                        riverPathStruct, localFromX, localFromZ, localToX, localToZ, riverPathStruct.getReachBlocks());
 
-                if (firstSegment == RiverPathUtility.SEGMENT_NONE)
+                if (firstSegment == EngineSetting.INDEX_NOT_FOUND)
                     continue;
 
                 int lastSegment = RiverPathUtility.findLastSegment(
-                        path, localFromX, localFromZ, localToX, localToZ, path.getReachBlocks());
+                        riverPathStruct, localFromX, localFromZ, localToX, localToZ, riverPathStruct.getReachBlocks());
 
-                addNarrowed(path, localFromX, localFromZ, spanBlocks, firstSegment, lastSegment, out);
+                addNarrowed(riverPathStruct, localFromX, localFromZ, spanBlocks, firstSegment, lastSegment, out);
             }
         }
     }
 
-    // Whether a reach could touch a span, judged from its two hearts alone before it is ever planned: its trace
-    // keeps within a corridor about the line between them, its meanders swing no further than their widest and its
-    // valley cuts no wider than its widest, and a reach to the sea runs on past its last heart to find the shore
     private boolean canReach(
             RiverQueryAsyncContainer scratch,
-            RiverNetworkStruct network,
+            RiverNetworkStruct riverNetworkStruct,
             WorldHandle worldHandle,
             int index,
             double fromX,
             double fromZ,
             double spanBlocks) {
 
-        int target = network.getDownstreamIndex(index, scratch.fold);
-        double originX = network.getNodeX(index);
-        double originZ = network.getNodeZ(index);
+        int target = riverNetworkStruct.getDownstreamIndex(index, scratch.foldGlobeFrameStruct);
+        double originX = riverNetworkStruct.getNodeX(index);
+        double originZ = riverNetworkStruct.getNodeZ(index);
 
-        scratch.transform.measure(worldHandle, network.getNodeX(target), network.getNodeZ(target), originX, originZ);
+        scratch.frameTransformStruct.measure(worldHandle, riverNetworkStruct.getNodeX(target),
+                riverNetworkStruct.getNodeZ(target), originX, originZ);
 
-        double endX = scratch.transform.getDeltaX();
-        double endZ = scratch.transform.getDeltaZ();
+        double endX = scratch.frameTransformStruct.getDeltaX();
+        double endZ = scratch.frameTransformStruct.getDeltaZ();
 
-        scratch.transform.measure(worldHandle, fromX, fromZ, originX, originZ);
+        scratch.frameTransformStruct.measure(worldHandle, fromX, fromZ, originX, originZ);
 
-        double localFromX = scratch.transform.getDeltaX();
-        double localFromZ = scratch.transform.getDeltaZ();
-        double bound = network.getCellSizeBlocks() * EngineSetting.RIVER_TRACE_CORRIDOR
-                + EngineSetting.RIVER_TRACE_STEP_BLOCKS
-                + EngineSetting.RIVER_MEANDER_MAX_AMPLITUDE_BLOCKS
-                + EngineSetting.RIVER_MAX_HALF_WIDTH_BLOCKS
-                + EngineSetting.RIVER_MAX_FLOODPLAIN_BLOCKS
-                + EngineSetting.RIVER_MAX_VALLEY_BLOCKS;
+        double localFromX = scratch.frameTransformStruct.getDeltaX();
+        double localFromZ = scratch.frameTransformStruct.getDeltaZ();
+        double bound = riverNetworkStruct.getCellSizeBlocks() * WorldSetting.RIVER_TRACE_CORRIDOR
+                + WorldSetting.RIVER_TRACE_STEP_BLOCKS
+                + WorldSetting.RIVER_MEANDER_MAX_AMPLITUDE_BLOCKS
+                + WorldSetting.RIVER_MAX_HALF_WIDTH_BLOCKS
+                + WorldSetting.RIVER_MAX_FLOODPLAIN_BLOCKS
+                + WorldSetting.RIVER_MAX_VALLEY_BLOCKS;
 
-        if (!network.isRiver(target))
-            bound += EngineSetting.RIVER_MOUTH_SEARCH_BLOCKS + EngineSetting.RIVER_MOUTH_TRENCH_BLOCKS;
+        if (!riverNetworkStruct.isRiver(target))
+            bound += WorldSetting.RIVER_MOUTH_SEARCH_BLOCKS + WorldSetting.RIVER_MOUTH_TRENCH_BLOCKS;
 
         return localFromX + spanBlocks >= Math.min(0.0, endX) - bound
                 && localFromX <= Math.max(0.0, endX) + bound
@@ -149,10 +149,8 @@ class RiverColumnBranch extends BranchPackage {
                 && localFromZ <= Math.max(0.0, endZ) + bound;
     }
 
-    // A span's run narrowed to the segments that can lie nearest any of its columns: none further from its centre
-    // than the nearest segment to the centre, plus the span's half diagonal twice over
     private void addNarrowed(
-            RiverPathStruct path,
+            RiverPathStruct riverPathStruct,
             double localFromX,
             double localFromZ,
             double spanBlocks,
@@ -161,37 +159,41 @@ class RiverColumnBranch extends BranchPackage {
             RiverGatherStruct out) {
 
         if (spanBlocks <= 0.0) {
-            out.add(path, firstSegment, lastSegment, localFromX, localFromZ);
+            out.add(riverPathStruct, firstSegment, lastSegment, localFromX, localFromZ);
             return;
         }
 
-        RiverQueryStruct query = queryContainer.<RiverQueryAsyncContainer>getInstance().query;
-        double centerX = localFromX + spanBlocks * 0.5;
-        double centerZ = localFromZ + spanBlocks * 0.5;
-        double halfDiagonal = (spanBlocks + 1.0) * Math.sqrt(0.5);
-        double limit = RiverPathUtility.locate(path, centerX, centerZ, firstSegment, lastSegment, query)
-                + halfDiagonal * 2.0;
+        RiverQueryStruct riverQueryStruct =
+                riverQueryAsyncContainer.<RiverQueryAsyncContainer>getInstance().riverQueryStruct;
+        double centerX = localFromX + spanBlocks * EngineSetting.HALF_DOUBLE;
+        double centerZ = localFromZ + spanBlocks * EngineSetting.HALF_DOUBLE;
+        double halfDiagonal = (spanBlocks + 1.0) * Math.sqrt(EngineSetting.HALF_DOUBLE);
+        double limit =
+                RiverPathUtility.locate(riverPathStruct, centerX, centerZ, firstSegment, lastSegment, riverQueryStruct)
+                + halfDiagonal * EngineSetting.HALVES_PER_WHOLE_DOUBLE;
 
-        out.add(path,
-                RiverPathUtility.findFirstSegmentWithin(path, centerX, centerZ, firstSegment, lastSegment, limit),
-                RiverPathUtility.findLastSegmentWithin(path, centerX, centerZ, firstSegment, lastSegment, limit),
+        out.add(riverPathStruct,
+                RiverPathUtility.findFirstSegmentWithin(riverPathStruct, centerX, centerZ, firstSegment, lastSegment,
+                limit),
+                RiverPathUtility.findLastSegmentWithin(riverPathStruct, centerX, centerZ, firstSegment, lastSegment,
+                limit),
                 localFromX, localFromZ);
     }
 
-    // The thread's own gather for one point
     RiverGatherStruct gatherPoint(WorldHandle worldHandle, double worldX, double worldZ) {
 
-        RiverGatherStruct pointGather = queryContainer.<RiverQueryAsyncContainer>getInstance().pointGather;
+        RiverGatherStruct pointRiverGatherStruct =
+                riverQueryAsyncContainer.<RiverQueryAsyncContainer>getInstance().pointRiverGatherStruct;
 
-        gather(worldHandle, worldX, worldZ, 0.0, pointGather);
+        gather(worldHandle, worldX, worldZ, 0.0, pointRiverGatherStruct);
 
-        return pointGather;
+        return pointRiverGatherStruct;
     }
 
     // Column \\
 
     void resolveColumn(
-            RiverGatherStruct gather,
+            RiverGatherStruct riverGatherStruct,
             double worldX,
             double worldZ,
             int groundHeight,
@@ -202,108 +204,110 @@ class RiverColumnBranch extends BranchPackage {
 
         out.reset(groundHeight);
 
-        if (gather.isEmpty() || lakeWater)
+        if (riverGatherStruct.isEmpty() || lakeWater)
             return;
 
-        RiverQueryStruct query = queryContainer.<RiverQueryAsyncContainer>getInstance().query;
+        RiverQueryStruct riverQueryStruct =
+                riverQueryAsyncContainer.<RiverQueryAsyncContainer>getInstance().riverQueryStruct;
 
         double nearestEdge = Double.MAX_VALUE;
         double distance = 0.0;
         int level = 0;
         float halfWidth = 0f;
         float depth = 0f;
-        byte zone = RiverPathStruct.ZONE_OPEN;
-        BiomeHandle biome = null;
+        byte zone = WorldSetting.RIVER_PATH_ZONE_OPEN;
+        BiomeHandle biomeHandle = null;
         int carveTop = Integer.MAX_VALUE;
         float flowX = 0f;
         float flowZ = 0f;
 
-        for (int i = 0; i < gather.size(); i++) {
+        for (int i = 0; i < riverGatherStruct.size(); i++) {
 
-            RiverPathStruct path = gather.getPath(i);
-            double localX = gather.toLocalX(i, worldX);
-            double localZ = gather.toLocalZ(i, worldZ);
+            RiverPathStruct riverPathStruct = riverGatherStruct.getPath(i);
+            double localX = riverGatherStruct.toLocalX(i, worldX);
+            double localZ = riverGatherStruct.toLocalZ(i, worldZ);
             double pathDistance = RiverPathUtility.locate(
-                    path, localX, localZ, gather.getFirstSegment(i), gather.getLastSegment(i), query);
+                    riverPathStruct, localX, localZ, riverGatherStruct.getFirstSegment(i),
+                    riverGatherStruct.getLastSegment(i), riverQueryStruct);
 
-            if (pathDistance > path.getReachBlocks())
+            if (pathDistance > riverPathStruct.getReachBlocks())
                 continue;
 
-            if (query.getZone() == RiverPathStruct.ZONE_OPEN)
-                carveTop = Math.min(carveTop, resolveCarveTop(query, pathDistance));
+            if (riverQueryStruct.getZone() == WorldSetting.RIVER_PATH_ZONE_OPEN)
+                carveTop = Math.min(carveTop, resolveCarveTop(riverQueryStruct, pathDistance));
 
-            double edge = pathDistance - query.getHalfWidthBlocks();
+            double edge = pathDistance - riverQueryStruct.getHalfWidthBlocks();
 
             if (edge >= nearestEdge)
                 continue;
 
             nearestEdge = edge;
             distance = pathDistance;
-            level = query.getLevelBlocks();
-            halfWidth = query.getHalfWidthBlocks();
-            depth = query.getDepthBlocks();
-            zone = query.getZone();
-            biome = query.getBiome();
-            flowX = query.getFlowX();
-            flowZ = query.getFlowZ();
+            level = riverQueryStruct.getLevelBlocks();
+            halfWidth = riverQueryStruct.getHalfWidthBlocks();
+            depth = riverQueryStruct.getDepthBlocks();
+            zone = riverQueryStruct.getZone();
+            biomeHandle = riverQueryStruct.getBiome();
+            flowX = riverQueryStruct.getFlowX();
+            flowZ = riverQueryStruct.getFlowZ();
         }
 
-        if (biome == null)
+        if (biomeHandle == null)
             return;
 
         int ground = groundHeight;
-        byte columnZone = RiverColumnStruct.ZONE_NONE;
+        byte columnZone = WorldSetting.RIVER_COLUMN_ZONE_NONE;
 
         if (carveTop < ground) {
             ground = carveTop;
-            columnZone = RiverColumnStruct.ZONE_WALL;
+            columnZone = WorldSetting.RIVER_COLUMN_ZONE_WALL;
         }
 
-        BiomeRiverStruct river = biome.getRiver();
+        BiomeRiverStruct biomeRiverStruct = biomeHandle.getRiver();
         boolean inChannel = distance < halfWidth;
         int bed = level - resolveDepthAt(distance, halfWidth, depth);
-        int water = RiverColumnStruct.NONE;
+        int water = WorldSetting.RIVER_LEVEL_NONE;
 
         switch (zone) {
 
-            case RiverPathStruct.ZONE_OPEN -> {
+            case WorldSetting.RIVER_PATH_ZONE_OPEN -> {
 
                 if (inChannel) {
                     ground = Math.min(ground, bed);
-                    columnZone = RiverColumnStruct.ZONE_CHANNEL;
-                    water = oceanWater ? RiverColumnStruct.NONE : level;
-                } else if (distance < halfWidth + resolveBankBlocks(river)) {
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_CHANNEL;
+                    water = oceanWater ? WorldSetting.RIVER_LEVEL_NONE : level;
+                } else if (distance < halfWidth + resolveBankBlocks(biomeRiverStruct)) {
                     ground = oceanWater ? Math.min(ground, level + 1) : level + 1;
-                    columnZone = RiverColumnStruct.ZONE_BANK;
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_BANK;
                 }
 
-                if (distance < halfWidth + resolveBankBlocks(river) + EngineSetting.RIVER_CAVE_GUARD_BLOCKS)
-                    out.setCaveCeilingMaxY(level - Math.round(depth) - EngineSetting.RIVER_CAVE_GUARD_DEPTH_BLOCKS);
+                if (distance < halfWidth + resolveBankBlocks(biomeRiverStruct) + WorldSetting.RIVER_CAVE_GUARD_BLOCKS)
+                    out.setCaveCeilingMaxY(level - Math.round(depth) - WorldSetting.RIVER_CAVE_GUARD_DEPTH_BLOCKS);
             }
 
-            case RiverPathStruct.ZONE_TUNNEL -> {
+            case WorldSetting.RIVER_PATH_ZONE_TUNNEL -> {
 
                 if (inChannel && ground <= level) {
                     ground = Math.min(ground, bed);
-                    columnZone = RiverColumnStruct.ZONE_CHANNEL;
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_CHANNEL;
                     water = level;
                 } else if (inChannel) {
-                    int ceiling = level + Math.max(1, Math.round(river.getTunnelHeadroomBlocks()
+                    int ceiling = level + Math.max(1, Math.round(biomeRiverStruct.getTunnelHeadroomBlocks()
                             * (float) Math.sqrt(1.0 - (distance / halfWidth) * (distance / halfWidth))));
 
                     out.setTunnel(bed + 1, Math.min(ceiling, ground), level);
-                    columnZone = RiverColumnStruct.ZONE_TUNNEL;
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_TUNNEL;
                 }
 
-                if (distance < halfWidth + EngineSetting.RIVER_CAVE_GUARD_BLOCKS)
+                if (distance < halfWidth + WorldSetting.RIVER_CAVE_GUARD_BLOCKS)
                     out.setCaveFloorMinY(level + 1);
             }
 
-            case RiverPathStruct.ZONE_CURTAIN -> {
+            case WorldSetting.RIVER_PATH_ZONE_CURTAIN -> {
 
                 if (inChannel) {
                     ground = Math.min(ground, bed);
-                    columnZone = RiverColumnStruct.ZONE_CURTAIN;
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_CURTAIN;
                     water = level;
                 }
             }
@@ -311,31 +315,30 @@ class RiverColumnBranch extends BranchPackage {
             default -> {
 
                 if (inChannel && oceanWater) {
-                    ground = Math.min(ground, TideUtility.BAND_MIN_Y - resolveDepthAt(distance, halfWidth, depth));
-                    columnZone = RiverColumnStruct.ZONE_TRENCH;
+                    ground = Math.min(ground,
+                            OceanSetting.OCEAN_TIDE_BAND_MIN_Y - resolveDepthAt(distance, halfWidth, depth));
+                    columnZone = WorldSetting.RIVER_COLUMN_ZONE_TRENCH;
                 }
             }
         }
 
-        if (lakeRimLevel != RiverColumnStruct.NONE && ground < lakeRimLevel) {
+        if (lakeRimLevel != WorldSetting.RIVER_LEVEL_NONE && ground < lakeRimLevel) {
             ground = lakeRimLevel;
-            columnZone = columnZone == RiverColumnStruct.ZONE_NONE ? RiverColumnStruct.ZONE_WALL : columnZone;
+            columnZone = columnZone == WorldSetting.RIVER_COLUMN_ZONE_NONE ? WorldSetting.RIVER_COLUMN_ZONE_WALL
+                    : columnZone;
         }
 
-        if (water != RiverColumnStruct.NONE && water > ground) {
+        if (water != WorldSetting.RIVER_LEVEL_NONE && water > ground) {
             out.setWaterLevel(water);
             out.setFlow(LiquidFlowUtility.toCode(flowX, flowZ));
         }
 
-        if (columnZone != RiverColumnStruct.ZONE_NONE || ground != groundHeight)
-            out.setGround(ground, columnZone, biome);
+        if (columnZone != WorldSetting.RIVER_COLUMN_ZONE_NONE || ground != groundHeight)
+            out.setGround(ground, columnZone, biomeHandle);
     }
 
     // Coarse \\
 
-    // A widely spaced sample against the drainage itself: each river a straight run between its hearts, its level
-    // eased from one heart's to the next, shown only where it is wide enough to matter at the spacing and then at
-    // least half a sample wide, so it reads as a line however coarse the sample
     void resolveCoarse(
             WorldHandle worldHandle,
             double worldX,
@@ -351,57 +354,60 @@ class RiverColumnBranch extends BranchPackage {
         if (oceanWater || lakeWater)
             return;
 
-        RiverQueryAsyncContainer scratch = queryContainer.getInstance();
-        RiverNetworkStruct network = riverNetworkBranch.getNetwork(worldHandle);
-        int cellX = network.toCellX(worldX);
-        int cellZ = network.toCellZ(worldZ);
+        RiverQueryAsyncContainer scratch = riverQueryAsyncContainer.getInstance();
+        RiverNetworkStruct riverNetworkStruct = riverNetworkBranch.getNetwork(worldHandle);
+        int cellX = riverNetworkStruct.toCellX(worldX);
+        int cellZ = riverNetworkStruct.toCellZ(worldZ);
 
-        if (!network.isNear(network.toIndex(cellX, cellZ, scratch.fold)))
+        if (!riverNetworkStruct.isNear(riverNetworkStruct.toIndex(cellX, cellZ, scratch.foldGlobeFrameStruct)))
             return;
 
-        int radius = RiverNetworkStruct.NEAR_RADIUS_CELLS;
+        int radius = WorldSetting.RIVER_NETWORK_NEAR_RADIUS_CELLS;
         double nearestEdge = Double.MAX_VALUE;
-        int level = RiverColumnStruct.NONE;
+        int level = WorldSetting.RIVER_LEVEL_NONE;
         float depth = 0f;
 
         for (int offsetZ = -radius; offsetZ <= radius; offsetZ++) {
             for (int offsetX = -radius; offsetX <= radius; offsetX++) {
 
-                int index = network.toIndex(cellX + offsetX, cellZ + offsetZ, scratch.fold);
+                int index = riverNetworkStruct.toIndex(cellX + offsetX, cellZ + offsetZ, scratch.foldGlobeFrameStruct);
 
-                if (!network.isRiver(index))
+                if (!riverNetworkStruct.isRiver(index))
                     continue;
 
-                int strength = network.getStrength(index);
+                int strength = riverNetworkStruct.getStrength(index);
                 float halfWidth = RiverPathUtility.resolveHalfWidth(strength);
 
-                if (halfWidth * 2f * EngineSetting.RIVER_COARSE_WIDTH_GAIN < spacingBlocks)
+                if (halfWidth * EngineSetting.HALVES_PER_WHOLE_FLOAT * WorldSetting.RIVER_COARSE_WIDTH_GAIN
+                        < spacingBlocks)
                     continue;
 
-                int target = network.getDownstreamIndex(index, scratch.fold);
-                double originX = network.getNodeX(index);
-                double originZ = network.getNodeZ(index);
+                int target = riverNetworkStruct.getDownstreamIndex(index, scratch.foldGlobeFrameStruct);
+                double originX = riverNetworkStruct.getNodeX(index);
+                double originZ = riverNetworkStruct.getNodeZ(index);
 
-                scratch.transform.measure(
-                        worldHandle, network.getNodeX(target), network.getNodeZ(target), originX, originZ);
+                scratch.frameTransformStruct.measure(
+                        worldHandle, riverNetworkStruct.getNodeX(target), riverNetworkStruct.getNodeZ(target), originX,
+                        originZ);
 
-                double endX = scratch.transform.getDeltaX();
-                double endZ = scratch.transform.getDeltaZ();
+                double endX = scratch.frameTransformStruct.getDeltaX();
+                double endZ = scratch.frameTransformStruct.getDeltaZ();
 
-                scratch.transform.measure(worldHandle, worldX, worldZ, originX, originZ);
+                scratch.frameTransformStruct.measure(worldHandle, worldX, worldZ, originX, originZ);
 
-                double localX = scratch.transform.getDeltaX();
-                double localZ = scratch.transform.getDeltaZ();
+                double localX = scratch.frameTransformStruct.getDeltaX();
+                double localZ = scratch.frameTransformStruct.getDeltaZ();
                 double distance = RiverPathUtility.distanceToSegment(localX, localZ, 0.0, 0.0, endX, endZ);
-                double edge = distance - Math.max(halfWidth, spacingBlocks * 0.5);
+                double edge = distance - Math.max(halfWidth, spacingBlocks * EngineSetting.HALF_DOUBLE);
 
                 if (edge >= 0.0 || edge >= nearestEdge)
                     continue;
 
                 double lengthSq = endX * endX + endZ * endZ;
                 double t = Math.max(0.0, Math.min(1.0, (localX * endX + localZ * endZ) / lengthSq));
-                int startLevel = network.getLevelBlocks(index);
-                int endLevel = network.isRiver(target) ? network.getLevelBlocks(target) : TideUtility.BAND_MAX_Y;
+                int startLevel = riverNetworkStruct.getLevelBlocks(index);
+                int endLevel = riverNetworkStruct.isRiver(target) ? riverNetworkStruct.getLevelBlocks(target)
+                        : OceanSetting.OCEAN_TIDE_BAND_MAX_Y;
 
                 nearestEdge = edge;
                 level = (int) Math.round(startLevel + (endLevel - startLevel) * t);
@@ -409,24 +415,21 @@ class RiverColumnBranch extends BranchPackage {
             }
         }
 
-        if (level == RiverColumnStruct.NONE)
+        if (level == WorldSetting.RIVER_LEVEL_NONE)
             return;
 
         int ground = Math.min(groundHeight, level - Math.max(1, Math.round(depth)));
 
         out.setWaterLevel(level);
-        out.setGround(ground, RiverColumnStruct.ZONE_CHANNEL, null);
+        out.setGround(ground, WorldSetting.RIVER_COLUMN_ZONE_CHANNEL, null);
     }
 
     // Shape \\
 
-    // The flat bank beside the water, never narrower than the block that holds it in
-    private int resolveBankBlocks(BiomeRiverStruct river) {
-        return Math.max(EngineSetting.RIVER_MIN_BANK_BLOCKS, river.getFloodplainBlocks());
+    private int resolveBankBlocks(BiomeRiverStruct biomeRiverStruct) {
+        return Math.max(WorldSetting.RIVER_MIN_BANK_BLOCKS, biomeRiverStruct.getFloodplainBlocks());
     }
 
-    // How deep the bed lies below the water at a distance from the centreline: deepest at the middle, never less
-    // than a block at the edge
     private int resolveDepthAt(double distance, float halfWidth, float depth) {
 
         double across = Math.min(1.0, distance / halfWidth);
@@ -434,26 +437,23 @@ class RiverColumnBranch extends BranchPackage {
         return Math.max(1, (int) Math.round(depth * (1.0 - across * across)));
     }
 
-    // The highest the ground may stand at a distance from an open reach: a block over its water across the channel
-    // and bank, then rising at the biome's wall slope, breaking into a rim near the edge of the widest cut, and
-    // free beyond it
-    private int resolveCarveTop(RiverQueryStruct query, double distance) {
+    private int resolveCarveTop(RiverQueryStruct riverQueryStruct, double distance) {
 
-        BiomeRiverStruct river = query.getBiome().getRiver();
-        double wallStart = query.getHalfWidthBlocks() + resolveBankBlocks(river);
+        BiomeRiverStruct biomeRiverStruct = riverQueryStruct.getBiome().getRiver();
+        double wallStart = riverQueryStruct.getHalfWidthBlocks() + resolveBankBlocks(biomeRiverStruct);
         double outward = distance - wallStart;
-        double valley = EngineSetting.RIVER_MAX_VALLEY_BLOCKS;
+        double valley = WorldSetting.RIVER_MAX_VALLEY_BLOCKS;
 
         if (outward > valley)
             return Integer.MAX_VALUE;
 
         if (outward <= 0.0)
-            return query.getLevelBlocks() + 1;
+            return riverQueryStruct.getLevelBlocks() + 1;
 
-        double rimStart = valley - EngineSetting.RIVER_RIM_WIDTH_BLOCKS;
-        double rise = outward * river.getWallSlope()
-                + Math.max(0.0, outward - rimStart) * EngineSetting.RIVER_RIM_SLOPE;
+        double rimStart = valley - WorldSetting.RIVER_RIM_WIDTH_BLOCKS;
+        double rise = outward * biomeRiverStruct.getWallSlope()
+                + Math.max(0.0, outward - rimStart) * WorldSetting.RIVER_RIM_SLOPE;
 
-        return query.getLevelBlocks() + 1 + (int) Math.floor(rise);
+        return riverQueryStruct.getLevelBlocks() + 1 + (int) Math.floor(rise);
     }
 }

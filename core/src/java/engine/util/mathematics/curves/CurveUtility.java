@@ -11,9 +11,26 @@ public class CurveUtility extends EngineUtility {
      * a moment by binary search, a cubic Bezier segment and its slope, the
      * share of the way along a segment at which its time reaches a moment,
      * and the slope through a key that keeps the curve from overshooting
-     * either neighbour, and the smoothstep easing of a share. None of it
+     * either neighbour, the smoothstep and smootherstep easings of a share,
+     * and the four weights of a uniform cubic B-spline. None of it
      * allocates.
      */
+
+    // Easing
+    private static final float SMOOTHSTEP_CUBIC = 3f;
+    private static final float SMOOTHSTEP_SLOPE = 2f;
+    private static final float SMOOTHERSTEP_QUINTIC = 6f;
+    private static final float SMOOTHERSTEP_QUARTIC = 15f;
+    private static final float SMOOTHERSTEP_CUBIC = 10f;
+
+    // B-Spline
+    private static final float B_SPLINE_DIVISOR = 6f;
+    private static final float B_SPLINE_INNER_CUBIC = 3f;
+    private static final float B_SPLINE_INNER_SQUARE = 6f;
+    private static final float B_SPLINE_INNER_CONSTANT = 4f;
+    private static final int B_SPLINE_TAP_FIRST = 0;
+    private static final int B_SPLINE_TAP_SECOND = 1;
+    private static final int B_SPLINE_TAP_THIRD = 2;
 
     // Search \\
 
@@ -103,6 +120,35 @@ public class CurveUtility extends EngineUtility {
     // Easing \\
 
     public static float smoothstep(float share) {
-        return share * share * (3f - 2f * share);
+        return share * share * (SMOOTHSTEP_CUBIC - SMOOTHSTEP_SLOPE * share);
+    }
+
+    public static float smoothstepClamped(float share) {
+        return smoothstep(Math.clamp(share, 0f, 1f));
+    }
+
+    public static float smoothstep(float edge0, float edge1, float value) {
+        return smoothstep(Math.clamp((value - edge0) / (edge1 - edge0), 0f, 1f));
+    }
+
+    public static float smootherstep(float share) {
+        return share * share * share * (share * (share * SMOOTHERSTEP_QUINTIC - SMOOTHERSTEP_QUARTIC)
+                + SMOOTHERSTEP_CUBIC);
+    }
+
+    // B-Spline \\
+
+    public static float cubicBSplineWeight(int tap, float share) {
+
+        float rest = 1f - share;
+
+        return switch (tap) {
+            case B_SPLINE_TAP_FIRST -> rest * rest * rest / B_SPLINE_DIVISOR;
+            case B_SPLINE_TAP_SECOND -> (B_SPLINE_INNER_CUBIC * share * share * share
+                    - B_SPLINE_INNER_SQUARE * share * share + B_SPLINE_INNER_CONSTANT) / B_SPLINE_DIVISOR;
+            case B_SPLINE_TAP_THIRD -> (B_SPLINE_INNER_CUBIC * rest * rest * rest
+                    - B_SPLINE_INNER_SQUARE * rest * rest + B_SPLINE_INNER_CONSTANT) / B_SPLINE_DIVISOR;
+            default -> share * share * share / B_SPLINE_DIVISOR;
+        };
     }
 }

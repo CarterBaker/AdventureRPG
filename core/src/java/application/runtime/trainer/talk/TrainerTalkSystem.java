@@ -1,4 +1,4 @@
-package application.trainer.talk;
+package application.runtime.trainer.talk;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -18,8 +18,8 @@ import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
-import application.trainer.TrainerContext;
-import application.trainer.TrainerSetting;
+import application.runtime.trainer.TrainerContext;
+import application.runtime.trainer.TrainerSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 

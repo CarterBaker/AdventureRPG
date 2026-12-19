@@ -1,11 +1,12 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
-import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
+import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -64,7 +65,7 @@ public class GenerationBranch extends BranchPackage {
 
     public void getNewChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
         executeAsync(
                 threadHandle,
@@ -72,28 +73,28 @@ public class GenerationBranch extends BranchPackage {
                     try {
                         generateChunk(chunkInstance);
                     } finally {
-                        syncContainer.endWork(ChunkDataSyncContainer.WORK_LOAD);
+                        chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_LOAD);
                     }
                 });
     }
 
-    // Any thread — generates the chunk under its own lock: on WorldStreaming for the stream, inline for the benchmark
+    // Any thread
     public void generateChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
         try {
-            syncContainer.acquire();
-            syncContainer.getData()[loadIndex] = true;
-            populateChunk(chunkInstance, syncContainer);
+            chunkDataSyncContainer.acquire();
+            chunkDataSyncContainer.getData()[loadIndex] = true;
+            populateChunk(chunkInstance, chunkDataSyncContainer);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
     private void populateChunk(
             ChunkInstance chunkInstance,
-            ChunkDataSyncContainer container) {
+            ChunkDataSyncContainer chunkDataSyncContainer) {
 
         boolean success = true;
         long chunkCoordinate = chunkInstance.getCoordinate();
@@ -104,9 +105,11 @@ public class GenerationBranch extends BranchPackage {
                 worldHandle, chunkCoordinate, chunkInstance.getFrame(), chunkInstance.getTerrainCache());
 
         for (int i = 0; i < EngineSetting.WORLD_HEIGHT; i++) {
-            SubChunkInstance subChunk = subChunks[i];
-            if (worldGenerationManager.generateSubChunk(worldHandle, chunkCoordinate, subChunk))
+            SubChunkInstance subChunkInstance = subChunks[i];
+
+            if (worldGenerationManager.generateSubChunk(worldHandle, chunkCoordinate, subChunkInstance))
                 continue;
+
             success = false;
             break;
         }
@@ -119,8 +122,8 @@ public class GenerationBranch extends BranchPackage {
             treeManager.generateTrees(
                     worldHandle, chunkCoordinate, chunkInstance.getFrame(), chunkInstance.getTreePaletteHandle());
             chunkInstance.setTideSurfaceLevels(worldGenerationManager.getColumnTideSurfaceLevels(chunkCoordinate));
-            container.getData()[essentialIndex] = true;
-            container.getData()[generationIndex] = true;
+            chunkDataSyncContainer.getData()[essentialIndex] = true;
+            chunkDataSyncContainer.getData()[generationIndex] = true;
         }
     }
 }

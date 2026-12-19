@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.npc.NpcMind;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.savepipeline.util.ChunkEditCellUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockPlacementSystem;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -164,9 +165,9 @@ class NpcRepairBranch extends BranchPackage {
 
             int cell = cells.getInt(i);
             double chartX = toChartX(
-                    chunkCoordinate, ChunkEditCellUtility.getX(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+                    chunkCoordinate, ChunkEditCellUtility.getX(cell) + WorldSetting.BLOCK_CENTER_OFFSET);
             double chartZ = toChartZ(
-                    chunkCoordinate, ChunkEditCellUtility.getZ(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+                    chunkCoordinate, ChunkEditCellUtility.getZ(cell) + WorldSetting.BLOCK_CENTER_OFFSET);
             double offsetX = chartX - homeChartX;
             double offsetZ = chartZ - homeChartZ;
 
@@ -178,7 +179,7 @@ class NpcRepairBranch extends BranchPackage {
                     worldHandle,
                     layouts,
                     home.getCanonicalX(),
-                    ChunkEditCellUtility.getY(cell) + EngineSetting.BLOCK_CENTER_OFFSET,
+                    ChunkEditCellUtility.getY(cell) + WorldSetting.BLOCK_CENTER_OFFSET,
                     home.getCanonicalZ(),
                     visit);
 
@@ -208,9 +209,9 @@ class NpcRepairBranch extends BranchPackage {
 
         long chunkCoordinate = residents.getRepairChunkCoordinate(resident);
         int cell = residents.getRepairCell(resident);
-        float x = (float) (ChunkEditCellUtility.getX(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+        float x = (float) (ChunkEditCellUtility.getX(cell) + WorldSetting.BLOCK_CENTER_OFFSET);
         float y = ChunkEditCellUtility.getY(cell);
-        float z = (float) (ChunkEditCellUtility.getZ(cell) + EngineSetting.BLOCK_CENTER_OFFSET);
+        float z = (float) (ChunkEditCellUtility.getZ(cell) + WorldSetting.BLOCK_CENTER_OFFSET);
 
         if (residents.getRepairSeconds(resident) == 0f) {
 

@@ -19,6 +19,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -783,7 +784,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
     // The quarter turn facing away from the centre line on the side an octant lies
     private static int resolveOutboardSpin(int z) {
-        return z >= EngineSetting.SHIP_SHEET_HALF_BREADTH ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1;
+        return z >= EngineSetting.SHIP_SHEET_HALF_BREADTH ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
     }
 
     private static int resolveOpeningSill(ShipOpening opening) {
@@ -900,7 +901,7 @@ class ShipwrightEditBranch extends BranchPackage {
 
     // Turns what is set down next a quarter turn either way
     void turn(ShipwrightSessionInstance session, int step) {
-        session.setSpin(Math.floorMod(session.getSpin() + step, EngineSetting.ENCODED_FACE_SPIN_COUNT));
+        session.setSpin(Math.floorMod(session.getSpin() + step, WorldSetting.ENCODED_FACE_SPIN_COUNT));
     }
 
     // Catalogue \\

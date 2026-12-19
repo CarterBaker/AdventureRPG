@@ -2,12 +2,12 @@ package editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuilder.ArchitectureSlotKind;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -77,7 +77,7 @@ class ArchitectureSlotBranch extends BranchPackage {
                 continue;
 
             for (String place : kindArpg.getAsObject(key).keySet())
-                visitor.accept(key + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR + place);
+                visitor.accept(key + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR + place);
         }
     }
 
@@ -172,11 +172,11 @@ class ArchitectureSlotBranch extends BranchPackage {
     // The key a slot is kept under in its map: its place within its group, or its full table name
     private String toKey(ArchitectureSlotKind kind, String slotName) {
         return kind.nested
-                ? slotName.substring(slotName.indexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR) + 1)
+                ? slotName.substring(slotName.indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR) + 1)
                 : slotName;
     }
 
     private String toGroup(String slotName) {
-        return slotName.substring(0, slotName.lastIndexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR));
+        return slotName.substring(0, slotName.lastIndexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR));
     }
 }

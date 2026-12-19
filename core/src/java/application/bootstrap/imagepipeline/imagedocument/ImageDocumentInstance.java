@@ -4,9 +4,9 @@ import java.io.File;
 
 import application.bootstrap.imagepipeline.imagehistory.ImageHistoryStruct;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
 import engine.assets.image.Pixmap;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector3Double;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -105,7 +105,7 @@ public class ImageDocumentInstance extends InstancePackage {
 
     public void anchorCube(int imageX) {
         if (cubeFaceTexels > 0)
-            this.anchorFace = Math.max(0, Math.min(EngineSetting.GLOBE_FACE_COUNT - 1,
+            this.anchorFace = Math.max(0, Math.min(WorldSetting.GLOBE_FACE_COUNT - 1,
                     Math.floorDiv(imageX, cubeFaceTexels)));
     }
 

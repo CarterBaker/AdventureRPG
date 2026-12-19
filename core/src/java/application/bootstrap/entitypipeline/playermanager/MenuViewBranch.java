@@ -4,6 +4,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.player.MenuViewStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.WorldPositionStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
@@ -78,15 +79,15 @@ class MenuViewBranch extends BranchPackage {
                 WorldPlacementKind.CAMERA,
                 "",
                 "",
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 (long) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
                         + (long) Math.floor(position.x),
                 (long) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
                         + (long) Math.floor(position.z),
                 0,
-                EngineSetting.MENU_CAMERA_DEFAULT_HEIGHT,
-                EngineSetting.MENU_CAMERA_DEFAULT_YAW,
-                EngineSetting.MENU_CAMERA_DEFAULT_PITCH);
+                WorldSetting.MENU_CAMERA_DEFAULT_HEIGHT,
+                WorldSetting.MENU_CAMERA_DEFAULT_YAW,
+                WorldSetting.MENU_CAMERA_DEFAULT_PITCH);
     }
 
     // Pin \\

@@ -4,11 +4,12 @@ import java.io.File;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
-import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
+import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordKind;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordStruct;
 import application.bootstrap.savepipeline.worlditemrecord.WorldItemRecordTableStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
@@ -386,10 +387,10 @@ class WorldItemBranch extends BranchPackage {
             return Double.POSITIVE_INFINITY;
 
         float[] linger = settlementManager.isClaimed(worldHandle, blockX, blockZ, 0.0)
-                ? EngineSetting.WORLD_ITEM_SETTLEMENT_LINGER_DAYS
-                : EngineSetting.WORLD_ITEM_WILD_LINGER_DAYS;
+                ? WorldSetting.WORLD_ITEM_SETTLEMENT_LINGER_DAYS
+                : WorldSetting.WORLD_ITEM_WILD_LINGER_DAYS;
         float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                chunkCoordinate ^ EngineSetting.WORLD_ITEM_LINGER_SALT
+                chunkCoordinate ^ WorldSetting.WORLD_ITEM_LINGER_SALT
                         ^ RegistryUtility.toNameSeed(item.getItemDefinitionHandle().getItemName()),
                 (int) packedPosition,
                 (int) (packedPosition >>> Integer.SIZE)));
@@ -468,10 +469,10 @@ class WorldItemBranch extends BranchPackage {
 
         ArpgObjectStruct itemsArpg = ArpgUtility.tryLoadObject(file);
 
-        if (itemsArpg == null || !ArpgUtility.hasArray(itemsArpg, EngineSetting.WORLD_ITEM_KEY_ITEMS))
+        if (itemsArpg == null || !ArpgUtility.hasArray(itemsArpg, WorldSetting.WORLD_ITEM_KEY_ITEMS))
             return table;
 
-        ArpgArrayStruct recordsArpg = itemsArpg.getAsArray(EngineSetting.WORLD_ITEM_KEY_ITEMS);
+        ArpgArrayStruct recordsArpg = itemsArpg.getAsArray(WorldSetting.WORLD_ITEM_KEY_ITEMS);
 
         for (int i = 0; i < recordsArpg.size(); i++)
             if (recordsArpg.get(i).isObject())
@@ -484,7 +485,7 @@ class WorldItemBranch extends BranchPackage {
 
     private void readRecord(ArpgObjectStruct recordArpg, WorldItemRecordTableStruct table) {
 
-        String itemName = ArpgUtility.getString(recordArpg, EngineSetting.WORLD_ITEM_KEY_ITEM, null);
+        String itemName = ArpgUtility.getString(recordArpg, WorldSetting.WORLD_ITEM_KEY_ITEM, null);
 
         if (itemName == null || !itemDefinitionManager.hasItem(itemName)) {
             errorLog("A world item '" + itemName + "' the saves keep no longer exists and was left out.");
@@ -492,23 +493,23 @@ class WorldItemBranch extends BranchPackage {
         }
 
         table.add(new WorldItemRecordStruct(
-                ArpgUtility.getEnum(recordArpg, EngineSetting.WORLD_ITEM_KEY_KIND, WorldItemRecordKind.class,
+                ArpgUtility.getEnum(recordArpg, WorldSetting.WORLD_ITEM_KEY_KIND, WorldItemRecordKind.class,
                         WorldItemRecordKind.TAKEN),
                 Coordinate2Long.pack(
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_X, 0),
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_Z, 0)),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_X, 0),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_Z, 0)),
                 Coordinate4Long.pack(
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_SUB_X, 0),
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_SUB_Y, 0),
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_SUB_Z, 0),
-                        ArpgUtility.getInt(recordArpg, EngineSetting.WORLD_ITEM_KEY_TURN, 0)),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_SUB_X, 0),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_SUB_Y, 0),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_SUB_Z, 0),
+                        ArpgUtility.getInt(recordArpg, WorldSetting.WORLD_ITEM_KEY_TURN, 0)),
                 itemName,
                 itemDefinitionManager.getItemIDFromItemName(itemName),
-                ArpgUtility.hasObject(recordArpg, EngineSetting.WORLD_ITEM_KEY_KEPT)
-                        ? recordArpg.getAsObject(EngineSetting.WORLD_ITEM_KEY_KEPT)
+                ArpgUtility.hasObject(recordArpg, WorldSetting.WORLD_ITEM_KEY_KEPT)
+                        ? recordArpg.getAsObject(WorldSetting.WORLD_ITEM_KEY_KEPT)
                         : null,
-                ArpgUtility.hasNumber(recordArpg, EngineSetting.WORLD_ITEM_KEY_GONE)
-                        ? recordArpg.get(EngineSetting.WORLD_ITEM_KEY_GONE).getAsDouble()
+                ArpgUtility.hasNumber(recordArpg, WorldSetting.WORLD_ITEM_KEY_GONE)
+                        ? recordArpg.get(WorldSetting.WORLD_ITEM_KEY_GONE).getAsDouble()
                         : Double.POSITIVE_INFINITY));
     }
 
@@ -577,7 +578,7 @@ class WorldItemBranch extends BranchPackage {
         }
 
         ArpgObjectStruct itemsArpg = new ArpgObjectStruct();
-        itemsArpg.add(EngineSetting.WORLD_ITEM_KEY_ITEMS, recordsArpg);
+        itemsArpg.add(WorldSetting.WORLD_ITEM_KEY_ITEMS, recordsArpg);
 
         File file = resolveFile(worldHandle);
         file.getParentFile().mkdirs();
@@ -591,20 +592,20 @@ class WorldItemBranch extends BranchPackage {
         long packedPosition = record.getPackedPosition();
         ArpgObjectStruct recordArpg = new ArpgObjectStruct();
 
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_KIND, ArpgUtility.toEnumName(record.getKind()));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_X, Coordinate2Long.unpackX(chunkCoordinate));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_Z, Coordinate2Long.unpackY(chunkCoordinate));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_SUB_X, Coordinate4Long.unpackX(packedPosition));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_SUB_Y, Coordinate4Long.unpackY(packedPosition));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_SUB_Z, Coordinate4Long.unpackZ(packedPosition));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_TURN, Coordinate4Long.unpackW(packedPosition));
-        recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_ITEM, record.getItemName());
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_KIND, ArpgUtility.toEnumName(record.getKind()));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_X, Coordinate2Long.unpackX(chunkCoordinate));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_Z, Coordinate2Long.unpackY(chunkCoordinate));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_X, Coordinate4Long.unpackX(packedPosition));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_Y, Coordinate4Long.unpackY(packedPosition));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_Z, Coordinate4Long.unpackZ(packedPosition));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_TURN, Coordinate4Long.unpackW(packedPosition));
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_ITEM, record.getItemName());
 
         if (record.getKept() != null)
-            recordArpg.add(EngineSetting.WORLD_ITEM_KEY_KEPT, record.getKept());
+            recordArpg.add(WorldSetting.WORLD_ITEM_KEY_KEPT, record.getKept());
 
         if (record.getGoneDay() != Double.POSITIVE_INFINITY)
-            recordArpg.addProperty(EngineSetting.WORLD_ITEM_KEY_GONE, record.getGoneDay());
+            recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_GONE, record.getGoneDay());
 
         return recordArpg;
     }

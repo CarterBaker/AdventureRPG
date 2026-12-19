@@ -5,6 +5,7 @@ import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftStoreyStruct;
@@ -73,7 +74,7 @@ public class ConstructDraftManager extends ManagerPackage {
     @Override
     protected void awake() {
 
-        furnishingManager.collectFurnishingNames(EngineSetting.CONSTRUCT_DRAFT_FURNITURE_FOLDER, furnishingNames);
+        furnishingManager.collectFurnishingNames(WorldSetting.CONSTRUCT_DRAFT_FURNITURE_FOLDER, furnishingNames);
         furnishingNames.sort(null);
 
         ObjectArrayList<String> savedNames = constructDraftLibraryBranch.listStructures(DraftStorage.SAVES);
@@ -91,7 +92,7 @@ public class ConstructDraftManager extends ManagerPackage {
             return;
 
         try {
-            constructManager.addSavedConstruct(EngineSetting.CONSTRUCT_SAVED_FOLDER + constructName, constructArpg);
+            constructManager.addSavedConstruct(WorldSetting.CONSTRUCT_SAVED_FOLDER + constructName, constructArpg);
         } catch (InternalException exception) {
             errorLog("Kept structure '" + constructName + "' could not be built: " + exception.getMessage());
         }
@@ -125,7 +126,7 @@ public class ConstructDraftManager extends ManagerPackage {
     public void newStructure(ConstructDraftSessionInstance session) {
         session.load(new ConstructBlueprintStruct(), EngineSetting.DRAFTING_NAME_NONE);
         constructDraftSheetBranch.refresh(session);
-        session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_NEW);
+        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NEW);
     }
 
     // Every structure kept in the session's storage, by resource name, sorted
@@ -142,13 +143,13 @@ public class ConstructDraftManager extends ManagerPackage {
                 : null;
 
         if (blueprint == null) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_UNREADABLE + constructName);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_UNREADABLE + constructName);
             return;
         }
 
         session.load(blueprint, constructName);
         constructDraftSheetBranch.refresh(session);
-        session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_OPENED + blueprint.getDisplayName());
+        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_OPENED + blueprint.getDisplayName());
     }
 
     // Writes the structure on the sheet to its storage, true once it is; otherwise the status says why it was not
@@ -159,7 +160,7 @@ public class ConstructDraftManager extends ManagerPackage {
         String refusal = resolveSaveRefusal(session, constructName);
 
         if (!refusal.isEmpty()) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + refusal);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + refusal);
             return false;
         }
 
@@ -168,7 +169,7 @@ public class ConstructDraftManager extends ManagerPackage {
         String writeRefusal = constructDraftLibraryBranch.save(session.getStorage(), blueprint);
 
         if (!writeRefusal.isEmpty()) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + writeRefusal);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NOT_SAVED + writeRefusal);
             return false;
         }
 
@@ -176,7 +177,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
         if (session.getStorage() == DraftStorage.SAVES)
             registerSaved(constructName);
-        session.setStatus(EngineSetting.CONSTRUCT_DRAFT_STATUS_SAVED
+        session.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_SAVED
                 + constructDraftLibraryBranch.describeFile(session.getStorage(), constructName));
 
         return true;
@@ -196,14 +197,14 @@ public class ConstructDraftManager extends ManagerPackage {
     private String resolveSaveRefusal(ConstructDraftSessionInstance session, String constructName) {
 
         if (constructName.isEmpty())
-            return EngineSetting.CONSTRUCT_DRAFT_REFUSAL_NAME;
+            return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_NAME;
 
         if (!constructName.equals(session.getSavedName())
                 && constructDraftLibraryBranch.hasStructure(session.getStorage(), constructName))
-            return EngineSetting.CONSTRUCT_DRAFT_REFUSAL_NAME_TAKEN;
+            return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_NAME_TAKEN;
 
         if (session.getBlueprint().isEmpty())
-            return EngineSetting.CONSTRUCT_DRAFT_REFUSAL_EMPTY;
+            return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EMPTY;
 
         return EngineSetting.DRAFTING_STATUS_NONE;
     }

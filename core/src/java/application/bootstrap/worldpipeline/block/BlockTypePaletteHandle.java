@@ -17,7 +17,7 @@ class BlockTypePaletteHandle extends HandlePackage {
 
     // Palette Config
     int totalCells;
-    BlockStoragePoolStruct storagePool;
+    BlockStoragePoolStruct blockStoragePoolStruct;
 
     // Membership
     private BitSet members;
@@ -25,16 +25,17 @@ class BlockTypePaletteHandle extends HandlePackage {
 
     // Constructor \\
 
-    void constructor(int totalCells, BlockStoragePoolStruct storagePool) {
+    void constructor(int totalCells, BlockStoragePoolStruct blockStoragePoolStruct) {
 
         this.totalCells = totalCells;
-        this.storagePool = storagePool;
+        this.blockStoragePoolStruct = blockStoragePoolStruct;
         this.members = resetBits(members);
         this.memberCount = 0;
     }
 
     void releaseStorage() {
-        storagePool.giveBits(members);
+
+        blockStoragePoolStruct.giveBits(members);
         members = null;
         memberCount = 0;
     }
@@ -42,9 +43,10 @@ class BlockTypePaletteHandle extends HandlePackage {
     BitSet resetBits(BitSet bits) {
 
         if (bits == null)
-            return storagePool.takeBits(totalCells);
+            return blockStoragePoolStruct.takeBits(totalCells);
 
         bits.clear();
+
         return bits;
     }
 
@@ -69,11 +71,13 @@ class BlockTypePaletteHandle extends HandlePackage {
     }
 
     void fillAll() {
+
         members.set(0, totalCells);
         memberCount = totalCells;
     }
 
     void clear() {
+
         members.clear();
         memberCount = 0;
     }

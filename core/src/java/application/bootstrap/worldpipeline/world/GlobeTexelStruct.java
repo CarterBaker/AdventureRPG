@@ -18,6 +18,7 @@ public class GlobeTexelStruct extends StructPackage {
     // Accessible \\
 
     public void set(int face, double x, double y) {
+
         this.face = face;
         this.x = x;
         this.y = y;

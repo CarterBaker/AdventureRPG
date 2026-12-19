@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.tree;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
+import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.matrices.Matrix4;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -22,11 +23,11 @@ public class TreeFallInstance extends InstancePackage {
      */
 
     // Source
-    private TreeInstance tree;
-    private TreeShapeStruct piece;
-    private EntityInstance feller;
+    private TreeInstance treeInstance;
+    private TreeShapeStruct pieceTreeShapeStruct;
+    private EntityInstance fellerEntityInstance;
 
-    // Hinge — blocks from the centre of the tree's root
+    // Hinge
     private float pivotX;
     private float pivotY;
     private float pivotZ;
@@ -43,7 +44,7 @@ public class TreeFallInstance extends InstancePackage {
     private float restSeconds;
     private float waitSeconds;
 
-    // Geometry — written by the worker, then uploaded
+    // Geometry
     private volatile FloatArrayList builtBark;
     private volatile FloatArrayList builtLeaves;
     private ObjectArrayList<MeshInstance> barkMeshes;
@@ -52,9 +53,9 @@ public class TreeFallInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            TreeInstance tree,
-            TreeShapeStruct piece,
-            EntityInstance feller,
+            TreeInstance treeInstance,
+            TreeShapeStruct pieceTreeShapeStruct,
+            EntityInstance fellerEntityInstance,
             float pivotX,
             float pivotY,
             float pivotZ,
@@ -63,9 +64,9 @@ public class TreeFallInstance extends InstancePackage {
             boolean toppling) {
 
         // Source
-        this.tree = tree;
-        this.piece = piece;
-        this.feller = feller;
+        this.treeInstance = treeInstance;
+        this.pieceTreeShapeStruct = pieceTreeShapeStruct;
+        this.fellerEntityInstance = fellerEntityInstance;
 
         // Hinge
         this.pivotX = pivotX;
@@ -85,8 +86,9 @@ public class TreeFallInstance extends InstancePackage {
 
     // Geometry \\
 
-    // Worker — the piece's geometry, published whole
+    // Worker
     public void publishGeometry(FloatArrayList bark, FloatArrayList leaves) {
+
         this.builtLeaves = leaves;
         this.builtBark = bark;
     }
@@ -102,11 +104,13 @@ public class TreeFallInstance extends InstancePackage {
     }
 
     public void setAngle(float angle, float angularSpeed) {
+
         this.angle = angle;
         this.angularSpeed = angularSpeed;
     }
 
     public void setDrop(float drop, float dropSpeed) {
+
         this.drop = drop;
         this.dropSpeed = dropSpeed;
     }
@@ -121,8 +125,6 @@ public class TreeFallInstance extends InstancePackage {
 
     // Pose \\
 
-    // Carries a point of the piece, in blocks from the centre of its tree's root, to where it lies now in a frame
-    // that root centre stands at; the tilt turns the piece's up toward its heading about the hinge
     public void transformPoint(float x, float y, float z, float rootX, float rootY, float rootZ, float[] out) {
 
         float axisX = headingZ;
@@ -137,11 +139,10 @@ public class TreeFallInstance extends InstancePackage {
         out[0] = rootX + pivotX + (cos + turn * axisX * axisX) * localX - sin * axisZ * localY
                 + turn * axisX * axisZ * localZ;
         out[1] = rootY + pivotY - drop + sin * axisZ * localX + cos * localY - sin * axisX * localZ;
-        out[2] = rootZ + pivotZ + turn * axisZ * axisX * localX + sin * axisX * localY
+        out[EngineSetting.AXIS_Z] = rootZ + pivotZ + turn * axisZ * axisX * localX + sin * axisX * localY
                 + (cos + turn * axisZ * axisZ) * localZ;
     }
 
-    // The same carry as a matrix, for drawing
     public void composeMatrix(float rootX, float rootY, float rootZ, Matrix4 out) {
 
         float axisX = headingZ;
@@ -169,15 +170,15 @@ public class TreeFallInstance extends InstancePackage {
     // Accessible \\
 
     public TreeInstance getTree() {
-        return tree;
+        return treeInstance;
     }
 
     public TreeShapeStruct getPiece() {
-        return piece;
+        return pieceTreeShapeStruct;
     }
 
     public EntityInstance getFeller() {
-        return feller;
+        return fellerEntityInstance;
     }
 
     public float getPivotX() {

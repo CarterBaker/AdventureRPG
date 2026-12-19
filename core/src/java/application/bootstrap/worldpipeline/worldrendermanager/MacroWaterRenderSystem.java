@@ -13,6 +13,7 @@ import application.bootstrap.geometrypipeline.vaomanager.VAOManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroWaterInstance;
@@ -52,7 +53,7 @@ class MacroWaterRenderSystem extends SystemPackage {
     private VAOManager vaoManager;
 
     // Handles
-    private VAOHandle macroWaterVAO;
+    private VAOHandle macroWaterVAOHandle;
     private int macroWaterMaterialID;
 
     // Settings
@@ -70,17 +71,17 @@ class MacroWaterRenderSystem extends SystemPackage {
     private byte[] coverageBytes;
     private ByteBuffer coverageBuffer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
         this.macroChunkSize = EngineSetting.MACRO_CHUNK_SIZE;
-        this.maskTiles = EngineSetting.MACRO_WATER_MASK_TILES;
-        this.maskTexelsPerTile = EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
-        this.maskSpanChunks = EngineSetting.MACRO_WATER_MASK_SPAN_CHUNKS;
-        this.coverageSize = EngineSetting.MACRO_WATER_COVERAGE_SIZE;
+        this.maskTiles = WorldSetting.MACRO_WATER_MASK_TILES;
+        this.maskTexelsPerTile = WorldSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
+        this.maskSpanChunks = WorldSetting.MACRO_WATER_MASK_SPAN_CHUNKS;
+        this.coverageSize = WorldSetting.MACRO_WATER_COVERAGE_SIZE;
 
         // Scratch
         int maskPatchBytes = maskTexelsPerTile * maskTexelsPerTile * EngineSetting.COLOR_CHANNEL_COUNT;
@@ -109,28 +110,29 @@ class MacroWaterRenderSystem extends SystemPackage {
 
     @Override
     protected void start() {
-        this.macroWaterVAO = vaoManager.getVAOHandleFromVAOName(EngineSetting.MACRO_WATER_VAO);
-        this.macroWaterMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.MACRO_WATER_MATERIAL);
+
+        this.macroWaterVAOHandle = vaoManager.getVAOHandleFromVAOName(WorldSetting.MACRO_WATER_VAO);
+        this.macroWaterMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.MACRO_WATER_MATERIAL);
     }
 
     // Lifecycle \\
 
-    private MacroWaterInstance resolveWater(GridInstance grid) {
+    private MacroWaterInstance resolveWater(GridInstance gridInstance) {
 
-        MacroWaterInstance water = grid.getMacroWaterInstance();
+        MacroWaterInstance macroWaterInstance = gridInstance.getMacroWaterInstance();
 
-        if (water != null)
-            return water;
+        if (macroWaterInstance != null)
+            return macroWaterInstance;
 
-        int renderDistance = grid.getRenderDistance();
+        int renderDistance = gridInstance.getRenderDistance();
 
         macroMeshBranch.assembleWaterPlane(renderDistance, planeVertices, planeIndices);
 
-        MeshInstance meshInstance = meshManager.createMesh(macroWaterVAO, planeVertices, planeIndices);
-        MaterialInstance material = materialManager.cloneMaterial(macroWaterMaterialID);
+        MeshInstance meshInstance = meshManager.createMesh(macroWaterVAOHandle, planeVertices, planeIndices);
+        MaterialInstance materialInstance = materialManager.cloneMaterial(macroWaterMaterialID);
         int maskTexture = textureManager.createTexture2D(
-                EngineSetting.MACRO_WATER_MASK_SIZE,
-                EngineSetting.MACRO_WATER_MASK_SIZE,
+                WorldSetting.MACRO_WATER_MASK_SIZE,
+                WorldSetting.MACRO_WATER_MASK_SIZE,
                 EngineSetting.GL_REPEAT,
                 EngineSetting.GL_NEAREST);
         int coverageTexture = textureManager.createTexture2D(
@@ -139,96 +141,97 @@ class MacroWaterRenderSystem extends SystemPackage {
                 EngineSetting.GL_CLAMP_TO_EDGE,
                 EngineSetting.GL_NEAREST);
 
-        material.setUniform(EngineSetting.UNIFORM_MACRO_WATER_MASK, maskTexture);
-        material.setUniform(EngineSetting.UNIFORM_MACRO_WATER_COVERAGE, coverageTexture);
+        materialInstance.setUniform(WorldSetting.UNIFORM_MACRO_WATER_MASK, maskTexture);
+        materialInstance.setUniform(WorldSetting.UNIFORM_MACRO_WATER_COVERAGE, coverageTexture);
 
-        water = create(MacroWaterInstance.class);
-        water.constructor(
+        macroWaterInstance = create(MacroWaterInstance.class);
+        macroWaterInstance.constructor(
                 meshInstance,
-                modelManager.createModel(meshInstance, material),
+                modelManager.createModel(meshInstance, materialInstance),
                 maskTexture,
                 coverageTexture);
-        water.setPlaneRenderDistance(renderDistance);
+        macroWaterInstance.setPlaneRenderDistance(renderDistance);
 
-        grid.setMacroWaterInstance(water);
+        gridInstance.setMacroWaterInstance(macroWaterInstance);
 
-        return water;
+        return macroWaterInstance;
     }
 
-    void disposeWater(GridInstance grid) {
+    void disposeWater(GridInstance gridInstance) {
 
-        MacroWaterInstance water = grid.getMacroWaterInstance();
+        MacroWaterInstance macroWaterInstance = gridInstance.getMacroWaterInstance();
 
-        if (water == null)
+        if (macroWaterInstance == null)
             return;
 
-        modelManager.removeMesh(water.getModelInstance());
-        textureManager.deleteTexture2D(water.getMaskTexture());
-        textureManager.deleteTexture2D(water.getCoverageTexture());
+        modelManager.removeMesh(macroWaterInstance.getModelInstance());
+        textureManager.deleteTexture2D(macroWaterInstance.getMaskTexture());
+        textureManager.deleteTexture2D(macroWaterInstance.getCoverageTexture());
 
-        grid.setMacroWaterInstance(null);
+        gridInstance.setMacroWaterInstance(null);
     }
 
     // Plane \\
 
-    // One cell per macro tile span, laid around the active chunk; a cell the grid always draws is left out
-    private void refreshPlane(MacroWaterInstance water, GridInstance grid) {
+    private void refreshPlane(MacroWaterInstance macroWaterInstance, GridInstance gridInstance) {
 
-        int renderDistance = grid.getRenderDistance();
+        int renderDistance = gridInstance.getRenderDistance();
 
-        if (water.getPlaneRenderDistance() == renderDistance)
+        if (macroWaterInstance.getPlaneRenderDistance() == renderDistance)
             return;
 
         macroMeshBranch.assembleWaterPlane(renderDistance, planeVertices, planeIndices);
 
-        ModelInstance modelInstance = water.getModelInstance();
+        ModelInstance modelInstance = macroWaterInstance.getModelInstance();
 
-        meshManager.updateMesh(water.getMeshInstance(), planeVertices, planeIndices);
-        modelInstance.updateMeshData(water.getMeshInstance().getMeshData());
-        water.setPlaneRenderDistance(renderDistance);
+        meshManager.updateMesh(macroWaterInstance.getMeshInstance(), planeVertices, planeIndices);
+        modelInstance.updateMeshData(macroWaterInstance.getMeshInstance().getMeshData());
+        macroWaterInstance.setPlaneRenderDistance(renderDistance);
     }
 
     // Ring \\
 
-    // The origin follows each step of the active chunk, never the world's wrap, held modulo the ring's span
-    private void advanceOrigin(MacroWaterInstance water, GridInstance grid) {
+    private void advanceOrigin(MacroWaterInstance macroWaterInstance, GridInstance gridInstance) {
 
-        long activeChunkCoordinate = grid.getActiveChunkCoordinate();
+        long activeChunkCoordinate = gridInstance.getActiveChunkCoordinate();
 
-        if (!water.isAnchored()) {
-            water.anchor(
+        if (!macroWaterInstance.isAnchored()) {
+            macroWaterInstance.anchor(
                     activeChunkCoordinate,
                     Math.floorMod(Coordinate2Long.unpackX(activeChunkCoordinate), maskSpanChunks),
                     Math.floorMod(Coordinate2Long.unpackY(activeChunkCoordinate), maskSpanChunks));
             return;
         }
 
-        long lastActiveChunkCoordinate = water.getLastActiveChunkCoordinate();
+        long lastActiveChunkCoordinate = macroWaterInstance.getLastActiveChunkCoordinate();
 
         if (activeChunkCoordinate == lastActiveChunkCoordinate)
             return;
 
         long step = WorldWrapUtility.unwrapToGridCoordinate(
-                grid.getWorldHandle(),
+                gridInstance.getWorldHandle(),
                 lastActiveChunkCoordinate,
                 activeChunkCoordinate);
 
-        water.anchor(
+        macroWaterInstance.anchor(
                 activeChunkCoordinate,
-                Math.floorMod(water.getOriginChunkX() + Coordinate2Long.unpackX(step), maskSpanChunks),
-                Math.floorMod(water.getOriginChunkZ() + Coordinate2Long.unpackY(step), maskSpanChunks));
+                Math.floorMod(macroWaterInstance.getOriginChunkX() + Coordinate2Long.unpackX(step), maskSpanChunks),
+                Math.floorMod(macroWaterInstance.getOriginChunkZ() + Coordinate2Long.unpackY(step), maskSpanChunks));
     }
 
-    private int resolveMaskSlot(MacroWaterInstance water, MacroChunkInstance macro, GridInstance grid) {
+    private int resolveMaskSlot(
+            MacroWaterInstance macroWaterInstance,
+            MacroChunkInstance macroChunkInstance,
+            GridInstance gridInstance) {
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                grid.getWorldHandle(),
-                grid.getActiveChunkCoordinate(),
-                macro.getCoordinate());
+                gridInstance.getWorldHandle(),
+                gridInstance.getActiveChunkCoordinate(),
+                macroChunkInstance.getCoordinate());
 
-        int slotX = Math.floorMod(water.getOriginChunkX() + Coordinate2Long.unpackX(delta), maskSpanChunks)
+        int slotX = Math.floorMod(macroWaterInstance.getOriginChunkX() + Coordinate2Long.unpackX(delta), maskSpanChunks)
                 / macroChunkSize;
-        int slotZ = Math.floorMod(water.getOriginChunkZ() + Coordinate2Long.unpackY(delta), maskSpanChunks)
+        int slotZ = Math.floorMod(macroWaterInstance.getOriginChunkZ() + Coordinate2Long.unpackY(delta), maskSpanChunks)
                 / macroChunkSize;
 
         return slotZ * maskTiles + slotX;
@@ -236,41 +239,42 @@ class MacroWaterRenderSystem extends SystemPackage {
 
     // Mask \\
 
-    void writeMask(MacroChunkInstance macro, GridInstance grid) {
+    void writeMask(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
-        MacroWaterInstance water = resolveWater(grid);
-        advanceOrigin(water, grid);
+        MacroWaterInstance macroWaterInstance = resolveWater(gridInstance);
 
-        int slot = resolveMaskSlot(water, macro, grid);
+        advanceOrigin(macroWaterInstance, gridInstance);
+
+        int slot = resolveMaskSlot(macroWaterInstance, macroChunkInstance, gridInstance);
 
         maskBuffer.clear();
-        maskBuffer.put(macro.getMacroDataSyncContainer().getWaterMask());
-        uploadMaskPatch(water, slot, maskBuffer);
+        maskBuffer.put(macroChunkInstance.getMacroDataSyncContainer().getWaterMask());
+        uploadMaskPatch(macroWaterInstance, slot, maskBuffer);
 
-        water.setSlotOwner(slot, macro);
-        macro.setWaterMaskSlot(slot);
+        macroWaterInstance.setSlotOwner(slot, macroChunkInstance);
+        macroChunkInstance.setWaterMaskSlot(slot);
     }
 
-    void clearMask(MacroChunkInstance macro, GridInstance grid) {
+    void clearMask(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
 
-        MacroWaterInstance water = grid.getMacroWaterInstance();
+        MacroWaterInstance macroWaterInstance = gridInstance.getMacroWaterInstance();
 
-        if (water == null || !macro.hasWaterMaskSlot())
+        if (macroWaterInstance == null || !macroChunkInstance.hasWaterMaskSlot())
             return;
 
-        int slot = macro.getWaterMaskSlot();
+        int slot = macroChunkInstance.getWaterMaskSlot();
 
-        if (water.getSlotOwner(slot) == macro) {
-            uploadMaskPatch(water, slot, emptyMaskBuffer);
-            water.setSlotOwner(slot, null);
+        if (macroWaterInstance.getSlotOwner(slot) == macroChunkInstance) {
+            uploadMaskPatch(macroWaterInstance, slot, emptyMaskBuffer);
+            macroWaterInstance.setSlotOwner(slot, null);
         }
 
-        macro.setWaterMaskSlot(EngineSetting.INDEX_NOT_FOUND);
+        macroChunkInstance.setWaterMaskSlot(EngineSetting.INDEX_NOT_FOUND);
     }
 
-    private void uploadMaskPatch(MacroWaterInstance water, int slot, ByteBuffer pixels) {
+    private void uploadMaskPatch(MacroWaterInstance macroWaterInstance, int slot, ByteBuffer pixels) {
         textureManager.updateTexture2D(
-                water.getMaskTexture(),
+                macroWaterInstance.getMaskTexture(),
                 (slot % maskTiles) * maskTexelsPerTile,
                 (slot / maskTiles) * maskTexelsPerTile,
                 maskTexelsPerTile,
@@ -280,33 +284,33 @@ class MacroWaterRenderSystem extends SystemPackage {
 
     // Coverage \\
 
-    private void refreshCoverage(MacroWaterInstance water, GridInstance grid) {
+    private void refreshCoverage(MacroWaterInstance macroWaterInstance, GridInstance gridInstance) {
 
-        long anchorCoordinate = grid.getActiveChunkCoordinate();
+        long anchorCoordinate = gridInstance.getActiveChunkCoordinate();
         int drawnRevision = worldRenderManager.getDrawnRevision();
 
-        if (water.isCoverageCurrent(anchorCoordinate, drawnRevision))
+        if (macroWaterInstance.isCoverageCurrent(anchorCoordinate, drawnRevision))
             return;
 
-        resolveCoverage(grid);
-        water.setCoverageCurrent(anchorCoordinate, drawnRevision);
+        resolveCoverage(gridInstance);
+        macroWaterInstance.setCoverageCurrent(anchorCoordinate, drawnRevision);
 
         coverageBuffer.clear();
         coverageBuffer.put(coverageBytes);
-        textureManager.updateTexture2D(water.getCoverageTexture(), 0, 0, coverageSize, coverageSize, coverageBuffer);
+        textureManager.updateTexture2D(macroWaterInstance.getCoverageTexture(), 0, 0, coverageSize, coverageSize,
+                coverageBuffer);
     }
 
-    // Texel (x, z) is the chunk x - center, z - center from the active chunk, the frame the plane is drawn in
-    private void resolveCoverage(GridInstance grid) {
+    private void resolveCoverage(GridInstance gridInstance) {
 
         Arrays.fill(coverageBytes, (byte) 0);
 
-        WorldHandle worldHandle = grid.getWorldHandle();
-        long activeChunkCoordinate = grid.getActiveChunkCoordinate();
+        WorldHandle worldHandle = gridInstance.getWorldHandle();
+        long activeChunkCoordinate = gridInstance.getActiveChunkCoordinate();
         int activeX = Coordinate2Long.unpackX(activeChunkCoordinate);
         int activeZ = Coordinate2Long.unpackY(activeChunkCoordinate);
-        int gridHalf = grid.getRenderDistance() / 2;
-        int center = coverageSize / 2;
+        int gridHalf = gridInstance.getRenderHalf();
+        int center = coverageSize / EngineSetting.HALVES_PER_WHOLE;
         byte drawn = (byte) EngineSetting.PACKED_COLOR_CHANNEL_MASK;
 
         for (int z = -gridHalf; z < gridHalf; z++) {
@@ -316,7 +320,7 @@ class MacroWaterRenderSystem extends SystemPackage {
                         worldHandle,
                         Coordinate2Long.pack(activeX + x, activeZ + z));
 
-                if (!worldRenderManager.isChunkDrawn(grid, chunkCoordinate))
+                if (!worldRenderManager.isChunkDrawn(gridInstance, chunkCoordinate))
                     continue;
 
                 coverageBytes[((z + center) * coverageSize + x + center) * EngineSetting.COLOR_CHANNEL_COUNT] = drawn;
@@ -326,17 +330,19 @@ class MacroWaterRenderSystem extends SystemPackage {
 
     // Render \\
 
-    void renderGridWater(GridInstance grid, WindowInstance window) {
+    void renderGridWater(GridInstance gridInstance, WindowInstance windowInstance) {
 
-        MacroWaterInstance water = resolveWater(grid);
+        MacroWaterInstance macroWaterInstance = resolveWater(gridInstance);
 
-        advanceOrigin(water, grid);
-        refreshPlane(water, grid);
-        refreshCoverage(water, grid);
+        advanceOrigin(macroWaterInstance, gridInstance);
+        refreshPlane(macroWaterInstance, gridInstance);
+        refreshCoverage(macroWaterInstance, gridInstance);
 
-        ModelInstance modelInstance = water.getModelInstance();
-        modelInstance.getMaterial().setUniform(EngineSetting.UNIFORM_MACRO_WATER_ANCHOR, water.getAnchorUniform());
+        ModelInstance modelInstance = macroWaterInstance.getModelInstance();
 
-        worldRenderManager.pushWaterModel(modelInstance, grid, window);
+        modelInstance.getMaterial().setUniform(WorldSetting.UNIFORM_MACRO_WATER_ANCHOR,
+                macroWaterInstance.getAnchorUniform());
+
+        worldRenderManager.pushWaterModel(modelInstance, gridInstance, windowInstance);
     }
 }

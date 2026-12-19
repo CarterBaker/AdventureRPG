@@ -31,7 +31,7 @@ public class TreeNodeStruct extends StructPackage {
     private final ByteArrayList connections;
     private final IntArrayList segment;
 
-    // Clip — sub-voxels from the node block's corner, INDEX_NOT_FOUND axis for none
+    // Clip
     private final ByteArrayList clipAxis;
     private final ShortArrayList clipLow;
     private final ShortArrayList clipHigh;
@@ -39,7 +39,7 @@ public class TreeNodeStruct extends StructPackage {
     // Lookup
     private final Long2IntOpenHashMap block2Node;
 
-    // Reach — the thickest radius any node has
+    // Reach
     private int maxRadius;
 
     // Constructor \\
@@ -66,8 +66,6 @@ public class TreeNodeStruct extends StructPackage {
 
     // Layout \\
 
-    // The node in a block, laid out with a radius from a segment — a block wood already passes through keeps its
-    // segment and takes the thicker radius
     public int addNode(int blockX, int blockY, int blockZ, int nodeRadius, int nodeSegment) {
 
         int node = findNode(blockX, blockY, blockZ);
@@ -95,7 +93,6 @@ public class TreeNodeStruct extends StructPackage {
         return node;
     }
 
-    // Joins two face-adjacent nodes through the face they share
     public void connect(int from, int to) {
 
         int axis = x.getInt(to) != x.getInt(from)
@@ -107,7 +104,6 @@ public class TreeNodeStruct extends StructPackage {
         connections.set(to, (byte) (connections.getByte(to) | toFaceBit(axis, !positive)));
     }
 
-    // Clips a node to the sub-voxels between two planes on one axis, narrowing any clip it already has on that axis
     public void clip(int node, int axis, int low, int high) {
 
         int current = clipAxis.getByte(node);
@@ -122,23 +118,20 @@ public class TreeNodeStruct extends StructPackage {
 
     // Lookup \\
 
-    // The node in a block offset from the root block, INDEX_NOT_FOUND when the wood does not pass through it
     public int findNode(int blockX, int blockY, int blockZ) {
         return block2Node.get(Coordinate3Long.pack(blockX, blockY, blockZ));
     }
 
     // Connections \\
 
-    // The face bit for one side of an axis
     public static int toFaceBit(int axis, boolean positive) {
-        return 1 << (axis * 2 + (positive ? 1 : 0));
+        return 1 << (axis * EngineSetting.HALVES_PER_WHOLE + (positive ? 1 : 0));
     }
 
     public boolean isConnected(int node, int axis, boolean positive) {
         return (connections.getByte(node) & toFaceBit(axis, positive)) != 0;
     }
 
-    // The node joined through one face, INDEX_NOT_FOUND when that face is not joined
     public int getNeighbor(int node, int axis, boolean positive) {
 
         if (!isConnected(node, axis, positive))

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
@@ -31,7 +32,7 @@ class TreeRebuildBranch extends BranchPackage {
     private int chunkSize;
     private int treeRenderDataIndex;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -48,21 +49,18 @@ class TreeRebuildBranch extends BranchPackage {
 
     // Rebuild \\
 
-    // The whole tree, over every chunk it reaches
-    void rebuildTree(TreeInstance tree, boolean immediate) {
+    void rebuildTree(TreeInstance treeInstance, boolean immediate) {
 
-        float reach = tree.getTreeHandle().getReachBlocks();
+        float reach = treeInstance.getTreeHandle().getReachBlocks();
 
-        rebuildAround(tree, -reach, -reach, reach, reach, immediate);
+        rebuildAround(treeInstance, -reach, -reach, reach, reach, immediate);
     }
 
-    // Only the chunks holding the tree whose columns meet a box about the centre of its root, in blocks, widened by
-    // the margin a chunk's tree mesh reads beyond its own columns
-    void rebuildAround(TreeInstance tree, float minX, float minZ, float maxX, float maxZ, boolean immediate) {
+    void rebuildAround(TreeInstance treeInstance, float minX, float minZ, float maxX, float maxZ, boolean immediate) {
 
-        float margin = EngineSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
-        float centerX = tree.getAnchorX() + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-        float centerZ = tree.getAnchorZ() + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
+        float margin = WorldSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
+        float centerX = treeInstance.getAnchorX() + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+        float centerZ = treeInstance.getAnchorZ() + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
         int firstX = Math.floorDiv((int) Math.floor(centerX + minX - margin), chunkSize);
         int firstZ = Math.floorDiv((int) Math.floor(centerZ + minZ - margin), chunkSize);
         int lastX = Math.floorDiv((int) Math.floor(centerX + maxX + margin), chunkSize);
@@ -71,45 +69,44 @@ class TreeRebuildBranch extends BranchPackage {
         for (int chunkZ = firstZ; chunkZ <= lastZ; chunkZ++)
             for (int chunkX = firstX; chunkX <= lastX; chunkX++) {
 
-                ChunkInstance chunk = resolveChunk(tree, chunkX, chunkZ);
+                ChunkInstance chunkInstance = resolveChunk(treeInstance, chunkX, chunkZ);
 
-                if (chunk != null)
-                    worldStreamManager.refreshChunkTrees(chunk, immediate);
+                if (chunkInstance != null)
+                    worldStreamManager.refreshChunkTrees(chunkInstance, immediate);
             }
 
-        worldStreamManager.refreshMegaTrees(tree.getRootChunkCoordinate());
+        worldStreamManager.refreshMegaTrees(treeInstance.getRootChunkCoordinate());
     }
 
-    // True once every loaded chunk holding the tree has its trees drawn again and on the GPU
-    boolean isTreeRedrawn(TreeInstance tree) {
+    boolean isTreeRedrawn(TreeInstance treeInstance) {
 
-        int reach = (int) Math.ceil(tree.getTreeHandle().getReachBlocks());
-        int firstX = (int) Math.floorDiv(tree.getAnchorX() - reach, chunkSize);
-        int firstZ = (int) Math.floorDiv(tree.getAnchorZ() - reach, chunkSize);
-        int lastX = (int) Math.floorDiv(tree.getAnchorX() + reach, chunkSize);
-        int lastZ = (int) Math.floorDiv(tree.getAnchorZ() + reach, chunkSize);
+        int reach = (int) Math.ceil(treeInstance.getTreeHandle().getReachBlocks());
+        int firstX = (int) Math.floorDiv(treeInstance.getAnchorX() - reach, chunkSize);
+        int firstZ = (int) Math.floorDiv(treeInstance.getAnchorZ() - reach, chunkSize);
+        int lastX = (int) Math.floorDiv(treeInstance.getAnchorX() + reach, chunkSize);
+        int lastZ = (int) Math.floorDiv(treeInstance.getAnchorZ() + reach, chunkSize);
 
         for (int chunkZ = firstZ; chunkZ <= lastZ; chunkZ++)
             for (int chunkX = firstX; chunkX <= lastX; chunkX++) {
 
-                ChunkInstance chunk = resolveChunk(tree, chunkX, chunkZ);
+                ChunkInstance chunkInstance = resolveChunk(treeInstance, chunkX, chunkZ);
 
-                if (chunk != null && !chunk.getChunkDataSyncContainer().getData()[treeRenderDataIndex])
+                if (chunkInstance != null && !chunkInstance.getChunkDataSyncContainer().getData()[treeRenderDataIndex])
                     return false;
             }
 
         return true;
     }
 
-    // The loaded chunk at a chunk position, when it holds the tree
-    private ChunkInstance resolveChunk(TreeInstance tree, int chunkX, int chunkZ) {
+    private ChunkInstance resolveChunk(TreeInstance treeInstance, int chunkX, int chunkZ) {
 
-        WorldHandle worldHandle = tree.getWorldHandle();
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(
+        WorldHandle worldHandle = treeInstance.getWorldHandle();
+        ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(
                 WorldWrapUtility.wrapAroundWorld(worldHandle, Coordinate2Long.pack(chunkX, chunkZ)));
 
-        return chunk != null && chunk.getWorldHandle() == worldHandle && chunk.getTreePaletteHandle().contains(tree)
-                ? chunk
+        return chunkInstance != null && chunkInstance.getWorldHandle() == worldHandle
+                && chunkInstance.getTreePaletteHandle().contains(treeInstance)
+                ? chunkInstance
                 : null;
     }
 }

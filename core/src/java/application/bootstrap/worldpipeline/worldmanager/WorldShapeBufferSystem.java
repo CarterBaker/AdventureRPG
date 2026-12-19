@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.worldmanager;
 
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
@@ -22,37 +23,38 @@ class WorldShapeBufferSystem extends SystemPackage {
     private UBOManager uboManager;
 
     // UBO
-    private UBOHandle worldShapeUBO;
-    private WorldHandle pushedWorld;
+    private UBOHandle worldShapeUBOHandle;
+    private WorldHandle pushedWorldHandle;
 
     // Internal \\
 
     @Override
     protected void get() {
+
         this.worldManager = get(WorldManager.class);
         this.uboManager = get(UBOManager.class);
     }
 
     @Override
     protected void awake() {
-        this.worldShapeUBO = uboManager.getUBOHandleFromUBOName(EngineSetting.WORLD_SHAPE_UBO);
+        this.worldShapeUBOHandle = uboManager.getUBOHandleFromUBOName(WorldSetting.WORLD_SHAPE_UBO);
     }
 
     @Override
     protected void update() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld == null || activeWorld == pushedWorld)
+        if (activeWorldHandle == null || activeWorldHandle == pushedWorldHandle)
             return;
 
-        float curvature = activeWorld.isGlobe()
-                ? (float) (0.5 / GlobeUtility.getRadiusBlocks(activeWorld))
+        float curvature = activeWorldHandle.isGlobe()
+                ? (float) (EngineSetting.HALF / GlobeUtility.getRadiusBlocks(activeWorldHandle))
                 : 0f;
 
-        worldShapeUBO.updateUniform(EngineSetting.UNIFORM_HORIZON_CURVATURE, curvature);
-        uboManager.push(worldShapeUBO);
+        worldShapeUBOHandle.updateUniform(EngineSetting.UNIFORM_HORIZON_CURVATURE, curvature);
+        uboManager.push(worldShapeUBOHandle);
 
-        this.pushedWorld = activeWorld;
+        this.pushedWorldHandle = activeWorldHandle;
     }
 }

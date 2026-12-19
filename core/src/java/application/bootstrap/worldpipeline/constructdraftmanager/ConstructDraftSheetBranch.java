@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftLayer;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftRoofStruct;
@@ -43,12 +44,12 @@ class ConstructDraftSheetBranch extends BranchPackage {
     // The extent worked out again from what is drawn, and the view fitted to it
     void refresh(ConstructDraftSessionInstance session) {
 
-        int extentU = EngineSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
-        int extentV = EngineSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
+        int extentU = WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
+        int extentV = WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS;
 
         if (session.getBlueprint().resolveBounds(bounds)) {
-            extentU = Math.max(extentU, bounds[2] + 1 + EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
-            extentV = Math.max(extentV, bounds[3] + 1 + EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
+            extentU = Math.max(extentU, bounds[2] + 1 + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
+            extentV = Math.max(extentV, bounds[3] + 1 + WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS);
         }
 
         session.setExtent(extentU, extentV);
@@ -70,7 +71,7 @@ class ConstructDraftSheetBranch extends BranchPackage {
 
         int zoom = Math.max(0, session.getZoom() + step);
 
-        while (zoom > 0 && (resolveFullSpan(session) >> zoom) < EngineSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS)
+        while (zoom > 0 && (resolveFullSpan(session) >> zoom) < WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS)
             zoom--;
 
         session.setZoom(zoom);
@@ -80,7 +81,7 @@ class ConstructDraftSheetBranch extends BranchPackage {
     private void fitView(ConstructDraftSessionInstance session) {
 
         int full = resolveFullSpan(session);
-        int span = Math.max(EngineSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS, full >> session.getZoom());
+        int span = Math.max(WorldSetting.CONSTRUCT_DRAFT_MIN_VIEW_CELLS, full >> session.getZoom());
 
         if (span >= full) {
             session.setView(0, 0, full);
@@ -113,7 +114,7 @@ class ConstructDraftSheetBranch extends BranchPackage {
     void draw(ConstructDraftSessionInstance session) {
 
         int span = session.getViewSpan();
-        int texels = EngineSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
+        int texels = WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
         int size = span >= texels ? texels : span * (texels / span);
         int cellTexels = Math.max(1, size / span);
         ConstructBlueprintStruct blueprint = session.getBlueprint();
@@ -153,26 +154,26 @@ class ConstructDraftSheetBranch extends BranchPackage {
         int cell = ConstructDraftStoreyStruct.packCell(u, v);
 
         if (u >= session.getExtentU() || v >= session.getExtentV())
-            return EngineSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
+            return WorldSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
 
         if (storey.findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
-            return EngineSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE;
+            return WorldSetting.CONSTRUCT_DRAFT_COLOR_FURNITURE;
 
         Int2IntOpenHashMap stairs = storey.getLayer(ConstructDraftLayer.STAIRS);
 
         if (stairs.containsKey(cell))
             return isTread(stairs.get(cell), texelU, texelV, cellTexels)
-                    ? EngineSetting.CONSTRUCT_DRAFT_COLOR_STAIR_STEP
-                    : EngineSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.STAIRS.ordinal()];
+                    ? WorldSetting.CONSTRUCT_DRAFT_COLOR_STAIR_STEP
+                    : WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.STAIRS.ordinal()];
 
         int color = resolveLayerColor(storey, cell);
 
         if (color == EngineSetting.INDEX_NOT_FOUND && isRoofed(storey.getRoofs(), cell))
-            color = EngineSetting.CONSTRUCT_DRAFT_COLOR_ROOF;
+            color = WorldSetting.CONSTRUCT_DRAFT_COLOR_ROOF;
 
         if (color == EngineSetting.INDEX_NOT_FOUND)
             color = below != null && resolveLayerColor(below, cell) != EngineSetting.INDEX_NOT_FOUND
-                    ? EngineSetting.CONSTRUCT_DRAFT_COLOR_BELOW
+                    ? WorldSetting.CONSTRUCT_DRAFT_COLOR_BELOW
                     : resolvePaper(session, u, v, texelU, texelV, cellTexels);
 
         Int2IntOpenHashMap wear = storey.getLayer(ConstructDraftLayer.WEAR);
@@ -185,14 +186,14 @@ class ConstructDraftSheetBranch extends BranchPackage {
     private static int resolveLayerColor(ConstructDraftStoreyStruct storey, int cell) {
 
         if (storey.getLayer(ConstructDraftLayer.DOORWAYS).containsKey(cell))
-            return EngineSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.DOORWAYS.ordinal()];
+            return WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[ConstructDraftLayer.DOORWAYS.ordinal()];
 
         for (int i = ConstructDraftLayer.WINDOWS.ordinal(); i >= ConstructDraftLayer.FLOORS.ordinal(); i--) {
 
             ConstructDraftLayer layer = ConstructDraftLayer.VALUES[i];
 
             if (storey.getLayer(layer).containsKey(cell))
-                return EngineSetting.CONSTRUCT_DRAFT_LAYER_COLORS[i];
+                return WorldSetting.CONSTRUCT_DRAFT_LAYER_COLORS[i];
         }
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -210,7 +211,7 @@ class ConstructDraftSheetBranch extends BranchPackage {
     // True for the texels along the side of a stair's cell its turn climbs toward
     private static boolean isTread(int turn, int texelU, int texelV, int cellTexels) {
 
-        if (cellTexels < EngineSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS)
+        if (cellTexels < WorldSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS)
             return false;
 
         int last = cellTexels - 1;
@@ -232,22 +233,22 @@ class ConstructDraftSheetBranch extends BranchPackage {
             int texelV,
             int cellTexels) {
 
-        int border = EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
+        int border = WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS;
 
         if (u < border || v < border || u >= session.getExtentU() - border || v >= session.getExtentV() - border)
-            return EngineSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
+            return WorldSetting.CONSTRUCT_DRAFT_COLOR_BORDER;
 
-        boolean ruled = cellTexels >= EngineSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS
+        boolean ruled = cellTexels >= WorldSetting.CONSTRUCT_DRAFT_GRID_MIN_TEXELS
                 && (texelU == 0 && u % EngineSetting.SUB_BLOCK_DIVISIONS == 0
                         || texelV == 0 && v % EngineSetting.SUB_BLOCK_DIVISIONS == 0);
 
-        return ruled ? EngineSetting.CONSTRUCT_DRAFT_COLOR_GRID : EngineSetting.CONSTRUCT_DRAFT_COLOR_PAPER;
+        return ruled ? WorldSetting.CONSTRUCT_DRAFT_COLOR_GRID : WorldSetting.CONSTRUCT_DRAFT_COLOR_PAPER;
     }
 
     // A color darkened by how worn its cell is
     private static int darken(int color, int wear) {
 
-        float keep = 1f - EngineSetting.CONSTRUCT_DRAFT_WEAR_DARKEN * wear / EngineSetting.CONSTRUCT_DRAWING_WEAR_MAX;
+        float keep = 1f - WorldSetting.CONSTRUCT_DRAFT_WEAR_DARKEN * wear / WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX;
         int red = (int) ((color >>> 24 & 0xFF) * keep);
         int green = (int) ((color >>> 16 & 0xFF) * keep);
         int blue = (int) ((color >>> 8 & 0xFF) * keep);

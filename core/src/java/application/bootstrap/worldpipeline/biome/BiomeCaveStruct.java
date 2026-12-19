@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class BiomeCaveStruct extends StructPackage {
@@ -16,13 +16,13 @@ public class BiomeCaveStruct extends StructPackage {
      */
 
     public static final BiomeCaveStruct DEFAULT = new BiomeCaveStruct(
-            EngineSetting.DEFAULT_BIOME_CAVE_TUNNELS,
-            EngineSetting.DEFAULT_BIOME_CAVE_CAVERNS,
-            EngineSetting.DEFAULT_BIOME_CAVE_NOODLES,
-            EngineSetting.DEFAULT_BIOME_CAVE_LAKES,
-            EngineSetting.DEFAULT_BIOME_CAVE_MIN_HEIGHT_BLOCKS,
-            EngineSetting.DEFAULT_BIOME_CAVE_MAX_DEPTH_BLOCKS,
-            EngineSetting.DEFAULT_BIOME_CAVE_ENTRANCES);
+            WorldSetting.DEFAULT_BIOME_CAVE_TUNNELS,
+            WorldSetting.DEFAULT_BIOME_CAVE_CAVERNS,
+            WorldSetting.DEFAULT_BIOME_CAVE_NOODLES,
+            WorldSetting.DEFAULT_BIOME_CAVE_LAKES,
+            WorldSetting.DEFAULT_BIOME_CAVE_MIN_HEIGHT_BLOCKS,
+            WorldSetting.DEFAULT_BIOME_CAVE_MAX_DEPTH_BLOCKS,
+            WorldSetting.DEFAULT_BIOME_CAVE_ENTRANCES);
 
     private final float tunnels;
     private final float caverns;

@@ -2,6 +2,7 @@ package editor.runtime.architecturebuilder.view;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuildermanager.ArchitectureBuilderManager;
 import editor.runtime.architecturebuilder.ArchitectureBuilderSetting;
 import editor.runtime.voxelpreview.VoxelPreviewSystem;
@@ -96,7 +97,7 @@ public class ArchitectureBuilderViewSystem extends SystemPackage {
             for (int row = 0; row < pieces; row++)
                 voxelPreviewSystem.addItem(
                         piece, cursorX + column * pieceBlocks, row * pieceBlocks, 0f,
-                        EngineSetting.DEFAULT_BLOCK_ORIENTATION);
+                        WorldSetting.DEFAULT_BLOCK_ORIENTATION);
 
         return pieces * pieceBlocks;
     }
@@ -106,7 +107,7 @@ public class ArchitectureBuilderViewSystem extends SystemPackage {
 
         ItemShapeStruct shape = item.getShape();
 
-        voxelPreviewSystem.addItem(item, cursorX, 0f, 0f, EngineSetting.DEFAULT_BLOCK_ORIENTATION);
+        voxelPreviewSystem.addItem(item, cursorX, 0f, 0f, WorldSetting.DEFAULT_BLOCK_ORIENTATION);
 
         return (shape.getOffsetX() + shape.getSizeX()) / (float) EngineSetting.SUB_VOXEL_RESOLUTION;
     }

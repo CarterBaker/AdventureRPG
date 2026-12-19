@@ -1,5 +1,6 @@
 package editor.runtime.structuretable;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.runtime.menueventsmanager.menus.structuretable.StructureTableBranch;
@@ -80,7 +81,7 @@ public class StructureTableContext extends ContextPackage
 
         ConstructDraftSessionInstance session = structureTableSystem.getSession();
 
-        return session.getBlueprint().getStoreyCount() * EngineSetting.CONSTRUCT_DRAFT_MAX_STOREYS
+        return session.getBlueprint().getStoreyCount() * WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS
                 + session.getStorey();
     }
 
@@ -100,7 +101,7 @@ public class StructureTableContext extends ContextPackage
 
         for (int storey = session.getBlueprint().getStoreyCount() - 1; storey >= 0; storey--)
             roots.add(new LayerNodeStruct(Integer.toString(storey),
-                    EngineSetting.STRUCTURE_TABLE_TEXT_STOREY + (storey + 1), storey == session.getStorey()));
+                    WorldSetting.STRUCTURE_TABLE_TEXT_STOREY + (storey + 1), storey == session.getStorey()));
     }
 
     @Override

@@ -29,24 +29,23 @@ public class TreePaletteHandle extends HandlePackage {
         this.trees = trees;
     }
 
-    // Main thread — one more tree, unless the chunk already holds it
-    public boolean add(TreeInstance tree) {
+    // Main thread
+    public boolean add(TreeInstance treeInstance) {
 
-        if (contains(tree))
+        if (contains(treeInstance))
             return false;
 
         TreeInstance[] current = trees;
         TreeInstance[] grown = new TreeInstance[current.length + 1];
 
         System.arraycopy(current, 0, grown, 0, current.length);
-        grown[current.length] = tree;
+        grown[current.length] = treeInstance;
 
         this.trees = grown;
 
         return true;
     }
 
-    // Empties the palette, handing back what it held so the caller can release it
     public TreeInstance[] clear() {
 
         TreeInstance[] released = trees;
@@ -58,12 +57,12 @@ public class TreePaletteHandle extends HandlePackage {
 
     // Accessible \\
 
-    public boolean contains(TreeInstance tree) {
+    public boolean contains(TreeInstance treeInstance) {
 
         TreeInstance[] current = trees;
 
         for (int i = 0; i < current.length; i++)
-            if (current[i] == tree)
+            if (current[i] == treeInstance)
                 return true;
 
         return false;

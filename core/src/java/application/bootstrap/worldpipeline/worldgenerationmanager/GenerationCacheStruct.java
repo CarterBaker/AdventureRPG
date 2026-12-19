@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class GenerationCacheStruct extends StructPackage {
@@ -17,46 +17,45 @@ public class GenerationCacheStruct extends StructPackage {
      * stored as shorts.
      */
 
-    private static final int COLUMN_COUNT = TerrainColumnAsyncContainer.COLUMN_COUNT;
-
     private boolean valid;
     private long cachedChunkCoordinate;
 
     private short biomeID;
 
     // Per Block Column
-    private final short[] groundHeightBlocks = new short[COLUMN_COUNT];
-    private final short[] topBlockID = new short[COLUMN_COUNT];
-    private final short[] fillBlockID = new short[COLUMN_COUNT];
-    private final short[] rockBlockID = new short[COLUMN_COUNT];
-    private final short[] topCoverage = new short[COLUMN_COUNT];
-    private final boolean[] oceanWater = new boolean[COLUMN_COUNT];
-    private final int[] lakeLevelBlocks = new int[COLUMN_COUNT];
-    private final byte[] flow = new byte[COLUMN_COUNT];
-    private final byte[] groundMask = new byte[COLUMN_COUNT];
-    private final byte[] capMask = new byte[COLUMN_COUNT];
-    private final TerrainSurfaceProfileStruct[] profile = new TerrainSurfaceProfileStruct[COLUMN_COUNT];
+    private final short[] groundHeightBlocks = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] topBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] fillBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] rockBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] topCoverage = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final boolean[] oceanWater = new boolean[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final int[] lakeLevelBlocks = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final byte[] flow = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final byte[] groundMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final byte[] capMask = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final TerrainSurfaceProfileStruct[] profile =
+            new TerrainSurfaceProfileStruct[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
 
-    // Per Block Column — Carving
-    private final byte[] seaZone = new byte[COLUMN_COUNT];
-    private final int[] caveFloorY = new int[COLUMN_COUNT];
-    private final int[] caveCeilingY = new int[COLUMN_COUNT];
-    private final float[] caveTunnels = new float[COLUMN_COUNT];
-    private final float[] caveCaverns = new float[COLUMN_COUNT];
-    private final float[] caveNoodles = new float[COLUMN_COUNT];
-    private final float[] caveBarrier = new float[COLUMN_COUNT];
-    private final int[] seaCeilingY = new int[COLUMN_COUNT];
-    private final float[] shoreDistanceBlocks = new float[COLUMN_COUNT];
-    private final float[] faceDistanceBlocks = new float[COLUMN_COUNT];
-    private final float[] overhangBlocks = new float[COLUMN_COUNT];
-    private final float[] seaCaves = new float[COLUMN_COUNT];
-    private final int[] tideFloorY = new int[COLUMN_COUNT];
+    // Per Block Column
+    private final byte[] seaZone = new byte[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final int[] caveFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final int[] caveCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] caveTunnels = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] caveCaverns = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] caveNoodles = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] caveBarrier = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final int[] seaCeilingY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] shoreDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] faceDistanceBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] overhangBlocks = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final float[] seaCaves = new float[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final int[] tideFloorY = new int[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
 
-    // Per Block Column — Rivers
-    private final short[] tunnelFloorY = new short[COLUMN_COUNT];
-    private final short[] tunnelCeilingY = new short[COLUMN_COUNT];
-    private final short[] tunnelLevelY = new short[COLUMN_COUNT];
-    private final short[] tunnelBedBlockID = new short[COLUMN_COUNT];
+    // Per Block Column
+    private final short[] tunnelFloorY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] tunnelCeilingY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] tunnelLevelY = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
+    private final short[] tunnelBedBlockID = new short[WorldSetting.GENERATION_CACHE_COLUMN_COUNT];
 
     // Whole Column
     private short columnMinGroundHeightBlocks;
@@ -78,142 +77,192 @@ public class GenerationCacheStruct extends StructPackage {
     private boolean allFillBlocksFullGeometry;
 
     // Vein Palette
-    private final long[] veinSeeds = new long[EngineSetting.TERRAIN_VEIN_PALETTE_MAX];
-    private final int[] veinSlotMinY = new int[EngineSetting.TERRAIN_VEIN_PALETTE_MAX];
-    private final int[] veinSlotMaxY = new int[EngineSetting.TERRAIN_VEIN_PALETTE_MAX];
+    private final long[] veinSeeds = new long[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+    private final int[] veinSlotMinY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
+    private final int[] veinSlotMaxY = new int[WorldSetting.TERRAIN_VEIN_PALETTE_MAX];
     private int veinCount;
 
     // Store \\
 
-    void store(TerrainColumnAsyncContainer column) {
+    void store(TerrainColumnAsyncContainer terrainColumnAsyncContainer) {
 
-        this.cachedChunkCoordinate = column.computedChunkCoordinate;
-        this.biomeID = column.biomeID;
+        this.cachedChunkCoordinate = terrainColumnAsyncContainer.computedChunkCoordinate;
+        this.biomeID = terrainColumnAsyncContainer.biomeID;
 
-        for (int i = 0; i < COLUMN_COUNT; i++)
-            this.groundHeightBlocks[i] = (short) column.groundHeightBlocks[i];
+        for (int i = 0; i < WorldSetting.GENERATION_CACHE_COLUMN_COUNT; i++)
+            this.groundHeightBlocks[i] = (short) terrainColumnAsyncContainer.groundHeightBlocks[i];
 
-        System.arraycopy(column.columnTopBlockID, 0, topBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnFillBlockID, 0, fillBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnRockBlockID, 0, rockBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnTopCoverage, 0, topCoverage, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnOceanWater, 0, oceanWater, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnLakeLevelBlocks, 0, lakeLevelBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnFlow, 0, flow, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnGroundMask, 0, groundMask, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCapMask, 0, capMask, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnProfile, 0, profile, 0, COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnTopBlockID, 0, topBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnFillBlockID, 0, fillBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnRockBlockID, 0, rockBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnTopCoverage, 0, topCoverage, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnOceanWater, 0, oceanWater, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnLakeLevelBlocks, 0, lakeLevelBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnFlow, 0, flow, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnGroundMask, 0, groundMask, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCapMask, 0, capMask, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnProfile, 0, profile, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        System.arraycopy(column.columnSeaZone, 0, seaZone, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveFloorY, 0, caveFloorY, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveCeilingY, 0, caveCeilingY, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveTunnels, 0, caveTunnels, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveCaverns, 0, caveCaverns, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveNoodles, 0, caveNoodles, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnCaveBarrier, 0, caveBarrier, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnSeaCeilingY, 0, seaCeilingY, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnShoreDistanceBlocks, 0, shoreDistanceBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnFaceDistanceBlocks, 0, faceDistanceBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnOverhangBlocks, 0, overhangBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnSeaCaves, 0, seaCaves, 0, COLUMN_COUNT);
-        System.arraycopy(column.columnTideFloorY, 0, tideFloorY, 0, COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnSeaZone, 0, seaZone, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveFloorY, 0, caveFloorY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveCeilingY, 0, caveCeilingY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveTunnels, 0, caveTunnels, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveCaverns, 0, caveCaverns, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveNoodles, 0, caveNoodles, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnCaveBarrier, 0, caveBarrier, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnSeaCeilingY, 0, seaCeilingY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnShoreDistanceBlocks, 0, shoreDistanceBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnFaceDistanceBlocks, 0, faceDistanceBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnOverhangBlocks, 0, overhangBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnSeaCaves, 0, seaCaves, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnTideFloorY, 0, tideFloorY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        for (int i = 0; i < COLUMN_COUNT; i++) {
-            this.tunnelFloorY[i] = (short) column.columnTunnelFloorY[i];
-            this.tunnelCeilingY[i] = (short) column.columnTunnelCeilingY[i];
-            this.tunnelLevelY[i] = (short) column.columnTunnelLevelY[i];
+        for (int i = 0; i < WorldSetting.GENERATION_CACHE_COLUMN_COUNT; i++) {
+            this.tunnelFloorY[i] = (short) terrainColumnAsyncContainer.columnTunnelFloorY[i];
+            this.tunnelCeilingY[i] = (short) terrainColumnAsyncContainer.columnTunnelCeilingY[i];
+            this.tunnelLevelY[i] = (short) terrainColumnAsyncContainer.columnTunnelLevelY[i];
         }
 
-        System.arraycopy(column.columnTunnelBedBlockID, 0, tunnelBedBlockID, 0, COLUMN_COUNT);
+        System.arraycopy(terrainColumnAsyncContainer.columnTunnelBedBlockID, 0, tunnelBedBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        this.columnMinGroundHeightBlocks = (short) column.columnMinGroundHeightBlocks;
-        this.columnMaxGroundHeightBlocks = (short) column.columnMaxGroundHeightBlocks;
-        this.columnTopBlocks = (short) column.columnTopBlocks;
-        this.carveMinY = column.carveMinY;
-        this.carveMaxY = column.carveMaxY;
-        this.maxCaveTunnels = column.maxCaveTunnels;
-        this.maxCaveCaverns = column.maxCaveCaverns;
-        this.maxCaveNoodles = column.maxCaveNoodles;
-        this.hasSeaFeatures = column.hasSeaFeatures;
-        this.veinMinY = column.veinMinY;
-        this.veinMaxY = column.veinMaxY;
-        this.riverMinY = column.riverMinY;
-        this.riverMaxY = column.riverMaxY;
+        this.columnMinGroundHeightBlocks = (short) terrainColumnAsyncContainer.columnMinGroundHeightBlocks;
+        this.columnMaxGroundHeightBlocks = (short) terrainColumnAsyncContainer.columnMaxGroundHeightBlocks;
+        this.columnTopBlocks = (short) terrainColumnAsyncContainer.columnTopBlocks;
+        this.carveMinY = terrainColumnAsyncContainer.carveMinY;
+        this.carveMaxY = terrainColumnAsyncContainer.carveMaxY;
+        this.maxCaveTunnels = terrainColumnAsyncContainer.maxCaveTunnels;
+        this.maxCaveCaverns = terrainColumnAsyncContainer.maxCaveCaverns;
+        this.maxCaveNoodles = terrainColumnAsyncContainer.maxCaveNoodles;
+        this.hasSeaFeatures = terrainColumnAsyncContainer.hasSeaFeatures;
+        this.veinMinY = terrainColumnAsyncContainer.veinMinY;
+        this.veinMaxY = terrainColumnAsyncContainer.veinMaxY;
+        this.riverMinY = terrainColumnAsyncContainer.riverMinY;
+        this.riverMaxY = terrainColumnAsyncContainer.riverMaxY;
 
-        this.allOceanWater = column.allOceanWater;
-        this.hasTidalColumns = column.hasTidalColumns;
-        this.allFillBlocksFullGeometry = column.allFillBlocksFullGeometry;
+        this.allOceanWater = terrainColumnAsyncContainer.allOceanWater;
+        this.hasTidalColumns = terrainColumnAsyncContainer.hasTidalColumns;
+        this.allFillBlocksFullGeometry = terrainColumnAsyncContainer.allFillBlocksFullGeometry;
 
-        System.arraycopy(column.veinSeeds, 0, veinSeeds, 0, column.veinCount);
-        System.arraycopy(column.veinSlotMinY, 0, veinSlotMinY, 0, column.veinCount);
-        System.arraycopy(column.veinSlotMaxY, 0, veinSlotMaxY, 0, column.veinCount);
-        this.veinCount = column.veinCount;
+        System.arraycopy(terrainColumnAsyncContainer.veinSeeds, 0, veinSeeds, 0, terrainColumnAsyncContainer.veinCount);
+        System.arraycopy(terrainColumnAsyncContainer.veinSlotMinY, 0, veinSlotMinY, 0,
+                terrainColumnAsyncContainer.veinCount);
+        System.arraycopy(terrainColumnAsyncContainer.veinSlotMaxY, 0, veinSlotMaxY, 0,
+                terrainColumnAsyncContainer.veinCount);
+        this.veinCount = terrainColumnAsyncContainer.veinCount;
 
         this.valid = true;
     }
 
-    void applyTo(TerrainColumnAsyncContainer column) {
+    void applyTo(TerrainColumnAsyncContainer terrainColumnAsyncContainer) {
 
-        column.biomeID = biomeID;
+        terrainColumnAsyncContainer.biomeID = biomeID;
 
-        for (int i = 0; i < COLUMN_COUNT; i++)
-            column.groundHeightBlocks[i] = groundHeightBlocks[i];
+        for (int i = 0; i < WorldSetting.GENERATION_CACHE_COLUMN_COUNT; i++)
+            terrainColumnAsyncContainer.groundHeightBlocks[i] = groundHeightBlocks[i];
 
-        System.arraycopy(topBlockID, 0, column.columnTopBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(fillBlockID, 0, column.columnFillBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(rockBlockID, 0, column.columnRockBlockID, 0, COLUMN_COUNT);
-        System.arraycopy(topCoverage, 0, column.columnTopCoverage, 0, COLUMN_COUNT);
-        System.arraycopy(oceanWater, 0, column.columnOceanWater, 0, COLUMN_COUNT);
-        System.arraycopy(lakeLevelBlocks, 0, column.columnLakeLevelBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(flow, 0, column.columnFlow, 0, COLUMN_COUNT);
-        System.arraycopy(groundMask, 0, column.columnGroundMask, 0, COLUMN_COUNT);
-        System.arraycopy(capMask, 0, column.columnCapMask, 0, COLUMN_COUNT);
-        System.arraycopy(profile, 0, column.columnProfile, 0, COLUMN_COUNT);
+        System.arraycopy(topBlockID, 0, terrainColumnAsyncContainer.columnTopBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(fillBlockID, 0, terrainColumnAsyncContainer.columnFillBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(rockBlockID, 0, terrainColumnAsyncContainer.columnRockBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(topCoverage, 0, terrainColumnAsyncContainer.columnTopCoverage, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(oceanWater, 0, terrainColumnAsyncContainer.columnOceanWater, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(lakeLevelBlocks, 0, terrainColumnAsyncContainer.columnLakeLevelBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(flow, 0, terrainColumnAsyncContainer.columnFlow, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(groundMask, 0, terrainColumnAsyncContainer.columnGroundMask, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(capMask, 0, terrainColumnAsyncContainer.columnCapMask, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(profile, 0, terrainColumnAsyncContainer.columnProfile, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        System.arraycopy(seaZone, 0, column.columnSeaZone, 0, COLUMN_COUNT);
-        System.arraycopy(caveFloorY, 0, column.columnCaveFloorY, 0, COLUMN_COUNT);
-        System.arraycopy(caveCeilingY, 0, column.columnCaveCeilingY, 0, COLUMN_COUNT);
-        System.arraycopy(caveTunnels, 0, column.columnCaveTunnels, 0, COLUMN_COUNT);
-        System.arraycopy(caveCaverns, 0, column.columnCaveCaverns, 0, COLUMN_COUNT);
-        System.arraycopy(caveNoodles, 0, column.columnCaveNoodles, 0, COLUMN_COUNT);
-        System.arraycopy(caveBarrier, 0, column.columnCaveBarrier, 0, COLUMN_COUNT);
-        System.arraycopy(seaCeilingY, 0, column.columnSeaCeilingY, 0, COLUMN_COUNT);
-        System.arraycopy(shoreDistanceBlocks, 0, column.columnShoreDistanceBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(faceDistanceBlocks, 0, column.columnFaceDistanceBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(overhangBlocks, 0, column.columnOverhangBlocks, 0, COLUMN_COUNT);
-        System.arraycopy(seaCaves, 0, column.columnSeaCaves, 0, COLUMN_COUNT);
-        System.arraycopy(tideFloorY, 0, column.columnTideFloorY, 0, COLUMN_COUNT);
+        System.arraycopy(seaZone, 0, terrainColumnAsyncContainer.columnSeaZone, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveFloorY, 0, terrainColumnAsyncContainer.columnCaveFloorY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveCeilingY, 0, terrainColumnAsyncContainer.columnCaveCeilingY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveTunnels, 0, terrainColumnAsyncContainer.columnCaveTunnels, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveCaverns, 0, terrainColumnAsyncContainer.columnCaveCaverns, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveNoodles, 0, terrainColumnAsyncContainer.columnCaveNoodles, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(caveBarrier, 0, terrainColumnAsyncContainer.columnCaveBarrier, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(seaCeilingY, 0, terrainColumnAsyncContainer.columnSeaCeilingY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(shoreDistanceBlocks, 0, terrainColumnAsyncContainer.columnShoreDistanceBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(faceDistanceBlocks, 0, terrainColumnAsyncContainer.columnFaceDistanceBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(overhangBlocks, 0, terrainColumnAsyncContainer.columnOverhangBlocks, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(seaCaves, 0, terrainColumnAsyncContainer.columnSeaCaves, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
+        System.arraycopy(tideFloorY, 0, terrainColumnAsyncContainer.columnTideFloorY, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        for (int i = 0; i < COLUMN_COUNT; i++) {
-            column.columnTunnelFloorY[i] = tunnelFloorY[i];
-            column.columnTunnelCeilingY[i] = tunnelCeilingY[i];
-            column.columnTunnelLevelY[i] = tunnelLevelY[i];
+        for (int i = 0; i < WorldSetting.GENERATION_CACHE_COLUMN_COUNT; i++) {
+            terrainColumnAsyncContainer.columnTunnelFloorY[i] = tunnelFloorY[i];
+            terrainColumnAsyncContainer.columnTunnelCeilingY[i] = tunnelCeilingY[i];
+            terrainColumnAsyncContainer.columnTunnelLevelY[i] = tunnelLevelY[i];
         }
 
-        System.arraycopy(tunnelBedBlockID, 0, column.columnTunnelBedBlockID, 0, COLUMN_COUNT);
+        System.arraycopy(tunnelBedBlockID, 0, terrainColumnAsyncContainer.columnTunnelBedBlockID, 0,
+                WorldSetting.GENERATION_CACHE_COLUMN_COUNT);
 
-        column.columnMinGroundHeightBlocks = columnMinGroundHeightBlocks;
-        column.columnMaxGroundHeightBlocks = columnMaxGroundHeightBlocks;
-        column.columnTopBlocks = columnTopBlocks;
-        column.carveMinY = carveMinY;
-        column.carveMaxY = carveMaxY;
-        column.maxCaveTunnels = maxCaveTunnels;
-        column.maxCaveCaverns = maxCaveCaverns;
-        column.maxCaveNoodles = maxCaveNoodles;
-        column.hasSeaFeatures = hasSeaFeatures;
-        column.veinMinY = veinMinY;
-        column.veinMaxY = veinMaxY;
-        column.riverMinY = riverMinY;
-        column.riverMaxY = riverMaxY;
+        terrainColumnAsyncContainer.columnMinGroundHeightBlocks = columnMinGroundHeightBlocks;
+        terrainColumnAsyncContainer.columnMaxGroundHeightBlocks = columnMaxGroundHeightBlocks;
+        terrainColumnAsyncContainer.columnTopBlocks = columnTopBlocks;
+        terrainColumnAsyncContainer.carveMinY = carveMinY;
+        terrainColumnAsyncContainer.carveMaxY = carveMaxY;
+        terrainColumnAsyncContainer.maxCaveTunnels = maxCaveTunnels;
+        terrainColumnAsyncContainer.maxCaveCaverns = maxCaveCaverns;
+        terrainColumnAsyncContainer.maxCaveNoodles = maxCaveNoodles;
+        terrainColumnAsyncContainer.hasSeaFeatures = hasSeaFeatures;
+        terrainColumnAsyncContainer.veinMinY = veinMinY;
+        terrainColumnAsyncContainer.veinMaxY = veinMaxY;
+        terrainColumnAsyncContainer.riverMinY = riverMinY;
+        terrainColumnAsyncContainer.riverMaxY = riverMaxY;
 
-        column.allOceanWater = allOceanWater;
-        column.hasTidalColumns = hasTidalColumns;
-        column.allFillBlocksFullGeometry = allFillBlocksFullGeometry;
+        terrainColumnAsyncContainer.allOceanWater = allOceanWater;
+        terrainColumnAsyncContainer.hasTidalColumns = hasTidalColumns;
+        terrainColumnAsyncContainer.allFillBlocksFullGeometry = allFillBlocksFullGeometry;
 
-        System.arraycopy(veinSeeds, 0, column.veinSeeds, 0, veinCount);
-        System.arraycopy(veinSlotMinY, 0, column.veinSlotMinY, 0, veinCount);
-        System.arraycopy(veinSlotMaxY, 0, column.veinSlotMaxY, 0, veinCount);
-        column.veinCount = veinCount;
+        System.arraycopy(veinSeeds, 0, terrainColumnAsyncContainer.veinSeeds, 0, veinCount);
+        System.arraycopy(veinSlotMinY, 0, terrainColumnAsyncContainer.veinSlotMinY, 0, veinCount);
+        System.arraycopy(veinSlotMaxY, 0, terrainColumnAsyncContainer.veinSlotMaxY, 0, veinCount);
+        terrainColumnAsyncContainer.veinCount = veinCount;
     }
 
     public void invalidate() {
@@ -234,12 +283,10 @@ public class GenerationCacheStruct extends StructPackage {
         return oceanWater[columnIndex];
     }
 
-    // The way a column's water runs (LiquidFlowUtility), for the water meshed over it
     public byte getFlow(int columnIndex) {
         return flow[columnIndex];
     }
 
-    // The lowest cell the tide re-levels in this column, past the tide band where it reaches none
     public int getTideFloorY(int columnIndex) {
         return tideFloorY[columnIndex];
     }

@@ -30,8 +30,8 @@ import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -288,9 +288,9 @@ class ItemDefinitionBuilder extends BuilderPackage {
 
         int nurtureLevels = ArpgUtility.getInt(itemArpg, "nurtures", EngineSetting.ITEM_NURTURES_NONE);
 
-        if (nurtureLevels < 0 || nurtureLevels > CoverageUtility.LEVEL_MAX)
+        if (nurtureLevels < 0 || nurtureLevels > WorldSetting.COVERAGE_LEVEL_MAX)
             throwException("Item '" + itemName + "' \"nurtures\" " + nurtureLevels
-                    + " levels — it must run from 0 to " + CoverageUtility.LEVEL_MAX + ".");
+                    + " levels — it must run from 0 to " + WorldSetting.COVERAGE_LEVEL_MAX + ".");
 
         if (nurtureLevels == EngineSetting.ITEM_NURTURES_NONE && !sowsCoveringName.equals(EngineSetting.ITEM_SOWS_NONE))
             throwException("Item '" + itemName + "' \"sows\" a covering but \"nurtures\" no levels — name how many "

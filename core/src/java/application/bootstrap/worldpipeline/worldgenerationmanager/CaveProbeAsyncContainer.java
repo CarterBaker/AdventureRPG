@@ -1,10 +1,11 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
+import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.bootstrap.worldpipeline.util.TerrainFeatureStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import engine.root.AsyncContainerPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -21,24 +22,19 @@ public class CaveProbeAsyncContainer extends AsyncContainerPackage {
      * the world and biome revision it was read under.
      */
 
-    static final int LAKE_CACHE_SIZE = EngineSetting.CAVE_LAKE_PROBE_CACHE_SIZE;
-    static final int REGION_CACHE_SIZE = EngineSetting.CAVE_REGION_CACHE_SIZE;
-    static final int COLUMN_LATTICE_ROWS = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE
-            / TerrainCarveUtility.LATTICE_STEP + 2;
-
     // Point
-    BiomeBlendStruct blend;
-    TerrainFeatureStruct features;
-    CaveSiteProbeStruct point;
+    BiomeBlendStruct biomeBlendStruct;
+    TerrainFeatureStruct terrainFeatureStruct;
+    CaveSiteProbeStruct pointCaveSiteProbeStruct;
 
     // Column
-    CaveFrameStruct frame;
+    CaveFrameStruct caveFrameStruct;
     float[] lattice;
 
     // Lake Cells
     IntArrayList lakeCellsX;
     IntArrayList lakeCellsZ;
-    PlacementLatticeStruct lakeLattice;
+    PlacementLatticeStruct lakePlacementLatticeStruct;
     long[] lakeCellKeys;
     WorldHandle[] lakeCellWorlds;
     int[] lakeCellRevisions;
@@ -58,28 +54,28 @@ public class CaveProbeAsyncContainer extends AsyncContainerPackage {
     @Override
     protected void create() {
 
-        this.blend = new BiomeBlendStruct();
-        this.features = new TerrainFeatureStruct();
-        this.point = new CaveSiteProbeStruct();
+        this.biomeBlendStruct = new BiomeBlendStruct();
+        this.terrainFeatureStruct = new TerrainFeatureStruct();
+        this.pointCaveSiteProbeStruct = new CaveSiteProbeStruct();
 
-        this.frame = new CaveFrameStruct();
-        this.lattice = new float[TerrainCarveUtility.COLUMN_LATTICE_SIDE * TerrainCarveUtility.COLUMN_LATTICE_SIDE
-                * COLUMN_LATTICE_ROWS * TerrainCarveUtility.CAVE_CHANNELS];
+        this.caveFrameStruct = new CaveFrameStruct();
+        this.lattice = new float[WorldSetting.CAVE_COLUMN_LATTICE_SIDE * WorldSetting.CAVE_COLUMN_LATTICE_SIDE
+                * WorldSetting.CAVE_PROBE_COLUMN_LATTICE_ROWS * WorldSetting.CAVE_CHANNELS];
 
         this.lakeCellsX = new IntArrayList();
         this.lakeCellsZ = new IntArrayList();
-        this.lakeLattice = new PlacementLatticeStruct();
-        this.lakeCellKeys = new long[LAKE_CACHE_SIZE];
-        this.lakeCellWorlds = new WorldHandle[LAKE_CACHE_SIZE];
-        this.lakeCellRevisions = new int[LAKE_CACHE_SIZE];
-        this.lakeCellDry = new boolean[LAKE_CACHE_SIZE];
-        this.lakeCellGround = new int[LAKE_CACHE_SIZE];
-        this.lakeCellLakes = new float[LAKE_CACHE_SIZE];
-        this.lakeCellFloor = new int[LAKE_CACHE_SIZE];
+        this.lakePlacementLatticeStruct = new PlacementLatticeStruct();
+        this.lakeCellKeys = new long[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellWorlds = new WorldHandle[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellRevisions = new int[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellDry = new boolean[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellGround = new int[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellLakes = new float[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
+        this.lakeCellFloor = new int[WorldSetting.CAVE_LAKE_PROBE_CACHE_SIZE];
 
-        this.regionCellKeys = new long[REGION_CACHE_SIZE];
-        this.regionCellWorlds = new WorldHandle[REGION_CACHE_SIZE];
-        this.regionCellRevisions = new int[REGION_CACHE_SIZE];
-        this.regionCellProfiles = new TerrainSurfaceProfileStruct[REGION_CACHE_SIZE];
+        this.regionCellKeys = new long[WorldSetting.CAVE_REGION_CACHE_SIZE];
+        this.regionCellWorlds = new WorldHandle[WorldSetting.CAVE_REGION_CACHE_SIZE];
+        this.regionCellRevisions = new int[WorldSetting.CAVE_REGION_CACHE_SIZE];
+        this.regionCellProfiles = new TerrainSurfaceProfileStruct[WorldSetting.CAVE_REGION_CACHE_SIZE];
     }
 }

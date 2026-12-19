@@ -5,6 +5,7 @@ import java.util.BitSet;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadRecordUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -156,7 +157,7 @@ class LiquidGeometryBranch extends BranchPackage {
             sizeB++;
         }
 
-        if (flow == LiquidFlowUtility.CHURN)
+        if (flow == WorldSetting.LIQUID_FLOW_CHURN)
             recordFoot(chunkInstance, subChunkInstance, xyz, sizeA, sizeB, fall, blockHandle);
 
         finalizeFace(quadPacketInstance, subChunkInstance, xyz, sizeA, sizeB, direction3Vector, blockHandle,
@@ -241,19 +242,19 @@ class LiquidGeometryBranch extends BranchPackage {
 
         if (isLateral(direction3Vector))
             return isPouring(chunkInstance, subChunkInstance, xyz, direction3Vector, blockHandle)
-                    ? LiquidFlowUtility.FALL
-                    : LiquidFlowUtility.STILL;
+                    ? WorldSetting.LIQUID_FLOW_FALL
+                    : WorldSetting.LIQUID_FLOW_STILL;
 
         if (direction3Vector != Direction3Vector.UP)
-            return LiquidFlowUtility.STILL;
+            return WorldSetting.LIQUID_FLOW_STILL;
 
         if (resolvePourSide(chunkInstance, subChunkInstance, xyz, blockHandle) != null)
-            return LiquidFlowUtility.CHURN;
+            return WorldSetting.LIQUID_FLOW_CHURN;
 
         GenerationCacheStruct generationCacheStruct = chunkInstance.getTerrainCache();
 
         if (!generationCacheStruct.isValidFor(chunkInstance.getCoordinate()))
-            return LiquidFlowUtility.STILL;
+            return WorldSetting.LIQUID_FLOW_STILL;
 
         return generationCacheStruct.getFlow(Coordinate3Int.unpackZ(xyz) * EngineSetting.CHUNK_SIZE
                 + Coordinate3Int.unpackX(xyz));
@@ -305,7 +306,7 @@ class LiquidGeometryBranch extends BranchPackage {
             BlockHandle blockHandle) {
 
         if (isLateral(direction3Vector) && !isBeneathOpenSurface(chunkInstance, subChunkInstance, xyz, blockHandle))
-            return EngineSetting.LIQUID_LEVEL_MAX;
+            return WorldSetting.LIQUID_LEVEL_MAX;
 
         return subChunkInstance.getLiquidLevel(xyz);
     }
@@ -318,10 +319,10 @@ class LiquidGeometryBranch extends BranchPackage {
             BlockHandle blockHandle,
             byte flow) {
 
-        if (flow == LiquidFlowUtility.FALL)
+        if (flow == WorldSetting.LIQUID_FLOW_FALL)
             return resolveLipY(chunkInstance, subChunkInstance, xyz, direction3Vector, blockHandle);
 
-        if (flow != LiquidFlowUtility.CHURN)
+        if (flow != WorldSetting.LIQUID_FLOW_CHURN)
             return 0;
 
         Direction3Vector side = resolvePourSide(chunkInstance, subChunkInstance, xyz, blockHandle);
@@ -340,7 +341,7 @@ class LiquidGeometryBranch extends BranchPackage {
         int cellXYZ = xyz;
         int lipY = resolveTotalY(subChunkInstance, xyz) + 1;
 
-        for (int climbed = 0; climbed < EngineSetting.LIQUID_FALL_MAX_BLOCKS; climbed++) {
+        for (int climbed = 0; climbed < WorldSetting.LIQUID_FALL_MAX_BLOCKS; climbed++) {
 
             SubChunkInstance aboveSubChunkInstance = getComparativeSubChunkInstance(
                     chunkInstance, cellSubChunkInstance, cellXYZ, Direction3Vector.UP);
@@ -373,7 +374,7 @@ class LiquidGeometryBranch extends BranchPackage {
         int cellXYZ = xyz;
         int drop = 0;
 
-        while (drop < EngineSetting.LIQUID_FALL_MAX_BLOCKS) {
+        while (drop < WorldSetting.LIQUID_FALL_MAX_BLOCKS) {
 
             SubChunkInstance aboveSubChunkInstance = getComparativeSubChunkInstance(
                     chunkInstance, cellSubChunkInstance, cellXYZ, Direction3Vector.UP);
@@ -584,9 +585,9 @@ class LiquidGeometryBranch extends BranchPackage {
                 Coordinate3Int.unpackY(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS,
                 Coordinate3Int.unpackZ(vertXYZ) * EngineSetting.SUB_BLOCK_DIVISIONS));
 
-        int recordFall = flow == LiquidFlowUtility.FALL
+        int recordFall = flow == WorldSetting.LIQUID_FLOW_FALL
                 ? Math.min(Math.max(fall - resolveTotalY(subChunkInstance, xyz) - sizeB, 0),
-                        EngineSetting.LIQUID_FALL_MAX_BLOCKS)
+                        WorldSetting.LIQUID_FALL_MAX_BLOCKS)
                 : fall;
 
         records.add(QuadRecordUtility.packLiquid(

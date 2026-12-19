@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorRole;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -16,7 +17,6 @@ import application.bootstrap.worldpipeline.settlement.SettlementSiteStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class SettlementDungeonBranch extends BranchPackage {
 
@@ -68,8 +68,8 @@ class SettlementDungeonBranch extends BranchPackage {
             LayoutRandomStruct random = new LayoutRandomStruct(site.getSeed());
             LayoutDraftStruct draft = new LayoutDraftStruct(
                     worldHandle,
-                    site.getCenterX() + EngineSetting.BLOCK_CENTER_OFFSET,
-                    site.getCenterZ() + EngineSetting.BLOCK_CENTER_OFFSET,
+                    site.getCenterX() + WorldSetting.BLOCK_CENTER_OFFSET,
+                    site.getCenterZ() + WorldSetting.BLOCK_CENTER_OFFSET,
                     site.getLayoutHandle(),
                     site.getArchitectureHandle());
 
@@ -104,9 +104,9 @@ class SettlementDungeonBranch extends BranchPackage {
 
         int ground = layoutManager.probeGround(draft.getWorldHandle(), draft.getReferenceX(), draft.getReferenceZ());
         LayoutLotStruct lot = layoutManager.placeLotAt(
-                draft, start, random.nextInt(0, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
+                draft, start, random.nextInt(0, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1),
                 site.getCenterX(), site.getCenterZ(),
-                ground == EngineSetting.LAYOUT_GROUND_FLOODED ? EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
+                ground == WorldSetting.LAYOUT_GROUND_FLOODED ? WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
 
         if (lot == null)
             return false;
@@ -248,7 +248,7 @@ class SettlementDungeonBranch extends BranchPackage {
         ConstructConnectorStruct exit = lot.getConstructHandle().getConnectors()[connector];
         ConstructJoinStruct join = scratch.join;
 
-        for (int attempt = 0; attempt < EngineSetting.DUNGEON_PIECE_ATTEMPTS; attempt++) {
+        for (int attempt = 0; attempt < WorldSetting.DUNGEON_PIECE_ATTEMPTS; attempt++) {
 
             ConstructHandle piece = constructManager.drawConstruct(ConstructType.PARTIAL, role, random.next());
 

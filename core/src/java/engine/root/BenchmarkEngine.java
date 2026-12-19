@@ -1,10 +1,10 @@
 package engine.root;
 
-import application.benchmark.BenchmarkContext;
 import application.bootstrap.ApplicationBootstrapAssembly;
 import application.kernel.ApplicationKernelAssembly;
 import application.kernel.kernelpipeline.kernelmanager.KernelManager;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import application.runtime.benchmark.BenchmarkContext;
 
 public class BenchmarkEngine extends EnginePackage {
 

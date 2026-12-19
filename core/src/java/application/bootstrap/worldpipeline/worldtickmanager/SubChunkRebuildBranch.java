@@ -1,7 +1,8 @@
 package application.bootstrap.worldpipeline.worldtickmanager;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkDataUtility;
@@ -46,11 +47,11 @@ public class SubChunkRebuildBranch extends BranchPackage {
     // State
     private int budget;
 
-    // Pending — the subchunks of each chunk still waiting on a rebuild, one bit per subchunk
+    // Pending
     private Reference2LongLinkedOpenHashMap<ChunkInstance> chunk2PendingSubChunks;
 
     // Scratch
-    private ChunkLockBatchStruct lockBatch;
+    private ChunkLockBatchStruct chunkLockBatchStruct;
 
     // Internal \\
 
@@ -58,7 +59,7 @@ public class SubChunkRebuildBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.rebuildsPerFrame = EngineSetting.WORLD_TICK_REBUILDS_PER_FRAME;
+        this.rebuildsPerFrame = WorldSetting.WORLD_TICK_REBUILDS_PER_FRAME;
         this.generationDataIndex = ChunkData.GENERATION_DATA.index;
         this.neighborDataIndex = ChunkData.NEIGHBOR_DATA.index;
         this.buildDataIndex = ChunkData.BUILD_DATA.index;
@@ -71,7 +72,7 @@ public class SubChunkRebuildBranch extends BranchPackage {
         this.chunk2PendingSubChunks = new Reference2LongLinkedOpenHashMap<>();
 
         // Scratch
-        this.lockBatch = new ChunkLockBatchStruct(Direction2Vector.LENGTH + 1);
+        this.chunkLockBatchStruct = new ChunkLockBatchStruct(Direction2Vector.LENGTH + 1);
     }
 
     @Override
@@ -85,14 +86,13 @@ public class SubChunkRebuildBranch extends BranchPackage {
 
     // Queue \\
 
-    // Subchunks queued behind every chunk already waiting, a chunk already queued keeping its place
-    public void queueRebuild(ChunkInstance chunk, long subChunkMask) {
-        chunk2PendingSubChunks.put(chunk, chunk2PendingSubChunks.getLong(chunk) | subChunkMask);
+    public void queueRebuild(ChunkInstance chunkInstance, long subChunkMask) {
+        chunk2PendingSubChunks.put(chunkInstance, chunk2PendingSubChunks.getLong(chunkInstance) | subChunkMask);
     }
 
-    // Subchunks queued ahead of every chunk already waiting, for a change the player can see happen
-    public void queueUrgentRebuild(ChunkInstance chunk, long subChunkMask) {
-        chunk2PendingSubChunks.putAndMoveToFirst(chunk, chunk2PendingSubChunks.getLong(chunk) | subChunkMask);
+    public void queueUrgentRebuild(ChunkInstance chunkInstance, long subChunkMask) {
+        chunk2PendingSubChunks.putAndMoveToFirst(chunkInstance,
+                chunk2PendingSubChunks.getLong(chunkInstance) | subChunkMask);
     }
 
     public static long toSubChunkBit(int subChunkY) {
@@ -101,10 +101,10 @@ public class SubChunkRebuildBranch extends BranchPackage {
 
     // Rebuild \\
 
-    // Queued subchunks rebuilt from the front of the queue up to the frame's budget
     public void rebuildPending() {
 
         this.budget = rebuildsPerFrame;
+
         ObjectIterator<Reference2LongMap.Entry<ChunkInstance>> iterator = chunk2PendingSubChunks
                 .reference2LongEntrySet().fastIterator();
 
@@ -120,68 +120,66 @@ public class SubChunkRebuildBranch extends BranchPackage {
         }
     }
 
-    // The chunk's pending subchunks rebuilt under its neighborhood's locks — the ones still pending returned
-    private long rebuildChunk(ChunkInstance chunk, long pending) {
+    private long rebuildChunk(ChunkInstance chunkInstance, long pending) {
 
-        lockBatch.clear();
+        chunkLockBatchStruct.clear();
 
-        if (!lockBatch.addNeighborhood(chunk))
-            return handToStream(chunk, pending);
+        if (!chunkLockBatchStruct.addNeighborhood(chunkInstance))
+            return handToStream(chunkInstance, pending);
 
-        ChunkLockResult result = lockBatch.tryLockAll(generationDataIndex);
+        ChunkLockResult result = chunkLockBatchStruct.tryLockAll(generationDataIndex);
 
         if (result != ChunkLockResult.ACQUIRED) {
-            lockBatch.unlockAll();
-            return result == ChunkLockResult.BUSY ? pending : handToStream(chunk, pending);
+            chunkLockBatchStruct.unlockAll();
+            return result == ChunkLockResult.BUSY ? pending : handToStream(chunkInstance, pending);
         }
 
         try {
-            boolean[] data = chunk.getChunkDataSyncContainer().getData();
+            boolean[] data = chunkInstance.getChunkDataSyncContainer().getData();
 
             if (!data[neighborDataIndex] || !data[buildDataIndex])
                 return 0L;
 
-            pending = rebuildSubChunks(chunk, pending);
+            pending = rebuildSubChunks(chunkInstance, pending);
             ChunkDataUtility.cascadeClear(ChunkData.MERGE_DATA, data);
         } finally {
-            lockBatch.unlockAll();
+            chunkLockBatchStruct.unlockAll();
         }
 
-        worldStreamManager.invalidateMegaForChunk(chunk.getCoordinate());
+        worldStreamManager.invalidateMegaForChunk(chunkInstance.getCoordinate());
 
         return pending;
     }
 
-    // Pending subchunks rebuilt lowest first while the frame's budget lasts — the ones left over returned
-    private long rebuildSubChunks(ChunkInstance chunk, long pending) {
+    private long rebuildSubChunks(ChunkInstance chunkInstance, long pending) {
 
         while (pending != 0L && budget > 0) {
 
             int subChunkY = Long.numberOfTrailingZeros(pending);
+
             pending &= pending - 1L;
             budget--;
 
-            dynamicGeometryManager.buildSubChunk(dynamicGeometryAsyncContainer, chunk, subChunkY);
+            dynamicGeometryManager.buildSubChunk(dynamicGeometryAsyncContainer, chunkInstance, subChunkY);
         }
 
         return pending;
     }
 
-    // A chunk missing a generated neighbor cannot rebuild in place, so the stream reassesses and builds it whole
-    private long handToStream(ChunkInstance chunk, long pending) {
+    private long handToStream(ChunkInstance chunkInstance, long pending) {
 
-        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return pending;
 
         try {
-            boolean[] data = syncContainer.getData();
+            boolean[] data = chunkDataSyncContainer.getData();
 
             if (data[neighborDataIndex])
                 ChunkDataUtility.cascadeClear(ChunkData.NEIGHBOR_DATA, data);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
 
         return 0L;

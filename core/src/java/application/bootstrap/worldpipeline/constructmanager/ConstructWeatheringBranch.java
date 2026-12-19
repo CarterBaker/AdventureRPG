@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
@@ -108,7 +109,7 @@ class ConstructWeatheringBranch extends BranchPackage {
             double day) {
 
         long siteKey = toSiteKey(siteX, siteZ);
-        long cellKey = BiomeFieldUtility.hashCell(siteKey ^ EngineSetting.STORM_CELL_SALT, block, durability);
+        long cellKey = BiomeFieldUtility.hashCell(siteKey ^ WorldSetting.STORM_CELL_SALT, block, durability);
         double mendedDay = Double.NEGATIVE_INFINITY;
 
         synchronized (site2Hours) {
@@ -128,19 +129,19 @@ class ConstructWeatheringBranch extends BranchPackage {
 
                 long hourKey = (long) Math.floor(hourDay * clockManager.getCalendarHandle().getHoursPerDay());
 
-                if (BiomeFieldUtility.hash01(cellKey ^ hourKey ^ EngineSetting.STORM_STRIKE_SALT)
-                        >= EngineSetting.STORM_STRIKE_CHANCE)
+                if (BiomeFieldUtility.hash01(cellKey ^ hourKey ^ WorldSetting.STORM_STRIKE_SALT)
+                        >= WorldSetting.STORM_STRIKE_CHANCE)
                     continue;
 
                 float work = works.getFloat(i)
-                        * BiomeFieldUtility.hash01(cellKey ^ hourKey ^ EngineSetting.STORM_GUST_SALT);
+                        * BiomeFieldUtility.hash01(cellKey ^ hourKey ^ WorldSetting.STORM_GUST_SALT);
 
                 if (work < durability)
                     continue;
 
-                mendedDay = hourDay + EngineSetting.STORM_MEND_MIN_DAYS
-                        + BiomeFieldUtility.hash01(cellKey ^ hourKey ^ EngineSetting.STORM_MEND_SALT)
-                                * (EngineSetting.STORM_MEND_MAX_DAYS - EngineSetting.STORM_MEND_MIN_DAYS);
+                mendedDay = hourDay + WorldSetting.STORM_MEND_MIN_DAYS
+                        + BiomeFieldUtility.hash01(cellKey ^ hourKey ^ WorldSetting.STORM_MEND_SALT)
+                                * (WorldSetting.STORM_MEND_MAX_DAYS - WorldSetting.STORM_MEND_MIN_DAYS);
             }
         }
 
@@ -169,7 +170,7 @@ class ConstructWeatheringBranch extends BranchPackage {
 
         hours = new DoubleArrayList();
         FloatArrayList works = new FloatArrayList();
-        int window = (int) Math.ceil(EngineSetting.STORM_MEND_MAX_DAYS * hoursPerDay);
+        int window = (int) Math.ceil(WorldSetting.STORM_MEND_MAX_DAYS * hoursPerDay);
 
         if (!weatherPatternManager.hasActiveMap() || weatherPatternManager.getMapWorld() != worldHandle)
             return hours;
@@ -178,7 +179,7 @@ class ConstructWeatheringBranch extends BranchPackage {
 
             double sampleDay = (double) sample / hoursPerDay;
             WeatherHandle weather = weatherPatternManager.sampleWeatherAt(
-                    siteX + EngineSetting.BLOCK_CENTER_OFFSET, siteZ + EngineSetting.BLOCK_CENTER_OFFSET, sampleDay);
+                    siteX + WorldSetting.BLOCK_CENTER_OFFSET, siteZ + WorldSetting.BLOCK_CENTER_OFFSET, sampleDay);
 
             if (weather.getGustMomentum() <= 0f)
                 continue;
@@ -194,7 +195,7 @@ class ConstructWeatheringBranch extends BranchPackage {
     }
 
     private static long toSiteKey(long siteX, long siteZ) {
-        return BiomeFieldUtility.hashCell(EngineSetting.STORM_SITE_SALT, (int) siteX, (int) siteZ);
+        return BiomeFieldUtility.hashCell(WorldSetting.STORM_SITE_SALT, (int) siteX, (int) siteZ);
     }
 
     // Watch \\
@@ -231,7 +232,7 @@ class ConstructWeatheringBranch extends BranchPackage {
         long canonical = frame.getCanonicalCoordinate();
         double centerX = (Coordinate2Long.unpackX(canonical) + 0.5) * EngineSetting.CHUNK_SIZE;
         double centerZ = (Coordinate2Long.unpackY(canonical) + 0.5) * EngineSetting.CHUNK_SIZE;
-        double reach = EngineSetting.STORM_WATCH_REACH_BLOCKS;
+        double reach = WorldSetting.STORM_WATCH_REACH_BLOCKS;
 
         layouts.clear();
         settlementManager.collectLayouts(
@@ -246,8 +247,8 @@ class ConstructWeatheringBranch extends BranchPackage {
                         && hasChanged(worldHandle, layouts.get(i), lots[j], day, dayBefore))
                     constructDraftManager.restreamAround(
                             worldHandle,
-                            lots[j].getAnchorX() + EngineSetting.BLOCK_CENTER_OFFSET,
-                            lots[j].getAnchorZ() + EngineSetting.BLOCK_CENTER_OFFSET,
+                            lots[j].getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET,
+                            lots[j].getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET,
                             lots[j].getConstructHandle().getHorizontalReachBlocks());
         }
     }

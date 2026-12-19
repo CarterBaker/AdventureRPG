@@ -1,17 +1,18 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeGeometryAsyncContainer;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeMeshUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeMeshUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
@@ -62,7 +63,7 @@ class TreeGeometryBranch extends BranchPackage {
 
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
-        this.margin = EngineSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
+        this.margin = WorldSetting.TREE_GEOMETRY_MARGIN_BLOCKS;
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
     }
 
@@ -149,15 +150,15 @@ class TreeGeometryBranch extends BranchPackage {
                         scratch.getGrid());
                 TreeMeshUtility.collectHiders(
                         treeShapeStruct,
-                        (rootX + margin + EngineSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
+                        (rootX + margin + WorldSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
                         rootY * resolution,
-                        (rootZ + margin + EngineSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
+                        (rootZ + margin + WorldSetting.TREE_ROOT_CENTER_BLOCKS) * resolution,
                         scratch.getHiders());
             }
 
             TreeMeshUtility.emitLeaves(
-                    treeShapeStruct, rootX + EngineSetting.TREE_ROOT_CENTER_BLOCKS, treeInstance.getBaseY(),
-                    rootZ + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
+                    treeShapeStruct, rootX + WorldSetting.TREE_ROOT_CENTER_BLOCKS, treeInstance.getBaseY(),
+                    rootZ + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
                     0f, -Float.MAX_VALUE, 0f, chunkSize, Float.MAX_VALUE, chunkSize, leafVerts);
         }
 
@@ -190,9 +191,9 @@ class TreeGeometryBranch extends BranchPackage {
         TreeModelUtility.emit(
                 treeInstance,
                 WorldWrapUtility.wrappedBlockDeltaX(worldHandle, treeInstance.getAnchorX(), chunkOriginX)
-                        + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
+                        + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
                 WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, treeInstance.getAnchorZ(), chunkOriginZ)
-                        + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
+                        + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
                 treeInstance.getLod(),
                 scratch.getModel(),
                 scratch.getVerts(treeManager.getBarkMaterialID()),
@@ -208,6 +209,6 @@ class TreeGeometryBranch extends BranchPackage {
             partSpecies.add(treeHandle);
         }
 
-        return index * EngineSetting.TREE_WOOD_PART_COUNT;
+        return index * WorldSetting.TREE_WOOD_PART_COUNT;
     }
 }

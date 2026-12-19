@@ -1,6 +1,9 @@
 package editor.runtime.constructeditor.view;
 
+import java.util.Objects;
+
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
 import editor.bootstrap.constructeditorpipeline.constructeditormanager.ConstructEditorManager;
 import editor.runtime.constructeditor.ConstructEditorSetting;
@@ -15,8 +18,6 @@ import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
-import java.util.Objects;
 
 public class ConstructEditorViewSystem extends SystemPackage {
 
@@ -158,8 +159,8 @@ public class ConstructEditorViewSystem extends SystemPackage {
                         + entry.getAsArray("corner").get(EngineSetting.AXIS_Y).getAsInt() / resolution,
                 constructEditorManager.getOrigin(EngineSetting.AXIS_Z)
                         + entry.getAsArray("corner").get(EngineSetting.AXIS_Z).getAsInt() / resolution,
-                EngineSetting.DEFAULT_BLOCK_ORIENTATION
-                        + Math.floorMod(ArpgUtility.getInt(entry, "spin", 0), EngineSetting.ENCODED_FACE_SPIN_COUNT));
+                WorldSetting.DEFAULT_BLOCK_ORIENTATION
+                        + Math.floorMod(ArpgUtility.getInt(entry, "spin", 0), WorldSetting.ENCODED_FACE_SPIN_COUNT));
     }
 
     // Cast \\

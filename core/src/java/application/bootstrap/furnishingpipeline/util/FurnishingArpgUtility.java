@@ -3,6 +3,7 @@ package application.bootstrap.furnishingpipeline.util;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
@@ -80,9 +81,9 @@ public final class FurnishingArpgUtility extends EngineUtility {
             FurnishingManager furnishingManager,
             LootTableManager lootTableManager) {
 
-        if (spin < 0 || spin >= EngineSetting.ENCODED_FACE_SPIN_COUNT)
+        if (spin < 0 || spin >= WorldSetting.ENCODED_FACE_SPIN_COUNT)
             throwException("\"" + ownerName + "\" furnishes from '" + furnishingName + "' turned " + spin
-                    + " quarter turns, outside 0 to " + (EngineSetting.ENCODED_FACE_SPIN_COUNT - 1) + ".");
+                    + " quarter turns, outside 0 to " + (WorldSetting.ENCODED_FACE_SPIN_COUNT - 1) + ".");
 
         if (chance < 0f || chance > 1f)
             throwException("\"" + ownerName + "\" furnishes from '" + furnishingName
@@ -94,7 +95,7 @@ public final class FurnishingArpgUtility extends EngineUtility {
                 cornerX,
                 cornerY,
                 cornerZ,
-                EngineSetting.DEFAULT_BLOCK_ORIENTATION + spin,
+                WorldSetting.DEFAULT_BLOCK_ORIENTATION + spin,
                 chance,
                 lootTableName,
                 lootTableName.isEmpty()

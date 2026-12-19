@@ -18,13 +18,14 @@ public enum GridSlotDetailLevel {
 
     public final int level;
     public final int maxChunkDistance;
-    public final RenderType renderMode;
+    public final RenderType renderType;
     public final boolean prioritized;
 
-    GridSlotDetailLevel(int level, int maxChunkDistance, RenderType renderMode, boolean prioritized) {
+    GridSlotDetailLevel(int level, int maxChunkDistance, RenderType renderType, boolean prioritized) {
+
         this.level = level;
         this.maxChunkDistance = maxChunkDistance;
-        this.renderMode = renderMode;
+        this.renderType = renderType;
         this.prioritized = prioritized;
     }
 

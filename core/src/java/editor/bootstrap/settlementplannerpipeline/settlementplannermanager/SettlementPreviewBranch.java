@@ -1,12 +1,14 @@
 package editor.bootstrap.settlementplannerpipeline.settlementplannermanager;
 
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.mapmanager.MapManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
-import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
@@ -65,7 +67,7 @@ class SettlementPreviewBranch extends BranchPackage {
 
     @Override
     protected void get() {
-        this.threadHandle = getThreadHandleFromThreadName(EngineSetting.MAP_THREAD_NAME);
+        this.threadHandle = getThreadHandleFromThreadName(MapSetting.MAP_THREAD_NAME);
         this.mapManager = get(MapManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.constructManager = get(ConstructManager.class);
@@ -167,8 +169,8 @@ class SettlementPreviewBranch extends BranchPackage {
         long anchorZ = WorldWrapUtility.wrapBlockZ(worldHandle, placement.getWorldZ());
         LayoutDraftStruct draft = new LayoutDraftStruct(
                 worldHandle,
-                anchorX + EngineSetting.BLOCK_CENTER_OFFSET,
-                anchorZ + EngineSetting.BLOCK_CENTER_OFFSET,
+                anchorX + WorldSetting.BLOCK_CENTER_OFFSET,
+                anchorZ + WorldSetting.BLOCK_CENTER_OFFSET,
                 null,
                 placement.hasArchitecture()
                         ? architectureManager.getArchitectureHandleFromArchitectureName(
@@ -182,7 +184,7 @@ class SettlementPreviewBranch extends BranchPackage {
                 placement.getQuarterTurns(),
                 anchorX,
                 anchorZ,
-                ground == EngineSetting.LAYOUT_GROUND_FLOODED ? EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
+                ground == WorldSetting.LAYOUT_GROUND_FLOODED ? WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS : ground);
 
         return layoutManager.seal(draft);
     }

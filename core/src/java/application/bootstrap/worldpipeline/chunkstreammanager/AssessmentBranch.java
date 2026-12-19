@@ -30,24 +30,25 @@ public class AssessmentBranch extends BranchPackage {
 
     public void assessChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
-            ChunkNeighborHandle neighbors = chunkInstance.getChunkNeighbors();
+            ChunkNeighborHandle chunkNeighborHandle = chunkInstance.getChunkNeighbors();
 
             for (int i = 0; i < Direction2Vector.LENGTH; i++) {
-                ChunkInstance neighborChunk = neighbors.getNeighborChunk(i);
-                if (neighborChunk == null
-                        || !neighborChunk.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
+                ChunkInstance neighborChunkInstance = chunkNeighborHandle.getNeighborChunk(i);
+
+                if (neighborChunkInstance == null
+                        || !neighborChunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
                     return;
             }
 
-            syncContainer.getData()[neighborDataIndex] = true;
+            chunkDataSyncContainer.getData()[neighborDataIndex] = true;
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 }

@@ -1,13 +1,14 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.util.TreeNodeBoxUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
@@ -41,7 +42,7 @@ class TreeSpaceBranch extends BranchPackage {
     private int resolution;
 
     // Scratch
-    private SubVoxelGridStruct grid;
+    private SubVoxelGridStruct subVoxelGridStruct;
     private ObjectArrayList<TreeInstance> nearby;
     private int[] boxes;
     private int[] cell;
@@ -52,7 +53,7 @@ class TreeSpaceBranch extends BranchPackage {
     private float[] rayDirection;
     private int queryStamp;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -62,9 +63,9 @@ class TreeSpaceBranch extends BranchPackage {
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
         // Scratch
-        this.grid = new SubVoxelGridStruct();
+        this.subVoxelGridStruct = new SubVoxelGridStruct();
         this.nearby = new ObjectArrayList<>();
-        this.boxes = new int[EngineSetting.TREE_NODE_MAX_BOXES * EngineSetting.BOX_INT_STRIDE];
+        this.boxes = new int[WorldSetting.TREE_NODE_MAX_BOXES * EngineSetting.BOX_INT_STRIDE];
         this.cell = new int[EngineSetting.AXIS_COUNT];
         this.step = new int[EngineSetting.AXIS_COUNT];
         this.tMax = new float[EngineSetting.AXIS_COUNT];
@@ -80,7 +81,6 @@ class TreeSpaceBranch extends BranchPackage {
 
     // Nearby \\
 
-    // Every tree the chunks under a level box of the frame hold, each once
     private void gatherTrees(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -102,13 +102,13 @@ class TreeSpaceBranch extends BranchPackage {
         for (int offsetZ = firstZ; offsetZ <= lastZ; offsetZ++)
             for (int offsetX = firstX; offsetX <= lastX; offsetX++) {
 
-                ChunkInstance chunk = worldStreamManager.getChunkInstance(WorldWrapUtility.wrapAroundWorld(
+                ChunkInstance chunkInstance = worldStreamManager.getChunkInstance(WorldWrapUtility.wrapAroundWorld(
                         worldHandle, Coordinate2Long.pack(baseX + offsetX, baseZ + offsetZ)));
 
-                if (chunk == null || chunk.getWorldHandle() != worldHandle)
+                if (chunkInstance == null || chunkInstance.getWorldHandle() != worldHandle)
                     continue;
 
-                TreeInstance[] trees = chunk.getTreePaletteHandle().getTrees();
+                TreeInstance[] trees = chunkInstance.getTreePaletteHandle().getTrees();
 
                 for (int i = 0; i < trees.length; i++)
                     if (trees[i].visit(queryStamp))
@@ -116,20 +116,18 @@ class TreeSpaceBranch extends BranchPackage {
             }
     }
 
-    // The block a tree's root stands in, in the frame — x and z across, y up
-    private int resolveRootBlockX(WorldHandle worldHandle, long chunkCoordinate, TreeInstance tree) {
+    private int resolveRootBlockX(WorldHandle worldHandle, long chunkCoordinate, TreeInstance treeInstance) {
         return (int) WorldWrapUtility.wrappedBlockDeltaX(
-                worldHandle, tree.getAnchorX(), (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize);
+                worldHandle, treeInstance.getAnchorX(), (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize);
     }
 
-    private int resolveRootBlockZ(WorldHandle worldHandle, long chunkCoordinate, TreeInstance tree) {
+    private int resolveRootBlockZ(WorldHandle worldHandle, long chunkCoordinate, TreeInstance treeInstance) {
         return (int) WorldWrapUtility.wrappedBlockDeltaZ(
-                worldHandle, tree.getAnchorZ(), (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize);
+                worldHandle, treeInstance.getAnchorZ(), (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize);
     }
 
     // Cast \\
 
-    // The nearest wood or leaf cluster a ray from a point of the frame meets within its reach
     void cast(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -154,24 +152,26 @@ class TreeSpaceBranch extends BranchPackage {
 
         for (int i = 0; i < nearby.size(); i++) {
 
-            TreeInstance tree = nearby.get(i);
-            TreeShapeStruct shape = tree.getShape();
-            int rootBlockX = resolveRootBlockX(worldHandle, chunkCoordinate, tree);
-            int rootBlockZ = resolveRootBlockZ(worldHandle, chunkCoordinate, tree);
-            float rootX = rootBlockX + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
-            float rootY = tree.getBaseY();
-            float rootZ = rootBlockZ + EngineSetting.TREE_ROOT_CENTER_BLOCKS;
+            TreeInstance treeInstance = nearby.get(i);
+            TreeShapeStruct treeShapeStruct = treeInstance.getShape();
+            int rootBlockX = resolveRootBlockX(worldHandle, chunkCoordinate, treeInstance);
+            int rootBlockZ = resolveRootBlockZ(worldHandle, chunkCoordinate, treeInstance);
+            float rootX = rootBlockX + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
+            float rootY = treeInstance.getBaseY();
+            float rootZ = rootBlockZ + WorldSetting.TREE_ROOT_CENTER_BLOCKS;
 
-            if (shape.isEmpty()
-                    || rootX + shape.getMaxX() < minX || rootX + shape.getMinX() > maxX
-                    || rootY + shape.getMaxY() < minY || rootY + shape.getMinY() > maxY
-                    || rootZ + shape.getMaxZ() < minZ || rootZ + shape.getMinZ() > maxZ)
+            if (treeShapeStruct.isEmpty()
+                    || rootX + treeShapeStruct.getMaxX() < minX || rootX + treeShapeStruct.getMinX() > maxX
+                    || rootY + treeShapeStruct.getMaxY() < minY || rootY + treeShapeStruct.getMinY() > maxY
+                    || rootZ + treeShapeStruct.getMaxZ() < minZ || rootZ + treeShapeStruct.getMinZ() > maxZ)
                 continue;
 
-            castLeaves(tree, shape, rootX, rootY, rootZ, origin, direction, maxDistance, out);
-            castWood(tree, shape, rootBlockX, tree.getBaseY(), rootBlockZ,
+            castLeaves(treeInstance, treeShapeStruct, rootX, rootY, rootZ, origin, direction, maxDistance, out);
+            castWood(treeInstance, treeShapeStruct, rootBlockX, treeInstance.getBaseY(), rootBlockZ,
                     (int) Math.floor(minX) - 1, (int) Math.floor(minY) - 1, (int) Math.floor(minZ) - 1,
-                    (int) Math.floor(maxX) + 2, (int) Math.floor(maxY) + 2, (int) Math.floor(maxZ) + 2,
+                    (int) Math.floor(maxX) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
+                    (int) Math.floor(maxY) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
+                    (int) Math.floor(maxZ) + WorldSetting.TREE_SPACE_REGION_END_PAD_BLOCKS,
                     origin, direction, maxDistance, out);
         }
 
@@ -182,10 +182,9 @@ class TreeSpaceBranch extends BranchPackage {
                     origin.z + direction.z * out.getDistance());
     }
 
-    // The nearest cluster ellipsoid the ray enters, nearer than anything met so far
     private void castLeaves(
-            TreeInstance tree,
-            TreeShapeStruct shape,
+            TreeInstance treeInstance,
+            TreeShapeStruct treeShapeStruct,
             float rootX,
             float rootY,
             float rootZ,
@@ -193,14 +192,13 @@ class TreeSpaceBranch extends BranchPackage {
             Vector3 direction,
             float maxDistance,
             TreeCastStruct out) {
+        for (int leaf = 0; leaf < treeShapeStruct.getLeafCount(); leaf++) {
 
-        for (int leaf = 0; leaf < shape.getLeafCount(); leaf++) {
-
-            float radiusH = shape.getLeafRadiusH(leaf) * EngineSetting.TREE_LEAF_CAST_SHARE;
-            float radiusV = shape.getLeafRadiusV(leaf) * EngineSetting.TREE_LEAF_CAST_SHARE;
-            float originX = (origin.x - rootX - shape.getLeafX(leaf)) / radiusH;
-            float originY = (origin.y - rootY - shape.getLeafY(leaf)) / radiusV;
-            float originZ = (origin.z - rootZ - shape.getLeafZ(leaf)) / radiusH;
+            float radiusH = treeShapeStruct.getLeafRadiusH(leaf) * WorldSetting.TREE_LEAF_CAST_SHARE;
+            float radiusV = treeShapeStruct.getLeafRadiusV(leaf) * WorldSetting.TREE_LEAF_CAST_SHARE;
+            float originX = (origin.x - rootX - treeShapeStruct.getLeafX(leaf)) / radiusH;
+            float originY = (origin.y - rootY - treeShapeStruct.getLeafY(leaf)) / radiusV;
+            float originZ = (origin.z - rootZ - treeShapeStruct.getLeafZ(leaf)) / radiusH;
             float stepX = direction.x / radiusH;
             float stepY = direction.y / radiusV;
             float stepZ = direction.z / radiusH;
@@ -215,14 +213,13 @@ class TreeSpaceBranch extends BranchPackage {
             float distance = (-b - (float) Math.sqrt(discriminant)) / a;
 
             if (distance > 0f && distance <= maxDistance && distance < out.getDistance())
-                out.setLeaf(tree, distance, leaf);
+                out.setLeaf(treeInstance, distance, leaf);
         }
     }
 
-    // The first sub-voxel of wood the ray enters within a block region of the frame, nearer than anything met so far
     private void castWood(
-            TreeInstance tree,
-            TreeShapeStruct shape,
+            TreeInstance treeInstance,
+            TreeShapeStruct treeShapeStruct,
             int rootBlockX,
             int rootBlockY,
             int rootBlockZ,
@@ -237,9 +234,9 @@ class TreeSpaceBranch extends BranchPackage {
             float maxDistance,
             TreeCastStruct out) {
 
-        TreeNodeStruct nodes = shape.getNodes();
+        TreeNodeStruct treeNodeStruct = treeShapeStruct.getNodes();
 
-        if (nodes.isEmpty())
+        if (treeNodeStruct.isEmpty())
             return;
 
         int sizeX = (regionMaxX - regionMinX) * resolution;
@@ -249,19 +246,19 @@ class TreeSpaceBranch extends BranchPackage {
         int gridRootY = rootBlockY - regionMinY;
         int gridRootZ = rootBlockZ - regionMinZ;
 
-        grid.clear();
+        subVoxelGridStruct.clear();
         TreeRasterUtility.rasterize(
-                shape, gridRootX, gridRootY, gridRootZ, 0, 0, 0, sizeX, sizeY, sizeZ, 0, grid);
+                treeShapeStruct, gridRootX, gridRootY, gridRootZ, 0, 0, 0, sizeX, sizeY, sizeZ, 0, subVoxelGridStruct);
 
-        if (grid.isEmpty())
+        if (subVoxelGridStruct.isEmpty())
             return;
 
         rayOrigin[0] = (origin.x - regionMinX) * resolution;
         rayOrigin[1] = (origin.y - regionMinY) * resolution;
-        rayOrigin[2] = (origin.z - regionMinZ) * resolution;
+        rayOrigin[EngineSetting.AXIS_Z] = (origin.z - regionMinZ) * resolution;
         rayDirection[0] = direction.x;
         rayDirection[1] = direction.y;
-        rayDirection[2] = direction.z;
+        rayDirection[EngineSetting.AXIS_Z] = direction.z;
 
         float limit = Math.min(maxDistance, out.getDistance()) * resolution;
         int faceAxis = walk(sizeX, sizeY, sizeZ, limit);
@@ -272,17 +269,15 @@ class TreeSpaceBranch extends BranchPackage {
         float distance = Math.max(0f, tMax[faceAxis] - tDelta[faceAxis]) / resolution;
         int cellX = cell[0] - gridRootX * resolution;
         int cellY = cell[1] - gridRootY * resolution;
-        int cellZ = cell[2] - gridRootZ * resolution;
+        int cellZ = cell[EngineSetting.AXIS_Z] - gridRootZ * resolution;
 
-        out.setWood(tree, distance, cellX, cellY, cellZ, faceAxis, step[faceAxis] < 0,
-                nodes.findNode(
+        out.setWood(treeInstance, distance, cellX, cellY, cellZ, faceAxis, step[faceAxis] < 0,
+                treeNodeStruct.findNode(
                         Math.floorDiv(cellX, resolution),
                         Math.floorDiv(cellY, resolution),
                         Math.floorDiv(cellZ, resolution)));
     }
 
-    // Steps cell by cell from the ray's origin until a filled cell — the axis of the face it entered through, or
-    // INDEX_NOT_FOUND when nothing is met within the limit and the grid
     private int walk(int sizeX, int sizeY, int sizeZ, float limit) {
 
         int[] size = { sizeX, sizeY, sizeZ };
@@ -303,7 +298,11 @@ class TreeSpaceBranch extends BranchPackage {
 
         while (true) {
 
-            int axis = tMax[0] <= tMax[1] && tMax[0] <= tMax[2] ? 0 : tMax[1] <= tMax[2] ? 1 : 2;
+            int axis = tMax[EngineSetting.AXIS_X] <= tMax[EngineSetting.AXIS_Y]
+                    && tMax[EngineSetting.AXIS_X] <= tMax[EngineSetting.AXIS_Z]
+                            ? EngineSetting.AXIS_X
+                            : tMax[EngineSetting.AXIS_Y] <= tMax[EngineSetting.AXIS_Z] ? EngineSetting.AXIS_Y
+                            : EngineSetting.AXIS_Z;
 
             if (tMax[axis] > limit)
                 return EngineSetting.INDEX_NOT_FOUND;
@@ -314,16 +313,17 @@ class TreeSpaceBranch extends BranchPackage {
             if (cell[axis] < 0 && step[axis] < 0 || cell[axis] >= size[axis] && step[axis] > 0)
                 return EngineSetting.INDEX_NOT_FOUND;
 
-            if (cell[0] >= 0 && cell[1] >= 0 && cell[2] >= 0
-                    && cell[0] < sizeX && cell[1] < sizeY && cell[2] < sizeZ
-                    && grid.isFilled(cell[0], cell[1], cell[2]))
+            if (cell[EngineSetting.AXIS_X] >= 0 && cell[EngineSetting.AXIS_Y] >= 0 && cell[EngineSetting.AXIS_Z] >= 0
+                    && cell[EngineSetting.AXIS_X] < sizeX && cell[EngineSetting.AXIS_Y] < sizeY
+                    && cell[EngineSetting.AXIS_Z] < sizeZ
+                    && subVoxelGridStruct.isFilled(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                    cell[EngineSetting.AXIS_Z]))
                 return axis;
         }
     }
 
     // Collision \\
 
-    // Every wood box of a tree that overlaps a box of the frame, appended six floats each — min corner then max
     void collectWoodBoxes(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -339,16 +339,18 @@ class TreeSpaceBranch extends BranchPackage {
 
         for (int i = 0; i < nearby.size(); i++) {
 
-            TreeInstance tree = nearby.get(i);
-            TreeNodeStruct nodes = tree.getShape().getNodes();
+            TreeInstance treeInstance = nearby.get(i);
+            TreeNodeStruct treeNodeStruct = treeInstance.getShape().getNodes();
 
-            if (nodes.isEmpty())
+            if (treeNodeStruct.isEmpty())
                 continue;
 
-            int rootBlockX = resolveRootBlockX(worldHandle, chunkCoordinate, tree);
-            int rootBlockY = tree.getBaseY();
-            int rootBlockZ = resolveRootBlockZ(worldHandle, chunkCoordinate, tree);
-            int spill = Math.max(0, nodes.getMaxRadius() - resolution / 2 + resolution - 1) / resolution;
+            int rootBlockX = resolveRootBlockX(worldHandle, chunkCoordinate, treeInstance);
+            int rootBlockY = treeInstance.getBaseY();
+            int rootBlockZ = resolveRootBlockZ(worldHandle, chunkCoordinate, treeInstance);
+            int spill = Math.max(0,
+                    treeNodeStruct.getMaxRadius() - resolution / EngineSetting.HALVES_PER_WHOLE + resolution
+                    - 1) / resolution;
 
             for (int blockY = (int) Math.floor(minY) - rootBlockY - spill;
                     blockY <= (int) Math.floor(maxY) - rootBlockY + spill; blockY++)
@@ -357,17 +359,18 @@ class TreeSpaceBranch extends BranchPackage {
                     for (int blockX = (int) Math.floor(minX) - rootBlockX - spill;
                             blockX <= (int) Math.floor(maxX) - rootBlockX + spill; blockX++) {
 
-                        int node = nodes.findNode(blockX, blockY, blockZ);
+                        int node = treeNodeStruct.findNode(blockX, blockY, blockZ);
 
                         if (node != EngineSetting.INDEX_NOT_FOUND)
-                            addNodeBoxes(nodes, node, rootBlockX + blockX, rootBlockY + blockY, rootBlockZ + blockZ,
+                            addNodeBoxes(treeNodeStruct, node, rootBlockX + blockX, rootBlockY + blockY,
+                                    rootBlockZ + blockZ,
                                     minX, minY, minZ, maxX, maxY, maxZ, out);
                     }
         }
     }
 
     private void addNodeBoxes(
-            TreeNodeStruct nodes,
+            TreeNodeStruct treeNodeStruct,
             int node,
             int blockX,
             int blockY,
@@ -380,7 +383,7 @@ class TreeSpaceBranch extends BranchPackage {
             float maxZ,
             FloatArrayList out) {
 
-        int count = TreeNodeBoxUtility.resolveBoxes(nodes, node, 0, boxes);
+        int count = TreeNodeBoxUtility.resolveBoxes(treeNodeStruct, node, 0, boxes);
         float scale = 1f / resolution;
 
         for (int box = 0; box < count; box++) {

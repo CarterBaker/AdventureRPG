@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.macrostreammanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.util.MacroTerrainUtility;
@@ -34,10 +35,10 @@ public class MacroRingBranch extends BranchPackage {
     private int chunkSize;
     private float tileSizeBlocks;
 
-    // Candidates — tile offsets sorted near to far
+    // Candidates
     private long[] candidateOffsets;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,7 +46,7 @@ public class MacroRingBranch extends BranchPackage {
         // Settings
         this.macroChunkSize = EngineSetting.MACRO_CHUNK_SIZE;
         this.chunkSize = EngineSetting.CHUNK_SIZE;
-        this.tileSizeBlocks = EngineSetting.MACRO_TILE_SIZE_BLOCKS;
+        this.tileSizeBlocks = WorldSetting.MACRO_TILE_SIZE_BLOCKS;
 
         // Candidates
         this.candidateOffsets = buildCandidateOffsets();
@@ -55,15 +56,16 @@ public class MacroRingBranch extends BranchPackage {
 
     private long[] buildCandidateOffsets() {
 
-        int reach = EngineSetting.MACRO_RING_REACH_TILES;
-        int side = reach * 2 + 1;
+        int reach = WorldSetting.MACRO_RING_REACH_TILES;
+        int side = reach * EngineSetting.RADIUS_SIDES + 1;
         long[] sortScratch = new long[side * side];
         int count = 0;
 
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) {
                 int index = (x + reach) * side + (z + reach);
-                sortScratch[count++] = ((long) (x * x + z * z) << 32) | (index & 0xFFFFFFFFL);
+
+                sortScratch[count++] = Coordinate2Long.pack(x * x + z * z, index);
             }
         }
 
@@ -72,7 +74,8 @@ public class MacroRingBranch extends BranchPackage {
         long[] offsets = new long[count];
 
         for (int i = 0; i < count; i++) {
-            int index = (int) (sortScratch[i] & 0xFFFFFFFFL);
+            int index = Coordinate2Long.unpackY(sortScratch[i]);
+
             offsets[i] = Coordinate2Long.pack(index / side - reach, index % side - reach);
         }
 
@@ -81,23 +84,23 @@ public class MacroRingBranch extends BranchPackage {
 
     // Ring \\
 
-    public boolean updateRing(GridInstance grid) {
+    public boolean updateRing(GridInstance gridInstance) {
 
-        long activeChunkCoordinate = grid.getActiveChunkCoordinate();
+        long activeChunkCoordinate = gridInstance.getActiveChunkCoordinate();
 
-        // A moved tree model distance re-places the resident tiles without streaming the ring again
-        if (activeChunkCoordinate == grid.getMacroAnchorCoordinate())
-            return grid.takeMacroTreeModelChange();
+        if (activeChunkCoordinate == gridInstance.getMacroAnchorCoordinate())
+            return gridInstance.takeMacroTreeModelChange();
 
-        rebuildRing(grid, activeChunkCoordinate);
-        grid.anchorMacroRing(activeChunkCoordinate);
+        rebuildRing(gridInstance, activeChunkCoordinate);
+        gridInstance.anchorMacroRing(activeChunkCoordinate);
 
         return true;
     }
 
-    private void rebuildRing(GridInstance grid, long activeChunkCoordinate) {
+    private void rebuildRing(GridInstance gridInstance, long activeChunkCoordinate) {
 
-        WorldHandle worldHandle = grid.getWorldHandle();
+        WorldHandle worldHandle = gridInstance.getWorldHandle();
+
         validateWorldScale(worldHandle);
 
         int activeX = Coordinate2Long.unpackX(activeChunkCoordinate);
@@ -105,13 +108,13 @@ public class MacroRingBranch extends BranchPackage {
         int baseX = Math.floorDiv(activeX, macroChunkSize) * macroChunkSize;
         int baseZ = Math.floorDiv(activeZ, macroChunkSize) * macroChunkSize;
 
-        int renderDistance = grid.getRenderDistance();
+        int renderDistance = gridInstance.getRenderDistance();
         int settledHalf = MacroTerrainUtility.resolveSettledHalf(renderDistance);
         float settledRadiusSq = MacroTerrainUtility.resolveSettledRadiusSq(renderDistance);
-        float reachChunks = grid.getMacroReachBlocks() / chunkSize;
+        float reachChunks = gridInstance.getMacroReachBlocks() / chunkSize;
 
-        LongArrayList macroLoadOrder = grid.getMacroLoadOrder();
-        LongOpenHashSet macroCoordinates = grid.getMacroCoordinates();
+        LongArrayList macroLoadOrder = gridInstance.getMacroLoadOrder();
+        LongOpenHashSet macroCoordinates = gridInstance.getMacroCoordinates();
 
         macroLoadOrder.clear();
         macroCoordinates.clear();
@@ -150,21 +153,21 @@ public class MacroRingBranch extends BranchPackage {
 
     // Target \\
 
-    void resolveTarget(GridInstance grid, MacroChunkInstance macro) {
+    void resolveTarget(GridInstance gridInstance, MacroChunkInstance macroChunkInstance) {
 
         long delta = WorldWrapUtility.unwrapToGridCoordinate(
-                grid.getWorldHandle(),
-                grid.getActiveChunkCoordinate(),
-                macro.getCoordinate());
+                gridInstance.getWorldHandle(),
+                gridInstance.getActiveChunkCoordinate(),
+                macroChunkInstance.getCoordinate());
 
         int relativeX = Coordinate2Long.unpackX(delta);
         int relativeZ = Coordinate2Long.unpackY(delta);
         float nearestDistanceBlocks = MacroTerrainUtility.nearestDistanceChunks(
                 relativeX, relativeZ, macroChunkSize) * chunkSize;
 
-        float modelReachBlocks = grid.getRenderDistance() * 0.5f * chunkSize + grid.getTreeModelBlocks();
+        float modelReachBlocks = gridInstance.getRenderRadius() * chunkSize + gridInstance.getTreeModelBlocks();
 
-        macro.setTarget(
+        macroChunkInstance.setTarget(
                 MacroTerrainUtility.resolveCellsPerSide(nearestDistanceBlocks, tileSizeBlocks),
                 nearestDistanceBlocks <= modelReachBlocks);
     }

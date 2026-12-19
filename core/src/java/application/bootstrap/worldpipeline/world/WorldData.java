@@ -43,7 +43,7 @@ public class WorldData extends DataPackage {
     private final Vector2Int worldScale;
 
     // Shape
-    private final WorldShape shape;
+    private final WorldShape worldShape;
     private final Vector3 cubeRotation;
     private final Matrix3Double globeFromCube;
 
@@ -65,21 +65,16 @@ public class WorldData extends DataPackage {
     // Rotation
     private final float rotationSpeed;
 
-    // Tilt — seasonal north-south drift of the weather flow, zero for an upright world
+    // Tilt
     private final float axialTilt;
 
-    // Planetary Offset — fractional position (0-1) along this world's X span
-    // that lines up with the calendar's global reference time at real-world
-    // noon. See WorldWrapUtility.wrappedPlanetaryOffset.
+    // Planetary Offset
     private final float planetaryOffset;
 
-    // Atmosphere — the height in blocks over which the air thins by a factor of e, which sets how high the sky
-    // darkens to space and how thick the air stands around the world seen from space
+    // Atmosphere
     private final float atmosphereScaleHeight;
 
-    // Generation — locked in from the companion ARPG at first load. Every
-    // terrain, biome, and feature decision for this world must derive from
-    // this value plus a deterministic position, never from mutable state.
+    // Generation
     private final long seed;
 
     // Placement
@@ -97,7 +92,7 @@ public class WorldData extends DataPackage {
             File worldFile,
             Pixmap world,
             Vector2Int worldScale,
-            WorldShape shape,
+            WorldShape worldShape,
             Vector3 cubeRotation,
             Matrix3Double globeFromCube,
             File heightFile,
@@ -124,7 +119,7 @@ public class WorldData extends DataPackage {
         this.worldScale = worldScale;
 
         // Shape
-        this.shape = shape;
+        this.worldShape = worldShape;
         this.cubeRotation = cubeRotation;
         this.globeFromCube = globeFromCube;
 
@@ -189,7 +184,7 @@ public class WorldData extends DataPackage {
     }
 
     public WorldShape getShape() {
-        return shape;
+        return worldShape;
     }
 
     public Vector3 getCubeRotation() {

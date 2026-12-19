@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.layoutmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
@@ -107,7 +108,7 @@ class LayoutSurfaceBranch extends BranchPackage {
 
             int topOffsetY = constructHandle.getFootprintTopOffsetY()[column];
 
-            if (topOffsetY == EngineSetting.CONSTRUCT_FOOTPRINT_EMPTY)
+            if (topOffsetY == WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY)
                 continue;
 
             out.offer(

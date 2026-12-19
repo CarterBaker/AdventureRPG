@@ -8,6 +8,7 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftTool;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
@@ -132,12 +133,12 @@ public class StructureTableSystem extends SystemPackage {
 
         session.setCrafter(crafter);
 
-        this.tableMenu = menuManager.openMenu(EngineSetting.STRUCTURE_TABLE_MENU_TABLE, window);
+        this.tableMenu = menuManager.openMenu(WorldSetting.STRUCTURE_TABLE_MENU_TABLE, window);
 
         if (storage == DraftStorage.ASSETS)
-            this.authoringMenu = menuManager.openMenu(EngineSetting.STRUCTURE_TABLE_MENU_AUTHORING, window);
+            this.authoringMenu = menuManager.openMenu(WorldSetting.STRUCTURE_TABLE_MENU_AUTHORING, window);
         else
-            this.leaveMenu = menuManager.openMenu(EngineSetting.STRUCTURE_TABLE_MENU_LEAVE, window);
+            this.leaveMenu = menuManager.openMenu(WorldSetting.STRUCTURE_TABLE_MENU_LEAVE, window);
 
         this.shownRevision = EngineSetting.INDEX_NOT_FOUND;
         this.opening = true;
@@ -286,7 +287,7 @@ public class StructureTableSystem extends SystemPackage {
             return;
         }
 
-        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), EngineSetting.CONSTRUCT_DRAFT_NAME_MAX_LENGTH))
+        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), WorldSetting.CONSTRUCT_DRAFT_NAME_MAX_LENGTH))
             session.markChanged();
     }
 
@@ -295,7 +296,7 @@ public class StructureTableSystem extends SystemPackage {
     // The view's cells fitted into the sheet's area at the largest square that fits, centred
     private void fitSheet() {
 
-        ElementInstance area = tableMenu.getEntryPoint(EngineSetting.STRUCTURE_TABLE_ENTRY_SHEET);
+        ElementInstance area = tableMenu.getEntryPoint(WorldSetting.STRUCTURE_TABLE_ENTRY_SHEET);
 
         this.sheetSize = Math.max(0f, Math.min(area.getComputedW(), area.getComputedH()));
         this.cellSize = sheetSize / Math.max(1, session.getViewSpan());
@@ -407,12 +408,12 @@ public class StructureTableSystem extends SystemPackage {
         this.shownRevision = session.getRevision();
 
         constructDraftManager.inspect(session);
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_NAME, resolveName());
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_STATUS, session.getStatus());
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_TOOL, resolveToolHint());
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_STOREY, resolveStorey());
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_HAND, resolveHand());
-        setLabel(EngineSetting.STRUCTURE_TABLE_ENTRY_INSPECT, resolveInspection());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_NAME, resolveName());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_STATUS, session.getStatus());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_TOOL, resolveToolHint());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_STOREY, resolveStorey());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_HAND, resolveHand());
+        setLabel(WorldSetting.STRUCTURE_TABLE_ENTRY_INSPECT, resolveInspection());
         refreshTools();
     }
 
@@ -425,7 +426,7 @@ public class StructureTableSystem extends SystemPackage {
 
         String displayName = session.getBlueprint().getDisplayName();
 
-        text.append(displayName.isEmpty() ? EngineSetting.STRUCTURE_TABLE_NAME_UNNAMED : displayName);
+        text.append(displayName.isEmpty() ? WorldSetting.STRUCTURE_TABLE_NAME_UNNAMED : displayName);
 
         if (session.isDirty())
             text.append(EngineSetting.SHIPWRIGHT_NAME_DIRTY);
@@ -438,16 +439,16 @@ public class StructureTableSystem extends SystemPackage {
         text.setLength(0);
         int tool = session.getTool().ordinal();
 
-        return text.append(EngineSetting.STRUCTURE_TABLE_TOOL_NAMES[tool])
+        return text.append(WorldSetting.STRUCTURE_TABLE_TOOL_NAMES[tool])
                 .append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
-                .append(EngineSetting.STRUCTURE_TABLE_TOOL_HINTS[tool]).toString();
+                .append(WorldSetting.STRUCTURE_TABLE_TOOL_HINTS[tool]).toString();
     }
 
     private String resolveStorey() {
 
         text.setLength(0);
 
-        return text.append(EngineSetting.STRUCTURE_TABLE_TEXT_STOREY).append(session.getStorey() + 1)
+        return text.append(WorldSetting.STRUCTURE_TABLE_TEXT_STOREY).append(session.getStorey() + 1)
                 .append(EngineSetting.SHIPWRIGHT_TEXT_OF).append(session.getBlueprint().getStoreyCount()).toString();
     }
 
@@ -457,34 +458,34 @@ public class StructureTableSystem extends SystemPackage {
         text.setLength(0);
 
         return switch (session.getTool()) {
-            case ROOF -> text.append(EngineSetting.STRUCTURE_TABLE_ROOF_NAMES[session.getRoofKind().ordinal()])
+            case ROOF -> text.append(WorldSetting.STRUCTURE_TABLE_ROOF_NAMES[session.getRoofKind().ordinal()])
                     .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                    .append(String.format(EngineSetting.STRUCTURE_TABLE_FORMAT_PITCH, session.getRoofPitch()))
+                    .append(String.format(WorldSetting.STRUCTURE_TABLE_FORMAT_PITCH, session.getRoofPitch()))
                     .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                    .append(EngineSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
-            case STAIR -> text.append(EngineSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
+                    .append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
+            case STAIR -> text.append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
             case FURNITURE -> appendFurniture().toString();
-            case WEAR -> String.format(EngineSetting.STRUCTURE_TABLE_FORMAT_WEAR, session.getWear(),
-                    EngineSetting.CONSTRUCT_DRAWING_WEAR_MAX);
-            default -> EngineSetting.STRUCTURE_TABLE_TEXT_NOTHING_TO_CHOOSE;
+            case WEAR -> String.format(WorldSetting.STRUCTURE_TABLE_FORMAT_WEAR, session.getWear(),
+                    WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX);
+            default -> WorldSetting.STRUCTURE_TABLE_TEXT_NOTHING_TO_CHOOSE;
         };
     }
 
     private StringBuilder appendFurniture() {
 
         if (constructDraftManager.getFurnitureCount() == 0)
-            return text.append(EngineSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE);
+            return text.append(WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE);
 
         return text.append(constructDraftManager.getFurnishingName(session.getFurnitureIndex()))
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                .append(EngineSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]);
+                .append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]);
     }
 
     // The cell under the cursor, then why the tool in hand cannot lay there, or what laying and erasing do
     private String resolveInspection() {
 
         text.setLength(0);
-        text.append(EngineSetting.STRUCTURE_TABLE_TEXT_CELL).append(session.getCursorU())
+        text.append(WorldSetting.STRUCTURE_TABLE_TEXT_CELL).append(session.getCursorU())
                 .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getCursorV())
                 .append(EngineSetting.SHIPWRIGHT_TEXT_DASH);
 
@@ -492,10 +493,10 @@ public class StructureTableSystem extends SystemPackage {
             return text.append(session.getPlacementProblem()).toString();
 
         appendKeys(KeyBindings.JUMP, EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
-                .append(EngineSetting.STRUCTURE_TABLE_TEXT_LAYS).append(EngineSetting.SHIPWRIGHT_TEXT_COMMA);
+                .append(WorldSetting.STRUCTURE_TABLE_TEXT_LAYS).append(EngineSetting.SHIPWRIGHT_TEXT_COMMA);
 
         return appendKeys(KeyBindings.SPRINT, EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
-                .append(EngineSetting.STRUCTURE_TABLE_TEXT_TAKES_AWAY).toString();
+                .append(WorldSetting.STRUCTURE_TABLE_TEXT_TAKES_AWAY).toString();
     }
 
     // A binding's keys, then the pointer's button that does the same
@@ -512,8 +513,8 @@ public class StructureTableSystem extends SystemPackage {
 
             ConstructDraftTool tool = ConstructDraftTool.VALUES[i];
             ElementInstance button = tool.isAuthoring()
-                    ? findEntry(authoringMenu, EngineSetting.STRUCTURE_TABLE_ENTRY_AUTHORING_TOOLS + authoring++)
-                    : tableMenu.getEntryPoint(EngineSetting.STRUCTURE_TABLE_ENTRY_TOOLS + i);
+                    ? findEntry(authoringMenu, WorldSetting.STRUCTURE_TABLE_ENTRY_AUTHORING_TOOLS + authoring++)
+                    : tableMenu.getEntryPoint(WorldSetting.STRUCTURE_TABLE_ENTRY_TOOLS + i);
 
             if (button != null)
                 button.setColorOverride(tool == session.getTool() ? pickedToolColor : null);

@@ -8,6 +8,7 @@ import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -113,15 +114,15 @@ public class TreeViewerRenderSystem extends SystemPackage {
         ModelInstance model = itemModelManager.acquireModel(treeManager.getImpostorQuad(), impostorMaterialID);
 
         model.getMaterial().setUniform(
-                EngineSetting.UNIFORM_TREE_IMPOSTOR_ALBEDO, treeManager.getImpostorAlbedoArray());
+                WorldSetting.UNIFORM_TREE_IMPOSTOR_ALBEDO, treeManager.getImpostorAlbedoArray());
         model.getMaterial().setUniform(
-                EngineSetting.UNIFORM_TREE_IMPOSTOR_NORMAL, treeManager.getImpostorNormalArray());
+                WorldSetting.UNIFORM_TREE_IMPOSTOR_NORMAL, treeManager.getImpostorNormalArray());
         model.getMaterial().setUniform(
-                TreeViewerSetting.UNIFORM_IMPOSTOR_CENTER_Y, instance[EngineSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT]);
+                TreeViewerSetting.UNIFORM_IMPOSTOR_CENTER_Y, instance[WorldSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT]);
         model.getMaterial().setUniform(
-                TreeViewerSetting.UNIFORM_IMPOSTOR_RADIUS, instance[EngineSetting.TREE_IMPOSTOR_RADIUS_FLOAT]);
+                TreeViewerSetting.UNIFORM_IMPOSTOR_RADIUS, instance[WorldSetting.TREE_IMPOSTOR_RADIUS_FLOAT]);
         model.getMaterial().setUniform(
-                TreeViewerSetting.UNIFORM_IMPOSTOR_LAYER, instance[EngineSetting.TREE_IMPOSTOR_LAYER_FLOAT]);
+                TreeViewerSetting.UNIFORM_IMPOSTOR_LAYER, instance[WorldSetting.TREE_IMPOSTOR_LAYER_FLOAT]);
         renderManager.pushRenderCall(model, sceneFbo, TreeViewerSetting.DEPTH_TREE, window);
     }
 

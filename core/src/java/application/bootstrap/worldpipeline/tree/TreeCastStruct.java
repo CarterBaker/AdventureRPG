@@ -16,14 +16,14 @@ public class TreeCastStruct extends StructPackage {
 
     // Hit
     private boolean hit;
-    private TreeInstance tree;
+    private TreeInstance treeInstance;
     private boolean wood;
     private float distance;
     private float pointX;
     private float pointY;
     private float pointZ;
 
-    // Wood — sub-voxels from the corner of the root's block
+    // Wood
     private int cellX;
     private int cellY;
     private int cellZ;
@@ -37,8 +37,9 @@ public class TreeCastStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.hit = false;
-        this.tree = null;
+        this.treeInstance = null;
         this.wood = false;
         this.distance = Float.MAX_VALUE;
         this.node = EngineSetting.INDEX_NOT_FOUND;
@@ -46,7 +47,7 @@ public class TreeCastStruct extends StructPackage {
     }
 
     public void setWood(
-            TreeInstance tree,
+            TreeInstance treeInstance,
             float distance,
             int cellX,
             int cellY,
@@ -56,7 +57,7 @@ public class TreeCastStruct extends StructPackage {
             int node) {
 
         this.hit = true;
-        this.tree = tree;
+        this.treeInstance = treeInstance;
         this.wood = true;
         this.distance = distance;
         this.cellX = cellX;
@@ -68,9 +69,10 @@ public class TreeCastStruct extends StructPackage {
         this.leaf = EngineSetting.INDEX_NOT_FOUND;
     }
 
-    public void setLeaf(TreeInstance tree, float distance, int leaf) {
+    public void setLeaf(TreeInstance treeInstance, float distance, int leaf) {
+
         this.hit = true;
-        this.tree = tree;
+        this.treeInstance = treeInstance;
         this.wood = false;
         this.distance = distance;
         this.node = EngineSetting.INDEX_NOT_FOUND;
@@ -78,6 +80,7 @@ public class TreeCastStruct extends StructPackage {
     }
 
     public void setPoint(float pointX, float pointY, float pointZ) {
+
         this.pointX = pointX;
         this.pointY = pointY;
         this.pointZ = pointZ;
@@ -90,7 +93,7 @@ public class TreeCastStruct extends StructPackage {
     }
 
     public TreeInstance getTree() {
-        return tree;
+        return treeInstance;
     }
 
     public boolean isWood() {

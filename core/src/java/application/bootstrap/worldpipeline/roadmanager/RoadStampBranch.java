@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.roadmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructRoadStruct;
 import application.bootstrap.worldpipeline.road.RoadBridgeStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
@@ -89,14 +90,14 @@ class RoadStampBranch extends BranchPackage {
 
         double halfWidth = road.getHalfWidthBlocks();
         double reach = halfWidth + Math.max(road.getShoulderWidthBlocks(), 1f);
-        long surfaceSeed = worldHandle.getSeed() ^ EngineSetting.ROAD_SURFACE_SALT
-                ^ (path.getConstructHandle().getNameSeed() * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER);
+        long surfaceSeed = worldHandle.getSeed() ^ WorldSetting.ROAD_SURFACE_SALT
+                ^ (path.getConstructHandle().getNameSeed() * WorldSetting.CONSTRUCT_NAME_SEED_MULTIPLIER);
 
         for (int localZ = 0; localZ < chunkSize; localZ++) {
             for (int localX = 0; localX < chunkSize; localX++) {
 
-                double columnX = chunkOriginX + localX + EngineSetting.BLOCK_CENTER_OFFSET;
-                double columnZ = chunkOriginZ + localZ + EngineSetting.BLOCK_CENTER_OFFSET;
+                double columnX = chunkOriginX + localX + WorldSetting.BLOCK_CENTER_OFFSET;
+                double columnZ = chunkOriginZ + localZ + WorldSetting.BLOCK_CENTER_OFFSET;
                 double x = chunkToPath.mapX(columnX, columnZ);
                 double z = chunkToPath.mapZ(columnX, columnZ);
 
@@ -154,7 +155,7 @@ class RoadStampBranch extends BranchPackage {
         }
 
         boolean halfStep = road.hasSmoothSlopes()
-                && surfaceY - surfaceTop >= EngineSetting.ROAD_HALF_STEP_FRACTION;
+                && surfaceY - surfaceTop >= WorldSetting.ROAD_HALF_STEP_FRACTION;
         int clearFrom = surfaceTop + (halfStep ? 2 : 1);
 
         short baseBlockID = resolveBlockID(path, road.getBaseSlotID(), road.getBaseBlockID());
@@ -167,7 +168,7 @@ class RoadStampBranch extends BranchPackage {
         if (halfStep)
             ChunkWriteUtility.writeBlock(
                     subChunks, localX, surfaceTop + 1, localZ, surfaceBlockID,
-                    EngineSetting.DEFAULT_BLOCK_ORIENTATION, SubBlockUtility.layerMask(0), false);
+                    WorldSetting.DEFAULT_BLOCK_ORIENTATION, SubBlockUtility.layerMask(0), false);
 
         ChunkWriteUtility.clearColumn(
                 subChunks, localX, clearFrom, Math.max(groundHeight, surfaceTop + road.getClearanceBlocks() - 1),
@@ -190,7 +191,7 @@ class RoadStampBranch extends BranchPackage {
         if (distance > halfWidth + road.getShoulderWidthBlocks())
             return;
 
-        if (Math.abs(groundHeight - surfaceTop) > EngineSetting.ROAD_SHOULDER_MAX_STEP_BLOCKS)
+        if (Math.abs(groundHeight - surfaceTop) > WorldSetting.ROAD_SHOULDER_MAX_STEP_BLOCKS)
             return;
 
         ChunkWriteUtility.writeSolid(
@@ -224,14 +225,14 @@ class RoadStampBranch extends BranchPackage {
         ChunkWriteUtility.clearColumn(
                 subChunks, localX, deckY + 1, deckY + road.getClearanceBlocks() - 1, localZ);
 
-        if (distance > halfWidth - EngineSetting.ROAD_RAIL_WIDTH_BLOCKS)
+        if (distance > halfWidth - WorldSetting.ROAD_RAIL_WIDTH_BLOCKS)
             ChunkWriteUtility.writeSolid(
                     subChunks, localX, deckY + 1, localZ,
                     resolveBlockID(path, bridge.getRailSlotID(), bridge.getRailBlockID()));
 
-        boolean pillarRow = query.getAlong() % bridge.getPillarSpacingBlocks() < EngineSetting.ROAD_PILLAR_DEPTH_BLOCKS;
+        boolean pillarRow = query.getAlong() % bridge.getPillarSpacingBlocks() < WorldSetting.ROAD_PILLAR_DEPTH_BLOCKS;
 
-        if (!pillarRow || distance > halfWidth - EngineSetting.ROAD_RAIL_WIDTH_BLOCKS)
+        if (!pillarRow || distance > halfWidth - WorldSetting.ROAD_RAIL_WIDTH_BLOCKS)
             return;
 
         short pillarBlockID = resolveBlockID(path, bridge.getPillarSlotID(), bridge.getPillarBlockID());
@@ -266,7 +267,7 @@ class RoadStampBranch extends BranchPackage {
 
         double edge = distance / Math.max(halfWidth, EngineSetting.DIVISION_EPSILON);
         int ceilingY = floorY + tunnel.getHeightBlocks()
-                - (int) Math.round(edge * edge * EngineSetting.ROAD_TUNNEL_ARCH_DROP_BLOCKS);
+                - (int) Math.round(edge * edge * WorldSetting.ROAD_TUNNEL_ARCH_DROP_BLOCKS);
 
         ChunkWriteUtility.writeSolid(subChunks, localX, floorY, localZ, surfaceBlockID);
         ChunkWriteUtility.clearColumn(subChunks, localX, floorY + 1, ceilingY - 1, localZ);

@@ -1,12 +1,7 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
@@ -29,6 +24,11 @@ import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.queue.QueueInstance;
 import engine.util.queue.QueueItemHandle;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class ChunkQueueManager extends ManagerPackage {
 
@@ -87,18 +87,18 @@ class ChunkQueueManager extends ManagerPackage {
     private short airBlockId;
 
     // Queue
-    private QueueInstance chunkQueue;
+    private QueueInstance chunkQueueInstance;
     private Int2ObjectOpenHashMap<ChunkQueueItem> id2QueueItem;
 
-    // Retired — removed grids still holding chunks that could not unload yet
+    // Retired
     private ObjectArrayList<GridInstance> retiredGrids;
 
-    // Pool — shared across all grids
+    // Pool
     private ObjectArrayList<ChunkInstance> chunkPool;
     private int chunkPoolMaxOverflow;
 
-    // Frame — main-thread scratch for the frame a grid's chart gives a chunk
-    private GlobeFrameStruct frameScratch;
+    // Frame
+    private GlobeFrameStruct globeFrameStruct;
 
     // Streaming
     private int maxChunkStreamPerBatch;
@@ -109,8 +109,7 @@ class ChunkQueueManager extends ManagerPackage {
     private int treeDataIndex;
     private int treeRenderDataIndex;
 
-    // Admission Backpressure — paces scanning/loading against the pipeline's
-    // actual throughput instead of letting either race ahead of it
+    // Admission Backpressure
     private int maxChunkAdmissionsPerFrame;
     private int maxQueuedLoadRequests;
 
@@ -138,12 +137,15 @@ class ChunkQueueManager extends ManagerPackage {
         this.dumpBranch = create(DumpBranch.class);
 
         // Queue
-        this.chunkQueue = create(QueueInstance.class);
+        this.chunkQueueInstance = create(QueueInstance.class);
+        this.chunkQueueInstance.constructor(WorldSetting.MAX_CHUNK_STREAM_PER_FRAME,
+                WorldSetting.MAX_CHUNK_STREAM_PER_BATCH);
         this.id2QueueItem = new Int2ObjectOpenHashMap<>();
 
         for (ChunkQueueItem item : ChunkQueueItem.VALUES) {
-            QueueItemHandle handle = chunkQueue.addQueueItem(item.name());
-            id2QueueItem.put(handle.getQueueItemID(), item);
+            QueueItemHandle queueItemHandle = chunkQueueInstance.addQueueItem(item.name());
+
+            id2QueueItem.put(queueItemHandle.getQueueItemID(), item);
         }
 
         // Retired
@@ -151,12 +153,12 @@ class ChunkQueueManager extends ManagerPackage {
 
         // Pool
         this.chunkPool = new ObjectArrayList<>();
-        this.chunkPoolMaxOverflow = EngineSetting.CHUNK_POOL_MAX_OVERFLOW;
-        this.frameScratch = new GlobeFrameStruct();
+        this.chunkPoolMaxOverflow = WorldSetting.CHUNK_POOL_MAX_OVERFLOW;
+        this.globeFrameStruct = new GlobeFrameStruct();
 
         // Streaming
-        this.maxChunkStreamPerBatch = EngineSetting.MAX_CHUNK_STREAM_PER_BATCH;
-        this.maxChunkUnloadsPerFrame = EngineSetting.MAX_CHUNK_UNLOADS_PER_FRAME;
+        this.maxChunkStreamPerBatch = WorldSetting.MAX_CHUNK_STREAM_PER_BATCH;
+        this.maxChunkUnloadsPerFrame = WorldSetting.MAX_CHUNK_UNLOADS_PER_FRAME;
 
         // Settings
         this.itemRenderDataIndex = ChunkData.ITEM_RENDER_DATA.index;
@@ -164,11 +166,11 @@ class ChunkQueueManager extends ManagerPackage {
         this.treeRenderDataIndex = ChunkData.TREE_RENDER_DATA.index;
 
         // Admission Backpressure
-        this.maxChunkAdmissionsPerFrame = EngineSetting.MAX_CHUNK_STREAM_PER_FRAME;
-        this.maxQueuedLoadRequests = EngineSetting.MAX_CHUNK_STREAM_PER_QUEUE;
+        this.maxChunkAdmissionsPerFrame = WorldSetting.MAX_CHUNK_STREAM_PER_FRAME;
+        this.maxQueuedLoadRequests = WorldSetting.MAX_CHUNK_STREAM_PER_QUEUE;
 
         // GPU Upload Throttle
-        this.chunkGpuUploadBudget = EngineSetting.MAX_CHUNK_GPU_UPLOADS_PER_FRAME;
+        this.chunkGpuUploadBudget = WorldSetting.MAX_CHUNK_GPU_UPLOADS_PER_FRAME;
         this.deferredUploads = new LongArrayList();
     }
 
@@ -188,48 +190,122 @@ class ChunkQueueManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        this.airBlockId = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockId = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     @Override
     protected void update() {
+
         this.gpuUploadsThisFrame = 0;
         drainRetiredGrids();
         sweepPriorityChunks();
         executeQueue();
     }
 
+    // Load \\
+
+    private void loadQueue(GridInstance gridInstance) {
+
+        if (!worldStreamingThreadHandle.hasCapacity())
+            return;
+
+        LongLinkedOpenHashSet loadRequests = gridInstance.getLoadRequests();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
+
+        var iterator = loadRequests.iterator();
+        int loaded = 0;
+
+        while (iterator.hasNext() && loaded < maxChunkAdmissionsPerFrame) {
+
+            long chunkCoordinate = iterator.nextLong();
+
+            if (chunkPool.isEmpty()) {
+
+                if (activeChunks.size() >= gridInstance.getTotalSlots() + chunkPoolMaxOverflow)
+                    break;
+
+                iterator.remove();
+
+                ChunkInstance freshChunkInstance = create(ChunkInstance.class);
+
+                gridInstance.resolveFrame(chunkCoordinate, globeFrameStruct);
+                freshChunkInstance.constructor(
+                        worldRenderManager,
+                        gridInstance.getWorldHandle(),
+                        chunkCoordinate,
+                        globeFrameStruct.getCanonicalCoordinate(),
+                        globeFrameStruct.getTurns(),
+                        chunkStreamManager.getChunkVAO(),
+                        airBlockId,
+                        blockManager,
+                        treeManager,
+                        activeChunks);
+
+                activeChunks.put(chunkCoordinate, freshChunkInstance);
+                loaded++;
+                continue;
+            }
+
+            ChunkInstance pooledChunkInstance = chunkPool.top();
+            ChunkDataSyncContainer chunkDataSyncContainer = pooledChunkInstance.getChunkDataSyncContainer();
+
+            if (!chunkDataSyncContainer.tryAcquire())
+                break;
+
+            try {
+                chunkPool.pop();
+                iterator.remove();
+
+                gridInstance.resolveFrame(chunkCoordinate, globeFrameStruct);
+                pooledChunkInstance.constructor(
+                        worldRenderManager,
+                        gridInstance.getWorldHandle(),
+                        chunkCoordinate,
+                        globeFrameStruct.getCanonicalCoordinate(),
+                        globeFrameStruct.getTurns(),
+                        chunkStreamManager.getChunkVAO(),
+                        airBlockId,
+                        blockManager,
+                        treeManager,
+                        activeChunks);
+            } finally {
+                chunkDataSyncContainer.release();
+            }
+
+            activeChunks.put(chunkCoordinate, pooledChunkInstance);
+            loaded++;
+        }
+    }
+
     // Grid Events \\
 
-    void onGridRebuilt(GridInstance grid) {
-        grid.getLoadRequests().clear();
-        grid.getUnloadRequests().clear();
-        flushActiveChunks(grid);
+    void onGridRebuilt(GridInstance gridInstance) {
+
+        gridInstance.getLoadRequests().clear();
+        gridInstance.getUnloadRequests().clear();
+        flushActiveChunks(gridInstance);
     }
 
-    void onGridRemoved(GridInstance grid) {
+    void onGridRemoved(GridInstance gridInstance) {
 
-        onGridRebuilt(grid);
+        onGridRebuilt(gridInstance);
 
-        if (!grid.getActiveChunks().isEmpty())
-            retiredGrids.add(grid);
+        if (!gridInstance.getActiveChunks().isEmpty())
+            retiredGrids.add(gridInstance);
     }
 
-    // Every chunk the grid left behind queued to unload, and the loads requeued nearest first from a fresh scan
-    // A chunk the grid left behind unloads; on a globe whose chart restarted or whose cut moved near a corner, a
-    // chunk the chart now lays on another face cell or turns another way unloads too, and the scan loads it again
-    void onGridMoved(GridInstance grid) {
+    void onGridMoved(GridInstance gridInstance) {
 
-        LongLinkedOpenHashSet unloadRequests = grid.getUnloadRequests();
-        boolean checkFrames = grid.takeStaleFrames();
-        var activeIterator = grid.getActiveChunks().long2ObjectEntrySet().fastIterator();
+        LongLinkedOpenHashSet unloadRequests = gridInstance.getUnloadRequests();
+        boolean checkFrames = gridInstance.takeStaleFrames();
+        var activeIterator = gridInstance.getActiveChunks().long2ObjectEntrySet().fastIterator();
 
         while (activeIterator.hasNext()) {
 
             var entry = activeIterator.next();
             long chunkCoordinate = entry.getLongKey();
 
-            if (grid.getGridSlotForChunk(chunkCoordinate) == null) {
+            if (gridInstance.getGridSlotForChunk(chunkCoordinate) == null) {
                 unloadRequests.add(chunkCoordinate);
                 continue;
             }
@@ -237,32 +313,31 @@ class ChunkQueueManager extends ManagerPackage {
             if (!checkFrames)
                 continue;
 
-            grid.resolveFrame(chunkCoordinate, frameScratch);
-            GlobeFrameStruct frame = entry.getValue().getFrame();
+            gridInstance.resolveFrame(chunkCoordinate, globeFrameStruct);
 
-            if (!frame.matches(frameScratch.getCanonicalCoordinate(), frameScratch.getTurns()))
+            GlobeFrameStruct loadedGlobeFrameStruct = entry.getValue().getFrame();
+
+            if (!loadedGlobeFrameStruct.matches(globeFrameStruct.getCanonicalCoordinate(), globeFrameStruct.getTurns()))
                 unloadRequests.add(chunkCoordinate);
         }
 
-        grid.getLoadRequests().clear();
-        grid.restartScan();
+        gridInstance.getLoadRequests().clear();
+        gridInstance.restartScan();
     }
 
     // Restream \\
 
-    // Walked far to near so the nearest regenerated chunks load first; a chunk with a task still reserved is
-    // queued to unload instead, and the grid scan loads it again from the edited world once it goes
-    void restreamRegion(GridInstance grid, WorldEditRegionStruct region) {
+    void restreamRegion(GridInstance gridInstance, WorldEditRegionStruct worldEditRegionStruct) {
 
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
-        LongLinkedOpenHashSet loadRequests = grid.getLoadRequests();
-        LongLinkedOpenHashSet unloadRequests = grid.getUnloadRequests();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
+        LongLinkedOpenHashSet loadRequests = gridInstance.getLoadRequests();
+        LongLinkedOpenHashSet unloadRequests = gridInstance.getUnloadRequests();
 
-        for (int i = grid.getTotalSlots() - 1; i >= 0; i--) {
+        for (int i = gridInstance.getTotalSlots() - 1; i >= 0; i--) {
 
-            long chunkCoordinate = grid.getChunkCoordinateForSlot(grid.getGridCoordinate(i));
+            long chunkCoordinate = gridInstance.getChunkCoordinateForSlot(gridInstance.getGridCoordinate(i));
 
-            if (!region.reaches(grid, chunkCoordinate, 1))
+            if (!worldEditRegionStruct.reaches(gridInstance, chunkCoordinate, 1))
                 continue;
 
             ChunkInstance chunkInstance = activeChunks.get(chunkCoordinate);
@@ -270,7 +345,7 @@ class ChunkQueueManager extends ManagerPackage {
             if (chunkInstance == null)
                 continue;
 
-            if (!unloadChunk(grid, chunkCoordinate, chunkInstance)) {
+            if (!unloadChunk(gridInstance, chunkCoordinate, chunkInstance)) {
                 unloadRequests.add(chunkCoordinate);
                 continue;
             }
@@ -284,15 +359,14 @@ class ChunkQueueManager extends ManagerPackage {
     // Queue Execution \\
 
     private void executeQueue() {
-
         while (true) {
 
-            QueueItemHandle nextItem = chunkQueue.getNextQueueItem();
+            QueueItemHandle nextQueueItemHandle = chunkQueueInstance.getNextQueueItem();
 
-            if (nextItem == null)
+            if (nextQueueItemHandle == null)
                 break;
 
-            ChunkQueueItem queueItem = id2QueueItem.get(nextItem.getQueueItemID());
+            ChunkQueueItem queueItem = id2QueueItem.get(nextQueueItemHandle.getQueueItemID());
 
             ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
             Object[] elements = grids.elements();
@@ -317,96 +391,22 @@ class ChunkQueueManager extends ManagerPackage {
 
     // Grid Scan \\
 
-    private void scanGridSlots(GridInstance grid) {
+    private void scanGridSlots(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
-        LongLinkedOpenHashSet loadRequests = grid.getLoadRequests();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
+        LongLinkedOpenHashSet loadRequests = gridInstance.getLoadRequests();
 
         if (loadRequests.size() >= maxQueuedLoadRequests)
             return;
 
-        int scanCount = Math.min(EngineSetting.GRID_SLOTS_SCAN_PER_FRAME, grid.getTotalSlots());
+        int scanCount = Math.min(WorldSetting.GRID_SLOTS_SCAN_PER_FRAME, gridInstance.getTotalSlots());
 
         for (int i = 0; i < scanCount; i++) {
-            GridSlotHandle slot = grid.getNextScanSlot();
-            long chunkCoordinate = slot.getChunkCoordinate();
+            GridSlotHandle gridSlotHandle = gridInstance.getNextScanSlot();
+            long chunkCoordinate = gridSlotHandle.getChunkCoordinate();
+
             if (!activeChunks.containsKey(chunkCoordinate))
                 loadRequests.add(chunkCoordinate);
-        }
-    }
-
-    // Load \\
-
-    private void loadQueue(GridInstance grid) {
-
-        if (!worldStreamingThreadHandle.hasCapacity())
-            return;
-
-        LongLinkedOpenHashSet loadRequests = grid.getLoadRequests();
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
-
-        var iterator = loadRequests.iterator();
-        int loaded = 0;
-
-        while (iterator.hasNext() && loaded < maxChunkAdmissionsPerFrame) {
-
-            long chunkCoordinate = iterator.nextLong();
-
-            if (chunkPool.isEmpty()) {
-
-                // A grid still holding chunks it left behind waits for them to unload before it grows
-                if (activeChunks.size() >= grid.getTotalSlots() + chunkPoolMaxOverflow)
-                    break;
-
-                iterator.remove();
-
-                ChunkInstance freshInstance = create(ChunkInstance.class);
-                grid.resolveFrame(chunkCoordinate, frameScratch);
-                freshInstance.constructor(
-                        worldRenderManager,
-                        grid.getWorldHandle(),
-                        chunkCoordinate,
-                        frameScratch.getCanonicalCoordinate(),
-                        frameScratch.getTurns(),
-                        chunkStreamManager.getChunkVAO(),
-                        airBlockId,
-                        blockManager,
-                        treeManager,
-                        activeChunks);
-
-                activeChunks.put(chunkCoordinate, freshInstance);
-                loaded++;
-                continue;
-            }
-
-            ChunkInstance pooledInstance = chunkPool.top();
-            ChunkDataSyncContainer syncContainer = pooledInstance.getChunkDataSyncContainer();
-
-            if (!syncContainer.tryAcquire())
-                break;
-
-            try {
-                chunkPool.pop();
-                iterator.remove();
-
-                grid.resolveFrame(chunkCoordinate, frameScratch);
-                pooledInstance.constructor(
-                        worldRenderManager,
-                        grid.getWorldHandle(),
-                        chunkCoordinate,
-                        frameScratch.getCanonicalCoordinate(),
-                        frameScratch.getTurns(),
-                        chunkStreamManager.getChunkVAO(),
-                        airBlockId,
-                        blockManager,
-                        treeManager,
-                        activeChunks);
-            } finally {
-                syncContainer.release();
-            }
-
-            activeChunks.put(chunkCoordinate, pooledInstance);
-            loaded++;
         }
     }
 
@@ -422,35 +422,32 @@ class ChunkQueueManager extends ManagerPackage {
             sweepPriorityChunks((GridInstance) elements[i]);
     }
 
-    // The prioritized slots walked in load order, so the nearest chunk with work always dispatches first
-    private void sweepPriorityChunks(GridInstance grid) {
+    private void sweepPriorityChunks(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
-        LongLinkedOpenHashSet unloadRequests = grid.getUnloadRequests();
-        int prioritySlotCount = grid.getPrioritySlotCount();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
+        LongLinkedOpenHashSet unloadRequests = gridInstance.getUnloadRequests();
+        int prioritySlotCount = gridInstance.getPrioritySlotCount();
 
         for (int i = 0; i < prioritySlotCount; i++) {
 
-            long gridCoordinate = grid.getGridCoordinate(i);
-            long chunkCoordinate = grid.getChunkCoordinateForSlot(gridCoordinate);
+            long gridCoordinate = gridInstance.getGridCoordinate(i);
+            long chunkCoordinate = gridInstance.getChunkCoordinateForSlot(gridCoordinate);
             ChunkInstance chunkInstance = activeChunks.get(chunkCoordinate);
 
             if (chunkInstance == null || unloadRequests.contains(chunkCoordinate))
                 continue;
 
-            executeOperation(grid, chunkCoordinate, chunkInstance, grid.getGridSlot(gridCoordinate));
+            executeOperation(gridInstance, chunkCoordinate, chunkInstance, gridInstance.getGridSlot(gridCoordinate));
         }
     }
 
     // Assessment \\
 
-    // Round robin from the front of the linked map; an assessed chunk moves to the back, and a prioritized one
-    // is left to the sweep that already walked it this frame
-    private void assessActiveChunks(GridInstance grid) {
+    private void assessActiveChunks(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
 
-        unloadRequestedChunks(grid);
+        unloadRequestedChunks(gridInstance);
 
         if (activeChunks.isEmpty())
             return;
@@ -464,33 +461,32 @@ class ChunkQueueManager extends ManagerPackage {
             long chunkCoordinate = activeChunks.firstLongKey();
             ChunkInstance chunkInstance = activeChunks.getAndMoveToLast(chunkCoordinate);
 
-            if (grid.getUnloadRequests().contains(chunkCoordinate))
+            if (gridInstance.getUnloadRequests().contains(chunkCoordinate))
                 continue;
 
-            GridSlotHandle gridSlotHandle = grid.getGridSlotForChunk(chunkCoordinate);
+            GridSlotHandle gridSlotHandle = gridInstance.getGridSlotForChunk(chunkCoordinate);
 
             if (gridSlotHandle == null) {
-                grid.getUnloadRequests().add(chunkCoordinate);
+                gridInstance.getUnloadRequests().add(chunkCoordinate);
                 continue;
             }
 
             if (gridSlotHandle.getDetailLevel().prioritized)
                 continue;
 
-            executeOperation(grid, chunkCoordinate, chunkInstance, gridSlotHandle);
+            executeOperation(gridInstance, chunkCoordinate, chunkInstance, gridSlotHandle);
         }
 
         for (int i = deferredUploads.size() - 1; i >= 0; i--)
-            grid.promoteChunk(deferredUploads.getLong(i));
+            gridInstance.promoteChunk(deferredUploads.getLong(i));
     }
 
     private void executeOperation(
-            GridInstance grid,
+            GridInstance gridInstance,
             long chunkCoordinate,
             ChunkInstance chunkInstance,
             GridSlotHandle gridSlotHandle) {
-
-        switch (determineQueueOperation(grid, chunkInstance, gridSlotHandle)) {
+        switch (determineQueueOperation(gridInstance, chunkInstance, gridSlotHandle)) {
             case LOAD -> generationBranch.getNewChunk(chunkInstance);
             case ASSESSMENT -> assessmentBranch.assessChunk(chunkInstance);
             case BUILD -> buildBranch.buildChunk(chunkInstance);
@@ -505,7 +501,7 @@ class ChunkQueueManager extends ManagerPackage {
                 } else
                     deferredUploads.add(chunkCoordinate);
             }
-            case BATCH -> batchBranch.batchChunk(chunkInstance, grid);
+            case BATCH -> batchBranch.batchChunk(chunkInstance, gridInstance);
             case RENDER -> {
                 if (gpuUploadsThisFrame < chunkGpuUploadBudget) {
                     renderBranch.renderChunk(chunkInstance);
@@ -513,7 +509,7 @@ class ChunkQueueManager extends ManagerPackage {
                 } else
                     deferredUploads.add(chunkCoordinate);
             }
-            case DUMP -> dumpBranch.dumpChunkData(grid, chunkInstance, gridSlotHandle);
+            case DUMP -> dumpBranch.dumpChunkData(gridInstance, chunkInstance, gridSlotHandle);
             case SKIP -> {
             }
         }
@@ -522,22 +518,21 @@ class ChunkQueueManager extends ManagerPackage {
     // Unload \\
 
     private void drainRetiredGrids() {
-
         for (int i = retiredGrids.size() - 1; i >= 0; i--) {
 
-            GridInstance grid = retiredGrids.get(i);
-            unloadRequestedChunks(grid);
+            GridInstance gridInstance = retiredGrids.get(i);
 
-            if (grid.getActiveChunks().isEmpty())
+            unloadRequestedChunks(gridInstance);
+
+            if (gridInstance.getActiveChunks().isEmpty())
                 retiredGrids.remove(i);
         }
     }
 
-    // Oldest requests first, within the frame's budget; a chunk that cannot go yet keeps its place for the next frame
-    private void unloadRequestedChunks(GridInstance grid) {
+    private void unloadRequestedChunks(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
-        var iterator = grid.getUnloadRequests().iterator();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
+        var iterator = gridInstance.getUnloadRequests().iterator();
         int attempted = 0;
 
         while (iterator.hasNext() && attempted < maxChunkUnloadsPerFrame) {
@@ -552,7 +547,7 @@ class ChunkQueueManager extends ManagerPackage {
 
             attempted++;
 
-            if (!unloadChunk(grid, chunkCoordinate, chunkInstance))
+            if (!unloadChunk(gridInstance, chunkCoordinate, chunkInstance))
                 continue;
 
             iterator.remove();
@@ -560,31 +555,29 @@ class ChunkQueueManager extends ManagerPackage {
         }
     }
 
-    // A chunk with an async task still reserved is left for a later frame, so no task ever runs on a pooled chunk
-    private boolean unloadChunk(GridInstance grid, long chunkCoordinate, ChunkInstance chunkInstance) {
+    private boolean unloadChunk(GridInstance gridInstance, long chunkCoordinate, ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return false;
 
         try {
 
-            if (syncContainer.hasWorkLocked())
+            if (chunkDataSyncContainer.hasWorkLocked())
                 return false;
 
             clearChunk(chunkCoordinate, chunkInstance);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
 
         worldStreamManager.invalidateMegaForChunk(chunkCoordinate);
-        recycleChunk(grid, chunkInstance);
+        recycleChunk(gridInstance, chunkInstance);
 
         return true;
     }
 
-    // Under the chunk's lock — everything the chunk handed the renderers taken back, and its data let go
     private void clearChunk(long chunkCoordinate, ChunkInstance chunkInstance) {
 
         if (chunkInstance.getChunkDataSyncContainer().getData()[itemRenderDataIndex]) {
@@ -597,9 +590,8 @@ class ChunkQueueManager extends ManagerPackage {
         chunkInstance.reset();
     }
 
-    private void recycleChunk(GridInstance grid, ChunkInstance chunkInstance) {
-
-        if (chunkPool.size() < grid.getTotalSlots() + chunkPoolMaxOverflow)
+    private void recycleChunk(GridInstance gridInstance, ChunkInstance chunkInstance) {
+        if (chunkPool.size() < gridInstance.getTotalSlots() + chunkPoolMaxOverflow)
             chunkPool.push(chunkInstance);
         else
             chunkInstance.dispose();
@@ -607,17 +599,17 @@ class ChunkQueueManager extends ManagerPackage {
 
     // Flush \\
 
-    private void flushActiveChunks(GridInstance grid) {
+    private void flushActiveChunks(GridInstance gridInstance) {
 
-        LongLinkedOpenHashSet unloadRequests = grid.getUnloadRequests();
-        var iterator = grid.getActiveChunks().long2ObjectEntrySet().iterator();
+        LongLinkedOpenHashSet unloadRequests = gridInstance.getUnloadRequests();
+        var iterator = gridInstance.getActiveChunks().long2ObjectEntrySet().iterator();
 
         while (iterator.hasNext()) {
 
             var entry = iterator.next();
             long chunkCoordinate = entry.getLongKey();
 
-            if (unloadChunk(grid, chunkCoordinate, entry.getValue()))
+            if (unloadChunk(gridInstance, chunkCoordinate, entry.getValue()))
                 iterator.remove();
             else
                 unloadRequests.add(chunkCoordinate);
@@ -627,75 +619,73 @@ class ChunkQueueManager extends ManagerPackage {
     // Operation \\
 
     private QueueOperation determineQueueOperation(
-            GridInstance grid,
+            GridInstance gridInstance,
             ChunkInstance chunkInstance,
             GridSlotHandle gridSlotHandle) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return QueueOperation.SKIP;
 
         try {
-            GridSlotDetailLevel slotLevel = gridSlotHandle.getDetailLevel();
+            GridSlotDetailLevel gridSlotDetailLevel = gridSlotHandle.getDetailLevel();
 
-            // A chunk covered by a mega keeps rendering on its own until that mega is on the GPU
             long chunkCoordinate = chunkInstance.getCoordinate();
-            boolean coveredByMega = !grid.getChunkRenderQueue().containsKey(chunkCoordinate);
+            boolean coveredByMega = !gridInstance.getChunkRenderQueue().containsKey(chunkCoordinate);
             boolean needsIndividualRender = !coveredByMega
                     || !worldRenderManager.isMegaRendered(Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate));
 
-            // Contribution to the mega never waits on the mega being rendered, since it produces that state
-            boolean partOfMegaBlock = coveredByMega && slotLevel.renderMode == RenderType.BATCHED;
+            boolean partOfMegaBlock = coveredByMega && gridSlotDetailLevel.renderType == RenderType.BATCHED;
 
-            // A chunk's own trees hold on past its mega taking over only until the mega's stand-ins are drawn
             boolean treesDrawnIndividually = !coveredByMega
-                    || (syncContainer.getData()[treeRenderDataIndex]
+                    || (chunkDataSyncContainer.getData()[treeRenderDataIndex]
                             && !worldRenderManager.isMegaTreesDrawn(
                                     Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate)));
 
-            ChunkData toDump = ChunkDataUtility.nextToDump(
-                    syncContainer.getData(), slotLevel, needsIndividualRender, treesDrawnIndividually,
+            ChunkData toDumpChunkData = ChunkDataUtility.nextToDump(
+                    chunkDataSyncContainer.getData(), gridSlotDetailLevel, needsIndividualRender,
+                    treesDrawnIndividually,
                     partOfMegaBlock);
 
-            if (toDump != null)
+            if (toDumpChunkData != null)
                 return QueueOperation.DUMP;
 
-            ChunkData toLoad = ChunkDataUtility.nextToLoad(
-                    syncContainer.getData(), slotLevel, needsIndividualRender, treesDrawnIndividually,
+            ChunkData toLoadChunkData = ChunkDataUtility.nextToLoad(
+                    chunkDataSyncContainer.getData(), gridSlotDetailLevel, needsIndividualRender,
+                    treesDrawnIndividually,
                     partOfMegaBlock);
 
-            if (toLoad != null) {
+            if (toLoadChunkData != null) {
 
-                QueueOperation operation = toOperation(toLoad);
+                QueueOperation queueOperation = toOperation(toLoadChunkData);
 
-                // A saturated pool leaves the chunk for next frame before any work flag is reserved
-                if (isAsyncOperation(operation) && !worldStreamingThreadHandle.hasCapacity())
+                if (isAsyncOperation(queueOperation) && !worldStreamingThreadHandle.hasCapacity())
                     return QueueOperation.SKIP;
 
-                if (!reserveAsyncWork(syncContainer, operation))
+                if (!reserveAsyncWork(chunkDataSyncContainer, queueOperation))
                     return QueueOperation.SKIP;
 
-                return operation;
+                return queueOperation;
             }
 
             return QueueOperation.SKIP;
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
-    private boolean isAsyncOperation(QueueOperation operation) {
-        return operation == QueueOperation.LOAD
-                || operation == QueueOperation.BUILD
-                || operation == QueueOperation.MERGE
-                || operation == QueueOperation.ITEM_LOAD
-                || operation == QueueOperation.TREE_BUILD
-                || operation == QueueOperation.BATCH;
+    private boolean isAsyncOperation(QueueOperation queueOperation) {
+        return queueOperation == QueueOperation.LOAD
+                || queueOperation == QueueOperation.BUILD
+                || queueOperation == QueueOperation.MERGE
+                || queueOperation == QueueOperation.ITEM_LOAD
+                || queueOperation == QueueOperation.TREE_BUILD
+                || queueOperation == QueueOperation.BATCH;
     }
 
-    private QueueOperation toOperation(ChunkData stage) {
-        return switch (stage) {
+    private QueueOperation toOperation(ChunkData stageChunkData) {
+        return switch (stageChunkData) {
             case LOAD_DATA -> QueueOperation.LOAD;
             case ESSENTIAL_DATA -> QueueOperation.LOAD;
             case GENERATION_DATA -> QueueOperation.LOAD;
@@ -713,60 +703,58 @@ class ChunkQueueManager extends ManagerPackage {
     }
 
     private boolean reserveAsyncWork(
-            ChunkDataSyncContainer syncContainer,
-            QueueOperation operation) {
-        return switch (operation) {
-            case LOAD -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_LOAD);
-            case BUILD -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_BUILD);
-            case MERGE -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_MERGE);
-            case ITEM_LOAD -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_ITEM_LOAD);
-            case TREE_BUILD -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_TREE);
-            case BATCH -> syncContainer.beginWorkLocked(ChunkDataSyncContainer.WORK_BATCH);
+            ChunkDataSyncContainer chunkDataSyncContainer,
+            QueueOperation queueOperation) {
+        return switch (queueOperation) {
+            case LOAD -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_LOAD);
+            case BUILD -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_BUILD);
+            case MERGE -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_MERGE);
+            case ITEM_LOAD -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_ITEM_LOAD);
+            case TREE_BUILD -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_TREE);
+            case BATCH -> chunkDataSyncContainer.beginWorkLocked(WorldSetting.CHUNK_WORK_BATCH);
             default -> true;
         };
     }
 
     // Trees \\
 
-    // A built chunk's trees drawn again after one of them changed — at once, upload included, for a change the
-    // player made; otherwise handed back to the stream, the old trees showing until the new ones land. A chunk
-    // whose trees were never built draws them fresh when the stream first does
-    void refreshTrees(ChunkInstance chunk, boolean immediate) {
+    void refreshTrees(ChunkInstance chunkInstance, boolean immediate) {
 
-        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
-        syncContainer.acquire();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
+
+        chunkDataSyncContainer.acquire();
 
         try {
-            boolean[] data = syncContainer.getData();
+            boolean[] data = chunkDataSyncContainer.getData();
 
             if (!data[treeDataIndex])
                 return;
 
-            if (!immediate || !treeBuildBranch.buildLocked(chunk)) {
+            if (!immediate || !treeBuildBranch.buildLocked(chunkInstance)) {
                 ChunkDataUtility.cascadeClear(ChunkData.TREE_DATA, data);
                 return;
             }
 
             if (data[treeRenderDataIndex])
-                data[treeRenderDataIndex] = treeRenderBranch.uploadLocked(chunk);
+                data[treeRenderDataIndex] = treeRenderBranch.uploadLocked(chunkInstance);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
     // Invalidation \\
 
-    void invalidateChunkBatch(ChunkInstance chunk) {
+    void invalidateChunkBatch(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer sync = chunk.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
-            sync.getData()[ChunkData.BATCH_DATA.index] = false;
+            chunkDataSyncContainer.getData()[ChunkData.BATCH_DATA.index] = false;
         } finally {
-            sync.release();
+            chunkDataSyncContainer.release();
         }
     }
 }

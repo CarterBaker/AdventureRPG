@@ -2,12 +2,12 @@ package application.bootstrap.physicspipeline.movementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.physicspipeline.physicsnoisemanager.PhysicsNoiseManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -81,7 +81,7 @@ public class NaturalGroundOffsetBranch extends BranchPackage {
                 blockManager,
                 chunkCoordinate,
                 SubBlockSampleUtility.toSub(centerX),
-                SubBlockSampleUtility.toSub(position.y - SubBlockUtility.SIZE * 0.5f),
+                SubBlockSampleUtility.toSub(position.y - GeometrySetting.SUB_BLOCK_SIZE * 0.5f),
                 SubBlockSampleUtility.toSub(centerZ));
 
         if (below == null || !below.isNatural() || below.getGeometry() != DynamicGeometryType.FULL)

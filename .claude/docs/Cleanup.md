@@ -39,8 +39,10 @@ from delivery 217.
 | 2 | Rendering | `shaderpipeline`, `renderpipeline`, `lightingpipeline`, `imagepipeline` | 21k | Done (219) |
 | 2b | Shaders | every shader under `assets/shaders/` (233 files, 14.8k lines of GLSL at delivery 218) | 15k | Done (219) |
 | 3 | Geometry | `geometrypipeline`, `animationpipeline`, and the meshers moved in from other pipelines (Open findings, Mesh) | 19k | Done (220) |
-| 4 | World: streaming and blocks | `worldpipeline`: `world*`, `grid*`, `gridslot`, `chunk`, `subchunk`, `macrochunk`, `megachunk`, `*streammanager`, `block*`, `covering*`, `worldtickmanager`, `worldspawn`, `worldrendermanager`, `liquidmanager`; `oceanpipeline`; the `worldpipeline/util` files they use | 24k | Not started |
-| 5 | World: generation | `worldpipeline`: `worldgenerationmanager`, `biome*`, `cavebiome*`, `river*`, `tree*`; `mappipeline`; their `util` files | 28k | Not started |
+| 4 | World: streaming and blocks | `worldpipeline`: `world*`, `grid*`, `gridslot`, `chunk`, `subchunk`, `macrochunk`, `megachunk`, `*streammanager`, `block*`, `covering*`, `worldtickmanager`, `worldspawn`, `worldrendermanager`, `liquidmanager`; `oceanpipeline`; the `worldpipeline/util` files they use | 24k | Done (223) |
+| 5 | World: generation | `worldpipeline`: `worldgenerationmanager`, `biome*`, `cavebiome*`, `river*`, `tree*`; `mappipeline`; their `util` files | 28k | Done (223) |
+| 5a | Application layout (owner's order) | `application/benchmark/` and `application/trainer/` move out of `application/`, which holds only `kernel/`, `bootstrap/` and `runtime/`: each part goes to its home (pipelines under `bootstrap/`, contexts under `runtime/`), every caller, launcher entry and doc updated | small | Done (223) |
+| 5b | Render follow-ups | The retained draw path in `renderpipeline` with the world's chunk and macro render systems as its first users; the sea-state noise baked for `OceanWaveUtility` and `OceanSurface.glsl` (Open findings) | small | Not started |
 | 6 | World: settlements and constructs | `worldpipeline`: `architecture*`, `construct*`, `constructdraft*`, `layout*`, `road*`, `settlement*`, `worlditem*`, `awaylife*`; `furnishingpipeline`, `lootpipeline`; the `util` files left | 26k | Not started |
 | 7 | Entities | `entitypipeline` | 30k | Not started |
 | 8 | Gameplay | `physicspipeline`, `combatpipeline`, `progressionpipeline`, `craftingpipeline`, `itempipeline`, `contentpipeline`, `brushpipeline`, `calendarpipeline`, `weatherpipeline` | 31k | Not started |
@@ -50,7 +52,7 @@ from delivery 217.
 | 12 | Editor tools | `editor/bootstrap/`: `worldeditor`, `settlementplanner`, `layoutplanner`, `constructeditor`, `architecturebuilder`, `biomeplanner`, `cameraplanner`, `stylebuilder`, `shipviewer`, `itemeditor`, `dialoguetrainer`, `animationeditor`, `animationtreeeditor` pipelines | 19k | Not started |
 | 13 | Character editor | `editor/bootstrap/charactereditorpipeline` | 34k | Not started |
 | 14 | Recorder | `editor/bootstrap/recorderpipeline` | 19k | Not started |
-| 15 | Game runtime | `application/runtime/` (all), `application/trainer/`, `application/benchmark/` | 23k | Not started |
+| 15 | Game runtime | `application/runtime/` (all, the `benchmark/` and `trainer/` contexts included) | 23k | Not started |
 | 16 | Editor runtime A | `editor/runtime/` top level (`EditorSetting`, the window contexts), `menueventsmanager`, `dev`, `charactereditor`, `characterview` | 28k | Not started |
 | 17 | Editor runtime B | every other folder under `editor/runtime/` | 22k | Not started |
 
@@ -103,34 +105,36 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
 - **Settings left in `EngineSetting` (each batch named).** Unmoved sections still name moved constants and so import
   pipeline Setting classes into `engine/root`: Physics `STEP_UP_HEIGHT_BLOCKS` (batch 8), Vehicle
   `VEHICLE_QUAD_INT_STRIDE` and Shipwright `SHIP_DESIGN_STATUS_LAYER_FULL`, `IMAGE_FILE_EXTENSION` (batch 9), Entity
-  `ENCODED_ORIENTATION_COUNT` (batch 7), World `TREE_VERTEX_COVER_OFFSET` (batch 5). The import goes when the last
-  of them moves out.
+  `ENCODED_ORIENTATION_COUNT` (batch 7) and World `STARTING_WORLD` under Benchmark (batch 15). The import goes when the last of them moves out.
 - **Constants read by later pipelines (each batch named).** Some moved constants are read only outside their new
   home: rig springs, colliders, face animation and blend values by `entitypipeline` (batch 7), brush values by
   `brushpipeline` (batch 8), post-processing uniforms by `settingspipeline`, SSAO sizes by `application/runtime`
-  (batch 15), sub-block masks by `worldpipeline` (batch 4). Each batch decides whether its code moves home or the
+  (batch 15). Each batch decides whether its code moves home or the
   constant moves to it.
 - **Batch 1 lines over 120 columns.** `engine/assets/atlas/AtlasUtility.java` (7) and
   `engine/root/SyncContainerPackage.java` (1) predate the column rule; the next pass through `engine/` wraps them.
-- **Streaming (batch 5, then batch 10).** Only textures stream (`TextureStreamBranch`). The first batch whose assets
-  are large enough to matter lifts that pattern (users registering with where they are, budgeted loads and evictions
-  on the thread pipeline) into a shared path: the tree impostors (16 MB, batch 5) first, then sounds (114 MB, batch
-  10). Batch 3 measured the authored meshes at 6.7 MB, loaded on request, and the world's generated geometry already
+- **Streaming (batch 10).** Only textures stream (`TextureStreamBranch`). Sounds (114 MB, batch 10) are the first
+  assets large enough to lift that pattern (users registering with where they are, budgeted loads and evictions on the
+  thread pipeline) into a shared path. Batch 5 assessed the tree impostors (16 MB): each species' impostor (about
+  0.7 MB) loads with its species on request and is the far stage of every tree of it, needed across the whole macro
+  range, so it has no distance tier to drop; it now frees its CPU copy once uploaded instead. Batch 3 measured the authored meshes at 6.7 MB, loaded on request, and the world's generated geometry already
   streams with its chunks, so meshes had nothing to gain from it yet.
-- **Retained draws (batch 4).** Every draw is pushed into the render queue and sorted again every frame, chunks that
+- **Retained draws (batch 5b).** Not reached in batches 4 or 5: it is render pipeline work whose first users are batch 4's
+  world render systems, so it has its own batch. Every draw is pushed into the render queue and sorted again every frame, chunks that
   have not changed included. The render pipeline gains a retained path, as Unreal caches its static mesh draw commands:
   a static draw registers once into a list kept sorted by target, depth band and material, and only what moves pushes
   per frame. The world's chunk and macro render systems use it first; every later batch moves its static draws onto
   it. The feature render systems stay their pipelines' bridges (owner's decision, delivery 220: class location costs
   nothing at run time, and skipping the queue would lose its batching).
+- **Benchmark and trainer features (batch 15).** Batch 5a moved the two contexts under `application/runtime/` as they
+  were. Their systems are features, not wiring: `StreamBenchmarkSystem` (times generation and meshing over a fixed
+  corpus) and `TrainerTalkSystem` (console practice talks, beside the editor's dialogue trainer pipeline) move into
+  pipelines when batch 15 cuts the runtime down, the talk logic into `dialoguepipeline`.
 - **Editor mesh builders (batches 16 and 17).** The editor's runtime systems build their own preview meshes
   (`UVEditorRenderSystem`, `MaterialViewerRenderSystem`, `ItemEditorRenderSystem`, `CharacterEditorOverlaySystem`,
   `VoxelPreviewSystem`); each moves its mesh building into the geometry pipeline as a branch, keeping only its draw.
 - **Rigged mesh normals (batch 13).** 32 of the 40 rigged meshes carry no baked `normals` and compute them at load;
   the character editor batch resaves them so every one loads without the work.
-- **Frustum constant (batch 4).** `FRUSTUM_TWO_PI` duplicates `FULL_TURN_RADIANS`; the world batch routes its users
-  through the shared one and deletes it.
-- **Units (batch 4).** `LIQUID_FALL_FEET_INITIAL` is in feet; convert it to SI and rename it.
 - **Variables not named for their type:** 5,778 at delivery 217 (`EntityInstance player`, `WindowInstance window`,
   `RiggedMeshStruct mesh`, ...). Each batch renames its own.
 - **Constants in logic:** 5,624 numbers and 3,418 name, key or path strings at delivery 217. Each batch moves its own.
@@ -139,18 +143,18 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   `CHARACTER_OVERLAY_COUNT` (12) counts their overlays. `ENGINE_` tokens read only `EngineSetting` fields, so when
   the character pipeline is cleaned its counts and ordinals become `EngineSetting` ints the enums and the GLSL both
   read.
-- **Packers' literals (batches 3, 4, 8, 9).** The GLSL now unpacks every packed vertex and UBO through `ENGINE_`
-  tokens, but some Java packers still write with their own numbers (`BlockBufferSystem`, `ItemRotationBufferSystem`,
+- **Packers' literals (batches 8, 9).** The GLSL now unpacks every packed vertex and UBO through `ENGINE_`
+  tokens, but some Java packers still write with their own numbers (`ItemRotationBufferSystem`,
   the tree and vehicle mesh packers): each batch moves its packer onto the same `EngineSetting` fields.
 - **Unused debug shaders (batch 15).** `debug/DebugSurfaceShader` and `debug/DebugSurfaceUVShader` are named only by
   their materials, which nothing loads; the runtime batch decides whether a debug view uses them or they go.
 - **Parameters (every batch).** `SyntaxLint`'s N02 checks fields and locals only; the rule covers parameters too.
   Batch 2 renamed its own (348); batch 1's folders still hold about 150 (`WindowInstance window` in 96 places). Each
   batch renames its own parameters by hand; batch 1's are picked up by whichever batch next edits the file.
-- **Constants moved home (batches 3, 4, 7, 8, 9, 10).** Batch 2 moved 165 constants out of the rendering headers into
+- **Constants moved home (batches 7, 8, 9, 10).** Batch 2 moved 165 constants out of the rendering headers into
   the pipeline that alone uses them, keeping their labels, appended at the end of its header: Entity 42 (camera shake,
-  camera zoom, character preview, placement preview), Weather 77 (sky), Calendar 22 (celestial), World 16 (frustum,
-  UBO names), Geometry 3, and one each to Item, Vehicle, Menu, Animation and Shipwright. Each batch sorts them under
+  camera zoom, character preview, placement preview), Weather 77 (sky), Calendar 22 (celestial), World 16 (sorted in
+  batch 4), Geometry 3, and one each to Item, Vehicle, Menu, Animation and Shipwright. Each batch sorts them under
   its header in class order.
 - **Constants still under rendering headers (batches 8, 15, 16).** Used outside any one pipeline, so left where they
   are: the brush tips under Image's Images And Brushes (23, `brushpipeline`, batch 8: move them under a `// Brush \`
@@ -160,14 +164,24 @@ Found at delivery 217, before any batch, and updated by each batch since. Each g
   runtime or editor code: the runtime batches move each to the context Setting that alone uses it, or keep it in
   `EngineSetting` when shared. `TEXTURE_SINGLE_SAMPLER_COUNT` is used by nothing but another constant.
 - **Shared math (each batch).** `CurveUtility.smoothstep` and `RandomUtility.xorshift` are the engine's one
-  smoothstep and one xorshift. Private copies remain in `RecordingSampleUtility`, `OceanWaveUtility`,
-  `AnimationStateHandle` (batch 7), `TerrainShapeUtility`, `BiomeFieldUtility`, `TerrainCarveUtility`, `SkyColorUtility` (the
-  two-edge form) and `BrushThumbnailBranch` (xorshift): each batch routes its own through them.
+  smoothstep and one xorshift. Private copies remain in `RecordingSampleUtility`,
+  `AnimationStateHandle` (batch 7), `SkyColorUtility` (the two-edge form, also read by the map's shading) and
+  `BrushThumbnailBranch` (xorshift): each batch routes its own through them. Batch 5 added `CurveUtility.smoothstepClamped`
+  and `cubicBSplineWeight`, `RandomUtility.mix64` and `toUnitFloat`, and `PackedColorUtility.parseHexColor`.
 - **Structs (batch 2 review).** Rendering's Structs are frame pools, thread hand-offs, bootstrap parse records or the
   uniform family, which the chain cannot hold (`RenderCallStruct`, `RenderBatchStruct`, `TextureLoadStruct`,
   `ShaderSourceStruct`, ...), so they stay. Two hold data a manager hands out and are worth a look when their users
   are cleaned: `FBOStandInStruct` (batch 15, the recorder and photo mode set stand-ins) and `ImageLayerStackStruct`
   (batch 11, the Image Editor), each a candidate Instance.
+- **World labels for batch 6.** `WorldSetting` is sorted by first reader across the whole world pipeline, so the
+  settlement and construct constants already sit under their classes' labels; batch 6 reviews them, removes what its
+  cleanup leaves unread and moves its notes out of `SettingNotes.md` (batch 5 did the same for generation). Batch 6
+  also takes `ConstructPlacementUtility`, `RoadPathUtility` and `WorldPlacementArpgUtility` from `worldpipeline/util`.
+- **Sub-block format.** The sub-block masks and octant shifts stay in `GeometrySetting` and `EngineSetting`: the
+  format is the mesher's, and the world names the owner's class (decided in batch 4).
+- **Sea noise (batch 5b).** The ocean's sea-state noise is computed on both the CPU (`OceanWaveUtility`) and the GPU
+  (`OceanSurface.glsl`) with the same integer noise; a baked periodic noise map read by both would save the work, and
+  must change both sides at once.
 
 ## Lint baseline
 
@@ -187,3 +201,6 @@ heaviest areas: `worldpipeline` 4,176, `charactereditorpipeline` 2,398, `engine/
 | 220 | Geometry | Batch 3: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. Every mesher now lives in the geometry pipeline: painted items (`PaintedMeshBranch`), vehicles (`VehicleMeshBranch`), distant terrain (`MacroMeshBranch`), trees (`TreeShapeMeshBranch` and the tree mesh utilities) and the built-in shapes (`PrimitiveMeshBranch`); `RigMathUtility` became the math library's `TransformUtility`, beside the new `NormalUtility`. The old quad-entry mesh layout, its upgrade path, the item quad import and the ARPG tool's `compact` command are gone (every shipped mesh was already in the current layout). Literals moved to `EngineSetting` (mesh, rig, sub-voxel and variant file keys, the rigged vertex slots, sub-voxel face tables, tree edge and hider layouts, rig IK and bone slider values), the rig and slider values moved home from Entity. Tree meshing and the sub-voxel raycast allocate nothing (scratch on their containers and hit record); a packet merge checks its source before reading it. Structs and async containers moved out of `util/`. Explanatory comments removed, sections in the master order. Guides: `.claude/docs/GeometryPipeline.md`, `AnimationPipeline.md`, `docs/GeometryPipeline.docx`; the Geometry and Animation notes left `SettingNotes.md`. |
 | 221 | Docs condensed | The instructions were rewritten as a compact map: `CLAUDE.md`, `Engine.md`, `Syntax.md` and `Performance.md` stay always loaded (about 28,000 words down to 4,500) and every other guide loads on demand. `Editor.md` split into `Editor.md` (shared rules), `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; the construct, layout, drafting table and builder's bench design moved to `World.md`. Batch 3's borrowed constants replaced: the rigged mesh vertex table's size and hash shift and the sub-cell side step now have their own settings. |
 | 222 | Settings by pipeline | Geometry, animation, shader, render, image and lighting constants moved out of `EngineSetting` into `GeometrySetting`, `AnimationSetting`, `ShaderSetting`, `RenderSetting`, `ImageSetting` and `LightingSetting` beside their pipelines, and every reader (195 files) now names them there. The OpenGL values from those sections joined `EngineSetting`'s OpenGL group; the camera limits and the curve and slerp tuning stay in `EngineSetting` because `engine/` reads them; the luminance weights and degrees in a turn are shared values there. Shader tokens resolve across every listed Setting class and fail on a name two classes hold. A few mislabelled groups were renamed. Batches 12 and 14, wrongly marked done in 220, are back to not started. |
+| 223 | World streaming and blocks | Delivered with batches 5 and 5a in one combined delivery. Batch 4: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. The World and Ocean sections of `EngineSetting` moved into `WorldSetting` and `OceanSetting` (both in the shader token list), sorted under one label per class in creation order by first reader, five unused constants removed; the tree LOD defaults the settings read moved to `EngineSetting`'s User Settings, and shared values joined it (turn and half values, half chunk sizes, the world height in blocks, the sub-block axis shifts). Alias constants on the world utilities removed and every caller names the one source. `QueueInstance` takes its budgets as constructor arguments instead of reading the world's settings. The chunk and mega stage tables link their stages without strings. Block, covering and world files are read through `ArpgUtility` with every key a setting; the block face axis modes reach `TiledSampling.glsl` as tokens. Private smoothstep, clamp and two-pi copies routed to the shared ones (`CurveUtility.smoothstep`, `smootherstep`), `FRUSTUM_TWO_PI` deleted, `LIQUID_FALL_FEET_INITIAL` (a capacity, not feet) renamed `LIQUID_FALL_FOOT_CAPACITY_INITIAL`. Grids cache their half and radius render reach. Structs reviewed, all kept (Guide, Structs kept). Explanatory comments removed, sections in the master order. Guides: `.claude/docs/WorldPipeline.md`, `OceanPipeline.md`, `docs/WorldPipeline.docx`; the batch's World notes left `SettingNotes.md`. |
+| 223 | World generation and map | Batch 5: its folders at zero lint findings, every line within 120 columns, every parameter named for its type. Every biome, cave biome, tree and impostor file key (173) is a `WorldSetting` constant; the map's section of `EngineSetting` moved into a new `MapSetting` (in the shader token list), and 86 class constants moved into `WorldSetting` and `MapSetting` with aliases inlined, both re-sorted by first reader. Every remaining number is named: bilinear corners, globe faces, river smoothing shares, quadtree children, box slots (`BOX_MIN_*`, `BOX_MAX_*`), RGBA offsets, and new shared `EngineSetting` values (`RANGE_ENDS`, `POINTS_PER_SEGMENT`, the quarter-turn cosine and sine tables, the bit-set word shift and mask). Shared math joined the engine: `CurveUtility.smoothstepClamped` and `cubicBSplineWeight`, `RandomUtility.mix64` and `toUnitFloat`, `PackedColorUtility.parseHexColor`, replacing private copies; globe turns are table lookups instead of switches; cell keys use `Coordinate2Long.pack`; colour channels use `PackedColorUtility`. The `fail(...)` helpers became plain exceptions. Tree impostors release their CPU atlases after upload (up to 16 MB). Structs reviewed, all kept (Guide, Structs kept). Explanatory comments removed, sections in the master order. Guides: `.claude/docs/WorldPipeline.md` (generation sections), new `MapPipeline.md`, `docs/WorldPipeline.docx`; the generation and map notes left `SettingNotes.md`. Retained draws and the sea noise bake re-filed to batch 5b. |
+| 223 | Application layout | Batch 5a: `application/` now holds only `kernel/`, `bootstrap/` and `runtime/`. The benchmark and trainer contexts, each a separate run mode with its own engine and hidden window, moved to `application/runtime/benchmark/` (`BenchmarkContext`, `stream/StreamBenchmarkSystem`) and `application/runtime/trainer/` (`TrainerContext`, `TrainerSetting`, `talk/TrainerTalkSystem`), one folder per context as the editor's contexts are; `BenchmarkEngine`, `TrainerEngine` and the guides follow. No code changed beyond packages and imports; their cleanup is batch 15's. |

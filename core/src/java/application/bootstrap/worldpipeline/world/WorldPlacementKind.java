@@ -9,9 +9,9 @@ public enum WorldPlacementKind {
      * never reads it and a change to it regenerates nothing.
      */
 
-    SETTLEMENT(true), // A settlement of the named type, its layout grown from the placement
-    CONSTRUCT(true), // One construct, anchored on the ground at the placement
-    CAMERA(false); // A view of the world for the main menu, raised above the ground at the placement
+    SETTLEMENT(true),
+    CONSTRUCT(true),
+    CAMERA(false);
 
     // Values
     public static final WorldPlacementKind[] VALUES = values();
@@ -27,7 +27,6 @@ public enum WorldPlacementKind {
 
     // Accessible \\
 
-    // True for a placement world generation stands up, whose every change reaches the terrain around it
     public boolean isGenerated() {
         return generated;
     }

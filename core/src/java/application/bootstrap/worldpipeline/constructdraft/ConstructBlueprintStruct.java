@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.constructdraft;
 
 import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -36,8 +37,8 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
         this.displayName = EngineSetting.DRAFTING_NAME_NONE;
 
         // Materials
-        this.blocks = EngineSetting.CONSTRUCT_DRAFT_DEFAULT_BLOCKS.clone();
-        this.slots = EngineSetting.CONSTRUCT_DRAFT_DEFAULT_SLOTS.clone();
+        this.blocks = WorldSetting.CONSTRUCT_DRAFT_DEFAULT_BLOCKS.clone();
+        this.slots = WorldSetting.CONSTRUCT_DRAFT_DEFAULT_SLOTS.clone();
 
         // Storeys
         this.storeys = new ObjectArrayList<>();
@@ -90,7 +91,7 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
     // A storey added above the one given, false when no more fit
     public boolean addStorey(int below) {
 
-        if (storeys.size() >= EngineSetting.CONSTRUCT_DRAFT_MAX_STOREYS)
+        if (storeys.size() >= WorldSetting.CONSTRUCT_DRAFT_MAX_STOREYS)
             return false;
 
         storeys.add(below + 1, new ConstructDraftStoreyStruct());

@@ -26,6 +26,8 @@ public enum Direction3Vector {
     public static final Direction3Vector[] VALUES = values();
     public static final int LENGTH = values().length;
     public static final Direction3Vector[] LATERAL = { NORTH, EAST, SOUTH, WEST };
+    public static final Direction3Vector[] LATERAL_AND_DOWN = { NORTH, EAST, SOUTH, WEST, DOWN };
+    public static final Direction3Vector[] UP_AND_LATERAL = { UP, NORTH, EAST, SOUTH, WEST };
 
     // Lookup tables
     private static final Direction3Vector[][] TANGENTS_LOOKUP = new Direction3Vector[LENGTH][];

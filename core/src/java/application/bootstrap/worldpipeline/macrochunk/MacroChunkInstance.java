@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.macrochunk;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
@@ -38,7 +39,7 @@ public class MacroChunkInstance extends InstancePackage {
 
     // Frame
     private long homeChunk;
-    private GlobeFrameStruct frame;
+    private GlobeFrameStruct globeFrameStruct;
 
     // GPU
     private MeshInstance meshInstance;
@@ -47,8 +48,8 @@ public class MacroChunkInstance extends InstancePackage {
     private ObjectArrayList<ModelInstance> treeModels;
     private ObjectArrayList<ModelInstance> fadingTreeModels;
     private float treeFadeAge;
-    private UBOInstance positionUBO;
-    private UBOInstance coverageUBO;
+    private UBOInstance positionUBOInstance;
+    private UBOInstance coverageUBOInstance;
     private boolean rendered;
     private boolean hasGeometry;
 
@@ -79,8 +80,8 @@ public class MacroChunkInstance extends InstancePackage {
     protected void create() {
 
         this.macroDataSyncContainer = create(MacroDataSyncContainer.class);
-        this.frame = new GlobeFrameStruct();
-        this.coverageWords = new int[EngineSetting.MACRO_COVERAGE_WORD_COUNT];
+        this.globeFrameStruct = new GlobeFrameStruct();
+        this.coverageWords = new int[WorldSetting.MACRO_COVERAGE_WORD_COUNT];
         this.treeModels = new ObjectArrayList<>();
         this.fadingTreeModels = new ObjectArrayList<>();
     }
@@ -92,8 +93,8 @@ public class MacroChunkInstance extends InstancePackage {
         this.worldHandle = worldHandle;
         this.coordinate = coordinate;
         this.homeChunk = Coordinate2Long.pack(
-                Coordinate2Long.unpackX(coordinate) + EngineSetting.MACRO_CHUNK_SIZE / 2,
-                Coordinate2Long.unpackY(coordinate) + EngineSetting.MACRO_CHUNK_SIZE / 2);
+                Coordinate2Long.unpackX(coordinate) + EngineSetting.HALF_MACRO_CHUNK_SIZE,
+                Coordinate2Long.unpackY(coordinate) + EngineSetting.HALF_MACRO_CHUNK_SIZE);
 
         reset();
     }
@@ -101,6 +102,7 @@ public class MacroChunkInstance extends InstancePackage {
     // Reset \\
 
     public void reset() {
+
         macroDataSyncContainer.resetData();
         this.rendered = false;
         this.hasGeometry = false;
@@ -112,11 +114,13 @@ public class MacroChunkInstance extends InstancePackage {
     // GPU \\
 
     public void setModel(MeshInstance meshInstance, ModelInstance modelInstance) {
+
         this.meshInstance = meshInstance;
         this.modelInstance = modelInstance;
     }
 
     public void clearModel() {
+
         this.meshInstance = null;
         this.modelInstance = null;
     }
@@ -129,12 +133,12 @@ public class MacroChunkInstance extends InstancePackage {
         this.canopyModelInstance = canopyModelInstance;
     }
 
-    public void setPositionUBO(UBOInstance positionUBO) {
-        this.positionUBO = positionUBO;
+    public void setPositionUBO(UBOInstance positionUBOInstance) {
+        this.positionUBOInstance = positionUBOInstance;
     }
 
-    public void setCoverageUBO(UBOInstance coverageUBO) {
-        this.coverageUBO = coverageUBO;
+    public void setCoverageUBO(UBOInstance coverageUBOInstance) {
+        this.coverageUBOInstance = coverageUBOInstance;
     }
 
     public void setRendered(boolean rendered) {
@@ -151,8 +155,8 @@ public class MacroChunkInstance extends InstancePackage {
 
     // Target \\
 
-    // The resolution its distance calls for, and whether it lies near enough the grid to draw its trees as models
     public void setTarget(int cellsPerSide, boolean treeModels) {
+
         this.targetCellsPerSide = cellsPerSide;
         this.targetTreeModels = treeModels;
     }
@@ -164,6 +168,7 @@ public class MacroChunkInstance extends InstancePackage {
     // Built \\
 
     public void setBuilt(int cellsPerSide, boolean treeModels) {
+
         this.builtCellsPerSide = cellsPerSide;
         this.builtTreeModels = treeModels;
     }
@@ -179,6 +184,7 @@ public class MacroChunkInstance extends InstancePackage {
     }
 
     public void setCoverageCurrent(long anchorCoordinate, int drawnRevision) {
+
         this.coverageCurrent = true;
         this.coverageAnchorCoordinate = anchorCoordinate;
         this.coverageRevision = drawnRevision;
@@ -201,6 +207,7 @@ public class MacroChunkInstance extends InstancePackage {
     // Placement \\
 
     public void setPlacement(float angleFromCenter, float angularRadius) {
+
         this.angleFromCenter = angleFromCenter;
         this.angularRadius = angularRadius;
     }
@@ -219,13 +226,12 @@ public class MacroChunkInstance extends InstancePackage {
         return coordinate;
     }
 
-    // The chunk at the tile's heart, the one its frame is resolved at
     public long getHomeChunk() {
         return homeChunk;
     }
 
     public GlobeFrameStruct getFrame() {
-        return frame;
+        return globeFrameStruct;
     }
 
     public MeshInstance getMeshInstance() {
@@ -237,11 +243,11 @@ public class MacroChunkInstance extends InstancePackage {
     }
 
     public UBOInstance getPositionUBO() {
-        return positionUBO;
+        return positionUBOInstance;
     }
 
     public UBOInstance getCoverageUBO() {
-        return coverageUBO;
+        return coverageUBOInstance;
     }
 
     public int[] getCoverageWords() {
@@ -264,18 +270,14 @@ public class MacroChunkInstance extends InstancePackage {
         return targetTreeModels;
     }
 
-    // Every model the tile draws its trees with — its canopy and stand-ins, and the bark and leaves of the trees it
-    // draws as models — empty while it draws none
     public ObjectArrayList<ModelInstance> getTreeModels() {
         return treeModels;
     }
 
-    // The models its trees were drawn with before its last build, falling away while its new ones rise
     public ObjectArrayList<ModelInstance> getFadingTreeModels() {
         return fadingTreeModels;
     }
 
-    // How long since its trees last changed, the age their fade runs on
     public float getTreeFadeAge() {
         return treeFadeAge;
     }

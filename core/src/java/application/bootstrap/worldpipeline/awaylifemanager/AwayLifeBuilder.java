@@ -5,12 +5,12 @@ import java.util.Map;
 
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.racemanager.RaceManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeData;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeStageStruct;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -83,7 +83,7 @@ class AwayLifeBuilder extends BuilderPackage {
                 stages,
                 raceName2Stages,
                 parseSetDownSlots(arpg),
-                ArpgUtility.getFloat(arpg, "set_down_days", EngineSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
+                ArpgUtility.getFloat(arpg, "set_down_days", WorldSetting.DEFAULT_AWAY_LIFE_SET_DOWN_DAYS));
 
         AwayLifeHandle awayLifeHandle = create(AwayLifeHandle.class);
         awayLifeHandle.constructor(awayLifeData);

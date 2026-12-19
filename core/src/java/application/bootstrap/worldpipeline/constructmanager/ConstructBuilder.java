@@ -12,6 +12,7 @@ import application.bootstrap.furnishingpipeline.util.FurnishingArpgUtility;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -35,7 +36,6 @@ import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import application.bootstrap.worldpipeline.road.RoadBridgeStruct;
 import application.bootstrap.worldpipeline.road.RoadTunnelStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
@@ -173,7 +173,7 @@ class ConstructBuilder extends BuilderPackage {
         // Drawing
         this.drawingMaterials = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1];
         this.drawingEntries = new ConstructPaletteEntryStruct[ConstructDrawingRole.VALUES.length + 1]
-                [SubBlockUtility.MASK_FULL + 1];
+                [GeometrySetting.SUB_BLOCK_MASK_FULL + 1];
     }
 
     @Override
@@ -206,7 +206,7 @@ class ConstructBuilder extends BuilderPackage {
 
         ConstructType type = ConstructType.read(arpg);
         String[] tags = parseTags(arpg);
-        float weight = ArpgUtility.getFloat(arpg, "weight", EngineSetting.DEFAULT_CONSTRUCT_WEIGHT);
+        float weight = ArpgUtility.getFloat(arpg, "weight", WorldSetting.DEFAULT_CONSTRUCT_WEIGHT);
 
         if (weight <= 0f)
             throwException("Construct \"" + constructName + "\" \"weight\" " + weight
@@ -247,7 +247,7 @@ class ConstructBuilder extends BuilderPackage {
                 footprint, footprintTopOffsetY, footprintTopColors, footprintSideColors);
 
         int yOffsetBlocks = ArpgUtility.getInt(
-                arpg, "y_offset_blocks", EngineSetting.DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS);
+                arpg, "y_offset_blocks", WorldSetting.DEFAULT_CONSTRUCT_Y_OFFSET_BLOCKS);
 
         boolean foundation = arpg.has("foundation_block");
         short foundationBlockID = foundation
@@ -270,7 +270,7 @@ class ConstructBuilder extends BuilderPackage {
                 spawns.addAll(parseSpawns(part.getAsObject(), constructName));
             }
 
-        String householdNpcName = ArpgUtility.getString(arpg, "household", EngineSetting.CONSTRUCT_HOUSEHOLD_NONE);
+        String householdNpcName = ArpgUtility.getString(arpg, "household", WorldSetting.CONSTRUCT_HOUSEHOLD_NONE);
         short householdNpcID = householdNpcName.isEmpty()
                 ? EngineSetting.REGISTRY_RESERVED_ID
                 : npcManager.getNpcIDFromNpcName(householdNpcName);
@@ -354,9 +354,9 @@ class ConstructBuilder extends BuilderPackage {
         ArpgObjectStruct roadArpg = ArpgUtility.validateObject(arpg, "road");
         float widthBlocks = ArpgUtility.validateFloat(roadArpg, "width_blocks");
 
-        if (widthBlocks <= 0f || widthBlocks > EngineSetting.ROAD_MAX_WIDTH_BLOCKS)
+        if (widthBlocks <= 0f || widthBlocks > WorldSetting.ROAD_MAX_WIDTH_BLOCKS)
             throwException("Construct \"" + constructName + "\" road \"width_blocks\" " + widthBlocks
-                    + " — a road is wider than 0 and no wider than " + EngineSetting.ROAD_MAX_WIDTH_BLOCKS
+                    + " — a road is wider than 0 and no wider than " + WorldSetting.ROAD_MAX_WIDTH_BLOCKS
                     + " blocks.");
 
         ArpgArrayStruct surfaceArpg = ArpgUtility.validateArray(roadArpg, "surface");
@@ -398,8 +398,8 @@ class ConstructBuilder extends BuilderPackage {
                 : surfaceSlotIDs[0];
 
         int clearanceBlocks = ArpgUtility.getInt(
-                roadArpg, "clearance_blocks", EngineSetting.DEFAULT_ROAD_CLEARANCE_BLOCKS);
-        float maxGrade = ArpgUtility.getFloat(roadArpg, "max_grade", EngineSetting.DEFAULT_ROAD_MAX_GRADE);
+                roadArpg, "clearance_blocks", WorldSetting.DEFAULT_ROAD_CLEARANCE_BLOCKS);
+        float maxGrade = ArpgUtility.getFloat(roadArpg, "max_grade", WorldSetting.DEFAULT_ROAD_MAX_GRADE);
 
         if (shoulderWidthBlocks < 0f || clearanceBlocks < 1)
             throwException("Construct \"" + constructName + "\" road needs a shoulder of at least 0 blocks and a "
@@ -436,9 +436,9 @@ class ConstructBuilder extends BuilderPackage {
 
         ArpgObjectStruct bridgeArpg = roadArpg.getAsObject("bridge");
         int pillarSpacingBlocks = ArpgUtility.getInt(
-                bridgeArpg, "pillar_spacing_blocks", EngineSetting.DEFAULT_ROAD_PILLAR_SPACING_BLOCKS);
+                bridgeArpg, "pillar_spacing_blocks", WorldSetting.DEFAULT_ROAD_PILLAR_SPACING_BLOCKS);
         int minHeightBlocks = ArpgUtility.getInt(
-                bridgeArpg, "min_height_blocks", EngineSetting.DEFAULT_ROAD_BRIDGE_MIN_HEIGHT_BLOCKS);
+                bridgeArpg, "min_height_blocks", WorldSetting.DEFAULT_ROAD_BRIDGE_MIN_HEIGHT_BLOCKS);
 
         if (pillarSpacingBlocks < 1 || minHeightBlocks < 1)
             throwException("Construct \"" + constructName + "\" road bridge needs a pillar spacing and a minimum "
@@ -466,13 +466,13 @@ class ConstructBuilder extends BuilderPackage {
 
         ArpgObjectStruct tunnelArpg = roadArpg.getAsObject("tunnel");
         int heightBlocks = ArpgUtility.getInt(
-                tunnelArpg, "height_blocks", EngineSetting.DEFAULT_ROAD_TUNNEL_HEIGHT_BLOCKS);
+                tunnelArpg, "height_blocks", WorldSetting.DEFAULT_ROAD_TUNNEL_HEIGHT_BLOCKS);
         int minDepthBlocks = ArpgUtility.getInt(
-                tunnelArpg, "min_depth_blocks", EngineSetting.DEFAULT_ROAD_TUNNEL_MIN_DEPTH_BLOCKS);
+                tunnelArpg, "min_depth_blocks", WorldSetting.DEFAULT_ROAD_TUNNEL_MIN_DEPTH_BLOCKS);
 
-        if (heightBlocks < EngineSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS || minDepthBlocks <= heightBlocks)
+        if (heightBlocks < WorldSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS || minDepthBlocks <= heightBlocks)
             throwException("Construct \"" + constructName + "\" road tunnel must be at least "
-                    + EngineSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS
+                    + WorldSetting.ROAD_TUNNEL_MIN_HEIGHT_BLOCKS
                     + " blocks high and need more ground over the road than its height before it bores.");
 
         BlockHandle liningBlock = resolveRoadBlock(tunnelArpg, "lining_block", constructName);
@@ -525,7 +525,7 @@ class ConstructBuilder extends BuilderPackage {
 
         for (String key : paletteArpg.keySet()) {
 
-            if (key.length() != 1 || key.charAt(0) == EngineSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
+            if (key.length() != 1 || key.charAt(0) == WorldSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
                 throwException("Construct \"" + constructName + "\" palette key \"" + key
                         + "\" must be a single character other than a space.");
 
@@ -581,7 +581,7 @@ class ConstructBuilder extends BuilderPackage {
         if (!entry.has("slot"))
             return EngineSetting.REGISTRY_RESERVED_ID;
 
-        if (blockHandle.getGeometry() != DynamicGeometryType.FULL || coverage != CoverageUtility.NONE
+        if (blockHandle.getGeometry() != DynamicGeometryType.FULL || coverage != WorldSetting.COVERAGE_NONE
                 || content != ContentUtility.NONE)
             throwException("Construct \"" + constructName + "\" lays \"" + blockHandle.getBlockName()
                     + "\" in a block slot — only a whole bare block, with no covering or content, takes a slot, "
@@ -622,7 +622,7 @@ class ConstructBuilder extends BuilderPackage {
 
             char key = row.charAt(x);
 
-            if (key == EngineSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
+            if (key == WorldSetting.CONSTRUCT_LAYER_SKIP_CHARACTER)
                 continue;
 
             ConstructPaletteEntryStruct entry = key2PaletteEntry.get(String.valueOf(key));
@@ -672,12 +672,12 @@ class ConstructBuilder extends BuilderPackage {
             long block = blocks.nextLong();
             int octants = block2Octants.get(block);
             int code = ConstructDrawingRole.VALUES.length + 1;
-            int mask = SubBlockUtility.MASK_EMPTY;
+            int mask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
             for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
-                int octantCode = (octants >>> (octant * EngineSetting.CONSTRUCT_DRAWING_ROLE_BITS))
-                        & EngineSetting.CONSTRUCT_DRAWING_ROLE_MASK;
+                int octantCode = (octants >>> (octant * WorldSetting.CONSTRUCT_DRAWING_ROLE_BITS))
+                        & WorldSetting.CONSTRUCT_DRAWING_ROLE_MASK;
 
                 if (octantCode == 0)
                     continue;
@@ -711,7 +711,7 @@ class ConstructBuilder extends BuilderPackage {
             ConstructPaletteEntryStruct material = parseEntry(materialsArpg.getAsObject(role.getKey()), constructName);
 
             if (material.getBlockHandle().getGeometry() != DynamicGeometryType.FULL
-                    || material.getCoverage() != CoverageUtility.NONE
+                    || material.getCoverage() != WorldSetting.COVERAGE_NONE
                     || material.getContent() != ContentUtility.NONE)
                 throwException("Construct \"" + constructName + "\" draws its " + role.getKey() + " in \""
                         + material.getBlockHandle().getBlockName() + "\" — a drawing's material is a whole bare "
@@ -813,11 +813,11 @@ class ConstructBuilder extends BuilderPackage {
 
         long volume = ((long) maxX - minX + 1) * ((long) maxY - minY + 1) * ((long) maxZ - minZ + 1);
 
-        if (volume > EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT)
+        if (volume > WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT)
             throwException("Construct \"" + constructName + "\" box of \""
                     + entry.getBlockHandle().getBlockName()
                     + "\" covers " + volume + " blocks, which exceeds the construct limit of "
-                    + EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT + ".");
+                    + WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT + ".");
 
         for (int y = minY; y <= maxY; y++)
             for (int z = minZ; z <= maxZ; z++)
@@ -851,9 +851,9 @@ class ConstructBuilder extends BuilderPackage {
             return;
         }
 
-        if (blockIDs.size() >= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT)
+        if (blockIDs.size() >= WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT)
             throwException("Construct \"" + constructName + "\" declares more than "
-                    + EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT + " blocks.");
+                    + WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT + " blocks.");
 
         position2BlockIndex.put(position, blockIDs.size());
 
@@ -871,26 +871,26 @@ class ConstructBuilder extends BuilderPackage {
 
     private void validateExtent(int offset, String constructName) {
 
-        if (Math.abs(offset) > EngineSetting.CONSTRUCT_MAX_EXTENT_BLOCKS)
+        if (Math.abs(offset) > WorldSetting.CONSTRUCT_MAX_EXTENT_BLOCKS)
             throwException("Construct \"" + constructName + "\" places a block " + offset
                     + " blocks from its origin — every block must lie within "
-                    + EngineSetting.CONSTRUCT_MAX_EXTENT_BLOCKS + " blocks of the origin on each axis.");
+                    + WorldSetting.CONSTRUCT_MAX_EXTENT_BLOCKS + " blocks of the origin on each axis.");
     }
 
     // Orientation Parsing \\
 
     private short parseOrientation(ArpgObjectStruct entry, BlockHandle blockHandle, String constructName) {
 
-        int spinCount = EngineSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
+        int spinCount = WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
 
         if (blockHandle.getRotationType() == BlockRotationType.NONE)
-            return EngineSetting.DEFAULT_BLOCK_ORIENTATION;
+            return WorldSetting.DEFAULT_BLOCK_ORIENTATION;
 
         Direction3Vector facing = entry.has("facing")
                 ? parseFacing(entry.get("facing").getAsString(), constructName)
-                : Direction3Vector.VALUES[EngineSetting.DEFAULT_BLOCK_ORIENTATION / spinCount];
+                : Direction3Vector.VALUES[WorldSetting.DEFAULT_BLOCK_ORIENTATION / spinCount];
 
-        int spin = ArpgUtility.getInt(entry, "spin", EngineSetting.DEFAULT_BLOCK_ORIENTATION % spinCount);
+        int spin = ArpgUtility.getInt(entry, "spin", WorldSetting.DEFAULT_BLOCK_ORIENTATION % spinCount);
 
         if (spin < 0 || spin >= spinCount)
             throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
@@ -914,20 +914,20 @@ class ConstructBuilder extends BuilderPackage {
     // The covering grown over a block at its level, the full level unless it names one, NONE when it names none
     private short parseCoverage(ArpgObjectStruct entry, BlockHandle blockHandle, String constructName) {
 
-        String coveringName = ArpgUtility.getString(entry, "covering", EngineSetting.CONSTRUCT_COVERING_NONE);
+        String coveringName = ArpgUtility.getString(entry, "covering", WorldSetting.CONSTRUCT_COVERING_NONE);
 
-        if (coveringName.equals(EngineSetting.CONSTRUCT_COVERING_NONE)) {
+        if (coveringName.equals(WorldSetting.CONSTRUCT_COVERING_NONE)) {
 
             if (entry.has("coverage"))
                 throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
                         + "\" declares a \"coverage\" level but names no \"covering\".");
 
-            return CoverageUtility.NONE;
+            return WorldSetting.COVERAGE_NONE;
         }
 
         return coveringManager.resolveCoverage(
                 coveringName,
-                ArpgUtility.getInt(entry, "coverage", CoverageUtility.LEVEL_MAX),
+                ArpgUtility.getInt(entry, "coverage", WorldSetting.COVERAGE_LEVEL_MAX),
                 blockHandle.getBlockID(),
                 constructName);
     }
@@ -937,12 +937,12 @@ class ConstructBuilder extends BuilderPackage {
     // The content a whole block holds at its most, NONE when it names none
     private short parseContent(ArpgObjectStruct entry, BlockHandle blockHandle, int mask, String constructName) {
 
-        String contentName = ArpgUtility.getString(entry, "content", EngineSetting.CONSTRUCT_CONTENT_NONE);
+        String contentName = ArpgUtility.getString(entry, "content", WorldSetting.CONSTRUCT_CONTENT_NONE);
 
-        if (contentName.equals(EngineSetting.CONSTRUCT_CONTENT_NONE))
+        if (contentName.equals(WorldSetting.CONSTRUCT_CONTENT_NONE))
             return ContentUtility.NONE;
 
-        if (mask != SubBlockUtility.MASK_FULL)
+        if (mask != GeometrySetting.SUB_BLOCK_MASK_FULL)
             throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
                     + "\" holds content \"" + contentName + "\" but is laid as sub-blocks — only a whole block "
                     + "holds a content.");
@@ -964,11 +964,11 @@ class ConstructBuilder extends BuilderPackage {
 
         int mask = hasShape
                 ? ArpgUtility.getEnum(entry, "shape", SubBlockShape.class, SubBlockShape.FULL).getMask()
-                : ArpgUtility.getInt(entry, "mask", SubBlockUtility.MASK_FULL);
+                : ArpgUtility.getInt(entry, "mask", GeometrySetting.SUB_BLOCK_MASK_FULL);
 
-        if (mask <= SubBlockUtility.MASK_EMPTY || mask > SubBlockUtility.MASK_FULL)
+        if (mask <= GeometrySetting.SUB_BLOCK_MASK_EMPTY || mask > GeometrySetting.SUB_BLOCK_MASK_FULL)
             throwException("Construct \"" + constructName + "\" block \"" + blockHandle.getBlockName()
-                    + "\" has mask " + mask + " — a mask fills from 1 to " + SubBlockUtility.MASK_FULL
+                    + "\" has mask " + mask + " — a mask fills from 1 to " + GeometrySetting.SUB_BLOCK_MASK_FULL
                     + " octants' bits; lay air to empty a cell.");
 
         if (SubBlockUtility.isSubdivided(mask) && blockHandle.getGeometry() != DynamicGeometryType.FULL)
@@ -1002,7 +1002,7 @@ class ConstructBuilder extends BuilderPackage {
             int[] topColors,
             int[] sideColors) {
 
-        Arrays.fill(topOffsetY, EngineSetting.CONSTRUCT_FOOTPRINT_EMPTY);
+        Arrays.fill(topOffsetY, WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY);
 
         int[] lowOffsetY = new int[topOffsetY.length];
         Arrays.fill(lowOffsetY, Integer.MAX_VALUE);
@@ -1033,7 +1033,7 @@ class ConstructBuilder extends BuilderPackage {
         }
 
         for (int column = 0; column < topOffsetY.length; column++)
-            if (topOffsetY[column] != EngineSetting.CONSTRUCT_FOOTPRINT_EMPTY)
+            if (topOffsetY[column] != WorldSetting.CONSTRUCT_FOOTPRINT_EMPTY)
                 sideColors[column] = resolveSideColor(
                         minOffsetX + column % width, minOffsetZ + column / width,
                         lowOffsetY[column], topOffsetY[column], topColors[column]);
@@ -1088,9 +1088,9 @@ class ConstructBuilder extends BuilderPackage {
         ConstructSurfaceType surfaceType = parseSurfaceType(rulesArpg, constructName);
 
         int minGroundHeightBlocks = ArpgUtility.getInt(
-                rulesArpg, "min_ground_height_blocks", EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS);
+                rulesArpg, "min_ground_height_blocks", WorldSetting.TERRAIN_MIN_HEIGHT_BLOCKS);
         int maxGroundHeightBlocks = ArpgUtility.getInt(
-                rulesArpg, "max_ground_height_blocks", EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
+                rulesArpg, "max_ground_height_blocks", WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS);
 
         if (minGroundHeightBlocks > maxGroundHeightBlocks)
             throwException("Construct \"" + constructName + "\" \"min_ground_height_blocks\" ("
@@ -1100,7 +1100,7 @@ class ConstructBuilder extends BuilderPackage {
         boolean slopeLimited = rulesArpg.has("max_slope_blocks");
         int maxSlopeBlocks = slopeLimited
                 ? rulesArpg.get("max_slope_blocks").getAsInt()
-                : EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS - EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS;
+                : WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS - WorldSetting.TERRAIN_MIN_HEIGHT_BLOCKS;
 
         if (maxSlopeBlocks < 0)
             throwException("Construct \"" + constructName + "\" \"max_slope_blocks\" must not be negative.");
@@ -1151,7 +1151,7 @@ class ConstructBuilder extends BuilderPackage {
         float chance = ArpgUtility.validateFloat(frequencyArpg, "chance");
         int spacingBlocks = ArpgUtility.validateInt(frequencyArpg, "spacing_blocks");
         int separationBlocks = ArpgUtility.getInt(
-                frequencyArpg, "separation_blocks", EngineSetting.DEFAULT_CONSTRUCT_SEPARATION_BLOCKS);
+                frequencyArpg, "separation_blocks", WorldSetting.DEFAULT_CONSTRUCT_SEPARATION_BLOCKS);
         boolean randomRotation = ArpgUtility.getBoolean(frequencyArpg, "random_rotation", false);
 
         if (chance <= 0f || chance > 1f)
@@ -1200,10 +1200,10 @@ class ConstructBuilder extends BuilderPackage {
             throwException("Construct \"" + constructName + "\" fixed placement at (" + worldX + ", " + worldZ
                     + ") has y " + worldY + " — y must be between 0 and " + (worldHeightBlocks - 1) + ".");
 
-        if (quarterTurns < 0 || quarterTurns >= EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)
+        if (quarterTurns < 0 || quarterTurns >= WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)
             throwException("Construct \"" + constructName + "\" fixed placement at (" + worldX + ", " + worldZ
                     + ") has rotation " + quarterTurns + " — rotation must be between 0 and "
-                    + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + " clockwise quarter turns.");
+                    + (WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1) + " clockwise quarter turns.");
 
         return new ConstructFixedPlacementStruct(worldX, worldZ, worldY, hasWorldY, quarterTurns, enforceRules);
     }
@@ -1329,7 +1329,7 @@ class ConstructBuilder extends BuilderPackage {
     private ConstructConnectorStruct parseConnector(ArpgObjectStruct entry, String constructName) {
 
         String name = ArpgUtility.validateString(entry, "name");
-        String socket = ArpgUtility.getString(entry, "socket", EngineSetting.DEFAULT_CONSTRUCT_CONNECTOR_SOCKET);
+        String socket = ArpgUtility.getString(entry, "socket", WorldSetting.DEFAULT_CONSTRUCT_CONNECTOR_SOCKET);
         int[] offset = parseVector(entry, "offset");
         Direction3Vector facing = ArpgUtility.getEnum(entry, "facing", Direction3Vector.class, Direction3Vector.NORTH);
 

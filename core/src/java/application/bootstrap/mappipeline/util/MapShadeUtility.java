@@ -1,5 +1,6 @@
 package application.bootstrap.mappipeline.util;
 
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.EngineSetting;
@@ -20,17 +21,14 @@ public final class MapShadeUtility extends EngineUtility {
 
     // Land \\
 
-    // The light's grid x where true north lies at a heading, in radians from the grid's +Z toward its +X, so a
-    // globe's faces, each laid on its own grid, are all lit from the same side of north and meet without a seam
     public static float resolveLightX(double northHeading) {
-        return (float) (EngineSetting.MAP_LIGHT_X * Math.cos(northHeading)
-                + EngineSetting.MAP_LIGHT_Z * Math.sin(northHeading));
+        return (float) (MapSetting.MAP_LIGHT_X * Math.cos(northHeading)
+                + MapSetting.MAP_LIGHT_Z * Math.sin(northHeading));
     }
 
-    // The light's grid z where true north lies at a heading
     public static float resolveLightZ(double northHeading) {
-        return (float) (EngineSetting.MAP_LIGHT_Z * Math.cos(northHeading)
-                - EngineSetting.MAP_LIGHT_X * Math.sin(northHeading));
+        return (float) (MapSetting.MAP_LIGHT_Z * Math.cos(northHeading)
+                - MapSetting.MAP_LIGHT_X * Math.sin(northHeading));
     }
 
     public static int shadeLand(
@@ -45,12 +43,12 @@ public final class MapShadeUtility extends EngineUtility {
         float steepness = slopeX * slopeX + slopeZ * slopeZ;
         float facingUp = 1f / (float) Math.sqrt(1f + steepness);
         float slope = SkyColorUtility.smoothstep(
-                EngineSetting.MAP_SLOPE_START, EngineSetting.MAP_SLOPE_END, 1f - facingUp);
+                MapSetting.MAP_SLOPE_START, MapSetting.MAP_SLOPE_END, 1f - facingUp);
         int baseColor = PackedColorUtility.mix(topColor, sideColor, slope);
 
-        float relief = EngineSetting.MAP_RELIEF_PER_BLOCK * (float) Math.sqrt(texelBlocks);
+        float relief = MapSetting.MAP_RELIEF_PER_BLOCK * (float) Math.sqrt(texelBlocks);
         float facingLight = -(slopeX * lightX + slopeZ * lightZ) * relief;
-        float shade = 1f + Math.max(-1f, Math.min(1f, facingLight)) * EngineSetting.MAP_HILLSHADE_STRENGTH;
+        float shade = 1f + Math.max(-1f, Math.min(1f, facingLight)) * MapSetting.MAP_HILLSHADE_STRENGTH;
 
         return PackedColorUtility.scale(baseColor, shade);
     }
@@ -59,12 +57,12 @@ public final class MapShadeUtility extends EngineUtility {
 
     public static int shadeWater(int floorColor, float depthBlocks) {
 
-        float deep = SkyColorUtility.smoothstep(0f, EngineSetting.MAP_WATER_DEEP_BLOCKS, depthBlocks);
-        float clear = 1f - SkyColorUtility.smoothstep(0f, EngineSetting.MAP_WATER_CLEAR_BLOCKS, depthBlocks);
+        float deep = SkyColorUtility.smoothstep(0f, MapSetting.MAP_WATER_DEEP_BLOCKS, depthBlocks);
+        float clear = 1f - SkyColorUtility.smoothstep(0f, MapSetting.MAP_WATER_CLEAR_BLOCKS, depthBlocks);
         int waterColor = PackedColorUtility.mix(
-                EngineSetting.MAP_COLOR_WATER_SHALLOW, EngineSetting.MAP_COLOR_WATER_DEEP, deep);
+                MapSetting.MAP_COLOR_WATER_SHALLOW, MapSetting.MAP_COLOR_WATER_DEEP, deep);
 
-        return PackedColorUtility.mix(waterColor, floorColor, clear * EngineSetting.MAP_WATER_FLOOR_SHARE);
+        return PackedColorUtility.mix(waterColor, floorColor, clear * MapSetting.MAP_WATER_FLOOR_SHARE);
     }
 
     // Texel \\
@@ -73,9 +71,9 @@ public final class MapShadeUtility extends EngineUtility {
 
         int offset = texel * EngineSetting.COLOR_CHANNEL_COUNT;
 
-        pixels[offset] = (byte) PackedColorUtility.red(color);
-        pixels[offset + 1] = (byte) PackedColorUtility.green(color);
-        pixels[offset + 2] = (byte) PackedColorUtility.blue(color);
-        pixels[offset + 3] = (byte) EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+        pixels[offset + EngineSetting.RGBA_RED_OFFSET] = (byte) PackedColorUtility.red(color);
+        pixels[offset + EngineSetting.RGBA_GREEN_OFFSET] = (byte) PackedColorUtility.green(color);
+        pixels[offset + EngineSetting.RGBA_BLUE_OFFSET] = (byte) PackedColorUtility.blue(color);
+        pixels[offset + EngineSetting.RGBA_ALPHA_OFFSET] = (byte) EngineSetting.PACKED_COLOR_CHANNEL_MASK;
     }
 }

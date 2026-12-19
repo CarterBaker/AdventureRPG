@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.layout;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 
 public enum LayoutRoadKind {
 
@@ -13,9 +13,9 @@ public enum LayoutRoadKind {
      * to a street.
      */
 
-    STREET(EngineSetting.CONSTRUCT_TAG_STREET),
-    ROAD(EngineSetting.CONSTRUCT_TAG_ROAD),
-    PATH(EngineSetting.CONSTRUCT_TAG_PATH);
+    STREET(WorldSetting.CONSTRUCT_TAG_STREET),
+    ROAD(WorldSetting.CONSTRUCT_TAG_ROAD),
+    PATH(WorldSetting.CONSTRUCT_TAG_PATH);
 
     private static final LayoutRoadKind[] VALUES = values();
 

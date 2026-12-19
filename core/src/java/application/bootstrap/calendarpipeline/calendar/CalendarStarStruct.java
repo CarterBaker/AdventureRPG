@@ -1,6 +1,6 @@
 package application.bootstrap.calendarpipeline.calendar;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class CalendarStarStruct extends StructPackage {
@@ -51,7 +51,7 @@ public class CalendarStarStruct extends StructPackage {
         // Calculated
         this.temperatureScale = (float) Math.pow(
                 luminosity / ((double) distance * distance),
-                EngineSetting.STAR_TEMPERATURE_EXPONENT);
+                WorldSetting.STAR_TEMPERATURE_EXPONENT);
         this.apparentScale = 1f / distance;
     }
 

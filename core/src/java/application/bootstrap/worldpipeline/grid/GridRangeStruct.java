@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.grid;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class GridRangeStruct extends StructPackage {
@@ -19,6 +20,8 @@ public class GridRangeStruct extends StructPackage {
 
     // Range
     private int renderDistance;
+    private int renderHalf;
+    private float renderRadius;
     private int treeDetailDistance;
     private float macroReachBlocks;
     private float treeModelBlocks;
@@ -34,30 +37,39 @@ public class GridRangeStruct extends StructPackage {
             int treeSharedLevel) {
 
         this.renderDistance = renderDistance;
+        this.renderHalf = renderDistance / EngineSetting.RADIUS_SIDES;
+        this.renderRadius = renderDistance * EngineSetting.HALF;
         this.treeDetailDistance = treeDetailDistance;
         this.macroReachBlocks = macroReachBlocks;
         this.treeModelBlocks = treeModelBlocks;
         this.treeSharedLevel = treeSharedLevel;
     }
 
-    public void copy(GridRangeStruct range) {
+    public void copy(GridRangeStruct gridRangeStruct) {
         set(
-                range.renderDistance,
-                range.treeDetailDistance,
-                range.macroReachBlocks,
-                range.treeModelBlocks,
-                range.treeSharedLevel);
+                gridRangeStruct.renderDistance,
+                gridRangeStruct.treeDetailDistance,
+                gridRangeStruct.macroReachBlocks,
+                gridRangeStruct.treeModelBlocks,
+                gridRangeStruct.treeSharedLevel);
     }
 
-    // True when a grid laid for this range needs no new layout to stand for the other
-    public boolean matchesLayout(GridRangeStruct range) {
-        return renderDistance == range.renderDistance && macroReachBlocks == range.macroReachBlocks;
+    public boolean matchesLayout(GridRangeStruct gridRangeStruct) {
+        return renderDistance == gridRangeStruct.renderDistance && macroReachBlocks == gridRangeStruct.macroReachBlocks;
     }
 
     // Accessible \\
 
     public int getRenderDistance() {
         return renderDistance;
+    }
+
+    public int getRenderHalf() {
+        return renderHalf;
+    }
+
+    public float getRenderRadius() {
+        return renderRadius;
     }
 
     public int getTreeDetailDistance() {

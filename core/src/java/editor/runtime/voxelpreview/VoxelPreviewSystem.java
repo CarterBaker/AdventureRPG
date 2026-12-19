@@ -148,15 +148,15 @@ public class VoxelPreviewSystem extends SystemPackage implements ViewCameraSubje
 
         extend(x + 1, y + 1, z + 1);
 
-        if (mask == SubBlockUtility.MASK_FULL) {
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL) {
             grid.fillBlock(x, y, z, part, false);
             return;
         }
 
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int half = resolution / SubBlockUtility.DIVISIONS;
+        int half = resolution / EngineSetting.SUB_BLOCK_DIVISIONS;
 
-        for (int octant = 0; octant < SubBlockUtility.OCTANT_COUNT; octant++) {
+        for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
             if (!SubBlockUtility.hasOctant(mask, octant))
                 continue;

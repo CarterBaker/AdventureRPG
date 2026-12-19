@@ -10,7 +10,7 @@ public enum TreeStandIn {
      * tier to the next.
      */
 
-    FACETED, // Each crown lump a many-sided faceted dome or cone over a tapered four-sided trunk
-    PLAIN, // Each crown lump a four-sided diamond or spire over a tapered three-sided trunk
-    SPIRE // The whole crown one four-sided diamond or spire whose foot reaches down to the root
+    FACETED,
+    PLAIN,
+    SPIRE
 }

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import engine.root.EngineSetting;
@@ -46,29 +47,29 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
                 ArpgUtility.validateString(placementArpg, "kind"), WorldPlacementKind.class);
         String name = ArpgUtility.validateString(placementArpg, "name");
         int quarterTurns = ArpgUtility.getInt(placementArpg, "rotation", 0);
-        int layout = ArpgUtility.getInt(placementArpg, "layout", EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL);
+        int layout = ArpgUtility.getInt(placementArpg, "layout", WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL);
         float height = ArpgUtility.getFloat(placementArpg, "height", 0f);
         float yaw = ArpgUtility.getFloat(placementArpg, "yaw", 0f);
         float pitch = ArpgUtility.getFloat(placementArpg, "pitch", 0f);
 
-        if (quarterTurns < 0 || quarterTurns >= EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT)
+        if (quarterTurns < 0 || quarterTurns >= WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has rotation " + quarterTurns
-                    + " — rotation must be between 0 and " + (EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1)
+                    + " — rotation must be between 0 and " + (WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1)
                     + " clockwise quarter turns.");
 
-        if (layout < EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL || layout > EngineSetting.WORLD_PLACEMENT_LAYOUT_MAX)
+        if (layout < WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL || layout > WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has layout " + layout
-                    + " — layout must be between " + EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL + " and "
-                    + EngineSetting.WORLD_PLACEMENT_LAYOUT_MAX + ", 0 growing the layout its cell would.");
+                    + " — layout must be between " + WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL + " and "
+                    + WorldSetting.WORLD_PLACEMENT_LAYOUT_MAX + ", 0 growing the layout its cell would.");
 
-        if (height < 0f || height > EngineSetting.MENU_CAMERA_HEIGHT_MAX)
+        if (height < 0f || height > WorldSetting.MENU_CAMERA_HEIGHT_MAX)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has height " + height
-                    + " — height must be between 0 and " + EngineSetting.MENU_CAMERA_HEIGHT_MAX
+                    + " — height must be between 0 and " + WorldSetting.MENU_CAMERA_HEIGHT_MAX
                     + " blocks above the ground.");
 
-        if (yaw < 0f || yaw >= EngineSetting.MENU_CAMERA_YAW_TURN)
+        if (yaw < 0f || yaw >= WorldSetting.MENU_CAMERA_YAW_TURN)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has yaw " + yaw
-                    + " — yaw must be at least 0 and below " + EngineSetting.MENU_CAMERA_YAW_TURN + " degrees.");
+                    + " — yaw must be at least 0 and below " + WorldSetting.MENU_CAMERA_YAW_TURN + " degrees.");
 
         if (Math.abs(pitch) > EngineSetting.CAMERA_MAX_PITCH_DEGREES)
             throwException("World \"" + worldName + "\" placement of \"" + name + "\" has pitch " + pitch
@@ -83,7 +84,7 @@ public final class WorldPlacementArpgUtility extends EngineUtility {
                 ArpgUtility.validateInt(placementArpg, "x"),
                 ArpgUtility.validateInt(placementArpg, "z"),
                 quarterTurns,
-                ArpgUtility.getInt(placementArpg, "y", EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
+                ArpgUtility.getInt(placementArpg, "y", WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND),
                 height,
                 yaw,
                 pitch);

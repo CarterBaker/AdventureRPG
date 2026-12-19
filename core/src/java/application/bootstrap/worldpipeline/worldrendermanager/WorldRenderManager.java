@@ -12,6 +12,7 @@ import application.bootstrap.geometrypipeline.quadbuffer.QuadBufferInstance;
 import application.bootstrap.geometrypipeline.quadbuffermanager.QuadBufferManager;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.geometrypipeline.vao.VAOHandle;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -20,6 +21,7 @@ import application.bootstrap.shaderpipeline.texture.TextureTileSetStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shaderpipeline.ubo.UBOInstance;
 import application.bootstrap.weatherpipeline.cloudmanager.CloudManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.grid.WaterTargetStruct;
@@ -102,7 +104,7 @@ public class WorldRenderManager extends ManagerPackage {
     private Long2ObjectOpenHashMap<Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>>> megaEntries;
     private LongOpenHashSet emptyChunks;
 
-    // Texture Users — the texture user of every chunk whose terrain, and whose trees, are on the GPU
+    // Texture Users
     private Long2IntOpenHashMap chunkTextureUsers;
     private Long2IntOpenHashMap treeTextureUsers;
 
@@ -113,16 +115,16 @@ public class WorldRenderManager extends ManagerPackage {
     private LongOpenHashSet drawnChunkTrees;
     private int treeDrawnRevision;
 
-    // Tree Fades — every fade step's value for the look rising in and the look falling away, boxed once
+    // Tree Fades
     private Float[] treeFadeRising;
     private Float[] treeFadeFalling;
 
-    // Stand-In — resolved once per grid per frame
+    // Stand-In
     private LongOpenHashSet resolvedStandIns;
     private LongOpenHashSet standInMegas;
 
-    // Water — resolved once per grid per frame
-    private FBOInstance waterFbo;
+    // Water
+    private FBOInstance waterFBOInstance;
     private int waterSceneColorTexture;
     private int waterSceneDepthTexture;
     private int waterSkyColorTexture;
@@ -136,7 +138,7 @@ public class WorldRenderManager extends ManagerPackage {
     private int renderEntryPoolMax;
 
     // Scratch
-    private QuadPacketInstance chunkStaging;
+    private QuadPacketInstance chunkStagingQuadPacketInstance;
     private IntOpenHashSet seenMaterials;
     private FloatArrayList emptyVertices;
     private ShortArrayList emptyIndices;
@@ -147,7 +149,7 @@ public class WorldRenderManager extends ManagerPackage {
     // Drawn State
     private int drawnRevision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -175,15 +177,14 @@ public class WorldRenderManager extends ManagerPackage {
         this.drawnChunkTrees = new LongOpenHashSet();
 
         // Tree Fades
-        this.treeFadeRising = new Float[EngineSetting.TREE_FADE_STEPS + 1];
-        this.treeFadeFalling = new Float[EngineSetting.TREE_FADE_STEPS + 1];
+        this.treeFadeRising = new Float[WorldSetting.TREE_FADE_STEPS + 1];
+        this.treeFadeFalling = new Float[WorldSetting.TREE_FADE_STEPS + 1];
 
-        // The new look rises over the first half while the old stands whole, then the old falls away over the
-        // second, so two looks whose leaves cover different pixels never both stand half drawn
-        for (int step = 0; step <= EngineSetting.TREE_FADE_STEPS; step++) {
-            float share = (float) step / EngineSetting.TREE_FADE_STEPS;
-            treeFadeRising[step] = 1f - Math.min(1f, share * 2f);
-            treeFadeFalling[step] = -Math.max(0f, share * 2f - 1f);
+        for (int step = 0; step <= WorldSetting.TREE_FADE_STEPS; step++) {
+            float share = (float) step / WorldSetting.TREE_FADE_STEPS;
+
+            treeFadeRising[step] = 1f - Math.min(1f, share * EngineSetting.HALVES_PER_WHOLE);
+            treeFadeFalling[step] = -Math.max(0f, share * EngineSetting.HALVES_PER_WHOLE - 1f);
         }
 
         // Stand-In
@@ -194,10 +195,10 @@ public class WorldRenderManager extends ManagerPackage {
         this.materialID2RenderEntryPool = new Int2ObjectOpenHashMap<>();
         this.materialEntriesPool = new ObjectArrayList<>();
         this.bucketListPool = new ObjectArrayList<>();
-        this.renderEntryPoolMax = EngineSetting.WORLD_RENDER_ENTRY_POOL_MAX_PER_MATERIAL;
+        this.renderEntryPoolMax = WorldSetting.WORLD_RENDER_ENTRY_POOL_MAX_PER_MATERIAL;
 
         // Scratch
-        this.chunkStaging = create(QuadPacketInstance.class);
+        this.chunkStagingQuadPacketInstance = create(QuadPacketInstance.class);
         this.seenMaterials = new IntOpenHashSet();
         this.emptyVertices = new FloatArrayList();
         this.emptyIndices = new ShortArrayList();
@@ -208,6 +209,7 @@ public class WorldRenderManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.materialManager = get(MaterialManager.class);
         this.modelManager = get(ModelManager.class);
         this.meshManager = get(MeshManager.class);
@@ -220,6 +222,7 @@ public class WorldRenderManager extends ManagerPackage {
 
     @Override
     protected void lateUpdate() {
+
         advanceTreeFades(chunkTrees);
         advanceTreeFades(megaTrees);
         renderWorld();
@@ -238,127 +241,134 @@ public class WorldRenderManager extends ManagerPackage {
 
         for (int g = 0; g < gridCount; g++) {
 
-            GridInstance grid = (GridInstance) gridElements[g];
+            GridInstance gridInstance = (GridInstance) gridElements[g];
 
-            WindowInstance window = grid.getWindowInstance();
-            FBOInstance worldFbo = grid.getRenderTargetFbo();
+            WindowInstance windowInstance = gridInstance.getWindowInstance();
+            FBOInstance worldFBOInstance = gridInstance.getRenderTargetFbo();
 
-            if (window == null || worldFbo == null)
+            if (windowInstance == null || worldFBOInstance == null)
                 continue;
 
-            frustumCullingSystem.refresh(grid);
-            resolveWaterTarget(grid);
+            frustumCullingSystem.refresh(gridInstance);
+            resolveWaterTarget(gridInstance);
 
-            macroRenderSystem.renderGridMacros(grid, window, worldFbo);
+            macroRenderSystem.renderGridMacros(gridInstance, windowInstance, worldFBOInstance);
 
-            if (waterFbo != null)
-                macroWaterRenderSystem.renderGridWater(grid, window);
+            if (waterFBOInstance != null)
+                macroWaterRenderSystem.renderGridWater(gridInstance, windowInstance);
 
-            renderGridMegas(grid, window, worldFbo);
-            renderGridChunks(grid, window, worldFbo);
+            renderGridMegas(gridInstance, windowInstance, worldFBOInstance);
+            renderGridChunks(gridInstance, windowInstance, worldFBOInstance);
         }
     }
 
-    private void renderGridMegas(GridInstance grid, WindowInstance window, FBOInstance worldFbo) {
+    private void renderGridMegas(
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
-        Long2ObjectLinkedOpenHashMap<GridSlotHandle> megaQueue = grid.getMegaRenderQueue();
+        Long2ObjectLinkedOpenHashMap<GridSlotHandle> megaQueue = gridInstance.getMegaRenderQueue();
         ObjectIterator<Long2ObjectMap.Entry<GridSlotHandle>> iterator = megaQueue.long2ObjectEntrySet().fastIterator();
 
         while (iterator.hasNext()) {
 
             Long2ObjectMap.Entry<GridSlotHandle> queued = iterator.next();
             long coordinate = queued.getLongKey();
-            GridSlotHandle slot = queued.getValue();
+            GridSlotHandle gridSlotHandle = queued.getValue();
 
-            if (!frustumCullingSystem.isMegaVisible(slot))
+            if (!frustumCullingSystem.isMegaVisible(gridSlotHandle))
                 continue;
 
             Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries = megaEntries.get(coordinate);
 
             if (materialEntries == null) {
-                renderCoveredChunksIndividually(slot, grid, window, worldFbo);
+                renderCoveredChunksIndividually(gridSlotHandle, gridInstance, windowInstance, worldFBOInstance);
                 continue;
             }
 
-            pushEntries(materialEntries, slot.getSlotUBO(), grid, worldFbo, window);
+            pushEntries(materialEntries, gridSlotHandle.getSlotUBO(), gridInstance, worldFBOInstance, windowInstance);
 
             if (drawnMegaTrees.contains(coordinate)) {
-                pushTrees(megaTrees, coordinate, slot.getSlotUBO(), grid, worldFbo, window);
-                pushCoveredChunkFades(slot, grid, window, worldFbo);
+                pushTrees(megaTrees, coordinate, gridSlotHandle.getSlotUBO(), gridInstance, worldFBOInstance,
+                        windowInstance);
+                pushCoveredChunkFades(gridSlotHandle, gridInstance, windowInstance, worldFBOInstance);
             } else
-                pushCoveredChunkTrees(slot, grid, window, worldFbo);
+                pushCoveredChunkTrees(gridSlotHandle, gridInstance, windowInstance, worldFBOInstance);
         }
     }
 
-    // The trees a mega's chunks drew before handing them to the mega, falling away over its stand-ins
     private void pushCoveredChunkFades(
-            GridSlotHandle megaSlot,
-            GridInstance grid,
-            WindowInstance window,
-            FBOInstance worldFbo) {
+            GridSlotHandle megaGridSlotHandle,
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
         if (chunkTrees.fadingEntries.isEmpty())
             return;
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = megaSlot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = megaGridSlotHandle.getCoveredSlots();
 
         for (int i = 0; i < coveredSlots.size(); i++) {
 
-            GridSlotHandle coveredSlot = coveredSlots.get(i);
-            long chunkCoordinate = coveredSlot.getChunkCoordinate();
+            GridSlotHandle coveredGridSlotHandle = coveredSlots.get(i);
+            long chunkCoordinate = coveredGridSlotHandle.getChunkCoordinate();
 
             if (!chunkTrees.fadingEntries.containsKey(chunkCoordinate)
-                    || !frustumCullingSystem.isChunkVisible(coveredSlot))
+                    || !frustumCullingSystem.isChunkVisible(coveredGridSlotHandle))
                 continue;
 
             pushFadingTrees(
                     chunkTrees, chunkCoordinate, resolveTreeFadeStep(chunkTrees, chunkCoordinate),
-                    coveredSlot.getSlotUBO(), grid, worldFbo, window);
+                    coveredGridSlotHandle.getSlotUBO(), gridInstance, worldFBOInstance, windowInstance);
         }
     }
 
-    // A mega whose stand-ins are not on the GPU yet shows whatever trees its chunks still hold
     private void pushCoveredChunkTrees(
-            GridSlotHandle megaSlot,
-            GridInstance grid,
-            WindowInstance window,
-            FBOInstance worldFbo) {
+            GridSlotHandle megaGridSlotHandle,
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = megaSlot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = megaGridSlotHandle.getCoveredSlots();
 
         for (int i = 0; i < coveredSlots.size(); i++) {
 
-            GridSlotHandle coveredSlot = coveredSlots.get(i);
+            GridSlotHandle coveredGridSlotHandle = coveredSlots.get(i);
 
-            if (frustumCullingSystem.isChunkVisible(coveredSlot))
-                pushTrees(chunkTrees, coveredSlot.getChunkCoordinate(), coveredSlot.getSlotUBO(), grid,
-                        worldFbo, window);
+            if (frustumCullingSystem.isChunkVisible(coveredGridSlotHandle))
+                pushTrees(chunkTrees, coveredGridSlotHandle.getChunkCoordinate(), coveredGridSlotHandle.getSlotUBO(),
+                        gridInstance,
+                        worldFBOInstance, windowInstance);
         }
     }
 
     private void renderCoveredChunksIndividually(
-            GridSlotHandle megaSlot,
-            GridInstance grid,
-            WindowInstance window,
-            FBOInstance worldFbo) {
+            GridSlotHandle megaGridSlotHandle,
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = megaSlot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = megaGridSlotHandle.getCoveredSlots();
 
         for (int i = 0; i < coveredSlots.size(); i++) {
 
-            GridSlotHandle coveredSlot = coveredSlots.get(i);
+            GridSlotHandle coveredGridSlotHandle = coveredSlots.get(i);
 
-            if (!frustumCullingSystem.isChunkVisible(coveredSlot))
+            if (!frustumCullingSystem.isChunkVisible(coveredGridSlotHandle))
                 continue;
 
-            pushChunk(coveredSlot.getChunkCoordinate(), coveredSlot.getSlotUBO(), grid, worldFbo, window);
+            pushChunk(coveredGridSlotHandle.getChunkCoordinate(), coveredGridSlotHandle.getSlotUBO(), gridInstance,
+                    worldFBOInstance, windowInstance);
         }
     }
 
-    private void renderGridChunks(GridInstance grid, WindowInstance window, FBOInstance worldFbo) {
+    private void renderGridChunks(
+            GridInstance gridInstance,
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
-        Long2ObjectLinkedOpenHashMap<GridSlotHandle> chunkQueue = grid.getChunkRenderQueue();
-        Long2ObjectLinkedOpenHashMap<GridSlotHandle> megaQueue = grid.getMegaRenderQueue();
+        Long2ObjectLinkedOpenHashMap<GridSlotHandle> chunkQueue = gridInstance.getChunkRenderQueue();
+        Long2ObjectLinkedOpenHashMap<GridSlotHandle> megaQueue = gridInstance.getMegaRenderQueue();
         ObjectIterator<Long2ObjectMap.Entry<GridSlotHandle>> iterator = chunkQueue.long2ObjectEntrySet().fastIterator();
 
         resolvedStandIns.clear();
@@ -368,29 +378,28 @@ public class WorldRenderManager extends ManagerPackage {
 
             Long2ObjectMap.Entry<GridSlotHandle> queued = iterator.next();
             long coordinate = queued.getLongKey();
-            GridSlotHandle slot = queued.getValue();
+            GridSlotHandle gridSlotHandle = queued.getValue();
             long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(coordinate);
 
             if (megaQueue.containsKey(megaCoordinate))
                 continue;
 
-            if (renderStandInMega(grid, megaCoordinate, window, worldFbo))
+            if (renderStandInMega(gridInstance, megaCoordinate, windowInstance, worldFBOInstance))
                 continue;
 
-            if (!frustumCullingSystem.isChunkVisible(slot))
+            if (!frustumCullingSystem.isChunkVisible(gridSlotHandle))
                 continue;
 
-            pushChunk(coordinate, slot.getSlotUBO(), grid, worldFbo, window);
+            pushChunk(coordinate, gridSlotHandle.getSlotUBO(), gridInstance, worldFBOInstance, windowInstance);
         }
     }
 
-    // A chunk drawn on its own, its trees with it once its ground is on the GPU — ground with no geometry included
     private void pushChunk(
             long coordinate,
-            UBOInstance slotUBO,
-            GridInstance grid,
-            FBOInstance worldFbo,
-            WindowInstance window) {
+            UBOInstance slotUBOInstance,
+            GridInstance gridInstance,
+            FBOInstance worldFBOInstance,
+            WindowInstance windowInstance) {
 
         Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries = chunkEntries.get(coordinate);
 
@@ -398,68 +407,66 @@ public class WorldRenderManager extends ManagerPackage {
             return;
 
         if (materialEntries != null)
-            pushEntries(materialEntries, slotUBO, grid, worldFbo, window);
+            pushEntries(materialEntries, slotUBOInstance, gridInstance, worldFBOInstance, windowInstance);
 
-        pushTrees(chunkTrees, coordinate, slotUBO, grid, worldFbo, window);
+        pushTrees(chunkTrees, coordinate, slotUBOInstance, gridInstance, worldFBOInstance, windowInstance);
     }
 
-    // A standing-in mega is drawn once, the first time one of its chunks comes up, and covers all of them
     private boolean renderStandInMega(
-            GridInstance grid,
+            GridInstance gridInstance,
             long megaCoordinate,
-            WindowInstance window,
-            FBOInstance worldFbo) {
+            WindowInstance windowInstance,
+            FBOInstance worldFBOInstance) {
 
         if (!resolvedStandIns.add(megaCoordinate))
             return standInMegas.contains(megaCoordinate);
 
-        if (!isMegaStandingIn(grid, megaCoordinate))
+        if (!isMegaStandingIn(gridInstance, megaCoordinate))
             return false;
 
         standInMegas.add(megaCoordinate);
 
-        GridSlotHandle megaSlot = grid.getGridSlotForChunk(megaCoordinate);
+        GridSlotHandle megaGridSlotHandle = gridInstance.getGridSlotForChunk(megaCoordinate);
 
-        if (frustumCullingSystem.isMegaVisible(megaSlot)) {
-            pushEntries(megaEntries.get(megaCoordinate), megaSlot.getSlotUBO(), grid, worldFbo, window);
-            pushTrees(megaTrees, megaCoordinate, megaSlot.getSlotUBO(), grid, worldFbo, window);
+        if (frustumCullingSystem.isMegaVisible(megaGridSlotHandle)) {
+            pushEntries(megaEntries.get(megaCoordinate), megaGridSlotHandle.getSlotUBO(), gridInstance,
+                    worldFBOInstance, windowInstance);
+            pushTrees(megaTrees, megaCoordinate, megaGridSlotHandle.getSlotUBO(), gridInstance, worldFBOInstance,
+                    windowInstance);
         }
 
         return true;
     }
 
-    // The trees standing on a chunk or mega, when it has any on the GPU, and those it drew before its last redraw
-    // while they are still falling away
     private void pushTrees(
             TreeEntries trees,
             long coordinate,
-            UBOInstance slotUBO,
-            GridInstance grid,
-            FBOInstance worldFbo,
-            WindowInstance window) {
+            UBOInstance slotUBOInstance,
+            GridInstance gridInstance,
+            FBOInstance worldFBOInstance,
+            WindowInstance windowInstance) {
 
         int step = resolveTreeFadeStep(trees, coordinate);
         Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries = trees.entries.get(coordinate);
 
         if (materialEntries != null) {
             applyTreeFade(materialEntries, treeFadeRising[step]);
-            pushEntries(materialEntries, slotUBO, grid, worldFbo, window);
+            pushEntries(materialEntries, slotUBOInstance, gridInstance, worldFBOInstance, windowInstance);
         }
 
-        pushFadingTrees(trees, coordinate, step, slotUBO, grid, worldFbo, window);
+        pushFadingTrees(trees, coordinate, step, slotUBOInstance, gridInstance, worldFBOInstance, windowInstance);
     }
 
-    // The trees a chunk or mega drew before its last redraw, while their fade has steps left to run
     private void pushFadingTrees(
             TreeEntries trees,
             long coordinate,
             int step,
-            UBOInstance slotUBO,
-            GridInstance grid,
-            FBOInstance worldFbo,
-            WindowInstance window) {
+            UBOInstance slotUBOInstance,
+            GridInstance gridInstance,
+            FBOInstance worldFBOInstance,
+            WindowInstance windowInstance) {
 
-        if (step == EngineSetting.TREE_FADE_STEPS)
+        if (step == WorldSetting.TREE_FADE_STEPS)
             return;
 
         Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> fadingEntries = trees.fadingEntries.get(coordinate);
@@ -468,15 +475,15 @@ public class WorldRenderManager extends ManagerPackage {
             return;
 
         applyTreeFade(fadingEntries, treeFadeFalling[step]);
-        pushEntries(fadingEntries, slotUBO, grid, worldFbo, window);
+        pushEntries(fadingEntries, slotUBOInstance, gridInstance, worldFBOInstance, windowInstance);
     }
 
     private void pushEntries(
             Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries,
-            UBOInstance slotUBO,
-            GridInstance grid,
-            FBOInstance worldFbo,
-            WindowInstance window) {
+            UBOInstance slotUBOInstance,
+            GridInstance gridInstance,
+            FBOInstance worldFBOInstance,
+            WindowInstance windowInstance) {
 
         ObjectIterator<Int2ObjectMap.Entry<ObjectArrayList<RenderEntry>>> iterator = materialEntries
                 .int2ObjectEntrySet()
@@ -489,12 +496,13 @@ public class WorldRenderManager extends ManagerPackage {
             for (int i = 0; i < bucketList.size(); i++) {
 
                 RenderEntry entry = bucketList.get(i);
-                entry.modelInstance.getMaterial().setUBO(slotUBO);
+
+                entry.modelInstance.getMaterial().setUBO(slotUBOInstance);
 
                 if (entry.usesOceanData)
-                    pushWaterModel(entry.modelInstance, grid, window);
+                    pushWaterModel(entry.modelInstance, gridInstance, windowInstance);
                 else
-                    pushSurfaceModel(entry.modelInstance, grid, worldFbo, window);
+                    pushSurfaceModel(entry.modelInstance, gridInstance, worldFBOInstance, windowInstance);
             }
         }
     }
@@ -503,82 +511,82 @@ public class WorldRenderManager extends ManagerPackage {
 
     void pushSurfaceModel(
             ModelInstance modelInstance,
-            GridInstance grid,
-            FBOInstance worldFbo,
-            WindowInstance window) {
+            GridInstance gridInstance,
+            FBOInstance worldFBOInstance,
+            WindowInstance windowInstance) {
 
-        MaterialInstance material = modelInstance.getMaterial();
+        MaterialInstance materialInstance = modelInstance.getMaterial();
 
-        if (material.getUniform(EngineSetting.UNIFORM_CLOUD_NOISE) != null) {
-            material.setUniform(EngineSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
-            material.setUBO(grid.getSunLightUBO());
-            material.setUBO(grid.getWeatherMapUBO());
+        if (materialInstance.getUniform(EngineSetting.UNIFORM_CLOUD_NOISE) != null) {
+            materialInstance.setUniform(EngineSetting.UNIFORM_CLOUD_NOISE, cloudManager.getCloudNoiseTexture());
+            materialInstance.setUBO(gridInstance.getSunLightUBO());
+            materialInstance.setUBO(gridInstance.getWeatherMapUBO());
         }
 
-        renderManager.pushRenderCall(modelInstance, worldFbo, EngineSetting.DEFAULT_RENDER_DEPTH, window);
+        renderManager.pushRenderCall(modelInstance, worldFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+                windowInstance);
     }
 
     // Water \\
 
-    private void resolveWaterTarget(GridInstance grid) {
+    private void resolveWaterTarget(GridInstance gridInstance) {
 
-        WaterTargetStruct waterTarget = grid.getWaterTarget();
+        WaterTargetStruct waterTargetStruct = gridInstance.getWaterTarget();
 
-        if (waterTarget == null) {
-            waterFbo = null;
+        if (waterTargetStruct == null) {
+            waterFBOInstance = null;
             return;
         }
 
-        waterFbo = waterTarget.getWaterFbo();
-        waterSceneColorTexture = waterTarget.getSceneColorTexture();
-        waterSceneDepthTexture = waterTarget.getSceneDepthTexture();
-        waterSkyColorTexture = waterTarget.getSkyColorTexture();
-        waterCloudColorTexture = waterTarget.getCloudColorTexture();
-        waterCloudDistanceTexture = waterTarget.getCloudDistanceTexture();
+        waterFBOInstance = waterTargetStruct.getWaterFbo();
+        waterSceneColorTexture = waterTargetStruct.getSceneColorTexture();
+        waterSceneDepthTexture = waterTargetStruct.getSceneDepthTexture();
+        waterSkyColorTexture = waterTargetStruct.getSkyColorTexture();
+        waterCloudColorTexture = waterTargetStruct.getCloudColorTexture();
+        waterCloudDistanceTexture = waterTargetStruct.getCloudDistanceTexture();
     }
 
-    void pushWaterModel(ModelInstance modelInstance, GridInstance grid, WindowInstance window) {
+    void pushWaterModel(ModelInstance modelInstance, GridInstance gridInstance, WindowInstance windowInstance) {
 
-        if (waterFbo == null)
+        if (waterFBOInstance == null)
             return;
 
-        MaterialInstance material = modelInstance.getMaterial();
+        MaterialInstance materialInstance = modelInstance.getMaterial();
 
-        material.setUBO(grid.getOceanDataUBO());
-        material.setUBO(grid.getSunLightUBO());
-        material.setUBO(grid.getMoonLightUBO());
-        material.setUBO(grid.getSkyColorUBO());
+        materialInstance.setUBO(gridInstance.getOceanDataUBO());
+        materialInstance.setUBO(gridInstance.getSunLightUBO());
+        materialInstance.setUBO(gridInstance.getMoonLightUBO());
+        materialInstance.setUBO(gridInstance.getSkyColorUBO());
 
-        material.setUniform(EngineSetting.UNIFORM_WATER_SCENE_COLOR, waterSceneColorTexture);
-        material.setUniform(EngineSetting.UNIFORM_WATER_SCENE_DEPTH, waterSceneDepthTexture);
-        material.setUniform(EngineSetting.UNIFORM_WATER_SKY_COLOR, waterSkyColorTexture);
-        material.setUniform(EngineSetting.UNIFORM_WATER_CLOUD_COLOR, waterCloudColorTexture);
-        material.setUniform(EngineSetting.UNIFORM_WATER_CLOUD_DISTANCE, waterCloudDistanceTexture);
+        materialInstance.setUniform(OceanSetting.UNIFORM_WATER_SCENE_COLOR, waterSceneColorTexture);
+        materialInstance.setUniform(OceanSetting.UNIFORM_WATER_SCENE_DEPTH, waterSceneDepthTexture);
+        materialInstance.setUniform(OceanSetting.UNIFORM_WATER_SKY_COLOR, waterSkyColorTexture);
+        materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_COLOR, waterCloudColorTexture);
+        materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_DISTANCE, waterCloudDistanceTexture);
 
-        renderManager.pushRenderCall(modelInstance, waterFbo, EngineSetting.DEFAULT_RENDER_DEPTH, window);
+        renderManager.pushRenderCall(modelInstance, waterFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+                windowInstance);
     }
 
     // Update \\
 
-    // A merged chunk with no geometry is rendered as nothing, so it never stalls a handoff or retries its upload
     public boolean addChunkInstance(ChunkInstance chunkInstance) {
 
         long coordinate = chunkInstance.getCoordinate();
 
-        chunkInstance.assemble(chunkStaging);
+        chunkInstance.assemble(chunkStagingQuadPacketInstance);
 
-        if (chunkStaging.getState() != DynamicPacketState.EMPTY) {
+        if (chunkStagingQuadPacketInstance.getState() != DynamicPacketState.EMPTY) {
 
             if (emptyChunks.remove(coordinate))
                 drawnRevision++;
 
-            boolean drawn = updateQuadEntries(coordinate, chunkStaging, chunkEntries);
+            boolean drawn = updateQuadEntries(coordinate, chunkStagingQuadPacketInstance, chunkEntries);
 
             if (drawn)
-                updateTextureUser(chunkTextureUsers, coordinate, chunkStaging.getTiles());
+                updateTextureUser(chunkTextureUsers, coordinate, chunkStagingQuadPacketInstance.getTiles());
 
-            chunkStaging.clear();
-
+            chunkStagingQuadPacketInstance.clear();
             return drawn;
         }
 
@@ -601,11 +609,9 @@ public class WorldRenderManager extends ManagerPackage {
 
     // Trees \\
 
-    // A chunk's tree packet on the GPU, or its old trees taken down when it holds none — false only when no grid
-    // draws the chunk any more
-    public boolean addChunkTrees(long coordinate, DynamicPacketInstance treePacket) {
+    public boolean addChunkTrees(long coordinate, DynamicPacketInstance treeDynamicPacketInstance) {
 
-        if (!updateTrees(coordinate, treePacket, chunkTrees)) {
+        if (!updateTrees(coordinate, treeDynamicPacketInstance, chunkTrees)) {
 
             if (drawnChunkTrees.remove(coordinate))
                 drawnRevision++;
@@ -618,12 +624,11 @@ public class WorldRenderManager extends ManagerPackage {
             treeDrawnRevision++;
         }
 
-        updateTextureUser(treeTextureUsers, coordinate, treePacket.getTiles());
+        updateTextureUser(treeTextureUsers, coordinate, treeDynamicPacketInstance.getTiles());
 
         return true;
     }
 
-    // A chunk's trees taken down fall away rather than vanish, under whatever draws the ground they stood on next
     public void removeChunkTrees(long coordinate) {
 
         if (drawnChunkTrees.remove(coordinate)) {
@@ -635,9 +640,9 @@ public class WorldRenderManager extends ManagerPackage {
         removeTextureUser(treeTextureUsers, coordinate);
     }
 
-    public boolean addMegaTrees(long coordinate, DynamicPacketInstance treePacket) {
+    public boolean addMegaTrees(long coordinate, DynamicPacketInstance treeDynamicPacketInstance) {
 
-        if (!updateTrees(coordinate, treePacket, megaTrees))
+        if (!updateTrees(coordinate, treeDynamicPacketInstance, megaTrees))
             return false;
 
         if (drawnMegaTrees.add(coordinate)) {
@@ -648,13 +653,11 @@ public class WorldRenderManager extends ManagerPackage {
         return true;
     }
 
-    // True once a mega's stand-ins are on the GPU, none at all included
     public boolean isMegaTreesDrawn(long megaCoordinate) {
         return drawnMegaTrees.contains(megaCoordinate);
     }
 
-    // The trees drawn until now fall away under the new packet's, uploaded into entries of their own
-    private boolean updateTrees(long coordinate, DynamicPacketInstance treePacket, TreeEntries trees) {
+    private boolean updateTrees(long coordinate, DynamicPacketInstance treeDynamicPacketInstance, TreeEntries trees) {
 
         if (!hasGridSlotForChunk(coordinate)) {
             removeTrees(coordinate, trees);
@@ -663,8 +666,8 @@ public class WorldRenderManager extends ManagerPackage {
 
         retireTrees(coordinate, trees);
 
-        if (treePacket.getState() == DynamicPacketState.READY)
-            updateEntries(coordinate, treePacket, trees.entries);
+        if (treeDynamicPacketInstance.getState() == DynamicPacketState.READY)
+            updateEntries(coordinate, treeDynamicPacketInstance, trees.entries);
 
         return true;
     }
@@ -678,8 +681,6 @@ public class WorldRenderManager extends ManagerPackage {
 
     // Tree Fades \\
 
-    // The trees a chunk or mega draws now set falling away from this frame on, any still falling from an earlier
-    // redraw let go at once; with nothing drawn now, a fade already under way runs on for whatever comes next
     private void retireTrees(long coordinate, TreeEntries trees) {
 
         Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries = trees.entries.remove(coordinate);
@@ -698,7 +699,6 @@ public class WorldRenderManager extends ManagerPackage {
         trees.fadeAges.put(coordinate, 0f);
     }
 
-    // Every fade aged by the frame, and the trees of each one that has run its course let go
     private void advanceTreeFades(TreeEntries trees) {
 
         if (trees.fadeAges.isEmpty())
@@ -712,7 +712,7 @@ public class WorldRenderManager extends ManagerPackage {
             Long2FloatMap.Entry fade = iterator.next();
             float age = fade.getFloatValue() + deltaTime;
 
-            if (age < EngineSetting.TREE_FADE_SECONDS) {
+            if (age < WorldSetting.TREE_FADE_SECONDS) {
                 fade.setValue(age);
                 continue;
             }
@@ -722,25 +722,22 @@ public class WorldRenderManager extends ManagerPackage {
         }
     }
 
-    // How far a chunk's or mega's fade has run, in steps of the dither pattern — every step once none is under way
     private int resolveTreeFadeStep(TreeEntries trees, long coordinate) {
 
         float age = trees.fadeAges.get(coordinate);
 
         if (age < 0f)
-            return EngineSetting.TREE_FADE_STEPS;
+            return WorldSetting.TREE_FADE_STEPS;
 
         return resolveTreeFadeStep(age);
     }
 
-    // How far a fade aged this long has run, in steps of the dither pattern, shared with macro terrain's trees
     int resolveTreeFadeStep(float age) {
         return Math.min(
-                (int) (age / EngineSetting.TREE_FADE_SECONDS * EngineSetting.TREE_FADE_STEPS),
-                EngineSetting.TREE_FADE_STEPS);
+                (int) (age / WorldSetting.TREE_FADE_SECONDS * WorldSetting.TREE_FADE_STEPS),
+                WorldSetting.TREE_FADE_STEPS);
     }
 
-    // The fade a look rising in, or one falling away, takes at a step of the dither pattern
     Float getTreeFade(int step, boolean rising) {
         return rising ? treeFadeRising[step] : treeFadeFalling[step];
     }
@@ -757,36 +754,38 @@ public class WorldRenderManager extends ManagerPackage {
 
             for (int i = 0; i < bucketList.size(); i++) {
 
-                MaterialInstance material = bucketList.get(i).modelInstance.getMaterial();
+                MaterialInstance materialInstance = bucketList.get(i).modelInstance.getMaterial();
 
-                if (material.getUniform(EngineSetting.UNIFORM_TREE_FADE) != null)
-                    material.setUniform(EngineSetting.UNIFORM_TREE_FADE, fade);
+                if (materialInstance.getUniform(WorldSetting.UNIFORM_TREE_FADE) != null)
+                    materialInstance.setUniform(WorldSetting.UNIFORM_TREE_FADE, fade);
             }
         }
     }
 
     // Macro \\
 
-    public void placeMacroInstance(MacroChunkInstance macro, GridInstance grid) {
-        macroRenderSystem.placeMacro(macro, grid);
+    public void placeMacroInstance(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
+        macroRenderSystem.placeMacro(macroChunkInstance, gridInstance);
     }
 
-    public void addMacroInstance(MacroChunkInstance macro, GridInstance grid) {
-        macroRenderSystem.uploadMacro(macro);
-        macroWaterRenderSystem.writeMask(macro, grid);
+    public void addMacroInstance(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
+
+        macroRenderSystem.uploadMacro(macroChunkInstance);
+        macroWaterRenderSystem.writeMask(macroChunkInstance, gridInstance);
     }
 
-    public void removeMacroInstance(MacroChunkInstance macro, GridInstance grid) {
-        macroRenderSystem.hideMacro(macro);
-        macroWaterRenderSystem.clearMask(macro, grid);
+    public void removeMacroInstance(MacroChunkInstance macroChunkInstance, GridInstance gridInstance) {
+
+        macroRenderSystem.hideMacro(macroChunkInstance);
+        macroWaterRenderSystem.clearMask(macroChunkInstance, gridInstance);
     }
 
-    public void disposeMacroInstance(MacroChunkInstance macro) {
-        macroRenderSystem.disposeMacro(macro);
+    public void disposeMacroInstance(MacroChunkInstance macroChunkInstance) {
+        macroRenderSystem.disposeMacro(macroChunkInstance);
     }
 
-    public void disposeMacroWater(GridInstance grid) {
-        macroWaterRenderSystem.disposeWater(grid);
+    public void disposeMacroWater(GridInstance gridInstance) {
+        macroWaterRenderSystem.disposeWater(gridInstance);
     }
 
     // Mega Readiness \\
@@ -797,23 +796,22 @@ public class WorldRenderManager extends ManagerPackage {
 
     // Mega Handoff \\
 
-    // A mega outside the queue still on the GPU covers its whole footprint until each queued chunk is uploaded
-    public boolean isMegaStandingIn(GridInstance grid, long megaCoordinate) {
+    public boolean isMegaStandingIn(GridInstance gridInstance, long megaCoordinate) {
 
-        if (grid.getMegaRenderQueue().containsKey(megaCoordinate) || !megaEntries.containsKey(megaCoordinate))
+        if (gridInstance.getMegaRenderQueue().containsKey(megaCoordinate) || !megaEntries.containsKey(megaCoordinate))
             return false;
 
-        GridSlotHandle megaSlot = grid.getGridSlotForChunk(megaCoordinate);
+        GridSlotHandle megaGridSlotHandle = gridInstance.getGridSlotForChunk(megaCoordinate);
 
-        if (megaSlot == null)
+        if (megaGridSlotHandle == null)
             return false;
 
-        ObjectArrayList<GridSlotHandle> coveredSlots = megaSlot.getCoveredSlots();
+        ObjectArrayList<GridSlotHandle> coveredSlots = megaGridSlotHandle.getCoveredSlots();
 
         if (coveredSlots.size() != batchedChunks)
             return false;
 
-        Long2ObjectLinkedOpenHashMap<GridSlotHandle> chunkQueue = grid.getChunkRenderQueue();
+        Long2ObjectLinkedOpenHashMap<GridSlotHandle> chunkQueue = gridInstance.getChunkRenderQueue();
 
         for (int i = 0; i < coveredSlots.size(); i++) {
 
@@ -836,45 +834,40 @@ public class WorldRenderManager extends ManagerPackage {
         return drawnRevision;
     }
 
-    // True once the grid's own trees over a chunk are on the GPU, none at all included — whichever of its chunk or
-    // its mega draws the chunk now — so whatever stood in for them until then yields only once they stand: a first
-    // look stands whole at once, and a redrawn one rises in while the look before it stands whole
-    boolean isChunkTreesShown(GridInstance grid, long chunkCoordinate) {
+    boolean isChunkTreesShown(GridInstance gridInstance, long chunkCoordinate) {
 
-        if (grid.getGridSlotForChunk(chunkCoordinate) == null)
+        if (gridInstance.getGridSlotForChunk(chunkCoordinate) == null)
             return false;
 
         long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
 
-        if (grid.getMegaRenderQueue().containsKey(megaCoordinate) && megaEntries.containsKey(megaCoordinate)
-                || isMegaStandingIn(grid, megaCoordinate))
+        if (gridInstance.getMegaRenderQueue().containsKey(megaCoordinate) && megaEntries.containsKey(megaCoordinate)
+                || isMegaStandingIn(gridInstance, megaCoordinate))
             return drawnMegaTrees.contains(megaCoordinate);
 
         return drawnChunkTrees.contains(chunkCoordinate);
     }
 
-    // True while a chunk's trees are on the GPU, drawn by the chunk itself or by its mega, in any grid
     public boolean isChunkTreesOnGpu(long chunkCoordinate) {
         return drawnChunkTrees.contains(chunkCoordinate)
                 || drawnMegaTrees.contains(Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate));
     }
 
-    // Moves whenever a chunk's or mega's trees come onto the GPU or leave it
     public int getTreeDrawnRevision() {
         return treeDrawnRevision;
     }
 
-    boolean isChunkDrawn(GridInstance grid, long chunkCoordinate) {
+    boolean isChunkDrawn(GridInstance gridInstance, long chunkCoordinate) {
 
-        if (grid.getGridSlotForChunk(chunkCoordinate) == null)
+        if (gridInstance.getGridSlotForChunk(chunkCoordinate) == null)
             return false;
 
         long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
 
-        if (grid.getMegaRenderQueue().containsKey(megaCoordinate) && megaEntries.containsKey(megaCoordinate))
+        if (gridInstance.getMegaRenderQueue().containsKey(megaCoordinate) && megaEntries.containsKey(megaCoordinate))
             return true;
 
-        if (isMegaStandingIn(grid, megaCoordinate))
+        if (isMegaStandingIn(gridInstance, megaCoordinate))
             return true;
 
         return isChunkRendered(chunkCoordinate);
@@ -882,10 +875,9 @@ public class WorldRenderManager extends ManagerPackage {
 
     // Entries \\
 
-    // One entry per material bucket, its quad buffer rewritten in place
     private boolean updateQuadEntries(
             long coordinate,
-            QuadPacketInstance quadPacket,
+            QuadPacketInstance quadPacketInstance,
             Long2ObjectOpenHashMap<Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>>> entries) {
 
         if (!hasGridSlotForChunk(coordinate)) {
@@ -893,7 +885,7 @@ public class WorldRenderManager extends ManagerPackage {
             return false;
         }
 
-        if (quadPacket.getState() != DynamicPacketState.READY)
+        if (quadPacketInstance.getState() != DynamicPacketState.READY)
             return false;
 
         drawnRevision++;
@@ -907,15 +899,15 @@ public class WorldRenderManager extends ManagerPackage {
 
         seenMaterials.clear();
 
-        for (int bucket = 0; bucket < quadPacket.getBucketCount(); bucket++) {
+        for (int bucket = 0; bucket < quadPacketInstance.getBucketCount(); bucket++) {
 
-            IntArrayList records = quadPacket.getBucketRecords(bucket);
+            IntArrayList records = quadPacketInstance.getBucketRecords(bucket);
 
             if (records.isEmpty())
                 continue;
 
-            int materialID = quadPacket.getBucketMaterialID(bucket);
-            int stride = quadPacket.getBucketStride(bucket);
+            int materialID = quadPacketInstance.getBucketMaterialID(bucket);
+            int stride = quadPacketInstance.getBucketStride(bucket);
             ObjectArrayList<RenderEntry> renderBuckets = materialEntries.get(materialID);
 
             if (renderBuckets == null) {
@@ -936,7 +928,7 @@ public class WorldRenderManager extends ManagerPackage {
 
     private boolean updateEntries(
             long coordinate,
-            DynamicPacketInstance dynamicPacket,
+            DynamicPacketInstance dynamicPacketInstance,
             Long2ObjectOpenHashMap<Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>>> entries) {
 
         if (!hasGridSlotForChunk(coordinate)) {
@@ -944,7 +936,7 @@ public class WorldRenderManager extends ManagerPackage {
             return false;
         }
 
-        if (dynamicPacket.getState() != DynamicPacketState.READY)
+        if (dynamicPacketInstance.getState() != DynamicPacketState.READY)
             return false;
 
         drawnRevision++;
@@ -958,7 +950,7 @@ public class WorldRenderManager extends ManagerPackage {
 
         seenMaterials.clear();
 
-        ObjectIterator<Int2ObjectMap.Entry<ObjectArrayList<DynamicModelHandle>>> sourceIterator = dynamicPacket
+        ObjectIterator<Int2ObjectMap.Entry<ObjectArrayList<DynamicModelHandle>>> sourceIterator = dynamicPacketInstance
                 .getMaterialID2ModelCollection()
                 .int2ObjectEntrySet()
                 .fastIterator();
@@ -979,15 +971,15 @@ public class WorldRenderManager extends ManagerPackage {
 
             for (int i = 0; i < sourceBuckets.size(); i++) {
 
-                DynamicModelHandle bucket = sourceBuckets.get(i);
+                DynamicModelHandle dynamicModelHandle = sourceBuckets.get(i);
 
-                if (bucket.isEmpty())
+                if (dynamicModelHandle.isEmpty())
                     continue;
 
                 if (liveCount < renderBuckets.size())
-                    uploadEntry(renderBuckets.get(liveCount), bucket);
+                    uploadEntry(renderBuckets.get(liveCount), dynamicModelHandle);
                 else
-                    renderBuckets.add(acquireEntry(materialID, bucket));
+                    renderBuckets.add(acquireEntry(materialID, dynamicModelHandle));
 
                 liveCount++;
             }
@@ -1005,7 +997,6 @@ public class WorldRenderManager extends ManagerPackage {
         return pruneUnseenMaterials(coordinate, materialEntries, entries);
     }
 
-    // Every material the rebuilt packet no longer holds released — false when nothing of the instance is left
     private boolean pruneUnseenMaterials(
             long coordinate,
             Int2ObjectOpenHashMap<ObjectArrayList<RenderEntry>> materialEntries,
@@ -1062,11 +1053,12 @@ public class WorldRenderManager extends ManagerPackage {
 
     // Texture Users \\
 
-    // A chunk's texture user for the tiles its geometry draws from, registered over the chunk's footprint on its
-    // first upload and given its new tiles on every one after; dropped once it draws none
-    private void updateTextureUser(Long2IntOpenHashMap users, long coordinate, TextureTileSetStruct tiles) {
+    private void updateTextureUser(
+            Long2IntOpenHashMap users,
+            long coordinate,
+            TextureTileSetStruct textureTileSetStruct) {
 
-        if (tiles.isEmpty()) {
+        if (textureTileSetStruct.isEmpty()) {
             removeTextureUser(users, coordinate);
             return;
         }
@@ -1074,7 +1066,7 @@ public class WorldRenderManager extends ManagerPackage {
         int user = users.get(coordinate);
 
         if (user != EngineSetting.INDEX_NOT_FOUND) {
-            textureManager.setTextureUserTiles(user, tiles.getTileIDs());
+            textureManager.setTextureUserTiles(user, textureTileSetStruct.getTileIDs());
             return;
         }
 
@@ -1082,7 +1074,8 @@ public class WorldRenderManager extends ManagerPackage {
         float minZ = Coordinate2Long.unpackY(coordinate) * (float) EngineSetting.CHUNK_SIZE;
 
         users.put(coordinate, textureManager.registerTextureUser(
-                tiles.getTileIDs(), minX, minZ, minX + EngineSetting.CHUNK_SIZE, minZ + EngineSetting.CHUNK_SIZE));
+                textureTileSetStruct.getTileIDs(), minX, minZ, minX + EngineSetting.CHUNK_SIZE,
+                minZ + EngineSetting.CHUNK_SIZE));
     }
 
     private void removeTextureUser(Long2IntOpenHashMap users, long coordinate) {
@@ -1093,8 +1086,8 @@ public class WorldRenderManager extends ManagerPackage {
             textureManager.removeTextureUser(user);
     }
 
-    // A mega's stand-in trees leave with it
     public void removeMegaInstance(long coordinate) {
+
         removeEntries(coordinate, megaEntries);
         removeTrees(coordinate, megaTrees);
 
@@ -1147,7 +1140,7 @@ public class WorldRenderManager extends ManagerPackage {
         bucketListPool.push(bucketList);
     }
 
-    private RenderEntry acquireEntry(int materialID, DynamicModelHandle bucket) {
+    private RenderEntry acquireEntry(int materialID, DynamicModelHandle bucketDynamicModelHandle) {
 
         ObjectArrayList<RenderEntry> pool = materialID2RenderEntryPool.get(materialID);
 
@@ -1155,8 +1148,8 @@ public class WorldRenderManager extends ManagerPackage {
 
             RenderEntry pooled = pool.pop();
 
-            if (pooled.vaoHandle == bucket.getVAOHandle()) {
-                uploadEntry(pooled, bucket);
+            if (pooled.vaoHandle == bucketDynamicModelHandle.getVAOHandle()) {
+                uploadEntry(pooled, bucketDynamicModelHandle);
                 return pooled;
             }
 
@@ -1164,11 +1157,12 @@ public class WorldRenderManager extends ManagerPackage {
         }
 
         MeshInstance meshInstance = meshManager.createMesh(
-                bucket.getVAOHandle(), bucket.getVertices(), bucket.getIndices());
-        MaterialInstance clonedMaterial = materialManager.cloneMaterial(materialID);
-        ModelInstance modelInstance = modelManager.createModel(meshInstance, clonedMaterial);
+                bucketDynamicModelHandle.getVAOHandle(), bucketDynamicModelHandle.getVertices(),
+                bucketDynamicModelHandle.getIndices());
+        MaterialInstance clonedMaterialInstance = materialManager.cloneMaterial(materialID);
+        ModelInstance modelInstance = modelManager.createModel(meshInstance, clonedMaterialInstance);
 
-        return new RenderEntry(bucket.getVAOHandle(), meshInstance, null, modelInstance);
+        return new RenderEntry(bucketDynamicModelHandle.getVAOHandle(), meshInstance, null, modelInstance);
     }
 
     private RenderEntry acquireQuadEntry(int materialID, IntArrayList records, int stride) {
@@ -1179,7 +1173,7 @@ public class WorldRenderManager extends ManagerPackage {
 
             RenderEntry pooled = pool.pop();
 
-            if (pooled.quadBuffer != null) {
+            if (pooled.quadBufferInstance != null) {
                 uploadQuadEntry(pooled, records, stride);
                 return pooled;
             }
@@ -1187,17 +1181,17 @@ public class WorldRenderManager extends ManagerPackage {
             disposeEntry(pooled);
         }
 
-        QuadBufferInstance quadBuffer = quadBufferManager.createQuadBuffer(records, stride);
-        MaterialInstance clonedMaterial = materialManager.cloneMaterial(materialID);
+        QuadBufferInstance quadBufferInstance = quadBufferManager.createQuadBuffer(records, stride);
+        MaterialInstance clonedMaterialInstance = materialManager.cloneMaterial(materialID);
 
-        clonedMaterial.setUniform(GeometrySetting.UNIFORM_QUAD_BUFFER, quadBuffer.getTextureHandle());
+        clonedMaterialInstance.setUniform(GeometrySetting.UNIFORM_QUAD_BUFFER, quadBufferInstance.getTextureHandle());
 
-        ModelInstance modelInstance = modelManager.createModel(quadBuffer.getMeshData(), clonedMaterial);
+        ModelInstance modelInstance =
+                modelManager.createModel(quadBufferInstance.getMeshData(), clonedMaterialInstance);
 
-        return new RenderEntry(null, null, quadBuffer, modelInstance);
+        return new RenderEntry(null, null, quadBufferInstance, modelInstance);
     }
 
-    // A pooled entry keeps its buffer handles but gives up its storage until its next tenant uploads
     private void releaseEntry(RenderEntry entry) {
 
         int materialID = entry.modelInstance.getMaterial().getMaterialID();
@@ -1213,8 +1207,8 @@ public class WorldRenderManager extends ManagerPackage {
             return;
         }
 
-        if (entry.quadBuffer != null)
-            quadBufferManager.empty(entry.quadBuffer);
+        if (entry.quadBufferInstance != null)
+            quadBufferManager.empty(entry.quadBufferInstance);
         else {
             meshManager.updateMesh(entry.meshInstance, emptyVertices, emptyIndices);
             entry.modelInstance.updateMeshData(entry.meshInstance.getMeshData());
@@ -1223,20 +1217,21 @@ public class WorldRenderManager extends ManagerPackage {
         pool.push(entry);
     }
 
-    private void uploadEntry(RenderEntry entry, DynamicModelHandle bucket) {
-        meshManager.updateMesh(entry.meshInstance, bucket.getVertices(), bucket.getIndices());
+    private void uploadEntry(RenderEntry entry, DynamicModelHandle bucketDynamicModelHandle) {
+        meshManager.updateMesh(entry.meshInstance, bucketDynamicModelHandle.getVertices(),
+                bucketDynamicModelHandle.getIndices());
         entry.modelInstance.updateMeshData(entry.meshInstance.getMeshData());
     }
 
     private void uploadQuadEntry(RenderEntry entry, IntArrayList records, int stride) {
-        quadBufferManager.upload(entry.quadBuffer, records, stride);
-        entry.modelInstance.updateMeshData(entry.quadBuffer.getMeshData());
+        quadBufferManager.upload(entry.quadBufferInstance, records, stride);
+        entry.modelInstance.updateMeshData(entry.quadBufferInstance.getMeshData());
     }
 
     private void disposeEntry(RenderEntry entry) {
 
-        if (entry.quadBuffer != null)
-            quadBufferManager.removeQuadBuffer(entry.quadBuffer);
+        if (entry.quadBufferInstance != null)
+            quadBufferManager.removeQuadBuffer(entry.quadBufferInstance);
         else
             modelManager.removeMesh(entry.modelInstance);
     }
@@ -1250,10 +1245,11 @@ public class WorldRenderManager extends ManagerPackage {
         final Long2FloatOpenHashMap fadeAges;
 
         TreeEntries() {
+
             this.entries = new Long2ObjectOpenHashMap<>();
             this.fadingEntries = new Long2ObjectOpenHashMap<>();
             this.fadeAges = new Long2FloatOpenHashMap();
-            this.fadeAges.defaultReturnValue(EngineSetting.TREE_FADE_NONE);
+            this.fadeAges.defaultReturnValue(WorldSetting.TREE_FADE_NONE);
         }
     }
 
@@ -1263,21 +1259,22 @@ public class WorldRenderManager extends ManagerPackage {
 
         final VAOHandle vaoHandle;
         final MeshInstance meshInstance;
-        final QuadBufferInstance quadBuffer;
+        final QuadBufferInstance quadBufferInstance;
         final ModelInstance modelInstance;
         final boolean usesOceanData;
 
         RenderEntry(
                 VAOHandle vaoHandle,
                 MeshInstance meshInstance,
-                QuadBufferInstance quadBuffer,
+                QuadBufferInstance quadBufferInstance,
                 ModelInstance modelInstance) {
+
             this.vaoHandle = vaoHandle;
             this.meshInstance = meshInstance;
-            this.quadBuffer = quadBuffer;
+            this.quadBufferInstance = quadBufferInstance;
             this.modelInstance = modelInstance;
             this.usesOceanData = modelInstance.getMaterial().getShaderHandle()
-                    .getCompiledUBOBlockNames().contains(EngineSetting.OCEAN_DATA_UBO);
+                    .getCompiledUBOBlockNames().contains(OceanSetting.OCEAN_DATA_UBO);
         }
     }
 }

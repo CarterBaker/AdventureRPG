@@ -935,6 +935,8 @@ One line per session that changed this file: the date, what was added or removed
   `editor/worldmap/WorldMapTileShader.vsh`, `items/inventory/InventoryVehicleShader.fsh` and `.vsh`,
   `postprocessing/effects/PostEffectShader.vsh`, `postprocessing/lighting/LightingShader.vsh`,
   `postprocessing/ssao/SSAOShader.vsh`, `shipwright/ShipwrightPaperShader.vsh` and `trees/includes/TreeDither.glsl`.
+- 2026-12-19: World cleanup (delivery 223). Rewrote `shaders/surface/includes/TiledSampling.glsl` to read the block face
+  axis modes as `ENGINE_` tokens from the world settings instead of its own numbers.
 
 ## Textures and Sprites (2626 files)
 

@@ -1,13 +1,14 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
+import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
+import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
-import application.bootstrap.worldpipeline.util.SurfacePointStruct;
-import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -32,18 +33,18 @@ class TreePlacementBranch extends BranchPackage {
     private TreeDetailBranch treeDetailBranch;
     private TreeSiteBranch treeSiteBranch;
     private WorldGenerationManager worldGenerationManager;
-    private TreePlacementAsyncContainer placementContainer;
+    private TreePlacementAsyncContainer treePlacementAsyncContainer;
 
     // Settings
     private int chunkSize;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Internal
-        this.placementContainer = create(TreePlacementAsyncContainer.class);
+        this.treePlacementAsyncContainer = create(TreePlacementAsyncContainer.class);
 
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
@@ -51,6 +52,7 @@ class TreePlacementBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRegistryBranch = get(TreeRegistryBranch.class);
         this.treeDetailBranch = get(TreeDetailBranch.class);
@@ -60,14 +62,13 @@ class TreePlacementBranch extends BranchPackage {
 
     // Placement \\
 
-    // Every tree reaching the chunk, each held once more by the registry for it
     TreeInstance[] placeTrees(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             double currentDay) {
 
-        TreePlacementAsyncContainer scratch = placementContainer.getInstance();
+        TreePlacementAsyncContainer scratch = treePlacementAsyncContainer.getInstance();
 
         if (scratch.worldHandle != worldHandle)
             scratch.anchor2Ground.clear();
@@ -77,12 +78,13 @@ class TreePlacementBranch extends BranchPackage {
         scratch.chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         scratch.chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
         scratch.currentDay = currentDay;
-        scratch.home.setHome(worldHandle, chunkCoordinate, frame.getCanonicalCoordinate(), frame.getTurns());
+        scratch.homeSurfacePointStruct.setHome(worldHandle, chunkCoordinate, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
 
         int reach = (int) Math.ceil(treeManager.getMaxReachBlocks());
 
         treeSiteBranch.collectSites(
-                scratch.home,
+                scratch.homeSurfacePointStruct,
                 scratch.chunkOriginX - reach,
                 scratch.chunkOriginZ - reach,
                 scratch.chunkOriginX + chunkSize - 1 + reach,
@@ -99,22 +101,23 @@ class TreePlacementBranch extends BranchPackage {
 
     // Tree \\
 
-    private void placeTree(TreePlacementAsyncContainer scratch, TreeSiteStruct site) {
+    private void placeTree(TreePlacementAsyncContainer scratch, TreeSiteStruct treeSiteStruct) {
 
-        if (!reachesChunk(scratch, site.getTreeHandle(), site.getAnchorX(), site.getAnchorZ()))
+        if (!reachesChunk(scratch, treeSiteStruct.getTreeHandle(), treeSiteStruct.getAnchorX(),
+                treeSiteStruct.getAnchorZ()))
             return;
 
-        int ground = probeGround(scratch, site.getAnchorX(), site.getAnchorZ());
+        int ground = probeGround(scratch, treeSiteStruct.getAnchorX(), treeSiteStruct.getAnchorZ());
 
-        if (ground == EngineSetting.TREE_GROUND_FLOODED)
+        if (ground == WorldSetting.TREE_GROUND_FLOODED)
             return;
 
-        TreeInstance tree = treeRegistryBranch.acquire(site.getRegistryKey());
+        TreeInstance treeInstance = treeRegistryBranch.acquire(treeSiteStruct.getRegistryKey());
 
-        if (tree == null)
-            tree = treeRegistryBranch.register(growTree(scratch, site, ground + 1));
+        if (treeInstance == null)
+            treeInstance = treeRegistryBranch.register(growTree(scratch, treeSiteStruct, ground + 1));
 
-        scratch.trees.add(tree);
+        scratch.trees.add(treeInstance);
     }
 
     private boolean reachesChunk(
@@ -140,58 +143,58 @@ class TreePlacementBranch extends BranchPackage {
         return false;
     }
 
-    // A wild tree grown from its site's seed, planted as long ago as the site's age takes to grow
-    private TreeInstance growTree(TreePlacementAsyncContainer scratch, TreeSiteStruct site, int baseY) {
+    private TreeInstance growTree(TreePlacementAsyncContainer scratch, TreeSiteStruct treeSiteStruct, int baseY) {
 
-        TreeHandle treeHandle = site.getTreeHandle();
-        double plantedDay = scratch.currentDay - site.getAge() * treeHandle.getGrowth().getDays();
+        TreeHandle treeHandle = treeSiteStruct.getTreeHandle();
+        double plantedDay = scratch.currentDay - treeSiteStruct.getAge() * treeHandle.getGrowth().getDays();
 
-        TreeInstance tree = create(TreeInstance.class);
-        tree.constructor(treeHandle, scratch.worldHandle, site.getAnchorX(), site.getAnchorZ(), baseY,
-                site.getSeed(), plantedDay, false, scratch.currentDay);
-        treeDetailBranch.adopt(tree);
+        TreeInstance treeInstance = create(TreeInstance.class);
 
-        return tree;
+        treeInstance.constructor(treeHandle, scratch.worldHandle, treeSiteStruct.getAnchorX(),
+                treeSiteStruct.getAnchorZ(), baseY,
+                treeSiteStruct.getSeed(), plantedDay, false, scratch.currentDay);
+        treeDetailBranch.adopt(treeInstance);
+
+        return treeInstance;
     }
 
     // Planted \\
 
-    // Every tree a hand planted in this world that can reach the chunk, held once more for it
     private void placePlanted(TreePlacementAsyncContainer scratch) {
 
         treeRegistryBranch.collectPlanted(scratch.planted);
 
         for (int i = 0; i < scratch.planted.size(); i++) {
 
-            TreeInstance tree = scratch.planted.get(i);
+            TreeInstance treeInstance = scratch.planted.get(i);
 
-            if (tree.getWorldHandle() != scratch.worldHandle
-                    || !reachesChunk(scratch, tree.getTreeHandle(), tree.getAnchorX(), tree.getAnchorZ())
-                    || holds(scratch, tree.getRegistryKey()))
+            if (treeInstance.getWorldHandle() != scratch.worldHandle
+                    || !reachesChunk(scratch, treeInstance.getTreeHandle(), treeInstance.getAnchorX(),
+                    treeInstance.getAnchorZ())
+                    || holds(scratch, treeInstance.getRegistryKey()))
                 continue;
 
-            treeRegistryBranch.hold(tree);
-            scratch.trees.add(tree);
+            treeRegistryBranch.hold(treeInstance);
+            scratch.trees.add(treeInstance);
         }
     }
 
     // Ground \\
 
-    // The top solid block under an anchor, TREE_GROUND_FLOODED where water stands over it
     private int probeGround(TreePlacementAsyncContainer scratch, long chartX, long chartZ) {
 
-        SurfacePointStruct point = scratch.home.resolve(
-                chartX + EngineSetting.BLOCK_CENTER_OFFSET, chartZ + EngineSetting.BLOCK_CENTER_OFFSET);
-        long anchorX = (long) Math.floor(point.getCanonicalX());
-        long anchorZ = (long) Math.floor(point.getCanonicalZ());
-        long key = anchorX << Integer.SIZE | (anchorZ & 0xFFFFFFFFL);
+        SurfacePointStruct surfacePointStruct = scratch.homeSurfacePointStruct.resolve(
+                chartX + WorldSetting.BLOCK_CENTER_OFFSET, chartZ + WorldSetting.BLOCK_CENTER_OFFSET);
+        long anchorX = (long) Math.floor(surfacePointStruct.getCanonicalX());
+        long anchorZ = (long) Math.floor(surfacePointStruct.getCanonicalZ());
+        long key = Coordinate2Long.pack((int) anchorX, (int) anchorZ);
         int ground = scratch.anchor2Ground.get(key);
 
-        if (ground != EngineSetting.TREE_GROUND_UNKNOWN)
+        if (ground != WorldSetting.TREE_GROUND_UNKNOWN)
             return ground;
 
         ground = worldGenerationManager.probeFlooded(scratch.worldHandle, anchorX, anchorZ)
-                ? EngineSetting.TREE_GROUND_FLOODED
+                ? WorldSetting.TREE_GROUND_FLOODED
                 : worldGenerationManager.probeGroundHeight(scratch.worldHandle, anchorX, anchorZ);
 
         scratch.anchor2Ground.put(key, ground);

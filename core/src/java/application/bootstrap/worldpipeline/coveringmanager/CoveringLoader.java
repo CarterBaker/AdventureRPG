@@ -22,16 +22,16 @@ class CoveringLoader extends LoaderPackage {
     // Internal
     private File root;
     private CoveringManager coveringManager;
-    private CoveringBuilder internalBuilder;
+    private CoveringBuilder coveringBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> coveringName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(CoveringBuilder.class);
+        this.coveringBuilder = create(CoveringBuilder.class);
     }
 
     @Override
@@ -49,6 +49,7 @@ class CoveringLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String coveringName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             coveringName2File.put(coveringName, file);
             queueFile(file);
         }
@@ -60,7 +61,7 @@ class CoveringLoader extends LoaderPackage {
     protected void load(File file) {
 
         String coveringName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        CoveringHandle coveringHandle = internalBuilder.build(file, coveringName);
+        CoveringHandle coveringHandle = coveringBuilder.build(file, coveringName);
 
         if (coveringHandle == null)
             throwException("Failed to build covering from: " + file.getAbsolutePath());

@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.liquidmanager;
 
 import java.util.BitSet;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
 import engine.root.EngineSetting;
@@ -30,10 +31,10 @@ class LiquidVisitedStruct extends StructPackage {
         this.subChunk2Slot = new Reference2IntOpenHashMap<>();
         this.subChunk2Slot.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
 
-        this.slotBits = new BitSet[EngineSetting.LIQUID_SCAN_SUBCHUNK_LIMIT];
+        this.slotBits = new BitSet[WorldSetting.LIQUID_SCAN_SUBCHUNK_LIMIT];
 
         for (int i = 0; i < slotBits.length; i++)
-            slotBits[i] = new BitSet(ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT);
+            slotBits[i] = new BitSet(WorldSetting.CHUNK_BLOCK_COUNT);
 
         this.slotCount = 0;
     }
@@ -44,19 +45,19 @@ class LiquidVisitedStruct extends StructPackage {
         return slotCount < slotBits.length || subChunk2Slot.containsKey(subChunkInstance);
     }
 
-    boolean isVisited(LiquidCellStruct cell) {
+    boolean isVisited(LiquidCellStruct liquidCellStruct) {
 
-        int slot = subChunk2Slot.getInt(cell.getSubChunkInstance());
+        int slot = subChunk2Slot.getInt(liquidCellStruct.getSubChunkInstance());
 
         if (slot == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        return slotBits[slot].get(ChunkCoordinateUtility.getIndex(cell.getPackedXYZ()));
+        return slotBits[slot].get(ChunkCoordinateUtility.getIndex(liquidCellStruct.getPackedXYZ()));
     }
 
-    void visit(LiquidCellStruct cell) {
+    void visit(LiquidCellStruct liquidCellStruct) {
 
-        SubChunkInstance subChunkInstance = cell.getSubChunkInstance();
+        SubChunkInstance subChunkInstance = liquidCellStruct.getSubChunkInstance();
         int slot = subChunk2Slot.getInt(subChunkInstance);
 
         if (slot == EngineSetting.INDEX_NOT_FOUND) {
@@ -69,7 +70,7 @@ class LiquidVisitedStruct extends StructPackage {
             subChunk2Slot.put(subChunkInstance, slot);
         }
 
-        slotBits[slot].set(ChunkCoordinateUtility.getIndex(cell.getPackedXYZ()));
+        slotBits[slot].set(ChunkCoordinateUtility.getIndex(liquidCellStruct.getPackedXYZ()));
     }
 
     void clear() {

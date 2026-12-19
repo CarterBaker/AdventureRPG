@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.biomemanager;
 
 import java.io.File;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeData;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import engine.root.EngineSetting;
@@ -25,24 +26,25 @@ class BiomeLoader extends LoaderPackage {
     // Internal
     private File root;
     private BiomeManager biomeManager;
-    private BiomeBuilder internalBuilder;
+    private BiomeBuilder biomeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
 
-    // Map Color Scan Buffer — filled in scan(), handed off and cleared in get()
+    // Map Color Scan Buffer
     private IntArrayList scannedMapColors;
     private ObjectArrayList<String> scannedMapColorNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(BiomeBuilder.class);
+        this.biomeBuilder = create(BiomeBuilder.class);
     }
 
     @Override
     protected void get() {
+
         this.biomeManager = get(BiomeManager.class);
         handOffScannedMapColors();
     }
@@ -59,37 +61,11 @@ class BiomeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String resourceName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             resourceName2File.put(resourceName, file);
             scanMapColor(file, resourceName);
             queueFile(file);
         }
-    }
-
-    // Map Color Scan \\
-
-    private void scanMapColor(File file, String resourceName) {
-
-        try {
-            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-            int mapColor = BiomeArpgUtility.parseMapColor(arpg, resourceName);
-
-            if (mapColor == BiomeData.MAP_COLOR_UNDEFINED)
-                return;
-
-            scannedMapColors.add(mapColor);
-            scannedMapColorNames.add(resourceName);
-        } catch (Exception e) {
-            throwException("Failed to pre-register map color from: " + file.getPath(), e);
-        }
-    }
-
-    private void handOffScannedMapColors() {
-
-        for (int i = 0; i < scannedMapColors.size(); i++)
-            biomeManager.registerMapColor(scannedMapColorNames.get(i), scannedMapColors.getInt(i));
-
-        scannedMapColors = null;
-        scannedMapColorNames = null;
     }
 
     // Load \\
@@ -97,7 +73,7 @@ class BiomeLoader extends LoaderPackage {
     @Override
     protected void load(File file) {
 
-        BiomeHandle biomeHandle = internalBuilder.build(file, root);
+        BiomeHandle biomeHandle = biomeBuilder.build(file, root);
 
         if (biomeHandle != null)
             biomeManager.addBiome(biomeHandle);
@@ -115,9 +91,35 @@ class BiomeLoader extends LoaderPackage {
         if (file == null)
             throwException("On-demand biome load failed — no file found for: \"" + biomeName + "\"");
 
-        BiomeHandle biomeHandle = internalBuilder.build(file, root);
+        BiomeHandle biomeHandle = biomeBuilder.build(file, root);
 
         if (biomeHandle != null)
             biomeManager.addBiome(biomeHandle);
+    }
+
+    // Map Color Scan \\
+
+    private void scanMapColor(File file, String resourceName) {
+        try {
+            ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
+            int mapColor = BiomeArpgUtility.parseMapColor(arpg, resourceName);
+
+            if (mapColor == WorldSetting.BIOME_MAP_COLOR_UNDEFINED)
+                return;
+
+            scannedMapColors.add(mapColor);
+            scannedMapColorNames.add(resourceName);
+        } catch (Exception e) {
+            throwException("Failed to pre-register map color from: " + file.getPath(), e);
+        }
+    }
+
+    private void handOffScannedMapColors() {
+
+        for (int i = 0; i < scannedMapColors.size(); i++)
+            biomeManager.registerMapColor(scannedMapColorNames.get(i), scannedMapColors.getInt(i));
+
+        scannedMapColors = null;
+        scannedMapColorNames = null;
     }
 }

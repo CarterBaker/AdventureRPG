@@ -9,6 +9,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.shipwrightpipeline.util.ShipCellUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -252,7 +253,7 @@ class ShipwrightHullBranch extends BranchPackage {
         int gridX = layout.getOriginX() + ShipCellUtility.unpackX(cell);
         int z = ShipCellUtility.unpackZ(cell);
 
-        for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++)
+        for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
             railRim(layout.getGrid(), gridX + ShipCellUtility.stepX(spin), floor, z + ShipCellUtility.stepZ(spin));
     }
 
@@ -394,7 +395,7 @@ class ShipwrightHullBranch extends BranchPackage {
             int stepX = 0;
             int stepZ = across;
 
-            for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++)
+            for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
                 if (!layout.isVolume(x + ShipCellUtility.stepX(spin), y, z + ShipCellUtility.stepZ(spin))) {
                     stepX = ShipCellUtility.stepX(spin);
                     stepZ = ShipCellUtility.stepZ(spin);
@@ -741,7 +742,7 @@ class ShipwrightHullBranch extends BranchPackage {
 
         layout.addBoardingLadder(gridX, keel, Math.min(z, outer), gridX + width,
                 floor + 1 + EngineSetting.SHIP_LADDER_HANDHOLD, Math.max(z, outer) + 1,
-                starboard ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1);
+                starboard ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1);
     }
 
     // Why a boarding ladder cannot hang at a cell, SHIP_PROBLEM_NONE when it can: both its octants the outermost of an
@@ -829,7 +830,7 @@ class ShipwrightHullBranch extends BranchPackage {
 
         ShipOctantGridStruct grid = layout.getGrid();
         int top = findOpenTop(layout, x, side);
-        int spin = side == EngineSetting.SHIP_SIDE_STARBOARD ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1;
+        int spin = side == EngineSetting.SHIP_SIDE_STARBOARD ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
 
         for (int along = 0; along < EngineSetting.SHIP_STAIR_WIDTH; along++) {
 
@@ -1142,7 +1143,7 @@ class ShipwrightHullBranch extends BranchPackage {
                     part.addBox(minX + capInset, maxY - cap, minZ + capInset, minX + capInset + capWidth, maxY,
                             minZ + capInset + capWidth);
 
-                    for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
+                    for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
 
                         int stepX = ShipCellUtility.stepX(spin);
                         int stepZ = ShipCellUtility.stepZ(spin);
@@ -1182,7 +1183,7 @@ class ShipwrightHullBranch extends BranchPackage {
                             minZ + inset + pane);
                     any = true;
 
-                    for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++)
+                    for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
                         if (joinsPane(grid.get(x + ShipCellUtility.stepX(spin), y, z + ShipCellUtility.stepZ(spin))))
                             addArm(part, x, z, spin, minY, minY + octant, inset, pane);
                 }

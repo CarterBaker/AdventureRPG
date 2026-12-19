@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.megachunk;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.SyncContainerPackage;
 
 public class MegaDataSyncContainer extends SyncContainerPackage {
@@ -18,21 +19,19 @@ public class MegaDataSyncContainer extends SyncContainerPackage {
     boolean[] data;
     private boolean[] workInProgress;
 
-    // Work Flags
-    public static final int WORK_TREE = 0;
-    public static final int WORK_COUNT = 1;
-
     // Internal \\
 
     @Override
     protected void create() {
+
         this.data = new boolean[MegaData.LENGTH];
-        this.workInProgress = new boolean[WORK_COUNT];
+        this.workInProgress = new boolean[WorldSetting.MEGA_WORK_COUNT];
     }
 
     // Reset \\
 
     public void resetData() {
+
         Arrays.fill(data, false);
         Arrays.fill(workInProgress, false);
     }
@@ -43,11 +42,14 @@ public class MegaDataSyncContainer extends SyncContainerPackage {
             return false;
 
         workInProgress[workType] = true;
+
         return true;
     }
 
     public void endWork(int workType) {
+
         acquire();
+
         try {
             workInProgress[workType] = false;
         } finally {
@@ -61,25 +63,25 @@ public class MegaDataSyncContainer extends SyncContainerPackage {
         return data;
     }
 
-    public boolean hasData(MegaData dataType) {
+    public boolean hasData(MegaData megaData) {
 
         if (!tryAcquire())
             return false;
 
         try {
-            return data[dataType.index];
+            return data[megaData.index];
         } finally {
             release();
         }
     }
 
-    public boolean setData(MegaData dataType, boolean value) {
+    public boolean setData(MegaData megaData, boolean value) {
 
         if (!tryAcquire())
             return false;
 
         try {
-            data[dataType.index] = value;
+            data[megaData.index] = value;
             return true;
         } finally {
             release();

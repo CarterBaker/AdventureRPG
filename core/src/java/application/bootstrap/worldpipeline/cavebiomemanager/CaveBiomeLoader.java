@@ -21,16 +21,16 @@ class CaveBiomeLoader extends LoaderPackage {
     // Internal
     private File root;
     private CaveBiomeManager caveBiomeManager;
-    private CaveBiomeBuilder internalBuilder;
+    private CaveBiomeBuilder caveBiomeBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> caveBiomeName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(CaveBiomeBuilder.class);
+        this.caveBiomeBuilder = create(CaveBiomeBuilder.class);
     }
 
     @Override
@@ -48,6 +48,7 @@ class CaveBiomeLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.ARPG_FILE_EXTENSIONS)) {
             String caveBiomeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
+
             caveBiomeName2File.put(caveBiomeName, file);
             queueFile(file);
         }
@@ -59,7 +60,7 @@ class CaveBiomeLoader extends LoaderPackage {
     protected void load(File file) {
 
         String caveBiomeName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        CaveBiomeHandle caveBiomeHandle = internalBuilder.build(file, caveBiomeName);
+        CaveBiomeHandle caveBiomeHandle = caveBiomeBuilder.build(file, caveBiomeName);
 
         if (caveBiomeHandle == null)
             throwException("Failed to build cave biome from: " + file.getAbsolutePath());

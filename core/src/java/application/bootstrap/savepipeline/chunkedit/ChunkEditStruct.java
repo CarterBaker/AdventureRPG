@@ -1,7 +1,7 @@
 package application.bootstrap.savepipeline.chunkedit;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -73,7 +73,7 @@ public class ChunkEditStruct extends StructPackage {
         known.add(false);
         originalBlocks.add(EngineSetting.REGISTRY_RESERVED_ID);
         originalMasks.add(GeometrySetting.SUB_BLOCK_MASK_EMPTY);
-        originalCoverages.add(CoverageUtility.NONE);
+        originalCoverages.add(WorldSetting.COVERAGE_NONE);
     }
 
     // A cell changed live on a day: what stood there first is kept as its original the first time it changes, and a

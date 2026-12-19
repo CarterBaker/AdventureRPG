@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.world;
 
 import application.bootstrap.worldpipeline.util.GlobeUtility;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3Double;
 
@@ -34,18 +35,18 @@ public class GlobeCapStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.radius = 0.0;
         this.empty = true;
         this.everything = false;
     }
 
     public void includeEverything() {
+
         this.everything = true;
         this.empty = false;
     }
 
-    // A span of image pixels, inclusive, widened by a margin in radians; a span over more than one image face reaches
-    // everything
     public void includeImagePixels(
             WorldHandle worldHandle,
             int minPixelX,
@@ -62,7 +63,10 @@ public class GlobeCapStruct extends StructPackage {
         }
 
         GlobeUtility.resolveImageDirection(
-                faceTexels, (minPixelX + maxPixelX + 1) * 0.5, (minPixelZ + maxPixelZ + 1) * 0.5, directionScratch);
+                faceTexels,
+                (minPixelX + maxPixelX + 1) * EngineSetting.HALF,
+                (minPixelZ + maxPixelZ + 1) * EngineSetting.HALF,
+                directionScratch);
         directionScratch.normalize();
 
         double centerX = directionScratch.x;
@@ -86,7 +90,6 @@ public class GlobeCapStruct extends StructPackage {
         return angleBetween(directionScratch.x, directionScratch.y, directionScratch.z, centerX, centerY, centerZ);
     }
 
-    // The least cap holding the cap held and another, everything once it would reach past a hemisphere
     private void join(double centerX, double centerY, double centerZ, double reach) {
 
         if (everything)
@@ -110,9 +113,9 @@ public class GlobeCapStruct extends StructPackage {
             return;
         }
 
-        double joined = (apart + radius + reach) * 0.5;
+        double joined = (apart + radius + reach) * EngineSetting.HALF;
 
-        if (joined >= Math.PI * 0.5) {
+        if (joined >= EngineSetting.QUARTER_TURN_RADIANS_DOUBLE) {
             includeEverything();
             return;
         }
@@ -131,7 +134,6 @@ public class GlobeCapStruct extends StructPackage {
 
     // Reach \\
 
-    // Whether a place whose unit direction is given, reaching an angle of its own, meets the cap
     public boolean reaches(double x, double y, double z, double placeRadians) {
 
         if (empty)

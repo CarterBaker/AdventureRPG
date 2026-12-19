@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.block;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.util.mathematics.extras.Direction3Vector;
 
@@ -13,7 +14,7 @@ public enum SubBlockShape {
      * one definition of which bit is which octant.
      */
 
-    FULL(SubBlockUtility.MASK_FULL),
+    FULL(GeometrySetting.SUB_BLOCK_MASK_FULL),
     SLAB_BOTTOM(SubBlockUtility.layerMask(0)),
     SLAB_TOP(SubBlockUtility.layerMask(1)),
     HALF_NORTH(SubBlockUtility.sideMask(Direction3Vector.NORTH)),

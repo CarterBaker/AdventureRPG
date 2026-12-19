@@ -93,7 +93,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   `SettingsMenuBranch` as it wakes),
   `runtime/npc/SpeechBubbleSystem` (bubbles), `runtime/menueventsmanager/util/SpeechLineUtility` (the one line
   wrapper both use) and `assets/menus/Dialogue.arpg` (`Talk`, `Bubble`); sprites under `sprites/menus/dialogue/`.
-- **Trainer:** `engine/root/TrainerEngine`, `application/trainer/` (`TrainerContext`, `TrainerSetting`,
+- **Trainer:** `engine/root/TrainerEngine`, `application/runtime/trainer/` (`TrainerContext`, `TrainerSetting`,
   `talk/TrainerTalkSystem`), `lwjgl3/Lwjgl3LauncherTrainer`, the `trainer` task in `lwjgl3/build.gradle`.
 - **Dialogue Trainer (editor):** `editor/bootstrap/dialoguetrainerpipeline/` (`DialogueTrainerManager` with
   `DialogueTrainerConversationBranch`, the talks gathered from the lessons, and `DialogueTrainerTagBranch`, the words

@@ -15,7 +15,7 @@ public class RiverChangeStruct extends StructPackage {
     // World
     private final WorldHandle worldHandle;
 
-    // Bounds — drainage cells
+    // Bounds
     private final int minCellX;
     private final int minCellZ;
     private final int maxCellX;

@@ -1,6 +1,6 @@
 package application.bootstrap.contentpipeline.util;
 
-import application.bootstrap.worldpipeline.util.CoverageUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -53,7 +53,7 @@ public class ContentUtility extends EngineUtility {
 
     // The coverage level an amount shows at, the share of the content's most it holds rounded to the nearest level
     public static int toRevealLevel(int amount, int maxAmount) {
-        return (amount * CoverageUtility.LEVEL_MAX + maxAmount / 2) / maxAmount;
+        return (amount * WorldSetting.COVERAGE_LEVEL_MAX + maxAmount / 2) / maxAmount;
     }
 
     // Meta \\

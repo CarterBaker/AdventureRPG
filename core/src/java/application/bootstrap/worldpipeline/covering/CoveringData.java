@@ -2,8 +2,8 @@ package application.bootstrap.worldpipeline.covering;
 
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.shorts.ShortOpenHashSet;
 
 public class CoveringData extends DataPackage {
@@ -34,8 +34,8 @@ public class CoveringData extends DataPackage {
     // Rendering
     private final int topTileID;
     private final int sideTileID;
-    private final TextureRevealStruct topReveal;
-    private final TextureRevealStruct sideReveal;
+    private final TextureRevealStruct topTextureRevealStruct;
+    private final TextureRevealStruct sideTextureRevealStruct;
     private final float tintStrength;
 
     // Growth
@@ -45,11 +45,11 @@ public class CoveringData extends DataPackage {
     private final boolean requiresOpenTop;
     private final int moistureRadius;
 
-    // Drop — the item a fully grown cell hands out, COVERING_DROP_NONE for none
+    // Drop
     private final String dropItemName;
 
-    // Sound — the surface stepped on where it grows, null when it adds none
-    private final SoundSurfaceStruct soundSurface;
+    // Sound
+    private final SoundSurfaceStruct soundSurfaceStruct;
 
     // Constructor \\
 
@@ -60,8 +60,8 @@ public class CoveringData extends DataPackage {
             ShortOpenHashSet hostBlockIDs,
             int topTileID,
             int sideTileID,
-            TextureRevealStruct topReveal,
-            TextureRevealStruct sideReveal,
+            TextureRevealStruct topTextureRevealStruct,
+            TextureRevealStruct sideTextureRevealStruct,
             float tintStrength,
             float growthChance,
             float spreadChance,
@@ -69,7 +69,7 @@ public class CoveringData extends DataPackage {
             boolean requiresOpenTop,
             int moistureRadius,
             String dropItemName,
-            SoundSurfaceStruct soundSurface) {
+            SoundSurfaceStruct soundSurfaceStruct) {
 
         // Identity
         this.coveringName = coveringName;
@@ -82,8 +82,8 @@ public class CoveringData extends DataPackage {
         // Rendering
         this.topTileID = topTileID;
         this.sideTileID = sideTileID;
-        this.topReveal = topReveal;
-        this.sideReveal = sideReveal;
+        this.topTextureRevealStruct = topTextureRevealStruct;
+        this.sideTextureRevealStruct = sideTextureRevealStruct;
         this.tintStrength = tintStrength;
 
         // Growth
@@ -97,7 +97,7 @@ public class CoveringData extends DataPackage {
         this.dropItemName = dropItemName;
 
         // Sound
-        this.soundSurface = soundSurface;
+        this.soundSurfaceStruct = soundSurfaceStruct;
     }
 
     // Accessible \\
@@ -127,16 +127,15 @@ public class CoveringData extends DataPackage {
     }
 
     public boolean hasSide() {
-        return sideTileID != EngineSetting.BLOCK_TEXTURE_UNDEFINED;
+        return sideTileID != WorldSetting.BLOCK_TEXTURE_UNDEFINED;
     }
 
     public TextureRevealStruct getTopReveal() {
-        return topReveal;
+        return topTextureRevealStruct;
     }
 
-    // The side tiles' reveal, null where the covering has no side tiles
     public TextureRevealStruct getSideReveal() {
-        return sideReveal;
+        return sideTextureRevealStruct;
     }
 
     public float getTintStrength() {
@@ -172,14 +171,14 @@ public class CoveringData extends DataPackage {
     }
 
     public boolean hasDrop() {
-        return !dropItemName.equals(EngineSetting.COVERING_DROP_NONE);
+        return !dropItemName.equals(WorldSetting.COVERING_DROP_NONE);
     }
 
     public boolean hasSoundSurface() {
-        return soundSurface != null;
+        return soundSurfaceStruct != null;
     }
 
     public SoundSurfaceStruct getSoundSurface() {
-        return soundSurface;
+        return soundSurfaceStruct;
     }
 }

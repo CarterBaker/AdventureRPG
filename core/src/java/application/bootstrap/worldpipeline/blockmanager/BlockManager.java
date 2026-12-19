@@ -25,7 +25,7 @@ public class BlockManager extends ManagerPackage {
 
     // Internal
     private DynamicGeometryManager dynamicGeometryManager;
-    private BlockBufferSystem internalBufferSystem;
+    private BlockBufferSystem blockBufferSystem;
 
     // Palette
     private Object2IntOpenHashMap<String> blockName2BlockID;
@@ -34,9 +34,9 @@ public class BlockManager extends ManagerPackage {
     private Int2BooleanOpenHashMap materialID2Liquid;
 
     // Storage
-    private BlockStoragePoolStruct storagePool;
+    private BlockStoragePoolStruct blockStoragePoolStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -47,9 +47,9 @@ public class BlockManager extends ManagerPackage {
         this.materialID2Liquid = new Int2BooleanOpenHashMap();
 
         // Storage
-        this.storagePool = new BlockStoragePoolStruct();
+        this.blockStoragePoolStruct = new BlockStoragePoolStruct();
 
-        this.internalBufferSystem = create(BlockBufferSystem.class);
+        this.blockBufferSystem = create(BlockBufferSystem.class);
         create(BlockPlacementSystem.class);
 
         create(BlockLoader.class);
@@ -86,7 +86,6 @@ public class BlockManager extends ManagerPackage {
         blockID2GeometryType[blockID] = blockHandle.getGeometry();
     }
 
-    // Every block of one material shares its quad record layout, so liquid and solid blocks never share one
     private void registerBlockMaterial(BlockHandle blockHandle) {
 
         int materialID = blockHandle.getMaterialID();
@@ -130,48 +129,47 @@ public class BlockManager extends ManagerPackage {
         return blockName2BlockID.getInt(blockName);
     }
 
-    // Every block ID lies below this — the length of an array indexed by block ID
+    // Every block ID lies below this
     public int getBlockIDCount() {
         return blockID2BlockHandle.size();
     }
 
     public BlockHandle getBlockHandleFromBlockID(int blockID) {
 
-        BlockHandle handle = RegistryUtility.getHandle(blockID2BlockHandle, blockID);
+        BlockHandle blockHandle = RegistryUtility.getHandle(blockID2BlockHandle, blockID);
 
-        if (handle == null)
+        if (blockHandle == null)
             throwException("No handle registered for block ID: " + blockID);
 
-        return handle;
+        return blockHandle;
     }
 
     public DynamicGeometryType getGeometryFromBlockID(short blockID) {
 
-        DynamicGeometryType geometry = blockID2GeometryType[blockID];
+        DynamicGeometryType dynamicGeometryType = blockID2GeometryType[blockID];
 
-        if (geometry == null)
+        if (dynamicGeometryType == null)
             throwException("No geometry registered for block ID: " + blockID);
 
-        return geometry;
+        return dynamicGeometryType;
     }
 
     public BlockHandle getBlockHandleFromBlockName(String blockName) {
         return getBlockHandleFromBlockID(getBlockIDFromBlockName(blockName));
     }
 
-    // A block content builds with that must be solid, refused naming its owner when it is air or a liquid
     public BlockHandle getSolidBlockHandleFromBlockName(String blockName, String ownerName) {
 
         BlockHandle blockHandle = getBlockHandleFromBlockName(blockName);
-        DynamicGeometryType geometry = blockHandle.getGeometry();
+        DynamicGeometryType dynamicGeometryType = blockHandle.getGeometry();
 
-        if (geometry == DynamicGeometryType.NONE || geometry == DynamicGeometryType.LIQUID)
+        if (dynamicGeometryType == DynamicGeometryType.NONE || dynamicGeometryType == DynamicGeometryType.LIQUID)
             throwException("\"" + ownerName + "\" names \"" + blockName + "\", which is not a solid block.");
 
         return blockHandle;
     }
 
     public BlockStoragePoolStruct getStoragePool() {
-        return storagePool;
+        return blockStoragePoolStruct;
     }
 }

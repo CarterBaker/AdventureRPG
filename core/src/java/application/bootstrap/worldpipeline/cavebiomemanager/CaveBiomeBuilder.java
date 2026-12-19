@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeCoveringStruct;
 import application.bootstrap.worldpipeline.biome.BiomeVeinStruct;
 import application.bootstrap.worldpipeline.biomemanager.BiomeArpgUtility;
@@ -12,9 +13,9 @@ import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.cavebiome.CaveBiomeData;
 import application.bootstrap.worldpipeline.cavebiome.CaveBiomeHandle;
 import application.bootstrap.worldpipeline.cavebiome.CaveSpeleothemStruct;
+import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -38,10 +39,11 @@ class CaveBiomeBuilder extends BuilderPackage {
     private CoveringManager coveringManager;
     private ContentManager contentManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.caveBiomeManager = get(CaveBiomeManager.class);
         this.blockManager = get(BlockManager.class);
         this.coveringManager = get(CoveringManager.class);
@@ -55,45 +57,51 @@ class CaveBiomeBuilder extends BuilderPackage {
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         short caveBiomeID = caveBiomeManager.registerCaveBiomeName(caveBiomeName);
 
-        String displayName = ArpgUtility.getString(arpg, "display_name", caveBiomeName);
+        String displayName = ArpgUtility.getString(arpg, WorldSetting.CAVE_BIOME_KEY_DISPLAY_NAME, caveBiomeName);
 
         // Blocks
-        String rockBlockName = ArpgUtility.getString(arpg, "rock_block", EngineSetting.DEFAULT_STONE_BLOCK_NAME);
-        String floorBlockName = ArpgUtility.getString(arpg, "floor_block", rockBlockName);
-        String ceilingBlockName = ArpgUtility.getString(arpg, "ceiling_block", rockBlockName);
-        String bedBlockName = ArpgUtility.getString(arpg, "bed_block", floorBlockName);
+        String rockBlockName = ArpgUtility.getString(arpg, WorldSetting.CAVE_BIOME_KEY_ROCK_BLOCK,
+                WorldSetting.DEFAULT_STONE_BLOCK_NAME);
+        String floorBlockName = ArpgUtility.getString(arpg, WorldSetting.CAVE_BIOME_KEY_FLOOR_BLOCK, rockBlockName);
+        String ceilingBlockName = ArpgUtility.getString(arpg, WorldSetting.CAVE_BIOME_KEY_CEILING_BLOCK, rockBlockName);
+        String bedBlockName = ArpgUtility.getString(arpg, WorldSetting.CAVE_BIOME_KEY_BED_BLOCK, floorBlockName);
 
-        requireWholeBlock(rockBlockName, "rock_block", caveBiomeName);
-        requireWholeBlock(floorBlockName, "floor_block", caveBiomeName);
-        requireWholeBlock(ceilingBlockName, "ceiling_block", caveBiomeName);
-        requireWholeBlock(bedBlockName, "bed_block", caveBiomeName);
+        requireWholeBlock(rockBlockName, WorldSetting.CAVE_BIOME_KEY_ROCK_BLOCK, caveBiomeName);
+        requireWholeBlock(floorBlockName, WorldSetting.CAVE_BIOME_KEY_FLOOR_BLOCK, caveBiomeName);
+        requireWholeBlock(ceilingBlockName, WorldSetting.CAVE_BIOME_KEY_CEILING_BLOCK, caveBiomeName);
+        requireWholeBlock(bedBlockName, WorldSetting.CAVE_BIOME_KEY_BED_BLOCK, caveBiomeName);
 
         int shellBlocks = parseShellBlocks(arpg, caveBiomeName);
 
         // Coverings
-        BiomeCoveringStruct floorCovering;
-        BiomeCoveringStruct wallCovering;
-        BiomeCoveringStruct ceilingCovering;
+        BiomeCoveringStruct floorBiomeCoveringStruct;
+        BiomeCoveringStruct wallBiomeCoveringStruct;
+        BiomeCoveringStruct ceilingBiomeCoveringStruct;
         ObjectArrayList<BiomeVeinStruct> veins;
 
         try {
-            floorCovering = BiomeArpgUtility.parseCovering(arpg, "floor_covering", caveBiomeName);
-            wallCovering = BiomeArpgUtility.parseCovering(arpg, "wall_covering", caveBiomeName);
-            ceilingCovering = BiomeArpgUtility.parseCovering(arpg, "ceiling_covering", caveBiomeName);
-            veins = BiomeArpgUtility.parseVeins(arpg, caveBiomeName, EngineSetting.CAVE_BIOME_MAX_VEINS);
+            floorBiomeCoveringStruct =
+                    BiomeArpgUtility.parseCovering(arpg, WorldSetting.CAVE_BIOME_KEY_FLOOR_COVERING, caveBiomeName);
+            wallBiomeCoveringStruct =
+                    BiomeArpgUtility.parseCovering(arpg, WorldSetting.CAVE_BIOME_KEY_WALL_COVERING, caveBiomeName);
+            ceilingBiomeCoveringStruct =
+                    BiomeArpgUtility.parseCovering(arpg, WorldSetting.CAVE_BIOME_KEY_CEILING_COVERING, caveBiomeName);
+            veins = BiomeArpgUtility.parseVeins(arpg, caveBiomeName, WorldSetting.CAVE_BIOME_MAX_VEINS);
         } catch (InternalException e) {
             return throwException(e.getMessage(), e.getCause());
         }
 
-        requireHost(floorCovering, floorBlockName, "floor_covering", caveBiomeName);
-        requireHost(wallCovering, rockBlockName, "wall_covering", caveBiomeName);
-        requireHost(ceilingCovering, ceilingBlockName, "ceiling_covering", caveBiomeName);
+        requireHost(floorBiomeCoveringStruct, floorBlockName, WorldSetting.CAVE_BIOME_KEY_FLOOR_COVERING,
+                caveBiomeName);
+        requireHost(wallBiomeCoveringStruct, rockBlockName, WorldSetting.CAVE_BIOME_KEY_WALL_COVERING, caveBiomeName);
+        requireHost(ceilingBiomeCoveringStruct, ceilingBlockName, WorldSetting.CAVE_BIOME_KEY_CEILING_COVERING,
+                caveBiomeName);
 
         for (int i = 0; i < veins.size(); i++)
             contentManager.getContentHandleFromContentName(veins.get(i).getContentName());
 
         // Speleothems
-        CaveSpeleothemStruct speleothems = parseSpeleothems(arpg, caveBiomeName);
+        CaveSpeleothemStruct caveSpeleothemStruct = parseSpeleothems(arpg, caveBiomeName);
 
         CaveBiomeData caveBiomeData = new CaveBiomeData(
                 caveBiomeName,
@@ -104,13 +112,14 @@ class CaveBiomeBuilder extends BuilderPackage {
                 ceilingBlockName,
                 bedBlockName,
                 shellBlocks,
-                floorCovering,
-                wallCovering,
-                ceilingCovering,
-                speleothems,
+                floorBiomeCoveringStruct,
+                wallBiomeCoveringStruct,
+                ceilingBiomeCoveringStruct,
+                caveSpeleothemStruct,
                 veins);
 
         CaveBiomeHandle caveBiomeHandle = create(CaveBiomeHandle.class);
+
         caveBiomeHandle.constructor(caveBiomeData);
 
         return caveBiomeHandle;
@@ -129,27 +138,35 @@ class CaveBiomeBuilder extends BuilderPackage {
 
     private int parseShellBlocks(ArpgObjectStruct arpg, String caveBiomeName) {
 
-        int shellBlocks = ArpgUtility.getInt(arpg, "shell_blocks", EngineSetting.DEFAULT_CAVE_BIOME_SHELL_BLOCKS);
+        int shellBlocks = ArpgUtility.getInt(arpg, WorldSetting.CAVE_BIOME_KEY_SHELL_BLOCKS,
+                WorldSetting.DEFAULT_CAVE_BIOME_SHELL_BLOCKS);
 
-        if (shellBlocks < 1 || shellBlocks > EngineSetting.CAVE_BIOME_MAX_SHELL_BLOCKS)
+        if (shellBlocks < 1 || shellBlocks > WorldSetting.CAVE_BIOME_MAX_SHELL_BLOCKS)
             throwException("Cave biome \"" + caveBiomeName + "\" has \"shell_blocks\" " + shellBlocks
-                    + " — it must run from 1 to " + EngineSetting.CAVE_BIOME_MAX_SHELL_BLOCKS + ".");
+                    + " — it must run from 1 to " + WorldSetting.CAVE_BIOME_MAX_SHELL_BLOCKS + ".");
 
         return shellBlocks;
     }
 
     // Coverings \\
 
-    private void requireHost(BiomeCoveringStruct covering, String hostBlockName, String field, String caveBiomeName) {
+    private void requireHost(
+            BiomeCoveringStruct biomeCoveringStruct,
+            String hostBlockName,
+            String field,
+            String caveBiomeName) {
 
-        if (covering == null)
+        if (biomeCoveringStruct == null)
             return;
 
         short hostBlockID = (short) blockManager.getBlockIDFromBlockName(hostBlockName);
 
-        if (!coveringManager.getCoveringHandleFromCoveringName(covering.getCoveringName()).canHost(hostBlockID))
+        CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoveringName(
+                biomeCoveringStruct.getCoveringName());
+
+        if (!coveringHandle.canHost(hostBlockID))
             throwException("Cave biome \"" + caveBiomeName + "\" lays \"" + field + "\" \""
-                    + covering.getCoveringName() + "\" over \"" + hostBlockName
+                    + biomeCoveringStruct.getCoveringName() + "\" over \"" + hostBlockName
                     + "\", which the covering does not name among its \"hosts\".");
     }
 
@@ -157,34 +174,37 @@ class CaveBiomeBuilder extends BuilderPackage {
 
     private CaveSpeleothemStruct parseSpeleothems(ArpgObjectStruct arpg, String caveBiomeName) {
 
-        if (!ArpgUtility.hasObject(arpg, "speleothems"))
+        if (!ArpgUtility.hasObject(arpg, WorldSetting.CAVE_BIOME_KEY_SPELEOTHEMS))
             return CaveSpeleothemStruct.NONE;
 
-        ArpgObjectStruct speleothemsArpg = arpg.getAsObject("speleothems");
-        String blockName = ArpgUtility.validateString(speleothemsArpg, "block");
+        ArpgObjectStruct speleothemsArpg = arpg.getAsObject(WorldSetting.CAVE_BIOME_KEY_SPELEOTHEMS);
+        String blockName = ArpgUtility.validateString(speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_BLOCK);
 
-        requireWholeBlock(blockName, "speleothems", caveBiomeName);
+        requireWholeBlock(blockName, WorldSetting.CAVE_BIOME_KEY_SPELEOTHEMS, caveBiomeName);
 
-        float stalactites = parseShare(speleothemsArpg, "stalactites",
-                EngineSetting.DEFAULT_SPELEOTHEM_STALACTITES, caveBiomeName);
-        float stalagmites = parseShare(speleothemsArpg, "stalagmites",
-                EngineSetting.DEFAULT_SPELEOTHEM_STALAGMITES, caveBiomeName);
-        float giants = parseShare(speleothemsArpg, "giants", EngineSetting.DEFAULT_SPELEOTHEM_GIANTS, caveBiomeName);
+        float stalactites = parseShare(speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_STALACTITES,
+                WorldSetting.DEFAULT_SPELEOTHEM_STALACTITES, caveBiomeName);
+        float stalagmites = parseShare(speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_STALAGMITES,
+                WorldSetting.DEFAULT_SPELEOTHEM_STALAGMITES, caveBiomeName);
+        float giants = parseShare(speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_GIANTS,
+                WorldSetting.DEFAULT_SPELEOTHEM_GIANTS, caveBiomeName);
 
         int maxLengthBlocks = ArpgUtility.getInt(
-                speleothemsArpg, "max_length_blocks", EngineSetting.DEFAULT_SPELEOTHEM_MAX_LENGTH_BLOCKS);
+                speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_MAX_LENGTH_BLOCKS,
+                WorldSetting.DEFAULT_SPELEOTHEM_MAX_LENGTH_BLOCKS);
         int maxGiantRadiusBlocks = ArpgUtility.getInt(
-                speleothemsArpg, "max_giant_radius_blocks", EngineSetting.DEFAULT_SPELEOTHEM_MAX_GIANT_RADIUS_BLOCKS);
+                speleothemsArpg, WorldSetting.CAVE_BIOME_KEY_MAX_GIANT_RADIUS_BLOCKS,
+                WorldSetting.DEFAULT_SPELEOTHEM_MAX_GIANT_RADIUS_BLOCKS);
 
-        if (maxLengthBlocks < 1 || maxLengthBlocks > EngineSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS)
+        if (maxLengthBlocks < 1 || maxLengthBlocks > WorldSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS)
             throwException("Cave biome \"" + caveBiomeName + "\" has speleothem \"max_length_blocks\" "
                     + maxLengthBlocks + " — it must run from 1 to "
-                    + EngineSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS + ".");
+                    + WorldSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS + ".");
 
-        if (maxGiantRadiusBlocks < 1 || maxGiantRadiusBlocks > EngineSetting.SPELEOTHEM_GIANT_MAX_RADIUS_BLOCKS)
+        if (maxGiantRadiusBlocks < 1 || maxGiantRadiusBlocks > WorldSetting.SPELEOTHEM_GIANT_MAX_RADIUS_BLOCKS)
             throwException("Cave biome \"" + caveBiomeName + "\" has speleothem \"max_giant_radius_blocks\" "
                     + maxGiantRadiusBlocks + " — it must run from 1 to "
-                    + EngineSetting.SPELEOTHEM_GIANT_MAX_RADIUS_BLOCKS + ".");
+                    + WorldSetting.SPELEOTHEM_GIANT_MAX_RADIUS_BLOCKS + ".");
 
         return new CaveSpeleothemStruct(
                 blockName, stalactites, stalagmites, maxLengthBlocks, giants, maxGiantRadiusBlocks);

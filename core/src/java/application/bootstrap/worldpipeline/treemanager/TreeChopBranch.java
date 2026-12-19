@@ -3,11 +3,13 @@ package application.bootstrap.worldpipeline.treemanager;
 import application.bootstrap.combatpipeline.combat.BlowOutcome;
 import application.bootstrap.combatpipeline.combat.BlowStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeCarveStruct;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.tree.TreeGrowthStruct;
@@ -16,7 +18,6 @@ import application.bootstrap.worldpipeline.tree.TreeNodeStruct;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import application.bootstrap.worldpipeline.tree.TreeWoodStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -49,30 +50,31 @@ class TreeChopBranch extends BranchPackage {
     // Cues
     private int chopCueID;
     private int turnedCueID;
-    private SoundSurfaceStruct leafSurface;
+    private SoundSurfaceStruct leafSoundSurfaceStruct;
 
     // Settings
     private int resolution;
     private int center;
 
     // Scratch
-    private SubVoxelGridStruct grid;
+    private SubVoxelGridStruct subVoxelGridStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.center = EngineSetting.SUB_VOXEL_RESOLUTION / 2;
+        this.center = EngineSetting.SUB_VOXEL_RESOLUTION / EngineSetting.HALVES_PER_WHOLE;
 
         // Scratch
-        this.grid = new SubVoxelGridStruct();
+        this.subVoxelGridStruct = new SubVoxelGridStruct();
     }
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
         this.treeFallBranch = get(TreeFallBranch.class);
@@ -83,137 +85,140 @@ class TreeChopBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.leafSurface = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_LEAVES);
+        this.leafSoundSurfaceStruct = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_LEAVES);
         this.chopCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_CHOP);
         this.turnedCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TURNED);
     }
 
     // Strike \\
 
-    // Wood the blow's item cannot cut turns it aside, a leaf always gives, and wood cut through breaks
-    BlowOutcome strike(BlowStruct blow, TreeCastStruct cast) {
+    BlowOutcome strike(BlowStruct blowStruct, TreeCastStruct treeCastStruct) {
 
-        if (!cast.isWood()) {
-            playAt(leafSurface.getDigCueID(), blow.getSource(), cast);
-            knockLeaf(blow.getSource(), cast);
+        if (!treeCastStruct.isWood()) {
+            playAt(leafSoundSurfaceStruct.getDigCueID(), blowStruct.getSource(), treeCastStruct);
+            knockLeaf(blowStruct.getSource(), treeCastStruct);
             return BlowOutcome.WORKED;
         }
 
-        TreeInstance tree = cast.getTree();
+        TreeInstance treeInstance = treeCastStruct.getTree();
 
-        if (!canCut(blow.getItem(), tree.getTreeHandle().getWood())) {
-            playAt(turnedCueID, blow.getSource(), cast);
+        if (!canCut(blowStruct.getItem(), treeInstance.getTreeHandle().getWood())) {
+            playAt(turnedCueID, blowStruct.getSource(), treeCastStruct);
             return BlowOutcome.TURNED;
         }
 
-        playAt(chopCueID, blow.getSource(), cast);
+        playAt(chopCueID, blowStruct.getSource(), treeCastStruct);
 
-        return notch(blow, tree, cast) ? BlowOutcome.BROKEN : BlowOutcome.WORKED;
+        return notch(blowStruct, treeInstance, treeCastStruct) ? BlowOutcome.BROKEN : BlowOutcome.WORKED;
     }
 
-    // Where the blow met the tree, in the frame of the chunk its striker stands in
-    private void playAt(int cueID, EntityInstance striker, TreeCastStruct cast) {
+    private void playAt(int cueID, EntityInstance strikerEntityInstance, TreeCastStruct treeCastStruct) {
         soundCueManager.playCueAt(
                 cueID,
                 1f,
-                striker.getWorldHandle(),
-                striker.getWorldPositionStruct().getChunkCoordinate(),
-                cast.getPointX(),
-                cast.getPointY(),
-                cast.getPointZ());
+                strikerEntityInstance.getWorldHandle(),
+                strikerEntityInstance.getWorldPositionStruct().getChunkCoordinate(),
+                treeCastStruct.getPointX(),
+                treeCastStruct.getPointY(),
+                treeCastStruct.getPointZ());
     }
 
-    private boolean canCut(ItemInstance itemInstance, TreeWoodStruct wood) {
+    private boolean canCut(ItemInstance itemInstance, TreeWoodStruct treeWoodStruct) {
 
         if (itemInstance == null)
             return false;
 
-        ItemDefinitionHandle tool = itemInstance.getItemDefinitionHandle();
+        ItemDefinitionHandle toolItemDefinitionHandle = itemInstance.getItemDefinitionHandle();
 
-        return tool.getToolTypeID() == wood.getToolTypeID() && tool.getToolTier() >= wood.getToolTier();
+        return toolItemDefinitionHandle.getToolTypeID() == treeWoodStruct.getToolTypeID()
+                && toolItemDefinitionHandle.getToolTier() >= treeWoodStruct.getToolTier();
     }
 
     // Leaves \\
 
-    // The struck cluster knocked off for good, sometimes letting a seed fall
-    private void knockLeaf(EntityInstance entity, TreeCastStruct cast) {
+    private void knockLeaf(EntityInstance entityInstance, TreeCastStruct treeCastStruct) {
 
-        TreeInstance tree = cast.getTree();
-        TreeShapeStruct shape = tree.getShape();
-        int leaf = cast.getLeaf();
-        int source = shape.getLeafSource(leaf);
-        float centerX = shape.getLeafX(leaf);
-        float centerY = shape.getLeafY(leaf);
-        float centerZ = shape.getLeafZ(leaf);
-        TreeGrowthStruct growth = tree.getTreeHandle().getGrowth();
+        TreeInstance treeInstance = treeCastStruct.getTree();
+        TreeShapeStruct treeShapeStruct = treeInstance.getShape();
+        int leaf = treeCastStruct.getLeaf();
+        int source = treeShapeStruct.getLeafSource(leaf);
+        float centerX = treeShapeStruct.getLeafX(leaf);
+        float centerY = treeShapeStruct.getLeafY(leaf);
+        float centerZ = treeShapeStruct.getLeafZ(leaf);
+        TreeGrowthStruct treeGrowthStruct = treeInstance.getTreeHandle().getGrowth();
 
-        float reachH = shape.getLeafRadiusH(leaf);
+        float reachH = treeShapeStruct.getLeafRadiusH(leaf);
 
-        tree.breakLeaf(source, treeManager.getCurrentDay());
+        treeInstance.breakLeaf(source, treeManager.getCurrentDay());
 
-        if (growth.hasSeed() && BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
-                shape.getSeed() ^ EngineSetting.TREE_SEED_DROP_SALT, source, 0)) < growth.getSeedChance())
-            treeFallBranch.throwDrop(tree, entity, growth.getSeedItemName(), centerX, centerY, centerZ, source);
+        if (treeGrowthStruct.hasSeed() && BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
+                treeShapeStruct.getSeed() ^ WorldSetting.TREE_SEED_DROP_SALT, source, 0))
+                < treeGrowthStruct.getSeedChance())
+            treeFallBranch.throwDrop(treeInstance, entityInstance, treeGrowthStruct.getSeedItemName(), centerX, centerY,
+                    centerZ, source);
 
         treeRebuildBranch.rebuildAround(
-                tree, centerX - reachH, centerZ - reachH, centerX + reachH, centerZ + reachH, false);
+                treeInstance, centerX - reachH, centerZ - reachH, centerX + reachH, centerZ + reachH, false);
     }
 
     // Wood \\
 
-    // One stroke's wedge struck in, and the wood cut through when too little of it is left — true when it was
-    private boolean notch(BlowStruct blow, TreeInstance tree, TreeCastStruct cast) {
+    private boolean notch(BlowStruct blowStruct, TreeInstance treeInstance, TreeCastStruct treeCastStruct) {
 
-        TreeShapeStruct shape = tree.getShape();
-        TreeNodeStruct nodes = shape.getNodes();
-        int node = cast.getNode();
-        int radius = node != EngineSetting.INDEX_NOT_FOUND ? nodes.getRadius(node) : EngineSetting.TREE_MIN_NODE_RADIUS;
-        float[] heading = resolveHeading(cast, blow.getDirection());
-        int tier = blow.getItem().getItemDefinitionHandle().getToolTier();
-        float depth = (EngineSetting.TREE_CHOP_BITE_SUB_VOXELS + tier * EngineSetting.TREE_CHOP_TIER_BITE_SUB_VOXELS)
-                * blow.getWork();
+        TreeShapeStruct treeShapeStruct = treeInstance.getShape();
+        TreeNodeStruct treeNodeStruct = treeShapeStruct.getNodes();
+        int node = treeCastStruct.getNode();
+        int radius = node != EngineSetting.INDEX_NOT_FOUND ? treeNodeStruct.getRadius(node)
+                : WorldSetting.TREE_MIN_NODE_RADIUS;
+        float[] heading = resolveHeading(treeCastStruct, blowStruct.getDirection());
+        int tier = blowStruct.getItem().getItemDefinitionHandle().getToolTier();
+        float depth = (WorldSetting.TREE_CHOP_BITE_SUB_VOXELS + tier * WorldSetting.TREE_CHOP_TIER_BITE_SUB_VOXELS)
+                * blowStruct.getWork();
 
-        // Sub-voxels from the centre of the root: the struck cell's middle, drawn back to the wood's surface
-        float mouthX = cast.getCellX() + 0.5f - center - heading[0] * EngineSetting.TREE_CHOP_MOUTH_SUB_VOXELS;
-        float mouthY = cast.getCellY() + 0.5f;
-        float mouthZ = cast.getCellZ() + 0.5f - center - heading[1] * EngineSetting.TREE_CHOP_MOUTH_SUB_VOXELS;
+        float mouthX = treeCastStruct.getCellX() + EngineSetting.CELL_CENTER_OFFSET - center
+                - heading[0] * WorldSetting.TREE_CHOP_MOUTH_SUB_VOXELS;
+        float mouthY = treeCastStruct.getCellY() + EngineSetting.CELL_CENTER_OFFSET;
+        float mouthZ = treeCastStruct.getCellZ() + EngineSetting.CELL_CENTER_OFFSET - center
+                - heading[1] * WorldSetting.TREE_CHOP_MOUTH_SUB_VOXELS;
 
-        TreeCarveStruct carve = new TreeCarveStruct(
+        TreeCarveStruct treeCarveStruct = new TreeCarveStruct(
                 mouthX, mouthY, mouthZ, heading[0], heading[1],
-                radius + EngineSetting.TREE_CHOP_WIDTH_MARGIN_SUB_VOXELS,
-                EngineSetting.TREE_CHOP_HALF_HEIGHT_SUB_VOXELS,
+                radius + WorldSetting.TREE_CHOP_WIDTH_MARGIN_SUB_VOXELS,
+                WorldSetting.TREE_CHOP_HALF_HEIGHT_SUB_VOXELS,
                 depth);
 
-        tree.addCarve(carve, treeManager.getCurrentDay());
+        treeInstance.addCarve(treeCarveStruct, treeManager.getCurrentDay());
 
-        if (node != EngineSetting.INDEX_NOT_FOUND && isCutThrough(tree, node, carve)) {
-            sever(blow.getSource(), tree, shape, nodes.getSegment(node), carve, heading);
+        if (node != EngineSetting.INDEX_NOT_FOUND && isCutThrough(treeInstance, node, treeCarveStruct)) {
+            sever(blowStruct.getSource(), treeInstance, treeShapeStruct, treeNodeStruct.getSegment(node),
+                    treeCarveStruct, heading);
             return true;
         }
 
-        float reach = (radius + EngineSetting.TREE_CHOP_WIDTH_MARGIN_SUB_VOXELS + depth
-                + EngineSetting.TREE_CHOP_MOUTH_SUB_VOXELS) / resolution;
+        float reach = (radius + WorldSetting.TREE_CHOP_WIDTH_MARGIN_SUB_VOXELS + depth
+                + WorldSetting.TREE_CHOP_MOUTH_SUB_VOXELS) / resolution;
         float notchX = mouthX / resolution;
         float notchZ = mouthZ / resolution;
 
-        treeRebuildBranch.rebuildAround(tree, notchX - reach, notchZ - reach, notchX + reach, notchZ + reach, false);
+        treeRebuildBranch.rebuildAround(treeInstance, notchX - reach, notchZ - reach, notchX + reach, notchZ + reach,
+                false);
+
         return false;
     }
 
-    // Level and unit length: the swing's own heading, or straight into the face struck when it swings plumb
-    private float[] resolveHeading(TreeCastStruct cast, Vector3 direction) {
+    private float[] resolveHeading(TreeCastStruct treeCastStruct, Vector3 direction) {
 
         float length = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
 
-        if (length > EngineSetting.TREE_CHOP_LEVEL_EPSILON)
+        if (length > WorldSetting.TREE_CHOP_LEVEL_EPSILON)
             return new float[] { direction.x / length, direction.z / length };
 
-        float inward = cast.isFacePositive() ? -1f : 1f;
+        float inward = treeCastStruct.isFacePositive() ? -1f : 1f;
 
-        if (cast.getFaceAxis() == EngineSetting.AXIS_X)
+        if (treeCastStruct.getFaceAxis() == EngineSetting.AXIS_X)
             return new float[] { inward, 0f };
 
-        if (cast.getFaceAxis() == EngineSetting.AXIS_Z)
+        if (treeCastStruct.getFaceAxis() == EngineSetting.AXIS_Z)
             return new float[] { 0f, inward };
 
         return new float[] { 1f, 0f };
@@ -221,45 +226,45 @@ class TreeChopBranch extends BranchPackage {
 
     // Cut Through \\
 
-    // True when, across the wood's main axis through the notch's middle, less than a share of what the node held
-    // still stands
-    private boolean isCutThrough(TreeInstance tree, int node, TreeCarveStruct carve) {
+    private boolean isCutThrough(TreeInstance treeInstance, int node, TreeCarveStruct treeCarveStruct) {
 
-        TreeShapeStruct shape = tree.getShape();
-        int segment = shape.getNodes().getSegment(node);
-        int axis = resolveMainAxis(shape, segment);
-        float[] mouth = { carve.getCenterX() + center, carve.getCenterY(), carve.getCenterZ() + center };
+        TreeShapeStruct treeShapeStruct = treeInstance.getShape();
+        int segment = treeShapeStruct.getNodes().getSegment(node);
+        int axis = resolveMainAxis(treeShapeStruct, segment);
+        float[] mouth = { treeCarveStruct.getCenterX() + center, treeCarveStruct.getCenterY(),
+                treeCarveStruct.getCenterZ() + center };
         int plane = (int) Math.floor(mouth[axis]);
 
-        int standing = countSlice(shape, node, axis, plane);
-        int whole = countSlice(shape.withCarves(new TreeCarveStruct[0]), node, axis, plane);
+        int standing = countSlice(treeShapeStruct, node, axis, plane);
+        int whole = countSlice(treeShapeStruct.withCarves(new TreeCarveStruct[0]), node, axis, plane);
 
-        return whole > 0 && standing <= whole * EngineSetting.TREE_SEVER_REMAINING_SHARE;
+        return whole > 0 && standing <= whole * WorldSetting.TREE_SEVER_REMAINING_SHARE;
     }
 
-    // The filled sub-voxels in one plane across an axis, around the node, in sub-voxels from the root block's corner
-    private int countSlice(TreeShapeStruct shape, int node, int axis, int plane) {
+    private int countSlice(TreeShapeStruct treeShapeStruct, int node, int axis, int plane) {
 
-        TreeNodeStruct nodes = shape.getNodes();
-        int reach = (nodes.getRadius(node) + resolution - 1) / resolution + 1;
-        int[] nodeBlock = { nodes.getX(node), nodes.getY(node), nodes.getZ(node) };
+        TreeNodeStruct treeNodeStruct = treeShapeStruct.getNodes();
+        int reach = (treeNodeStruct.getRadius(node) + resolution - 1) / resolution + 1;
+        int[] nodeBlock = { treeNodeStruct.getX(node), treeNodeStruct.getY(node), treeNodeStruct.getZ(node) };
         int[] minBlock = new int[EngineSetting.AXIS_COUNT];
 
         for (int other = 0; other < EngineSetting.AXIS_COUNT; other++)
             minBlock[other] = other == axis ? Math.floorDiv(plane, resolution) : nodeBlock[other] - reach;
 
-        int span = (reach * 2 + 1) * resolution;
+        int span = (reach * EngineSetting.HALVES_PER_WHOLE + 1) * resolution;
         int[] size = { span, span, span };
 
         size[axis] = resolution;
 
-        grid.clear();
+        subVoxelGridStruct.clear();
         TreeRasterUtility.rasterize(
-                shape, -minBlock[0], -minBlock[1], -minBlock[2], 0, 0, 0, size[0], size[1], size[2], 0, grid);
+                treeShapeStruct, -minBlock[EngineSetting.AXIS_X], -minBlock[EngineSetting.AXIS_Y],
+                -minBlock[EngineSetting.AXIS_Z], 0, 0, 0, size[EngineSetting.AXIS_X], size[EngineSetting.AXIS_Y],
+                size[EngineSetting.AXIS_Z], 0, subVoxelGridStruct);
 
         int slice = plane - minBlock[axis] * resolution;
-        int uAxis = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int vAxis = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
+        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
         int[] cell = new int[EngineSetting.AXIS_COUNT];
         int count = 0;
 
@@ -271,18 +276,19 @@ class TreeChopBranch extends BranchPackage {
                 cell[uAxis] = u;
                 cell[vAxis] = v;
 
-                if (grid.isFilled(cell[0], cell[1], cell[2]))
+                if (subVoxelGridStruct.isFilled(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                        cell[EngineSetting.AXIS_Z]))
                     count++;
             }
 
         return count;
     }
 
-    private int resolveMainAxis(TreeShapeStruct shape, int segment) {
+    private int resolveMainAxis(TreeShapeStruct treeShapeStruct, int segment) {
 
-        float dx = Math.abs(shape.getEndX(segment) - shape.getStartX(segment));
-        float dy = Math.abs(shape.getEndY(segment) - shape.getStartY(segment));
-        float dz = Math.abs(shape.getEndZ(segment) - shape.getStartZ(segment));
+        float dx = Math.abs(treeShapeStruct.getEndX(segment) - treeShapeStruct.getStartX(segment));
+        float dy = Math.abs(treeShapeStruct.getEndY(segment) - treeShapeStruct.getStartY(segment));
+        float dz = Math.abs(treeShapeStruct.getEndZ(segment) - treeShapeStruct.getStartZ(segment));
 
         if (dy >= dx && dy >= dz)
             return EngineSetting.AXIS_Y;
@@ -292,35 +298,37 @@ class TreeChopBranch extends BranchPackage {
 
     // Sever \\
 
-    // Everything beyond the notch let go — the cut lies where the notch's middle meets the segment's axis
+    // Everything beyond the notch let go
     private void sever(
-            EntityInstance entity,
-            TreeInstance tree,
-            TreeShapeStruct before,
+            EntityInstance entityInstance,
+            TreeInstance treeInstance,
+            TreeShapeStruct beforeTreeShapeStruct,
             int segment,
-            TreeCarveStruct carve,
+            TreeCarveStruct treeCarveStruct,
             float[] heading) {
 
-        float startX = before.getStartX(segment);
-        float startY = before.getStartY(segment);
-        float startZ = before.getStartZ(segment);
-        float axisX = before.getEndX(segment) - startX;
-        float axisY = before.getEndY(segment) - startY;
-        float axisZ = before.getEndZ(segment) - startZ;
+        float startX = beforeTreeShapeStruct.getStartX(segment);
+        float startY = beforeTreeShapeStruct.getStartY(segment);
+        float startZ = beforeTreeShapeStruct.getStartZ(segment);
+        float axisX = beforeTreeShapeStruct.getEndX(segment) - startX;
+        float axisY = beforeTreeShapeStruct.getEndY(segment) - startY;
+        float axisZ = beforeTreeShapeStruct.getEndZ(segment) - startZ;
         float lengthSquared = axisX * axisX + axisY * axisY + axisZ * axisZ;
-        float cutX = carve.getCenterX() / resolution;
-        float cutY = carve.getCenterY() / resolution;
-        float cutZ = carve.getCenterZ() / resolution;
+        float cutX = treeCarveStruct.getCenterX() / resolution;
+        float cutY = treeCarveStruct.getCenterY() / resolution;
+        float cutZ = treeCarveStruct.getCenterZ() / resolution;
         float along = lengthSquared > 0f
                 ? Math.max(0f, Math.min(1f,
                         ((cutX - startX) * axisX + (cutY - startY) * axisY + (cutZ - startZ) * axisZ) / lengthSquared))
                 : 0f;
-        float share = before.getSourceStart(segment)
-                + (before.getSourceEnd(segment) - before.getSourceStart(segment)) * along;
-        boolean toppling = resolveMainAxis(before, segment) == EngineSetting.AXIS_Y;
+        float share = beforeTreeShapeStruct.getSourceStart(segment)
+                + (beforeTreeShapeStruct.getSourceEnd(segment) - beforeTreeShapeStruct.getSourceStart(segment)) * along;
+        boolean toppling = resolveMainAxis(beforeTreeShapeStruct, segment) == EngineSetting.AXIS_Y;
 
-        TreeShapeStruct piece = tree.sever(before.getSourceSegment(segment), share, treeManager.getCurrentDay());
+        TreeShapeStruct pieceTreeShapeStruct =
+                treeInstance.sever(beforeTreeShapeStruct.getSourceSegment(segment), share, treeManager.getCurrentDay());
 
-        treeFallBranch.fell(tree, piece, entity, cutX, cutY, cutZ, heading[0], heading[1], toppling);
+        treeFallBranch.fell(treeInstance, pieceTreeShapeStruct, entityInstance, cutX, cutY, cutZ, heading[0],
+                heading[1], toppling);
     }
 }

@@ -3,7 +3,6 @@ package application.runtime.particle;
 import java.util.SplittableRandom;
 
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
-import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -13,6 +12,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 
 public class ParticleUtility extends EngineUtility {
@@ -48,7 +48,7 @@ public class ParticleUtility extends EngineUtility {
 
     // How hard the wind gusts, from none at a breeze to one in a gale
     public static float resolveGust(float windSpeed) {
-        return OceanWaveUtility.smoothstep(RuntimeSetting.PARTICLE_GUST_START, RuntimeSetting.PARTICLE_GUST_FULL,
+        return CurveUtility.smoothstep(RuntimeSetting.PARTICLE_GUST_START, RuntimeSetting.PARTICLE_GUST_FULL,
                 windSpeed);
     }
 

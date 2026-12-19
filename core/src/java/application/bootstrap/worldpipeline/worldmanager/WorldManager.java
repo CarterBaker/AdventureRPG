@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.worldmanager;
 import java.io.File;
 
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -45,14 +46,14 @@ public class WorldManager extends ManagerPackage {
     private ObjectArrayList<WorldHandle> worldID2WorldHandle;
 
     // Active
-    private WorldHandle activeWorld;
+    private WorldHandle activeWorldHandle;
 
-    // Placement — every world's live snapshot, guarded by worldID2Placements
+    // Placement
     private Int2ObjectOpenHashMap<WorldPlacementStruct[]> worldID2Placements;
     private volatile int placementRevision;
     private volatile int generationRevision;
 
-    // Structures — every world's structures players stood, guarded by worldID2StructurePlacements
+    // Structures
     private Int2ObjectOpenHashMap<WorldPlacementStruct[]> worldID2StructurePlacements;
 
     // Internal \\
@@ -90,8 +91,206 @@ public class WorldManager extends ManagerPackage {
 
         worldID2WorldHandle.set(worldHandle.getWorldID(), worldHandle);
 
-        if (activeWorld == null && worldHandle.getWorldName().equals(EngineSetting.STARTING_WORLD))
-            activeWorld = worldHandle;
+        if (activeWorldHandle == null && worldHandle.getWorldName().equals(WorldSetting.STARTING_WORLD))
+            activeWorldHandle = worldHandle;
+    }
+
+    // On-Demand \\
+
+    public void request(String worldName) {
+        ((WorldLoader) internalLoader).request(worldName);
+    }
+
+    public WorldHandle createVirtualWorld(String worldName, Pixmap world) {
+
+        if (hasWorld(worldName))
+            throwException("Cannot create virtual world \"" + worldName + "\": a world by that name exists.");
+
+        return ((WorldLoader) internalLoader).buildVirtual(worldName, world);
+    }
+
+    // Placement \\
+
+    // Any thread
+    public WorldPlacementStruct[] getPlacements(WorldHandle worldHandle) {
+        synchronized (worldID2Placements) {
+
+            WorldPlacementStruct[] placements = worldID2Placements.get(worldHandle.getWorldID());
+
+            if (placements == null) {
+                placements = worldHandle.getPlacements().toArray(new WorldPlacementStruct[0]);
+                worldID2Placements.put(worldHandle.getWorldID(), placements);
+            }
+
+            return placements;
+        }
+    }
+
+    public void addPlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        synchronized (worldID2Placements) {
+
+            WorldPlacementStruct[] placements = getPlacements(worldHandle);
+            WorldPlacementStruct[] grown = new WorldPlacementStruct[placements.length + 1];
+
+            System.arraycopy(placements, 0, grown, 0, placements.length);
+            grown[placements.length] = worldPlacementStruct;
+
+            publishPlacements(worldHandle, grown, worldPlacementStruct.getKind().isGenerated());
+        }
+    }
+
+    // One exact placement taken away
+    public boolean removePlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        synchronized (worldID2Placements) {
+
+            WorldPlacementStruct[] placements = getPlacements(worldHandle);
+
+            for (int i = 0; i < placements.length; i++) {
+
+                if (placements[i] != worldPlacementStruct)
+                    continue;
+
+                removePlacementAt(worldHandle, placements, i);
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    private void removePlacementAt(WorldHandle worldHandle, WorldPlacementStruct[] placements, int index) {
+
+        WorldPlacementStruct[] shrunk = new WorldPlacementStruct[placements.length - 1];
+
+        System.arraycopy(placements, 0, shrunk, 0, index);
+        System.arraycopy(placements, index + 1, shrunk, index, placements.length - index - 1);
+
+        publishPlacements(worldHandle, shrunk, placements[index].getKind().isGenerated());
+    }
+
+    public boolean replacePlacement(
+            WorldHandle worldHandle,
+            WorldPlacementStruct previousWorldPlacementStruct,
+            WorldPlacementStruct replacementWorldPlacementStruct) {
+        synchronized (worldID2Placements) {
+
+            WorldPlacementStruct[] placements = getPlacements(worldHandle);
+
+            for (int i = 0; i < placements.length; i++) {
+
+                if (placements[i] != previousWorldPlacementStruct)
+                    continue;
+
+                WorldPlacementStruct[] replaced = placements.clone();
+
+                replaced[i] = replacementWorldPlacementStruct;
+                publishPlacements(
+                        worldHandle,
+                        replaced,
+                        previousWorldPlacementStruct.getKind().isGenerated()
+                        || replacementWorldPlacementStruct.getKind().isGenerated());
+                return true;
+            }
+
+            return false;
+        }
+    }
+
+    // Structures \\
+
+    // Any thread
+    public WorldPlacementStruct[] getStructurePlacements(WorldHandle worldHandle) {
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = worldID2StructurePlacements.get(worldHandle.getWorldID());
+
+            if (placements == null) {
+                placements = saveManager.readStructurePlacements(worldHandle);
+                worldID2StructurePlacements.put(worldHandle.getWorldID(), placements);
+            }
+
+            return placements;
+        }
+    }
+
+    public boolean addStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
+            WorldPlacementStruct[] grown = new WorldPlacementStruct[placements.length + 1];
+
+            System.arraycopy(placements, 0, grown, 0, placements.length);
+            grown[placements.length] = worldPlacementStruct;
+            worldID2StructurePlacements.put(worldHandle.getWorldID(), grown);
+            return saveManager.writeStructurePlacements(worldHandle, grown);
+        }
+    }
+
+    public boolean removeStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct worldPlacementStruct) {
+        synchronized (worldID2StructurePlacements) {
+
+            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
+
+            for (int i = 0; i < placements.length; i++) {
+
+                if (placements[i] != worldPlacementStruct)
+                    continue;
+
+                WorldPlacementStruct[] shrunk = new WorldPlacementStruct[placements.length - 1];
+
+                System.arraycopy(placements, 0, shrunk, 0, i);
+                System.arraycopy(placements, i + 1, shrunk, i, placements.length - i - 1);
+                worldID2StructurePlacements.put(worldHandle.getWorldID(), shrunk);
+                return saveManager.writeStructurePlacements(worldHandle, shrunk);
+            }
+
+            return false;
+        }
+    }
+
+    public boolean reloadPlacements(WorldHandle worldHandle) {
+
+        ArpgObjectStruct worldArpg = ArpgUtility.tryLoadObject(resolveCompanionFile(worldHandle));
+
+        if (worldArpg == null)
+            return false;
+
+        synchronized (worldID2Placements) {
+            publishPlacements(worldHandle, WorldPlacementArpgUtility.parsePlacements(
+                    worldArpg, worldHandle.getWorldName()).toArray(new WorldPlacementStruct[0]), true);
+        }
+
+        return true;
+    }
+
+    private void publishPlacements(WorldHandle worldHandle, WorldPlacementStruct[] placements, boolean generated) {
+
+        worldID2Placements.put(worldHandle.getWorldID(), placements);
+        placementRevision++;
+
+        if (generated)
+            generationRevision++;
+    }
+
+    private File resolveCompanionFile(WorldHandle worldHandle) {
+        return ArpgUtility.resolveCompanionFile(worldHandle.getWorldFile());
+    }
+
+    // Shape \\
+
+    public void setCubeRotation(WorldHandle worldHandle, float degreesX, float degreesY, float degreesZ) {
+
+        worldHandle.getCubeRotation().set(degreesX, degreesY, degreesZ);
+        GlobeUtility.resolveGlobeFromCube(worldHandle.getCubeRotation(), worldHandle.getGlobeFromCube());
+        generationRevision++;
+    }
+
+    public int getPlacementRevision() {
+        return placementRevision;
+    }
+
+    public int getGenerationRevision() {
+        return generationRevision;
     }
 
     // Accessible \\
@@ -113,12 +312,12 @@ public class WorldManager extends ManagerPackage {
 
     public WorldHandle getWorldHandleFromWorldID(int worldID) {
 
-        WorldHandle handle = RegistryUtility.getHandle(worldID2WorldHandle, worldID);
+        WorldHandle worldHandle = RegistryUtility.getHandle(worldID2WorldHandle, worldID);
 
-        if (handle == null)
+        if (worldHandle == null)
             throwException("World ID not found: " + worldID);
 
-        return handle;
+        return worldHandle;
     }
 
     public WorldHandle getWorldHandleFromWorldName(String worldName) {
@@ -127,230 +326,13 @@ public class WorldManager extends ManagerPackage {
 
     public WorldHandle getActiveWorld() {
 
-        if (activeWorld == null)
-            activeWorld = getWorldHandleFromWorldName(EngineSetting.STARTING_WORLD);
+        if (activeWorldHandle == null)
+            activeWorldHandle = getWorldHandleFromWorldName(WorldSetting.STARTING_WORLD);
 
-        return activeWorld;
+        return activeWorldHandle;
     }
 
     public void setActiveWorld(String worldName) {
-        this.activeWorld = getWorldHandleFromWorldName(worldName);
-    }
-
-    // Placement \\
-
-    // Any thread — the world's current placements, never changed once handed out
-    public WorldPlacementStruct[] getPlacements(WorldHandle worldHandle) {
-
-        synchronized (worldID2Placements) {
-
-            WorldPlacementStruct[] placements = worldID2Placements.get(worldHandle.getWorldID());
-
-            if (placements == null) {
-                placements = worldHandle.getPlacements().toArray(new WorldPlacementStruct[0]);
-                worldID2Placements.put(worldHandle.getWorldID(), placements);
-            }
-
-            return placements;
-        }
-    }
-
-    public void addPlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
-
-        synchronized (worldID2Placements) {
-
-            WorldPlacementStruct[] placements = getPlacements(worldHandle);
-            WorldPlacementStruct[] grown = new WorldPlacementStruct[placements.length + 1];
-
-            System.arraycopy(placements, 0, grown, 0, placements.length);
-            grown[placements.length] = placement;
-
-            publishPlacements(worldHandle, grown, placement.getKind().isGenerated());
-        }
-    }
-
-    // One exact placement taken away — false when it no longer stands
-    public boolean removePlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
-
-        synchronized (worldID2Placements) {
-
-            WorldPlacementStruct[] placements = getPlacements(worldHandle);
-
-            for (int i = 0; i < placements.length; i++) {
-
-                if (placements[i] != placement)
-                    continue;
-
-                removePlacementAt(worldHandle, placements, i);
-
-                return true;
-            }
-
-            return false;
-        }
-    }
-
-    private void removePlacementAt(WorldHandle worldHandle, WorldPlacementStruct[] placements, int index) {
-
-        WorldPlacementStruct[] shrunk = new WorldPlacementStruct[placements.length - 1];
-
-        System.arraycopy(placements, 0, shrunk, 0, index);
-        System.arraycopy(placements, index + 1, shrunk, index, placements.length - index - 1);
-
-        publishPlacements(worldHandle, shrunk, placements[index].getKind().isGenerated());
-    }
-
-    // One placement swapped for another in its place — false when the placement no longer stands
-    public boolean replacePlacement(
-            WorldHandle worldHandle,
-            WorldPlacementStruct previous,
-            WorldPlacementStruct replacement) {
-
-        synchronized (worldID2Placements) {
-
-            WorldPlacementStruct[] placements = getPlacements(worldHandle);
-
-            for (int i = 0; i < placements.length; i++) {
-
-                if (placements[i] != previous)
-                    continue;
-
-                WorldPlacementStruct[] replaced = placements.clone();
-                replaced[i] = replacement;
-                publishPlacements(
-                        worldHandle,
-                        replaced,
-                        previous.getKind().isGenerated() || replacement.getKind().isGenerated());
-
-                return true;
-            }
-
-            return false;
-        }
-    }
-
-    // Structures \\
-
-    // Any thread — the structures players stood in the world, read from the world's saves on first use and never
-    // changed once handed out
-    public WorldPlacementStruct[] getStructurePlacements(WorldHandle worldHandle) {
-
-        synchronized (worldID2StructurePlacements) {
-
-            WorldPlacementStruct[] placements = worldID2StructurePlacements.get(worldHandle.getWorldID());
-
-            if (placements == null) {
-                placements = saveManager.readStructurePlacements(worldHandle);
-                worldID2StructurePlacements.put(worldHandle.getWorldID(), placements);
-            }
-
-            return placements;
-        }
-    }
-
-    // A structure a player stood, kept in the world's saves at once; false when they could not be written
-    public boolean addStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
-
-        synchronized (worldID2StructurePlacements) {
-
-            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
-            WorldPlacementStruct[] grown = new WorldPlacementStruct[placements.length + 1];
-
-            System.arraycopy(placements, 0, grown, 0, placements.length);
-            grown[placements.length] = placement;
-            worldID2StructurePlacements.put(worldHandle.getWorldID(), grown);
-
-            return saveManager.writeStructurePlacements(worldHandle, grown);
-        }
-    }
-
-    // One exact structure a player stood taken away, the saves kept at once; false when it no longer stands or the
-    // file could not be written
-    public boolean removeStructurePlacement(WorldHandle worldHandle, WorldPlacementStruct placement) {
-
-        synchronized (worldID2StructurePlacements) {
-
-            WorldPlacementStruct[] placements = getStructurePlacements(worldHandle);
-
-            for (int i = 0; i < placements.length; i++) {
-
-                if (placements[i] != placement)
-                    continue;
-
-                WorldPlacementStruct[] shrunk = new WorldPlacementStruct[placements.length - 1];
-
-                System.arraycopy(placements, 0, shrunk, 0, i);
-                System.arraycopy(placements, i + 1, shrunk, i, placements.length - i - 1);
-                worldID2StructurePlacements.put(worldHandle.getWorldID(), shrunk);
-
-                return saveManager.writeStructurePlacements(worldHandle, shrunk);
-            }
-
-            return false;
-        }
-    }
-
-    // The placements read back from the companion file, dropping every unsaved change
-    public boolean reloadPlacements(WorldHandle worldHandle) {
-
-        ArpgObjectStruct worldArpg = ArpgUtility.tryLoadObject(resolveCompanionFile(worldHandle));
-
-        if (worldArpg == null)
-            return false;
-
-        synchronized (worldID2Placements) {
-            publishPlacements(worldHandle, WorldPlacementArpgUtility.parsePlacements(
-                    worldArpg, worldHandle.getWorldName()).toArray(new WorldPlacementStruct[0]), true);
-        }
-
-        return true;
-    }
-
-    // The placements made current, the generation revision bumped only when generation reads what changed
-    private void publishPlacements(WorldHandle worldHandle, WorldPlacementStruct[] placements, boolean generated) {
-
-        worldID2Placements.put(worldHandle.getWorldID(), placements);
-        placementRevision++;
-
-        if (generated)
-            generationRevision++;
-    }
-
-    private File resolveCompanionFile(WorldHandle worldHandle) {
-        return ArpgUtility.resolveCompanionFile(worldHandle.getWorldFile());
-    }
-
-    // Shape \\
-
-    // A globe's block cube turned to new degrees about X, Y and Z, which every sample reads from then on, the
-    // generation revision bumped so everything generated from the old turn is laid again
-    public void setCubeRotation(WorldHandle worldHandle, float degreesX, float degreesY, float degreesZ) {
-
-        worldHandle.getCubeRotation().set(degreesX, degreesY, degreesZ);
-        GlobeUtility.resolveGlobeFromCube(worldHandle.getCubeRotation(), worldHandle.getGlobeFromCube());
-        generationRevision++;
-    }
-
-    public int getPlacementRevision() {
-        return placementRevision;
-    }
-
-    public int getGenerationRevision() {
-        return generationRevision;
-    }
-
-    // On-Demand \\
-
-    public void request(String worldName) {
-        ((WorldLoader) internalLoader).request(worldName);
-    }
-
-    // A world held only in memory over an image its owner keeps, registered by name like any other
-    public WorldHandle createVirtualWorld(String worldName, Pixmap world) {
-
-        if (hasWorld(worldName))
-            throwException("Cannot create virtual world \"" + worldName + "\": a world by that name exists.");
-
-        return ((WorldLoader) internalLoader).buildVirtual(worldName, world);
+        this.activeWorldHandle = getWorldHandleFromWorldName(worldName);
     }
 }

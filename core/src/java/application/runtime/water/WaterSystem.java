@@ -1,5 +1,6 @@
 package application.runtime.water;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
@@ -14,7 +15,6 @@ import application.runtime.postprocessing.PostEffectsSystem;
 import application.runtime.sky.SkySystem;
 import application.runtime.weather.WeatherSystem;
 import application.runtime.world.WorldSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 
 public class WaterSystem extends SystemPackage {
@@ -103,8 +103,8 @@ public class WaterSystem extends SystemPackage {
         mat.setUBO(grid.getSunLightUBO());
         mat.setUBO(grid.getMoonLightUBO());
         mat.setUBO(grid.getSkyColorUBO());
-        mat.setUniform(EngineSetting.UNIFORM_WATER_SCENE_COLOR, waterTarget.getSceneColorTexture());
-        mat.setUniform(EngineSetting.UNIFORM_WATER_SCENE_DEPTH, waterTarget.getSceneDepthTexture());
+        mat.setUniform(OceanSetting.UNIFORM_WATER_SCENE_COLOR, waterTarget.getSceneColorTexture());
+        mat.setUniform(OceanSetting.UNIFORM_WATER_SCENE_DEPTH, waterTarget.getSceneDepthTexture());
 
         renderManager.pushRenderCall(
                 underwaterPass.getModelInstance(),

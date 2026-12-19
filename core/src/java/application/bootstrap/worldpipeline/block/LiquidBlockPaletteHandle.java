@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.block;
 import java.util.Arrays;
 import java.util.BitSet;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 
 class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
@@ -34,9 +35,9 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
     // Constructor \\
 
     @Override
-    void constructor(int totalCells, BlockStoragePoolStruct storagePool) {
+    void constructor(int totalCells, BlockStoragePoolStruct blockStoragePoolStruct) {
 
-        super.constructor(totalCells, storagePool);
+        super.constructor(totalCells, blockStoragePoolStruct);
 
         this.active = resetBits(active);
         this.permanent = resetBits(permanent);
@@ -44,16 +45,17 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
         this.activeCount = 0;
 
         if (levels != null)
-            Arrays.fill(levels, (byte) EngineSetting.LIQUID_LEVEL_EMPTY);
+            Arrays.fill(levels, (byte) WorldSetting.LIQUID_LEVEL_EMPTY);
     }
 
     @Override
     void releaseStorage() {
+
         super.releaseStorage();
-        storagePool.giveBytes(levels);
-        storagePool.giveBits(active);
-        storagePool.giveBits(permanent);
-        storagePool.giveBits(tidal);
+        blockStoragePoolStruct.giveBytes(levels);
+        blockStoragePoolStruct.giveBits(active);
+        blockStoragePoolStruct.giveBits(permanent);
+        blockStoragePoolStruct.giveBits(tidal);
         levels = null;
         active = null;
         permanent = null;
@@ -63,7 +65,7 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
 
     private void ensureLevels() {
         if (levels == null)
-            levels = storagePool.takeBytes(totalCells);
+            levels = blockStoragePoolStruct.takeBytes(totalCells);
     }
 
     // Management \\
@@ -74,7 +76,7 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
         super.add(cellIndex);
         ensureLevels();
 
-        levels[cellIndex] = (byte) EngineSetting.LIQUID_LEVEL_MAX;
+        levels[cellIndex] = (byte) WorldSetting.LIQUID_LEVEL_MAX;
         permanent.clear(cellIndex);
         tidal.clear(cellIndex);
         deactivate(cellIndex);
@@ -86,7 +88,7 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
         super.remove(cellIndex);
 
         if (levels != null)
-            levels[cellIndex] = (byte) EngineSetting.LIQUID_LEVEL_EMPTY;
+            levels[cellIndex] = (byte) WorldSetting.LIQUID_LEVEL_EMPTY;
 
         permanent.clear(cellIndex);
         tidal.clear(cellIndex);
@@ -99,7 +101,7 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
         super.fillAll();
         ensureLevels();
 
-        Arrays.fill(levels, (byte) EngineSetting.LIQUID_LEVEL_MAX);
+        Arrays.fill(levels, (byte) WorldSetting.LIQUID_LEVEL_MAX);
         permanent.set(0, totalCells);
         tidal.set(0, totalCells);
         active.clear();
@@ -112,7 +114,7 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
         super.clear();
 
         if (levels != null)
-            Arrays.fill(levels, (byte) EngineSetting.LIQUID_LEVEL_EMPTY);
+            Arrays.fill(levels, (byte) WorldSetting.LIQUID_LEVEL_EMPTY);
 
         active.clear();
         permanent.clear();
@@ -125,9 +127,9 @@ class LiquidBlockPaletteHandle extends BlockTypePaletteHandle {
     short getLevel(int cellIndex) {
 
         if (!contains(cellIndex))
-            return EngineSetting.LIQUID_LEVEL_EMPTY;
+            return WorldSetting.LIQUID_LEVEL_EMPTY;
 
-        return (short) (levels[cellIndex] & 0xFF);
+        return (short) (levels[cellIndex] & EngineSetting.UNSIGNED_BYTE_MASK);
     }
 
     void setLevel(int cellIndex, short level) {

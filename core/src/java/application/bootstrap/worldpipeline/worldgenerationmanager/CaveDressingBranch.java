@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
@@ -33,60 +35,60 @@ class CaveDressingBranch extends BranchPackage {
     private int chunkSize;
     private int maxLengthBlocks;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
-        this.maxLengthBlocks = EngineSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS;
+        this.maxLengthBlocks = WorldSetting.SPELEOTHEM_MAX_LENGTH_BLOCKS;
     }
 
     @Override
     protected void get() {
+
         this.caveCarveBranch = get(CaveCarveBranch.class);
         this.caveRegionBranch = get(CaveRegionBranch.class);
     }
 
     // Formations \\
 
-    // Every giant formation standing in a tall dry chamber down one of the chunk's formation columns that reaches
-    // the subchunk
     void prepareFormations(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int offsetY) {
 
         int chunkX = Coordinate2Long.unpackX(chunkCoordinate);
         int chunkZ = Coordinate2Long.unpackY(chunkCoordinate);
-        long seed = worldHandle.getSeed() ^ EngineSetting.SPELEOTHEM_GIANT_SITE_SALT;
+        long seed = worldHandle.getSeed() ^ WorldSetting.SPELEOTHEM_GIANT_SITE_SALT;
 
-        volume.formationCount = 0;
+        caveVolumeAsyncContainer.formationCount = 0;
 
-        for (int site = 0; site < EngineSetting.SPELEOTHEM_GIANT_SITES_PER_CHUNK; site++) {
+        for (int site = 0; site < WorldSetting.SPELEOTHEM_GIANT_SITES_PER_CHUNK; site++) {
 
             long siteHash = TerrainCarveUtility.hashCell(seed, chunkX, site, chunkZ);
             int localX = Math.min((int) (roll(siteHash, 0) * chunkSize), chunkSize - 1);
             int localZ = Math.min((int) (roll(siteHash, 1) * chunkSize), chunkSize - 1);
             float roomBlocks = Math.min(
                     Math.min(localX, chunkSize - 1 - localX),
-                    Math.min(localZ, chunkSize - 1 - localZ)) + 0.5f;
+                    Math.min(localZ, chunkSize - 1 - localZ)) + EngineSetting.CELL_CENTER_OFFSET;
 
-            if (roomBlocks < EngineSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS)
+            if (roomBlocks < WorldSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS)
                 continue;
 
-            prepareSite(worldHandle, chunkCoordinate, column, volume, offsetY, localX, localZ, roomBlocks, siteHash);
+            prepareSite(worldHandle, chunkCoordinate, terrainColumnAsyncContainer, caveVolumeAsyncContainer, offsetY,
+                    localX, localZ, roomBlocks, siteHash);
         }
     }
 
     private void prepareSite(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int offsetY,
             int localX,
             int localZ,
@@ -95,67 +97,73 @@ class CaveDressingBranch extends BranchPackage {
 
         int columnIndex = localZ * chunkSize + localX;
 
-        if (column.columnSeaZone[columnIndex] == TerrainColumnAsyncContainer.SEA_ZONE_FLOOD)
+        if (terrainColumnAsyncContainer.columnSeaZone[columnIndex] == WorldSetting.TERRAIN_COLUMN_SEA_ZONE_FLOOD)
             return;
 
-        int groundHeight = column.groundHeightBlocks[columnIndex];
+        int groundHeight = terrainColumnAsyncContainer.groundHeightBlocks[columnIndex];
         int scanFromY = Math.max(
-                offsetY - CaveVolumeAsyncContainer.SCAN_MARGIN, column.columnCaveFloorY[columnIndex] - 1);
+                offsetY
+                - WorldSetting.CAVE_VOLUME_SCAN_MARGIN, terrainColumnAsyncContainer.columnCaveFloorY[columnIndex] - 1);
         int scanToY = Math.min(
-                offsetY + chunkSize - 1 + CaveVolumeAsyncContainer.SCAN_MARGIN,
-                Math.min(column.columnCaveCeilingY[columnIndex], groundHeight) + 1);
+                offsetY + chunkSize - 1 + WorldSetting.CAVE_VOLUME_SCAN_MARGIN,
+                Math.min(terrainColumnAsyncContainer.columnCaveCeilingY[columnIndex], groundHeight) + 1);
 
-        if (scanToY - scanFromY < EngineSetting.SPELEOTHEM_GIANT_MIN_SPAN_BLOCKS + 2)
+        if (scanToY - scanFromY
+                < WorldSetting.SPELEOTHEM_GIANT_MIN_SPAN_BLOCKS + WorldSetting.SPELEOTHEM_GIANT_SPAN_MARGIN_BLOCKS)
             return;
 
         long chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         long chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
         long latticeOriginX = TerrainCarveUtility.alignDown(chunkOriginX + localX);
         long latticeOriginZ = TerrainCarveUtility.alignDown(chunkOriginZ + localZ);
-        CaveFrameStruct frame = volume.columnFrame;
+        CaveFrameStruct caveFrameStruct = caveVolumeAsyncContainer.columnCaveFrameStruct;
 
         caveCarveBranch.fillColumnFrame(
-                worldHandle, column.point, latticeOriginX, latticeOriginZ,
+                worldHandle, terrainColumnAsyncContainer.surfacePointStruct, latticeOriginX, latticeOriginZ,
                 latticeOriginX - chunkOriginX, latticeOriginZ - chunkOriginZ, false,
-                volume.columnLattice, frame, scanFromY, scanToY + 1);
-        copyLakeSites(volume.chunkFrame, frame);
+                caveVolumeAsyncContainer.columnLattice, caveFrameStruct, scanFromY, scanToY + 1);
+        copyLakeSites(caveVolumeAsyncContainer.chunkCaveFrameStruct, caveFrameStruct);
 
-        CaveDensityAsyncContainer field = caveCarveBranch.bindField(frame, column);
+        CaveDensityAsyncContainer fieldCaveDensityAsyncContainer =
+                caveCarveBranch.bindField(caveFrameStruct, terrainColumnAsyncContainer);
 
-        caveCarveBranch.queueColumn(field, columnIndex, localX + 0.5f, localZ + 0.5f, scanFromY, scanToY);
-        caveCarveBranch.computeField(field);
+        caveCarveBranch.queueColumn(fieldCaveDensityAsyncContainer, columnIndex,
+                localX + EngineSetting.CELL_CENTER_OFFSET, localZ
+                + EngineSetting.CELL_CENTER_OFFSET, scanFromY, scanToY);
+        caveCarveBranch.computeField(fieldCaveDensityAsyncContainer);
 
         for (int worldY = scanFromY; worldY <= scanToY; worldY++) {
 
             int point = worldY - scanFromY;
 
-            volume.scanHollow[point] = field.getDensity(point) > 0f && !field.isLakeWater(point);
+            caveVolumeAsyncContainer.scanHollow[point] = fieldCaveDensityAsyncContainer.getDensity(point) > 0f
+                    && !fieldCaveDensityAsyncContainer.isLakeWater(point);
         }
 
         int floorY = Integer.MIN_VALUE;
 
         for (int worldY = scanFromY + 1; worldY <= scanToY; worldY++) {
 
-            boolean hollow = volume.scanHollow[worldY - scanFromY];
-            boolean belowHollow = volume.scanHollow[worldY - 1 - scanFromY];
+            boolean hollow = caveVolumeAsyncContainer.scanHollow[worldY - scanFromY];
+            boolean belowHollow = caveVolumeAsyncContainer.scanHollow[worldY - 1 - scanFromY];
 
             if (hollow && !belowHollow)
                 floorY = worldY - 1;
             else if (!hollow && belowHollow && floorY != Integer.MIN_VALUE) {
                 prepareRun(
-                        worldHandle, column, volume, frame, chunkOriginX, chunkOriginZ, offsetY,
+                        worldHandle, terrainColumnAsyncContainer, caveVolumeAsyncContainer, caveFrameStruct,
+                        chunkOriginX, chunkOriginZ, offsetY,
                         localX, localZ, columnIndex, floorY, worldY, roomBlocks, siteHash);
                 floorY = Integer.MIN_VALUE;
             }
         }
     }
 
-    // One chamber found down a formation column, between the solid floor below it and the solid ceiling above
     private void prepareRun(
             WorldHandle worldHandle,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
-            CaveFrameStruct frame,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
+            CaveFrameStruct caveFrameStruct,
             long chunkOriginX,
             long chunkOriginZ,
             int offsetY,
@@ -169,146 +177,153 @@ class CaveDressingBranch extends BranchPackage {
 
         int span = ceilingY - floorY - 1;
 
-        if (span < EngineSetting.SPELEOTHEM_GIANT_MIN_SPAN_BLOCKS
-                || span > EngineSetting.SPELEOTHEM_GIANT_MAX_SPAN_BLOCKS)
+        if (span < WorldSetting.SPELEOTHEM_GIANT_MIN_SPAN_BLOCKS
+                || span > WorldSetting.SPELEOTHEM_GIANT_MAX_SPAN_BLOCKS)
             return;
 
-        if (floorY + 1 - EngineSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS > offsetY + chunkSize - 1
-                || ceilingY - 1 + EngineSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS < offsetY)
+        if (floorY + 1 - WorldSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS > offsetY + chunkSize - 1
+                || ceilingY - 1 + WorldSetting.SPELEOTHEM_GIANT_FLARE_BLOCKS < offsetY)
             return;
 
-        TerrainCaveProfileStruct profile = caveRegionBranch.resolveProfile(
-                worldHandle, column.point, frame, chunkOriginX, chunkOriginZ,
+        TerrainCaveProfileStruct terrainCaveProfileStruct = caveRegionBranch.resolveProfile(
+                worldHandle, terrainColumnAsyncContainer.surfacePointStruct, caveFrameStruct, chunkOriginX,
+                chunkOriginZ,
                 localX + 0.5f, floorY + 1 + span / 2, localZ + 0.5f,
-                column.groundHeightBlocks[columnIndex]);
+                terrainColumnAsyncContainer.groundHeightBlocks[columnIndex]);
 
-        if (profile == null || !profile.speleothems || profile.giants <= 0f)
+        if (terrainCaveProfileStruct == null || !terrainCaveProfileStruct.speleothems
+                || terrainCaveProfileStruct.giants <= 0f)
             return;
 
         long formHash = TerrainCarveUtility.hashCell(
-                siteHash ^ EngineSetting.SPELEOTHEM_GIANT_FORM_SALT, localX, floorY, localZ);
+                siteHash ^ WorldSetting.SPELEOTHEM_GIANT_FORM_SALT, localX, floorY, localZ);
 
-        if (roll(formHash, 0) >= profile.giants)
+        if (roll(formHash, 0) >= terrainCaveProfileStruct.giants)
             return;
 
-        float widest = Math.min(profile.maxGiantRadiusBlocks, roomBlocks);
-        float radius = Math.max(EngineSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS,
-                EngineSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS
-                        + (widest - EngineSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS) * roll(formHash, 1));
+        float widest = Math.min(terrainCaveProfileStruct.maxGiantRadiusBlocks, roomBlocks);
+        float radius = Math.max(WorldSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS,
+                WorldSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS
+                        + (widest - WorldSetting.SPELEOTHEM_GIANT_MIN_RADIUS_BLOCKS) * roll(formHash, 1));
         float stalagmiteReach = 0f;
         float stalactiteReach = 0f;
         float waist = 0f;
 
-        if (roll(formHash, 2) < EngineSetting.SPELEOTHEM_GIANT_COLUMN_SHARE) {
-            stalagmiteReach = span * lerp(EngineSetting.SPELEOTHEM_GIANT_COLUMN_MIN_REACH, 1f, roll(formHash, 3));
-            stalactiteReach = span * lerp(EngineSetting.SPELEOTHEM_GIANT_COLUMN_MIN_REACH, 1f, roll(formHash, 4));
-            waist = radius * EngineSetting.SPELEOTHEM_GIANT_WAIST_RATIO;
+        if (roll(formHash, 2) < WorldSetting.SPELEOTHEM_GIANT_COLUMN_SHARE) {
+            stalagmiteReach = span * lerp(WorldSetting.SPELEOTHEM_GIANT_COLUMN_MIN_REACH, 1f, roll(formHash, 3));
+            stalactiteReach = span * lerp(WorldSetting.SPELEOTHEM_GIANT_COLUMN_MIN_REACH, 1f, roll(formHash, 4));
+            waist = radius * WorldSetting.SPELEOTHEM_GIANT_WAIST_RATIO;
         } else {
-            boolean stalactite = roll(formHash, 5) < EngineSetting.SPELEOTHEM_GIANT_STALACTITE_SHARE;
-            boolean stalagmite = !stalactite || roll(formHash, 6) < EngineSetting.SPELEOTHEM_GIANT_STALAGMITE_SHARE;
+            boolean stalactite = roll(formHash, 5) < WorldSetting.SPELEOTHEM_GIANT_STALACTITE_SHARE;
+            boolean stalagmite = !stalactite || roll(formHash, 6) < WorldSetting.SPELEOTHEM_GIANT_STALAGMITE_SHARE;
 
             if (stalagmite)
                 stalagmiteReach = span * lerp(
-                        EngineSetting.SPELEOTHEM_GIANT_MIN_REACH, EngineSetting.SPELEOTHEM_GIANT_MAX_REACH,
+                        WorldSetting.SPELEOTHEM_GIANT_MIN_REACH, WorldSetting.SPELEOTHEM_GIANT_MAX_REACH,
                         roll(formHash, 3));
 
             if (stalactite)
                 stalactiteReach = span * lerp(
-                        EngineSetting.SPELEOTHEM_GIANT_MIN_REACH, EngineSetting.SPELEOTHEM_GIANT_MAX_REACH,
+                        WorldSetting.SPELEOTHEM_GIANT_MIN_REACH, WorldSetting.SPELEOTHEM_GIANT_MAX_REACH,
                         roll(formHash, 4));
         }
 
-        CaveFormationStruct formation = volume.addFormation();
+        CaveFormationStruct caveFormationStruct = caveVolumeAsyncContainer.addFormation();
 
-        if (formation == null)
+        if (caveFormationStruct == null)
             return;
 
-        formation.set(
+        caveFormationStruct.set(
                 localX + 0.5f, localZ + 0.5f, floorY, ceilingY,
-                stalagmiteReach, stalactiteReach, radius, waist, profile.speleothemBlockID);
+                stalagmiteReach, stalactiteReach, radius, waist, terrainCaveProfileStruct.speleothemBlockID);
     }
 
-    private void copyLakeSites(CaveFrameStruct source, CaveFrameStruct target) {
+    private void copyLakeSites(CaveFrameStruct sourceCaveFrameStruct, CaveFrameStruct targetCaveFrameStruct) {
 
-        target.clearLakeSites();
+        targetCaveFrameStruct.clearLakeSites();
 
-        for (int i = 0; i < source.lakeSiteCount; i++) {
+        for (int i = 0; i < sourceCaveFrameStruct.lakeSiteCount; i++) {
 
-            CaveLakeSiteStruct from = source.lakeSites[i];
+            CaveLakeSiteStruct fromCaveLakeSiteStruct = sourceCaveFrameStruct.lakeSites[i];
 
-            target.addLakeSite().set(
-                    from.centerX, from.centerZ, from.waterY,
-                    from.radiusX, from.radiusZ, from.depth, from.headroom);
+            targetCaveFrameStruct.addLakeSite().set(
+                    fromCaveLakeSiteStruct.centerX, fromCaveLakeSiteStruct.centerZ, fromCaveLakeSiteStruct.waterY,
+                    fromCaveLakeSiteStruct.radiusX, fromCaveLakeSiteStruct.radiusZ, fromCaveLakeSiteStruct.depth,
+                    fromCaveLakeSiteStruct.headroom);
         }
     }
 
     // Speleothems \\
 
-    // The octants of a dry cell taken by speleothems, reporting their block through the volume; 0 when none
     int resolveSpeleothemMask(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int localX,
             int worldY,
             int localZ) {
 
-        volume.speleothemBlockID = EngineSetting.REGISTRY_RESERVED_ID;
+        caveVolumeAsyncContainer.speleothemBlockID = EngineSetting.REGISTRY_RESERVED_ID;
 
-        int mask = resolveFormationMask(volume, localX, worldY, localZ);
+        int mask = resolveFormationMask(caveVolumeAsyncContainer, localX, worldY, localZ);
 
-        if (!volume.isHollow(localX, worldY, localZ))
+        if (!caveVolumeAsyncContainer.isHollow(localX, worldY, localZ))
             return mask;
 
-        mask |= resolveHangingMask(worldHandle, chunkCoordinate, column, volume, localX, worldY, localZ);
-        mask |= resolveRisingMask(worldHandle, chunkCoordinate, column, volume, localX, worldY, localZ);
+        mask |= resolveHangingMask(worldHandle, chunkCoordinate, terrainColumnAsyncContainer, caveVolumeAsyncContainer,
+                localX, worldY, localZ);
+        mask |= resolveRisingMask(worldHandle, chunkCoordinate, terrainColumnAsyncContainer, caveVolumeAsyncContainer,
+                localX, worldY, localZ);
 
         return mask;
     }
 
-    private int resolveFormationMask(CaveVolumeAsyncContainer volume, int localX, int worldY, int localZ) {
+    private int resolveFormationMask(
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
+            int localX,
+            int worldY,
+            int localZ) {
 
-        int mask = SubBlockUtility.MASK_EMPTY;
-        float half = SubBlockUtility.SIZE * 0.5f;
+        int mask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
+        float half = GeometrySetting.SUB_BLOCK_SIZE * 0.5f;
 
-        for (int i = 0; i < volume.formationCount; i++) {
+        for (int i = 0; i < caveVolumeAsyncContainer.formationCount; i++) {
 
-            CaveFormationStruct formation = volume.formations[i];
+            CaveFormationStruct caveFormationStruct = caveVolumeAsyncContainer.formations[i];
 
-            if (worldY < formation.getLowestY() || worldY > formation.getHighestY())
+            if (worldY < caveFormationStruct.getLowestY() || worldY > caveFormationStruct.getHighestY())
                 continue;
 
-            int formationMask = SubBlockUtility.MASK_EMPTY;
+            int formationMask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-            for (int octant = 0; octant < SubBlockUtility.OCTANT_COUNT; octant++) {
+            for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
-                float pointX = localX + half + SubBlockUtility.getOctantX(octant) * SubBlockUtility.SIZE;
-                float pointY = worldY + half + SubBlockUtility.getOctantY(octant) * SubBlockUtility.SIZE;
-                float pointZ = localZ + half + SubBlockUtility.getOctantZ(octant) * SubBlockUtility.SIZE;
-                float dx = pointX - formation.centerX;
-                float dz = pointZ - formation.centerZ;
-                float spread = formation.computeRadius(pointY);
+                float pointX = localX + half + SubBlockUtility.getOctantX(octant) * GeometrySetting.SUB_BLOCK_SIZE;
+                float pointY = worldY + half + SubBlockUtility.getOctantY(octant) * GeometrySetting.SUB_BLOCK_SIZE;
+                float pointZ = localZ + half + SubBlockUtility.getOctantZ(octant) * GeometrySetting.SUB_BLOCK_SIZE;
+                float dx = pointX - caveFormationStruct.centerX;
+                float dz = pointZ - caveFormationStruct.centerZ;
+                float spread = caveFormationStruct.computeRadius(pointY);
 
                 if (spread > 0f && dx * dx + dz * dz <= spread * spread)
                     formationMask |= SubBlockUtility.getOctantBit(octant);
             }
 
-            if (formationMask != SubBlockUtility.MASK_EMPTY) {
+            if (formationMask != GeometrySetting.SUB_BLOCK_MASK_EMPTY) {
                 mask |= formationMask;
-                volume.speleothemBlockID = formation.blockID;
+                caveVolumeAsyncContainer.speleothemBlockID = caveFormationStruct.blockID;
             }
         }
 
         return mask;
     }
 
-    // A stalactite hanging from the first solid ceiling straight above, if one hangs there and reaches down this far
     private int resolveHangingMask(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int localX,
             int worldY,
             int localZ) {
@@ -317,25 +332,25 @@ class CaveDressingBranch extends BranchPackage {
 
             int anchorY = worldY + segment;
 
-            if (!volume.isHollow(localX, anchorY, localZ))
-                return SubBlockUtility.MASK_EMPTY;
+            if (!caveVolumeAsyncContainer.isHollow(localX, anchorY, localZ))
+                return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-            if (!volume.isSolid(localX, anchorY + 1, localZ))
+            if (!caveVolumeAsyncContainer.isSolid(localX, anchorY + 1, localZ))
                 continue;
 
             return resolveSpikeMask(
-                    worldHandle, chunkCoordinate, column, volume, localX, anchorY, localZ, segment, true);
+                    worldHandle, chunkCoordinate, terrainColumnAsyncContainer, caveVolumeAsyncContainer, localX,
+                    anchorY, localZ, segment, true);
         }
 
-        return SubBlockUtility.MASK_EMPTY;
+        return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
     }
 
-    // A stalagmite rising from the first solid floor straight below, if one rises there and reaches up this far
     private int resolveRisingMask(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int localX,
             int worldY,
             int localZ) {
@@ -344,26 +359,25 @@ class CaveDressingBranch extends BranchPackage {
 
             int anchorY = worldY - segment;
 
-            if (!volume.isHollow(localX, anchorY, localZ))
-                return SubBlockUtility.MASK_EMPTY;
+            if (!caveVolumeAsyncContainer.isHollow(localX, anchorY, localZ))
+                return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-            if (!volume.isSolid(localX, anchorY - 1, localZ))
+            if (!caveVolumeAsyncContainer.isSolid(localX, anchorY - 1, localZ))
                 continue;
 
             return resolveSpikeMask(
-                    worldHandle, chunkCoordinate, column, volume, localX, anchorY, localZ, segment, false);
+                    worldHandle, chunkCoordinate, terrainColumnAsyncContainer, caveVolumeAsyncContainer, localX,
+                    anchorY, localZ, segment, false);
         }
 
-        return SubBlockUtility.MASK_EMPTY;
+        return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
     }
 
-    // The octants of one segment of a small spike anchored at anchorY, counted in half blocks from its base: a thick
-    // spike keeps its full width for the first half of its length, then every spike runs on as a single octant
     private int resolveSpikeMask(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int localX,
             int anchorY,
             int localZ,
@@ -374,66 +388,67 @@ class CaveDressingBranch extends BranchPackage {
         long chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         long chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
 
-        TerrainCaveProfileStruct profile = caveRegionBranch.resolveProfile(
-                worldHandle, column.point, volume.chunkFrame, chunkOriginX, chunkOriginZ,
-                localX + 0.5f, anchorY, localZ + 0.5f, column.groundHeightBlocks[columnIndex]);
+        TerrainCaveProfileStruct terrainCaveProfileStruct = caveRegionBranch.resolveProfile(
+                worldHandle, terrainColumnAsyncContainer.surfacePointStruct,
+                caveVolumeAsyncContainer.chunkCaveFrameStruct, chunkOriginX, chunkOriginZ,
+                localX + 0.5f, anchorY, localZ + 0.5f, terrainColumnAsyncContainer.groundHeightBlocks[columnIndex]);
 
-        if (profile == null || !profile.speleothems)
-            return SubBlockUtility.MASK_EMPTY;
+        if (terrainCaveProfileStruct == null || !terrainCaveProfileStruct.speleothems)
+            return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
         long spikeHash = TerrainCarveUtility.hashCell(
                 worldHandle.getSeed() ^ (hanging
-                        ? EngineSetting.SPELEOTHEM_STALACTITE_SEED_SALT
-                        : EngineSetting.SPELEOTHEM_STALAGMITE_SEED_SALT),
+                        ? WorldSetting.SPELEOTHEM_STALACTITE_SEED_SALT
+                        : WorldSetting.SPELEOTHEM_STALAGMITE_SEED_SALT),
                 (int) (chunkOriginX + localX), anchorY, (int) (chunkOriginZ + localZ));
 
-        if (roll(spikeHash, 0) >= (hanging ? profile.stalactites : profile.stalagmites))
-            return SubBlockUtility.MASK_EMPTY;
+        if (roll(spikeHash, 0)
+                >= (hanging ? terrainCaveProfileStruct.stalactites : terrainCaveProfileStruct.stalagmites))
+            return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-        int lengthBlocks = Math.min(1 + (int) (roll(spikeHash, 1) * profile.maxLengthBlocks), profile.maxLengthBlocks);
+        int lengthBlocks = Math.min(1 + (int) (roll(spikeHash, 1) * terrainCaveProfileStruct.maxLengthBlocks),
+                terrainCaveProfileStruct.maxLengthBlocks);
 
         if (segment >= lengthBlocks)
-            return SubBlockUtility.MASK_EMPTY;
+            return GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-        int lengthHalves = lengthBlocks * SubBlockUtility.DIVISIONS
-                - (roll(spikeHash, 2) < EngineSetting.SPELEOTHEM_BLUNT_SHARE ? 0 : 1);
+        int lengthHalves = lengthBlocks * EngineSetting.SUB_BLOCK_DIVISIONS
+                - (roll(spikeHash, 2) < WorldSetting.SPELEOTHEM_BLUNT_SHARE ? 0 : 1);
         boolean thick = roll(spikeHash, 3) < (hanging
-                ? EngineSetting.SPELEOTHEM_STALACTITE_THICK_SHARE
-                : EngineSetting.SPELEOTHEM_STALAGMITE_THICK_SHARE);
-        int quadrants = SubBlockUtility.DIVISIONS * SubBlockUtility.DIVISIONS;
+                ? WorldSetting.SPELEOTHEM_STALACTITE_THICK_SHARE
+                : WorldSetting.SPELEOTHEM_STALAGMITE_THICK_SHARE);
+        int quadrants = EngineSetting.SUB_BLOCK_DIVISIONS * EngineSetting.SUB_BLOCK_DIVISIONS;
         int quadrant = Math.min((int) (roll(spikeHash, 4) * quadrants), quadrants - 1);
-        int mask = SubBlockUtility.MASK_EMPTY;
+        int mask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
-        for (int layer = 0; layer < SubBlockUtility.DIVISIONS; layer++) {
+        for (int layer = 0; layer < EngineSetting.SUB_BLOCK_DIVISIONS; layer++) {
 
-            int half = segment * SubBlockUtility.DIVISIONS + layer;
+            int half = segment * EngineSetting.SUB_BLOCK_DIVISIONS + layer;
 
             if (half >= lengthHalves)
                 break;
 
-            int octantY = hanging ? SubBlockUtility.DIVISIONS - 1 - layer : layer;
+            int octantY = hanging ? EngineSetting.SUB_BLOCK_DIVISIONS - 1 - layer : layer;
 
             mask |= thick && half * 2 < lengthHalves
                     ? SubBlockUtility.layerMask(octantY)
                     : SubBlockUtility.getOctantBit(SubBlockUtility.getOctant(
-                            quadrant % SubBlockUtility.DIVISIONS, octantY, quadrant / SubBlockUtility.DIVISIONS));
+                            quadrant % EngineSetting.SUB_BLOCK_DIVISIONS, octantY,
+                            quadrant / EngineSetting.SUB_BLOCK_DIVISIONS));
         }
 
-        volume.speleothemBlockID = profile.speleothemBlockID;
+        caveVolumeAsyncContainer.speleothemBlockID = terrainCaveProfileStruct.speleothemBlockID;
 
         return mask;
     }
 
     // Rock \\
 
-    // The block rock within a cave biome's lining becomes — its rock, or the block of the floor, ceiling or bed it
-    // forms — reporting through the volume the coverage laid over it and the cave biome lining it, whose veins
-    // may set a content into it
     short resolveRock(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            TerrainColumnAsyncContainer column,
-            CaveVolumeAsyncContainer volume,
+            TerrainColumnAsyncContainer terrainColumnAsyncContainer,
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
             int localX,
             int worldY,
             int localZ,
@@ -443,68 +458,71 @@ class CaveDressingBranch extends BranchPackage {
 
         int columnIndex = localZ * chunkSize + localX;
 
-        volume.cellCoverage = CoverageUtility.NONE;
-        volume.cellProfile = null;
+        caveVolumeAsyncContainer.cellCoverage = WorldSetting.COVERAGE_NONE;
+        caveVolumeAsyncContainer.cellTerrainCaveProfileStruct = null;
 
-        if (blockID != stoneBlockID && blockID != column.columnRockBlockID[columnIndex])
+        if (blockID != stoneBlockID && blockID != terrainColumnAsyncContainer.columnRockBlockID[columnIndex])
             return blockID;
 
-        float density = volume.getDensity(localX, worldY, localZ);
+        float density = caveVolumeAsyncContainer.getDensity(localX, worldY, localZ);
 
-        if (density <= -EngineSetting.CAVE_BIOME_MAX_SHELL_BLOCKS)
+        if (density <= -WorldSetting.CAVE_BIOME_MAX_SHELL_BLOCKS)
             return blockID;
 
         long chunkOriginX = (long) Coordinate2Long.unpackX(chunkCoordinate) * chunkSize;
         long chunkOriginZ = (long) Coordinate2Long.unpackY(chunkCoordinate) * chunkSize;
-        int groundHeight = column.groundHeightBlocks[columnIndex];
+        int groundHeight = terrainColumnAsyncContainer.groundHeightBlocks[columnIndex];
 
-        TerrainCaveProfileStruct profile = caveRegionBranch.resolveProfile(
-                worldHandle, column.point, volume.chunkFrame, chunkOriginX, chunkOriginZ,
+        TerrainCaveProfileStruct terrainCaveProfileStruct = caveRegionBranch.resolveProfile(
+                worldHandle, terrainColumnAsyncContainer.surfacePointStruct,
+                caveVolumeAsyncContainer.chunkCaveFrameStruct, chunkOriginX, chunkOriginZ,
                 localX + 0.5f, worldY, localZ + 0.5f, groundHeight);
 
-        if (profile == null || density <= -profile.shellBlocks)
+        if (terrainCaveProfileStruct == null || density <= -terrainCaveProfileStruct.shellBlocks)
             return blockID;
 
-        volume.cellProfile = profile;
+        caveVolumeAsyncContainer.cellTerrainCaveProfileStruct = terrainCaveProfileStruct;
 
-        short resultBlockID = profile.rockBlockID;
+        short resultBlockID = terrainCaveProfileStruct.rockBlockID;
         short coverage;
         int variance;
 
-        if (volume.isCavity(localX, worldY + 1, localZ)) {
+        if (caveVolumeAsyncContainer.isCavity(localX, worldY + 1, localZ)) {
 
-            if (!volume.isHollow(localX, worldY + 1, localZ))
-                return profile.bedBlockID;
+            if (!caveVolumeAsyncContainer.isHollow(localX, worldY + 1, localZ))
+                return terrainCaveProfileStruct.bedBlockID;
 
-            resultBlockID = profile.floorBlockID;
-            coverage = profile.floorCoverage;
-            variance = profile.floorCoverageVariance;
-        } else if (volume.isHollow(localX, worldY - 1, localZ)) {
-            resultBlockID = profile.ceilingBlockID;
-            coverage = profile.ceilingCoverage;
-            variance = profile.ceilingCoverageVariance;
-        } else if (isBesideHollow(volume, localX, worldY, localZ)) {
-            coverage = profile.wallCoverage;
-            variance = profile.wallCoverageVariance;
+            resultBlockID = terrainCaveProfileStruct.floorBlockID;
+            coverage = terrainCaveProfileStruct.floorCoverage;
+            variance = terrainCaveProfileStruct.floorCoverageVariance;
+        } else if (caveVolumeAsyncContainer.isHollow(localX, worldY - 1, localZ)) {
+            resultBlockID = terrainCaveProfileStruct.ceilingBlockID;
+            coverage = terrainCaveProfileStruct.ceilingCoverage;
+            variance = terrainCaveProfileStruct.ceilingCoverageVariance;
+        } else if (isBesideHollow(caveVolumeAsyncContainer, localX, worldY, localZ)) {
+            coverage = terrainCaveProfileStruct.wallCoverage;
+            variance = terrainCaveProfileStruct.wallCoverageVariance;
         } else
             return resultBlockID;
 
-        if (mask == SubBlockUtility.MASK_FULL && CoverageUtility.isCovered(coverage))
-            volume.cellCoverage = resolveCellCoverage(
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL && CoverageUtility.isCovered(coverage))
+            caveVolumeAsyncContainer.cellCoverage = resolveCellCoverage(
                     worldHandle, coverage, variance, chunkOriginX + localX, worldY, chunkOriginZ + localZ);
 
         return resultBlockID;
     }
 
-    private boolean isBesideHollow(CaveVolumeAsyncContainer volume, int localX, int worldY, int localZ) {
-        return (localX > 0 && volume.isHollow(localX - 1, worldY, localZ))
-                || (localX < chunkSize - 1 && volume.isHollow(localX + 1, worldY, localZ))
-                || (localZ > 0 && volume.isHollow(localX, worldY, localZ - 1))
-                || (localZ < chunkSize - 1 && volume.isHollow(localX, worldY, localZ + 1));
+    private boolean isBesideHollow(
+            CaveVolumeAsyncContainer caveVolumeAsyncContainer,
+            int localX,
+            int worldY,
+            int localZ) {
+        return (localX > 0 && caveVolumeAsyncContainer.isHollow(localX - 1, worldY, localZ))
+                || (localX < chunkSize - 1 && caveVolumeAsyncContainer.isHollow(localX + 1, worldY, localZ))
+                || (localZ > 0 && caveVolumeAsyncContainer.isHollow(localX, worldY, localZ - 1))
+                || (localZ < chunkSize - 1 && caveVolumeAsyncContainer.isHollow(localX, worldY, localZ + 1));
     }
 
-    // A covering fallen short of its full level by up to its variance, drawn per patch of cells so neighbouring
-    // faces share a level and the mesher still merges them
     private short resolveCellCoverage(
             WorldHandle worldHandle,
             short coverage,
@@ -516,9 +534,9 @@ class CaveDressingBranch extends BranchPackage {
         if (variance == 0)
             return coverage;
 
-        int patch = EngineSetting.BIOME_COVERING_VARIANCE_PATCH_BLOCKS;
+        int patch = WorldSetting.BIOME_COVERING_VARIANCE_PATCH_BLOCKS;
         float shortfall = TerrainCarveUtility.rollCell(
-                worldHandle.getSeed(), EngineSetting.BIOME_COVERING_VARIANCE_SALT,
+                worldHandle.getSeed(), WorldSetting.BIOME_COVERING_VARIANCE_SALT,
                 (int) Math.floorDiv(worldX, patch), Math.floorDiv(worldY, patch), (int) Math.floorDiv(worldZ, patch));
 
         return CoverageUtility.addLevels(coverage, -(int) (shortfall * (variance + 1)));
@@ -526,9 +544,8 @@ class CaveDressingBranch extends BranchPackage {
 
     // Math \\
 
-    // An independent roll in 0 to 1 per index from one hash
     private static float roll(long hash, int index) {
-        return BiomeFieldUtility.hash01(hash + index * EngineSetting.CAVE_ROLL_STRIDE);
+        return BiomeFieldUtility.hash01(hash + index * WorldSetting.CAVE_ROLL_STRIDE);
     }
 
     private static float lerp(float from, float to, float t) {

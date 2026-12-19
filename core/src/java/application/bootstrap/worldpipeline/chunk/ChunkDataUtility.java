@@ -18,55 +18,57 @@ public final class ChunkDataUtility extends EngineUtility {
      * graph for every chunk it visits.
      */
 
-    // Need Table — condition index → stage index → needed
+    // Need Table
     private static final boolean[][] NEEDED = buildNeedTable();
 
     // Load \\
 
     public static ChunkData nextToLoad(
             boolean[] flags,
-            GridSlotDetailLevel slotLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
         boolean[] needed = NEEDED[toConditionIndex(
-                slotLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock)];
+                gridSlotDetailLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock)];
 
-        for (ChunkData stage : ChunkData.VALUES) {
+        for (ChunkData stageChunkData : ChunkData.VALUES) {
 
-            if (flags[stage.index])
+            if (flags[stageChunkData.index])
                 continue;
 
-            if (!needed[stage.index])
+            if (!needed[stageChunkData.index])
                 continue;
 
-            if (!requiresMet(stage, flags))
+            if (!requiresMet(stageChunkData, flags))
                 continue;
 
-            return stage;
+            return stageChunkData;
         }
 
         return null;
     }
 
     private static boolean isNeeded(
-            ChunkData stage,
-            GridSlotDetailLevel slotLevel,
+            ChunkData stageChunkData,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
-        if (isDirectlyRequired(stage, slotLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock))
+        if (isDirectlyRequired(stageChunkData, gridSlotDetailLevel, needsIndividualRender, treesDrawnIndividually,
+                partOfMegaBlock))
             return true;
 
-        for (ChunkData other : ChunkData.VALUES) {
+        for (ChunkData otherChunkData : ChunkData.VALUES) {
 
-            if (!isDirectlyRequired(other, slotLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock))
+            if (!isDirectlyRequired(otherChunkData, gridSlotDetailLevel, needsIndividualRender, treesDrawnIndividually,
+                    partOfMegaBlock))
                 continue;
 
-            for (ChunkData req : other.requires)
-                if (req == stage)
+            for (ChunkData requiredChunkData : otherChunkData.requires)
+                if (requiredChunkData == stageChunkData)
                     return true;
         }
 
@@ -74,31 +76,31 @@ public final class ChunkDataUtility extends EngineUtility {
     }
 
     private static boolean isDirectlyRequired(
-            ChunkData stage,
-            GridSlotDetailLevel slotLevel,
+            ChunkData stageChunkData,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
-        if (stage == ChunkData.BATCH_DATA)
+        if (stageChunkData == ChunkData.BATCH_DATA)
             return partOfMegaBlock;
 
-        if (stage == ChunkData.RENDER_DATA)
+        if (stageChunkData == ChunkData.RENDER_DATA)
             return needsIndividualRender;
 
-        if (stage == ChunkData.TREE_RENDER_DATA)
+        if (stageChunkData == ChunkData.TREE_RENDER_DATA)
             return treesDrawnIndividually;
 
-        if (stage.minimumLevel == null)
+        if (stageChunkData.minimumGridSlotDetailLevel == null)
             return false;
 
-        return slotLevel.level <= stage.minimumLevel.level;
+        return gridSlotDetailLevel.level <= stageChunkData.minimumGridSlotDetailLevel.level;
     }
 
-    private static boolean requiresMet(ChunkData stage, boolean[] flags) {
+    private static boolean requiresMet(ChunkData stageChunkData, boolean[] flags) {
 
-        for (ChunkData req : stage.requires)
-            if (!flags[req.index])
+        for (ChunkData requiredChunkData : stageChunkData.requires)
+            if (!flags[requiredChunkData.index])
                 return false;
 
         return true;
@@ -108,28 +110,28 @@ public final class ChunkDataUtility extends EngineUtility {
 
     public static ChunkData nextToDump(
             boolean[] flags,
-            GridSlotDetailLevel slotLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
         boolean[] needed = NEEDED[toConditionIndex(
-                slotLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock)];
+                gridSlotDetailLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock)];
 
         for (int i = ChunkData.LENGTH - 1; i >= 0; i--) {
 
-            ChunkData stage = ChunkData.VALUES[i];
+            ChunkData stageChunkData = ChunkData.VALUES[i];
 
-            if (!flags[stage.index])
+            if (!flags[stageChunkData.index])
                 continue;
 
-            if (!stage.dumpable)
+            if (!stageChunkData.dumpable)
                 continue;
 
-            if (needed[stage.index])
+            if (needed[stageChunkData.index])
                 continue;
 
-            return stage;
+            return stageChunkData;
         }
 
         return null;
@@ -159,27 +161,29 @@ public final class ChunkDataUtility extends EngineUtility {
     }
 
     private static boolean[] resolveNeeds(
-            GridSlotDetailLevel slotLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
         boolean[] needs = new boolean[ChunkData.LENGTH];
 
-        for (ChunkData stage : ChunkData.VALUES)
-            needs[stage.index] = isNeeded(
-                    stage, slotLevel, needsIndividualRender, treesDrawnIndividually, partOfMegaBlock);
+        for (ChunkData stageChunkData : ChunkData.VALUES)
+            needs[stageChunkData.index] = isNeeded(
+                    stageChunkData, gridSlotDetailLevel, needsIndividualRender, treesDrawnIndividually,
+                    partOfMegaBlock);
 
         return needs;
     }
 
     private static int toConditionIndex(
-            GridSlotDetailLevel slotLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             boolean needsIndividualRender,
             boolean treesDrawnIndividually,
             boolean partOfMegaBlock) {
 
-        int index = slotLevel.ordinal();
+        int index = gridSlotDetailLevel.ordinal();
+
         index = (index << 1) | (needsIndividualRender ? 1 : 0);
         index = (index << 1) | (treesDrawnIndividually ? 1 : 0);
         index = (index << 1) | (partOfMegaBlock ? 1 : 0);
@@ -189,19 +193,19 @@ public final class ChunkDataUtility extends EngineUtility {
 
     // Forced Invalidation \\
 
-    public static void cascadeClear(ChunkData stage, boolean[] flags) {
+    public static void cascadeClear(ChunkData stageChunkData, boolean[] flags) {
 
-        flags[stage.index] = false;
+        flags[stageChunkData.index] = false;
 
-        for (ChunkData next : stage.leadsTo) {
+        for (ChunkData nextChunkData : stageChunkData.leadsTo) {
 
-            if (!flags[next.index])
+            if (!flags[nextChunkData.index])
                 continue;
 
-            if (!next.dumpable)
+            if (!nextChunkData.dumpable)
                 continue;
 
-            cascadeClear(next, flags);
+            cascadeClear(nextChunkData, flags);
         }
     }
 }

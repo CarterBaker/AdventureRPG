@@ -24,13 +24,13 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
      */
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
 
-    // Globe — the fold a globe's drainage cells step through and the transform its hearts are measured by
-    GlobeFrameStruct fold;
-    FrameTransformStruct transform;
+    // Globe
+    GlobeFrameStruct foldGlobeFrameStruct;
+    FrameTransformStruct frameTransformStruct;
 
-    // Centreline — offsets from the reach's origin
+    // Centreline
     DoubleArrayList lineX;
     DoubleArrayList lineZ;
     DoubleArrayList swapX;
@@ -51,9 +51,9 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
     protected void create() {
 
         // Surface
-        this.sample = new TerrainSurfaceSampleStruct();
-        this.fold = new GlobeFrameStruct();
-        this.transform = new FrameTransformStruct();
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
+        this.foldGlobeFrameStruct = new GlobeFrameStruct();
+        this.frameTransformStruct = new FrameTransformStruct();
 
         // Centreline
         this.lineX = new DoubleArrayList();
@@ -71,7 +71,8 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+
+        terrainSurfaceSampleStruct.getBlend().reset();
         lineX.clear();
         lineZ.clear();
         swapX.clear();
@@ -85,7 +86,6 @@ public class RiverPlanAsyncContainer extends AsyncContainerPackage {
         biomeTable.clear();
     }
 
-    // Swaps the working centreline with its spare buffer, leaving the spare empty
     void swapLine() {
 
         DoubleArrayList previousX = lineX;

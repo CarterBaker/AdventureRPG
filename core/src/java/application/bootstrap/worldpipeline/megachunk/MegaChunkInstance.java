@@ -31,8 +31,8 @@ public class MegaChunkInstance extends WorldRenderInstance {
 
     // Internal
     private MegaDataSyncContainer megaDataSyncContainer;
-    private MegaBatchHandle megaBatchStruct;
-    private DynamicPacketInstance treePacketInstance;
+    private MegaBatchHandle megaBatchHandle;
+    private DynamicPacketInstance treeDynamicPacketInstance;
 
     // State
     private int megaScale;
@@ -49,8 +49,8 @@ public class MegaChunkInstance extends WorldRenderInstance {
 
         // Internal
         this.megaDataSyncContainer = create(MegaDataSyncContainer.class);
-        this.megaBatchStruct = create(MegaBatchHandle.class);
-        this.treePacketInstance = create(DynamicPacketInstance.class);
+        this.megaBatchHandle = create(MegaBatchHandle.class);
+        this.treeDynamicPacketInstance = create(DynamicPacketInstance.class);
 
         // Settings
         this.subChunkSpan = EngineSetting.CHUNK_SIZE * EngineSetting.SUB_BLOCK_DIVISIONS;
@@ -77,81 +77,84 @@ public class MegaChunkInstance extends WorldRenderInstance {
         this.megaZ = Coordinate2Long.unpackY(megaChunkCoordinate);
         this.megaScale = megaScale;
 
-        megaBatchStruct.constructor(megaChunkCoordinate, megaScale);
-        treePacketInstance.constructor(vaoHandle);
+        megaBatchHandle.constructor(megaChunkCoordinate, megaScale);
+        treeDynamicPacketInstance.constructor(vaoHandle);
         megaDataSyncContainer.resetData();
     }
 
     // Reset \\
 
     public void reset() {
+
         megaDataSyncContainer.resetData();
         getQuadPacket().clear();
-        treePacketInstance.clear();
-        megaBatchStruct.reset();
+        treeDynamicPacketInstance.clear();
+        megaBatchHandle.reset();
     }
 
     // Geometry \\
 
     public boolean needsMerge(ChunkInstance chunkInstance) {
-        return megaBatchStruct.needsMerge(chunkInstance.getCoordinate(), chunkInstance.getMergeVersion());
+        return megaBatchHandle.needsMerge(chunkInstance.getCoordinate(), chunkInstance.getMergeVersion());
     }
 
     public boolean isRegistered(long chunkCoordinate) {
-        return megaBatchStruct.getBatchedChunks().containsKey(chunkCoordinate);
+        return megaBatchHandle.getBatchedChunks().containsKey(chunkCoordinate);
     }
 
     public boolean batchAndMergeSingle(ChunkInstance chunkInstance) {
 
-        if (!megaBatchStruct.registerChunk(chunkInstance))
+        if (!megaBatchHandle.registerChunk(chunkInstance))
             return false;
 
-        QuadPacketInstance quadPacket = getQuadPacket();
+        QuadPacketInstance quadPacketInstance = getQuadPacket();
 
-        reserveChunk(quadPacket, chunkInstance);
-        quadPacket.commitReserve();
-        mergeChunk(quadPacket, chunkInstance);
+        reserveChunk(quadPacketInstance, chunkInstance);
+        quadPacketInstance.commitReserve();
+        mergeChunk(quadPacketInstance, chunkInstance);
 
-        megaBatchStruct.recordMerged(chunkInstance.getCoordinate());
-        megaBatchStruct.recordMergedVersion(chunkInstance.getCoordinate(), chunkInstance.getMergeVersion());
+        megaBatchHandle.recordMerged(chunkInstance.getCoordinate());
+        megaBatchHandle.recordMergedVersion(chunkInstance.getCoordinate(), chunkInstance.getMergeVersion());
+
         return true;
     }
 
     public void batchAndMergeAll(ChunkInstance chunkInstance) {
 
-        megaBatchStruct.updateChunk(chunkInstance.getCoordinate(), chunkInstance);
-        megaBatchStruct.clearMerged();
+        megaBatchHandle.updateChunk(chunkInstance.getCoordinate(), chunkInstance);
+        megaBatchHandle.clearMerged();
 
-        QuadPacketInstance quadPacket = getQuadPacket();
-        ObjectArrayList<ChunkInstance> list = megaBatchStruct.getBatchedChunkList();
+        QuadPacketInstance quadPacketInstance = getQuadPacket();
+        ObjectArrayList<ChunkInstance> list = megaBatchHandle.getBatchedChunkList();
         Object[] elements = list.elements();
         int size = list.size();
 
-        quadPacket.clear();
+        quadPacketInstance.clear();
 
         for (int i = 0; i < size; i++)
-            reserveChunk(quadPacket, (ChunkInstance) elements[i]);
+            reserveChunk(quadPacketInstance, (ChunkInstance) elements[i]);
 
-        quadPacket.commitReserve();
+        quadPacketInstance.commitReserve();
 
         for (int i = 0; i < size; i++) {
-            ChunkInstance batched = (ChunkInstance) elements[i];
-            mergeChunk(quadPacket, batched);
-            megaBatchStruct.recordMerged(batched.getCoordinate());
-            megaBatchStruct.recordMergedVersion(batched.getCoordinate(), batched.getMergeVersion());
+            ChunkInstance batchedChunkInstance = (ChunkInstance) elements[i];
+
+            mergeChunk(quadPacketInstance, batchedChunkInstance);
+            megaBatchHandle.recordMerged(batchedChunkInstance.getCoordinate());
+            megaBatchHandle.recordMergedVersion(batchedChunkInstance.getCoordinate(),
+                    batchedChunkInstance.getMergeVersion());
         }
     }
 
-    private void reserveChunk(QuadPacketInstance quadPacket, ChunkInstance chunkInstance) {
+    private void reserveChunk(QuadPacketInstance quadPacketInstance, ChunkInstance chunkInstance) {
 
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
         for (int i = 0; i < subChunks.length; i++)
-            quadPacket.reserve(subChunks[i].getQuadPacketInstance());
+            quadPacketInstance.reserve(subChunks[i].getQuadPacketInstance());
     }
 
-    // Every subchunk's records shifted from its own origin to the mega's
-    private void mergeChunk(QuadPacketInstance quadPacket, ChunkInstance chunkInstance) {
+    private void mergeChunk(QuadPacketInstance quadPacketInstance, ChunkInstance chunkInstance) {
 
         long chunkCoordinate = chunkInstance.getCoordinate();
         int offsetX = (Coordinate2Long.unpackX(chunkCoordinate) - megaX) * subChunkSpan;
@@ -159,7 +162,7 @@ public class MegaChunkInstance extends WorldRenderInstance {
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
         for (int i = 0; i < subChunks.length; i++)
-            quadPacket.merge(
+            quadPacketInstance.merge(
                     subChunks[i].getQuadPacketInstance(),
                     QuadRecordUtility.packPosition(offsetX, i * subChunkSpan, offsetZ));
     }
@@ -175,18 +178,18 @@ public class MegaChunkInstance extends WorldRenderInstance {
     }
 
     public DynamicPacketInstance getTreePacketInstance() {
-        return treePacketInstance;
+        return treeDynamicPacketInstance;
     }
 
     public boolean isReadyToRender() {
-        return megaBatchStruct.isReadyToRender();
+        return megaBatchHandle.isReadyToRender();
     }
 
     public Long2ObjectOpenHashMap<ChunkInstance> getBatchedChunks() {
-        return megaBatchStruct.getBatchedChunks();
+        return megaBatchHandle.getBatchedChunks();
     }
 
     public ObjectArrayList<ChunkInstance> getBatchedChunkList() {
-        return megaBatchStruct.getBatchedChunkList();
+        return megaBatchHandle.getBatchedChunkList();
     }
 }

@@ -1,8 +1,8 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class TreeGrowthBranch extends BranchPackage {
@@ -28,7 +28,7 @@ class TreeGrowthBranch extends BranchPackage {
     private int cursor;
     private float sinceCheck;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,6 +39,7 @@ class TreeGrowthBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.treeRegistryBranch = get(TreeRegistryBranch.class);
         this.treeRebuildBranch = get(TreeRebuildBranch.class);
@@ -50,7 +51,7 @@ class TreeGrowthBranch extends BranchPackage {
 
         sinceCheck += deltaTime;
 
-        if (sinceCheck < EngineSetting.TREE_GROWTH_CHECK_SECONDS)
+        if (sinceCheck < WorldSetting.TREE_GROWTH_CHECK_SECONDS)
             return;
 
         float elapsed = sinceCheck;
@@ -69,23 +70,23 @@ class TreeGrowthBranch extends BranchPackage {
 
         int regrown = 0;
 
-        for (int visited = 0; visited < trees.size() && regrown < EngineSetting.TREE_GROWTH_REBUILDS_PER_CHECK;
+        for (int visited = 0; visited < trees.size() && regrown < WorldSetting.TREE_GROWTH_REBUILDS_PER_CHECK;
                 visited++) {
 
             cursor = cursor >= trees.size() ? 0 : cursor;
 
-            TreeInstance tree = trees.get(cursor++);
+            TreeInstance treeInstance = trees.get(cursor++);
 
-            if (tree.isWounded())
+            if (treeInstance.isWounded())
                 continue;
 
-            float age = tree.resolveAge(currentDay);
+            float age = treeInstance.resolveAge(currentDay);
 
-            if (TreeInstance.toStage(age) == tree.getGrowthStage())
+            if (TreeInstance.toStage(age) == treeInstance.getGrowthStage())
                 continue;
 
-            tree.regrow(age);
-            treeRebuildBranch.rebuildTree(tree, false);
+            treeInstance.regrow(age);
+            treeRebuildBranch.rebuildTree(treeInstance, false);
             regrown++;
         }
     }

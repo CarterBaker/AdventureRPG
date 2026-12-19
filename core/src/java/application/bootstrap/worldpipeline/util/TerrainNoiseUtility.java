@@ -1,7 +1,9 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.NoiseUtility;
 import engine.util.mathematics.extras.SeamlessAxisNoiseUtility;
 
@@ -21,7 +23,7 @@ public final class TerrainNoiseUtility extends EngineUtility {
 
     static float sampleFractal(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             double baseWavelengthBlocks,
             int octaves, float persistence, float lacunarity) {
 
@@ -32,9 +34,10 @@ public final class TerrainNoiseUtility extends EngineUtility {
 
         for (int octave = 0; octave < octaves; octave++) {
 
-            long octaveSeed = seed ^ (EngineSetting.TERRAIN_OCTAVE_HASH_SALT * (octave * 2L + 1L));
+            long octaveSeed = seed ^ (WorldSetting.TERRAIN_OCTAVE_HASH_SALT
+                    * (octave * WorldSetting.TERRAIN_OCTAVE_SEED_STRIDE + 1L));
 
-            sum += sampleSingle(octaveSeed, point, wavelength) * amplitude;
+            sum += sampleSingle(octaveSeed, surfacePointStruct, wavelength) * amplitude;
             amplitudeSum += amplitude;
 
             amplitude *= persistence;
@@ -44,10 +47,9 @@ public final class TerrainNoiseUtility extends EngineUtility {
         return amplitudeSum > 0f ? sum / amplitudeSum : 0f;
     }
 
-    // In 0 to 1, each octave folded into crests and weighted by the crest above it, so ridges branch like veins
     static float sampleRidged(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             double baseWavelengthBlocks,
             int octaves, float gain, float lacunarity) {
 
@@ -59,8 +61,9 @@ public final class TerrainNoiseUtility extends EngineUtility {
 
         for (int octave = 0; octave < octaves; octave++) {
 
-            long octaveSeed = seed ^ (EngineSetting.TERRAIN_OCTAVE_HASH_SALT * (octave * 2L + 1L));
-            float crest = 1f - Math.abs(sampleSingle(octaveSeed, point, wavelength));
+            long octaveSeed = seed ^ (WorldSetting.TERRAIN_OCTAVE_HASH_SALT
+                    * (octave * WorldSetting.TERRAIN_OCTAVE_SEED_STRIDE + 1L));
+            float crest = 1f - Math.abs(sampleSingle(octaveSeed, surfacePointStruct, wavelength));
 
             crest *= crest * weight;
             weight = crest;
@@ -77,26 +80,26 @@ public final class TerrainNoiseUtility extends EngineUtility {
 
     public static float sampleVolume(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             double worldY,
             double wavelengthBlocks,
             float verticalScale) {
 
-        if (point.isGlobe()) {
+        if (surfacePointStruct.isGlobe()) {
 
             double lift = worldY * verticalScale;
 
             return NoiseUtility.noise3_Fallback(
                     seed,
-                    (point.getNoiseX() + point.getDirection().x * lift) / wavelengthBlocks,
-                    (point.getNoiseY() + point.getDirection().y * lift) / wavelengthBlocks,
-                    (point.getNoiseZ() + point.getDirection().z * lift) / wavelengthBlocks);
+                    (surfacePointStruct.getNoiseX() + surfacePointStruct.getDirection().x * lift) / wavelengthBlocks,
+                    (surfacePointStruct.getNoiseY() + surfacePointStruct.getDirection().y * lift) / wavelengthBlocks,
+                    (surfacePointStruct.getNoiseZ() + surfacePointStruct.getDirection().z * lift) / wavelengthBlocks);
         }
 
-        double worldWidthBlocks = point.getWrapWidth();
-        double worldHeightBlocks = point.getWrapHeight();
-        double wrappedX = wrapIntoRange(point.getX(), worldWidthBlocks);
-        double wrappedZ = wrapIntoRange(point.getZ(), worldHeightBlocks);
+        double worldWidthBlocks = surfacePointStruct.getWrapWidth();
+        double worldHeightBlocks = surfacePointStruct.getWrapHeight();
+        double wrappedX = wrapIntoRange(surfacePointStruct.getX(), worldWidthBlocks);
+        double wrappedZ = wrapIntoRange(surfacePointStruct.getZ(), worldHeightBlocks);
         double scaledY = worldY * verticalScale / wavelengthBlocks;
         double margin = wavelengthBlocks * EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS;
 
@@ -130,18 +133,15 @@ public final class TerrainNoiseUtility extends EngineUtility {
         return NoiseUtility.noise3_ImproveXZ(seed, worldX / wavelengthBlocks, scaledY, worldZ / wavelengthBlocks);
     }
 
-    // Eases from 0 a margin before the seam to 1 at it
     private static float computeSeamWeight(double axis, double period, double margin) {
 
-        double clampedMargin = Math.min(margin, period * 0.5);
+        double clampedMargin = Math.min(margin, period * EngineSetting.HALF_DOUBLE);
         double distanceFromSeam = period - axis;
 
         if (period <= 0.0 || clampedMargin <= 0.0 || distanceFromSeam >= clampedMargin)
             return 0f;
 
-        float t = (float) (1.0 - distanceFromSeam / clampedMargin);
-
-        return t * t * (3f - 2f * t);
+        return CurveUtility.smoothstep((float) (1.0 - distanceFromSeam / clampedMargin));
     }
 
     private static double wrapIntoRange(double value, double range) {
@@ -154,24 +154,26 @@ public final class TerrainNoiseUtility extends EngineUtility {
         return wrapped < 0.0 ? wrapped + range : wrapped;
     }
 
-    private static float sampleSingle(long seed, SurfacePointStruct point, double wavelengthBlocks) {
+    private static float sampleSingle(long seed, SurfacePointStruct surfacePointStruct, double wavelengthBlocks) {
 
         double effectiveWavelength = Math.max(wavelengthBlocks, EngineSetting.DIVISION_EPSILON);
 
-        if (point.isGlobe())
+        if (surfacePointStruct.isGlobe())
             return NoiseUtility.noise3_Fallback(
                     seed,
-                    point.getNoiseX() / effectiveWavelength,
-                    point.getNoiseY() / effectiveWavelength,
-                    point.getNoiseZ() / effectiveWavelength);
+                    surfacePointStruct.getNoiseX() / effectiveWavelength,
+                    surfacePointStruct.getNoiseY() / effectiveWavelength,
+                    surfacePointStruct.getNoiseZ() / effectiveWavelength);
 
-        double embeddingRadius = point.getWrapWidth() / (Math.PI * 2.0 * effectiveWavelength);
+        double embeddingRadius = surfacePointStruct.getWrapWidth()
+                / (Math.PI * EngineSetting.HALVES_PER_WHOLE_DOUBLE * effectiveWavelength);
 
-        double ex = point.getCosAngle() * embeddingRadius;
-        double ey = point.getSinAngle() * embeddingRadius;
+        double ex = surfacePointStruct.getCosAngle() * embeddingRadius;
+        double ey = surfacePointStruct.getSinAngle() * embeddingRadius;
 
         return SeamlessAxisNoiseUtility.sample3D(
-                point.getZ(), effectiveWavelength, point.getWrapHeight(), EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS,
+                surfacePointStruct.getZ(), effectiveWavelength, surfacePointStruct.getWrapHeight(),
+                EngineSetting.NOISE_SEAM_BLEND_WAVELENGTHS,
                 seed, ex, ey);
     }
 }

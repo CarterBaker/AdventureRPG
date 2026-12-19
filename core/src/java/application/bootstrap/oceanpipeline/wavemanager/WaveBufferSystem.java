@@ -1,5 +1,6 @@
 package application.bootstrap.oceanpipeline.wavemanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.exposure.ExposureInstance;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.turbulence.TurbulenceInstance;
@@ -25,7 +26,7 @@ class WaveBufferSystem extends SystemPackage {
      * packed the same way, the sea-state noise lattice, the surface, the
      * camera's submersion and the masks VehicleHullMaskSystem writes to keep
      * the sea out of hulls. Every tuning value the CPU sampler also reads is
-     * sent from EngineSetting here, so the shader never carries its own copy.
+     * sent from OceanSetting here, so the shader never carries its own copy.
      * Runs in LATE_UPDATE after WaveManager, for the same reason
      * WeatherMapBufferSystem does: every position is relative to a reference
      * chunk that is only final once FIXED_UPDATE has moved the player.
@@ -56,43 +57,43 @@ class WaveBufferSystem extends SystemPackage {
     private Vector4 tessellation;
     private Vector4[] hulls;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Buffer
-        this.waves = allocate(EngineSetting.OCEAN_WAVE_COUNT);
-        this.cells = allocate(EngineSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES);
-        this.strengths = allocate(EngineSetting.OCEAN_TURBULENCE_STRENGTH_VECTORS);
-        this.exposure = allocate(EngineSetting.OCEAN_EXPOSURE_VECTOR_COUNT);
+        this.waves = allocate(OceanSetting.OCEAN_WAVE_COUNT);
+        this.cells = allocate(OceanSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES);
+        this.strengths = allocate(OceanSetting.OCEAN_TURBULENCE_STRENGTH_VECTORS);
+        this.exposure = allocate(OceanSetting.OCEAN_EXPOSURE_VECTOR_COUNT);
         this.surface = new Vector4();
         this.waveScale = new Vector4(
-                EngineSetting.OCEAN_WAVE_CHOP_AMPLITUDE_PER_SEA_STATE,
-                EngineSetting.OCEAN_WAVE_CHOP_MAX_AMPLITUDE_BLOCKS,
-                EngineSetting.OCEAN_WAVE_SWELL_AMPLITUDE_PER_SEA_STATE,
-                EngineSetting.OCEAN_WAVE_SWELL_MAX_AMPLITUDE_BLOCKS);
+                OceanSetting.OCEAN_WAVE_CHOP_AMPLITUDE_PER_SEA_STATE,
+                OceanSetting.OCEAN_WAVE_CHOP_MAX_AMPLITUDE_BLOCKS,
+                OceanSetting.OCEAN_WAVE_SWELL_AMPLITUDE_PER_SEA_STATE,
+                OceanSetting.OCEAN_WAVE_SWELL_MAX_AMPLITUDE_BLOCKS);
         this.seaState = new Vector4();
         this.whitecap = new Vector4(
-                EngineSetting.OCEAN_WHITECAP_SEA_STATE_START,
-                EngineSetting.OCEAN_WHITECAP_SEA_STATE_FULL,
-                EngineSetting.OCEAN_WHITECAP_CREST_START,
-                EngineSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
+                OceanSetting.OCEAN_WHITECAP_SEA_STATE_START,
+                OceanSetting.OCEAN_WHITECAP_SEA_STATE_FULL,
+                OceanSetting.OCEAN_WHITECAP_CREST_START,
+                OceanSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
         this.noise = new Vector4();
         this.noiseShape = new Vector4(
-                EngineSetting.OCEAN_SEA_NOISE_MIN,
-                EngineSetting.OCEAN_SEA_NOISE_MAX,
-                EngineSetting.OCEAN_SEA_NOISE_CONTRAST,
-                EngineSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT);
+                OceanSetting.OCEAN_SEA_NOISE_MIN,
+                OceanSetting.OCEAN_SEA_NOISE_MAX,
+                OceanSetting.OCEAN_SEA_NOISE_CONTRAST,
+                OceanSetting.OCEAN_SEA_NOISE_DETAIL_WEIGHT);
         this.noisePeriod = new Vector2();
         this.exposureGrid = new Vector4();
         this.camera = new Vector4();
         this.tessellation = new Vector4(
-                EngineSetting.OCEAN_TESSELLATION_NEAR_RADIUS_CHUNKS,
-                EngineSetting.OCEAN_TESSELLATION_MID_RADIUS_CHUNKS,
-                EngineSetting.OCEAN_TESSELLATION_FAR_RADIUS_CHUNKS,
-                EngineSetting.OCEAN_TESSELLATION_FADE_CHUNKS);
-        this.hulls = allocate(EngineSetting.OCEAN_HULL_VECTOR_COUNT);
+                OceanSetting.OCEAN_TESSELLATION_NEAR_RADIUS_CHUNKS,
+                OceanSetting.OCEAN_TESSELLATION_MID_RADIUS_CHUNKS,
+                OceanSetting.OCEAN_TESSELLATION_FAR_RADIUS_CHUNKS,
+                OceanSetting.OCEAN_TESSELLATION_FADE_CHUNKS);
+        this.hulls = allocate(OceanSetting.OCEAN_HULL_VECTOR_COUNT);
     }
 
     @Override
@@ -120,98 +121,99 @@ class WaveBufferSystem extends SystemPackage {
             pushGrid((GridInstance) elements[i]);
     }
 
-    private void pushGrid(GridInstance grid) {
+    private void pushGrid(GridInstance gridInstance) {
 
-        TurbulenceInstance turbulence = grid.getTurbulenceInstance();
-        WaveInstance wave = grid.getWaveInstance();
+        TurbulenceInstance turbulenceInstance = gridInstance.getTurbulenceInstance();
+        WaveInstance waveInstance = gridInstance.getWaveInstance();
 
-        writeWaves(wave);
-        writeExposure(grid.getExposureInstance());
-        int cellCount = writeCells(turbulence);
-        int hullCount = vehicleHullMaskSystem.writeHullMasks(grid, hulls);
+        writeWaves(waveInstance);
+        writeExposure(gridInstance.getExposureInstance());
+
+        int cellCount = writeCells(turbulenceInstance);
+        int hullCount = vehicleHullMaskSystem.writeHullMasks(gridInstance, hulls);
 
         surface.set(
                 tideManager.getSurfaceHeightBlocks(),
                 tideManager.getTideOffsetBlocks(),
-                turbulence.getAmbientStrength(),
-                (float) (turbulenceManager.getElapsedSeconds() % EngineSetting.OCEAN_WAVE_TIME_WRAP_SECONDS));
+                turbulenceInstance.getAmbientStrength(),
+                (float) (turbulenceManager.getElapsedSeconds() % OceanSetting.OCEAN_WAVE_TIME_WRAP_SECONDS));
         seaState.set(
-                EngineSetting.OCEAN_SEA_STATE_CALM,
-                EngineSetting.OCEAN_WAVE_SWELL_SEA_STATE_START,
-                EngineSetting.OCEAN_WAVE_SHARPNESS,
+                OceanSetting.OCEAN_SEA_STATE_CALM,
+                OceanSetting.OCEAN_WAVE_SWELL_SEA_STATE_START,
+                OceanSetting.OCEAN_WAVE_SHARPNESS,
                 waveManager.getShapeMean());
         noise.set(
-                wave.getNoiseOffsetX(),
-                wave.getNoiseOffsetZ(),
+                waveInstance.getNoiseOffsetX(),
+                waveInstance.getNoiseOffsetZ(),
                 waveManager.getNoiseCellsPerBlockX(),
                 waveManager.getNoiseCellsPerBlockZ());
         noisePeriod.set(waveManager.getNoisePeriodX(), waveManager.getNoisePeriodZ());
         camera.set(
-                wave.isCameraSubmerged() ? 1f : 0f,
-                wave.getCameraSurfaceHeightBlocks(),
-                wave.getCameraDepthBlocks(),
+                waveInstance.isCameraSubmerged() ? 1f : 0f,
+                waveInstance.getCameraSurfaceHeightBlocks(),
+                waveInstance.getCameraDepthBlocks(),
                 0f);
 
-        UBOInstance oceanDataUBO = grid.getOceanDataUBO();
+        UBOInstance oceanUBOInstance = gridInstance.getOceanDataUBO();
 
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_WAVES, waves);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_TURBULENCE_CELLS, cells);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_TURBULENCE_STRENGTHS, strengths);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_EXPOSURE, exposure);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_SURFACE, surface);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_WAVE_SCALE, waveScale);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_SEA_STATE, seaState);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_WHITECAP, whitecap);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_NOISE, noise);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_NOISE_SHAPE, noiseShape);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_EXPOSURE_GRID, exposureGrid);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_CAMERA, camera);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_TESSELLATION, tessellation);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_NOISE_PERIOD, noisePeriod);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_TURBULENCE_COUNT, cellCount);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_HULLS, hulls);
-        oceanDataUBO.updateUniform(EngineSetting.UNIFORM_OCEAN_HULL_COUNT, hullCount);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_WAVES, waves);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TURBULENCE_CELLS, cells);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TURBULENCE_STRENGTHS, strengths);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_EXPOSURE, exposure);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_SURFACE, surface);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_WAVE_SCALE, waveScale);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_SEA_STATE, seaState);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_WHITECAP, whitecap);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE, noise);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE_SHAPE, noiseShape);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_EXPOSURE_GRID, exposureGrid);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_CAMERA, camera);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TESSELLATION, tessellation);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_NOISE_PERIOD, noisePeriod);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_TURBULENCE_COUNT, cellCount);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_HULLS, hulls);
+        oceanUBOInstance.updateUniform(OceanSetting.UNIFORM_OCEAN_HULL_COUNT, hullCount);
 
-        uboManager.push(oceanDataUBO);
+        uboManager.push(oceanUBOInstance);
     }
 
-    private void writeWaves(WaveInstance wave) {
-
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++)
+    private void writeWaves(WaveInstance waveInstance) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++)
             waves[i].set(
                     waveManager.getWaveVectorX(i),
                     waveManager.getWaveVectorZ(i),
-                    wave.getWavePhase(i),
+                    waveInstance.getWavePhase(i),
                     waveManager.getWaveShare(i));
     }
 
     private void writeExposure(ExposureInstance exposureInstance) {
 
-        int valueCount = EngineSetting.OCEAN_EXPOSURE_GRID_SIZE * EngineSetting.OCEAN_EXPOSURE_GRID_SIZE;
+        int valueCount = OceanSetting.OCEAN_EXPOSURE_GRID_SIZE * OceanSetting.OCEAN_EXPOSURE_GRID_SIZE;
 
         for (int i = 0; i < valueCount; i++)
-            setPacked(exposure, i, EngineSetting.OCEAN_EXPOSURE_VALUES_PER_VECTOR, exposureInstance.getExposure(i));
+            setPacked(exposure, i, OceanSetting.OCEAN_EXPOSURE_VALUES_PER_VECTOR, exposureInstance.getExposure(i));
 
         exposureGrid.set(
                 exposureInstance.getOriginXBlocks(),
                 exposureInstance.getOriginZBlocks(),
-                EngineSetting.OCEAN_EXPOSURE_CELL_BLOCKS,
-                EngineSetting.OCEAN_EXPOSURE_GRID_SIZE);
+                OceanSetting.OCEAN_EXPOSURE_CELL_BLOCKS,
+                OceanSetting.OCEAN_EXPOSURE_GRID_SIZE);
     }
 
-    private int writeCells(TurbulenceInstance turbulence) {
+    private int writeCells(TurbulenceInstance turbulenceInstance) {
 
-        int cellCount = turbulence.getCellCount();
+        int cellCount = turbulenceInstance.getCellCount();
 
         for (int i = 0; i < cellCount; i++) {
 
             cells[i].set(
-                    turbulence.getCellCenterX(i),
-                    turbulence.getCellCenterZ(i),
-                    turbulence.getCellRadius(i),
-                    turbulence.getCellWeight(i));
+                    turbulenceInstance.getCellCenterX(i),
+                    turbulenceInstance.getCellCenterZ(i),
+                    turbulenceInstance.getCellRadius(i),
+                    turbulenceInstance.getCellWeight(i));
 
-            setPacked(strengths, i, EngineSetting.OCEAN_TURBULENCE_STRENGTHS_PER_VECTOR, turbulence.getCellStrength(i));
+            setPacked(strengths, i, OceanSetting.OCEAN_TURBULENCE_STRENGTHS_PER_VECTOR,
+                    turbulenceInstance.getCellStrength(i));
         }
 
         return cellCount;
@@ -222,9 +224,9 @@ class WaveBufferSystem extends SystemPackage {
         Vector4 packed = packedArray[valueIndex / valuesPerVector];
 
         switch (valueIndex % valuesPerVector) {
-            case 0 -> packed.x = value;
-            case 1 -> packed.y = value;
-            case 2 -> packed.z = value;
+            case EngineSetting.AXIS_X -> packed.x = value;
+            case EngineSetting.AXIS_Y -> packed.y = value;
+            case EngineSetting.AXIS_Z -> packed.z = value;
             default -> packed.w = value;
         }
     }

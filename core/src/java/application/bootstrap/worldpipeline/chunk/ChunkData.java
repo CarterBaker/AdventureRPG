@@ -13,94 +13,78 @@ public enum ChunkData {
      * and kept only while the chunk is drawn on its own rather than by a mega.
      */
 
-    LOAD_DATA(
-            false, null,
-            new String[] {},
-            new String[] { "ESSENTIAL_DATA" }),
-    ESSENTIAL_DATA(
-            false, null,
-            new String[] { "LOAD_DATA" },
-            new String[] { "GENERATION_DATA" }),
-    GENERATION_DATA(
-            true, GridSlotDetailLevel.NEAR,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA" },
-            new String[] { "NEIGHBOR_DATA", "TREE_DATA", "ITEM_DATA" }),
-    NEIGHBOR_DATA(
-            false, null,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA" },
-            new String[] { "BUILD_DATA" }),
-    BUILD_DATA(
-            true, GridSlotDetailLevel.NEAR,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "NEIGHBOR_DATA" },
-            new String[] { "MERGE_DATA" }),
-    MERGE_DATA(
-            true, GridSlotDetailLevel.IMMEDIATE,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "NEIGHBOR_DATA",
-                    "BUILD_DATA" },
-            new String[] { "RENDER_DATA" }),
-    // A mega merges from MERGE_DATA directly, so BATCH_DATA never requires RENDER_DATA
-    RENDER_DATA(
-            true, null,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "NEIGHBOR_DATA", "BUILD_DATA",
-                    "MERGE_DATA" },
-            new String[] { "BATCH_DATA" }),
-    BATCH_DATA(
-            false, null,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "NEIGHBOR_DATA", "BUILD_DATA",
-                    "MERGE_DATA" },
-            new String[] {}),
-    TREE_DATA(
-            true, null,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA" },
-            new String[] { "TREE_RENDER_DATA" }),
-    TREE_RENDER_DATA(
-            true, null,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "TREE_DATA" },
-            new String[] {}),
-    ITEM_DATA(
-            true, GridSlotDetailLevel.NEAR,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA" },
-            new String[] { "ITEM_RENDER_DATA" }),
-    ITEM_RENDER_DATA(
-            true, GridSlotDetailLevel.IMMEDIATE,
-            new String[] { "LOAD_DATA", "ESSENTIAL_DATA", "GENERATION_DATA", "ITEM_DATA" },
-            new String[] {});
+    LOAD_DATA(false, null),
+    ESSENTIAL_DATA(false, null),
+    GENERATION_DATA(true, GridSlotDetailLevel.NEAR),
+    NEIGHBOR_DATA(false, null),
+    BUILD_DATA(true, GridSlotDetailLevel.NEAR),
+    MERGE_DATA(true, GridSlotDetailLevel.IMMEDIATE),
+    RENDER_DATA(true, null),
+    BATCH_DATA(false, null),
+    TREE_DATA(true, null),
+    TREE_RENDER_DATA(true, null),
+    ITEM_DATA(true, GridSlotDetailLevel.NEAR),
+    ITEM_RENDER_DATA(true, GridSlotDetailLevel.IMMEDIATE);
 
     public final int index;
     public final boolean dumpable;
-    public final GridSlotDetailLevel minimumLevel;
+    public final GridSlotDetailLevel minimumGridSlotDetailLevel;
     public ChunkData[] requires;
     public ChunkData[] leadsTo;
-
-    private final String[] requiresNames;
-    private final String[] leadsToNames;
 
     public static final ChunkData[] VALUES = values();
     public static final int LENGTH = VALUES.length;
 
     static {
-        for (ChunkData stage : VALUES)
-            stage.link();
+
+        LOAD_DATA.link(
+                new ChunkData[] {},
+                new ChunkData[] { ESSENTIAL_DATA });
+        ESSENTIAL_DATA.link(
+                new ChunkData[] { LOAD_DATA },
+                new ChunkData[] { GENERATION_DATA });
+        GENERATION_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA },
+                new ChunkData[] { NEIGHBOR_DATA, TREE_DATA, ITEM_DATA });
+        NEIGHBOR_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA },
+                new ChunkData[] { BUILD_DATA });
+        BUILD_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, NEIGHBOR_DATA },
+                new ChunkData[] { MERGE_DATA });
+        MERGE_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, NEIGHBOR_DATA, BUILD_DATA },
+                new ChunkData[] { RENDER_DATA });
+        RENDER_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, NEIGHBOR_DATA, BUILD_DATA, MERGE_DATA },
+                new ChunkData[] { BATCH_DATA });
+        BATCH_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, NEIGHBOR_DATA, BUILD_DATA, MERGE_DATA },
+                new ChunkData[] {});
+        TREE_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA },
+                new ChunkData[] { TREE_RENDER_DATA });
+        TREE_RENDER_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, TREE_DATA },
+                new ChunkData[] {});
+        ITEM_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA },
+                new ChunkData[] { ITEM_RENDER_DATA });
+        ITEM_RENDER_DATA.link(
+                new ChunkData[] { LOAD_DATA, ESSENTIAL_DATA, GENERATION_DATA, ITEM_DATA },
+                new ChunkData[] {});
     }
 
-    ChunkData(
-            boolean dumpable,
-            GridSlotDetailLevel minimumLevel,
-            String[] requiresNames,
-            String[] leadsToNames) {
+    ChunkData(boolean dumpable, GridSlotDetailLevel minimumGridSlotDetailLevel) {
+
         this.index = this.ordinal();
         this.dumpable = dumpable;
-        this.minimumLevel = minimumLevel;
-        this.requiresNames = requiresNames;
-        this.leadsToNames = leadsToNames;
+        this.minimumGridSlotDetailLevel = minimumGridSlotDetailLevel;
     }
 
-    private void link() {
-        this.requires = new ChunkData[requiresNames.length];
-        for (int i = 0; i < requiresNames.length; i++)
-            this.requires[i] = ChunkData.valueOf(requiresNames[i]);
-        this.leadsTo = new ChunkData[leadsToNames.length];
-        for (int i = 0; i < leadsToNames.length; i++)
-            this.leadsTo[i] = ChunkData.valueOf(leadsToNames[i]);
+    private void link(ChunkData[] requires, ChunkData[] leadsTo) {
+
+        this.requires = requires;
+        this.leadsTo = leadsTo;
     }
 }

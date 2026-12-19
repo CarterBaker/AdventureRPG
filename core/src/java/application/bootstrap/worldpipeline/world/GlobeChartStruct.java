@@ -26,6 +26,7 @@ public class GlobeChartStruct extends StructPackage {
     // Anchor \\
 
     public void anchor(int worldID, long anchorChunk, long anchorCanonical, int anchorTurns) {
+
         this.anchored = true;
         this.worldID = worldID;
         this.anchorChunk = anchorChunk;

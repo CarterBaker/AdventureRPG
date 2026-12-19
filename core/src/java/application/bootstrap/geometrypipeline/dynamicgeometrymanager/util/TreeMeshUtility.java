@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelMeshUtility;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeShapeStruct;
 import engine.root.EngineSetting;
@@ -57,13 +58,13 @@ public final class TreeMeshUtility extends EngineUtility {
                 continue;
 
             int part = subVoxelQuadListStruct.getPart(quad);
-            TreeHandle treeHandle = partSpecies.get(part / EngineSetting.TREE_WOOD_PART_COUNT);
-            int woodPart = part % EngineSetting.TREE_WOOD_PART_COUNT;
+            TreeHandle treeHandle = partSpecies.get(part / WorldSetting.TREE_WOOD_PART_COUNT);
+            int woodPart = part % WorldSetting.TREE_WOOD_PART_COUNT;
             int tile = treeHandle.getPartTiles()[woodPart];
             float color = treeHandle.getPartColors()[woodPart];
             int face = subVoxelQuadListStruct.getFace(quad);
             int edges = resolveEdges(subVoxelGridStruct, subVoxelQuadListStruct, quad, cell);
-            float meta = face | edges << EngineSetting.TREE_META_EDGE_SHIFT;
+            float meta = face | edges << WorldSetting.TREE_META_EDGE_SHIFT;
 
             for (int vertex = 0; vertex < RenderSetting.QUAD_VERTEX_COUNT; vertex++) {
 
@@ -75,14 +76,14 @@ public final class TreeMeshUtility extends EngineUtility {
                 out.add(originY + corners[corner + EngineSetting.AXIS_Y] * EngineSetting.SUB_VOXEL_SIZE);
                 out.add(originZ + corners[corner + EngineSetting.AXIS_Z] * EngineSetting.SUB_VOXEL_SIZE);
                 out.add(tile);
-                addPadding(out, EngineSetting.TREE_TILE_PADDING_FLOATS);
+                addPadding(out, WorldSetting.TREE_TILE_PADDING_FLOATS);
                 out.add(meta);
                 out.add(color);
                 out.add(localU);
                 out.add(localV);
                 out.add(subVoxelQuadListStruct.getWidth(quad));
                 out.add(subVoxelQuadListStruct.getHeight(quad));
-                addPadding(out, EngineSetting.TREE_WOOD_PADDING_FLOATS);
+                addPadding(out, WorldSetting.TREE_WOOD_PADDING_FLOATS);
             }
         }
     }
@@ -125,10 +126,10 @@ public final class TreeMeshUtility extends EngineUtility {
             int uEdge = resolveBoxEdge(uAxis, capped);
             int vEdge = resolveBoxEdge(vAxis, capped);
             int edges = uEdge
-                    | uEdge << EngineSetting.TREE_EDGE_HIGH_U_SHIFT
-                    | vEdge << EngineSetting.TREE_EDGE_LOW_V_SHIFT
-                    | vEdge << EngineSetting.TREE_EDGE_HIGH_V_SHIFT;
-            float meta = face | edges << EngineSetting.TREE_META_EDGE_SHIFT;
+                    | uEdge << WorldSetting.TREE_EDGE_HIGH_U_SHIFT
+                    | vEdge << WorldSetting.TREE_EDGE_LOW_V_SHIFT
+                    | vEdge << WorldSetting.TREE_EDGE_HIGH_V_SHIFT;
+            float meta = face | edges << WorldSetting.TREE_META_EDGE_SHIFT;
 
             scratch[corner + axis] = SubVoxelMeshUtility.getFaceNormal(face, axis) > 0 ? scratch[size + axis] : 0f;
 
@@ -147,20 +148,20 @@ public final class TreeMeshUtility extends EngineUtility {
                 out.add(scratch[min + EngineSetting.AXIS_Z]
                         + scratch[corner + EngineSetting.AXIS_Z] * EngineSetting.SUB_VOXEL_SIZE);
                 out.add(tile);
-                addPadding(out, EngineSetting.TREE_TILE_PADDING_FLOATS);
+                addPadding(out, WorldSetting.TREE_TILE_PADDING_FLOATS);
                 out.add(meta);
                 out.add(color);
                 out.add(localU);
                 out.add(localV);
                 out.add(width);
                 out.add(height);
-                addPadding(out, EngineSetting.TREE_WOOD_PADDING_FLOATS);
+                addPadding(out, WorldSetting.TREE_WOOD_PADDING_FLOATS);
             }
         }
     }
 
     private static int resolveBoxEdge(int axis, boolean capped) {
-        return axis == EngineSetting.AXIS_Y && !capped ? EngineSetting.TREE_EDGE_FLAT : EngineSetting.TREE_EDGE_CONVEX;
+        return axis == EngineSetting.AXIS_Y && !capped ? WorldSetting.TREE_EDGE_FLAT : WorldSetting.TREE_EDGE_CONVEX;
     }
 
     private static void resolveWoodCorners(
@@ -225,9 +226,9 @@ public final class TreeMeshUtility extends EngineUtility {
         int highV = classifyEdge(subVoxelGridStruct, axis, solid, normal, false, v + height, u, width, cell);
 
         return lowU
-                | highU << EngineSetting.TREE_EDGE_HIGH_U_SHIFT
-                | lowV << EngineSetting.TREE_EDGE_LOW_V_SHIFT
-                | highV << EngineSetting.TREE_EDGE_HIGH_V_SHIFT;
+                | highU << WorldSetting.TREE_EDGE_HIGH_U_SHIFT
+                | lowV << WorldSetting.TREE_EDGE_LOW_V_SHIFT
+                | highV << WorldSetting.TREE_EDGE_HIGH_V_SHIFT;
     }
 
     private static int classifyEdge(
@@ -268,9 +269,9 @@ public final class TreeMeshUtility extends EngineUtility {
         int flat = length - convex - concave;
 
         if (convex >= concave && convex >= flat)
-            return EngineSetting.TREE_EDGE_CONVEX;
+            return WorldSetting.TREE_EDGE_CONVEX;
 
-        return concave >= flat ? EngineSetting.TREE_EDGE_CONCAVE : EngineSetting.TREE_EDGE_FLAT;
+        return concave >= flat ? WorldSetting.TREE_EDGE_CONCAVE : WorldSetting.TREE_EDGE_FLAT;
     }
 
     // Hiders \\
@@ -288,8 +289,8 @@ public final class TreeMeshUtility extends EngineUtility {
             hiders.add(rootX + treeShapeStruct.getLeafX(leaf) * resolution);
             hiders.add(rootY + treeShapeStruct.getLeafY(leaf) * resolution);
             hiders.add(rootZ + treeShapeStruct.getLeafZ(leaf) * resolution);
-            hiders.add(treeShapeStruct.getLeafRadiusH(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
-            hiders.add(treeShapeStruct.getLeafRadiusV(leaf) * resolution * EngineSetting.TREE_LEAF_HIDE_SHARE);
+            hiders.add(treeShapeStruct.getLeafRadiusH(leaf) * resolution * WorldSetting.TREE_LEAF_HIDE_SHARE);
+            hiders.add(treeShapeStruct.getLeafRadiusV(leaf) * resolution * WorldSetting.TREE_LEAF_HIDE_SHARE);
         }
     }
 
@@ -297,13 +298,13 @@ public final class TreeMeshUtility extends EngineUtility {
 
         float[] spheres = hiders.elements();
 
-        for (int hider = 0; hider < hiders.size(); hider += EngineSetting.TREE_HIDER_FLOATS) {
+        for (int hider = 0; hider < hiders.size(); hider += WorldSetting.TREE_HIDER_FLOATS) {
 
             float centerX = spheres[hider + EngineSetting.AXIS_X];
             float centerY = spheres[hider + EngineSetting.AXIS_Y];
             float centerZ = spheres[hider + EngineSetting.AXIS_Z];
-            float radiusH = spheres[hider + EngineSetting.TREE_HIDER_RADIUS_H];
-            float radiusV = spheres[hider + EngineSetting.TREE_HIDER_RADIUS_V];
+            float radiusH = spheres[hider + WorldSetting.TREE_HIDER_RADIUS_H];
+            float radiusV = spheres[hider + WorldSetting.TREE_HIDER_RADIUS_V];
 
             if (bounds[EngineSetting.BOX_MIN_X] <= centerX - radiusH
                     || bounds[EngineSetting.BOX_MAX_X] >= centerX + radiusH
@@ -360,8 +361,8 @@ public final class TreeMeshUtility extends EngineUtility {
                     || centerZ < minZ || centerZ >= maxZ)
                 continue;
 
-            int part = treeShapeStruct.isLeafAccent(leaf) ? EngineSetting.TREE_PART_ACCENT
-                    : EngineSetting.TREE_PART_LEAF;
+            int part = treeShapeStruct.isLeafAccent(leaf) ? WorldSetting.TREE_PART_ACCENT
+                    : WorldSetting.TREE_PART_LEAF;
 
             emitCluster(
                     centerX, centerY, centerZ,
@@ -384,9 +385,9 @@ public final class TreeMeshUtility extends EngineUtility {
             float seed,
             FloatArrayList out) {
 
-        float turnStep = (float) Math.PI / EngineSetting.TREE_LEAF_UPRIGHT_CARDS;
+        float turnStep = (float) Math.PI / WorldSetting.TREE_LEAF_UPRIGHT_CARDS;
 
-        for (int card = 0; card < EngineSetting.TREE_LEAF_UPRIGHT_CARDS; card++) {
+        for (int card = 0; card < WorldSetting.TREE_LEAF_UPRIGHT_CARDS; card++) {
 
             float turn = (seed + card) * turnStep;
             float acrossX = (float) Math.cos(turn) * radiusH;
@@ -399,7 +400,7 @@ public final class TreeMeshUtility extends EngineUtility {
 
         emitCard(
                 centerX, centerY, centerZ, radiusH, radiusV, radiusH, 0f, 0f, 0f, radiusH,
-                tile, color, seed, EngineSetting.TREE_LEAF_UPRIGHT_CARDS, out);
+                tile, color, seed, WorldSetting.TREE_LEAF_UPRIGHT_CARDS, out);
     }
 
     private static void emitCard(
@@ -430,7 +431,7 @@ public final class TreeMeshUtility extends EngineUtility {
             out.add(centerY + offsetY);
             out.add(centerZ + offsetZ);
             out.add(tile);
-            addPadding(out, EngineSetting.TREE_TILE_PADDING_FLOATS);
+            addPadding(out, WorldSetting.TREE_TILE_PADDING_FLOATS);
             out.add(card);
             out.add(color);
             out.add(-offsetX);
@@ -441,7 +442,7 @@ public final class TreeMeshUtility extends EngineUtility {
             out.add(seed);
             out.add(cardU);
             out.add(cardV);
-            addPadding(out, EngineSetting.TREE_LEAF_PADDING_FLOATS);
+            addPadding(out, WorldSetting.TREE_LEAF_PADDING_FLOATS);
         }
     }
 

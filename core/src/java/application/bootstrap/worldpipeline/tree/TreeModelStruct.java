@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.tree;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
@@ -27,12 +28,12 @@ public class TreeModelStruct extends StructPackage {
      */
 
     // Skeleton
-    private final TreeSkeletonStruct skeleton;
+    private final TreeSkeletonStruct treeSkeletonStruct;
     private final float[] growth;
     private final float[] severs;
     private final boolean[] brokenLeaves;
 
-    // Segments — blocks
+    // Segments
     private final FloatArrayList startX;
     private final FloatArrayList startY;
     private final FloatArrayList startZ;
@@ -44,7 +45,7 @@ public class TreeModelStruct extends StructPackage {
     private final IntArrayList depth;
     private final IntArrayList parent;
 
-    // Leaves — blocks
+    // Leaves
     private final FloatArrayList leafX;
     private final FloatArrayList leafY;
     private final FloatArrayList leafZ;
@@ -54,17 +55,17 @@ public class TreeModelStruct extends StructPackage {
     private final BooleanArrayList leafAccent;
     private final IntArrayList leafSegment;
 
-    // Carry — per segment, and per skeleton segment
+    // Carry
     private final FloatArrayList reach;
     private final BooleanArrayList kept;
     private final int[] source2Segment;
     private final IntArrayList sourcesSet;
 
-    // Cells — the clusters' bounds, min corner then max, and every cell
+    // Cells
     private final float[] bounds;
     private final float[] cells;
 
-    // Box — its corner, its size and the corner being written
+    // Box
     private final float[] box;
 
     // Constructor \\
@@ -72,10 +73,10 @@ public class TreeModelStruct extends StructPackage {
     public TreeModelStruct() {
 
         // Skeleton
-        this.skeleton = new TreeSkeletonStruct();
-        this.growth = new float[EngineSetting.TREE_MAX_SEGMENTS];
-        this.severs = new float[EngineSetting.TREE_MAX_SEGMENTS];
-        this.brokenLeaves = new boolean[EngineSetting.TREE_MAX_LEAF_CLUSTERS];
+        this.treeSkeletonStruct = new TreeSkeletonStruct();
+        this.growth = new float[WorldSetting.TREE_MAX_SEGMENTS];
+        this.severs = new float[WorldSetting.TREE_MAX_SEGMENTS];
+        this.brokenLeaves = new boolean[WorldSetting.TREE_MAX_LEAF_CLUSTERS];
 
         Arrays.fill(severs, 1f);
 
@@ -104,17 +105,17 @@ public class TreeModelStruct extends StructPackage {
         // Carry
         this.reach = new FloatArrayList();
         this.kept = new BooleanArrayList();
-        this.source2Segment = new int[EngineSetting.TREE_MAX_SEGMENTS];
+        this.source2Segment = new int[WorldSetting.TREE_MAX_SEGMENTS];
         this.sourcesSet = new IntArrayList();
 
         Arrays.fill(source2Segment, EngineSetting.INDEX_NOT_FOUND);
 
         // Cells
-        this.bounds = new float[EngineSetting.AXIS_COUNT * 2];
-        this.cells = new float[EngineSetting.TREE_LOD_MAX_CELLS * EngineSetting.TREE_MODEL_CELL_FLOATS];
+        this.bounds = new float[EngineSetting.AXIS_COUNT * EngineSetting.HALVES_PER_WHOLE];
+        this.cells = new float[WorldSetting.TREE_LOD_MAX_CELLS * WorldSetting.TREE_MODEL_CELL_FLOATS];
 
         // Box
-        this.box = new float[EngineSetting.AXIS_COUNT * 3];
+        this.box = new float[EngineSetting.AXIS_COUNT * WorldSetting.TREE_MODEL_BOX_VECTORS];
     }
 
     // Management \\
@@ -163,7 +164,6 @@ public class TreeModelStruct extends StructPackage {
         leafSegment.add(segment);
     }
 
-    // The segment a skeleton segment was last gathered into, or none
     public int getSegmentOfSource(int sourceSegment) {
         return sourceSegment >= 0 ? source2Segment[sourceSegment] : EngineSetting.INDEX_NOT_FOUND;
     }
@@ -176,7 +176,6 @@ public class TreeModelStruct extends StructPackage {
         source2Segment[sourceSegment] = segment;
     }
 
-    // Every segment's carried reach cleared and every segment marked hidden, ready to judge a level
     public void resetCarry() {
 
         int count = getSegmentCount();
@@ -190,7 +189,6 @@ public class TreeModelStruct extends StructPackage {
         }
     }
 
-    // Every segment and leaf of the last tree let go
     public void clear() {
 
         startX.clear();
@@ -221,7 +219,7 @@ public class TreeModelStruct extends StructPackage {
     // Accessible \\
 
     public TreeSkeletonStruct getSkeleton() {
-        return skeleton;
+        return treeSkeletonStruct;
     }
 
     public float[] getGrowth() {

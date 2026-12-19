@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.world;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class WorldPlacementStruct extends StructPackage {
@@ -23,7 +23,7 @@ public class WorldPlacementStruct extends StructPackage {
      */
 
     // Identity
-    private final WorldPlacementKind kind;
+    private final WorldPlacementKind worldPlacementKind;
     private final String name;
     private final String architectureName;
     private final int layout;
@@ -42,18 +42,18 @@ public class WorldPlacementStruct extends StructPackage {
     // Constructor \\
 
     public WorldPlacementStruct(
-            WorldPlacementKind kind,
+            WorldPlacementKind worldPlacementKind,
             String name,
             String architectureName,
             int layout,
             long worldX,
             long worldZ,
             int quarterTurns) {
-        this(kind, name, architectureName, layout, worldX, worldZ, quarterTurns, 0f, 0f, 0f);
+        this(worldPlacementKind, name, architectureName, layout, worldX, worldZ, quarterTurns, 0f, 0f, 0f);
     }
 
     public WorldPlacementStruct(
-            WorldPlacementKind kind,
+            WorldPlacementKind worldPlacementKind,
             String name,
             String architectureName,
             int layout,
@@ -63,12 +63,12 @@ public class WorldPlacementStruct extends StructPackage {
             float height,
             float yaw,
             float pitch) {
-        this(kind, name, architectureName, layout, worldX, worldZ, quarterTurns,
-                EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND, height, yaw, pitch);
+        this(worldPlacementKind, name, architectureName, layout, worldX, worldZ, quarterTurns,
+                WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND, height, yaw, pitch);
     }
 
     public WorldPlacementStruct(
-            WorldPlacementKind kind,
+            WorldPlacementKind worldPlacementKind,
             String name,
             String architectureName,
             int layout,
@@ -81,7 +81,7 @@ public class WorldPlacementStruct extends StructPackage {
             float pitch) {
 
         // Identity
-        this.kind = kind;
+        this.worldPlacementKind = worldPlacementKind;
         this.name = name;
         this.architectureName = architectureName;
         this.layout = layout;
@@ -100,16 +100,16 @@ public class WorldPlacementStruct extends StructPackage {
 
     // Copy \\
 
-    // The same placement stood on another block column, everything else kept
     public WorldPlacementStruct moveTo(long movedX, long movedZ) {
         return new WorldPlacementStruct(
-                kind, name, architectureName, layout, movedX, movedZ, quarterTurns, anchorY, height, yaw, pitch);
+                worldPlacementKind, name, architectureName, layout, movedX, movedZ, quarterTurns, anchorY, height, yaw,
+                pitch);
     }
 
     // Accessible \\
 
     public WorldPlacementKind getKind() {
-        return kind;
+        return worldPlacementKind;
     }
 
     public String getName() {
@@ -129,7 +129,7 @@ public class WorldPlacementStruct extends StructPackage {
     }
 
     public boolean hasLayout() {
-        return layout != EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL;
+        return layout != WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL;
     }
 
     public long getWorldX() {
@@ -148,9 +148,8 @@ public class WorldPlacementStruct extends StructPackage {
         return anchorY;
     }
 
-    // True for a construct standing at a block of its own rather than on the ground of its column
     public boolean hasAnchorY() {
-        return anchorY != EngineSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND;
+        return anchorY != WorldSetting.WORLD_PLACEMENT_ANCHOR_Y_GROUND;
     }
 
     public float getHeight() {

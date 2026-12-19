@@ -50,47 +50,51 @@ public class DumpBranch extends BranchPackage {
 
     // Dump \\
 
-    public void dumpChunkData(GridInstance grid, ChunkInstance chunkInstance, GridSlotHandle gridSlotHandle) {
+    public void dumpChunkData(GridInstance gridInstance, ChunkInstance chunkInstance, GridSlotHandle gridSlotHandle) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
             long chunkCoordinate = chunkInstance.getCoordinate();
-            GridSlotDetailLevel slotLevel = gridSlotHandle.getDetailLevel();
+            GridSlotDetailLevel gridSlotDetailLevel = gridSlotHandle.getDetailLevel();
 
-            boolean coveredByMega = !grid.getChunkRenderQueue().containsKey(chunkCoordinate);
+            boolean coveredByMega = !gridInstance.getChunkRenderQueue().containsKey(chunkCoordinate);
             boolean needsIndividualRender = !coveredByMega
                     || !worldRenderManager.isMegaRendered(Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate));
-            boolean partOfMegaBlock = coveredByMega && slotLevel.renderMode == RenderType.BATCHED;
+            boolean partOfMegaBlock = coveredByMega && gridSlotDetailLevel.renderType == RenderType.BATCHED;
             long megaCoordinate = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
             boolean treesDrawnIndividually = !coveredByMega
-                    || (syncContainer.getData()[ChunkData.TREE_RENDER_DATA.index]
+                    || (chunkDataSyncContainer.getData()[ChunkData.TREE_RENDER_DATA.index]
                             && !worldRenderManager.isMegaTreesDrawn(megaCoordinate));
 
-            ChunkData toDump = ChunkDataUtility.nextToDump(
-                    syncContainer.getData(), slotLevel, needsIndividualRender, treesDrawnIndividually,
+            ChunkData toDumpChunkData = ChunkDataUtility.nextToDump(
+                    chunkDataSyncContainer.getData(), gridSlotDetailLevel, needsIndividualRender,
+                    treesDrawnIndividually,
                     partOfMegaBlock);
 
-            if (toDump == null)
+            if (toDumpChunkData == null)
                 return;
 
-            syncContainer.getData()[toDump.index] = false;
-            executeDump(chunkInstance, syncContainer, toDump);
+            chunkDataSyncContainer.getData()[toDumpChunkData.index] = false;
+            executeDump(chunkInstance, chunkDataSyncContainer, toDumpChunkData);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 
-    private void executeDump(ChunkInstance chunkInstance, ChunkDataSyncContainer syncContainer, ChunkData stage) {
-        switch (stage) {
+    private void executeDump(
+            ChunkInstance chunkInstance,
+            ChunkDataSyncContainer chunkDataSyncContainer,
+            ChunkData stageChunkData) {
+        switch (stageChunkData) {
             case GENERATION_DATA -> dumpGenerationData(chunkInstance);
             case BUILD_DATA -> dumpBuildData(chunkInstance);
             case RENDER_DATA -> dumpRenderData(chunkInstance);
             case TREE_DATA -> dumpTreeData(chunkInstance);
-            case TREE_RENDER_DATA -> dumpTreeRenderData(chunkInstance, syncContainer);
+            case TREE_RENDER_DATA -> dumpTreeRenderData(chunkInstance, chunkDataSyncContainer);
             case ITEM_DATA -> dumpItemData(chunkInstance);
             case ITEM_RENDER_DATA -> dumpItemRenderData(chunkInstance);
             default -> {
@@ -102,16 +106,18 @@ public class DumpBranch extends BranchPackage {
 
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
-        for (SubChunkInstance subChunk : subChunks)
-            subChunk.dumpInteriorToAir();
+        for (SubChunkInstance subChunkInstance : subChunks)
+            subChunkInstance.dumpInteriorToAir();
 
         treeManager.releaseTrees(chunkInstance.getTreePaletteHandle());
     }
 
     private void dumpBuildData(ChunkInstance chunkInstance) {
+
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
-        for (SubChunkInstance subChunk : subChunks)
-            subChunk.getQuadPacketInstance().release();
+
+        for (SubChunkInstance subChunkInstance : subChunks)
+            subChunkInstance.getQuadPacketInstance().release();
     }
 
     private void dumpRenderData(ChunkInstance chunkInstance) {
@@ -122,22 +128,27 @@ public class DumpBranch extends BranchPackage {
         chunkInstance.getTreePacketInstance().clear();
     }
 
-    private void dumpTreeRenderData(ChunkInstance chunkInstance, ChunkDataSyncContainer syncContainer) {
+    private void dumpTreeRenderData(ChunkInstance chunkInstance, ChunkDataSyncContainer chunkDataSyncContainer) {
+
         worldRenderManager.removeChunkTrees(chunkInstance.getCoordinate());
-        syncContainer.getData()[ChunkData.TREE_DATA.index] = false;
+        chunkDataSyncContainer.getData()[ChunkData.TREE_DATA.index] = false;
         dumpTreeData(chunkInstance);
     }
 
     private void dumpItemData(ChunkInstance chunkInstance) {
+
         chunkInstance.getWorldItemInstancePaletteHandle().clear();
+
         SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
-        for (SubChunkInstance subChunk : subChunks) {
-            subChunk.getWorldItemPaletteHandle().clear();
-            subChunk.clearWorldSpawns();
+
+        for (SubChunkInstance subChunkInstance : subChunks) {
+            subChunkInstance.getWorldItemPaletteHandle().clear();
+            subChunkInstance.clearWorldSpawns();
         }
     }
 
     private void dumpItemRenderData(ChunkInstance chunkInstance) {
+
         worldItemPlacementSystem.pullChunkFromRenderer(chunkInstance.getCoordinate());
         npcManager.despawnResidents(chunkInstance.getCoordinate());
     }

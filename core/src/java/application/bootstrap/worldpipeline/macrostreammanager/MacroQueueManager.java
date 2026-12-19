@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroDataSyncContainer;
@@ -40,11 +41,11 @@ class MacroQueueManager extends ManagerPackage {
     private ThreadHandle macroStreamingThreadHandle;
 
     // Branches
-    private MacroRingBranch ringBranch;
-    private MacroBuildBranch buildBranch;
-    private MacroRenderBranch renderBranch;
+    private MacroRingBranch macroRingBranch;
+    private MacroBuildBranch macroBuildBranch;
+    private MacroRenderBranch macroRenderBranch;
 
-    // Pool — shared across all grids
+    // Pool
     private ObjectArrayList<MacroChunkInstance> macroPool;
     private int macroPoolMaxOverflow;
 
@@ -57,7 +58,7 @@ class MacroQueueManager extends ManagerPackage {
     private int gpuUploadsThisFrame;
 
     // Frame
-    private GlobeFrameStruct frameScratch;
+    private GlobeFrameStruct globeFrameStruct;
 
     // Internal \\
 
@@ -65,26 +66,26 @@ class MacroQueueManager extends ManagerPackage {
     protected void create() {
 
         // Branches
-        this.ringBranch = create(MacroRingBranch.class);
-        this.buildBranch = create(MacroBuildBranch.class);
-        this.renderBranch = create(MacroRenderBranch.class);
+        this.macroRingBranch = create(MacroRingBranch.class);
+        this.macroBuildBranch = create(MacroBuildBranch.class);
+        this.macroRenderBranch = create(MacroRenderBranch.class);
         create(MacroCanopyBranch.class);
         create(MacroSettlementBranch.class);
         create(MacroTreeBranch.class);
 
         // Pool
         this.macroPool = new ObjectArrayList<>();
-        this.macroPoolMaxOverflow = EngineSetting.MACRO_POOL_MAX_OVERFLOW;
+        this.macroPoolMaxOverflow = WorldSetting.MACRO_POOL_MAX_OVERFLOW;
 
         // Streaming
-        this.maxMacroAdmissionsPerFrame = EngineSetting.MACRO_ADMISSIONS_PER_FRAME;
-        this.maxMacroAssessPerFrame = EngineSetting.MACRO_ASSESS_PER_FRAME;
+        this.maxMacroAdmissionsPerFrame = WorldSetting.MACRO_ADMISSIONS_PER_FRAME;
+        this.maxMacroAssessPerFrame = WorldSetting.MACRO_ASSESS_PER_FRAME;
 
         // GPU Upload Throttle
-        this.macroGpuUploadBudget = EngineSetting.MAX_MACRO_GPU_UPLOADS_PER_FRAME;
+        this.macroGpuUploadBudget = WorldSetting.MAX_MACRO_GPU_UPLOADS_PER_FRAME;
 
         // Frame
-        this.frameScratch = new GlobeFrameStruct();
+        this.globeFrameStruct = new GlobeFrameStruct();
     }
 
     @Override
@@ -93,7 +94,7 @@ class MacroQueueManager extends ManagerPackage {
         // Internal
         this.worldStreamManager = get(WorldStreamManager.class);
         this.worldRenderManager = get(WorldRenderManager.class);
-        this.macroStreamingThreadHandle = getThreadHandleFromThreadName(EngineSetting.MACRO_STREAMING_THREAD_NAME);
+        this.macroStreamingThreadHandle = getThreadHandleFromThreadName(WorldSetting.MACRO_STREAMING_THREAD_NAME);
     }
 
     @Override
@@ -107,139 +108,145 @@ class MacroQueueManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
+            GridInstance gridInstance = (GridInstance) elements[i];
 
-            if (ringBranch.updateRing(grid))
-                placeActiveMacros(grid);
+            if (macroRingBranch.updateRing(gridInstance))
+                placeActiveMacros(gridInstance);
 
-            admitMacros(grid);
-            assessActiveMacros(grid);
+            admitMacros(gridInstance);
+            assessActiveMacros(gridInstance);
         }
     }
 
     // Grid Events \\
 
-    void onGridRebuilt(GridInstance grid) {
-        flushActiveMacros(grid);
-        grid.resetMacroRing();
+    void onGridRebuilt(GridInstance gridInstance) {
+
+        flushActiveMacros(gridInstance);
+        gridInstance.resetMacroRing();
     }
 
-    void onGridRemoved(GridInstance grid) {
-        onGridRebuilt(grid);
-        worldRenderManager.disposeMacroWater(grid);
+    void onGridRemoved(GridInstance gridInstance) {
+
+        onGridRebuilt(gridInstance);
+        worldRenderManager.disposeMacroWater(gridInstance);
     }
 
     // Restream \\
 
-    void restreamRegion(GridInstance grid, WorldEditRegionStruct region) {
+    void restreamRegion(GridInstance gridInstance, WorldEditRegionStruct worldEditRegionStruct) {
 
-        ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = grid.getActiveMacroChunks()
+        ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = gridInstance.getActiveMacroChunks()
                 .long2ObjectEntrySet()
                 .fastIterator();
 
         while (iterator.hasNext()) {
 
-            MacroChunkInstance macro = iterator.next().getValue();
+            MacroChunkInstance macroChunkInstance = iterator.next().getValue();
 
-            if (region.reaches(grid, macro.getCoordinate(), EngineSetting.MACRO_CHUNK_SIZE))
-                invalidateMacro(macro);
+            if (worldEditRegionStruct.reaches(gridInstance, macroChunkInstance.getCoordinate(),
+                    EngineSetting.MACRO_CHUNK_SIZE))
+                invalidateMacro(macroChunkInstance);
         }
     }
 
-    // A build in flight read the world before the edit, so it is waited out and its geometry dropped
-    private void invalidateMacro(MacroChunkInstance macro) {
+    private void invalidateMacro(MacroChunkInstance macroChunkInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
-        sync.acquireIdle();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
+
+        macroDataSyncContainer.acquireIdle();
 
         try {
-            sync.clearGeometry();
-            macro.invalidateBuild();
+            macroDataSyncContainer.clearGeometry();
+            macroChunkInstance.invalidateBuild();
         } finally {
-            sync.release();
+            macroDataSyncContainer.release();
         }
     }
 
     // Placement \\
 
-    private void placeActiveMacros(GridInstance grid) {
+    private void placeActiveMacros(GridInstance gridInstance) {
 
-        ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = grid.getActiveMacroChunks()
+        ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = gridInstance.getActiveMacroChunks()
                 .long2ObjectEntrySet()
                 .fastIterator();
 
         while (iterator.hasNext())
-            placeMacro(grid, iterator.next().getValue());
+            placeMacro(gridInstance, iterator.next().getValue());
     }
 
-    private void placeMacro(GridInstance grid, MacroChunkInstance macro) {
-        refreshFrame(grid, macro);
-        ringBranch.resolveTarget(grid, macro);
-        worldRenderManager.placeMacroInstance(macro, grid);
+    private void placeMacro(GridInstance gridInstance, MacroChunkInstance macroChunkInstance) {
+
+        refreshFrame(gridInstance, macroChunkInstance);
+        macroRingBranch.resolveTarget(gridInstance, macroChunkInstance);
+        worldRenderManager.placeMacroInstance(macroChunkInstance, gridInstance);
     }
 
     // Admission \\
 
-    private void admitMacros(GridInstance grid) {
+    private void admitMacros(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = grid.getActiveMacroChunks();
-        LongArrayList macroLoadOrder = grid.getMacroLoadOrder();
+        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = gridInstance.getActiveMacroChunks();
+        LongArrayList macroLoadOrder = gridInstance.getMacroLoadOrder();
 
-        int cursor = grid.getMacroAdmitCursor();
+        int cursor = gridInstance.getMacroAdmitCursor();
         int admitted = 0;
 
         while (cursor < macroLoadOrder.size() && admitted < maxMacroAdmissionsPerFrame) {
 
             long macroCoordinate = macroLoadOrder.getLong(cursor);
+
             cursor++;
 
             if (activeMacroChunks.containsKey(macroCoordinate))
                 continue;
 
-            MacroChunkInstance macro = macroPool.isEmpty() ? create(MacroChunkInstance.class) : macroPool.pop();
-            macro.constructor(grid.getWorldHandle(), macroCoordinate);
-            placeMacro(grid, macro);
+            MacroChunkInstance macroChunkInstance = macroPool.isEmpty() ? create(MacroChunkInstance.class)
+                    : macroPool.pop();
 
-            activeMacroChunks.put(macroCoordinate, macro);
+            macroChunkInstance.constructor(gridInstance.getWorldHandle(), macroCoordinate);
+            placeMacro(gridInstance, macroChunkInstance);
+
+            activeMacroChunks.put(macroCoordinate, macroChunkInstance);
             admitted++;
         }
 
-        grid.setMacroAdmitCursor(cursor);
+        gridInstance.setMacroAdmitCursor(cursor);
     }
 
     // Assessment \\
 
-    private void assessActiveMacros(GridInstance grid) {
+    private void assessActiveMacros(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = grid.getActiveMacroChunks();
-        LongOpenHashSet macroCoordinates = grid.getMacroCoordinates();
+        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = gridInstance.getActiveMacroChunks();
+        LongOpenHashSet macroCoordinates = gridInstance.getMacroCoordinates();
 
         if (activeMacroChunks.isEmpty())
             return;
 
         int assessCount = Math.min(maxMacroAssessPerFrame, activeMacroChunks.size());
 
-        // Round robin from the front of the linked map; an assessed macro moves to the back
         for (int assessed = 0; assessed < assessCount; assessed++) {
 
             long macroCoordinate = activeMacroChunks.firstLongKey();
-            MacroChunkInstance macro = activeMacroChunks.getAndMoveToLast(macroCoordinate);
+            MacroChunkInstance macroChunkInstance = activeMacroChunks.getAndMoveToLast(macroCoordinate);
 
             if (!macroCoordinates.contains(macroCoordinate)) {
 
-                if (unloadMacro(grid, macro))
+                if (unloadMacro(gridInstance, macroChunkInstance))
                     activeMacroChunks.remove(macroCoordinate);
 
                 continue;
             }
 
-            refreshFrame(grid, macro);
+            refreshFrame(gridInstance, macroChunkInstance);
 
-            switch (determineOperation(macro)) {
-                case BUILD -> buildBranch.buildMacro(macro);
+            switch (determineOperation(macroChunkInstance)) {
+                case BUILD -> macroBuildBranch.buildMacro(macroChunkInstance);
                 case RENDER -> {
                     if (gpuUploadsThisFrame < macroGpuUploadBudget) {
-                        renderBranch.renderMacro(macro, grid);
+                        macroRenderBranch.renderMacro(macroChunkInstance, gridInstance);
                         gpuUploadsThisFrame++;
                     }
                 }
@@ -249,105 +256,102 @@ class MacroQueueManager extends ManagerPackage {
         }
     }
 
-    private MacroQueueOperation determineOperation(MacroChunkInstance macro) {
+    private MacroQueueOperation determineOperation(MacroChunkInstance macroChunkInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!macroDataSyncContainer.tryAcquire())
             return MacroQueueOperation.SKIP;
 
         try {
-            if (sync.isBuilding())
+            if (macroDataSyncContainer.isBuilding())
                 return MacroQueueOperation.SKIP;
 
-            if (sync.isBuilt())
+            if (macroDataSyncContainer.isBuilt())
                 return MacroQueueOperation.RENDER;
 
-            if (macro.isRendered() && !macro.needsRebuild())
+            if (macroChunkInstance.isRendered() && !macroChunkInstance.needsRebuild())
                 return MacroQueueOperation.SKIP;
 
-            // A saturated pool leaves the macro for a later pass before its build is reserved
-            if (!macroStreamingThreadHandle.hasCapacity() || !sync.beginWorkLocked())
+            if (!macroStreamingThreadHandle.hasCapacity() || !macroDataSyncContainer.beginWorkLocked())
                 return MacroQueueOperation.SKIP;
 
             return MacroQueueOperation.BUILD;
         } finally {
-            sync.release();
+            macroDataSyncContainer.release();
         }
     }
 
     // Frame \\
 
-    // The frame the chart lays the tile's heart in now; a tile whose frame moved drops what it built from the old one
-    private void refreshFrame(GridInstance grid, MacroChunkInstance macro) {
+    private void refreshFrame(GridInstance gridInstance, MacroChunkInstance macroChunkInstance) {
 
-        grid.resolveFrame(macro.getHomeChunk(), frameScratch);
+        gridInstance.resolveFrame(macroChunkInstance.getHomeChunk(), globeFrameStruct);
 
-        GlobeFrameStruct frame = macro.getFrame();
+        GlobeFrameStruct macroGlobeFrameStruct = macroChunkInstance.getFrame();
 
-        if (frame.matches(frameScratch.getCanonicalCoordinate(), frameScratch.getTurns()))
+        if (macroGlobeFrameStruct.matches(globeFrameStruct.getCanonicalCoordinate(), globeFrameStruct.getTurns()))
             return;
 
-        invalidateMacro(macro);
-        frame.set(frameScratch.getCanonicalCoordinate(), frameScratch.getTurns());
+        invalidateMacro(macroChunkInstance);
+        macroGlobeFrameStruct.set(globeFrameStruct.getCanonicalCoordinate(), globeFrameStruct.getTurns());
     }
 
     // Unload \\
 
-    private boolean unloadMacro(GridInstance grid, MacroChunkInstance macro) {
+    private boolean unloadMacro(GridInstance gridInstance, MacroChunkInstance macroChunkInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!macroDataSyncContainer.tryAcquire())
             return false;
 
         try {
-            if (sync.isBuilding())
+            if (macroDataSyncContainer.isBuilding())
                 return false;
 
-            worldRenderManager.removeMacroInstance(macro, grid);
-            macro.reset();
+            worldRenderManager.removeMacroInstance(macroChunkInstance, gridInstance);
+            macroChunkInstance.reset();
         } finally {
-            sync.release();
+            macroDataSyncContainer.release();
         }
 
-        recycleMacro(grid, macro);
+        recycleMacro(gridInstance, macroChunkInstance);
+
         return true;
     }
 
-    private void recycleMacro(GridInstance grid, MacroChunkInstance macro) {
-
-        if (macroPool.size() < grid.getMacroLoadOrder().size() + macroPoolMaxOverflow)
-            macroPool.push(macro);
+    private void recycleMacro(GridInstance gridInstance, MacroChunkInstance macroChunkInstance) {
+        if (macroPool.size() < gridInstance.getMacroLoadOrder().size() + macroPoolMaxOverflow)
+            macroPool.push(macroChunkInstance);
         else
-            worldRenderManager.disposeMacroInstance(macro);
+            worldRenderManager.disposeMacroInstance(macroChunkInstance);
     }
 
     // Flush \\
 
-    private void flushActiveMacros(GridInstance grid) {
+    private void flushActiveMacros(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = grid.getActiveMacroChunks();
+        Long2ObjectLinkedOpenHashMap<MacroChunkInstance> activeMacroChunks = gridInstance.getActiveMacroChunks();
         ObjectIterator<Long2ObjectMap.Entry<MacroChunkInstance>> iterator = activeMacroChunks
                 .long2ObjectEntrySet()
                 .fastIterator();
 
         while (iterator.hasNext()) {
 
-            MacroChunkInstance macro = iterator.next().getValue();
-            MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
+            MacroChunkInstance macroChunkInstance = iterator.next().getValue();
+            MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
 
-            // A build in flight finishes in milliseconds, and a flush must leave nothing behind
-            sync.acquireIdle();
+            macroDataSyncContainer.acquireIdle();
 
             try {
-                worldRenderManager.removeMacroInstance(macro, grid);
-                macro.reset();
+                worldRenderManager.removeMacroInstance(macroChunkInstance, gridInstance);
+                macroChunkInstance.reset();
             } finally {
-                sync.release();
+                macroDataSyncContainer.release();
             }
 
-            recycleMacro(grid, macro);
+            recycleMacro(gridInstance, macroChunkInstance);
         }
 
         activeMacroChunks.clear();

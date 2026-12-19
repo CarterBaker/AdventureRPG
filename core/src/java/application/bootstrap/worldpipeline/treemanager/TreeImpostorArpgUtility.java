@@ -5,8 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32C;
 
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -27,19 +27,18 @@ public final class TreeImpostorArpgUtility extends EngineUtility {
     // Files \\
 
     public static File resolveFile(String treeName) {
-        return ArpgUtility.resolveFile(new File(EngineSetting.TREE_IMPOSTOR_PATH), treeName);
+        return ArpgUtility.resolveFile(new File(WorldSetting.TREE_IMPOSTOR_PATH), treeName);
     }
 
     // Source \\
 
-    // The checksum an impostor baked from a species' file now carries
     public static long computeSource(ArpgObjectStruct treeArpg) {
 
         CRC32C crc = new CRC32C();
 
-        crc.update(EngineSetting.TREE_IMPOSTOR_BAKE_VERSION);
-        crc.update(EngineSetting.TREE_IMPOSTOR_FRAMES);
-        crc.update(EngineSetting.TREE_IMPOSTOR_FRAME_TEXELS);
+        crc.update(WorldSetting.TREE_IMPOSTOR_BAKE_VERSION);
+        crc.update(WorldSetting.TREE_IMPOSTOR_FRAMES);
+        crc.update(WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS);
         crc.update(ArpgUtility.formatCompactText(treeArpg).getBytes(StandardCharsets.UTF_8));
 
         return crc.getValue();
@@ -47,7 +46,6 @@ public final class TreeImpostorArpgUtility extends EngineUtility {
 
     // Read \\
 
-    // A species' impostor as its file holds it, null when it has none whole
     public static TreeImpostorStruct tryRead(String treeName) {
 
         File file = resolveFile(treeName);
@@ -58,48 +56,48 @@ public final class TreeImpostorArpgUtility extends EngineUtility {
         ArpgObjectStruct impostorArpg = ArpgUtility.tryLoadObject(file);
 
         if (impostorArpg == null
-                || !ArpgUtility.hasNumber(impostorArpg, "source")
-                || !ArpgUtility.hasNumber(impostorArpg, "frames")
-                || !ArpgUtility.hasNumber(impostorArpg, "frame_texels")
-                || !ArpgUtility.hasBytes(impostorArpg, "albedo")
-                || !ArpgUtility.hasBytes(impostorArpg, "normal"))
+                || !ArpgUtility.hasNumber(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_SOURCE)
+                || !ArpgUtility.hasNumber(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_FRAMES)
+                || !ArpgUtility.hasNumber(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_FRAME_TEXELS)
+                || !ArpgUtility.hasBytes(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_ALBEDO)
+                || !ArpgUtility.hasBytes(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_NORMAL))
             return null;
 
-        if (impostorArpg.get("frames").getAsInt() != EngineSetting.TREE_IMPOSTOR_FRAMES
-                || impostorArpg.get("frame_texels").getAsInt() != EngineSetting.TREE_IMPOSTOR_FRAME_TEXELS)
+        if (impostorArpg.get(WorldSetting.TREE_IMPOSTOR_KEY_FRAMES).getAsInt() != WorldSetting.TREE_IMPOSTOR_FRAMES
+                || impostorArpg.get(WorldSetting.TREE_IMPOSTOR_KEY_FRAME_TEXELS).getAsInt()
+                != WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS)
             return null;
 
-        byte[] albedo = impostorArpg.get("albedo").getAsBytes();
-        byte[] normal = impostorArpg.get("normal").getAsBytes();
-        int chainBytes = TextureCompressionUtility.getChainBytes(EngineSetting.TREE_IMPOSTOR_ATLAS_TEXELS);
+        byte[] albedo = impostorArpg.get(WorldSetting.TREE_IMPOSTOR_KEY_ALBEDO).getAsBytes();
+        byte[] normal = impostorArpg.get(WorldSetting.TREE_IMPOSTOR_KEY_NORMAL).getAsBytes();
+        int chainBytes = TextureCompressionUtility.getChainBytes(WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS);
 
         if (albedo.length != chainBytes || normal.length != chainBytes)
             return null;
 
         return new TreeImpostorStruct(
-                impostorArpg.get("source").getAsLong(),
-                ArpgUtility.getFloat(impostorArpg, "height", 0f),
-                ArpgUtility.getFloat(impostorArpg, "center_y", 0f),
-                ArpgUtility.getFloat(impostorArpg, "radius", 0f),
+                impostorArpg.get(WorldSetting.TREE_IMPOSTOR_KEY_SOURCE).getAsLong(),
+                ArpgUtility.getFloat(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_HEIGHT, 0f),
+                ArpgUtility.getFloat(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_CENTER_Y, 0f),
+                ArpgUtility.getFloat(impostorArpg, WorldSetting.TREE_IMPOSTOR_KEY_RADIUS, 0f),
                 albedo,
                 normal);
     }
 
     // Write \\
 
-    // A species' impostor written whole, false when it could not be
-    public static boolean tryWrite(String treeName, TreeImpostorStruct impostor) {
+    public static boolean tryWrite(String treeName, TreeImpostorStruct treeImpostorStruct) {
 
         ArpgObjectStruct impostorArpg = new ArpgObjectStruct();
 
-        impostorArpg.addProperty("source", impostor.getSource());
-        impostorArpg.addProperty("frames", EngineSetting.TREE_IMPOSTOR_FRAMES);
-        impostorArpg.addProperty("frame_texels", EngineSetting.TREE_IMPOSTOR_FRAME_TEXELS);
-        impostorArpg.add("height", new ArpgValueStruct(impostor.getHeight()));
-        impostorArpg.add("center_y", new ArpgValueStruct(impostor.getCenterY()));
-        impostorArpg.add("radius", new ArpgValueStruct(impostor.getRadius()));
-        impostorArpg.add("albedo", new ArpgValueStruct(impostor.getAlbedo()));
-        impostorArpg.add("normal", new ArpgValueStruct(impostor.getNormal()));
+        impostorArpg.addProperty(WorldSetting.TREE_IMPOSTOR_KEY_SOURCE, treeImpostorStruct.getSource());
+        impostorArpg.addProperty(WorldSetting.TREE_IMPOSTOR_KEY_FRAMES, WorldSetting.TREE_IMPOSTOR_FRAMES);
+        impostorArpg.addProperty(WorldSetting.TREE_IMPOSTOR_KEY_FRAME_TEXELS, WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS);
+        impostorArpg.add(WorldSetting.TREE_IMPOSTOR_KEY_HEIGHT, new ArpgValueStruct(treeImpostorStruct.getHeight()));
+        impostorArpg.add(WorldSetting.TREE_IMPOSTOR_KEY_CENTER_Y, new ArpgValueStruct(treeImpostorStruct.getCenterY()));
+        impostorArpg.add(WorldSetting.TREE_IMPOSTOR_KEY_RADIUS, new ArpgValueStruct(treeImpostorStruct.getRadius()));
+        impostorArpg.add(WorldSetting.TREE_IMPOSTOR_KEY_ALBEDO, new ArpgValueStruct(treeImpostorStruct.getAlbedo()));
+        impostorArpg.add(WorldSetting.TREE_IMPOSTOR_KEY_NORMAL, new ArpgValueStruct(treeImpostorStruct.getNormal()));
 
         File file = resolveFile(treeName);
         File directory = file.getParentFile();

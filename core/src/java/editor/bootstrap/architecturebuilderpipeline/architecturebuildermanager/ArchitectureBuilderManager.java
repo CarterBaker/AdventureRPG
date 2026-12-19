@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
@@ -315,7 +316,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     private boolean holds(String key) {
         return layerKey.equals(key)
                 || layerKey.startsWith(key + EditorSetting.ARCHITECTURE_BUILDER_LAYER_SEPARATOR)
-                || layerKey.startsWith(key + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR);
+                || layerKey.startsWith(key + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR);
     }
 
     // A slot's name in the Layers tab, then what the architecture fills it with
@@ -378,7 +379,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             String slotName = slotNames.get(i);
 
             if (path.isEmpty() || slotName.equals(path)
-                    || slotName.startsWith(path + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR))
+                    || slotName.startsWith(path + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR))
                 out.add(toLayerKey(kind, slotName));
         }
     }
@@ -457,7 +458,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     }
 
     private boolean isSlot(String key) {
-        return toSlotName(key).indexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR) > 0;
+        return toSlotName(key).indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR) > 0;
     }
 
     private String toLayerKey(ArchitectureSlotKind kind, String path) {
@@ -465,7 +466,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     }
 
     private String toGroup(String slotName) {
-        return slotName.substring(0, slotName.lastIndexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR));
+        return slotName.substring(0, slotName.lastIndexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR));
     }
 
     // Labels \\
@@ -481,7 +482,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             return CharacterViewUtility.toResourceLabel(slotName);
 
         return LabelUtility.toWords(
-                slotName.substring(slotName.lastIndexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR) + 1));
+                slotName.substring(slotName.lastIndexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR) + 1));
     }
 
     private String toValueLabel(ArchitectureSlotKind kind, String filled) {

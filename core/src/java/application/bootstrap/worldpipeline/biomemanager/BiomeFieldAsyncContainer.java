@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.biomemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
@@ -36,31 +37,32 @@ public class BiomeFieldAsyncContainer extends AsyncContainerPackage {
     float[] mapBiomeWeights;
 
     long probableSeed;
-    ScatterLatticeStruct lattice;
+    ScatterLatticeStruct scatterLatticeStruct;
     ObjectArrayList<BiomeChainStruct> chain;
 
     Vector3Double warpedDirection;
-    GlobeTexelStruct warpedTexel;
-    SurfacePointStruct canonicalPoint;
+    GlobeTexelStruct warpedGlobeTexelStruct;
+    SurfacePointStruct canonicalSurfacePointStruct;
 
-    BiomeBlendStruct queryBlend;
+    BiomeBlendStruct queryBiomeBlendStruct;
 
     Int2ObjectOpenHashMap<BiomeHandle> color2BiomeHandle;
     Object colorIndexStamp;
 
     @Override
     protected void create() {
-        this.mapPixelX = new int[BiomeFieldUtility.MAP_SAMPLE_COUNT];
-        this.mapPixelZ = new int[BiomeFieldUtility.MAP_SAMPLE_COUNT];
-        this.mapWeights = new float[BiomeFieldUtility.MAP_SAMPLE_COUNT];
-        this.mapBiomes = new BiomeHandle[BiomeFieldUtility.MAP_SAMPLE_COUNT];
-        this.mapBiomeWeights = new float[BiomeFieldUtility.MAP_SAMPLE_COUNT];
-        this.lattice = new ScatterLatticeStruct();
+
+        this.mapPixelX = new int[WorldSetting.BIOME_MAP_SAMPLE_COUNT];
+        this.mapPixelZ = new int[WorldSetting.BIOME_MAP_SAMPLE_COUNT];
+        this.mapWeights = new float[WorldSetting.BIOME_MAP_SAMPLE_COUNT];
+        this.mapBiomes = new BiomeHandle[WorldSetting.BIOME_MAP_SAMPLE_COUNT];
+        this.mapBiomeWeights = new float[WorldSetting.BIOME_MAP_SAMPLE_COUNT];
+        this.scatterLatticeStruct = new ScatterLatticeStruct();
         this.chain = new ObjectArrayList<>();
         this.warpedDirection = new Vector3Double();
-        this.warpedTexel = new GlobeTexelStruct();
-        this.canonicalPoint = new SurfacePointStruct();
-        this.queryBlend = new BiomeBlendStruct();
+        this.warpedGlobeTexelStruct = new GlobeTexelStruct();
+        this.canonicalSurfacePointStruct = new SurfacePointStruct();
+        this.queryBiomeBlendStruct = new BiomeBlendStruct();
         this.color2BiomeHandle = new Int2ObjectOpenHashMap<>();
     }
 }

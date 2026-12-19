@@ -1,11 +1,12 @@
 package application.bootstrap.physicspipeline.util;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.EngineSetting;
@@ -46,9 +47,9 @@ public class SubBlockSampleUtility extends EngineUtility {
         int cellXYZ = resolveCell(subX, subY, subZ);
 
         int octant = SubBlockUtility.getOctant(
-                Math.floorMod(subX, SubBlockUtility.DIVISIONS),
-                Math.floorMod(subY, SubBlockUtility.DIVISIONS),
-                Math.floorMod(subZ, SubBlockUtility.DIVISIONS));
+                Math.floorMod(subX, EngineSetting.SUB_BLOCK_DIVISIONS),
+                Math.floorMod(subY, EngineSetting.SUB_BLOCK_DIVISIONS),
+                Math.floorMod(subZ, EngineSetting.SUB_BLOCK_DIVISIONS));
 
         if (!SubBlockUtility.hasOctant(subChunk.getSubBlockMask(cellXYZ), octant))
             return null;
@@ -66,7 +67,7 @@ public class SubBlockSampleUtility extends EngineUtility {
 
         SubChunkInstance subChunk = resolveSubChunk(worldStreamManager, chunkCoordinate, subX, subY, subZ);
 
-        return subChunk != null ? subChunk.getCoverage(resolveCell(subX, subY, subZ)) : CoverageUtility.NONE;
+        return subChunk != null ? subChunk.getCoverage(resolveCell(subX, subY, subZ)) : WorldSetting.COVERAGE_NONE;
     }
 
     // The subchunk holding the sub-cell, across into a neighboring chunk; null above or below the world or unloaded
@@ -75,9 +76,9 @@ public class SubBlockSampleUtility extends EngineUtility {
             long chunkCoordinate,
             int subX, int subY, int subZ) {
 
-        int cellX = Math.floorDiv(subX, SubBlockUtility.DIVISIONS);
-        int cellY = Math.floorDiv(subY, SubBlockUtility.DIVISIONS);
-        int cellZ = Math.floorDiv(subZ, SubBlockUtility.DIVISIONS);
+        int cellX = Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS);
+        int cellY = Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS);
+        int cellZ = Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS);
 
         if (cellY < 0 || cellY >= WORLD_TOP_CELL)
             return null;
@@ -96,9 +97,9 @@ public class SubBlockSampleUtility extends EngineUtility {
     // The sub-cell's block, packed within its subchunk
     private static int resolveCell(int subX, int subY, int subZ) {
         return Coordinate3Int.pack(
-                Math.floorMod(Math.floorDiv(subX, SubBlockUtility.DIVISIONS), CHUNK_SIZE),
-                Math.floorDiv(subY, SubBlockUtility.DIVISIONS) % CHUNK_SIZE,
-                Math.floorMod(Math.floorDiv(subZ, SubBlockUtility.DIVISIONS), CHUNK_SIZE));
+                Math.floorMod(Math.floorDiv(subX, EngineSetting.SUB_BLOCK_DIVISIONS), CHUNK_SIZE),
+                Math.floorDiv(subY, EngineSetting.SUB_BLOCK_DIVISIONS) % CHUNK_SIZE,
+                Math.floorMod(Math.floorDiv(subZ, EngineSetting.SUB_BLOCK_DIVISIONS), CHUNK_SIZE));
     }
 
     public static boolean isSolid(
@@ -119,6 +120,6 @@ public class SubBlockSampleUtility extends EngineUtility {
 
     // The sub-cell index holding a coordinate given in blocks
     public static int toSub(float blocks) {
-        return (int) Math.floor(blocks / SubBlockUtility.SIZE);
+        return (int) Math.floor(blocks / GeometrySetting.SUB_BLOCK_SIZE);
     }
 }

@@ -39,12 +39,13 @@ public class MapDrawStruct extends StructPackage {
     private float worldU1;
     private float worldV1;
 
-    // Face — the block face a globe tile lies on
+    // Face
     private int face;
 
     // Management \\
 
     public void set(int texture, float left, float bottom, float right, float top) {
+
         this.texture = texture;
         this.left = left;
         this.bottom = bottom;
@@ -54,6 +55,7 @@ public class MapDrawStruct extends StructPackage {
     }
 
     public void setRegion(float u0, float v0, float u1, float v1) {
+
         this.u0 = u0;
         this.v0 = v0;
         this.u1 = u1;
@@ -65,6 +67,7 @@ public class MapDrawStruct extends StructPackage {
     }
 
     public void setWorldRegion(float worldU0, float worldV0, float worldU1, float worldV1) {
+
         this.worldU0 = worldU0;
         this.worldV0 = worldV0;
         this.worldU1 = worldU1;

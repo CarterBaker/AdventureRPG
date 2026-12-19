@@ -25,11 +25,13 @@ public class GlobeFrameStruct extends StructPackage {
     // Accessible \\
 
     public void set(long canonicalCoordinate, int turns) {
+
         this.canonicalCoordinate = canonicalCoordinate;
         this.turns = turns;
     }
 
     public void setFold(int face, double foldA, double foldB, int turns) {
+
         this.face = face;
         this.foldA = foldA;
         this.foldB = foldB;

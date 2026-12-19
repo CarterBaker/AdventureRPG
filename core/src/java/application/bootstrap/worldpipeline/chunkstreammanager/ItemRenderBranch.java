@@ -41,18 +41,18 @@ public class ItemRenderBranch extends BranchPackage {
 
     public void renderItems(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
             worldItemPlacementSystem.pushChunkToRenderer(
                     chunkInstance, chunkInstance.getCoordinate());
             npcManager.spawnResidents(chunkInstance);
-            syncContainer.getData()[itemRenderDataIndex] = true;
+            chunkDataSyncContainer.getData()[itemRenderDataIndex] = true;
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 }

@@ -2,6 +2,8 @@ package application.bootstrap.mappipeline.map;
 
 import java.util.Arrays;
 
+import application.bootstrap.mappipeline.MapSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 
@@ -49,9 +51,9 @@ public class MapTileInstance extends InstancePackage {
     @Override
     protected void create() {
 
-        int chunksPerSide = EngineSetting.MACRO_TILE_SIZE_BLOCKS / EngineSetting.CHUNK_SIZE;
+        int chunksPerSide = WorldSetting.MACRO_TILE_SIZE_BLOCKS / EngineSetting.CHUNK_SIZE;
 
-        this.pixels = new byte[EngineSetting.MAP_TILE_TEXELS * EngineSetting.MAP_TILE_TEXELS
+        this.pixels = new byte[MapSetting.MAP_TILE_TEXELS * MapSetting.MAP_TILE_TEXELS
                 * EngineSetting.COLOR_CHANNEL_COUNT];
         this.chunkVersions = new long[chunksPerSide * chunksPerSide];
     }
@@ -71,7 +73,7 @@ public class MapTileInstance extends InstancePackage {
         this.stale = false;
         this.shownFinestFrame = EngineSetting.INDEX_NOT_FOUND;
 
-        Arrays.fill(chunkVersions, EngineSetting.MAP_CHUNK_VERSION_NONE);
+        Arrays.fill(chunkVersions, MapSetting.MAP_CHUNK_VERSION_NONE);
     }
 
     // Generation \\
@@ -101,7 +103,7 @@ public class MapTileInstance extends InstancePackage {
         this.generating = false;
         this.generated = false;
 
-        Arrays.fill(chunkVersions, EngineSetting.MAP_CHUNK_VERSION_NONE);
+        Arrays.fill(chunkVersions, MapSetting.MAP_CHUNK_VERSION_NONE);
     }
 
     public void markStale() {
@@ -114,13 +116,13 @@ public class MapTileInstance extends InstancePackage {
         this.lastUsedFrame = frame;
     }
 
-    // True only the first time a view shows this tile at the finest level in a frame
     public boolean markShownFinest(long frame) {
 
         if (shownFinestFrame == frame)
             return false;
 
         this.shownFinestFrame = frame;
+
         return true;
     }
 

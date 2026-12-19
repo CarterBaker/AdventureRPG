@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.util;
 import java.util.concurrent.ThreadLocalRandom;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -34,10 +35,11 @@ public class WorldPositionUtility extends EngineUtility {
         if (worldHandle.isGlobe()) {
 
             int faceChunks = GlobeUtility.getFaceChunks(worldHandle);
-            int face = ThreadLocalRandom.current().nextInt(0, EngineSetting.GLOBE_FACE_COUNT);
+            int face = ThreadLocalRandom.current().nextInt(0, WorldSetting.GLOBE_FACE_COUNT);
 
             return Coordinate2Long.pack(
-                    (int) GlobeUtility.faceOriginX(face, faceChunks) + ThreadLocalRandom.current().nextInt(0, faceChunks),
+                    (int) GlobeUtility.faceOriginX(face, faceChunks)
+                    + ThreadLocalRandom.current().nextInt(0, faceChunks),
                     ThreadLocalRandom.current().nextInt(0, faceChunks));
         }
 
@@ -52,7 +54,6 @@ public class WorldPositionUtility extends EngineUtility {
         return Coordinate2Long.pack(x, y);
     }
 
-    // Moves a position that left its chunk into the chunk it now lies in, wrapped around the world's edges
     public static void settleChunk(WorldHandle worldHandle, WorldPositionStruct worldPositionStruct) {
 
         Vector3 position = worldPositionStruct.getPosition();
@@ -65,23 +66,22 @@ public class WorldPositionUtility extends EngineUtility {
         worldPositionStruct.setChunkCoordinate(WorldWrapUtility.wrapAroundWorld(worldHandle, chunkCoordinate));
     }
 
-    // The canonical form of a position the grid holds in its chart — a torus grid's positions already are
     public static void toCanonical(
-            GridInstance grid,
-            WorldPositionStruct chartPosition,
-            GlobeFrameStruct frameScratch,
-            WorldPositionStruct out) {
+            GridInstance gridInstance,
+            WorldPositionStruct chartWorldPositionStruct,
+            GlobeFrameStruct globeFrameStruct,
+            WorldPositionStruct outWorldPositionStruct) {
 
-        grid.resolveFrame(chartPosition.getChunkCoordinate(), frameScratch);
+        gridInstance.resolveFrame(chartWorldPositionStruct.getChunkCoordinate(), globeFrameStruct);
 
-        Vector3 position = chartPosition.getPosition();
-        float center = EngineSetting.CHUNK_SIZE * 0.5f;
+        Vector3 position = chartWorldPositionStruct.getPosition();
+        float center = EngineSetting.CHUNK_SIZE * EngineSetting.HALF;
         float x = position.x - center;
         float z = position.z - center;
-        int turns = frameScratch.getTurns();
+        int turns = globeFrameStruct.getTurns();
 
-        out.setChunkCoordinate(frameScratch.getCanonicalCoordinate());
-        out.getPosition().set(
+        outWorldPositionStruct.setChunkCoordinate(globeFrameStruct.getCanonicalCoordinate());
+        outWorldPositionStruct.getPosition().set(
                 (float) GlobeUtility.turnX(x, z, turns) + center,
                 position.y,
                 (float) GlobeUtility.turnZ(x, z, turns) + center);
@@ -94,56 +94,55 @@ public class WorldPositionUtility extends EngineUtility {
             int totalY,
             int blockZ) {
 
-        // Check if current position is already safe
         if (totalY >= 0 && totalY < EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE) {
 
             int subChunkIndex = totalY / EngineSetting.CHUNK_SIZE;
             int localY = totalY % EngineSetting.CHUNK_SIZE;
 
-            SubChunkInstance subChunk = chunkInstance.getSubChunk(subChunkIndex);
-            short blockId = subChunk.getBlock(blockX, localY, blockZ);
-            BlockHandle block = blockManager.getBlockHandleFromBlockID(blockId);
+            SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
+            short blockId = subChunkInstance.getBlock(blockX, localY, blockZ);
+            BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(blockId);
 
-            if (block.getGeometry() == DynamicGeometryType.NONE && totalY > 0) {
+            if (blockHandle.getGeometry() == DynamicGeometryType.NONE && totalY > 0) {
 
                 int belowSubChunk = (totalY - 1) / EngineSetting.CHUNK_SIZE;
                 int belowLocalY = (totalY - 1) % EngineSetting.CHUNK_SIZE;
 
-                SubChunkInstance belowChunk = chunkInstance.getSubChunk(belowSubChunk);
-                short belowBlockId = belowChunk.getBlock(blockX, belowLocalY, blockZ);
-                BlockHandle belowBlock = blockManager.getBlockHandleFromBlockID(belowBlockId);
+                SubChunkInstance belowSubChunkInstance = chunkInstance.getSubChunk(belowSubChunk);
+                short belowBlockId = belowSubChunkInstance.getBlock(blockX, belowLocalY, blockZ);
+                BlockHandle belowBlockHandle = blockManager.getBlockHandleFromBlockID(belowBlockId);
 
-                if (belowBlock.getGeometry() != DynamicGeometryType.NONE)
+                if (belowBlockHandle.getGeometry() != DynamicGeometryType.NONE)
                     return totalY;
             }
         }
 
         // Search from top down
         for (int subChunkIndex = EngineSetting.WORLD_HEIGHT - 1; subChunkIndex >= 0; subChunkIndex--) {
-            SubChunkInstance subChunk = chunkInstance.getSubChunk(subChunkIndex);
+            SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkIndex);
 
             for (int localY = EngineSetting.CHUNK_SIZE - 1; localY >= 0; localY--) {
-                short blockId = subChunk.getBlock(blockX, localY, blockZ);
-                BlockHandle block = blockManager.getBlockHandleFromBlockID(blockId);
+                short blockId = subChunkInstance.getBlock(blockX, localY, blockZ);
+                BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(blockId);
 
-                if (block.getGeometry() != DynamicGeometryType.NONE) {
+                if (blockHandle.getGeometry() != DynamicGeometryType.NONE) {
                     int totalYHere = subChunkIndex * EngineSetting.CHUNK_SIZE + localY;
 
                     if (localY + 1 < EngineSetting.CHUNK_SIZE) {
                         // Above block is in same subchunk
-                        short aboveBlockId = subChunk.getBlock(blockX, localY + 1, blockZ);
-                        BlockHandle aboveBlock = blockManager.getBlockHandleFromBlockID(aboveBlockId);
+                        short aboveBlockId = subChunkInstance.getBlock(blockX, localY + 1, blockZ);
+                        BlockHandle aboveBlockHandle = blockManager.getBlockHandleFromBlockID(aboveBlockId);
 
-                        if (aboveBlock.getGeometry() == DynamicGeometryType.NONE) {
+                        if (aboveBlockHandle.getGeometry() == DynamicGeometryType.NONE) {
                             return totalYHere + 1;
                         }
                     } else if (subChunkIndex + 1 < EngineSetting.WORLD_HEIGHT) {
                         // Above block is in next subchunk
-                        SubChunkInstance aboveChunk = chunkInstance.getSubChunk(subChunkIndex + 1);
-                        short aboveBlockId = aboveChunk.getBlock(blockX, 0, blockZ);
-                        BlockHandle aboveBlock = blockManager.getBlockHandleFromBlockID(aboveBlockId);
+                        SubChunkInstance aboveSubChunkInstance = chunkInstance.getSubChunk(subChunkIndex + 1);
+                        short aboveBlockId = aboveSubChunkInstance.getBlock(blockX, 0, blockZ);
+                        BlockHandle aboveBlockHandle = blockManager.getBlockHandleFromBlockID(aboveBlockId);
 
-                        if (aboveBlock.getGeometry() == DynamicGeometryType.NONE) {
+                        if (aboveBlockHandle.getGeometry() == DynamicGeometryType.NONE) {
                             return totalYHere + 1;
                         }
                     }
@@ -154,10 +153,6 @@ public class WorldPositionUtility extends EngineUtility {
         return -1;
     }
 
-    // The standing height nearest a height in a column — an open cell with an open cell over it and something solid
-    // under it — searched no further than a reach either way, nearer heights first and lower before higher, so a
-    // being set on a floor stands on that floor rather than on the roof over it; INDEX_NOT_FOUND when none is within
-    // reach
     public static int findStandingHeight(
             ChunkInstance chunkInstance,
             BlockManager blockManager,
@@ -166,7 +161,7 @@ public class WorldPositionUtility extends EngineUtility {
             int blockZ,
             int reach) {
 
-        for (int step = 0; step <= reach * 2; step++) {
+        for (int step = 0; step <= reach * EngineSetting.RADIUS_SIDES; step++) {
 
             int y = totalY + ((step & 1) == 0 ? -(step >> 1) : (step + 1) >> 1);
 

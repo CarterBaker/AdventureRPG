@@ -1,20 +1,20 @@
 package application.bootstrap.worldpipeline.layoutmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
+import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.layout.LayoutDraftStruct;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
-import application.bootstrap.worldpipeline.construct.ConstructHandle;
-import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.util.TerrainShapeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Direction3Vector;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -180,7 +180,7 @@ class LayoutLotBranch extends BranchPackage {
             long planX,
             long planZ) {
 
-        double gap = EngineSetting.LAYOUT_LOT_GAP_BLOCKS;
+        double gap = WorldSetting.LAYOUT_LOT_GAP_BLOCKS;
         double minX = planX + ConstructPlacementUtility.resolveTurnedMinX(constructHandle, quarterTurns) - gap;
         double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1 + gap;
         double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns) - gap;
@@ -243,7 +243,7 @@ class LayoutLotBranch extends BranchPackage {
         double maxX = planX + ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, quarterTurns) + 1;
         double minZ = planZ + ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, quarterTurns);
         double maxZ = planZ + ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, quarterTurns) + 1;
-        double step = EngineSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
+        double step = WorldSetting.LAYOUT_LOT_SAMPLE_STEP_BLOCKS;
 
         for (int i = 0; i < draft.getObstacleCount(); i++) {
 
@@ -289,12 +289,12 @@ class LayoutLotBranch extends BranchPackage {
         int floorY = (int) Math.floor(roadY);
         int slopeLimit = constructHandle.getRules().isSlopeLimited()
                 ? constructHandle.getRules().getMaxSlopeBlocks()
-                : EngineSetting.LAYOUT_LOT_MAX_SLOPE_BLOCKS;
+                : WorldSetting.LAYOUT_LOT_MAX_SLOPE_BLOCKS;
 
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
 
-        for (int corner = 0; corner < EngineSetting.LAYOUT_LOT_GROUND_SAMPLES; corner++) {
+        for (int corner = 0; corner < WorldSetting.LAYOUT_LOT_GROUND_SAMPLES; corner++) {
 
             long x = planX + switch (corner) {
                 case 0, 2 -> minX;
@@ -309,7 +309,7 @@ class LayoutLotBranch extends BranchPackage {
 
             int ground = probeGround(worldHandle, x, z);
 
-            if (ground == EngineSetting.LAYOUT_GROUND_FLOODED)
+            if (ground == WorldSetting.LAYOUT_GROUND_FLOODED)
                 return false;
 
             lowest = Math.min(lowest, ground);
@@ -317,8 +317,8 @@ class LayoutLotBranch extends BranchPackage {
         }
 
         return highest - lowest <= slopeLimit
-                && highest - floorY <= EngineSetting.LAYOUT_LOT_MAX_STEP_BLOCKS
-                && floorY - lowest <= EngineSetting.LAYOUT_LOT_MAX_STEP_BLOCKS;
+                && highest - floorY <= WorldSetting.LAYOUT_LOT_MAX_STEP_BLOCKS
+                && floorY - lowest <= WorldSetting.LAYOUT_LOT_MAX_STEP_BLOCKS;
     }
 
     // The ground's top block at a column of the layout, LAYOUT_GROUND_FLOODED where water stands over it
@@ -329,15 +329,15 @@ class LayoutLotBranch extends BranchPackage {
 
         worldGenerationManager.sampleSurface(
                 worldHandle,
-                WorldWrapUtility.wrapBlockX(worldHandle, planX + EngineSetting.BLOCK_CENTER_OFFSET),
-                WorldWrapUtility.wrapBlockZ(worldHandle, planZ + EngineSetting.BLOCK_CENTER_OFFSET),
+                WorldWrapUtility.wrapBlockX(worldHandle, planX + WorldSetting.BLOCK_CENTER_OFFSET),
+                WorldWrapUtility.wrapBlockZ(worldHandle, planZ + WorldSetting.BLOCK_CENTER_OFFSET),
                 sample);
 
         int ground = TerrainShapeUtility.finalizeGroundHeightBlocks(sample.getGroundHeightBlocks());
 
         scratch.reset();
 
-        return sample.isOpenWater() || sample.isLakeWater() ? EngineSetting.LAYOUT_GROUND_FLOODED : ground;
+        return sample.isOpenWater() || sample.isLakeWater() ? WorldSetting.LAYOUT_GROUND_FLOODED : ground;
     }
 
     // The height a construct's origin stands at on a floor, raised or sunk by its own offset

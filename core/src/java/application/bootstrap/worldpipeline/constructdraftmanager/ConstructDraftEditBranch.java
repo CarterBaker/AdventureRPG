@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.constructdraftmanager;
 
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructRoofKind;
 import application.bootstrap.worldpipeline.constructdraft.ConstructBlueprintStruct;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftFurnitureStruct;
@@ -50,7 +51,7 @@ class ConstructDraftEditBranch extends BranchPackage {
         this.toolUnlockNames = new String[ConstructDraftTool.VALUES.length];
 
         for (ConstructDraftTool tool : ConstructDraftTool.VALUES)
-            toolUnlockNames[tool.ordinal()] = EngineSetting.CONSTRUCT_DRAFT_UNLOCK_PREFIX + tool.name().toLowerCase();
+            toolUnlockNames[tool.ordinal()] = WorldSetting.CONSTRUCT_DRAFT_UNLOCK_PREFIX + tool.name().toLowerCase();
 
         // Scratch
         this.bounds = new int[4];
@@ -219,7 +220,7 @@ class ConstructDraftEditBranch extends BranchPackage {
 
         storey.getFurniture().add(new ConstructDraftFurnitureStruct(
                 constructDraftManager.getFurnishingName(session.getFurnitureIndex()), cell, session.getSpin(),
-                EngineSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, EngineSetting.LOOT_TABLE_NAME_NONE));
+                WorldSetting.CONSTRUCT_DRAFT_DEFAULT_CHANCE, EngineSetting.LOOT_TABLE_NAME_NONE));
 
         return true;
     }
@@ -243,9 +244,9 @@ class ConstructDraftEditBranch extends BranchPackage {
 
         ConstructDraftTool tool = session.getTool();
 
-        if (ConstructDraftStoreyStruct.toU(cell) > EngineSetting.CONSTRUCT_DRAFT_MAX_CELL
-                || ConstructDraftStoreyStruct.toV(cell) > EngineSetting.CONSTRUCT_DRAFT_MAX_CELL)
-            return EngineSetting.CONSTRUCT_DRAFT_REFUSAL_EDGE;
+        if (ConstructDraftStoreyStruct.toU(cell) > WorldSetting.CONSTRUCT_DRAFT_MAX_CELL
+                || ConstructDraftStoreyStruct.toV(cell) > WorldSetting.CONSTRUCT_DRAFT_MAX_CELL)
+            return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EDGE;
 
         String locked = findLockProblem(session, toolUnlockNames[tool.ordinal()]);
 
@@ -253,18 +254,18 @@ class ConstructDraftEditBranch extends BranchPackage {
             return locked;
 
         if (constructDraftManager.getFurnitureCount() == 0)
-            return EngineSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE;
+            return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE;
 
         if (session.getDrawnStorey().findFurniture(cell) != EngineSetting.INDEX_NOT_FOUND)
-            return EngineSetting.CONSTRUCT_DRAFT_PROBLEM_OCCUPIED;
+            return WorldSetting.CONSTRUCT_DRAFT_PROBLEM_OCCUPIED;
 
-        return findLockProblem(session, EngineSetting.CONSTRUCT_DRAFT_UNLOCK_FURNITURE
+        return findLockProblem(session, WorldSetting.CONSTRUCT_DRAFT_UNLOCK_FURNITURE
                 + constructDraftManager.getFurnishingName(session.getFurnitureIndex()));
     }
 
     private String findLockProblem(ConstructDraftSessionInstance session, String unlockName) {
         return craftingManager.isLocked(session.getCrafter(), unlockName)
-                ? EngineSetting.CONSTRUCT_DRAFT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
+                ? WorldSetting.CONSTRUCT_DRAFT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
                 : EngineSetting.DRAFTING_PROBLEM_NONE;
     }
 
@@ -291,7 +292,7 @@ class ConstructDraftEditBranch extends BranchPackage {
         ConstructBlueprintStruct before = session.getBlueprint().copy();
 
         if (!session.getBlueprint().addStorey(session.getStorey())) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_REFUSAL_STOREYS);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_STOREYS);
             return;
         }
 
@@ -304,7 +305,7 @@ class ConstructDraftEditBranch extends BranchPackage {
         ConstructBlueprintStruct before = session.getBlueprint().copy();
 
         if (!session.getBlueprint().removeStorey(session.getStorey())) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_LAST_STOREY);
             return;
         }
 
@@ -317,7 +318,7 @@ class ConstructDraftEditBranch extends BranchPackage {
     void selectTool(ConstructDraftSessionInstance session, ConstructDraftTool tool) {
 
         if (!isToolOffered(session, tool)) {
-            session.setStatus(EngineSetting.CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY);
+            session.setStatus(WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EDITOR_ONLY);
             return;
         }
 
@@ -344,7 +345,7 @@ class ConstructDraftEditBranch extends BranchPackage {
 
     // Turns what is set down next, a stair, furniture or the ridge of a roof, a quarter turn either way
     void turn(ConstructDraftSessionInstance session, int step) {
-        session.setSpin(Math.floorMod(session.getSpin() + step, EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT));
+        session.setSpin(Math.floorMod(session.getSpin() + step, WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
     }
 
     // Steps what the tool in hand lays: the roof's kind, the furniture or how worn wear leaves a cell
@@ -364,14 +365,14 @@ class ConstructDraftEditBranch extends BranchPackage {
     }
 
     void stepRoofPitch(ConstructDraftSessionInstance session, int step) {
-        session.setRoofPitch(Math.max(EngineSetting.CONSTRUCT_DRAWING_MIN_PITCH,
-                Math.min(EngineSetting.CONSTRUCT_DRAWING_MAX_PITCH,
-                        session.getRoofPitch() + step * EngineSetting.CONSTRUCT_DRAFT_PITCH_STEP)));
+        session.setRoofPitch(Math.max(WorldSetting.CONSTRUCT_DRAWING_MIN_PITCH,
+                Math.min(WorldSetting.CONSTRUCT_DRAWING_MAX_PITCH,
+                        session.getRoofPitch() + step * WorldSetting.CONSTRUCT_DRAFT_PITCH_STEP)));
     }
 
     void stepWear(ConstructDraftSessionInstance session, int step) {
-        session.setWear(Math.max(1, Math.min(EngineSetting.CONSTRUCT_DRAWING_WEAR_MAX,
-                session.getWear() + step * EngineSetting.CONSTRUCT_DRAFT_WEAR_STEP)));
+        session.setWear(Math.max(1, Math.min(WorldSetting.CONSTRUCT_DRAWING_WEAR_MAX,
+                session.getWear() + step * WorldSetting.CONSTRUCT_DRAFT_WEAR_STEP)));
     }
 
     void stepFurniture(ConstructDraftSessionInstance session, int step) {
@@ -422,8 +423,8 @@ class ConstructDraftEditBranch extends BranchPackage {
         if (!blueprint.resolveBounds(bounds))
             return;
 
-        int stepU = Math.max(0, EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[0]);
-        int stepV = Math.max(0, EngineSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[1]);
+        int stepU = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[0]);
+        int stepV = Math.max(0, WorldSetting.CONSTRUCT_DRAFT_BORDER_CELLS - bounds[1]);
 
         if (stepU == 0 && stepV == 0)
             return;

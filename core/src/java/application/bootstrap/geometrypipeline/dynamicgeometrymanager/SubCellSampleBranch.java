@@ -51,7 +51,7 @@ class SubCellSampleBranch extends BranchPackage {
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.worldHeight = EngineSetting.WORLD_HEIGHT;
-        this.divisions = SubBlockUtility.DIVISIONS;
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
         this.divisionShift = Integer.numberOfTrailingZeros(divisions);
         this.divisionMask = divisions - 1;
 
@@ -146,7 +146,7 @@ class SubCellSampleBranch extends BranchPackage {
 
                     int index = subCellGridStruct.toIndex(cellX, cellY, cellZ);
 
-                    subCellGridStruct.setCell(index, blockHandle, SubBlockUtility.MASK_FULL);
+                    subCellGridStruct.setCell(index, blockHandle, GeometrySetting.SUB_BLOCK_MASK_FULL);
                     subCellGridStruct.clearBiomeColor(index);
                 }
     }

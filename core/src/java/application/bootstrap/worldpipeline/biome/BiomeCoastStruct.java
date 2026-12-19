@@ -19,6 +19,7 @@ public class BiomeCoastStruct extends StructPackage {
     private final float seaCaves;
 
     public BiomeCoastStruct(float cliffHeightBlocks, float coverage, float overhangBlocks, float seaCaves) {
+
         this.cliffHeightBlocks = cliffHeightBlocks;
         this.coverage = coverage;
         this.overhangBlocks = overhangBlocks;

@@ -1,7 +1,9 @@
 package application.bootstrap.mappipeline.mapmanager;
 
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.map.MapTileInstance;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceKind;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
@@ -44,7 +46,7 @@ public class MapGenerationBranch extends BranchPackage {
     private MapManager mapManager;
     private MapTileAsyncContainer mapTileAsyncContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -53,7 +55,8 @@ public class MapGenerationBranch extends BranchPackage {
 
     @Override
     protected void get() {
-        this.threadHandle = getThreadHandleFromThreadName(EngineSetting.MAP_THREAD_NAME);
+
+        this.threadHandle = getThreadHandleFromThreadName(MapSetting.MAP_THREAD_NAME);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.settlementManager = get(SettlementManager.class);
         this.layoutManager = get(LayoutManager.class);
@@ -66,40 +69,39 @@ public class MapGenerationBranch extends BranchPackage {
         return threadHandle.hasCapacity();
     }
 
-    void generateTile(MapTileInstance tile, WorldHandle worldHandle, double tileBlocks) {
+    void generateTile(MapTileInstance mapTileInstance, WorldHandle worldHandle, double tileBlocks) {
 
-        tile.beginGeneration();
+        mapTileInstance.beginGeneration();
 
         executeAsync(threadHandle, () -> {
 
             MapTileAsyncContainer scratch = mapTileAsyncContainer.getInstance();
 
             try {
-                sampleLattice(scratch, worldHandle, tile, tileBlocks);
+                sampleLattice(scratch, worldHandle, mapTileInstance, tileBlocks);
                 resolveTexels(scratch, tileBlocks);
-                shadeTexels(scratch, tile, tileBlocks);
+                shadeTexels(scratch, mapTileInstance, tileBlocks);
             } finally {
                 scratch.reset();
-                tile.finishGeneration();
+                mapTileInstance.finishGeneration();
             }
         });
     }
 
     // Lattice \\
 
-    // The lattice starts one sample before the tile and runs one past it, so every border texel lies inside it
     private void sampleLattice(
             MapTileAsyncContainer scratch,
             WorldHandle worldHandle,
-            MapTileInstance tile,
+            MapTileInstance mapTileInstance,
             double tileBlocks) {
 
         double spacing = resolveSpacing(tileBlocks);
-        double latticeX = tile.getTileX() * tileBlocks - spacing;
-        double latticeZ = tile.getTileZ() * tileBlocks - spacing;
-        TerrainSurfaceSampleStruct sample = scratch.sample;
+        double latticeX = mapTileInstance.getTileX() * tileBlocks - spacing;
+        double latticeZ = mapTileInstance.getTileZ() * tileBlocks - spacing;
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = scratch.terrainSurfaceSampleStruct;
 
-        scratch.samplesPerSide = (int) Math.round(tileBlocks / spacing) + 3;
+        scratch.samplesPerSide = (int) Math.round(tileBlocks / spacing) + MapSetting.MAP_TILE_EXTRA_SAMPLES;
 
         gatherLayouts(scratch, worldHandle, latticeX, latticeZ, spacing);
 
@@ -113,13 +115,14 @@ public class MapGenerationBranch extends BranchPackage {
                         WorldWrapUtility.wrapBlockX(worldHandle, latticeX + x * spacing),
                         WorldWrapUtility.wrapBlockZ(worldHandle, latticeZ + z * spacing),
                         spacing,
-                        sample);
+                        terrainSurfaceSampleStruct);
 
-                scratch.sampleHeights[index] = sample.getGroundHeightBlocks();
-                scratch.sampleWater[index] = sample.isOpenWater() || sample.isLakeWater() ? 1f : 0f;
-                scratch.sampleWaterSurfaces[index] = sample.getWaterSurfaceBlocks();
-                scratch.sampleTopColors[index] = sample.getTopColor();
-                scratch.sampleSideColors[index] = sample.getSideColor();
+                scratch.sampleHeights[index] = terrainSurfaceSampleStruct.getGroundHeightBlocks();
+                scratch.sampleWater[index] = terrainSurfaceSampleStruct.isOpenWater()
+                        || terrainSurfaceSampleStruct.isLakeWater() ? 1f : 0f;
+                scratch.sampleWaterSurfaces[index] = terrainSurfaceSampleStruct.getWaterSurfaceBlocks();
+                scratch.sampleTopColors[index] = terrainSurfaceSampleStruct.getTopColor();
+                scratch.sampleSideColors[index] = terrainSurfaceSampleStruct.getSideColor();
 
                 double northHeading = resolveNorthHeading(
                         scratch, worldHandle, latticeX + x * spacing, latticeZ + z * spacing);
@@ -132,7 +135,6 @@ public class MapGenerationBranch extends BranchPackage {
         }
     }
 
-    // The heading of true north on the grid at a lattice point, none on a torus, whose +Z is north
     private double resolveNorthHeading(MapTileAsyncContainer scratch, WorldHandle worldHandle, double x, double z) {
 
         if (!worldHandle.isGlobe())
@@ -143,8 +145,6 @@ public class MapGenerationBranch extends BranchPackage {
 
     // Layouts \\
 
-    // Every settlement and road reaching the lattice, and the previewed layout, which the surface sample keeps to
-    // its own bounds, gathered only while it is fine enough to show a building
     private void gatherLayouts(
             MapTileAsyncContainer scratch,
             WorldHandle worldHandle,
@@ -154,7 +154,7 @@ public class MapGenerationBranch extends BranchPackage {
 
         scratch.layouts.clear();
 
-        if (spacing > EngineSetting.SETTLEMENT_MAP_MAX_SPACING_BLOCKS)
+        if (spacing > WorldSetting.SETTLEMENT_MAP_MAX_SPACING_BLOCKS)
             return;
 
         double span = (scratch.samplesPerSide - 1) * spacing;
@@ -163,13 +163,12 @@ public class MapGenerationBranch extends BranchPackage {
                 worldHandle, latticeX - spacing, latticeZ - spacing,
                 latticeX + span + spacing, latticeZ + span + spacing, scratch.layouts);
 
-        LayoutPlanStruct previewLayout = mapManager.getPreviewLayout(worldHandle);
+        LayoutPlanStruct previewLayoutPlanStruct = mapManager.getPreviewLayout(worldHandle);
 
-        if (previewLayout != null)
-            scratch.layouts.add(previewLayout);
+        if (previewLayoutPlanStruct != null)
+            scratch.layouts.add(previewLayoutPlanStruct);
     }
 
-    // What the gathered layouts show at one lattice point, laid over the land sampled there
     private void overlayLayouts(
             MapTileAsyncContainer scratch,
             WorldHandle worldHandle,
@@ -181,50 +180,51 @@ public class MapGenerationBranch extends BranchPackage {
         if (scratch.layouts.isEmpty())
             return;
 
-        LayoutSurfaceStruct surface = scratch.layoutSurface;
+        LayoutSurfaceStruct layoutSurfaceStruct = scratch.layoutSurfaceStruct;
 
-        layoutManager.sampleSurface(worldHandle, scratch.layouts, x, z, spacing * 0.5, surface);
+        layoutManager.sampleSurface(worldHandle, scratch.layouts, x, z, spacing * EngineSetting.HALF_DOUBLE,
+                layoutSurfaceStruct);
 
-        if (!surface.isFound())
+        if (!layoutSurfaceStruct.isFound())
             return;
 
-        if (surface.getKind() == LayoutSurfaceKind.GROUND && scratch.sampleWater[index] > 0f)
+        if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.GROUND && scratch.sampleWater[index] > 0f)
             return;
 
-        if (surface.getKind() == LayoutSurfaceKind.RAISED) {
-            scratch.sampleHeights[index] = Math.max(scratch.sampleHeights[index], surface.getHeightBlocks());
+        if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.RAISED) {
+            scratch.sampleHeights[index] =
+                    Math.max(scratch.sampleHeights[index], layoutSurfaceStruct.getHeightBlocks());
             scratch.sampleWater[index] = 0f;
-            scratch.sampleSideColors[index] = surface.getSideColor();
+            scratch.sampleSideColors[index] = layoutSurfaceStruct.getSideColor();
         }
 
-        scratch.sampleTopColors[index] = surface.getTopColor();
+        scratch.sampleTopColors[index] = layoutSurfaceStruct.getTopColor();
     }
 
     double resolveSpacing(double tileBlocks) {
         return Math.max(
-                tileBlocks / EngineSetting.MAP_TILE_SAMPLES_PER_SIDE,
-                EngineSetting.MAP_TILE_SAMPLE_SPACING_MIN_BLOCKS);
+                tileBlocks / MapSetting.MAP_TILE_SAMPLES_PER_SIDE,
+                MapSetting.MAP_TILE_SAMPLE_SPACING_MIN_BLOCKS);
     }
 
     // Texels \\
 
-    // Texel (x, z) of the bordered grid is texel (x - 1, z - 1) of the tile
     private void resolveTexels(MapTileAsyncContainer scratch, double tileBlocks) {
 
         double spacing = resolveSpacing(tileBlocks);
-        double texelBlocks = tileBlocks / EngineSetting.MAP_TILE_TEXELS;
-        int texelsPerSide = MapTileAsyncContainer.TEXELS_PER_SIDE;
+        double texelBlocks = tileBlocks / MapSetting.MAP_TILE_TEXELS;
+        int texelsPerSide = MapSetting.MAP_TILE_TEXELS_PER_SIDE;
         int samplesPerSide = scratch.samplesPerSide;
 
         for (int z = 0; z < texelsPerSide; z++) {
 
-            double sampleZ = ((z - 0.5) * texelBlocks + spacing) / spacing;
+            double sampleZ = ((z - EngineSetting.HALF_DOUBLE) * texelBlocks + spacing) / spacing;
             int cellZ = (int) Math.floor(sampleZ);
             float tz = (float) (sampleZ - cellZ);
 
             for (int x = 0; x < texelsPerSide; x++) {
 
-                double sampleX = ((x - 0.5) * texelBlocks + spacing) / spacing;
+                double sampleX = ((x - EngineSetting.HALF_DOUBLE) * texelBlocks + spacing) / spacing;
                 int cellX = (int) Math.floor(sampleX);
                 float tx = (float) (sampleX - cellX);
 
@@ -260,19 +260,19 @@ public class MapGenerationBranch extends BranchPackage {
 
     // Shading \\
 
-    private void shadeTexels(MapTileAsyncContainer scratch, MapTileInstance tile, double tileBlocks) {
+    private void shadeTexels(MapTileAsyncContainer scratch, MapTileInstance mapTileInstance, double tileBlocks) {
 
-        float texelBlocks = (float) (tileBlocks / EngineSetting.MAP_TILE_TEXELS);
-        int texelsPerSide = MapTileAsyncContainer.TEXELS_PER_SIDE;
-        byte[] pixels = tile.getPixels();
+        float texelBlocks = (float) (tileBlocks / MapSetting.MAP_TILE_TEXELS);
+        int texelsPerSide = MapSetting.MAP_TILE_TEXELS_PER_SIDE;
+        byte[] pixels = mapTileInstance.getPixels();
 
-        for (int z = 0; z < EngineSetting.MAP_TILE_TEXELS; z++) {
-            for (int x = 0; x < EngineSetting.MAP_TILE_TEXELS; x++) {
+        for (int z = 0; z < MapSetting.MAP_TILE_TEXELS; z++) {
+            for (int x = 0; x < MapSetting.MAP_TILE_TEXELS; x++) {
 
                 int texel = (z + 1) * texelsPerSide + x + 1;
                 int color;
 
-                if (scratch.texelWater[texel] >= 0.5f)
+                if (scratch.texelWater[texel] >= EngineSetting.HALF)
                     color = MapShadeUtility.shadeWater(
                             scratch.texelTopColors[texel],
                             scratch.texelWaterSurfaces[texel] - scratch.texelHeights[texel]);
@@ -280,14 +280,15 @@ public class MapGenerationBranch extends BranchPackage {
                     color = MapShadeUtility.shadeLand(
                             scratch.texelTopColors[texel],
                             scratch.texelSideColors[texel],
-                            (scratch.texelHeights[texel + 1] - scratch.texelHeights[texel - 1]) / (2f * texelBlocks),
+                            (scratch.texelHeights[texel + 1] - scratch.texelHeights[texel - 1])
+                            / (EngineSetting.HALVES_PER_WHOLE_FLOAT * texelBlocks),
                             (scratch.texelHeights[texel + texelsPerSide] - scratch.texelHeights[texel - texelsPerSide])
-                                    / (2f * texelBlocks),
+                                    / (EngineSetting.HALVES_PER_WHOLE_FLOAT * texelBlocks),
                             scratch.texelLightX[texel],
                             scratch.texelLightZ[texel],
                             texelBlocks);
 
-                MapShadeUtility.writeTexel(pixels, z * EngineSetting.MAP_TILE_TEXELS + x, color);
+                MapShadeUtility.writeTexel(pixels, z * MapSetting.MAP_TILE_TEXELS + x, color);
             }
         }
     }

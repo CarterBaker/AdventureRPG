@@ -1,6 +1,5 @@
 package engine.util.queue;
 
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 
@@ -40,12 +39,23 @@ public class QueueInstance extends InstancePackage {
         this.currentQueueIndex = 0;
 
         // Frame Limits
-        this.maxPerFrame = EngineSetting.MAX_CHUNK_STREAM_PER_FRAME;
         this.processedItemsThisFrame = 0;
 
         // Batch Limits
-        this.maxPerBatch = EngineSetting.MAX_CHUNK_STREAM_PER_BATCH;
         this.processedItemsThisBatch = 0;
+    }
+
+    // Constructor \\
+
+    public void constructor(
+            int maxPerFrame,
+            int maxPerBatch) {
+
+        // Frame Limits
+        this.maxPerFrame = maxPerFrame;
+
+        // Batch Limits
+        this.maxPerBatch = maxPerBatch;
     }
 
     // Management \\

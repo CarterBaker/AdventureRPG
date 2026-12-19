@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.river;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
@@ -23,19 +24,12 @@ public class RiverNetworkStruct extends StructPackage {
      * cell it truly is, each cell's directions read in its own face's axes.
      */
 
-    public static final byte DIRECTION_NONE = -1;
-    public static final int INDEX_NONE = EngineSetting.INDEX_NOT_FOUND;
-    public static final int NEAR_RADIUS_CELLS = 2;
-
-    private static final int[] DIRECTION_X = { 1, 1, 0, -1, -1, -1, 0, 1 };
-    private static final int[] DIRECTION_Z = { 0, 1, 1, 1, 0, -1, -1, -1 };
-
     // World
     private final WorldHandle worldHandle;
     private final long seed;
     private final int biomeRevision;
 
-    // Grid — a globe's cells per face side, none for a torus
+    // Grid
     private final int cellCountX;
     private final int cellCountZ;
     private final int cellsPerFace;
@@ -82,26 +76,24 @@ public class RiverNetworkStruct extends StructPackage {
     // Grid \\
 
     public static int getDirectionX(int direction) {
-        return DIRECTION_X[direction];
+        return WorldSetting.RIVER_NETWORK_DIRECTION_X[direction];
     }
 
     public static int getDirectionZ(int direction) {
-        return DIRECTION_Z[direction];
+        return WorldSetting.RIVER_NETWORK_DIRECTION_Z[direction];
     }
 
     public static int getDirectionCount() {
-        return DIRECTION_X.length;
+        return WorldSetting.RIVER_NETWORK_DIRECTION_X.length;
     }
 
-    // The index of the cell a pair of cell coordinates names: wrapped on a torus, on a globe folded from the face
-    // the x is counted from, the turns from that face's axes into the cell's left in scratch
     public static int toIndex(
             int cellCountX,
             int cellCountZ,
             int cellsPerFace,
             int cellX,
             int cellZ,
-            GlobeFrameStruct scratch) {
+            GlobeFrameStruct globeFrameStruct) {
 
         if (cellsPerFace == 0)
             return Math.floorMod(cellZ, cellCountZ) * cellCountX + Math.floorMod(cellX, cellCountX);
@@ -110,17 +102,17 @@ public class RiverNetworkStruct extends StructPackage {
 
         GlobeUtility.foldPoint(
                 cellsPerFace, face,
-                2.0 * (cellX - GlobeUtility.faceOriginX(face, cellsPerFace)) + 1.0 - cellsPerFace,
-                2.0 * cellZ + 1.0 - cellsPerFace,
-                0.0, 0.0, 0, scratch);
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * (cellX - GlobeUtility.faceOriginX(face, cellsPerFace)) + 1.0
+                - cellsPerFace,
+                EngineSetting.HALVES_PER_WHOLE_DOUBLE * cellZ + 1.0 - cellsPerFace,
+                0.0, 0.0, 0, globeFrameStruct);
 
-        int u = (int) Math.round((scratch.getFoldA() - 1.0 + cellsPerFace) * 0.5);
-        int v = (int) Math.round((scratch.getFoldB() - 1.0 + cellsPerFace) * 0.5);
+        int u = (int) Math.round((globeFrameStruct.getFoldA() - 1.0 + cellsPerFace) * EngineSetting.HALF_DOUBLE);
+        int v = (int) Math.round((globeFrameStruct.getFoldB() - 1.0 + cellsPerFace) * EngineSetting.HALF_DOUBLE);
 
-        return (scratch.getFace() * cellsPerFace + v) * cellsPerFace + u;
+        return (globeFrameStruct.getFace() * cellsPerFace + v) * cellsPerFace + u;
     }
 
-    // A cell's coordinates: a globe cell's x counted from its own face's origin
     public static int toCellX(int cellCountX, int cellsPerFace, int index) {
 
         if (cellsPerFace == 0)
@@ -139,8 +131,8 @@ public class RiverNetworkStruct extends StructPackage {
         return index % (cellsPerFace * cellsPerFace) / cellsPerFace;
     }
 
-    public int toIndex(int cellX, int cellZ, GlobeFrameStruct scratch) {
-        return toIndex(cellCountX, cellCountZ, cellsPerFace, cellX, cellZ, scratch);
+    public int toIndex(int cellX, int cellZ, GlobeFrameStruct globeFrameStruct) {
+        return toIndex(cellCountX, cellCountZ, cellsPerFace, cellX, cellZ, globeFrameStruct);
     }
 
     public int getCellX(int index) {
@@ -151,7 +143,6 @@ public class RiverNetworkStruct extends StructPackage {
         return toCellZ(cellCountX, cellsPerFace, index);
     }
 
-    // The cell a world position lies in, unwrapped on a globe so its index folds it
     public int toCellX(double worldX) {
 
         int cellX = (int) Math.floor(worldX / cellSizeBlocks);
@@ -168,27 +159,27 @@ public class RiverNetworkStruct extends StructPackage {
 
     // Cells \\
 
-    public int getDownstreamIndex(int index, GlobeFrameStruct scratch) {
+    public int getDownstreamIndex(int index, GlobeFrameStruct globeFrameStruct) {
 
         int direction = downstream[index];
 
-        if (direction == DIRECTION_NONE)
-            return INDEX_NONE;
+        if (direction == WorldSetting.RIVER_NETWORK_DIRECTION_NONE)
+            return EngineSetting.INDEX_NOT_FOUND;
 
-        return toIndex(getCellX(index) + DIRECTION_X[direction], getCellZ(index) + DIRECTION_Z[direction], scratch);
+        return toIndex(getCellX(index) + WorldSetting.RIVER_NETWORK_DIRECTION_X[direction],
+                getCellZ(index) + WorldSetting.RIVER_NETWORK_DIRECTION_Z[direction], globeFrameStruct);
     }
 
     public boolean isSink(int index) {
-        return downstream[index] == DIRECTION_NONE;
+        return downstream[index] == WorldSetting.RIVER_NETWORK_DIRECTION_NONE;
     }
 
-    // A cell that carries a river on to the cell it drains into
     public boolean isRiver(int index) {
-        return strength[index] != 0 && downstream[index] != DIRECTION_NONE;
+        return strength[index] != 0 && downstream[index] != WorldSetting.RIVER_NETWORK_DIRECTION_NONE;
     }
 
     public int getStrength(int index) {
-        return strength[index] & 0xFF;
+        return strength[index] & EngineSetting.UNSIGNED_BYTE_MASK;
     }
 
     public int getLevelBlocks(int index) {
@@ -196,22 +187,25 @@ public class RiverNetworkStruct extends StructPackage {
     }
 
     public boolean isNear(int index) {
-        return (nearWords[index >>> 6] & (1L << (index & 63))) != 0L;
+
+        long bit = 1L << (index & EngineSetting.BIT_SET_BIT_MASK);
+
+        return (nearWords[index >>> EngineSetting.BIT_SET_WORD_SHIFT] & bit) != 0L;
     }
 
-    // The upstream neighbour carrying the strongest river into a cell, INDEX_NONE where no river flows in
-    public int findMainUpstream(int index, GlobeFrameStruct scratch) {
+    public int findMainUpstream(int index, GlobeFrameStruct globeFrameStruct) {
 
         int cellX = getCellX(index);
         int cellZ = getCellZ(index);
-        int best = INDEX_NONE;
+        int best = EngineSetting.INDEX_NOT_FOUND;
         int bestStrength = 0;
 
-        for (int direction = 0; direction < DIRECTION_X.length; direction++) {
+        for (int direction = 0; direction < WorldSetting.RIVER_NETWORK_DIRECTION_X.length; direction++) {
 
-            int neighbour = toIndex(cellX + DIRECTION_X[direction], cellZ + DIRECTION_Z[direction], scratch);
+            int neighbour = toIndex(cellX + WorldSetting.RIVER_NETWORK_DIRECTION_X[direction],
+                    cellZ + WorldSetting.RIVER_NETWORK_DIRECTION_Z[direction], globeFrameStruct);
 
-            if (!isRiver(neighbour) || getDownstreamIndex(neighbour, scratch) != index)
+            if (!isRiver(neighbour) || getDownstreamIndex(neighbour, globeFrameStruct) != index)
                 continue;
 
             int neighbourStrength = getStrength(neighbour);
@@ -228,11 +222,12 @@ public class RiverNetworkStruct extends StructPackage {
     // Node — unwrapped blocks of the cell's own place on the grid \\
 
     public double getNodeX(int index) {
-        return (getCellX(index) + 0.5 + resolveJitter(index, 0L)) * cellSizeBlocks;
+        return (getCellX(index) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE + resolveJitter(index, 0L)) * cellSizeBlocks;
     }
 
     public double getNodeZ(int index) {
-        return (getCellZ(index) + 0.5 + resolveJitter(index, EngineSetting.HASH_FINALIZER_MULTIPLIER_1))
+        return (getCellZ(index) + EngineSetting.CELL_CENTER_OFFSET_DOUBLE
+                + resolveJitter(index, EngineSetting.HASH_FINALIZER_MULTIPLIER_1))
                 * cellSizeBlocks;
     }
 
@@ -241,10 +236,11 @@ public class RiverNetworkStruct extends StructPackage {
         if (isSink(index))
             return 0.0;
 
-        long hash = BiomeFieldUtility.hashCell(seed ^ EngineSetting.RIVER_NODE_SALT ^ axisSalt,
+        long hash = BiomeFieldUtility.hashCell(seed ^ WorldSetting.RIVER_NODE_SALT ^ axisSalt,
                 getCellX(index), getCellZ(index));
 
-        return (BiomeFieldUtility.hash01(hash) * 2.0 - 1.0) * EngineSetting.RIVER_NODE_JITTER;
+        return (BiomeFieldUtility.hash01(hash) * EngineSetting.HALVES_PER_WHOLE_DOUBLE - 1.0)
+                * WorldSetting.RIVER_NODE_JITTER;
     }
 
     // Accessible \\

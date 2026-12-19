@@ -2,12 +2,12 @@ package application.bootstrap.physicspipeline.movementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.physicspipeline.physicsnoisemanager.PhysicsNoiseManager;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import application.bootstrap.worldpipeline.worlditemmanager.WorldItemSpaceSystem;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.root.BranchPackage;
@@ -76,7 +76,7 @@ public class BlockCollisionBranch extends BranchPackage {
         // Settings
         this.skin = EngineSetting.COLLISION_SKIN_BLOCKS;
         this.stepHeight = EngineSetting.STEP_UP_HEIGHT_BLOCKS;
-        this.subBlockSize = SubBlockUtility.SIZE;
+        this.subBlockSize = GeometrySetting.SUB_BLOCK_SIZE;
         this.axisX = EngineSetting.AXIS_X;
         this.axisY = EngineSetting.AXIS_Y;
         this.axisZ = EngineSetting.AXIS_Z;

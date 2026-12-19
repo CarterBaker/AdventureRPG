@@ -9,8 +9,36 @@ public final class PackedColorUtility extends EngineUtility {
      * Stateless helpers for opaque colors packed as one 0xRRGGBB int, the form
      * texture averages, block and biome surface colors and map pixels travel
      * in. Channels are whole bytes, and every result is clamped back into
-     * range, so packing never bleeds one channel into the next.
+     * range, so packing never bleeds one channel into the next. A color written
+     * as text is six hex digits, with or without a leading hash.
      */
+
+    // Parse \\
+
+    public static boolean isHexColor(String text) {
+
+        String digits = stripHexPrefix(text);
+
+        if (digits.length() != EngineSetting.HEX_COLOR_DIGITS)
+            return false;
+
+        for (int i = 0; i < digits.length(); i++) {
+
+            if (Character.digit(digits.charAt(i), EngineSetting.HEX_COLOR_RADIX) < 0)
+                return false;
+        }
+
+        return true;
+    }
+
+    public static int parseHexColor(String text) {
+        return Integer.parseInt(stripHexPrefix(text), EngineSetting.HEX_COLOR_RADIX);
+    }
+
+    private static String stripHexPrefix(String text) {
+        return text.startsWith(EngineSetting.HEX_COLOR_PREFIX) ? text.substring(EngineSetting.HEX_COLOR_PREFIX.length())
+                : text;
+    }
 
     // Pack \\
 

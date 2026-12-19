@@ -15,32 +15,32 @@ public class WaterTargetStruct extends StructPackage {
      */
 
     // Target
-    private final FBOInstance waterFbo;
+    private final FBOInstance waterFBOInstance;
 
     // Inputs
-    private final FBOInstance sceneFbo;
-    private final FBOInstance litFbo;
-    private final FBOInstance skyFbo;
-    private final FBOInstance cloudFbo;
+    private final FBOInstance sceneFBOInstance;
+    private final FBOInstance litFBOInstance;
+    private final FBOInstance skyFBOInstance;
+    private final FBOInstance cloudFBOInstance;
     private final String colorAttachment;
     private final String distanceAttachment;
 
     // Constructor \\
 
     public WaterTargetStruct(
-            FBOInstance waterFbo,
-            FBOInstance sceneFbo,
-            FBOInstance litFbo,
-            FBOInstance skyFbo,
-            FBOInstance cloudFbo,
+            FBOInstance waterFBOInstance,
+            FBOInstance sceneFBOInstance,
+            FBOInstance litFBOInstance,
+            FBOInstance skyFBOInstance,
+            FBOInstance cloudFBOInstance,
             String colorAttachment,
             String distanceAttachment) {
 
-        this.waterFbo = waterFbo;
-        this.sceneFbo = sceneFbo;
-        this.litFbo = litFbo;
-        this.skyFbo = skyFbo;
-        this.cloudFbo = cloudFbo;
+        this.waterFBOInstance = waterFBOInstance;
+        this.sceneFBOInstance = sceneFBOInstance;
+        this.litFBOInstance = litFBOInstance;
+        this.skyFBOInstance = skyFBOInstance;
+        this.cloudFBOInstance = cloudFBOInstance;
         this.colorAttachment = colorAttachment;
         this.distanceAttachment = distanceAttachment;
     }
@@ -48,26 +48,26 @@ public class WaterTargetStruct extends StructPackage {
     // Accessible \\
 
     public FBOInstance getWaterFbo() {
-        return waterFbo;
+        return waterFBOInstance;
     }
 
     public int getSceneColorTexture() {
-        return litFbo.getColorTexture(colorAttachment);
+        return litFBOInstance.getColorTexture(colorAttachment);
     }
 
     public int getSceneDepthTexture() {
-        return sceneFbo.getDepthTexture();
+        return sceneFBOInstance.getDepthTexture();
     }
 
     public int getSkyColorTexture() {
-        return skyFbo.getColorTexture(colorAttachment);
+        return skyFBOInstance.getColorTexture(colorAttachment);
     }
 
     public int getCloudColorTexture() {
-        return cloudFbo.getColorTexture(colorAttachment);
+        return cloudFBOInstance.getColorTexture(colorAttachment);
     }
 
     public int getCloudDistanceTexture() {
-        return cloudFbo.getColorTexture(distanceAttachment);
+        return cloudFBOInstance.getColorTexture(distanceAttachment);
     }
 }

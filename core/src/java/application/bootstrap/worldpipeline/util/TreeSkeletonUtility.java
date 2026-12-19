@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeBranchStruct;
 import application.bootstrap.worldpipeline.tree.TreeForm;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
@@ -31,72 +32,70 @@ public final class TreeSkeletonUtility extends EngineUtility {
      * still to come.
      */
 
-    private static final float TWO_PI = (float) (Math.PI * 2.0);
-
     // Grow \\
 
     public static TreeSkeletonStruct grow(TreeHandle treeHandle, long seed) {
 
-        TreeSkeletonStruct skeleton = new TreeSkeletonStruct();
+        TreeSkeletonStruct treeSkeletonStruct = new TreeSkeletonStruct();
 
-        grow(treeHandle, seed, skeleton);
+        grow(treeHandle, seed, treeSkeletonStruct);
 
-        return skeleton;
+        return treeSkeletonStruct;
     }
 
-    // The same tree grown into a skeleton the caller keeps, whatever it held before let go
-    public static void grow(TreeHandle treeHandle, long seed, TreeSkeletonStruct skeleton) {
+    public static void grow(TreeHandle treeHandle, long seed, TreeSkeletonStruct treeSkeletonStruct) {
 
-        TreeRandomStruct random = new TreeRandomStruct(seed);
-        TreeTrunkStruct trunk = treeHandle.getTrunk();
-        float height = drawMatureHeight(trunk, random);
-        float baseAzimuth = random.next() * TWO_PI;
-        int stems = trunk.getStems();
+        TreeRandomStruct treeRandomStruct = new TreeRandomStruct(seed);
+        TreeTrunkStruct treeTrunkStruct = treeHandle.getTrunk();
+        float height = drawMatureHeight(treeTrunkStruct, treeRandomStruct);
+        float baseAzimuth = treeRandomStruct.next() * EngineSetting.FULL_TURN_RADIANS;
+        int stems = treeTrunkStruct.getStems();
 
-        skeleton.clear();
-        skeleton.setMatureHeight(height);
+        treeSkeletonStruct.clear();
+        treeSkeletonStruct.setMatureHeight(height);
 
         for (int stem = 0; stem < stems; stem++)
-            growStem(treeHandle, skeleton, random, height, baseAzimuth + stem * TWO_PI / stems, stems > 1);
+            growStem(treeHandle, treeSkeletonStruct, treeRandomStruct, height,
+                    baseAzimuth + stem * EngineSetting.FULL_TURN_RADIANS / stems, stems > 1);
     }
 
-    // The height a tree grows to at maturity, the first draw of its seed — known without growing it
     public static float resolveMatureHeight(TreeHandle treeHandle, long seed) {
         return drawMatureHeight(treeHandle.getTrunk(), new TreeRandomStruct(seed));
     }
 
-    private static float drawMatureHeight(TreeTrunkStruct trunk, TreeRandomStruct random) {
-        return random.nextRange(trunk.getMinHeightBlocks(), trunk.getMaxHeightBlocks());
+    private static float drawMatureHeight(TreeTrunkStruct treeTrunkStruct, TreeRandomStruct treeRandomStruct) {
+        return treeRandomStruct.nextRange(treeTrunkStruct.getMinHeightBlocks(), treeTrunkStruct.getMaxHeightBlocks());
     }
 
     // Stem \\
 
     private static void growStem(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float height,
             float stemAzimuth,
             boolean multiStem) {
 
-        TreeTrunkStruct trunk = treeHandle.getTrunk();
-        TreeLeafStruct leaves = treeHandle.getLeaves();
+        TreeTrunkStruct treeTrunkStruct = treeHandle.getTrunk();
+        TreeLeafStruct leavesTreeLeafStruct = treeHandle.getLeaves();
 
         float spread = multiStem
-                ? trunk.getStemSpreadBlocks() * random.nextRange(EngineSetting.TREE_STEM_MIN_SPREAD_SHARE, 1f)
+                ? treeTrunkStruct.getStemSpreadBlocks()
+                * treeRandomStruct.nextRange(WorldSetting.TREE_STEM_MIN_SPREAD_SHARE, 1f)
                 : 0f;
-        float leanAzimuth = multiStem ? stemAzimuth : random.next() * TWO_PI;
-        float lean = (float) Math.toRadians(trunk.getLeanDegrees())
-                * random.nextRange(EngineSetting.TREE_LEAN_MIN_SHARE, 1f);
+        float leanAzimuth = multiStem ? stemAzimuth : treeRandomStruct.next() * EngineSetting.FULL_TURN_RADIANS;
+        float lean = (float) Math.toRadians(treeTrunkStruct.getLeanDegrees())
+                * treeRandomStruct.nextRange(WorldSetting.TREE_LEAN_MIN_SHARE, 1f);
         float stemHeight = multiStem
-                ? height * random.nextRange(EngineSetting.TREE_STEM_MIN_HEIGHT_SHARE, 1f)
+                ? height * treeRandomStruct.nextRange(WorldSetting.TREE_STEM_MIN_HEIGHT_SHARE, 1f)
                 : height;
-        float leaderHeight = stemHeight * trunk.getLeader();
-        float radius = trunk.getRadiusBlocks();
+        float leaderHeight = stemHeight * treeTrunkStruct.getLeader();
+        float radius = treeTrunkStruct.getRadiusBlocks();
 
         float[] position = {
                 (float) Math.cos(stemAzimuth) * spread,
-                -EngineSetting.TREE_TRUNK_SINK_BLOCKS,
+                -WorldSetting.TREE_TRUNK_SINK_BLOCKS,
                 (float) Math.sin(stemAzimuth) * spread };
         float[] direction = {
                 (float) (Math.sin(lean) * Math.cos(leanAzimuth)),
@@ -107,33 +106,33 @@ public final class TreeSkeletonUtility extends EngineUtility {
         FloatArrayList trunkStarts = new FloatArrayList();
 
         float flareLength = Math.min(
-                radius * EngineSetting.TREE_FLARE_HEIGHT_RADII + EngineSetting.TREE_TRUNK_SINK_BLOCKS,
-                leaderHeight * EngineSetting.TREE_FLARE_MAX_SHARE);
+                radius * WorldSetting.TREE_FLARE_HEIGHT_RADII + WorldSetting.TREE_TRUNK_SINK_BLOCKS,
+                leaderHeight * WorldSetting.TREE_FLARE_MAX_SHARE);
 
         int segment = addAlong(
-                skeleton, position, direction, flareLength,
-                radius * (1f + trunk.getFlare()), radius,
+                treeSkeletonStruct, position, direction, flareLength,
+                radius * (1f + treeTrunkStruct.getFlare()), radius,
                 EngineSetting.INDEX_NOT_FOUND, 0f, 0, 0f);
 
         trunkSegments.add(segment);
         trunkStarts.add(0f);
 
         float travelled = flareLength;
-        float remaining = Math.max(leaderHeight - flareLength, EngineSetting.TREE_MIN_SEGMENT_BLOCKS);
+        float remaining = Math.max(leaderHeight - flareLength, WorldSetting.TREE_MIN_SEGMENT_BLOCKS);
         int count = Math.max(
-                EngineSetting.TREE_MIN_TRUNK_SEGMENTS,
-                Math.min(EngineSetting.TREE_MAX_TRUNK_SEGMENTS,
-                        (int) Math.ceil(remaining / EngineSetting.TREE_TRUNK_SEGMENT_BLOCKS)));
+                WorldSetting.TREE_MIN_TRUNK_SEGMENTS,
+                Math.min(WorldSetting.TREE_MAX_TRUNK_SEGMENTS,
+                        (int) Math.ceil(remaining / WorldSetting.TREE_TRUNK_SEGMENT_BLOCKS)));
         float segmentLength = remaining / count;
 
         for (int k = 0; k < count && segment != EngineSetting.INDEX_NOT_FOUND; k++) {
 
-            direction[0] += random.nextSigned() * trunk.getWobble();
-            direction[2] += random.nextSigned() * trunk.getWobble();
+            direction[0] += treeRandomStruct.nextSigned() * treeTrunkStruct.getWobble();
+            direction[EngineSetting.AXIS_Z] += treeRandomStruct.nextSigned() * treeTrunkStruct.getWobble();
 
             if (treeHandle.getForm() == TreeForm.PALM) {
-                direction[0] += (float) Math.cos(leanAzimuth) * EngineSetting.TREE_PALM_BEND;
-                direction[2] += (float) Math.sin(leanAzimuth) * EngineSetting.TREE_PALM_BEND;
+                direction[0] += (float) Math.cos(leanAzimuth) * WorldSetting.TREE_PALM_BEND;
+                direction[EngineSetting.AXIS_Z] += (float) Math.sin(leanAzimuth) * WorldSetting.TREE_PALM_BEND;
             }
 
             normalize(direction);
@@ -143,9 +142,9 @@ public final class TreeSkeletonUtility extends EngineUtility {
 
             trunkStarts.add(travelled);
             segment = addAlong(
-                    skeleton, position, direction, segmentLength,
-                    radius * lerp(1f, trunk.getTaper(), fromShare),
-                    radius * lerp(1f, trunk.getTaper(), toShare),
+                    treeSkeletonStruct, position, direction, segmentLength,
+                    radius * lerp(1f, treeTrunkStruct.getTaper(), fromShare),
+                    radius * lerp(1f, treeTrunkStruct.getTaper(), toShare),
                     segment, 1f, 0, 0f);
             trunkSegments.add(segment);
             travelled += segmentLength;
@@ -154,57 +153,61 @@ public final class TreeSkeletonUtility extends EngineUtility {
         if (segment == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        growCrown(treeHandle, skeleton, random, stemHeight, travelled, trunkSegments, trunkStarts, position);
+        growCrown(treeHandle, treeSkeletonStruct, treeRandomStruct, stemHeight, travelled, trunkSegments, trunkStarts,
+                position);
 
-        float tuft = leaves.getRadiusBlocks() * EngineSetting.TREE_TUFT_RADIUS_SHARE;
-        skeleton.addLeaf(position[0], position[1], position[2], tuft, tuft * leaves.getSquash(), segment);
+        float tuft = leavesTreeLeafStruct.getRadiusBlocks() * WorldSetting.TREE_TUFT_RADIUS_SHARE;
+
+        treeSkeletonStruct.addLeaf(position[EngineSetting.AXIS_X], position[EngineSetting.AXIS_Y],
+                position[EngineSetting.AXIS_Z], tuft, tuft * leavesTreeLeafStruct.getSquash(), segment);
     }
 
     // Crown \\
 
     private static void growCrown(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float stemHeight,
             float crownTop,
             IntArrayList trunkSegments,
             FloatArrayList trunkStarts,
             float[] top) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
         TreeForm form = treeHandle.getForm();
-        float crownBottom = Math.min(stemHeight * branches.getCrownStart(), crownTop);
-        float twist = (float) Math.toRadians(branches.getTwistDegrees());
-        float azimuth = random.next() * TWO_PI;
-        int count = random.nextInt(branches.getMinCount(), branches.getMaxCount());
+        float crownBottom = Math.min(stemHeight * branchesTreeBranchStruct.getCrownStart(), crownTop);
+        float twist = (float) Math.toRadians(branchesTreeBranchStruct.getTwistDegrees());
+        float azimuth = treeRandomStruct.next() * EngineSetting.FULL_TURN_RADIANS;
+        int count = treeRandomStruct.nextInt(branchesTreeBranchStruct.getMinCount(),
+                branchesTreeBranchStruct.getMaxCount());
 
         if (form == TreeForm.PALM) {
-            growFronds(treeHandle, skeleton, random, stemHeight, trunkSegments, top, count, azimuth);
+            growFronds(treeHandle, treeSkeletonStruct, treeRandomStruct, stemHeight, trunkSegments, top, count,
+                    azimuth);
             return;
         }
 
         for (int j = 0; j < count; j++) {
 
-            float share = (j + random.nextRange(
-                    EngineSetting.TREE_LIMB_JITTER_MIN, EngineSetting.TREE_LIMB_JITTER_MAX)) / count;
+            float share = (j + treeRandomStruct.nextRange(
+                    WorldSetting.TREE_LIMB_JITTER_MIN, WorldSetting.TREE_LIMB_JITTER_MAX)) / count;
 
             if (form == TreeForm.CONIFER)
-                growWhorl(treeHandle, skeleton, random, stemHeight, share,
-                        lerp(crownBottom, crownTop * EngineSetting.TREE_WHORL_TOP_SHARE, share),
+                growWhorl(treeHandle, treeSkeletonStruct, treeRandomStruct, stemHeight, share,
+                        lerp(crownBottom, crownTop * WorldSetting.TREE_WHORL_TOP_SHARE, share),
                         trunkSegments, trunkStarts, azimuth + j * twist);
             else
-                growLimb(treeHandle, skeleton, random, stemHeight, share,
+                growLimb(treeHandle, treeSkeletonStruct, treeRandomStruct, stemHeight, share,
                         lerp(crownBottom, crownTop, share),
                         trunkSegments, trunkStarts, azimuth + j * twist);
         }
     }
 
-    // One limb from the trunk, its length and angle shaped by where in the crown it sets out
     private static void growLimb(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float stemHeight,
             float share,
             float along,
@@ -212,28 +215,27 @@ public final class TreeSkeletonUtility extends EngineUtility {
             FloatArrayList trunkStarts,
             float azimuth) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
         boolean columnar = treeHandle.getForm() == TreeForm.COLUMNAR;
-        boolean steep = !columnar && share > 1f - EngineSetting.TREE_LIMB_TOP_SHARE;
-        float angle = (float) Math.toRadians(branches.getAngleDegrees()
-                * (steep ? EngineSetting.TREE_LIMB_TOP_ANGLE_SHARE : 1f)
-                * random.nextRange(EngineSetting.TREE_ANGLE_JITTER_MIN, EngineSetting.TREE_ANGLE_JITTER_MAX));
+        boolean steep = !columnar && share > 1f - WorldSetting.TREE_LIMB_TOP_SHARE;
+        float angle = (float) Math.toRadians(branchesTreeBranchStruct.getAngleDegrees()
+                * (steep ? WorldSetting.TREE_LIMB_TOP_ANGLE_SHARE : 1f)
+                * treeRandomStruct.nextRange(WorldSetting.TREE_ANGLE_JITTER_MIN, WorldSetting.TREE_ANGLE_JITTER_MAX));
         float profile = columnar
-                ? EngineSetting.TREE_SPINDLE_BASE_SHARE
-                        + (1f - EngineSetting.TREE_SPINDLE_BASE_SHARE) * (float) Math.sin(Math.PI * share)
-                : 1f - EngineSetting.TREE_LIMB_LENGTH_FALLOFF * share;
-        float length = branches.getLength() * stemHeight * profile
-                * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX);
+                ? WorldSetting.TREE_SPINDLE_BASE_SHARE
+                        + (1f - WorldSetting.TREE_SPINDLE_BASE_SHARE) * (float) Math.sin(Math.PI * share)
+                : 1f - WorldSetting.TREE_LIMB_LENGTH_FALLOFF * share;
+        float length = branchesTreeBranchStruct.getLength() * stemHeight * profile
+                * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN, WorldSetting.TREE_LENGTH_JITTER_MAX);
 
-        setOut(treeHandle, skeleton, random, along, trunkSegments, trunkStarts,
-                azimuth + random.nextSigned() * EngineSetting.TREE_LIMB_AZIMUTH_JITTER, angle, length);
+        setOut(treeHandle, treeSkeletonStruct, treeRandomStruct, along, trunkSegments, trunkStarts,
+                azimuth + treeRandomStruct.nextSigned() * WorldSetting.TREE_LIMB_AZIMUTH_JITTER, angle, length);
     }
 
-    // A conifer's whorl — a ring of near-level boughs, longest low on the leader and shortest at its tip
     private static void growWhorl(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float stemHeight,
             float share,
             float along,
@@ -241,59 +243,62 @@ public final class TreeSkeletonUtility extends EngineUtility {
             FloatArrayList trunkStarts,
             float azimuth) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
-        int boughs = random.nextInt(EngineSetting.TREE_WHORL_MIN_BOUGHS, EngineSetting.TREE_WHORL_MAX_BOUGHS);
-        float profile = EngineSetting.TREE_CONE_TIP_SHARE + (1f - EngineSetting.TREE_CONE_TIP_SHARE) * (1f - share);
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
+        int boughs = treeRandomStruct.nextInt(WorldSetting.TREE_WHORL_MIN_BOUGHS, WorldSetting.TREE_WHORL_MAX_BOUGHS);
+        float profile = WorldSetting.TREE_CONE_TIP_SHARE + (1f - WorldSetting.TREE_CONE_TIP_SHARE) * (1f - share);
 
         for (int b = 0; b < boughs; b++) {
 
-            float angle = (float) Math.toRadians(branches.getAngleDegrees()
-                    * random.nextRange(EngineSetting.TREE_ANGLE_JITTER_MIN, EngineSetting.TREE_ANGLE_JITTER_MAX));
-            float length = branches.getLength() * stemHeight * profile
-                    * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX);
+            float angle = (float) Math.toRadians(branchesTreeBranchStruct.getAngleDegrees()
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_ANGLE_JITTER_MIN,
+                    WorldSetting.TREE_ANGLE_JITTER_MAX));
+            float length = branchesTreeBranchStruct.getLength() * stemHeight * profile
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN,
+                    WorldSetting.TREE_LENGTH_JITTER_MAX);
 
-            setOut(treeHandle, skeleton, random, along, trunkSegments, trunkStarts,
-                    azimuth + b * TWO_PI / boughs + random.nextSigned() * EngineSetting.TREE_LIMB_AZIMUTH_JITTER,
+            setOut(treeHandle, treeSkeletonStruct, treeRandomStruct, along, trunkSegments, trunkStarts,
+                    azimuth + b * EngineSetting.FULL_TURN_RADIANS / boughs
+                    + treeRandomStruct.nextSigned() * WorldSetting.TREE_LIMB_AZIMUTH_JITTER,
                     angle, length);
         }
     }
 
-    // A palm's fronds — one arching blade per frond from the crown, and no forks
     private static void growFronds(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float stemHeight,
             IntArrayList trunkSegments,
             float[] top,
             int count,
             float azimuth) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
         int topSegment = trunkSegments.getInt(trunkSegments.size() - 1);
-        float radius = skeleton.getEndRadius(topSegment) * branches.getRadiusRatio();
+        float radius = treeSkeletonStruct.getEndRadius(topSegment) * branchesTreeBranchStruct.getRadiusRatio();
 
         for (int j = 0; j < count; j++) {
 
-            float frondAzimuth = azimuth + j * TWO_PI / count
-                    + random.nextSigned() * EngineSetting.TREE_LIMB_AZIMUTH_JITTER;
-            float angle = (float) Math.toRadians(branches.getAngleDegrees()
-                    * random.nextRange(EngineSetting.TREE_ANGLE_JITTER_MIN, EngineSetting.TREE_ANGLE_JITTER_MAX));
-            float length = branches.getLength() * stemHeight
-                    * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX);
+            float frondAzimuth = azimuth + j * EngineSetting.FULL_TURN_RADIANS / count
+                    + treeRandomStruct.nextSigned() * WorldSetting.TREE_LIMB_AZIMUTH_JITTER;
+            float angle = (float) Math.toRadians(branchesTreeBranchStruct.getAngleDegrees()
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_ANGLE_JITTER_MIN,
+                    WorldSetting.TREE_ANGLE_JITTER_MAX));
+            float length = branchesTreeBranchStruct.getLength() * stemHeight
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN,
+                    WorldSetting.TREE_LENGTH_JITTER_MAX);
 
             growBranch(
-                    treeHandle, skeleton, random, branches.getLevels(),
+                    treeHandle, treeSkeletonStruct, treeRandomStruct, branchesTreeBranchStruct.getLevels(),
                     top.clone(), toDirection(angle, frondAzimuth), length, radius, topSegment, 1f,
-                    random.nextRange(EngineSetting.TREE_LIMB_BIRTH_MIN, EngineSetting.TREE_LIMB_BIRTH_MAX));
+                    treeRandomStruct.nextRange(WorldSetting.TREE_LIMB_BIRTH_MIN, WorldSetting.TREE_LIMB_BIRTH_MAX));
         }
     }
 
-    // A limb set out from the trunk at a path length along it, leaving at an angle from upright
     private static void setOut(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float along,
             IntArrayList trunkSegments,
             FloatArrayList trunkStarts,
@@ -307,26 +312,26 @@ public final class TreeSkeletonUtility extends EngineUtility {
             index++;
 
         int segment = trunkSegments.getInt(index);
-        float segmentLength = Math.max(skeleton.getLength(segment), EngineSetting.TREE_MIN_SEGMENT_BLOCKS);
+        float segmentLength = Math.max(treeSkeletonStruct.getLength(segment), WorldSetting.TREE_MIN_SEGMENT_BLOCKS);
         float share = clamp01((along - trunkStarts.getFloat(index)) / segmentLength);
-        float[] point = pointAlong(skeleton, segment, share);
+        float[] point = pointAlong(treeSkeletonStruct, segment, share);
         float radius = Math.max(
-                EngineSetting.TREE_MIN_RADIUS_BLOCKS,
-                lerp(skeleton.getStartRadius(segment), skeleton.getEndRadius(segment), share)
+                WorldSetting.TREE_MIN_RADIUS_BLOCKS,
+                lerp(treeSkeletonStruct.getStartRadius(segment), treeSkeletonStruct.getEndRadius(segment), share)
                         * treeHandle.getBranches().getRadiusRatio());
 
         growBranch(
-                treeHandle, skeleton, random, 1, point, toDirection(angle, azimuth), length, radius, segment, share,
-                random.nextRange(EngineSetting.TREE_LIMB_BIRTH_MIN, EngineSetting.TREE_LIMB_BIRTH_MAX));
+                treeHandle, treeSkeletonStruct, treeRandomStruct, 1, point, toDirection(angle, azimuth), length, radius,
+                segment, share,
+                treeRandomStruct.nextRange(WorldSetting.TREE_LIMB_BIRTH_MIN, WorldSetting.TREE_LIMB_BIRTH_MAX));
     }
 
     // Branch \\
 
-    // One branch at a fork level, bending and wandering segment by segment, then forking or leafing out
     private static void growBranch(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             int level,
             float[] position,
             float[] direction,
@@ -336,16 +341,16 @@ public final class TreeSkeletonUtility extends EngineUtility {
             float attach,
             float birth) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
-        TreeLeafStruct leaves = treeHandle.getLeaves();
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
+        TreeLeafStruct leavesTreeLeafStruct = treeHandle.getLeaves();
         TreeForm form = treeHandle.getForm();
-        int segments = branches.getSegments();
-        float segmentLength = Math.max(length / segments, EngineSetting.TREE_MIN_SEGMENT_BLOCKS);
-        float tipRadius = Math.max(EngineSetting.TREE_MIN_RADIUS_BLOCKS,
-                radius * EngineSetting.TREE_BRANCH_TIP_RADIUS_SHARE);
-        boolean terminal = level >= branches.getLevels() || branches.getChildren() == 0;
-        float gravity = branches.getGravity()
-                - (form == TreeForm.WEEPING && terminal ? EngineSetting.TREE_WEEPING_DROOP : 0f);
+        int segments = branchesTreeBranchStruct.getSegments();
+        float segmentLength = Math.max(length / segments, WorldSetting.TREE_MIN_SEGMENT_BLOCKS);
+        float tipRadius = Math.max(WorldSetting.TREE_MIN_RADIUS_BLOCKS,
+                radius * WorldSetting.TREE_BRANCH_TIP_RADIUS_SHARE);
+        boolean terminal = level >= branchesTreeBranchStruct.getLevels() || branchesTreeBranchStruct.getChildren() == 0;
+        float gravity = branchesTreeBranchStruct.getGravity()
+                - (form == TreeForm.WEEPING && terminal ? WorldSetting.TREE_WEEPING_DROOP : 0f);
         IntArrayList chain = new IntArrayList(segments);
         int segment = parent;
         float share = attach;
@@ -353,15 +358,15 @@ public final class TreeSkeletonUtility extends EngineUtility {
         for (int i = 0; i < segments; i++) {
 
             direction[1] += gravity;
-            direction[0] += random.nextSigned() * EngineSetting.TREE_BRANCH_WANDER;
-            direction[2] += random.nextSigned() * EngineSetting.TREE_BRANCH_WANDER;
+            direction[0] += treeRandomStruct.nextSigned() * WorldSetting.TREE_BRANCH_WANDER;
+            direction[EngineSetting.AXIS_Z] += treeRandomStruct.nextSigned() * WorldSetting.TREE_BRANCH_WANDER;
             normalize(direction);
 
             segment = addAlong(
-                    skeleton, position, direction, segmentLength,
+                    treeSkeletonStruct, position, direction, segmentLength,
                     lerp(radius, tipRadius, (float) i / segments),
                     lerp(radius, tipRadius, (float) (i + 1) / segments),
-                    segment, share, level, birth + i * EngineSetting.TREE_BRANCH_GROW_SPAN / segments);
+                    segment, share, level, birth + i * WorldSetting.TREE_BRANCH_GROW_SPAN / segments);
 
             if (segment == EngineSetting.INDEX_NOT_FOUND)
                 return;
@@ -372,136 +377,140 @@ public final class TreeSkeletonUtility extends EngineUtility {
             if (leavesAlong(form)) {
 
                 float remaining = 1f - (float) (i + 1) / segments;
-                float leafRadius = leaves.getRadiusBlocks()
-                        * lerp(EngineSetting.TREE_ALONG_LEAF_TIP_SHARE, 1f, remaining);
+                float leafRadius = leavesTreeLeafStruct.getRadiusBlocks()
+                        * lerp(WorldSetting.TREE_ALONG_LEAF_TIP_SHARE, 1f, remaining);
 
-                skeleton.addLeaf(position[0], position[1], position[2],
-                        leafRadius, leafRadius * leaves.getSquash(), segment);
+                treeSkeletonStruct.addLeaf(position[EngineSetting.AXIS_X], position[EngineSetting.AXIS_Y],
+                        position[EngineSetting.AXIS_Z],
+                        leafRadius, leafRadius * leavesTreeLeafStruct.getSquash(), segment);
             }
         }
 
         if (!terminal)
-            growChildren(treeHandle, skeleton, random, level, chain, length, birth);
+            growChildren(treeHandle, treeSkeletonStruct, treeRandomStruct, level, chain, length, birth);
 
         if (terminal)
-            growTipLeaves(treeHandle, skeleton, random, chain, position);
+            growTipLeaves(treeHandle, treeSkeletonStruct, treeRandomStruct, chain, position);
 
-        if (terminal && form == TreeForm.WEEPING && leaves.getHangBlocks() > 0f)
-            growStrand(treeHandle, skeleton, random, position, segment, birth);
+        if (terminal && form == TreeForm.WEEPING && leavesTreeLeafStruct.getHangBlocks() > 0f)
+            growStrand(treeHandle, treeSkeletonStruct, treeRandomStruct, position, segment, birth);
     }
 
     private static void growChildren(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             int level,
             IntArrayList chain,
             float length,
             float birth) {
 
-        TreeBranchStruct branches = treeHandle.getBranches();
+        TreeBranchStruct branchesTreeBranchStruct = treeHandle.getBranches();
         boolean pinnate = treeHandle.getForm() == TreeForm.CONIFER || treeHandle.getForm() == TreeForm.COLUMNAR;
-        float twist = (float) Math.toRadians(branches.getTwistDegrees());
-        float firstShare = pinnate ? EngineSetting.TREE_PINNATE_FIRST_SHARE : EngineSetting.TREE_CHILD_FIRST_SHARE;
-        int children = Math.max(1, branches.getChildren() + random.nextInt(-1, 1));
+        float twist = (float) Math.toRadians(branchesTreeBranchStruct.getTwistDegrees());
+        float firstShare = pinnate ? WorldSetting.TREE_PINNATE_FIRST_SHARE : WorldSetting.TREE_CHILD_FIRST_SHARE;
+        int children = Math.max(1, branchesTreeBranchStruct.getChildren() + treeRandomStruct.nextInt(-1, 1));
         int segments = chain.size();
 
         for (int k = 0; k < children; k++) {
 
-            float share = lerp(firstShare, 1f, (k + random.nextRange(
-                    EngineSetting.TREE_LIMB_JITTER_MIN, EngineSetting.TREE_LIMB_JITTER_MAX)) / children);
+            float share = lerp(firstShare, 1f, (k + treeRandomStruct.nextRange(
+                    WorldSetting.TREE_LIMB_JITTER_MIN, WorldSetting.TREE_LIMB_JITTER_MAX)) / children);
             int index = Math.min((int) (share * segments), segments - 1);
             float local = clamp01(share * segments - index);
             int segment = chain.getInt(index);
-            float[] point = pointAlong(skeleton, segment, local);
-            float[] axis = directionOf(skeleton, segment);
-            float angle = (float) Math.toRadians(branches.getChildAngleDegrees()
-                    * random.nextRange(EngineSetting.TREE_ANGLE_JITTER_MIN, EngineSetting.TREE_ANGLE_JITTER_MAX));
+            float[] point = pointAlong(treeSkeletonStruct, segment, local);
+            float[] axis = directionOf(treeSkeletonStruct, segment);
+            float angle = (float) Math.toRadians(branchesTreeBranchStruct.getChildAngleDegrees()
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_ANGLE_JITTER_MIN,
+                    WorldSetting.TREE_ANGLE_JITTER_MAX));
             float roll = pinnate
-                    ? (k % 2 == 0 ? 0f : (float) Math.PI)
-                    : k * twist + random.nextSigned() * EngineSetting.TREE_LIMB_AZIMUTH_JITTER;
-            float childLength = length * branches.getChildLength()
-                    * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX)
-                    * (1f - EngineSetting.TREE_CHILD_LENGTH_FALLOFF * share);
+                    ? ((k & 1) == 0 ? 0f : (float) Math.PI)
+                    : k * twist + treeRandomStruct.nextSigned() * WorldSetting.TREE_LIMB_AZIMUTH_JITTER;
+            float childLength = length * branchesTreeBranchStruct.getChildLength()
+                    * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN,
+                    WorldSetting.TREE_LENGTH_JITTER_MAX)
+                    * (1f - WorldSetting.TREE_CHILD_LENGTH_FALLOFF * share);
             float childRadius = Math.max(
-                    EngineSetting.TREE_MIN_RADIUS_BLOCKS,
-                    lerp(skeleton.getStartRadius(segment), skeleton.getEndRadius(segment), local)
-                            * branches.getRadiusRatio());
+                    WorldSetting.TREE_MIN_RADIUS_BLOCKS,
+                    lerp(treeSkeletonStruct.getStartRadius(segment), treeSkeletonStruct.getEndRadius(segment), local)
+                            * branchesTreeBranchStruct.getRadiusRatio());
             float childBirth = Math.max(
-                    skeleton.getBirth(segment) + EngineSetting.TREE_BRANCH_GROW_SPAN,
-                    birth + EngineSetting.TREE_LEVEL_BIRTH_STEP * random.nextRange(
-                            EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX));
+                    treeSkeletonStruct.getBirth(segment) + WorldSetting.TREE_BRANCH_GROW_SPAN,
+                    birth + WorldSetting.TREE_LEVEL_BIRTH_STEP * treeRandomStruct.nextRange(
+                            WorldSetting.TREE_LENGTH_JITTER_MIN, WorldSetting.TREE_LENGTH_JITTER_MAX));
 
             growBranch(
-                    treeHandle, skeleton, random, level + 1, point,
+                    treeHandle, treeSkeletonStruct, treeRandomStruct, level + 1, point,
                     turn(axis, angle, roll, pinnate), childLength, childRadius, segment, local, childBirth);
         }
     }
 
     // Leaves \\
 
-    // A cluster at the twig tip, and a smaller one halfway along a long twig to fill the crown out
     private static void growTipLeaves(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             IntArrayList chain,
             float[] tip) {
 
-        TreeLeafStruct leaves = treeHandle.getLeaves();
+        TreeLeafStruct leavesTreeLeafStruct = treeHandle.getLeaves();
         int last = chain.getInt(chain.size() - 1);
-        float radius = leaves.getRadiusBlocks()
-                * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX);
+        float radius = leavesTreeLeafStruct.getRadiusBlocks()
+                * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN, WorldSetting.TREE_LENGTH_JITTER_MAX);
 
-        skeleton.addLeaf(tip[0], tip[1], tip[2], radius, radius * leaves.getSquash(), last);
+        treeSkeletonStruct.addLeaf(tip[EngineSetting.AXIS_X], tip[EngineSetting.AXIS_Y], tip[EngineSetting.AXIS_Z],
+                radius, radius * leavesTreeLeafStruct.getSquash(), last);
 
-        if (chain.size() < EngineSetting.TREE_MID_LEAF_MIN_SEGMENTS)
+        if (chain.size() < WorldSetting.TREE_MID_LEAF_MIN_SEGMENTS)
             return;
 
-        int middle = chain.getInt(chain.size() / 2);
-        float midRadius = radius * EngineSetting.TREE_MID_LEAF_SHARE;
+        int middle = chain.getInt(chain.size() / EngineSetting.HALVES_PER_WHOLE);
+        float midRadius = radius * WorldSetting.TREE_MID_LEAF_SHARE;
 
-        skeleton.addLeaf(
-                skeleton.getEndX(middle), skeleton.getEndY(middle), skeleton.getEndZ(middle),
-                midRadius, midRadius * leaves.getSquash(), middle);
+        treeSkeletonStruct.addLeaf(
+                treeSkeletonStruct.getEndX(middle), treeSkeletonStruct.getEndY(middle),
+                treeSkeletonStruct.getEndZ(middle),
+                midRadius, midRadius * leavesTreeLeafStruct.getSquash(), middle);
     }
 
-    // A weeping twig's hanging strand — thin, almost straight down, leafed all along like a curtain
     private static void growStrand(
             TreeHandle treeHandle,
-            TreeSkeletonStruct skeleton,
-            TreeRandomStruct random,
+            TreeSkeletonStruct treeSkeletonStruct,
+            TreeRandomStruct treeRandomStruct,
             float[] tip,
             int parent,
             float birth) {
 
-        TreeLeafStruct leaves = treeHandle.getLeaves();
+        TreeLeafStruct leavesTreeLeafStruct = treeHandle.getLeaves();
         float[] position = tip.clone();
         float[] direction = {
-                random.nextSigned() * EngineSetting.TREE_STRAND_SWAY,
+                treeRandomStruct.nextSigned() * WorldSetting.TREE_STRAND_SWAY,
                 -1f,
-                random.nextSigned() * EngineSetting.TREE_STRAND_SWAY };
-        float length = leaves.getHangBlocks()
-                * random.nextRange(EngineSetting.TREE_LENGTH_JITTER_MIN, EngineSetting.TREE_LENGTH_JITTER_MAX);
-        float segmentLength = length / EngineSetting.TREE_STRAND_SEGMENTS;
-        float leafRadius = leaves.getRadiusBlocks() * EngineSetting.TREE_STRAND_LEAF_SHARE;
+                treeRandomStruct.nextSigned() * WorldSetting.TREE_STRAND_SWAY };
+        float length = leavesTreeLeafStruct.getHangBlocks()
+                * treeRandomStruct.nextRange(WorldSetting.TREE_LENGTH_JITTER_MIN, WorldSetting.TREE_LENGTH_JITTER_MAX);
+        float segmentLength = length / WorldSetting.TREE_STRAND_SEGMENTS;
+        float leafRadius = leavesTreeLeafStruct.getRadiusBlocks() * WorldSetting.TREE_STRAND_LEAF_SHARE;
         int segment = parent;
 
         normalize(direction);
 
-        for (int i = 0; i < EngineSetting.TREE_STRAND_SEGMENTS; i++) {
+        for (int i = 0; i < WorldSetting.TREE_STRAND_SEGMENTS; i++) {
 
             segment = addAlong(
-                    skeleton, position, direction, segmentLength,
-                    EngineSetting.TREE_MIN_RADIUS_BLOCKS, EngineSetting.TREE_MIN_RADIUS_BLOCKS,
-                    segment, 1f, EngineSetting.TREE_STRAND_DEPTH,
-                    birth + EngineSetting.TREE_BRANCH_GROW_SPAN);
+                    treeSkeletonStruct, position, direction, segmentLength,
+                    WorldSetting.TREE_MIN_RADIUS_BLOCKS, WorldSetting.TREE_MIN_RADIUS_BLOCKS,
+                    segment, 1f, WorldSetting.TREE_STRAND_DEPTH,
+                    birth + WorldSetting.TREE_BRANCH_GROW_SPAN);
 
             if (segment == EngineSetting.INDEX_NOT_FOUND)
                 return;
 
-            skeleton.addLeaf(position[0], position[1], position[2],
-                    leafRadius, leafRadius * EngineSetting.TREE_STRAND_STRETCH, segment);
+            treeSkeletonStruct.addLeaf(position[EngineSetting.AXIS_X], position[EngineSetting.AXIS_Y],
+                    position[EngineSetting.AXIS_Z],
+                    leafRadius, leafRadius * WorldSetting.TREE_STRAND_STRETCH, segment);
         }
     }
 
@@ -512,9 +521,8 @@ public final class TreeSkeletonUtility extends EngineUtility {
 
     // Geometry \\
 
-    // A segment from the position along the direction, the position moved to its end
     private static int addAlong(
-            TreeSkeletonStruct skeleton,
+            TreeSkeletonStruct treeSkeletonStruct,
             float[] position,
             float[] direction,
             float length,
@@ -527,39 +535,39 @@ public final class TreeSkeletonUtility extends EngineUtility {
 
         float toX = position[0] + direction[0] * length;
         float toY = position[1] + direction[1] * length;
-        float toZ = position[2] + direction[2] * length;
+        float toZ = position[EngineSetting.AXIS_Z] + direction[EngineSetting.AXIS_Z] * length;
 
-        int segment = skeleton.addSegment(
-                position[0], position[1], position[2], toX, toY, toZ,
+        int segment = treeSkeletonStruct.addSegment(
+                position[EngineSetting.AXIS_X], position[EngineSetting.AXIS_Y], position[EngineSetting.AXIS_Z], toX,
+                toY, toZ,
                 fromRadius, toRadius, parent, attach, depth, birth);
 
         position[0] = toX;
         position[1] = toY;
-        position[2] = toZ;
+        position[EngineSetting.AXIS_Z] = toZ;
 
         return segment;
     }
 
-    private static float[] pointAlong(TreeSkeletonStruct skeleton, int segment, float share) {
+    private static float[] pointAlong(TreeSkeletonStruct treeSkeletonStruct, int segment, float share) {
         return new float[] {
-                lerp(skeleton.getStartX(segment), skeleton.getEndX(segment), share),
-                lerp(skeleton.getStartY(segment), skeleton.getEndY(segment), share),
-                lerp(skeleton.getStartZ(segment), skeleton.getEndZ(segment), share) };
+                lerp(treeSkeletonStruct.getStartX(segment), treeSkeletonStruct.getEndX(segment), share),
+                lerp(treeSkeletonStruct.getStartY(segment), treeSkeletonStruct.getEndY(segment), share),
+                lerp(treeSkeletonStruct.getStartZ(segment), treeSkeletonStruct.getEndZ(segment), share) };
     }
 
-    private static float[] directionOf(TreeSkeletonStruct skeleton, int segment) {
+    private static float[] directionOf(TreeSkeletonStruct treeSkeletonStruct, int segment) {
 
         float[] direction = {
-                skeleton.getEndX(segment) - skeleton.getStartX(segment),
-                skeleton.getEndY(segment) - skeleton.getStartY(segment),
-                skeleton.getEndZ(segment) - skeleton.getStartZ(segment) };
+                treeSkeletonStruct.getEndX(segment) - treeSkeletonStruct.getStartX(segment),
+                treeSkeletonStruct.getEndY(segment) - treeSkeletonStruct.getStartY(segment),
+                treeSkeletonStruct.getEndZ(segment) - treeSkeletonStruct.getStartZ(segment) };
 
         normalize(direction);
 
         return direction;
     }
 
-    // A direction at an angle from upright, turned to an azimuth around it
     private static float[] toDirection(float angle, float azimuth) {
         return new float[] {
                 (float) (Math.sin(angle) * Math.cos(azimuth)),
@@ -567,17 +575,15 @@ public final class TreeSkeletonUtility extends EngineUtility {
                 (float) (Math.sin(angle) * Math.sin(azimuth)) };
     }
 
-    // The axis turned away from itself by an angle, toward a side chosen by the roll around it — a pinnate fork
-    // keeps to the level side, so boughs lie flat in rows
     private static float[] turn(float[] axis, float angle, float roll, boolean pinnate) {
 
-        float[] side = Math.abs(axis[1]) < EngineSetting.TREE_UPRIGHT_LIMIT
+        float[] side = Math.abs(axis[1]) < WorldSetting.TREE_UPRIGHT_LIMIT
                 ? cross(axis, 0f, 1f, 0f)
                 : cross(axis, 1f, 0f, 0f);
 
         normalize(side);
 
-        float[] up = cross(axis, side[0], side[1], side[2]);
+        float[] up = cross(axis, side[EngineSetting.AXIS_X], side[EngineSetting.AXIS_Y], side[EngineSetting.AXIS_Z]);
         float rollCos = (float) Math.cos(roll);
         float rollSin = pinnate ? 0f : (float) Math.sin(roll);
         float sin = (float) Math.sin(angle);
@@ -585,7 +591,8 @@ public final class TreeSkeletonUtility extends EngineUtility {
         float[] turned = {
                 axis[0] * cos + (side[0] * rollCos + up[0] * rollSin) * sin,
                 axis[1] * cos + (side[1] * rollCos + up[1] * rollSin) * sin,
-                axis[2] * cos + (side[2] * rollCos + up[2] * rollSin) * sin };
+                axis[EngineSetting.AXIS_Z] * cos
+                + (side[EngineSetting.AXIS_Z] * rollCos + up[EngineSetting.AXIS_Z] * rollSin) * sin };
 
         normalize(turned);
 
@@ -594,25 +601,27 @@ public final class TreeSkeletonUtility extends EngineUtility {
 
     private static float[] cross(float[] a, float bx, float by, float bz) {
         return new float[] {
-                a[1] * bz - a[2] * by,
-                a[2] * bx - a[0] * bz,
+                a[EngineSetting.AXIS_Y] * bz - a[EngineSetting.AXIS_Z] * by,
+                a[EngineSetting.AXIS_Z] * bx - a[EngineSetting.AXIS_X] * bz,
                 a[0] * by - a[1] * bx };
     }
 
     private static void normalize(float[] vector) {
 
-        float length = (float) Math.sqrt(vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]);
+        float length = (float) Math.sqrt(vector[EngineSetting.AXIS_X] * vector[EngineSetting.AXIS_X]
+                + vector[EngineSetting.AXIS_Y] * vector[EngineSetting.AXIS_Y]
+                + vector[EngineSetting.AXIS_Z] * vector[EngineSetting.AXIS_Z]);
 
         if (length <= 0f) {
             vector[0] = 0f;
             vector[1] = 1f;
-            vector[2] = 0f;
+            vector[EngineSetting.AXIS_Z] = 0f;
             return;
         }
 
         vector[0] /= length;
         vector[1] /= length;
-        vector[2] /= length;
+        vector[EngineSetting.AXIS_Z] /= length;
     }
 
     private static float lerp(float from, float to, float share) {

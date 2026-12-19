@@ -34,20 +34,20 @@ class MapMarkerBranch extends BranchPackage {
     private PlayerManager playerManager;
 
     // Scratch
-    private final WorldPositionStruct canonicalScratch = new WorldPositionStruct();
-    private final GlobeFrameStruct frameScratch = new GlobeFrameStruct();
+    private final WorldPositionStruct canonicalWorldPositionStruct = new WorldPositionStruct();
+    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.playerManager = get(PlayerManager.class);
     }
 
     // Markers \\
 
-    // Fills the markers from the front, growing the list as needed, and returns how many it filled
     int resolveMarkers(WorldHandle worldHandle, ObjectArrayList<MapMarkerStruct> markers) {
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
@@ -55,45 +55,46 @@ class MapMarkerBranch extends BranchPackage {
 
         for (int i = 0; i < grids.size(); i++) {
 
-            GridInstance grid = grids.get(i);
+            GridInstance gridInstance = grids.get(i);
 
-            if (grid.getFocalEntity() == null || grid.getWorldHandle() != worldHandle)
+            if (gridInstance.getFocalEntity() == null || gridInstance.getWorldHandle() != worldHandle)
                 continue;
 
             if (count == markers.size())
                 markers.add(new MapMarkerStruct());
 
-            resolveMarker(grid, markers.get(count++));
+            resolveMarker(gridInstance, markers.get(count++));
         }
 
         return count;
     }
 
-    void resolveMarker(GridInstance grid, MapMarkerStruct marker) {
+    void resolveMarker(GridInstance gridInstance, MapMarkerStruct mapMarkerStruct) {
 
-        EntityInstance focalEntity = grid.getFocalEntity();
+        EntityInstance focalEntityInstance = gridInstance.getFocalEntity();
 
-        WorldPositionUtility.toCanonical(grid, focalEntity.getWorldPositionStruct(), frameScratch, canonicalScratch);
+        WorldPositionUtility.toCanonical(gridInstance, focalEntityInstance.getWorldPositionStruct(), globeFrameStruct,
+                canonicalWorldPositionStruct);
 
-        long chunkCoordinate = canonicalScratch.getChunkCoordinate();
-        Vector3 local = canonicalScratch.getPosition();
-        int turns = frameScratch.getTurns();
+        long chunkCoordinate = canonicalWorldPositionStruct.getChunkCoordinate();
+        Vector3 local = canonicalWorldPositionStruct.getPosition();
+        int turns = globeFrameStruct.getTurns();
 
-        marker.setPosition(
-                grid,
+        mapMarkerStruct.setPosition(
+                gridInstance,
                 (double) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.x,
                 (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + local.z);
 
-        WindowInstance gridWindow = grid.getWindowInstance();
+        WindowInstance gridWindowInstance = gridInstance.getWindowInstance();
 
-        if (gridWindow == null || !playerManager.hasPlayerForWindow(gridWindow.getWindowID()))
+        if (gridWindowInstance == null || !playerManager.hasPlayerForWindow(gridWindowInstance.getWindowID()))
             return;
 
-        Vector3 direction = playerManager.getCameraForWindow(gridWindow.getWindowID()).getDirection();
+        Vector3 direction = playerManager.getCameraForWindow(gridWindowInstance.getWindowID()).getDirection();
         float length = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
 
         if (length > 0f)
-            marker.setHeading(
+            mapMarkerStruct.setHeading(
                     (float) GlobeUtility.turnX(direction.x / length, direction.z / length, turns),
                     (float) GlobeUtility.turnZ(direction.x / length, direction.z / length, turns));
     }

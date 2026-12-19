@@ -15,18 +15,18 @@ public class MegaAssessBranch extends BranchPackage {
 
     // Assess \\
 
-    public void assessMega(MegaChunkInstance mega) {
+    public void assessMega(MegaChunkInstance megaChunkInstance) {
 
-        MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
+        MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return;
 
         try {
-            if (mega.isReadyToRender())
-                sync.getData()[MegaData.BATCH_DATA.index] = true;
+            if (megaChunkInstance.isReadyToRender())
+                megaDataSyncContainer.getData()[MegaData.BATCH_DATA.index] = true;
         } finally {
-            sync.release();
+            megaDataSyncContainer.release();
         }
     }
 }

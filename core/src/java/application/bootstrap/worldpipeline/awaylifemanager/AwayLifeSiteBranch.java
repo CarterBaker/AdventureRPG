@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.awaylifemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
@@ -80,20 +81,20 @@ class AwayLifeSiteBranch extends BranchPackage {
             ConstructHandle constructHandle,
             long seed) {
 
-        int reach = EngineSetting.AWAY_LIFE_SITE_REACH_BLOCKS;
-        int step = EngineSetting.AWAY_LIFE_SITE_STEP_BLOCKS;
+        int reach = WorldSetting.AWAY_LIFE_SITE_REACH_BLOCKS;
+        int step = WorldSetting.AWAY_LIFE_SITE_STEP_BLOCKS;
         int quarterTurns = Math.min(
-                EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1,
-                (int) (BiomeFieldUtility.hash01(seed ^ EngineSetting.AWAY_LIFE_TURN_SALT)
-                        * EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT));
-        double start = BiomeFieldUtility.hash01(seed ^ EngineSetting.AWAY_LIFE_SITE_SALT) * Math.PI * 2.0;
+                WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT - 1,
+                (int) (BiomeFieldUtility.hash01(seed ^ WorldSetting.AWAY_LIFE_TURN_SALT)
+                        * WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT));
+        double start = BiomeFieldUtility.hash01(seed ^ WorldSetting.AWAY_LIFE_SITE_SALT) * Math.PI * 2.0;
 
         home.setCanonicalHome(worldHandle, centerX, centerZ);
 
         long chartX = home.toChartBlockX((long) Math.floor(centerX), (long) Math.floor(centerZ));
         long chartZ = home.toChartBlockZ((long) Math.floor(centerX), (long) Math.floor(centerZ));
         double margin = reach + constructHandle.getHorizontalReachBlocks()
-                + EngineSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS;
+                + WorldSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS;
 
         settlementManager.collectLayouts(
                 worldHandle, centerX - margin, centerZ - margin, centerX + margin, centerZ + margin, layouts);
@@ -130,7 +131,7 @@ class AwayLifeSiteBranch extends BranchPackage {
                 || overlapsPlacements(worldManager.getStructurePlacements(worldHandle), minX, maxX, minZ, maxZ))
             return false;
 
-        int sampleStep = EngineSetting.AWAY_LIFE_SITE_SAMPLE_BLOCKS;
+        int sampleStep = WorldSetting.AWAY_LIFE_SITE_SAMPLE_BLOCKS;
         float low = Float.MAX_VALUE;
         float high = -Float.MAX_VALUE;
 
@@ -148,7 +149,7 @@ class AwayLifeSiteBranch extends BranchPackage {
                     return false;
 
                 if (!layouts.isEmpty() && layoutManager.isClaimed(
-                        worldHandle, layouts, worldX, worldZ, EngineSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS))
+                        worldHandle, layouts, worldX, worldZ, WorldSetting.AWAY_LIFE_SITE_CLAIM_MARGIN_BLOCKS))
                     return false;
 
                 low = Math.min(low, sample.getGroundHeightBlocks());
@@ -158,7 +159,7 @@ class AwayLifeSiteBranch extends BranchPackage {
 
         int maxSlope = constructHandle.getRules().isSlopeLimited()
                 ? constructHandle.getRules().getMaxSlopeBlocks()
-                : EngineSetting.AWAY_LIFE_SITE_MAX_SLOPE_BLOCKS;
+                : WorldSetting.AWAY_LIFE_SITE_MAX_SLOPE_BLOCKS;
 
         return (int) Math.floor(high) - (int) Math.floor(low) <= maxSlope;
     }
@@ -171,7 +172,7 @@ class AwayLifeSiteBranch extends BranchPackage {
     // True when any construct stood reaches the rectangle of the chart, kept a gap from it
     private boolean overlapsPlacements(WorldPlacementStruct[] placements, long minX, long maxX, long minZ, long maxZ) {
 
-        int gap = EngineSetting.AWAY_LIFE_BESIDE_GAP_BLOCKS;
+        int gap = WorldSetting.AWAY_LIFE_BESIDE_GAP_BLOCKS;
 
         for (int i = 0; i < placements.length; i++) {
 
@@ -185,7 +186,7 @@ class AwayLifeSiteBranch extends BranchPackage {
             long anchorZ = home.toChartBlockZ(placement.getWorldX(), placement.getWorldZ());
             int quarterTurns = Math.floorMod(
                     placement.getQuarterTurns() + home.resolveBlock(anchorX, anchorZ).getTurns(),
-                    EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT);
+                    WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT);
 
             resolveFootprint(constructManager.getConstructHandleFromConstructName(placement.getName()),
                     quarterTurns, taken);
@@ -217,10 +218,10 @@ class AwayLifeSiteBranch extends BranchPackage {
                 WorldPlacementKind.CONSTRUCT,
                 constructHandle.getConstructName(),
                 EngineSetting.DRAFTING_NAME_NONE,
-                EngineSetting.WORLD_PLACEMENT_LAYOUT_CELL,
+                WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 worldX,
                 worldZ,
-                Math.floorMod(quarterTurns - home.getTurns(), EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT),
+                Math.floorMod(quarterTurns - home.getTurns(), WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT),
                 anchorY,
                 0f,
                 0f,

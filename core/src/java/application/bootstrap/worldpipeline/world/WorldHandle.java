@@ -17,114 +17,113 @@ public class WorldHandle extends HandlePackage {
      */
 
     // Internal
-    private WorldData data;
+    private WorldData worldData;
 
     // Constructor \\
 
-    public void constructor(WorldData data) {
-        this.data = data;
+    public void constructor(WorldData worldData) {
+        this.worldData = worldData;
     }
 
     // Accessible \\
 
     public WorldData getWorldData() {
-        return data;
+        return worldData;
     }
 
     public String getWorldName() {
-        return data.getWorldName();
+        return worldData.getWorldName();
     }
 
     public int getWorldID() {
-        return data.getWorldID();
+        return worldData.getWorldID();
     }
 
     public File getWorldFile() {
-        return data.getWorldFile();
+        return worldData.getWorldFile();
     }
 
     public Pixmap getWorld() {
-        return data.getWorld();
+        return worldData.getWorld();
     }
 
     public Vector2Int getWorldScale() {
-        return data.getWorldScale();
+        return worldData.getWorldScale();
     }
 
     public WorldShape getShape() {
-        return data.getShape();
+        return worldData.getShape();
     }
 
     public boolean isGlobe() {
-        return data.getShape() == WorldShape.GLOBE;
+        return worldData.getShape() == WorldShape.GLOBE;
     }
 
     public Vector3 getCubeRotation() {
-        return data.getCubeRotation();
+        return worldData.getCubeRotation();
     }
 
     public Matrix3Double getGlobeFromCube() {
-        return data.getGlobeFromCube();
+        return worldData.getGlobeFromCube();
     }
 
     public File getHeightFile() {
-        return data.getHeightFile();
+        return worldData.getHeightFile();
     }
 
     public Pixmap getHeightLayer() {
-        return data.getHeightLayer();
+        return worldData.getHeightLayer();
     }
 
     public float getGravityMultiplier() {
-        return data.getGravityMultiplier();
+        return worldData.getGravityMultiplier();
     }
 
     public Vector3 getGravityDirection() {
-        return data.getGravityDirection();
+        return worldData.getGravityDirection();
     }
 
     public String getCalendarName() {
-        return data.getCalendarName();
+        return worldData.getCalendarName();
     }
 
     public String getAwayLifeName() {
-        return data.getAwayLifeName();
+        return worldData.getAwayLifeName();
     }
 
     public boolean isTickTime() {
-        return data.isTickTime();
+        return worldData.isTickTime();
     }
 
     public float getRotationSpeed() {
-        return data.getRotationSpeed();
+        return worldData.getRotationSpeed();
     }
 
     public float getAxialTilt() {
-        return data.getAxialTilt();
+        return worldData.getAxialTilt();
     }
 
     public float getPlanetaryOffset() {
-        return data.getPlanetaryOffset();
+        return worldData.getPlanetaryOffset();
     }
 
-    // The height in blocks over which the world's air thins by a factor of e
     public float getAtmosphereScaleHeight() {
-        return data.getAtmosphereScaleHeight();
+        return worldData.getAtmosphereScaleHeight();
     }
 
     public long getSeed() {
-        return data.getSeed();
+        return worldData.getSeed();
     }
 
     public ObjectArrayList<WorldPlacementStruct> getPlacements() {
-        return data.getPlacements();
+        return worldData.getPlacements();
     }
 
     public boolean hasNaturalSettlements() {
-        return data.hasNaturalSettlements();
+        return worldData.hasNaturalSettlements();
     }
 
     public boolean hasWarpedBorders() {
-        return data.hasWarpedBorders();
+        return worldData.hasWarpedBorders();
     }
 }

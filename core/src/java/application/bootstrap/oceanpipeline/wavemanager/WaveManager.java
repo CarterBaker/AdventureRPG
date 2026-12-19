@@ -1,11 +1,13 @@
 package application.bootstrap.oceanpipeline.wavemanager;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.turbulencemanager.TurbulenceManager;
 import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.oceanpipeline.wave.WaveInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.weatherpipeline.windmanager.WindManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
@@ -66,18 +68,18 @@ public class WaveManager extends ManagerPackage {
     private double driftDirectionX;
     private double driftDirectionZ;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Waves
-        this.waveVectorX = new double[EngineSetting.OCEAN_WAVE_COUNT];
-        this.waveVectorZ = new double[EngineSetting.OCEAN_WAVE_COUNT];
-        this.waveAngularSpeed = new double[EngineSetting.OCEAN_WAVE_COUNT];
-        this.waveNumber = new double[EngineSetting.OCEAN_WAVE_COUNT];
-        this.waveShare = new float[EngineSetting.OCEAN_WAVE_COUNT];
-        this.shapeMean = OceanWaveUtility.computeShapeMean(EngineSetting.OCEAN_WAVE_SHARPNESS);
+        this.waveVectorX = new double[OceanSetting.OCEAN_WAVE_COUNT];
+        this.waveVectorZ = new double[OceanSetting.OCEAN_WAVE_COUNT];
+        this.waveAngularSpeed = new double[OceanSetting.OCEAN_WAVE_COUNT];
+        this.waveNumber = new double[OceanSetting.OCEAN_WAVE_COUNT];
+        this.waveShare = new float[OceanSetting.OCEAN_WAVE_COUNT];
+        this.shapeMean = OceanWaveUtility.computeShapeMean(OceanSetting.OCEAN_WAVE_SHARPNESS);
 
         create(WaveBufferSystem.class);
     }
@@ -95,18 +97,110 @@ public class WaveManager extends ManagerPackage {
         this.vehicleManager = get(VehicleManager.class);
     }
 
+    // On-Demand \\
+
+    public float sampleWaterSurface(
+            ChunkInstance chunkInstance,
+            long chunkCoordinate,
+            int blockX,
+            int waterY,
+            int blockZ,
+            float localX,
+            float localZ) {
+
+        GridInstance gridInstance = worldStreamManager.getGridForChunk(chunkCoordinate);
+        float oceanSurfaceHeight = gridInstance == null
+                ? tideManager.getSurfaceHeightBlocks()
+                : sampleSurfaceHeightBlocks(
+                        gridInstance,
+                        toWorldBlockX(chunkCoordinate, localX),
+                        toWorldBlockZ(chunkCoordinate, localZ));
+
+        return resolveWaterSurface(chunkInstance, blockX, waterY, blockZ, oceanSurfaceHeight);
+    }
+
+    public void sampleSurfaceMotion(
+            long chunkCoordinate,
+            float localX,
+            float localZ,
+            float depthBlocks,
+            Vector3 outMotion) {
+
+        GridInstance gridInstance = worldStreamManager.getGridForChunk(chunkCoordinate);
+
+        if (gridInstance == null) {
+            outMotion.set(0f, 0f, 0f);
+            return;
+        }
+
+        float relativeX = turbulenceManager.toRelativeX(gridInstance, toWorldBlockX(chunkCoordinate, localX));
+        float relativeZ = turbulenceManager.toRelativeZ(gridInstance, toWorldBlockZ(chunkCoordinate, localZ));
+
+        sampleMotion(
+                gridInstance.getWaveInstance(),
+                relativeX,
+                relativeZ,
+                sampleSeaStateRelative(gridInstance, relativeX, relativeZ),
+                Math.max(0f, depthBlocks),
+                outMotion);
+    }
+
+    public float sampleSurfaceHeightBlocks(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
+        return sampleSurfaceHeightRelative(
+                gridInstance,
+                turbulenceManager.toRelativeX(gridInstance, worldBlockX),
+                turbulenceManager.toRelativeZ(gridInstance, worldBlockZ));
+    }
+
+    public void sampleSurfaceSlope(
+            GridInstance gridInstance,
+            double worldBlockX,
+            double worldBlockZ,
+            Vector2 outSlope) {
+
+        float relativeX = turbulenceManager.toRelativeX(gridInstance, worldBlockX);
+        float relativeZ = turbulenceManager.toRelativeZ(gridInstance, worldBlockZ);
+
+        sampleSlope(
+                gridInstance.getWaveInstance(),
+                relativeX,
+                relativeZ,
+                sampleSeaStateRelative(gridInstance, relativeX, relativeZ),
+                outSlope);
+    }
+
+    public float sampleSeaState(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
+        return sampleSeaStateRelative(
+                gridInstance,
+                turbulenceManager.toRelativeX(gridInstance, worldBlockX),
+                turbulenceManager.toRelativeZ(gridInstance, worldBlockZ));
+    }
+
+    public float sampleWhitecap(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
+
+        float relativeX = turbulenceManager.toRelativeX(gridInstance, worldBlockX);
+        float relativeZ = turbulenceManager.toRelativeZ(gridInstance, worldBlockZ);
+        float seaState = sampleSeaStateRelative(gridInstance, relativeX, relativeZ);
+        float totalAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState)
+                + OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
+        float crest = sampleDisplacement(gridInstance.getWaveInstance(), relativeX, relativeZ, seaState)
+                / Math.max(totalAmplitude, OceanSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
+
+        return OceanWaveUtility.resolveWhitecap(seaState, crest);
+    }
+
     // Update \\
 
     @Override
     protected void lateUpdate() {
 
-        WorldHandle activeWorld = worldManager.getActiveWorld();
+        WorldHandle activeWorldHandle = worldManager.getActiveWorld();
 
-        if (activeWorld == null)
+        if (activeWorldHandle == null)
             return;
 
-        if (activeWorld != waveWorldHandle)
-            resolveWaveSet(activeWorld);
+        if (activeWorldHandle != waveWorldHandle)
+            resolveWaveSet(activeWorldHandle);
 
         ObjectArrayList<GridInstance> grids = worldStreamManager.getGrids();
         Object[] elements = grids.elements();
@@ -116,42 +210,43 @@ public class WaveManager extends ManagerPackage {
             resolveGrid((GridInstance) elements[i]);
     }
 
-    private void resolveGrid(GridInstance grid) {
+    private void resolveGrid(GridInstance gridInstance) {
 
-        WaveInstance wave = grid.getWaveInstance();
-        long reference = grid.getActiveChunkCoordinate();
+        WaveInstance waveInstance = gridInstance.getWaveInstance();
+        long reference = gridInstance.getActiveChunkCoordinate();
         double originX = (double) Coordinate2Long.unpackX(reference) * EngineSetting.CHUNK_SIZE;
         double originZ = (double) Coordinate2Long.unpackY(reference) * EngineSetting.CHUNK_SIZE;
 
-        resolveWavePhases(wave, originX, originZ);
-        resolveNoiseOffset(wave, originX, originZ);
-        resolveCamera(grid, wave);
+        resolveWavePhases(waveInstance, originX, originZ);
+        resolveNoiseOffset(waveInstance, originX, originZ);
+        resolveCamera(gridInstance, waveInstance);
     }
 
     // Waves \\
 
-    private void resolveWaveSet(WorldHandle activeWorld) {
+    private void resolveWaveSet(WorldHandle activeWorldHandle) {
 
         Vector3 windDirection = windManager.getWindHandle().getGlobalWindDirection();
 
         double baseAngle = Math.atan2(windDirection.z, windDirection.x);
-        double worldWidthBlocks = activeWorld.getWorldScale().x;
-        double worldHeightBlocks = activeWorld.getWorldScale().y;
+        double worldWidthBlocks = activeWorldHandle.getWorldScale().x;
+        double worldHeightBlocks = activeWorldHandle.getWorldScale().y;
         float swellShareSum = 0f;
         float chopShareSum = 0f;
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
 
-            double angle = baseAngle + Math.toRadians(EngineSetting.OCEAN_WAVE_ANGLES_DEGREES[i]);
-            double targetWaveNumber = Math.PI * 2.0 / EngineSetting.OCEAN_WAVE_WAVELENGTHS_BLOCKS[i];
+            double angle = baseAngle + Math.toRadians(OceanSetting.OCEAN_WAVE_ANGLES_DEGREES[i]);
+            double targetWaveNumber = EngineSetting.FULL_TURN_RADIANS_DOUBLE
+                    / OceanSetting.OCEAN_WAVE_WAVELENGTHS_BLOCKS[i];
 
             waveVectorX[i] = snapToWrapPeriod(Math.cos(angle) * targetWaveNumber, worldWidthBlocks);
             waveVectorZ[i] = snapToWrapPeriod(Math.sin(angle) * targetWaveNumber, worldHeightBlocks);
 
             waveNumber[i] = Math.sqrt(waveVectorX[i] * waveVectorX[i] + waveVectorZ[i] * waveVectorZ[i]);
             waveAngularSpeed[i] = Math.sqrt(EngineSetting.GRAVITY_FORCE * waveNumber[i])
-                    * EngineSetting.OCEAN_WAVE_SPEED_SCALE;
-            waveShare[i] = EngineSetting.OCEAN_WAVE_AMPLITUDE_RATIOS[i];
+                    * OceanSetting.OCEAN_WAVE_SPEED_SCALE;
+            waveShare[i] = OceanSetting.OCEAN_WAVE_AMPLITUDE_RATIOS[i];
 
             if (isSwell(i))
                 swellShareSum += waveShare[i];
@@ -159,12 +254,12 @@ public class WaveManager extends ManagerPackage {
                 chopShareSum += waveShare[i];
         }
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++)
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++)
             waveShare[i] /= isSwell(i) ? swellShareSum : chopShareSum;
 
         resolveSeaNoise(windDirection, worldWidthBlocks, worldHeightBlocks);
 
-        waveWorldHandle = activeWorld;
+        waveWorldHandle = activeWorldHandle;
     }
 
     private void resolveSeaNoise(Vector3 windDirection, double worldWidthBlocks, double worldHeightBlocks) {
@@ -174,173 +269,178 @@ public class WaveManager extends ManagerPackage {
         driftDirectionX = horizontalLength > 0.0 ? windDirection.x / horizontalLength : 1.0;
         driftDirectionZ = horizontalLength > 0.0 ? windDirection.z / horizontalLength : 0.0;
 
-        noisePeriodX = Math.max(1, (int) Math.round(worldWidthBlocks / EngineSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
-        noisePeriodZ = Math.max(1, (int) Math.round(worldHeightBlocks / EngineSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
+        noisePeriodX = Math.max(1, (int) Math.round(worldWidthBlocks / OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
+        noisePeriodZ = Math.max(1, (int) Math.round(worldHeightBlocks / OceanSetting.OCEAN_SEA_NOISE_CELL_BLOCKS));
         noiseCellsPerBlockX = noisePeriodX / worldWidthBlocks;
         noiseCellsPerBlockZ = noisePeriodZ / worldHeightBlocks;
     }
 
     private double snapToWrapPeriod(double waveVectorComponent, double periodBlocks) {
 
-        double cyclesPerPeriod = Math.PI * 2.0 / periodBlocks;
+        double cyclesPerPeriod = EngineSetting.FULL_TURN_RADIANS_DOUBLE / periodBlocks;
 
         return Math.round(waveVectorComponent / cyclesPerPeriod) * cyclesPerPeriod;
     }
 
-    private void resolveWavePhases(WaveInstance wave, double originX, double originZ) {
+    private void resolveWavePhases(WaveInstance waveInstance, double originX, double originZ) {
 
         double elapsedSeconds = turbulenceManager.getElapsedSeconds();
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
 
             double phase = waveVectorX[i] * originX + waveVectorZ[i] * originZ
                     - waveAngularSpeed[i] * elapsedSeconds;
 
-            wave.setWavePhase(i, (float) (phase - Math.floor(phase / (Math.PI * 2.0)) * (Math.PI * 2.0)));
+            waveInstance.setWavePhase(i,
+                    (float) (phase - Math.floor(phase / EngineSetting.FULL_TURN_RADIANS_DOUBLE)
+                            * EngineSetting.FULL_TURN_RADIANS_DOUBLE));
         }
     }
 
-    private void resolveNoiseOffset(WaveInstance wave, double originX, double originZ) {
+    private void resolveNoiseOffset(WaveInstance waveInstance, double originX, double originZ) {
 
         double driftBlocks = turbulenceManager.getElapsedSeconds()
-                * EngineSetting.OCEAN_SEA_NOISE_DRIFT_BLOCKS_PER_SECOND;
+                * OceanSetting.OCEAN_SEA_NOISE_DRIFT_BLOCKS_PER_SECOND;
         double latticeX = (originX - driftDirectionX * driftBlocks) * noiseCellsPerBlockX;
         double latticeZ = (originZ - driftDirectionZ * driftBlocks) * noiseCellsPerBlockZ;
 
-        wave.setNoiseOffset(
+        waveInstance.setNoiseOffset(
                 (float) (latticeX - Math.floor(latticeX / noisePeriodX) * noisePeriodX),
                 (float) (latticeZ - Math.floor(latticeZ / noisePeriodZ) * noisePeriodZ));
     }
 
     private boolean isSwell(int waveIndex) {
-        return waveIndex < EngineSetting.OCEAN_WAVE_SWELL_COUNT;
+        return waveIndex < OceanSetting.OCEAN_WAVE_SWELL_COUNT;
     }
 
     // Camera \\
 
-    private void resolveCamera(GridInstance grid, WaveInstance wave) {
+    private void resolveCamera(GridInstance gridInstance, WaveInstance waveInstance) {
 
-        WindowInstance window = grid.getWindowInstance();
+        WindowInstance windowInstance = gridInstance.getWindowInstance();
         float tideSurfaceHeight = tideManager.getSurfaceHeightBlocks();
 
-        if (window == null || window.getActiveCamera() == null) {
-            wave.setCamera(false, tideSurfaceHeight, 0f);
+        if (windowInstance == null || windowInstance.getActiveCamera() == null) {
+            waveInstance.setCamera(false, tideSurfaceHeight, 0f);
             return;
         }
 
-        Vector3 cameraPosition = window.getActiveCamera().getPosition();
-        float oceanSurfaceHeight = sampleSurfaceHeightRelative(grid, cameraPosition.x, cameraPosition.z);
-        float submergedSurfaceHeight = resolveSubmergedSurface(grid, cameraPosition, oceanSurfaceHeight);
+        Vector3 cameraPosition = windowInstance.getActiveCamera().getPosition();
+        float oceanSurfaceHeight = sampleSurfaceHeightRelative(gridInstance, cameraPosition.x, cameraPosition.z);
+        float submergedSurfaceHeight = resolveSubmergedSurface(gridInstance, cameraPosition, oceanSurfaceHeight);
 
         if (Float.isNaN(submergedSurfaceHeight)) {
-            wave.setCamera(false, oceanSurfaceHeight, 0f);
+            waveInstance.setCamera(false, oceanSurfaceHeight, 0f);
             return;
         }
 
-        wave.setCamera(true, submergedSurfaceHeight, Math.max(0f, submergedSurfaceHeight - cameraPosition.y));
+        waveInstance.setCamera(true, submergedSurfaceHeight, Math.max(0f, submergedSurfaceHeight - cameraPosition.y));
     }
 
-    // The surface above a submerged position, or NaN when the position is not under water. A tidal column is
-    // under the waves wherever the wave surface passes over it, even inside an air block a trough left open.
-    private float resolveSubmergedSurface(GridInstance grid, Vector3 position, float oceanSurfaceHeight) {
+    private float resolveSubmergedSurface(GridInstance gridInstance, Vector3 position, float oceanSurfaceHeight) {
 
         int blockX = (int) Math.floor(position.x);
         int blockZ = (int) Math.floor(position.z);
         int totalY = (int) Math.floor(position.y);
 
         long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(
-                grid.getWorldHandle(),
+                gridInstance.getWorldHandle(),
                 Coordinate2Long.add(
-                        grid.getActiveChunkCoordinate(),
+                        gridInstance.getActiveChunkCoordinate(),
                         Math.floorDiv(blockX, EngineSetting.CHUNK_SIZE),
                         Math.floorDiv(blockZ, EngineSetting.CHUNK_SIZE)));
-        ChunkInstance chunk = grid.getActiveChunks().get(chunkCoordinate);
+        ChunkInstance chunkInstance = gridInstance.getActiveChunks().get(chunkCoordinate);
 
-        if (chunk == null)
-            return EngineSetting.LIQUID_NO_SURFACE;
+        if (chunkInstance == null)
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         float chunkLocalX = position.x - Math.floorDiv(blockX, EngineSetting.CHUNK_SIZE) * EngineSetting.CHUNK_SIZE;
         float chunkLocalZ = position.z - Math.floorDiv(blockZ, EngineSetting.CHUNK_SIZE) * EngineSetting.CHUNK_SIZE;
 
-        if (vehicleManager.isInsideHull(grid.getWorldHandle(), chunkCoordinate, chunkLocalX, position.y, chunkLocalZ))
-            return EngineSetting.LIQUID_NO_SURFACE;
+        if (vehicleManager.isInsideHull(gridInstance.getWorldHandle(), chunkCoordinate, chunkLocalX, position.y,
+                chunkLocalZ))
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         int localX = Math.floorMod(blockX, EngineSetting.CHUNK_SIZE);
         int localZ = Math.floorMod(blockZ, EngineSetting.CHUNK_SIZE);
         int waterY = LiquidColumnUtility.findWaterY(
-                chunk, blockManager, localX, totalY, localZ, tideManager.getSurfaceHeightBlocks());
+                chunkInstance, blockManager, localX, totalY, localZ, tideManager.getSurfaceHeightBlocks());
 
-        if (waterY == LiquidColumnUtility.NO_WATER)
-            return EngineSetting.LIQUID_NO_SURFACE;
+        if (waterY == EngineSetting.INDEX_NOT_FOUND)
+            return WorldSetting.LIQUID_NO_SURFACE;
 
-        float surfaceHeight = resolveWaterSurface(chunk, localX, waterY, localZ, oceanSurfaceHeight);
+        float surfaceHeight = resolveWaterSurface(chunkInstance, localX, waterY, localZ, oceanSurfaceHeight);
 
-        return position.y < surfaceHeight ? surfaceHeight : EngineSetting.LIQUID_NO_SURFACE;
+        return position.y < surfaceHeight ? surfaceHeight : WorldSetting.LIQUID_NO_SURFACE;
     }
 
-    // The surface of the liquid at waterY: the sea over a tidal block, the still surface over any other
     private float resolveWaterSurface(
-            ChunkInstance chunk,
+            ChunkInstance chunkInstance,
             int blockX,
             int waterY,
             int blockZ,
             float oceanSurfaceHeight) {
 
-        if (LiquidColumnUtility.isTidal(chunk, blockX, waterY, blockZ))
+        if (LiquidColumnUtility.isTidal(chunkInstance, blockX, waterY, blockZ))
             return oceanSurfaceHeight;
 
-        return LiquidColumnUtility.findSurfaceHeight(chunk, blockManager, blockX, waterY, blockZ);
+        return LiquidColumnUtility.findSurfaceHeight(chunkInstance, blockManager, blockX, waterY, blockZ);
     }
 
     // Sample \\
 
-    private float sampleSeaStateRelative(GridInstance grid, float relativeX, float relativeZ) {
+    private float sampleSeaStateRelative(GridInstance gridInstance, float relativeX, float relativeZ) {
 
-        WaveInstance wave = grid.getWaveInstance();
+        WaveInstance waveInstance = gridInstance.getWaveInstance();
 
-        float turbulence = grid.getTurbulenceInstance().sampleStrength(relativeX, relativeZ);
-        float exposure = grid.getExposureInstance().sample(relativeX, relativeZ);
+        float turbulence = gridInstance.getTurbulenceInstance().sampleStrength(relativeX, relativeZ);
+        float exposure = gridInstance.getExposureInstance().sample(relativeX, relativeZ);
         float noiseMultiplier = OceanWaveUtility.sampleSeaNoiseMultiplier(
-                relativeX * (float) noiseCellsPerBlockX + wave.getNoiseOffsetX(),
-                relativeZ * (float) noiseCellsPerBlockZ + wave.getNoiseOffsetZ(),
+                relativeX * (float) noiseCellsPerBlockX + waveInstance.getNoiseOffsetX(),
+                relativeZ * (float) noiseCellsPerBlockZ + waveInstance.getNoiseOffsetZ(),
                 noisePeriodX,
                 noisePeriodZ);
 
         return OceanWaveUtility.resolveSeaState(turbulence, noiseMultiplier, exposure);
     }
 
-    private float sampleDisplacement(WaveInstance wave, float relativeX, float relativeZ, float seaState) {
+    private float sampleDisplacement(WaveInstance waveInstance, float relativeX, float relativeZ, float seaState) {
 
         float chopAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState);
         float swellAmplitude = OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
         float displacement = 0f;
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
 
             float amplitude = (isSwell(i) ? swellAmplitude : chopAmplitude) * waveShare[i];
 
             displacement += amplitude * OceanWaveUtility.shape(
-                    resolveTheta(wave, i, relativeX, relativeZ),
-                    EngineSetting.OCEAN_WAVE_SHARPNESS,
+                    resolveTheta(waveInstance, i, relativeX, relativeZ),
+                    OceanSetting.OCEAN_WAVE_SHARPNESS,
                     shapeMean);
         }
 
         return displacement;
     }
 
-    private void sampleSlope(WaveInstance wave, float relativeX, float relativeZ, float seaState, Vector2 outSlope) {
+    private void sampleSlope(
+            WaveInstance waveInstance,
+            float relativeX,
+            float relativeZ,
+            float seaState,
+            Vector2 outSlope) {
 
         float chopAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState);
         float swellAmplitude = OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
         float slopeX = 0f;
         float slopeZ = 0f;
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
 
             float amplitude = (isSwell(i) ? swellAmplitude : chopAmplitude) * waveShare[i];
             float derivative = amplitude * OceanWaveUtility.shapeSlope(
-                    resolveTheta(wave, i, relativeX, relativeZ),
-                    EngineSetting.OCEAN_WAVE_SHARPNESS,
+                    resolveTheta(waveInstance, i, relativeX, relativeZ),
+                    OceanSetting.OCEAN_WAVE_SHARPNESS,
                     shapeMean);
 
             slopeX += derivative * (float) waveVectorX[i];
@@ -350,11 +450,8 @@ public class WaveManager extends ManagerPackage {
         outSlope.set(slopeX, slopeZ);
     }
 
-    // The surface's rise in y and the orbital current depthBlocks beneath it in x and z, in blocks per second.
-    // Every wave turns the water under it through a circle as it passes, forward under its crest and back under
-    // its trough, at the speed its own height sets, shrinking with depth by its wave number.
     private void sampleMotion(
-            WaveInstance wave,
+            WaveInstance waveInstance,
             float relativeX,
             float relativeZ,
             float seaState,
@@ -367,20 +464,20 @@ public class WaveManager extends ManagerPackage {
         float currentX = 0f;
         float currentZ = 0f;
 
-        for (int i = 0; i < EngineSetting.OCEAN_WAVE_COUNT; i++) {
+        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
 
             float amplitude = (isSwell(i) ? swellAmplitude : chopAmplitude) * waveShare[i];
-            float theta = resolveTheta(wave, i, relativeX, relativeZ);
+            float theta = resolveTheta(waveInstance, i, relativeX, relativeZ);
             float angularSpeed = (float) waveAngularSpeed[i];
 
             rise -= amplitude * angularSpeed
-                    * OceanWaveUtility.shapeSlope(theta, EngineSetting.OCEAN_WAVE_SHARPNESS, shapeMean);
+                    * OceanWaveUtility.shapeSlope(theta, OceanSetting.OCEAN_WAVE_SHARPNESS, shapeMean);
 
             if (waveNumber[i] <= 0.0)
                 continue;
 
             float orbital = amplitude * angularSpeed
-                    * OceanWaveUtility.shape(theta, EngineSetting.OCEAN_WAVE_SHARPNESS, shapeMean)
+                    * OceanWaveUtility.shape(theta, OceanSetting.OCEAN_WAVE_SHARPNESS, shapeMean)
                     * (float) (Math.exp(-waveNumber[i] * depthBlocks) / waveNumber[i]);
 
             currentX += orbital * (float) waveVectorX[i];
@@ -390,17 +487,17 @@ public class WaveManager extends ManagerPackage {
         outMotion.set(currentX, rise, currentZ);
     }
 
-    private float resolveTheta(WaveInstance wave, int waveIndex, float relativeX, float relativeZ) {
+    private float resolveTheta(WaveInstance waveInstance, int waveIndex, float relativeX, float relativeZ) {
         return (float) waveVectorX[waveIndex] * relativeX + (float) waveVectorZ[waveIndex] * relativeZ
-                + wave.getWavePhase(waveIndex);
+                + waveInstance.getWavePhase(waveIndex);
     }
 
-    private float sampleSurfaceHeightRelative(GridInstance grid, float relativeX, float relativeZ) {
+    private float sampleSurfaceHeightRelative(GridInstance gridInstance, float relativeX, float relativeZ) {
 
-        float seaState = sampleSeaStateRelative(grid, relativeX, relativeZ);
+        float seaState = sampleSeaStateRelative(gridInstance, relativeX, relativeZ);
 
         return tideManager.getSurfaceHeightBlocks()
-                + sampleDisplacement(grid.getWaveInstance(), relativeX, relativeZ, seaState);
+                + sampleDisplacement(gridInstance.getWaveInstance(), relativeX, relativeZ, seaState);
     }
 
     // Grid \\
@@ -413,104 +510,15 @@ public class WaveManager extends ManagerPackage {
         return (double) Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE + localZ;
     }
 
-    // On-Demand \\
-
-    // The surface of the liquid a chunk-local position's column holds at waterY: the live sea over a tidal block,
-    // the bare tide while no grid streams the chunk, and the still surface over any other liquid
-    public float sampleWaterSurface(
-            ChunkInstance chunk,
-            long chunkCoordinate,
-            int blockX,
-            int waterY,
-            int blockZ,
-            float localX,
-            float localZ) {
-
-        GridInstance grid = worldStreamManager.getGridForChunk(chunkCoordinate);
-        float oceanSurfaceHeight = grid == null
-                ? tideManager.getSurfaceHeightBlocks()
-                : sampleSurfaceHeightBlocks(
-                        grid,
-                        toWorldBlockX(chunkCoordinate, localX),
-                        toWorldBlockZ(chunkCoordinate, localZ));
-
-        return resolveWaterSurface(chunk, blockX, waterY, blockZ, oceanSurfaceHeight);
-    }
-
-    // The sea's rise and current at a chunk-local position depthBlocks under its surface; still while no grid
-    // streams the chunk
-    public void sampleSurfaceMotion(
-            long chunkCoordinate,
-            float localX,
-            float localZ,
-            float depthBlocks,
-            Vector3 outMotion) {
-
-        GridInstance grid = worldStreamManager.getGridForChunk(chunkCoordinate);
-
-        if (grid == null) {
-            outMotion.set(0f, 0f, 0f);
-            return;
-        }
-
-        float relativeX = turbulenceManager.toRelativeX(grid, toWorldBlockX(chunkCoordinate, localX));
-        float relativeZ = turbulenceManager.toRelativeZ(grid, toWorldBlockZ(chunkCoordinate, localZ));
-
-        sampleMotion(
-                grid.getWaveInstance(),
-                relativeX,
-                relativeZ,
-                sampleSeaStateRelative(grid, relativeX, relativeZ),
-                Math.max(0f, depthBlocks),
-                outMotion);
-    }
-
-    public float sampleSurfaceHeightBlocks(GridInstance grid, double worldBlockX, double worldBlockZ) {
-        return sampleSurfaceHeightRelative(
-                grid,
-                turbulenceManager.toRelativeX(grid, worldBlockX),
-                turbulenceManager.toRelativeZ(grid, worldBlockZ));
-    }
-
-    public void sampleSurfaceSlope(GridInstance grid, double worldBlockX, double worldBlockZ, Vector2 outSlope) {
-
-        float relativeX = turbulenceManager.toRelativeX(grid, worldBlockX);
-        float relativeZ = turbulenceManager.toRelativeZ(grid, worldBlockZ);
-
-        sampleSlope(
-                grid.getWaveInstance(),
-                relativeX,
-                relativeZ,
-                sampleSeaStateRelative(grid, relativeX, relativeZ),
-                outSlope);
-    }
-
-    public float sampleSeaState(GridInstance grid, double worldBlockX, double worldBlockZ) {
-        return sampleSeaStateRelative(
-                grid,
-                turbulenceManager.toRelativeX(grid, worldBlockX),
-                turbulenceManager.toRelativeZ(grid, worldBlockZ));
-    }
-
-    public float sampleWhitecap(GridInstance grid, double worldBlockX, double worldBlockZ) {
-
-        float relativeX = turbulenceManager.toRelativeX(grid, worldBlockX);
-        float relativeZ = turbulenceManager.toRelativeZ(grid, worldBlockZ);
-        float seaState = sampleSeaStateRelative(grid, relativeX, relativeZ);
-        float totalAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState)
-                + OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
-        float crest = sampleDisplacement(grid.getWaveInstance(), relativeX, relativeZ, seaState)
-                / Math.max(totalAmplitude, EngineSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
-
-        return OceanWaveUtility.resolveWhitecap(seaState, crest);
-    }
-
     // Grid Factory \\
 
     public WaveInstance createWaveInstance() {
-        WaveInstance instance = create(WaveInstance.class);
-        instance.constructor();
-        return instance;
+
+        WaveInstance waveInstance = create(WaveInstance.class);
+
+        waveInstance.constructor();
+
+        return waveInstance;
     }
 
     // Accessible \\

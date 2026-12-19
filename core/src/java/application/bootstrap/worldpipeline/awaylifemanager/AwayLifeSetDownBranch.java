@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
@@ -143,7 +144,7 @@ class AwayLifeSetDownBranch extends BranchPackage {
                     worldHandle,
                     frameChunk,
                     thing.getItemDefinitionHandle(),
-                    EngineSetting.DEFAULT_BLOCK_ORIENTATION,
+                    WorldSetting.DEFAULT_BLOCK_ORIENTATION,
                     (originX + ConstructPlacementUtility.rotateX(cellX, cellZ, turns)) * resolution,
                     (at.getAnchorY() + construct.getFloorCellY(cell)) * resolution,
                     (originZ + ConstructPlacementUtility.rotateZ(cellX, cellZ, turns)) * resolution,

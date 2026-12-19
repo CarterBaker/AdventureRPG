@@ -2,6 +2,7 @@ package editor.bootstrap.constructeditorpipeline.connectionsmanager;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorRole;
 import application.bootstrap.worldpipeline.construct.ConstructConnectorStruct;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -452,7 +453,7 @@ public class ConnectionsManager extends ManagerPackage {
         String name = resolveFreeName(connectors, prefix);
         String socket = connectors.length > 0
                 ? connectors[0].getSocket()
-                : EngineSetting.DEFAULT_CONSTRUCT_CONNECTOR_SOCKET;
+                : WorldSetting.DEFAULT_CONSTRUCT_CONNECTOR_SOCKET;
         ArpgObjectStruct connectorArpg = new ArpgObjectStruct();
         ArpgArrayStruct offsetArpg = new ArpgArrayStruct();
 

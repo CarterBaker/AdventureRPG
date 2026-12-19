@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.coveringmanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.covering.CoveringHandle;
 import application.bootstrap.worldpipeline.util.CoverageUtility;
 import engine.graphics.color.PackedColorUtility;
@@ -33,7 +34,7 @@ public class CoveringManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> coveringName2CoveringID;
     private ObjectArrayList<CoveringHandle> coveringID2CoveringHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -55,6 +56,7 @@ public class CoveringManager extends ManagerPackage {
 
     @Override
     protected void awake() {
+
         internalLoader.requestAll();
         coveringBufferSystem.pushCoveringTable(coveringID2CoveringHandle);
         dynamicGeometryManager.bindCoveringManager(this);
@@ -64,7 +66,7 @@ public class CoveringManager extends ManagerPackage {
 
     short registerCoveringName(String coveringName) {
         return (short) RegistryUtility.registerID(
-                coveringName2CoveringID, coveringID2CoveringHandle, coveringName, EngineSetting.COVERING_ID_COUNT);
+                coveringName2CoveringID, coveringID2CoveringHandle, coveringName, WorldSetting.COVERING_ID_COUNT);
     }
 
     void addCoveringHandle(CoveringHandle coveringHandle) {
@@ -86,7 +88,6 @@ public class CoveringManager extends ManagerPackage {
 
     // Coverage \\
 
-    // A named covering at a level, packed for a coverage palette, refused naming its owner when it cannot grow there
     public short resolveCoverage(String coveringName, int level, short hostBlockID, String ownerName) {
 
         CoveringHandle coveringHandle = getCoveringHandleFromCoveringName(coveringName);
@@ -95,16 +96,13 @@ public class CoveringManager extends ManagerPackage {
             throwException("\"" + ownerName + "\" lays covering \"" + coveringName
                     + "\" over a block it does not name among its \"hosts\".");
 
-        if (level < 1 || level > CoverageUtility.LEVEL_MAX)
+        if (level < 1 || level > WorldSetting.COVERAGE_LEVEL_MAX)
             throwException("\"" + ownerName + "\" lays covering \"" + coveringName + "\" at level " + level
-                    + " — a covering's level lies between 1 and " + CoverageUtility.LEVEL_MAX + ".");
+                    + " — a covering's level lies between 1 and " + WorldSetting.COVERAGE_LEVEL_MAX + ".");
 
         return CoverageUtility.pack(coveringHandle.getCoveringID(), level);
     }
 
-    // A face's color with its coverage laid over it by the share of its tile it shows at its level, tinted as far
-    // as each of its texels takes a tint — the same approximation the surface shader draws distant faces with. An
-    // upright face only shows a covering that has side tiles
     public int resolveCoveredColor(int faceColor, short coverage, int tint, boolean side) {
 
         CoveringHandle coveringHandle = getCoveringHandleFromCoverage(coverage);
@@ -112,18 +110,17 @@ public class CoveringManager extends ManagerPackage {
         if (coveringHandle == null || (side && !coveringHandle.hasSide()))
             return faceColor;
 
-        TextureRevealStruct reveal = side ? coveringHandle.getSideReveal() : coveringHandle.getTopReveal();
-        int coveringColor = resolveRevealColor(reveal, tint, coveringHandle.getTintStrength());
+        TextureRevealStruct textureRevealStruct = side ? coveringHandle.getSideReveal() : coveringHandle.getTopReveal();
+        int coveringColor = resolveRevealColor(textureRevealStruct, tint, coveringHandle.getTintStrength());
 
         return PackedColorUtility.mix(
-                faceColor, coveringColor, reveal.getLevelShare(CoverageUtility.getLevel(coverage)));
+                faceColor, coveringColor, textureRevealStruct.getLevelShare(CoverageUtility.getLevel(coverage)));
     }
 
-    // The average a tile shows, its tintable part carried toward the tint as far as the covering takes one
-    private int resolveRevealColor(TextureRevealStruct reveal, int tint, float tintStrength) {
+    private int resolveRevealColor(TextureRevealStruct textureRevealStruct, int tint, float tintStrength) {
 
-        int revealColor = reveal.getRevealColor();
-        int tintableColor = reveal.getTintableColor();
+        int revealColor = textureRevealStruct.getRevealColor();
+        int tintableColor = textureRevealStruct.getTintableColor();
 
         return PackedColorUtility.pack(
                 resolveRevealChannel(
@@ -141,7 +138,6 @@ public class CoveringManager extends ManagerPackage {
         return reveal + tintStrength * tintable * (tint / EngineSetting.COLOR_CHANNEL_BYTE_MAX - 1f);
     }
 
-    // The covering a packed coverage carries, null when it is bare
     public CoveringHandle getCoveringHandleFromCoverage(short coverage) {
 
         if (!CoverageUtility.isCovered(coverage))
@@ -156,35 +152,34 @@ public class CoveringManager extends ManagerPackage {
         return findCoveringHandle(coveringName) != null;
     }
 
-    // A loaded covering by name, null when none carries it — never loads, so any thread may ask
     public CoveringHandle findCoveringHandle(String coveringName) {
         return RegistryUtility.getHandle(coveringName2CoveringID, coveringID2CoveringHandle, coveringName);
     }
 
     public CoveringHandle getCoveringHandleFromCoveringName(String coveringName) {
 
-        CoveringHandle handle = findCoveringHandle(coveringName);
+        CoveringHandle coveringHandle = findCoveringHandle(coveringName);
 
-        if (handle == null) {
+        if (coveringHandle == null) {
             request(coveringName);
-            handle = findCoveringHandle(coveringName);
+            coveringHandle = findCoveringHandle(coveringName);
         }
 
-        if (handle == null)
+        if (coveringHandle == null)
             throwException("Covering \"" + coveringName
                     + "\" was not registered after its on-demand load completed — "
                     + "check for a resource-name/path mismatch in the covering directory.");
 
-        return handle;
+        return coveringHandle;
     }
 
     public CoveringHandle getCoveringHandleFromCoveringID(int coveringID) {
 
-        CoveringHandle handle = RegistryUtility.getHandle(coveringID2CoveringHandle, coveringID);
+        CoveringHandle coveringHandle = RegistryUtility.getHandle(coveringID2CoveringHandle, coveringID);
 
-        if (handle == null)
+        if (coveringHandle == null)
             throwException("No handle registered for covering ID: " + coveringID);
 
-        return handle;
+        return coveringHandle;
     }
 }

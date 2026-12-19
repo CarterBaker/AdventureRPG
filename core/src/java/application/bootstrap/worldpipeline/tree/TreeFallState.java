@@ -9,9 +9,9 @@ public enum TreeFallState {
      * breaks into the logs and seeds it drops.
      */
 
-    BUILDING, // The piece's geometry is being built; the standing tree is still drawn whole
-    WAITING, // The piece is built and the stump it leaves is being drawn; the standing tree is still drawn whole
-    FALLING, // Toppling about its cut, or dropping straight down
-    RESTING, // Lying where it landed before it breaks apart
-    DONE // Broken into its drops and gone
+    BUILDING,
+    WAITING,
+    FALLING,
+    RESTING,
+    DONE
 }

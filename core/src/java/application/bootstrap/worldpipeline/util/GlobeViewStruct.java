@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
 import engine.assets.camera.CameraInstance;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
 import engine.util.mathematics.vectors.Vector3Double;
@@ -35,25 +36,24 @@ public class GlobeViewStruct extends StructPackage {
 
     // Camera \\
 
-    // The camera's place and axes, read off its pick rays through the window's middle and edges
-    public void resolveCamera(CameraInstance camera) {
+    public void resolveCamera(CameraInstance cameraInstance) {
 
-        camera.getPickRay(0f, 0f, rayOrigin, forward);
-        camera.getPickRay(1f, 0f, rayOrigin, rayDirection);
+        cameraInstance.getPickRay(0f, 0f, rayOrigin, forward);
+        cameraInstance.getPickRay(1f, 0f, rayOrigin, rayDirection);
         stretchToForward(rayDirection, right);
-        camera.getPickRay(0f, 1f, rayOrigin, rayDirection);
+        cameraInstance.getPickRay(0f, 1f, rayOrigin, rayDirection);
         stretchToForward(rayDirection, up);
         position.set(rayOrigin);
     }
 
-    public void copy(GlobeViewStruct other) {
-        position.set(other.position);
-        forward.set(other.forward);
-        right.set(other.right);
-        up.set(other.up);
+    public void copy(GlobeViewStruct otherGlobeViewStruct) {
+
+        position.set(otherGlobeViewStruct.position);
+        forward.set(otherGlobeViewStruct.forward);
+        right.set(otherGlobeViewStruct.right);
+        up.set(otherGlobeViewStruct.up);
     }
 
-    // A unit ray stretched to stand one forward unit ahead, the forward axis taken off it
     private void stretchToForward(Vector3 ray, Vector3 out) {
 
         float along = ray.x * forward.x + ray.y * forward.y + ray.z * forward.z;
@@ -63,9 +63,6 @@ public class GlobeViewStruct extends StructPackage {
 
     // Strike \\
 
-    // The unit direction where a window position's ray first meets the ball, false when it misses: the ray cast
-    // from the camera's place along forward plus the position's offset along the side axes, exactly as the shader
-    // casts it, so a click strikes the very texel drawn under it
     public boolean strike(float ndcX, float ndcY, Vector3Double out) {
 
         double rayX = forward.x + ndcX * right.x + ndcY * up.x;
@@ -99,7 +96,6 @@ public class GlobeViewStruct extends StructPackage {
 
     // Project \\
 
-    // Where a point falls in a window of the size given, in pixels with y up; false behind the camera
     public boolean project(double x, double y, double z, float width, float height) {
 
         double offsetX = x - position.x;
@@ -115,13 +111,12 @@ public class GlobeViewStruct extends StructPackage {
         double along = (offsetX * up.x + offsetY * up.y + offsetZ * up.z)
                 / (depth * (up.x * up.x + up.y * up.y + up.z * up.z));
 
-        this.projectedX = (float) ((across + 1.0) * 0.5 * width);
-        this.projectedY = (float) ((along + 1.0) * 0.5 * height);
+        this.projectedX = (float) ((across + 1.0) * EngineSetting.HALF_DOUBLE * width);
+        this.projectedY = (float) ((along + 1.0) * EngineSetting.HALF_DOUBLE * height);
 
         return true;
     }
 
-    // Where a unit direction on the ball falls, false on the ball's far side or behind the camera
     public boolean projectSurface(double x, double y, double z, float width, float height) {
 
         double facing = x * (position.x - x) + y * (position.y - y) + z * (position.z - z);
@@ -135,9 +130,9 @@ public class GlobeViewStruct extends StructPackage {
         return Math.sqrt(square(x - position.x) + square(y - position.y) + square(z - position.z));
     }
 
-    // The span one window pixel covers at a distance from the camera, in globe radii
     public double resolveSpanPerPixel(double distance, float height) {
-        return 2.0 * distance * Math.sqrt(up.x * up.x + up.y * up.y + up.z * up.z) / height;
+        return EngineSetting.HALVES_PER_WHOLE_DOUBLE * distance * Math.sqrt(up.x * up.x + up.y * up.y + up.z * up.z)
+                / height;
     }
 
     public double getCameraDistance() {

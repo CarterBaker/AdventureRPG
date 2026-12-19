@@ -18,8 +18,8 @@ public class GridSlotHandle extends HandlePackage {
 
     // Identity
     private long gridCoordinate;
-    private UBOInstance slotUBO;
-    private GridSlotDetailLevel detailLevel;
+    private UBOInstance slotUBOInstance;
+    private GridSlotDetailLevel gridSlotDetailLevel;
     private GridInstance gridInstance;
 
     // Chunk culling
@@ -37,21 +37,21 @@ public class GridSlotHandle extends HandlePackage {
 
     public void constructor(
             long gridCoordinate,
-            UBOInstance slotUBO,
+            UBOInstance slotUBOInstance,
             float chunkDistanceFromCenter,
             float chunkAngleFromCenter,
             float megaDistanceFromCenter,
             float megaAngleFromCenter,
-            GridSlotDetailLevel detailLevel,
+            GridSlotDetailLevel gridSlotDetailLevel,
             GridInstance gridInstance) {
 
         this.gridCoordinate = gridCoordinate;
-        this.slotUBO = slotUBO;
+        this.slotUBOInstance = slotUBOInstance;
         this.chunkDistanceFromCenter = chunkDistanceFromCenter;
         this.chunkAngleFromCenter = chunkAngleFromCenter;
         this.megaDistanceFromCenter = megaDistanceFromCenter;
         this.megaAngleFromCenter = megaAngleFromCenter;
-        this.detailLevel = detailLevel;
+        this.gridSlotDetailLevel = gridSlotDetailLevel;
         this.gridInstance = gridInstance;
         this.coveredSlots = new ObjectArrayList<>();
     }
@@ -59,7 +59,9 @@ public class GridSlotHandle extends HandlePackage {
     // Computed Coordinate Lookups \\
 
     public long getChunkCoordinate() {
+
         long raw = Coordinate2Long.add(gridInstance.getActiveChunkCoordinate(), gridCoordinate);
+
         return WorldWrapUtility.wrapAroundWorld(gridInstance.getWorldHandle(), raw);
     }
 
@@ -74,7 +76,7 @@ public class GridSlotHandle extends HandlePackage {
     }
 
     public UBOInstance getSlotUBO() {
-        return slotUBO;
+        return slotUBOInstance;
     }
 
     public float getChunkDistanceFromCenter() {
@@ -94,7 +96,7 @@ public class GridSlotHandle extends HandlePackage {
     }
 
     public GridSlotDetailLevel getDetailLevel() {
-        return detailLevel;
+        return gridSlotDetailLevel;
     }
 
     public ObjectArrayList<GridSlotHandle> getCoveredSlots() {

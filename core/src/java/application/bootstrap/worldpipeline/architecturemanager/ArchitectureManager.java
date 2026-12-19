@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.architecturemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -74,10 +75,10 @@ public class ArchitectureManager extends ManagerPackage {
     // A block slot's ID, registered on first use; a slot is named as its group and its place, "group/place"
     public short registerBlockSlotName(String blockSlotName, String ownerName) {
 
-        int separator = blockSlotName.indexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR);
+        int separator = blockSlotName.indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR);
 
         if (separator <= 0 || separator == blockSlotName.length() - 1
-                || blockSlotName.indexOf(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR, separator + 1) >= 0)
+                || blockSlotName.indexOf(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR, separator + 1) >= 0)
             throwException("\"" + ownerName + "\" names block slot \"" + blockSlotName
                     + "\" — a block slot is named as its group and its place, \"group/place\".");
 

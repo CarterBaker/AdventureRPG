@@ -16,6 +16,7 @@ import application.bootstrap.shaderpipeline.texture.TextureMapType;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texture.TextureSourceStruct;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.graphics.color.PackedColorUtility;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
@@ -591,7 +592,7 @@ public class TextureBakeUtility extends EngineUtility {
     private static float measureCoverage(byte[] map, float scale) {
 
         int texels = map.length / EngineSetting.COLOR_CHANNEL_COUNT;
-        float cutoff = EngineSetting.COVERAGE_ALPHA_CUTOFF * EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        float cutoff = WorldSetting.COVERAGE_ALPHA_CUTOFF * EngineSetting.COLOR_CHANNEL_BYTE_MAX;
         int covered = 0;
 
         for (int t = EngineSetting.COLOR_CHANNEL_COUNT - 1; t < map.length; t += EngineSetting.COLOR_CHANNEL_COUNT)
@@ -697,7 +698,7 @@ public class TextureBakeUtility extends EngineUtility {
         int width = measured != null ? measured.getWidth() : size;
         int height = measured != null ? measured.getHeight() : size;
 
-        int levelMax = EngineSetting.COVERAGE_LEVEL_MAX;
+        int levelMax = WorldSetting.COVERAGE_LEVEL_MAX;
         int channelMax = EngineSetting.PACKED_COLOR_CHANNEL_MASK;
         int[] firstShownCounts = new int[levelMax + 1];
 
@@ -715,7 +716,7 @@ public class TextureBakeUtility extends EngineUtility {
                 int argb = albedo != null ? albedo.getRGB(x, y) : albedoFallback;
                 int alpha = (argb >>> EngineSetting.PACKED_COLOR_ALPHA_SHIFT) & channelMax;
 
-                if (alpha / EngineSetting.COLOR_CHANNEL_BYTE_MAX < EngineSetting.COVERAGE_ALPHA_CUTOFF)
+                if (alpha / EngineSetting.COLOR_CHANNEL_BYTE_MAX < WorldSetting.COVERAGE_ALPHA_CUTOFF)
                     continue;
 
                 int growthValue = PackedColorUtility.red(growth != null
@@ -771,7 +772,7 @@ public class TextureBakeUtility extends EngineUtility {
         float chroma = (max - min) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
 
         return 1f - SkyColorUtility.smoothstep(
-                EngineSetting.COVERAGE_TINT_CHROMA_LOW, EngineSetting.COVERAGE_TINT_CHROMA_HIGH, chroma);
+                WorldSetting.COVERAGE_TINT_CHROMA_LOW, WorldSetting.COVERAGE_TINT_CHROMA_HIGH, chroma);
     }
 
     // Files \\
@@ -842,7 +843,7 @@ public class TextureBakeUtility extends EngineUtility {
         ArpgObjectStruct arpg = new ArpgObjectStruct();
         ArpgArrayStruct shares = new ArpgArrayStruct();
 
-        for (int level = 0; level <= EngineSetting.COVERAGE_LEVEL_MAX; level++)
+        for (int level = 0; level <= WorldSetting.COVERAGE_LEVEL_MAX; level++)
             shares.add(textureRevealStruct.getLevelShare(level));
 
         arpg.add(ShaderSetting.TEXTURE_BAKE_KEY_SHARES, shares);
@@ -868,7 +869,7 @@ public class TextureBakeUtility extends EngineUtility {
     public static TextureRevealStruct readReveal(ArpgObjectStruct revealArpg) {
 
         ArpgArrayStruct sharesArray = ArpgUtility.validateArray(revealArpg, ShaderSetting.TEXTURE_BAKE_KEY_SHARES,
-                EngineSetting.COVERAGE_LEVEL_MAX + 1);
+                WorldSetting.COVERAGE_LEVEL_MAX + 1);
         float[] shares = new float[sharesArray.size()];
 
         for (int level = 0; level < shares.length; level++)

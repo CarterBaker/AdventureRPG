@@ -6,6 +6,7 @@ import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeFallInstance;
 import application.bootstrap.worldpipeline.tree.TreeFallState;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
@@ -45,7 +46,7 @@ public class TreeFallRenderSystem extends SystemPackage {
     // Scratch
     private Matrix4 fallMatrix;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -59,6 +60,7 @@ public class TreeFallRenderSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.renderManager = get(RenderManager.class);
         this.materialManager = get(MaterialManager.class);
         this.itemModelManager = get(ItemModelManager.class);
@@ -69,8 +71,8 @@ public class TreeFallRenderSystem extends SystemPackage {
     protected void awake() {
 
         // Material
-        this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_BARK_FALLING_MATERIAL);
-        this.leafMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_LEAF_FALLING_MATERIAL);
+        this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.TREE_BARK_FALLING_MATERIAL);
+        this.leafMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.TREE_LEAF_FALLING_MATERIAL);
     }
 
     // Render \\
@@ -78,49 +80,50 @@ public class TreeFallRenderSystem extends SystemPackage {
     public void pushFallingTrees(
             WorldHandle worldHandle,
             long viewerChunkCoordinate,
-            FBOInstance targetFbo,
-            WindowInstance window) {
+            FBOInstance targetFBOInstance,
+            WindowInstance windowInstance) {
 
         ObjectArrayList<TreeFallInstance> falls = treeFallBranch.getFalls();
 
         for (int i = 0; i < falls.size(); i++) {
 
-            TreeFallInstance fall = falls.get(i);
-            TreeInstance tree = fall.getTree();
+            TreeFallInstance treeFallInstance = falls.get(i);
+            TreeInstance treeInstance = treeFallInstance.getTree();
 
-            if (tree.getWorldHandle() != worldHandle
-                    || fall.getState() == TreeFallState.BUILDING || fall.getState() == TreeFallState.WAITING
-                    || fall.getState() == TreeFallState.DONE)
+            if (treeInstance.getWorldHandle() != worldHandle
+                    || treeFallInstance.getState() == TreeFallState.BUILDING
+                    || treeFallInstance.getState() == TreeFallState.WAITING
+                    || treeFallInstance.getState() == TreeFallState.DONE)
                 continue;
 
             long originX = (long) Coordinate2Long.unpackX(viewerChunkCoordinate) * chunkSize;
             long originZ = (long) Coordinate2Long.unpackY(viewerChunkCoordinate) * chunkSize;
 
-            fall.composeMatrix(
-                    WorldWrapUtility.wrappedBlockDeltaX(worldHandle, tree.getAnchorX(), originX)
-                            + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
-                    tree.getBaseY(),
-                    WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, tree.getAnchorZ(), originZ)
-                            + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
+            treeFallInstance.composeMatrix(
+                    WorldWrapUtility.wrappedBlockDeltaX(worldHandle, treeInstance.getAnchorX(), originX)
+                            + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
+                    treeInstance.getBaseY(),
+                    WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, treeInstance.getAnchorZ(), originZ)
+                            + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
                     fallMatrix);
 
-            pushMeshes(fall.getBarkMeshes(), barkMaterialID, targetFbo, window);
-            pushMeshes(fall.getLeafMeshes(), leafMaterialID, targetFbo, window);
+            pushMeshes(treeFallInstance.getBarkMeshes(), barkMaterialID, targetFBOInstance, windowInstance);
+            pushMeshes(treeFallInstance.getLeafMeshes(), leafMaterialID, targetFBOInstance, windowInstance);
         }
     }
 
     private void pushMeshes(
             ObjectArrayList<MeshInstance> meshes,
             int materialID,
-            FBOInstance targetFbo,
-            WindowInstance window) {
-
+            FBOInstance targetFBOInstance,
+            WindowInstance windowInstance) {
         for (int i = 0; i < meshes.size(); i++) {
 
-            ModelInstance model = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
+            ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
 
-            model.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, fallMatrix);
-            renderManager.pushRenderCall(model, targetFbo, EngineSetting.EQUIPMENT_RENDER_DEPTH, window);
+            modelInstance.getMaterial().setUniform(EngineSetting.UNIFORM_ITEM_MODEL, fallMatrix);
+            renderManager.pushRenderCall(modelInstance, targetFBOInstance, EngineSetting.EQUIPMENT_RENDER_DEPTH,
+                    windowInstance);
         }
     }
 }

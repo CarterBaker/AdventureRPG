@@ -2,8 +2,8 @@ package application.bootstrap.mappipeline.map;
 
 import application.bootstrap.worldpipeline.util.GlobeViewStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
-
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class MapViewStruct extends StructPackage {
@@ -33,7 +33,7 @@ public class MapViewStruct extends StructPackage {
     private boolean showingWeather;
 
     // Globe
-    private final GlobeViewStruct globeView = new GlobeViewStruct();
+    private final GlobeViewStruct globeViewStruct = new GlobeViewStruct();
 
     // Draws
     private final ObjectArrayList<MapDrawStruct> draws = new ObjectArrayList<>();
@@ -59,11 +59,13 @@ public class MapViewStruct extends StructPackage {
     }
 
     public void setOverlays(boolean showingDayNight, boolean showingWeather) {
+
         this.showingDayNight = showingDayNight;
         this.showingWeather = showingWeather;
     }
 
     public void beginDraws(int level) {
+
         this.level = level;
         this.drawCount = 0;
     }
@@ -79,19 +81,19 @@ public class MapViewStruct extends StructPackage {
     // Conversion — view pixels, y up, to world blocks and back \\
 
     public double screenToWorldX(float screenX) {
-        return centerX + (screenX - width * 0.5) * blocksPerPixel;
+        return centerX + (screenX - width * EngineSetting.HALF_DOUBLE) * blocksPerPixel;
     }
 
     public double screenToWorldZ(float screenY) {
-        return centerZ - (screenY - height * 0.5) * blocksPerPixel;
+        return centerZ - (screenY - height * EngineSetting.HALF_DOUBLE) * blocksPerPixel;
     }
 
     public float worldToScreenX(double worldX) {
-        return (float) ((worldX - centerX) / blocksPerPixel + width * 0.5);
+        return (float) ((worldX - centerX) / blocksPerPixel + width * EngineSetting.HALF_DOUBLE);
     }
 
     public float worldToScreenY(double worldZ) {
-        return (float) (height * 0.5 - (worldZ - centerZ) / blocksPerPixel);
+        return (float) (height * EngineSetting.HALF_DOUBLE - (worldZ - centerZ) / blocksPerPixel);
     }
 
     // Accessible \\
@@ -141,6 +143,6 @@ public class MapViewStruct extends StructPackage {
     }
 
     public GlobeViewStruct getGlobeView() {
-        return globeView;
+        return globeViewStruct;
     }
 }

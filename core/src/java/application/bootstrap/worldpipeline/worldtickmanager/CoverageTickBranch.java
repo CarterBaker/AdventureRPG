@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.worldtickmanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
@@ -61,7 +62,7 @@ public class CoverageTickBranch extends BranchPackage {
     private int quadrantCursor;
     private long passCount;
 
-    // Scratch — the subchunks a tick touched in the chunk it ticks, and in a neighbour a seed crossed into
+    // Scratch
     private boolean[] touchedSubChunks;
     private boolean[] touchedNeighborSubChunks;
 
@@ -71,14 +72,14 @@ public class CoverageTickBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.intervalFrames = EngineSetting.COVERAGE_TICK_INTERVAL_FRAMES;
-        this.samplesPerSubChunk = EngineSetting.COVERAGE_TICK_SAMPLES_PER_SUBCHUNK;
+        this.intervalFrames = WorldSetting.COVERAGE_TICK_INTERVAL_FRAMES;
+        this.samplesPerSubChunk = WorldSetting.COVERAGE_TICK_SAMPLES_PER_SUBCHUNK;
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.worldHeight = EngineSetting.WORLD_HEIGHT;
         this.generationDataIndex = ChunkData.GENERATION_DATA.index;
 
         // State
-        this.frameCounter = EngineSetting.COVERAGE_TICK_PHASE_FRAMES;
+        this.frameCounter = WorldSetting.COVERAGE_TICK_PHASE_FRAMES;
         this.quadrantCursor = 0;
         this.passCount = 0L;
 
@@ -107,6 +108,7 @@ public class CoverageTickBranch extends BranchPackage {
             return false;
 
         frameCounter = 0;
+
         return true;
     }
 
@@ -115,6 +117,7 @@ public class CoverageTickBranch extends BranchPackage {
     public void tick() {
 
         TickQuadrant quadrant = TickQuadrant.VALUES[quadrantCursor];
+
         quadrantCursor = (quadrantCursor + 1) % TickQuadrant.VALUES.length;
         passCount++;
 
@@ -126,75 +129,75 @@ public class CoverageTickBranch extends BranchPackage {
             tickGrid((GridInstance) elements[i], quadrant);
     }
 
-    private void tickGrid(GridInstance grid, TickQuadrant quadrant) {
+    private void tickGrid(GridInstance gridInstance, TickQuadrant quadrant) {
 
-        long[] loadOrder = grid.getLoadOrder();
-        int immediateSlotCount = grid.getImmediateSlotCount();
-        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = grid.getActiveChunks();
+        long[] loadOrder = gridInstance.getLoadOrder();
+        int immediateSlotCount = gridInstance.getImmediateSlotCount();
+        Long2ObjectLinkedOpenHashMap<ChunkInstance> activeChunks = gridInstance.getActiveChunks();
 
         for (int i = 0; i < immediateSlotCount; i++) {
 
-            long chunkCoordinate = grid.getChunkCoordinateForSlot(loadOrder[i]);
+            long chunkCoordinate = gridInstance.getChunkCoordinateForSlot(loadOrder[i]);
 
             if (TickQuadrant.fromChunkCoordinate(chunkCoordinate) != quadrant)
                 continue;
 
-            ChunkInstance chunk = activeChunks.get(chunkCoordinate);
+            ChunkInstance chunkInstance = activeChunks.get(chunkCoordinate);
 
-            if (chunk != null)
-                tickChunk(chunk);
+            if (chunkInstance != null)
+                tickChunk(chunkInstance);
         }
     }
 
-    private void tickChunk(ChunkInstance chunk) {
+    private void tickChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunk.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
 
-            if (!syncContainer.getData()[generationDataIndex])
+            if (!chunkDataSyncContainer.getData()[generationDataIndex])
                 return;
 
-            SubChunkInstance[] subChunks = chunk.getSubChunks();
+            SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
 
             for (int subChunkY = 0; subChunkY < subChunks.length; subChunkY++)
                 if (subChunks[subChunkY].hasCoverage())
-                    tickSubChunk(chunk, subChunkY);
+                    tickSubChunk(chunkInstance, subChunkY);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
 
-        queueTouched(chunk, touchedSubChunks);
+        queueTouched(chunkInstance, touchedSubChunks);
     }
 
-    private void tickSubChunk(ChunkInstance chunk, int subChunkY) {
+    private void tickSubChunk(ChunkInstance chunkInstance, int subChunkY) {
 
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
-        int chunkSalt = (int) (chunk.getCoordinate() ^ (chunk.getCoordinate() >>> Integer.SIZE));
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
+        int chunkSalt = (int) (chunkInstance.getCoordinate() ^ (chunkInstance.getCoordinate() >>> Integer.SIZE));
 
         for (int sample = 0; sample < samplesPerSubChunk; sample++) {
 
             int index = rollIndex(
-                    EngineSetting.COVERAGE_SAMPLE_SALT,
+                    WorldSetting.COVERAGE_SAMPLE_SALT,
                     sample,
                     chunkSalt + subChunkY,
-                    ChunkCoordinateUtility.BLOCK_COORDINATE_COUNT);
+                    WorldSetting.CHUNK_BLOCK_COUNT);
             int packedXYZ = ChunkCoordinateUtility.getBlockCoordinate(index);
-            short coverage = subChunk.getCoverage(packedXYZ);
+            short coverage = subChunkInstance.getCoverage(packedXYZ);
 
             if (CoverageUtility.isCovered(coverage))
-                tickCell(chunk, subChunkY, packedXYZ, coverage, chunkSalt);
+                tickCell(chunkInstance, subChunkY, packedXYZ, coverage, chunkSalt);
         }
     }
 
     // Cell \\
 
-    private void tickCell(ChunkInstance chunk, int subChunkY, int packedXYZ, short coverage, int chunkSalt) {
+    private void tickCell(ChunkInstance chunkInstance, int subChunkY, int packedXYZ, short coverage, int chunkSalt) {
 
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
         CoveringHandle coveringHandle = coveringManager.getCoveringHandleFromCoverage(coverage);
         int worldY = subChunkY * chunkSize + Coordinate3Int.unpackY(packedXYZ);
         int localX = Coordinate3Int.unpackX(packedXYZ);
@@ -202,45 +205,44 @@ public class CoverageTickBranch extends BranchPackage {
         int cellIndex = ChunkCoordinateUtility.getIndex(packedXYZ);
         int cellSalt = chunkSalt + worldY;
 
-        if (!coveringHandle.canHost(subChunk.getBlock(packedXYZ))) {
-            writeCoverage(chunk, subChunkY, packedXYZ, CoverageUtility.NONE, coveringHandle, touchedSubChunks);
+        if (!coveringHandle.canHost(subChunkInstance.getBlock(packedXYZ))) {
+            writeCoverage(chunkInstance, subChunkY, packedXYZ, WorldSetting.COVERAGE_NONE, coveringHandle,
+                    touchedSubChunks);
             return;
         }
 
-        if (coveringHandle.requiresOpenTop() && isSmothered(chunk, localX, worldY, localZ)) {
+        if (coveringHandle.requiresOpenTop() && isSmothered(chunkInstance, localX, worldY, localZ)) {
             writeCoverage(
-                    chunk, subChunkY, packedXYZ, CoverageUtility.addLevels(coverage, -1), coveringHandle,
+                    chunkInstance, subChunkY, packedXYZ, CoverageUtility.addLevels(coverage, -1), coveringHandle,
                     touchedSubChunks);
             return;
         }
 
         if (coveringHandle.requiresMoisture()
-                && !hasMoisture(chunk, localX, worldY, localZ, coveringHandle.getMoistureRadius()))
+                && !hasMoisture(chunkInstance, localX, worldY, localZ, coveringHandle.getMoistureRadius()))
             return;
 
         if (!CoverageUtility.isFull(coverage)
-                && roll(EngineSetting.COVERAGE_GROWTH_SALT, cellIndex, cellSalt) < coveringHandle.getGrowthChance())
+                && roll(WorldSetting.COVERAGE_GROWTH_SALT, cellIndex, cellSalt) < coveringHandle.getGrowthChance())
             writeCoverage(
-                    chunk, subChunkY, packedXYZ, CoverageUtility.addLevels(coverage, 1), coveringHandle,
+                    chunkInstance, subChunkY, packedXYZ, CoverageUtility.addLevels(coverage, 1), coveringHandle,
                     touchedSubChunks);
 
         if (CoverageUtility.getLevel(coverage) >= coveringHandle.getSpreadLevel()
-                && roll(EngineSetting.COVERAGE_SPREAD_SALT, cellIndex, cellSalt) < coveringHandle.getSpreadChance())
-            spread(chunk, packedXYZ, worldY, coveringHandle, cellIndex, cellSalt);
+                && roll(WorldSetting.COVERAGE_SPREAD_SALT, cellIndex, cellSalt) < coveringHandle.getSpreadChance())
+            spread(chunkInstance, packedXYZ, worldY, coveringHandle, cellIndex, cellSalt);
     }
 
-    // A block of any kind over the cell, liquid included, shuts out what an open top needs
-    private boolean isSmothered(ChunkInstance chunk, int localX, int worldY, int localZ) {
+    private boolean isSmothered(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
 
         if (worldY + 1 >= worldHeight * chunkSize)
             return false;
 
-        return blockManager.getGeometryFromBlockID(readBlock(chunk, localX, worldY + 1, localZ))
+        return blockManager.getGeometryFromBlockID(readBlock(chunkInstance, localX, worldY + 1, localZ))
                 != DynamicGeometryType.NONE;
     }
 
-    // Liquid a level below the cell up to a level above it, within the radius and the cell's own chunk
-    private boolean hasMoisture(ChunkInstance chunk, int localX, int worldY, int localZ, int radius) {
+    private boolean hasMoisture(ChunkInstance chunkInstance, int localX, int worldY, int localZ, int radius) {
 
         int minX = Math.max(localX - radius, 0);
         int maxX = Math.min(localX + radius, chunkSize - 1);
@@ -250,7 +252,8 @@ public class CoverageTickBranch extends BranchPackage {
         for (int y = Math.max(worldY - 1, 0); y <= Math.min(worldY + 1, worldHeight * chunkSize - 1); y++)
             for (int z = minZ; z <= maxZ; z++)
                 for (int x = minX; x <= maxX; x++)
-                    if (blockManager.getGeometryFromBlockID(readBlock(chunk, x, y, z)) == DynamicGeometryType.LIQUID)
+                    if (blockManager.getGeometryFromBlockID(readBlock(chunkInstance, x, y, z))
+                            == DynamicGeometryType.LIQUID)
                         return true;
 
         return false;
@@ -258,69 +261,70 @@ public class CoverageTickBranch extends BranchPackage {
 
     // Spread \\
 
-    // One bare host beside the cell, a level up, level or down, seeded at the first level
     private void spread(
-            ChunkInstance chunk,
+            ChunkInstance chunkInstance,
             int packedXYZ,
             int worldY,
             CoveringHandle coveringHandle,
             int cellIndex,
             int cellSalt) {
 
-        int reach = EngineSetting.COVERAGE_SPREAD_REACH_Y;
-        Direction3Vector direction = Direction3Vector.LATERAL[rollIndex(
-                EngineSetting.COVERAGE_SPREAD_DIRECTION_SALT,
+        int reach = WorldSetting.COVERAGE_SPREAD_REACH_Y;
+        Direction3Vector direction3Vector = Direction3Vector.LATERAL[rollIndex(
+                WorldSetting.COVERAGE_SPREAD_DIRECTION_SALT,
                 cellIndex,
                 cellSalt,
                 Direction3Vector.LATERAL.length)];
-        int targetY = worldY + rollIndex(EngineSetting.COVERAGE_SPREAD_HEIGHT_SALT, cellIndex, cellSalt, reach * 2 + 1)
+        int targetY = worldY
+                + rollIndex(WorldSetting.COVERAGE_SPREAD_HEIGHT_SALT, cellIndex, cellSalt,
+                        reach * EngineSetting.RADIUS_SIDES + 1)
                 - reach;
 
         if (targetY < 0 || targetY >= worldHeight * chunkSize)
             return;
 
-        int lateralXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction);
+        int lateralXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction3Vector);
         short seed = CoverageUtility.pack(coveringHandle.getCoveringID(), 1);
 
-        if (!ChunkCoordinateUtility.isAtEdge(packedXYZ, direction)) {
-            seedCell(chunk, lateralXYZ, targetY, coveringHandle, seed, touchedSubChunks);
+        if (!ChunkCoordinateUtility.isAtEdge(packedXYZ, direction3Vector)) {
+            seedCell(chunkInstance, lateralXYZ, targetY, coveringHandle, seed, touchedSubChunks);
             return;
         }
 
-        ChunkInstance neighbor = chunk.getChunkNeighbors().getNeighborChunk(direction.to2D().index);
+        ChunkInstance neighborChunkInstance =
+                chunkInstance.getChunkNeighbors().getNeighborChunk(direction3Vector.to2D().index);
 
-        if (neighbor != null)
-            seedNeighbor(neighbor, lateralXYZ, targetY, coveringHandle, seed);
+        if (neighborChunkInstance != null)
+            seedNeighbor(neighborChunkInstance, lateralXYZ, targetY, coveringHandle, seed);
     }
 
-    // A seed landing across the chunk border, only when that chunk is free and generated
     private void seedNeighbor(
-            ChunkInstance neighbor,
+            ChunkInstance neighborChunkInstance,
             int lateralXYZ,
             int targetY,
             CoveringHandle coveringHandle,
             short seed) {
 
-        ChunkDataSyncContainer syncContainer = neighbor.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = neighborChunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
 
-            if (!syncContainer.getData()[generationDataIndex])
+            if (!chunkDataSyncContainer.getData()[generationDataIndex])
                 return;
 
-            seedCell(neighbor, lateralXYZ, targetY, coveringHandle, seed, touchedNeighborSubChunks);
+            seedCell(neighborChunkInstance, lateralXYZ, targetY, coveringHandle, seed, touchedNeighborSubChunks);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
 
-        queueTouched(neighbor, touchedNeighborSubChunks);
+        queueTouched(neighborChunkInstance, touchedNeighborSubChunks);
     }
 
     private void seedCell(
-            ChunkInstance chunk,
+            ChunkInstance chunkInstance,
             int lateralXYZ,
             int targetY,
             CoveringHandle coveringHandle,
@@ -331,82 +335,82 @@ public class CoverageTickBranch extends BranchPackage {
         int localX = Coordinate3Int.unpackX(lateralXYZ);
         int localZ = Coordinate3Int.unpackZ(lateralXYZ);
         int targetXYZ = Coordinate3Int.pack(localX, targetY % chunkSize, localZ);
-        SubChunkInstance subChunk = chunk.getSubChunk(subChunkY);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(subChunkY);
 
-        if (CoverageUtility.isCovered(subChunk.getCoverage(targetXYZ))
-                || !coveringHandle.canHost(subChunk.getBlock(targetXYZ)))
+        if (CoverageUtility.isCovered(subChunkInstance.getCoverage(targetXYZ))
+                || !coveringHandle.canHost(subChunkInstance.getBlock(targetXYZ)))
             return;
 
-        if (coveringHandle.requiresOpenTop() && isSmothered(chunk, localX, targetY, localZ))
+        if (coveringHandle.requiresOpenTop() && isSmothered(chunkInstance, localX, targetY, localZ))
             return;
 
-        writeCoverage(chunk, subChunkY, targetXYZ, seed, coveringHandle, touched);
+        writeCoverage(chunkInstance, subChunkY, targetXYZ, seed, coveringHandle, touched);
     }
 
     // Write \\
 
-    // The cell's coverage written, its subchunk marked for a rebuild only when the change can be seen
     private void writeCoverage(
-            ChunkInstance chunk,
+            ChunkInstance chunkInstance,
             int subChunkY,
             int packedXYZ,
             short coverage,
             CoveringHandle coveringHandle,
             boolean[] touched) {
 
-        chunk.getSubChunk(subChunkY).setCoverage(packedXYZ, coverage);
+        chunkInstance.getSubChunk(subChunkY).setCoverage(packedXYZ, coverage);
 
-        if (showsCoverage(chunk, subChunkY, packedXYZ, coveringHandle))
+        if (showsCoverage(chunkInstance, subChunkY, packedXYZ, coveringHandle))
             touched[subChunkY] = true;
     }
 
     // Visibility \\
 
-    // True when any face the covering is drawn on could be open — its upper face, and its upright faces when the
-    // covering has side tiles. A face against a whole FULL block is never drawn, and one at the chunk's edge is
-    // taken as open, since the cell beside it lies under another chunk's lock
-    private boolean showsCoverage(ChunkInstance chunk, int subChunkY, int packedXYZ, CoveringHandle coveringHandle) {
+    private boolean showsCoverage(
+            ChunkInstance chunkInstance,
+            int subChunkY,
+            int packedXYZ,
+            CoveringHandle coveringHandle) {
 
         int localX = Coordinate3Int.unpackX(packedXYZ);
         int localZ = Coordinate3Int.unpackZ(packedXYZ);
         int worldY = subChunkY * chunkSize + Coordinate3Int.unpackY(packedXYZ);
 
-        if (!isWholeFull(chunk, localX, worldY, localZ))
+        if (!isWholeFull(chunkInstance, localX, worldY, localZ))
             return true;
 
-        if (worldY + 1 < worldHeight * chunkSize && !isWholeFull(chunk, localX, worldY + 1, localZ))
+        if (worldY + 1 < worldHeight * chunkSize && !isWholeFull(chunkInstance, localX, worldY + 1, localZ))
             return true;
 
         if (!coveringHandle.hasSide())
             return false;
 
-        for (Direction3Vector direction : Direction3Vector.LATERAL) {
+        for (Direction3Vector direction3Vector : Direction3Vector.LATERAL) {
 
-            if (ChunkCoordinateUtility.isAtEdge(packedXYZ, direction))
+            if (ChunkCoordinateUtility.isAtEdge(packedXYZ, direction3Vector))
                 return true;
 
-            int lateralXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction);
+            int lateralXYZ = ChunkCoordinateUtility.getNeighborAndWrap(packedXYZ, direction3Vector);
 
-            if (!isWholeFull(chunk, Coordinate3Int.unpackX(lateralXYZ), worldY, Coordinate3Int.unpackZ(lateralXYZ)))
+            if (!isWholeFull(chunkInstance, Coordinate3Int.unpackX(lateralXYZ), worldY,
+                    Coordinate3Int.unpackZ(lateralXYZ)))
                 return true;
         }
 
         return false;
     }
 
-    private boolean isWholeFull(ChunkInstance chunk, int localX, int worldY, int localZ) {
+    private boolean isWholeFull(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
 
-        SubChunkInstance subChunk = chunk.getSubChunk(worldY / chunkSize);
+        SubChunkInstance subChunkInstance = chunkInstance.getSubChunk(worldY / chunkSize);
         int packedXYZ = Coordinate3Int.pack(localX, worldY % chunkSize, localZ);
 
-        return blockManager.getGeometryFromBlockID(subChunk.getBlock(packedXYZ)) == DynamicGeometryType.FULL
-                && !SubBlockUtility.isSubdivided(subChunk.getSubBlockMask(packedXYZ));
+        return blockManager.getGeometryFromBlockID(subChunkInstance.getBlock(packedXYZ)) == DynamicGeometryType.FULL
+                && !SubBlockUtility.isSubdivided(subChunkInstance.getSubBlockMask(packedXYZ));
     }
 
     // Rebuild \\
 
-    // Every subchunk the tick touched queued against its chunk, the touched flags cleared for the next tick
-    private void queueTouched(ChunkInstance chunk, boolean[] touched) {
+    private void queueTouched(ChunkInstance chunkInstance, boolean[] touched) {
 
         long pending = 0L;
 
@@ -420,7 +424,7 @@ public class CoverageTickBranch extends BranchPackage {
         }
 
         if (pending != 0L)
-            subChunkRebuildBranch.queueRebuild(chunk, pending);
+            subChunkRebuildBranch.queueRebuild(chunkInstance, pending);
     }
 
     // Utility \\
@@ -429,13 +433,12 @@ public class CoverageTickBranch extends BranchPackage {
         return BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(passCount ^ salt, a, b));
     }
 
-    // The float roll can round up to exactly one, so the index is held below the count
     private int rollIndex(long salt, int a, int b, int count) {
         return Math.min((int) (roll(salt, a, b) * count), count - 1);
     }
 
-    private short readBlock(ChunkInstance chunk, int localX, int worldY, int localZ) {
-        return chunk.getSubChunk(worldY / chunkSize)
+    private short readBlock(ChunkInstance chunkInstance, int localX, int worldY, int localZ) {
+        return chunkInstance.getSubChunk(worldY / chunkSize)
                 .getBlock(Coordinate3Int.pack(localX, worldY % chunkSize, localZ));
     }
 }

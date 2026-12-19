@@ -1,19 +1,20 @@
 package application.bootstrap.worldpipeline.layoutmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
+import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutLotStruct;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutWallStruct;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import application.bootstrap.worldpipeline.roadmanager.RoadManager;
-import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.subchunk.SubChunkInstance;
 import application.bootstrap.worldpipeline.util.ChunkWriteUtility;
+import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import application.bootstrap.worldpipeline.util.RoadPathUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldgenerationmanager.WorldGenerationManager;
-import application.bootstrap.worldpipeline.util.FrameTransformStruct;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -99,8 +100,8 @@ class LayoutStampBranch extends BranchPackage {
                     || lot.getMaxZ() < chunkMinZ || lot.getMinZ() > chunkMaxZ)
                 continue;
 
-            double anchorX = lot.getAnchorX() + EngineSetting.BLOCK_CENTER_OFFSET;
-            double anchorZ = lot.getAnchorZ() + EngineSetting.BLOCK_CENTER_OFFSET;
+            double anchorX = lot.getAnchorX() + WorldSetting.BLOCK_CENTER_OFFSET;
+            double anchorZ = lot.getAnchorZ() + WorldSetting.BLOCK_CENTER_OFFSET;
 
             constructManager.stampConstruct(
                     worldHandle, chunkCoordinate, subChunks, lot.getConstructHandle(), plan.getArchitectureHandle(),
@@ -130,8 +131,8 @@ class LayoutStampBranch extends BranchPackage {
         for (int localZ = 0; localZ < chunkSize; localZ++) {
             for (int localX = 0; localX < chunkSize; localX++) {
 
-                double columnX = originX + localX + EngineSetting.BLOCK_CENTER_OFFSET;
-                double columnZ = originZ + localZ + EngineSetting.BLOCK_CENTER_OFFSET;
+                double columnX = originX + localX + WorldSetting.BLOCK_CENTER_OFFSET;
+                double columnZ = originZ + localZ + WorldSetting.BLOCK_CENTER_OFFSET;
                 double x = chunkToLayout.mapX(columnX, columnZ);
                 double z = chunkToLayout.mapZ(columnX, columnZ);
 
@@ -151,8 +152,8 @@ class LayoutStampBranch extends BranchPackage {
 
                 ChunkWriteUtility.writeSolid(subChunks, localX, topY, localZ, wall.getCapBlockID());
 
-                boolean face = distance > halfThickness - EngineSetting.LAYOUT_WALL_CRENEL_DEPTH_BLOCKS;
-                boolean merlon = ((int) Math.floor(query.getAlong() / EngineSetting.LAYOUT_WALL_CRENEL_SPACING_BLOCKS)
+                boolean face = distance > halfThickness - WorldSetting.LAYOUT_WALL_CRENEL_DEPTH_BLOCKS;
+                boolean merlon = ((int) Math.floor(query.getAlong() / WorldSetting.LAYOUT_WALL_CRENEL_SPACING_BLOCKS)
                         & 1) == 0;
 
                 if (face && merlon)

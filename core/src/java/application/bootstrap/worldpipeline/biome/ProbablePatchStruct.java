@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class ProbablePatchStruct extends StructPackage {
@@ -14,10 +14,8 @@ public class ProbablePatchStruct extends StructPackage {
      * how far a relative biome's offset holds at the position, blended over
      * every patch reaching it: 1 at a dome's heart or wherever the outline
      * breaks sharp, falling to 0 at a rolling outline. Where no discrete
-     * patch covers, the outline is NO_PATCH_SHAPE and the crest is full.
+     * patch covers, the outline is the no-patch shape and the crest is full.
      */
-
-    public static final float NO_PATCH_SHAPE = EngineSetting.BIOME_PROBABLE_NO_PATCH_SHAPE;
 
     private float coverage;
     private long patchHash;
@@ -32,9 +30,10 @@ public class ProbablePatchStruct extends StructPackage {
     // Management \\
 
     public void reset() {
+
         this.coverage = 0f;
         this.patchHash = 0L;
-        this.patchShape = NO_PATCH_SHAPE;
+        this.patchShape = WorldSetting.BIOME_PROBABLE_NO_PATCH_SHAPE;
         this.patchNoise = 0f;
         this.patchX = 0.0;
         this.patchZ = 0.0;
@@ -110,6 +109,6 @@ public class ProbablePatchStruct extends StructPackage {
     }
 
     public boolean hasPatch() {
-        return patchShape != NO_PATCH_SHAPE;
+        return patchShape != WorldSetting.BIOME_PROBABLE_NO_PATCH_SHAPE;
     }
 }

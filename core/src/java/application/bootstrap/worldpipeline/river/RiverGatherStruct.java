@@ -16,7 +16,7 @@ public class RiverGatherStruct extends StructPackage {
      * so nothing is allocated once its lists have grown.
      */
 
-    // Span — world blocks of its corner
+    // Span
     private double fromX;
     private double fromZ;
 
@@ -30,6 +30,7 @@ public class RiverGatherStruct extends StructPackage {
     // Management \\
 
     public void clear(double fromX, double fromZ) {
+
         this.fromX = fromX;
         this.fromZ = fromZ;
         paths.clear();
@@ -39,8 +40,14 @@ public class RiverGatherStruct extends StructPackage {
         localFromZ.clear();
     }
 
-    public void add(RiverPathStruct path, int firstSegment, int lastSegment, double pathFromX, double pathFromZ) {
-        paths.add(path);
+    public void add(
+            RiverPathStruct riverPathStruct,
+            int firstSegment,
+            int lastSegment,
+            double pathFromX,
+            double pathFromZ) {
+
+        paths.add(riverPathStruct);
         firstSegments.add(firstSegment);
         lastSegments.add(lastSegment);
         localFromX.add(pathFromX);
@@ -69,7 +76,6 @@ public class RiverGatherStruct extends StructPackage {
         return lastSegments.getInt(index);
     }
 
-    // A world position, given in the frame the span's corner was, as an offset in a reach's own frame
     public double toLocalX(int index, double worldX) {
         return localFromX.getDouble(index) + (worldX - fromX);
     }

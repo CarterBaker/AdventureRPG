@@ -38,8 +38,8 @@ Shared math the pipeline uses lives in the math library: `TransformUtility` (loc
 
 Constants: `GeometrySetting` beside `GeometryPipeline`, one label to a class or file kind: Sub-Block, Sub Cell Sample,
 Quad Records, Rigged Mesh, Sub-Voxel Model, Mesh Files, Rig Files, Rig IK, Bone Sliders, Skinned Variants, Sub-Voxel
-Files, Primitive Mesh, Macro Mesh, Rendering Pipeline, Mesh Limits. Tree mesh values still sit under `EngineSetting`'s
-World header (Trees), as the tree generator reads them too.
+Files, Primitive Mesh, Macro Mesh, Rendering Pipeline, Mesh Limits. Tree mesh values sit in
+`WorldSetting`, as the tree generator reads them too.
 
 ## Who owns each operation
 

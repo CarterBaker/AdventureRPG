@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.entitypipeline.inventory.InventoryHandle;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeHandle;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordStruct;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeStageStruct;
@@ -99,7 +100,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
         record.see(today);
 
-        if (daysAway < EngineSetting.AWAY_LIFE_MIN_DAYS)
+        if (daysAway < WorldSetting.AWAY_LIFE_MIN_DAYS)
             return true;
 
         WorldHandle worldHandle = player.getWorldHandle();
@@ -125,7 +126,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
         if (!record.hasLife() || first == null || awayLifeSiteBranch.distance(
                 worldHandle, worldX, worldZ, first.getWorldX(), first.getWorldZ())
-                > EngineSetting.AWAY_LIFE_HOME_REACH_BLOCKS)
+                > WorldSetting.AWAY_LIFE_HOME_REACH_BLOCKS)
             record.beginLife(lastSeen);
 
         record.live(daysAway);
@@ -153,7 +154,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
         WorldPlacementStruct[] placements = worldManager.getStructurePlacements(worldHandle);
         WorldPlacementStruct home = null;
-        double nearest = EngineSetting.AWAY_LIFE_OWNED_HOME_REACH_BLOCKS;
+        double nearest = WorldSetting.AWAY_LIFE_OWNED_HOME_REACH_BLOCKS;
 
         for (int i = 0; i < placements.length; i++) {
 
@@ -215,7 +216,7 @@ class AwayLifeStayBranch extends BranchPackage {
 
         double survival = Math.pow(1.0 - awayLife.getPerilPerDay(), daysAway);
         float roll = BiomeFieldUtility.hash01(
-                identity ^ EngineSetting.AWAY_LIFE_PERIL_SALT ^ Double.doubleToLongBits(lastSeen));
+                identity ^ WorldSetting.AWAY_LIFE_PERIL_SALT ^ Double.doubleToLongBits(lastSeen));
 
         return roll >= survival;
     }
@@ -235,9 +236,9 @@ class AwayLifeStayBranch extends BranchPackage {
                 stage < stages.length && stages[stage].getDays() <= record.getDaysLived();
                 stage++) {
 
-            long seed = identity ^ EngineSetting.AWAY_LIFE_BUILD_SALT
+            long seed = identity ^ WorldSetting.AWAY_LIFE_BUILD_SALT
                     ^ Double.doubleToLongBits(record.getBeganDay())
-                    ^ ((stage + 1) * EngineSetting.AWAY_LIFE_STAGE_SALT);
+                    ^ ((stage + 1) * WorldSetting.AWAY_LIFE_STAGE_SALT);
             AwayLifeStageStruct stageStruct = stages[stage];
             ConstructHandle constructHandle = constructManager.getConstructHandleFromConstructName(
                     stageStruct.getConstructNames()[WeightedTableUtility.pick(
@@ -261,8 +262,8 @@ class AwayLifeStayBranch extends BranchPackage {
 
         WorldPlacementStruct replaced = stage.isReplacing() ? takeDown(worldHandle, record) : null;
         WorldPlacementStruct about = replaced != null ? replaced : record.getFirstStructure();
-        double centerX = about != null ? about.getWorldX() + EngineSetting.BLOCK_CENTER_OFFSET : worldX;
-        double centerZ = about != null ? about.getWorldZ() + EngineSetting.BLOCK_CENTER_OFFSET : worldZ;
+        double centerX = about != null ? about.getWorldX() + WorldSetting.BLOCK_CENTER_OFFSET : worldX;
+        double centerZ = about != null ? about.getWorldZ() + WorldSetting.BLOCK_CENTER_OFFSET : worldZ;
         WorldPlacementStruct placement = awayLifeSiteBranch.find(
                 worldHandle, centerX, centerZ, constructHandle, seed);
 
@@ -332,9 +333,9 @@ class AwayLifeStayBranch extends BranchPackage {
         long chunkZ = Math.floorDiv(blockZ, EngineSetting.CHUNK_SIZE);
 
         positionScratch.set(
-                (float) (blockX - chunkX * EngineSetting.CHUNK_SIZE + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (blockX - chunkX * EngineSetting.CHUNK_SIZE + WorldSetting.BLOCK_CENTER_OFFSET),
                 blockY,
-                (float) (blockZ - chunkZ * EngineSetting.CHUNK_SIZE + EngineSetting.BLOCK_CENTER_OFFSET));
+                (float) (blockZ - chunkZ * EngineSetting.CHUNK_SIZE + WorldSetting.BLOCK_CENTER_OFFSET));
         player.setLocation(
                 positionScratch,
                 WorldWrapUtility.wrapAroundWorld(worldHandle, Coordinate2Long.pack((int) chunkX, (int) chunkZ)));

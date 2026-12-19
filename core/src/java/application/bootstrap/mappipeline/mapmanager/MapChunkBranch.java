@@ -2,9 +2,11 @@ package application.bootstrap.mappipeline.mapmanager;
 
 import java.nio.ByteBuffer;
 
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.map.MapTileInstance;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
@@ -56,8 +58,8 @@ public class MapChunkBranch extends BranchPackage {
     private int chunksPerTile;
 
     // Globe
-    private final SurfacePointStruct chartHome = new SurfacePointStruct();
-    private final GlobeFrameStruct frameScratch = new GlobeFrameStruct();
+    private final SurfacePointStruct chartHomeSurfacePointStruct = new SurfacePointStruct();
+    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
     private final Vector3Double directionScratch = new Vector3Double();
 
     // Scratch
@@ -70,14 +72,14 @@ public class MapChunkBranch extends BranchPackage {
     private float lightX;
     private float lightZ;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
-        this.chunksPerTile = EngineSetting.MACRO_TILE_SIZE_BLOCKS / chunkSize;
+        this.chunksPerTile = WorldSetting.MACRO_TILE_SIZE_BLOCKS / chunkSize;
 
         // Scratch
         int columnCount = chunkSize * chunkSize;
@@ -92,6 +94,7 @@ public class MapChunkBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.textureManager = get(TextureManager.class);
@@ -99,43 +102,43 @@ public class MapChunkBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(EngineSetting.AIR_BLOCK_NAME);
+        this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
     }
 
     // Tile \\
 
-    // Redraws the tile's stale chunks, at most budget of them, and returns what is left of the budget
-    int refreshTile(MapTileInstance tile, WorldHandle worldHandle, int budget) {
+    int refreshTile(MapTileInstance mapTileInstance, WorldHandle worldHandle, int budget) {
 
-        int originChunkX = tile.getTileX() * chunksPerTile;
-        int originChunkZ = tile.getTileZ() * chunksPerTile;
-        GridInstance grid = worldHandle.isGlobe() ? findGrid(worldHandle) : null;
+        int originChunkX = mapTileInstance.getTileX() * chunksPerTile;
+        int originChunkZ = mapTileInstance.getTileZ() * chunksPerTile;
+        GridInstance gridInstance = worldHandle.isGlobe() ? findGrid(worldHandle) : null;
 
-        if (worldHandle.isGlobe() && grid == null)
+        if (worldHandle.isGlobe() && gridInstance == null)
             return budget;
 
-        if (grid != null)
-            homeOnGrid(worldHandle, grid);
+        if (gridInstance != null)
+            homeOnGrid(worldHandle, gridInstance);
 
         for (int z = 0; z < chunksPerTile && budget > 0; z++) {
             for (int x = 0; x < chunksPerTile && budget > 0; x++) {
 
                 int chunkIndex = z * chunksPerTile + x;
                 long coordinate = Coordinate2Long.pack(originChunkX + x, originChunkZ + z);
-                ChunkInstance chunk = grid != null
-                        ? findChartChunk(grid, coordinate)
+                ChunkInstance chunkInstance = gridInstance != null
+                        ? findChartChunk(gridInstance, coordinate)
                         : worldStreamManager.getChunkInstance(coordinate);
 
-                if (chunk == null || !chunk.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
+                if (chunkInstance == null
+                        || !chunkInstance.getChunkDataSyncContainer().hasData(ChunkData.GENERATION_DATA))
                     continue;
 
-                long version = chunk.getMergeVersion();
+                long version = chunkInstance.getMergeVersion();
 
-                if (tile.getChunkVersion(chunkIndex) == version)
+                if (mapTileInstance.getChunkVersion(chunkIndex) == version)
                     continue;
 
-                drawChunk(tile, worldHandle, chunk, coordinate, x, z);
-                tile.setChunkVersion(chunkIndex, version);
+                drawChunk(mapTileInstance, worldHandle, chunkInstance, coordinate, x, z);
+                mapTileInstance.setChunkVersion(chunkIndex, version);
                 budget--;
             }
         }
@@ -156,42 +159,41 @@ public class MapChunkBranch extends BranchPackage {
         return null;
     }
 
-    // The chart's home at the grid's active chunk, so a face cell is found where the chart lays it
-    private void homeOnGrid(WorldHandle worldHandle, GridInstance grid) {
+    private void homeOnGrid(WorldHandle worldHandle, GridInstance gridInstance) {
 
-        long activeChunk = grid.getActiveChunkCoordinate();
+        long activeChunk = gridInstance.getActiveChunkCoordinate();
 
-        grid.resolveFrame(activeChunk, frameScratch);
-        chartHome.setHome(worldHandle, activeChunk, frameScratch.getCanonicalCoordinate(), frameScratch.getTurns());
+        gridInstance.resolveFrame(activeChunk, globeFrameStruct);
+        chartHomeSurfacePointStruct.setHome(worldHandle, activeChunk, globeFrameStruct.getCanonicalCoordinate(),
+                globeFrameStruct.getTurns());
     }
 
-    // The chunk the grid holds on a face cell, none when the chart lays that cell elsewhere or does not hold it
-    private ChunkInstance findChartChunk(GridInstance grid, long canonicalChunk) {
+    private ChunkInstance findChartChunk(GridInstance gridInstance, long canonicalChunk) {
 
-        long middleX = (long) Coordinate2Long.unpackX(canonicalChunk) * chunkSize + chunkSize / 2;
-        long middleZ = (long) Coordinate2Long.unpackY(canonicalChunk) * chunkSize + chunkSize / 2;
-        ChunkInstance chunk = grid.getActiveChunks().get(Coordinate2Long.pack(
-                (int) Math.floorDiv(chartHome.toChartBlockX(middleX, middleZ), chunkSize),
-                (int) Math.floorDiv(chartHome.toChartBlockZ(middleX, middleZ), chunkSize)));
+        long middleX = (long) Coordinate2Long.unpackX(canonicalChunk) * chunkSize
+                + chunkSize / EngineSetting.HALVES_PER_WHOLE;
+        long middleZ = (long) Coordinate2Long.unpackY(canonicalChunk) * chunkSize
+                + chunkSize / EngineSetting.HALVES_PER_WHOLE;
+        ChunkInstance chunkInstance = gridInstance.getActiveChunks().get(Coordinate2Long.pack(
+                (int) Math.floorDiv(chartHomeSurfacePointStruct.toChartBlockX(middleX, middleZ), chunkSize),
+                (int) Math.floorDiv(chartHomeSurfacePointStruct.toChartBlockZ(middleX, middleZ), chunkSize)));
 
-        return chunk != null && chunk.getCanonicalCoordinate() == canonicalChunk ? chunk : null;
+        return chunkInstance != null && chunkInstance.getCanonicalCoordinate() == canonicalChunk ? chunkInstance : null;
     }
 
     // Chunk \\
 
-    // Every column read in the chunk's own axes and laid where it stands in its face cell's, turned by the chunk's
-    // frame, and lit from the same side of true north on its face cell's grid; a torus chunk is unturned
     private void drawChunk(
-            MapTileInstance tile,
+            MapTileInstance mapTileInstance,
             WorldHandle worldHandle,
-            ChunkInstance chunk,
+            ChunkInstance chunkInstance,
             long faceChunk,
             int chunkX,
             int chunkZ) {
 
-        SubChunkInstance[] subChunks = chunk.getSubChunks();
+        SubChunkInstance[] subChunks = chunkInstance.getSubChunks();
         int topY = findHighestOccupiedY(subChunks);
-        int turns = chunk.getFrameTurns();
+        int turns = chunkInstance.getFrameTurns();
         double northHeading = WorldWrapUtility.wrappedNorthHeading(worldHandle, faceChunk, directionScratch);
 
         this.lightX = MapShadeUtility.resolveLightX(northHeading);
@@ -208,20 +210,21 @@ public class MapChunkBranch extends BranchPackage {
         chunkBuffer.clear();
         chunkBuffer.put(chunkPixels);
         textureManager.updateTexture2D(
-                tile.getTexture(), chunkX * chunkSize, chunkZ * chunkSize, chunkSize, chunkSize, chunkBuffer);
+                mapTileInstance.getTexture(), chunkX * chunkSize, chunkZ
+                * chunkSize, chunkSize, chunkSize, chunkBuffer);
     }
 
-    // The top block Y of the highest subchunk holding anything, so a column search skips the open sky
     private int findHighestOccupiedY(SubChunkInstance[] subChunks) {
 
         for (int i = subChunks.length - 1; i >= 0; i--) {
 
-            SubChunkInstance subChunk = subChunks[i];
+            SubChunkInstance subChunkInstance = subChunks[i];
 
-            if (subChunk.isKnownEmpty())
+            if (subChunkInstance.isKnownEmpty())
                 continue;
 
-            if (!subChunk.isPopulated() && (!subChunk.isUniformFill() || subChunk.getUniformBlockID() == airBlockID))
+            if (!subChunkInstance.isPopulated()
+                    && (!subChunkInstance.isUniformFill() || subChunkInstance.getUniformBlockID() == airBlockID))
                 continue;
 
             return i * chunkSize + chunkSize - 1;
@@ -230,13 +233,12 @@ public class MapChunkBranch extends BranchPackage {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // A column of the chunk's own axes as its column of the face cell's, turned about the chunk's middle
     private int toFaceColumn(int x, int z, int turns) {
 
-        int doubledX = 2 * x + 1 - chunkSize;
-        int doubledZ = 2 * z + 1 - chunkSize;
-        int faceX = (GlobeUtility.turnX(doubledX, doubledZ, turns) + chunkSize - 1) / 2;
-        int faceZ = (GlobeUtility.turnZ(doubledX, doubledZ, turns) + chunkSize - 1) / 2;
+        int doubledX = EngineSetting.HALVES_PER_WHOLE * x + 1 - chunkSize;
+        int doubledZ = EngineSetting.HALVES_PER_WHOLE * z + 1 - chunkSize;
+        int faceX = (GlobeUtility.turnX(doubledX, doubledZ, turns) + chunkSize - 1) / EngineSetting.HALVES_PER_WHOLE;
+        int faceZ = (GlobeUtility.turnZ(doubledX, doubledZ, turns) + chunkSize - 1) / EngineSetting.HALVES_PER_WHOLE;
 
         return faceZ * chunkSize + faceX;
     }
@@ -249,29 +251,29 @@ public class MapChunkBranch extends BranchPackage {
 
         if (y == EngineSetting.INDEX_NOT_FOUND) {
             columnHeights[column] = 0;
-            columnTopColors[column] = EngineSetting.MAP_COLOR_UNKNOWN;
-            columnSideColors[column] = EngineSetting.MAP_COLOR_UNKNOWN;
+            columnTopColors[column] = MapSetting.MAP_COLOR_UNKNOWN;
+            columnSideColors[column] = MapSetting.MAP_COLOR_UNKNOWN;
             return;
         }
 
-        BlockHandle block = getBlock(subChunks, x, y, z);
+        BlockHandle blockHandle = getBlock(subChunks, x, y, z);
         int surfaceY = y;
 
-        if (LiquidColumnUtility.isLiquid(block)) {
+        if (LiquidColumnUtility.isLiquid(blockHandle)) {
 
             int floorY = y;
 
-            while (floorY >= 0 && LiquidColumnUtility.isLiquid(block)) {
+            while (floorY >= 0 && LiquidColumnUtility.isLiquid(blockHandle)) {
                 floorY = findBlockBelow(subChunks, floorY - 1, x, z);
-                block = floorY == EngineSetting.INDEX_NOT_FOUND ? null : getBlock(subChunks, x, floorY, z);
+                blockHandle = floorY == EngineSetting.INDEX_NOT_FOUND ? null : getBlock(subChunks, x, floorY, z);
             }
 
             columnWaterDepths[column] = surfaceY - floorY;
         }
 
         columnHeights[column] = surfaceY;
-        columnTopColors[column] = resolveFaceColor(block, Direction3Vector.UP);
-        columnSideColors[column] = resolveFaceColor(block, Direction3Vector.NORTH);
+        columnTopColors[column] = resolveFaceColor(blockHandle, Direction3Vector.UP);
+        columnSideColors[column] = resolveFaceColor(blockHandle, Direction3Vector.NORTH);
     }
 
     private int findBlockBelow(SubChunkInstance[] subChunks, int fromY, int x, int z) {
@@ -287,13 +289,12 @@ public class MapChunkBranch extends BranchPackage {
         return blockManager.getBlockHandleFromBlockID(subChunks[y / chunkSize].getBlock(x, y % chunkSize, z));
     }
 
-    private int resolveFaceColor(BlockHandle block, Direction3Vector face) {
-        return block != null && block.hasMapColor()
-                ? block.getMapColorForFace(face)
-                : EngineSetting.MAP_COLOR_UNKNOWN;
+    private int resolveFaceColor(BlockHandle blockHandle, Direction3Vector face) {
+        return blockHandle != null && blockHandle.hasMapColor()
+                ? blockHandle.getMapColorForFace(face)
+                : MapSetting.MAP_COLOR_UNKNOWN;
     }
 
-    // Each column slopes toward its neighbours inside the chunk, one-sided along the chunk's edge
     private void shadeColumn(int x, int z) {
 
         int column = z * chunkSize + x;

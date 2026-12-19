@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.treemanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeTreeStruct;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
@@ -8,8 +9,8 @@ import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.tree.TreeSiteStruct;
 import application.bootstrap.worldpipeline.util.BiomeFieldUtility;
-import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
+import application.bootstrap.worldpipeline.util.PlacementLatticeStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.util.TreeDistributionUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -47,17 +48,18 @@ class TreeSiteBranch extends BranchPackage {
     private TreeManager treeManager;
     private BiomeManager biomeManager;
     private SettlementManager settlementManager;
-    private TreeSiteAsyncContainer siteContainer;
+    private TreeSiteAsyncContainer treeSiteAsyncContainer;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.siteContainer = create(TreeSiteAsyncContainer.class);
+        this.treeSiteAsyncContainer = create(TreeSiteAsyncContainer.class);
     }
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.settlementManager = get(SettlementManager.class);
@@ -65,58 +67,57 @@ class TreeSiteBranch extends BranchPackage {
 
     // Sites \\
 
-    // Every wild tree rooted in a block region of a home's coordinates that stands once its neighbours are judged
     void collectSites(
-            SurfacePointStruct home,
+            SurfacePointStruct homeSurfacePointStruct,
             long minX,
             long minZ,
             long maxX,
             long maxZ,
             ObjectArrayList<TreeSiteStruct> out) {
 
-        TreeSiteAsyncContainer scratch = siteContainer.getInstance();
-        int margin = (int) Math.ceil(treeManager.getMaxClearanceBlocks() * 2f);
+        TreeSiteAsyncContainer scratch = treeSiteAsyncContainer.getInstance();
+        int margin = (int) Math.ceil(treeManager.getMaxClearanceBlocks() * EngineSetting.HALVES_PER_WHOLE_FLOAT);
 
         scratch.reset();
-        scratch.worldHandle = home.getWorldHandle();
-        scratch.point.copyHome(home);
-        scratch.lattice.setHome(home);
+        scratch.worldHandle = homeSurfacePointStruct.getWorldHandle();
+        scratch.surfacePointStruct.copyHome(homeSurfacePointStruct);
+        scratch.placementLatticeStruct.setHome(homeSurfacePointStruct);
         scratch.minX = minX - margin;
         scratch.minZ = minZ - margin;
-        scratch.spanX = (int) (maxX - minX + 1) + margin * 2;
-        scratch.spanZ = (int) (maxZ - minZ + 1) + margin * 2;
+        scratch.spanX = (int) (maxX - minX + 1) + margin * EngineSetting.HALVES_PER_WHOLE;
+        scratch.spanZ = (int) (maxZ - minZ + 1) + margin * EngineSetting.HALVES_PER_WHOLE;
 
         out.clear();
         gatherBiomes(scratch);
 
         for (int i = 0; i < scratch.biomes.size(); i++) {
 
-            BiomeHandle biome = scratch.biomes.get(i);
-            ObjectArrayList<BiomeTreeStruct> kinds = biome.getTrees();
+            BiomeHandle biomeHandle = scratch.biomes.get(i);
+            ObjectArrayList<BiomeTreeStruct> kinds = biomeHandle.getTrees();
 
             for (int k = 0; k < kinds.size(); k++)
-                placeKind(scratch, biome, kinds.get(k));
+                placeKind(scratch, biomeHandle, kinds.get(k));
         }
 
         bucketSites(scratch, Math.max(margin, 1));
 
         for (int i = 0; i < scratch.siteCount; i++) {
 
-            TreeSiteStruct site = scratch.sites.get(i);
+            TreeSiteStruct treeSiteStruct = scratch.sites.get(i);
 
-            if (!isInside(site, margin, scratch.spanX - margin, scratch.spanZ - margin) || !stands(scratch, i))
+            if (!isInside(treeSiteStruct, margin, scratch.spanX - margin, scratch.spanZ - margin)
+                    || !stands(scratch, i))
                 continue;
 
-            site.setAge(resolveWildAge(site));
-            out.add(site);
+            treeSiteStruct.setAge(resolveWildAge(treeSiteStruct));
+            out.add(treeSiteStruct);
         }
     }
 
-    // Every biome with trees standing within reach of the widened region, sampled on a lattice the whole world shares
     private void gatherBiomes(TreeSiteAsyncContainer scratch) {
 
-        int spread = EngineSetting.BIOME_MAX_TREE_CLUSTER_RADIUS_BLOCKS;
-        int spacing = EngineSetting.TREE_BIOME_SAMPLE_SPACING_BLOCKS;
+        int spread = WorldSetting.BIOME_MAX_TREE_CLUSTER_RADIUS_BLOCKS;
+        int spacing = WorldSetting.TREE_BIOME_SAMPLE_SPACING_BLOCKS;
         long firstX = Math.floorDiv(scratch.minX - spread, spacing) * spacing;
         long firstZ = Math.floorDiv(scratch.minZ - spread, spacing) * spacing;
         long lastX = scratch.minX + scratch.spanX + spread;
@@ -126,87 +127,89 @@ class TreeSiteBranch extends BranchPackage {
             for (long x = firstX; x <= lastX; x += spacing) {
 
                 biomeManager.sampleBiomeField(
-                        scratch.point.resolve(
+                        scratch.surfacePointStruct.resolve(
                                 WorldWrapUtility.wrapBlockX(scratch.worldHandle, x),
                                 WorldWrapUtility.wrapBlockZ(scratch.worldHandle, z)),
-                        scratch.blend);
+                        scratch.biomeBlendStruct);
 
-                BiomeHandle biome = scratch.blend.getDominantBiome();
+                BiomeHandle biomeHandle = scratch.biomeBlendStruct.getDominantBiome();
 
-                if (biome != null && !biome.getTrees().isEmpty() && scratch.biomeIDs.add(biome.getBiomeID()))
-                    scratch.biomes.add(biome);
+                if (biomeHandle != null && !biomeHandle.getTrees().isEmpty()
+                        && scratch.biomeIDs.add(biomeHandle.getBiomeID()))
+                    scratch.biomes.add(biomeHandle);
             }
     }
 
     // Kind \\
 
-    private void placeKind(TreeSiteAsyncContainer scratch, BiomeHandle biome, BiomeTreeStruct kind) {
+    private void placeKind(TreeSiteAsyncContainer scratch, BiomeHandle biomeHandle, BiomeTreeStruct biomeTreeStruct) {
 
-        TreeHandle treeHandle = treeManager.findTreeHandle(kind.getTreeName());
+        TreeHandle treeHandle = treeManager.findTreeHandle(biomeTreeStruct.getTreeName());
 
         if (treeHandle == null)
             return;
 
-        int spread = (int) Math.ceil(kind.getSpreadBlocks());
-        int spacing = kind.getSpacingBlocks();
+        int spread = (int) Math.ceil(biomeTreeStruct.getSpreadBlocks());
+        int spacing = biomeTreeStruct.getSpacingBlocks();
         float clearance = TreeDistributionUtility.resolveClearance(treeHandle);
 
-        scratch.lattice.configure(spacing);
-        scratch.lattice.collectCells(
+        scratch.placementLatticeStruct.configure(spacing);
+        scratch.placementLatticeStruct.collectCells(
                 scratch.minX - spread, scratch.minZ - spread,
                 scratch.minX + scratch.spanX - 1 + spread, scratch.minZ + scratch.spanZ - 1 + spread,
                 scratch.cellsX, scratch.cellsZ);
 
         for (int indexZ = 0; indexZ < scratch.cellsZ.size(); indexZ++)
             for (int indexX = 0; indexX < scratch.cellsX.size(); indexX++)
-                placeCell(scratch, biome, kind, treeHandle, clearance, scratch.cellsX.getInt(indexX),
+                placeCell(scratch, biomeHandle, biomeTreeStruct, treeHandle, clearance, scratch.cellsX.getInt(indexX),
                         scratch.cellsZ.getInt(indexZ));
     }
 
     private void placeCell(
             TreeSiteAsyncContainer scratch,
-            BiomeHandle biome,
-            BiomeTreeStruct kind,
+            BiomeHandle biomeHandle,
+            BiomeTreeStruct biomeTreeStruct,
             TreeHandle treeHandle,
             float clearance,
             int latticeX,
             int latticeZ) {
 
-        PlacementLatticeStruct lattice = scratch.lattice;
+        PlacementLatticeStruct placementLatticeStruct = scratch.placementLatticeStruct;
 
-        lattice.resolveCell(latticeX, latticeZ);
+        placementLatticeStruct.resolveCell(latticeX, latticeZ);
 
-        int cellX = lattice.getKeyX();
-        int cellZ = lattice.getKeyZ();
-        float offsetRollX = roll(scratch, kind, cellX, cellZ, EngineSetting.TREE_OFFSET_X_SALT);
-        float offsetRollZ = roll(scratch, kind, cellX, cellZ, EngineSetting.TREE_OFFSET_Z_SALT);
-        long anchorX = lattice.anchorX(offsetRollX, offsetRollZ, 0);
-        long anchorZ = lattice.anchorZ(offsetRollX, offsetRollZ, 0);
-        float chanceRoll = roll(scratch, kind, cellX, cellZ, EngineSetting.TREE_CHANCE_SALT);
+        int cellX = placementLatticeStruct.getKeyX();
+        int cellZ = placementLatticeStruct.getKeyZ();
+        float offsetRollX = roll(scratch, biomeTreeStruct, cellX, cellZ, WorldSetting.TREE_OFFSET_X_SALT);
+        float offsetRollZ = roll(scratch, biomeTreeStruct, cellX, cellZ, WorldSetting.TREE_OFFSET_Z_SALT);
+        long anchorX = placementLatticeStruct.anchorX(offsetRollX, offsetRollZ, 0);
+        long anchorZ = placementLatticeStruct.anchorZ(offsetRollX, offsetRollZ, 0);
+        float chanceRoll = roll(scratch, biomeTreeStruct, cellX, cellZ, WorldSetting.TREE_CHANCE_SALT);
 
-        switch (kind.getDistribution()) {
+        switch (biomeTreeStruct.getDistribution()) {
             case SCATTERED -> {
-                if (chanceRoll < kind.getChance())
-                    placeSite(scratch, biome, treeHandle, clearance, anchorX, anchorZ);
+                if (chanceRoll < biomeTreeStruct.getChance())
+                    placeSite(scratch, biomeHandle, treeHandle, clearance, anchorX, anchorZ);
             }
             case FIELD -> {
-                if (chanceRoll < kind.getChance()
+                if (chanceRoll < biomeTreeStruct.getChance()
                         && TreeDistributionUtility.isInPatch(
-                                scratch.worldHandle.getSeed(), kind, scratch.point.resolve(anchorX, anchorZ)))
-                    placeSite(scratch, biome, treeHandle, clearance, anchorX, anchorZ);
+                                scratch.worldHandle.getSeed(), biomeTreeStruct,
+                                scratch.surfacePointStruct.resolve(anchorX, anchorZ)))
+                    placeSite(scratch, biomeHandle, treeHandle, clearance, anchorX, anchorZ);
             }
             case CLUSTERED -> {
-                if (chanceRoll < kind.getChance())
-                    placeCluster(scratch, biome, kind, treeHandle, clearance, cellX, cellZ, anchorX, anchorZ);
+                if (chanceRoll < biomeTreeStruct.getChance())
+                    placeCluster(scratch, biomeHandle, biomeTreeStruct, treeHandle, clearance, cellX, cellZ, anchorX,
+                            anchorZ);
             }
         }
     }
 
-    // A grove's trees, each spread from its centre by its own rolls, denser toward the middle
     private void placeCluster(
             TreeSiteAsyncContainer scratch,
-            BiomeHandle biome,
-            BiomeTreeStruct kind,
+            BiomeHandle biomeHandle,
+            BiomeTreeStruct biomeTreeStruct,
             TreeHandle treeHandle,
             float clearance,
             int cellX,
@@ -214,34 +217,32 @@ class TreeSiteBranch extends BranchPackage {
             long centerX,
             long centerZ) {
 
-        int range = kind.getMaxClusterTrees() - kind.getMinClusterTrees() + 1;
-        int count = kind.getMinClusterTrees() + Math.min(range - 1,
-                (int) (roll(scratch, kind, cellX, cellZ, EngineSetting.TREE_CLUSTER_COUNT_SALT) * range));
+        int range = biomeTreeStruct.getMaxClusterTrees() - biomeTreeStruct.getMinClusterTrees() + 1;
+        int count = biomeTreeStruct.getMinClusterTrees() + Math.min(range - 1,
+                (int) (roll(scratch, biomeTreeStruct, cellX, cellZ, WorldSetting.TREE_CLUSTER_COUNT_SALT) * range));
 
         for (int i = 0; i < count; i++) {
 
-            long salt = EngineSetting.TREE_CLUSTER_SPREAD_SALT * (i + 1);
-            float distance = kind.getClusterRadiusBlocks()
-                    * (float) Math.sqrt(roll(scratch, kind, cellX, cellZ, salt));
-            double angle = roll(scratch, kind, cellX, cellZ, salt ^ EngineSetting.TREE_CLUSTER_ANGLE_SALT)
-                    * Math.PI * 2.0;
+            long salt = WorldSetting.TREE_CLUSTER_SPREAD_SALT * (i + 1);
+            float distance = biomeTreeStruct.getClusterRadiusBlocks()
+                    * (float) Math.sqrt(roll(scratch, biomeTreeStruct, cellX, cellZ, salt));
+            double angle = roll(scratch, biomeTreeStruct, cellX, cellZ, salt ^ WorldSetting.TREE_CLUSTER_ANGLE_SALT)
+                    * Math.PI * EngineSetting.HALVES_PER_WHOLE_DOUBLE;
 
             double spreadX = Math.cos(angle) * distance;
             double spreadZ = Math.sin(angle) * distance;
 
-            placeSite(scratch, biome, treeHandle, clearance,
-                    centerX + Math.round(scratch.lattice.turnToChartX(spreadX, spreadZ)),
-                    centerZ + Math.round(scratch.lattice.turnToChartZ(spreadX, spreadZ)));
+            placeSite(scratch, biomeHandle, treeHandle, clearance,
+                    centerX + Math.round(scratch.placementLatticeStruct.turnToChartX(spreadX, spreadZ)),
+                    centerZ + Math.round(scratch.placementLatticeStruct.turnToChartZ(spreadX, spreadZ)));
         }
     }
 
     // Site \\
 
-    // A rolled root kept as a site when it lies in the widened region, no site took its key, its biome holds it and
-    // no settlement or road claims it
     private void placeSite(
             TreeSiteAsyncContainer scratch,
-            BiomeHandle biome,
+            BiomeHandle biomeHandle,
             TreeHandle treeHandle,
             float clearance,
             long rawAnchorX,
@@ -259,40 +260,42 @@ class TreeSiteBranch extends BranchPackage {
         if (scratch.siteKeys.contains(TreeInstance.toRegistryKey(anchorX, anchorZ, treeHandle.getTreeID())))
             return;
 
-        SurfacePointStruct point = scratch.point.resolve(
-                anchorX + EngineSetting.BLOCK_CENTER_OFFSET, anchorZ + EngineSetting.BLOCK_CENTER_OFFSET);
+        SurfacePointStruct surfacePointStruct = scratch.surfacePointStruct.resolve(
+                anchorX + WorldSetting.BLOCK_CENTER_OFFSET, anchorZ + WorldSetting.BLOCK_CENTER_OFFSET);
 
-        biomeManager.sampleBiomeField(point, scratch.blend);
+        biomeManager.sampleBiomeField(surfacePointStruct, scratch.biomeBlendStruct);
 
-        BiomeHandle anchorBiome = scratch.blend.getDominantBiome();
+        BiomeHandle anchorBiomeHandle = scratch.biomeBlendStruct.getDominantBiome();
 
-        if (anchorBiome == null || anchorBiome.getBiomeID() != biome.getBiomeID())
+        if (anchorBiomeHandle == null || anchorBiomeHandle.getBiomeID() != biomeHandle.getBiomeID())
             return;
 
         if (settlementManager.isClaimed(
                 worldHandle,
-                point.getCanonicalX(),
-                point.getCanonicalZ(),
-                EngineSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS)
-                || settlementManager.isFelled(worldHandle, point.getCanonicalX(), point.getCanonicalZ()))
+                surfacePointStruct.getCanonicalX(),
+                surfacePointStruct.getCanonicalZ(),
+                WorldSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS)
+                || settlementManager.isFelled(worldHandle, surfacePointStruct.getCanonicalX(),
+                surfacePointStruct.getCanonicalZ()))
             return;
 
-        TreeSiteStruct site = scratch.nextSite();
-        site.set(treeHandle, anchorX, anchorZ, relativeX, relativeZ, clearance,
+        TreeSiteStruct treeSiteStruct = scratch.nextSite();
+
+        treeSiteStruct.set(treeHandle, anchorX, anchorZ, relativeX, relativeZ, clearance,
                 resolveWildSeed(
                         worldHandle, treeHandle,
-                        (long) Math.floor(point.getCanonicalX()), (long) Math.floor(point.getCanonicalZ())));
-        scratch.siteKeys.add(site.getRegistryKey());
+                        (long) Math.floor(surfacePointStruct.getCanonicalX()),
+                        (long) Math.floor(surfacePointStruct.getCanonicalZ())));
+        scratch.siteKeys.add(treeSiteStruct.getRegistryKey());
     }
 
-    private boolean isInside(TreeSiteStruct site, int min, int maxX, int maxZ) {
-        return site.getRelativeX() >= min && site.getRelativeX() < maxX
-                && site.getRelativeZ() >= min && site.getRelativeZ() < maxZ;
+    private boolean isInside(TreeSiteStruct treeSiteStruct, int min, int maxX, int maxZ) {
+        return treeSiteStruct.getRelativeX() >= min && treeSiteStruct.getRelativeX() < maxX
+                && treeSiteStruct.getRelativeZ() >= min && treeSiteStruct.getRelativeZ() < maxZ;
     }
 
     // Room \\
 
-    // Every rolled site sorted into the bucket its root lies in, each bucket a list threaded through bucketNext
     private void bucketSites(TreeSiteAsyncContainer scratch, int bucketSize) {
 
         scratch.prepareBuckets(bucketSize);
@@ -306,16 +309,16 @@ class TreeSiteBranch extends BranchPackage {
         }
     }
 
-    private int resolveBucket(TreeSiteAsyncContainer scratch, TreeSiteStruct site) {
-        return site.getRelativeZ() / scratch.bucketSize * scratch.bucketsX + site.getRelativeX() / scratch.bucketSize;
+    private int resolveBucket(TreeSiteAsyncContainer scratch, TreeSiteStruct treeSiteStruct) {
+        return treeSiteStruct.getRelativeZ() / scratch.bucketSize * scratch.bucketsX
+                + treeSiteStruct.getRelativeX() / scratch.bucketSize;
     }
 
-    // True when no site close enough to crowd this one outranks it
     private boolean stands(TreeSiteAsyncContainer scratch, int index) {
 
-        TreeSiteStruct site = scratch.sites.get(index);
-        int bucketX = site.getRelativeX() / scratch.bucketSize;
-        int bucketZ = site.getRelativeZ() / scratch.bucketSize;
+        TreeSiteStruct treeSiteStruct = scratch.sites.get(index);
+        int bucketX = treeSiteStruct.getRelativeX() / scratch.bucketSize;
+        int bucketZ = treeSiteStruct.getRelativeZ() / scratch.bucketSize;
         int lastX = Math.min(bucketX + 1, scratch.bucketsX - 1);
         int lastZ = Math.min(bucketZ + 1, scratch.bucketsZ - 1);
 
@@ -324,37 +327,34 @@ class TreeSiteBranch extends BranchPackage {
                 for (int other = scratch.bucketHeads[z * scratch.bucketsX + x];
                         other != EngineSetting.INDEX_NOT_FOUND;
                         other = scratch.bucketNext[other])
-                    if (other != index && crowds(scratch.sites.get(other), site))
+                    if (other != index && crowds(scratch.sites.get(other), treeSiteStruct))
                         return false;
 
         return true;
     }
 
-    // True when one site stands closer to another than their clearances together allow, and outranks it
-    private boolean crowds(TreeSiteStruct crowding, TreeSiteStruct site) {
+    private boolean crowds(TreeSiteStruct crowdingTreeSiteStruct, TreeSiteStruct treeSiteStruct) {
 
-        int deltaX = crowding.getRelativeX() - site.getRelativeX();
-        int deltaZ = crowding.getRelativeZ() - site.getRelativeZ();
-        float room = crowding.getClearanceBlocks() + site.getClearanceBlocks();
+        int deltaX = crowdingTreeSiteStruct.getRelativeX() - treeSiteStruct.getRelativeX();
+        int deltaZ = crowdingTreeSiteStruct.getRelativeZ() - treeSiteStruct.getRelativeZ();
+        float room = crowdingTreeSiteStruct.getClearanceBlocks() + treeSiteStruct.getClearanceBlocks();
 
-        return deltaX * deltaX + deltaZ * deltaZ < room * room && crowding.outranks(site);
+        return deltaX * deltaX + deltaZ * deltaZ < room * room && crowdingTreeSiteStruct.outranks(treeSiteStruct);
     }
 
     // Growth \\
 
-    // The seed a wild tree grows from, its own for its species and its root column
     private long resolveWildSeed(WorldHandle worldHandle, TreeHandle treeHandle, long anchorX, long anchorZ) {
         return BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.TREE_SEED_SALT
-                        ^ (treeHandle.getNameSeed() * EngineSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
+                worldHandle.getSeed() ^ WorldSetting.TREE_SEED_SALT
+                        ^ (treeHandle.getNameSeed() * WorldSetting.CONSTRUCT_NAME_SEED_MULTIPLIER),
                 (int) anchorX, (int) anchorZ);
     }
 
-    // The age a wild tree is found at, rolled from its seed within the species' wild range
-    private float resolveWildAge(TreeSiteStruct site) {
+    private float resolveWildAge(TreeSiteStruct treeSiteStruct) {
 
-        TreeHandle treeHandle = site.getTreeHandle();
-        float ageRoll = BiomeFieldUtility.hash01(site.getSeed() ^ EngineSetting.TREE_AGE_SALT);
+        TreeHandle treeHandle = treeSiteStruct.getTreeHandle();
+        float ageRoll = BiomeFieldUtility.hash01(treeSiteStruct.getSeed() ^ WorldSetting.TREE_AGE_SALT);
 
         return treeHandle.getGrowth().getWildMinAge()
                 + (treeHandle.getGrowth().getWildMaxAge() - treeHandle.getGrowth().getWildMinAge()) * ageRoll;
@@ -362,9 +362,14 @@ class TreeSiteBranch extends BranchPackage {
 
     // Utility \\
 
-    private float roll(TreeSiteAsyncContainer scratch, BiomeTreeStruct kind, int cellX, int cellZ, long salt) {
+    private float roll(
+            TreeSiteAsyncContainer scratch,
+            BiomeTreeStruct biomeTreeStruct,
+            int cellX,
+            int cellZ,
+            long salt) {
         return ConstructPlacementUtility.rollCell(
-                scratch.worldHandle.getSeed() ^ EngineSetting.TREE_PLACEMENT_SALT, kind.getNameSeed(),
+                scratch.worldHandle.getSeed() ^ WorldSetting.TREE_PLACEMENT_SALT, biomeTreeStruct.getNameSeed(),
                 cellX, cellZ, salt);
     }
 }

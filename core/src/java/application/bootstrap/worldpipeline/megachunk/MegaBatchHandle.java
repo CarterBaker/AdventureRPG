@@ -29,6 +29,7 @@ public class MegaBatchHandle extends HandlePackage {
 
     @Override
     protected void create() {
+
         this.batchedChunks = new Long2ObjectOpenHashMap<>();
         this.batchedChunkList = new ObjectArrayList<>();
         this.mergedCoordinates = new LongOpenHashSet();
@@ -37,21 +38,13 @@ public class MegaBatchHandle extends HandlePackage {
     }
 
     public void constructor(long megaChunkCoordinate, int megaScale) {
+
         this.megaChunkCoordinate = megaChunkCoordinate;
         this.megaScale = megaScale;
         this.batchedChunks.clear();
         this.batchedChunkList.clear();
         this.mergedCoordinates.clear();
         this.mergedChunkVersions.clear();
-    }
-
-    // Reset \\
-
-    public void reset() {
-        batchedChunks.clear();
-        batchedChunkList.clear();
-        mergedCoordinates.clear();
-        mergedChunkVersions.clear();
     }
 
     // Management \\
@@ -62,13 +55,17 @@ public class MegaBatchHandle extends HandlePackage {
             return false;
 
         long coord = chunkInstance.getCoordinate();
+
         batchedChunks.put(coord, chunkInstance);
         batchedChunkList.add(chunkInstance);
+
         return true;
     }
 
     public void updateChunk(long coord, ChunkInstance chunkInstance) {
+
         batchedChunks.put(coord, chunkInstance);
+
         for (int i = 0; i < batchedChunkList.size(); i++) {
             if (batchedChunkList.get(i).getCoordinate() == coord) {
                 batchedChunkList.set(i, chunkInstance);
@@ -83,6 +80,16 @@ public class MegaBatchHandle extends HandlePackage {
 
     public void clearMerged() {
         mergedCoordinates.clear();
+    }
+
+    // Reset \\
+
+    public void reset() {
+
+        batchedChunks.clear();
+        batchedChunkList.clear();
+        mergedCoordinates.clear();
+        mergedChunkVersions.clear();
     }
 
     // Version Tracking \\

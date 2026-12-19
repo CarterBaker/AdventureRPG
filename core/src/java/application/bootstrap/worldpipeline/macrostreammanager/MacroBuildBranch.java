@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.macrostreammanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.MacroMeshBranch;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.macrochunk.MacroChunkInstance;
 import application.bootstrap.worldpipeline.macrochunk.MacroDataSyncContainer;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
@@ -53,7 +54,7 @@ public class MacroBuildBranch extends BranchPackage {
     private float tileSizeBlocks;
     private float surfaceOffsetBlocks;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -62,15 +63,15 @@ public class MacroBuildBranch extends BranchPackage {
         this.macroBuildAsyncContainer = create(MacroBuildAsyncContainer.class);
 
         // Settings
-        this.tileSizeBlocks = EngineSetting.MACRO_TILE_SIZE_BLOCKS;
-        this.surfaceOffsetBlocks = EngineSetting.MACRO_SURFACE_OFFSET_BLOCKS;
+        this.tileSizeBlocks = WorldSetting.MACRO_TILE_SIZE_BLOCKS;
+        this.surfaceOffsetBlocks = WorldSetting.MACRO_SURFACE_OFFSET_BLOCKS;
     }
 
     @Override
     protected void get() {
 
         // Internal
-        this.threadHandle = getThreadHandleFromThreadName(EngineSetting.MACRO_STREAMING_THREAD_NAME);
+        this.threadHandle = getThreadHandleFromThreadName(WorldSetting.MACRO_STREAMING_THREAD_NAME);
         this.worldGenerationManager = get(WorldGenerationManager.class);
         this.macroMeshBranch = get(MacroMeshBranch.class);
         this.macroCanopyBranch = get(MacroCanopyBranch.class);
@@ -80,151 +81,176 @@ public class MacroBuildBranch extends BranchPackage {
 
     // Build \\
 
-    public void buildMacro(MacroChunkInstance macro) {
+    public void buildMacro(MacroChunkInstance macroChunkInstance) {
 
-        MacroDataSyncContainer sync = macro.getMacroDataSyncContainer();
-        WorldHandle worldHandle = macro.getWorldHandle();
-        long coordinate = macro.getCoordinate();
-        long homeChunk = macro.getHomeChunk();
-        long homeCanonical = macro.getFrame().getCanonicalCoordinate();
-        int homeTurns = macro.getFrame().getTurns();
-        int cellsPerSide = macro.getTargetCellsPerSide();
-        boolean treeModels = macro.isTargetTreeModels();
+        MacroDataSyncContainer macroDataSyncContainer = macroChunkInstance.getMacroDataSyncContainer();
+        WorldHandle worldHandle = macroChunkInstance.getWorldHandle();
+        long coordinate = macroChunkInstance.getCoordinate();
+        long homeChunk = macroChunkInstance.getHomeChunk();
+        long homeCanonical = macroChunkInstance.getFrame().getCanonicalCoordinate();
+        int homeTurns = macroChunkInstance.getFrame().getTurns();
+        int cellsPerSide = macroChunkInstance.getTargetCellsPerSide();
+        boolean treeModels = macroChunkInstance.isTargetTreeModels();
 
         executeAsync(threadHandle, () -> {
 
-            MacroBuildAsyncContainer scratch = macroBuildAsyncContainer.getInstance();
+            MacroBuildAsyncContainer threadMacroBuildAsyncContainer = macroBuildAsyncContainer.getInstance();
 
             try {
-                scratch.cellsPerSide = cellsPerSide;
-                scratch.standIns = macroTreeBranch.drawsStandIns(cellsPerSide) || treeModels;
-                scratch.treeModels = treeModels;
-                scratch.home.setHome(worldHandle, homeChunk, homeCanonical, homeTurns);
-                sampleLattice(scratch, worldHandle, coordinate);
-                macroTreeBranch.sampleStandIns(scratch, worldHandle, coordinate);
+                threadMacroBuildAsyncContainer.cellsPerSide = cellsPerSide;
+                threadMacroBuildAsyncContainer.standIns = macroTreeBranch.drawsStandIns(cellsPerSide) || treeModels;
+                threadMacroBuildAsyncContainer.treeModels = treeModels;
+                threadMacroBuildAsyncContainer.homeSurfacePointStruct.setHome(worldHandle, homeChunk, homeCanonical,
+                        homeTurns);
+                sampleLattice(threadMacroBuildAsyncContainer, worldHandle, coordinate);
+                macroTreeBranch.sampleStandIns(threadMacroBuildAsyncContainer, worldHandle, coordinate);
 
-                sync.acquire();
+                macroDataSyncContainer.acquire();
+
                 try {
                     macroMeshBranch.assembleLand(
-                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
-                            scratch.minHeightBlocks, sync.getVertices(), sync.getIndices());
+                            threadMacroBuildAsyncContainer.cellsPerSide, threadMacroBuildAsyncContainer.heightBlocks,
+                            threadMacroBuildAsyncContainer.topColors, threadMacroBuildAsyncContainer.sideColors,
+                            threadMacroBuildAsyncContainer.minHeightBlocks, macroDataSyncContainer.getVertices(),
+                            macroDataSyncContainer.getIndices());
                     macroMeshBranch.assembleRaised(
-                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
-                            scratch.constructHeights, scratch.constructTopColors, scratch.constructSideColors,
-                            scratch.constructCount, EngineSetting.SETTLEMENT_MACRO_SINK_BLOCKS,
-                            sync.getVertices(), sync.getIndices());
-                    sync.getTreeVertices().clear();
-                    sync.getTreeIndices().clear();
+                            threadMacroBuildAsyncContainer.cellsPerSide, threadMacroBuildAsyncContainer.heightBlocks,
+                            threadMacroBuildAsyncContainer.topColors, threadMacroBuildAsyncContainer.sideColors,
+                            threadMacroBuildAsyncContainer.constructHeights,
+                            threadMacroBuildAsyncContainer.constructTopColors,
+                            threadMacroBuildAsyncContainer.constructSideColors,
+                            threadMacroBuildAsyncContainer.constructCount, WorldSetting.SETTLEMENT_MACRO_SINK_BLOCKS,
+                            macroDataSyncContainer.getVertices(), macroDataSyncContainer.getIndices());
+                    macroDataSyncContainer.getTreeVertices().clear();
+                    macroDataSyncContainer.getTreeIndices().clear();
                     macroMeshBranch.assembleRaised(
-                            scratch.cellsPerSide, scratch.heightBlocks, scratch.topColors, scratch.sideColors,
-                            scratch.canopyHeights, scratch.canopyTopColors, scratch.canopySideColors,
-                            scratch.canopyCount, EngineSetting.TREE_CANOPY_SINK_BLOCKS,
-                            sync.getTreeVertices(), sync.getTreeIndices());
+                            threadMacroBuildAsyncContainer.cellsPerSide, threadMacroBuildAsyncContainer.heightBlocks,
+                            threadMacroBuildAsyncContainer.topColors, threadMacroBuildAsyncContainer.sideColors,
+                            threadMacroBuildAsyncContainer.canopyHeights,
+                            threadMacroBuildAsyncContainer.canopyTopColors,
+                            threadMacroBuildAsyncContainer.canopySideColors,
+                            threadMacroBuildAsyncContainer.canopyCount, WorldSetting.TREE_CANOPY_SINK_BLOCKS,
+                            macroDataSyncContainer.getTreeVertices(), macroDataSyncContainer.getTreeIndices());
                     macroMeshBranch.assembleStandIns(
-                            scratch.standInCrowns, scratch.standInTrunks, sync.getTreeVertices(), sync.getTreeIndices());
-                    assembleWaterMask(scratch, sync.getWaterMask());
-                    sync.getTreeBark().clear();
-                    sync.getTreeBark().addAll(scratch.modelBark);
-                    sync.getTreeLeaves().clear();
-                    sync.getTreeLeaves().addAll(scratch.modelLeaves);
-                    sync.getTreeImpostors().clear();
-                    sync.getTreeImpostors().addAll(scratch.modelImpostors);
-                    sync.markBuilt(cellsPerSide, treeModels);
+                            threadMacroBuildAsyncContainer.crownsMacroStandInStruct,
+                            threadMacroBuildAsyncContainer.trunksMacroStandInStruct,
+                            macroDataSyncContainer.getTreeVertices(), macroDataSyncContainer.getTreeIndices());
+                    assembleWaterMask(threadMacroBuildAsyncContainer, macroDataSyncContainer.getWaterMask());
+                    macroDataSyncContainer.getTreeBark().clear();
+                    macroDataSyncContainer.getTreeBark().addAll(threadMacroBuildAsyncContainer.modelBark);
+                    macroDataSyncContainer.getTreeLeaves().clear();
+                    macroDataSyncContainer.getTreeLeaves().addAll(threadMacroBuildAsyncContainer.modelLeaves);
+                    macroDataSyncContainer.getTreeImpostors().clear();
+                    macroDataSyncContainer.getTreeImpostors().addAll(threadMacroBuildAsyncContainer.modelImpostors);
+                    macroDataSyncContainer.markBuilt(cellsPerSide, treeModels);
                 } finally {
-                    sync.release();
+                    macroDataSyncContainer.release();
                 }
             } finally {
-                sync.endWork();
-                scratch.reset();
+                macroDataSyncContainer.endWork();
+                threadMacroBuildAsyncContainer.reset();
             }
         });
     }
 
     // Lattice \\
 
-    private void sampleLattice(MacroBuildAsyncContainer scratch, WorldHandle worldHandle, long coordinate) {
+    private void sampleLattice(
+            MacroBuildAsyncContainer macroBuildAsyncContainer,
+            WorldHandle worldHandle,
+            long coordinate) {
 
         double originX = (double) Coordinate2Long.unpackX(coordinate) * EngineSetting.CHUNK_SIZE;
         double originZ = (double) Coordinate2Long.unpackY(coordinate) * EngineSetting.CHUNK_SIZE;
-        int samplesPerSide = scratch.getSamplesPerSide();
-        float cellSizeBlocks = tileSizeBlocks / scratch.cellsPerSide;
-        TerrainSurfaceSampleStruct sample = scratch.sample;
-        SurfacePointStruct home = scratch.home;
+        int samplesPerSide = macroBuildAsyncContainer.getSamplesPerSide();
+        float cellSizeBlocks = tileSizeBlocks / macroBuildAsyncContainer.cellsPerSide;
+        TerrainSurfaceSampleStruct terrainSurfaceSampleStruct = macroBuildAsyncContainer.terrainSurfaceSampleStruct;
+        SurfacePointStruct homeSurfacePointStruct = macroBuildAsyncContainer.homeSurfacePointStruct;
 
-        scratch.minHeightBlocks = Float.MAX_VALUE;
-        scratch.openWaterCount = 0;
-        scratch.canopyCount = 0;
-        scratch.constructCount = 0;
+        macroBuildAsyncContainer.minHeightBlocks = Float.MAX_VALUE;
+        macroBuildAsyncContainer.openWaterCount = 0;
+        macroBuildAsyncContainer.canopyCount = 0;
+        macroBuildAsyncContainer.constructCount = 0;
 
-        home.resolve(originX + tileSizeBlocks * 0.5, originZ + tileSizeBlocks * 0.5);
+        homeSurfacePointStruct.resolve(
+                originX + tileSizeBlocks * EngineSetting.HALF,
+                originZ + tileSizeBlocks * EngineSetting.HALF);
         macroSettlementBranch.gatherLayouts(
-                scratch, worldHandle, home.getCanonicalX(), home.getCanonicalZ(), cellSizeBlocks);
+                macroBuildAsyncContainer, worldHandle, homeSurfacePointStruct.getCanonicalX(),
+                homeSurfacePointStruct.getCanonicalZ(),
+                cellSizeBlocks);
 
         for (int z = 0; z < samplesPerSide; z++) {
             for (int x = 0; x < samplesPerSide; x++) {
 
                 int index = z * samplesPerSide + x;
 
-                home.resolve(originX + x * cellSizeBlocks, originZ + z * cellSizeBlocks);
+                homeSurfacePointStruct.resolve(originX + x * cellSizeBlocks, originZ + z * cellSizeBlocks);
 
-                double sampleX = home.getCanonicalX();
-                double sampleZ = home.getCanonicalZ();
+                double sampleX = homeSurfacePointStruct.getCanonicalX();
+                double sampleZ = homeSurfacePointStruct.getCanonicalZ();
 
-                worldGenerationManager.sampleSurface(worldHandle, sampleX, sampleZ, cellSizeBlocks, sample);
+                worldGenerationManager.sampleSurface(worldHandle, sampleX, sampleZ, cellSizeBlocks,
+                        terrainSurfaceSampleStruct);
 
-                boolean lakeWater = sample.isLakeWater();
-                int topColor = resolveTopColor(sample);
-                float height = (lakeWater ? sample.getWaterSurfaceBlocks() : sample.getGroundHeightBlocks())
+                boolean lakeWater = terrainSurfaceSampleStruct.isLakeWater();
+                int topColor = resolveTopColor(terrainSurfaceSampleStruct);
+                float height = (lakeWater ? terrainSurfaceSampleStruct.getWaterSurfaceBlocks()
+                        : terrainSurfaceSampleStruct.getGroundHeightBlocks())
                         + surfaceOffsetBlocks;
 
-                scratch.heightBlocks[index] = height;
-                scratch.topColors[index] = topColor;
-                scratch.sideColors[index] = lakeWater ? topColor : sample.getSideColor();
-                scratch.openWater[index] = sample.isOpenWater();
-                scratch.stillWater[index] = lakeWater;
-                scratch.minHeightBlocks = Math.min(scratch.minHeightBlocks, height);
+                macroBuildAsyncContainer.heightBlocks[index] = height;
+                macroBuildAsyncContainer.topColors[index] = topColor;
+                macroBuildAsyncContainer.sideColors[index] = lakeWater ? topColor
+                        : terrainSurfaceSampleStruct.getSideColor();
+                macroBuildAsyncContainer.openWater[index] = terrainSurfaceSampleStruct.isOpenWater();
+                macroBuildAsyncContainer.stillWater[index] = lakeWater;
+                macroBuildAsyncContainer.minHeightBlocks = Math.min(macroBuildAsyncContainer.minHeightBlocks, height);
 
-                if (sample.isOpenWater())
-                    scratch.openWaterCount++;
+                if (terrainSurfaceSampleStruct.isOpenWater())
+                    macroBuildAsyncContainer.openWaterCount++;
 
-                if (!scratch.standIns)
-                    macroCanopyBranch.sampleCanopy(scratch, worldHandle, index, sampleX, sampleZ);
-                macroSettlementBranch.sampleSettlement(scratch, worldHandle, index, sampleX, sampleZ, cellSizeBlocks);
+                if (!macroBuildAsyncContainer.standIns)
+                    macroCanopyBranch.sampleCanopy(macroBuildAsyncContainer, worldHandle, index, sampleX, sampleZ);
+
+                macroSettlementBranch.sampleSettlement(macroBuildAsyncContainer, worldHandle, index, sampleX, sampleZ,
+                        cellSizeBlocks);
             }
         }
     }
 
-    // Still water wears the map's water shade over its floor; everything else its own top
-    private int resolveTopColor(TerrainSurfaceSampleStruct sample) {
+    private int resolveTopColor(TerrainSurfaceSampleStruct terrainSurfaceSampleStruct) {
 
-        if (!sample.isLakeWater())
-            return sample.getTopColor();
+        if (!terrainSurfaceSampleStruct.isLakeWater())
+            return terrainSurfaceSampleStruct.getTopColor();
 
         return MapShadeUtility.shadeWater(
-                sample.getTopColor(), sample.getWaterSurfaceBlocks() - sample.getGroundHeightBlocks());
+                terrainSurfaceSampleStruct.getTopColor(),
+                terrainSurfaceSampleStruct.getWaterSurfaceBlocks()
+                        - terrainSurfaceSampleStruct.getGroundHeightBlocks());
     }
 
     // Water Mask \\
 
-    private void assembleWaterMask(MacroBuildAsyncContainer scratch, byte[] waterMask) {
+    private void assembleWaterMask(MacroBuildAsyncContainer macroBuildAsyncContainer, byte[] waterMask) {
 
-        int texelsPerTile = EngineSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
-        int samplesPerSide = scratch.getSamplesPerSide();
-        int lastCell = scratch.cellsPerSide - 1;
-        float cellsPerTexel = (float) scratch.cellsPerSide / texelsPerTile;
-        boolean anyOpen = scratch.openWaterCount > 0;
+        int texelsPerTile = WorldSetting.MACRO_WATER_MASK_TEXELS_PER_TILE;
+        int samplesPerSide = macroBuildAsyncContainer.getSamplesPerSide();
+        int lastCell = macroBuildAsyncContainer.cellsPerSide - 1;
+        float cellsPerTexel = (float) macroBuildAsyncContainer.cellsPerSide / texelsPerTile;
+        boolean anyOpen = macroBuildAsyncContainer.openWaterCount > 0;
 
         for (int z = 0; z < texelsPerTile; z++) {
             for (int x = 0; x < texelsPerTile; x++) {
 
-                int cellX = Math.min((int) ((x + 0.5f) * cellsPerTexel), lastCell);
-                int cellZ = Math.min((int) ((z + 0.5f) * cellsPerTexel), lastCell);
+                int cellX = Math.min((int) ((x + EngineSetting.CELL_CENTER_OFFSET) * cellsPerTexel), lastCell);
+                int cellZ = Math.min((int) ((z + EngineSetting.CELL_CENTER_OFFSET) * cellsPerTexel), lastCell);
                 int corner = cellZ * samplesPerSide + cellX;
 
-                boolean open = anyOpen && (scratch.openWater[corner]
-                        || scratch.openWater[corner + 1]
-                        || scratch.openWater[corner + samplesPerSide]
-                        || scratch.openWater[corner + samplesPerSide + 1]);
+                boolean open = anyOpen && (macroBuildAsyncContainer.openWater[corner]
+                        || macroBuildAsyncContainer.openWater[corner + 1]
+                        || macroBuildAsyncContainer.openWater[corner + samplesPerSide]
+                        || macroBuildAsyncContainer.openWater[corner + samplesPerSide + 1]);
 
                 writeMaskTexel(waterMask, z * texelsPerTile + x, open);
             }
@@ -236,9 +262,9 @@ public class MacroBuildBranch extends BranchPackage {
         int offset = texel * EngineSetting.COLOR_CHANNEL_COUNT;
         byte full = (byte) EngineSetting.PACKED_COLOR_CHANNEL_MASK;
 
-        waterMask[offset] = open ? full : 0;
-        waterMask[offset + 1] = 0;
-        waterMask[offset + 2] = 0;
-        waterMask[offset + 3] = full;
+        waterMask[offset + EngineSetting.RGBA_RED_OFFSET] = open ? full : 0;
+        waterMask[offset + EngineSetting.RGBA_GREEN_OFFSET] = 0;
+        waterMask[offset + EngineSetting.RGBA_BLUE_OFFSET] = 0;
+        waterMask[offset + EngineSetting.RGBA_ALPHA_OFFSET] = full;
     }
 }

@@ -8,10 +8,10 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.geometrypipeline.compositebuffer.CompositeBufferInstance;
 import application.bootstrap.geometrypipeline.compositebuffermanager.CompositeBufferManager;
 import application.bootstrap.geometrypipeline.meshmanager.PrimitiveMeshBranch;
-import application.bootstrap.oceanpipeline.util.OceanWaveUtility;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.subchunk.LiquidFallStruct;
@@ -28,6 +28,7 @@ import application.runtime.weather.PrecipitationSystem;
 import application.runtime.world.WorldSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.Coordinate2Long;
 import engine.util.mathematics.extras.Direction3Vector;
 import engine.util.mathematics.vectors.Vector3;
@@ -237,7 +238,7 @@ public class WaterfallSpraySystem extends SystemPackage {
                         * (1f + drop * RuntimeSetting.SPRAY_RATE_PER_DROP[kind]);
                 float rate = Math.min(perBlock, RuntimeSetting.SPRAY_RATE_MAX_PER_BLOCK[kind])
                         * area
-                        * OceanWaveUtility.smoothstep(
+                        * CurveUtility.smoothstep(
                                 RuntimeSetting.SPRAY_DROP_MIN[kind], RuntimeSetting.SPRAY_DROP_FULL[kind], drop);
 
                 sourceDebts[debt] += rate * deltaTime;
@@ -309,7 +310,7 @@ public class WaterfallSpraySystem extends SystemPackage {
 
             int foot = falls.getFoot(i);
 
-            if (foot == EngineSetting.LIQUID_FALL_FOOT_NONE)
+            if (foot == WorldSetting.LIQUID_FALL_FOOT_NONE)
                 continue;
 
             int sizeX = LiquidFlowUtility.getFootSizeX(foot);

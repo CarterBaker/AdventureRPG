@@ -1,6 +1,6 @@
 package application.bootstrap.worldpipeline.tree;
 
-import engine.root.EngineSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.StructPackage;
 
 public class TreeCarveStruct extends StructPackage {
@@ -13,16 +13,16 @@ public class TreeCarveStruct extends StructPackage {
      * at its mouth as the blade, narrowing toward its back. Immutable.
      */
 
-    // Mouth — the middle of the notch's opening
+    // Mouth
     private final float centerX;
     private final float centerY;
     private final float centerZ;
 
-    // Heading — level and unit length
+    // Heading
     private final float forwardX;
     private final float forwardZ;
 
-    // Size — sub-voxels
+    // Size
     private final float halfWidth;
     private final float halfHeight;
     private final float depth;
@@ -51,7 +51,6 @@ public class TreeCarveStruct extends StructPackage {
 
     // Containment \\
 
-    // True when a point, in sub-voxels from the root, lies inside the notch
     public boolean contains(float x, float y, float z) {
 
         float dx = x - centerX;
@@ -67,14 +66,13 @@ public class TreeCarveStruct extends StructPackage {
         if (Math.abs(side) > halfWidth)
             return false;
 
-        float taper = 1f - along / depth * EngineSetting.TREE_CHOP_WEDGE_TAPER;
+        float taper = 1f - along / depth * WorldSetting.TREE_CHOP_WEDGE_TAPER;
 
         return Math.abs(dy) <= halfHeight * taper;
     }
 
     // Bounds \\
 
-    // How far from its mouth the notch can reach on any level axis
     public float getReach() {
         return depth + halfWidth;
     }

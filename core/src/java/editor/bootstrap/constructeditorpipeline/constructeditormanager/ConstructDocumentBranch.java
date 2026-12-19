@@ -1,5 +1,6 @@
 package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -361,7 +362,7 @@ class ConstructDocumentBranch extends BranchPackage {
 
                     ArpgObjectStruct entry = cells.get(Coordinate3Long.pack(x, y, z));
                     row.append(entry == null
-                            ? EngineSetting.CONSTRUCT_LAYER_SKIP_CHARACTER
+                            ? WorldSetting.CONSTRUCT_LAYER_SKIP_CHARACTER
                             : text2Key.get(ArpgUtility.formatCompactText(entry)).charAt(0));
                 }
 

@@ -1,9 +1,6 @@
 package application.bootstrap.worldpipeline.megastreammanager;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -21,6 +18,9 @@ import application.kernel.threadpipeline.thread.ThreadHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class MegaQueueManager extends ManagerPackage {
 
@@ -47,14 +47,14 @@ class MegaQueueManager extends ManagerPackage {
     private ThreadHandle worldStreamingThreadHandle;
 
     // Branches
-    private MegaMergeBranch mergeBranch;
-    private MegaAssessBranch assessBranch;
-    private MegaRenderBranch renderBranch;
-    private MegaDumpBranch dumpBranch;
-    private MegaTreeBuildBranch treeBuildBranch;
-    private MegaTreeRenderBranch treeRenderBranch;
+    private MegaMergeBranch megaMergeBranch;
+    private MegaAssessBranch megaAssessBranch;
+    private MegaRenderBranch megaRenderBranch;
+    private MegaDumpBranch megaDumpBranch;
+    private MegaTreeBuildBranch megaTreeBuildBranch;
+    private MegaTreeRenderBranch megaTreeRenderBranch;
 
-    // Pool — shared across all grids
+    // Pool
     private ObjectArrayList<MegaChunkInstance> megaPool;
 
     // Settings
@@ -74,24 +74,24 @@ class MegaQueueManager extends ManagerPackage {
     protected void create() {
 
         // Branches
-        this.mergeBranch = create(MegaMergeBranch.class);
-        this.assessBranch = create(MegaAssessBranch.class);
-        this.renderBranch = create(MegaRenderBranch.class);
-        this.dumpBranch = create(MegaDumpBranch.class);
-        this.treeBuildBranch = create(MegaTreeBuildBranch.class);
-        this.treeRenderBranch = create(MegaTreeRenderBranch.class);
+        this.megaMergeBranch = create(MegaMergeBranch.class);
+        this.megaAssessBranch = create(MegaAssessBranch.class);
+        this.megaRenderBranch = create(MegaRenderBranch.class);
+        this.megaDumpBranch = create(MegaDumpBranch.class);
+        this.megaTreeBuildBranch = create(MegaTreeBuildBranch.class);
+        this.megaTreeRenderBranch = create(MegaTreeRenderBranch.class);
 
         // Pool
         this.megaPool = new ObjectArrayList<>();
 
         // Settings
-        this.megaPoolMaxOverflow = EngineSetting.MEGA_POOL_MAX_OVERFLOW;
+        this.megaPoolMaxOverflow = WorldSetting.MEGA_POOL_MAX_OVERFLOW;
         this.megaChunkSize = EngineSetting.MEGA_CHUNK_SIZE;
         this.megaScale = megaChunkSize * megaChunkSize;
-        this.megaAssessPerFrame = EngineSetting.MEGA_ASSESS_PER_FRAME;
+        this.megaAssessPerFrame = WorldSetting.MEGA_ASSESS_PER_FRAME;
 
         // GPU Upload Throttle
-        this.megaGpuUploadBudget = EngineSetting.MAX_MEGA_GPU_UPLOADS_PER_FRAME;
+        this.megaGpuUploadBudget = WorldSetting.MAX_MEGA_GPU_UPLOADS_PER_FRAME;
         this.deferredUploads = new LongArrayList();
     }
 
@@ -120,42 +120,41 @@ class MegaQueueManager extends ManagerPackage {
 
     // Grid Events \\
 
-    void onGridRebuilt(GridInstance grid) {
-        flushActiveMegas(grid);
+    void onGridRebuilt(GridInstance gridInstance) {
+        flushActiveMegas(gridInstance);
     }
 
-    void onGridRemoved(GridInstance grid) {
-        flushActiveMegas(grid);
+    void onGridRemoved(GridInstance gridInstance) {
+        flushActiveMegas(gridInstance);
     }
 
-    // A mega still busy is left for the round robin to unload on a later pass
-    void onGridMoved(GridInstance grid) {
+    void onGridMoved(GridInstance gridInstance) {
 
-        int megaMax = computeMegaMax(grid);
-        var iterator = grid.getActiveMegaChunks().long2ObjectEntrySet().iterator();
+        int megaMax = computeMegaMax(gridInstance);
+        var iterator = gridInstance.getActiveMegaChunks().long2ObjectEntrySet().iterator();
 
         while (iterator.hasNext()) {
 
             var entry = iterator.next();
             long megaCoord = entry.getLongKey();
 
-            if (grid.getGridSlotForChunk(megaCoord) == null && unloadMega(entry.getValue(), megaCoord, megaMax))
+            if (gridInstance.getGridSlotForChunk(megaCoord) == null && unloadMega(entry.getValue(), megaCoord, megaMax))
                 iterator.remove();
         }
     }
 
     // Mega Max \\
 
-    private int computeMegaMax(GridInstance grid) {
-        return (grid.getTotalSlots() / megaScale) + megaPoolMaxOverflow;
+    private int computeMegaMax(GridInstance gridInstance) {
+        return (gridInstance.getTotalSlots() / megaScale) + megaPoolMaxOverflow;
     }
 
     // Flush \\
 
-    private void flushActiveMegas(GridInstance grid) {
+    private void flushActiveMegas(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = grid.getActiveMegaChunks();
-        int megaMax = computeMegaMax(grid);
+        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = gridInstance.getActiveMegaChunks();
+        int megaMax = computeMegaMax(gridInstance);
 
         var iterator = activeMegaChunks.long2ObjectEntrySet().iterator();
 
@@ -163,110 +162,111 @@ class MegaQueueManager extends ManagerPackage {
 
             var entry = iterator.next();
             long megaCoord = entry.getLongKey();
-            MegaChunkInstance mega = entry.getValue();
+            MegaChunkInstance megaChunkInstance = entry.getValue();
+
             iterator.remove();
 
-            MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
+            MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
 
-            if (!sync.tryAcquire()) {
-                activeMegaChunks.put(megaCoord, mega);
+            if (!megaDataSyncContainer.tryAcquire()) {
+                activeMegaChunks.put(megaCoord, megaChunkInstance);
                 continue;
             }
 
             try {
                 worldRenderManager.removeMegaInstance(megaCoord);
-                mega.reset();
+                megaChunkInstance.reset();
             } finally {
-                sync.release();
+                megaDataSyncContainer.release();
             }
 
             if (megaPool.size() < megaMax)
-                megaPool.push(mega);
+                megaPool.push(megaChunkInstance);
             else
-                mega.dispose();
+                megaChunkInstance.dispose();
         }
     }
 
     // Batching \\
 
-    MegaChunkInstance resolveMegaForChunk(ChunkInstance chunkInstance, GridInstance grid) {
+    MegaChunkInstance resolveMegaForChunk(ChunkInstance chunkInstance, GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = grid.getActiveMegaChunks();
-        int megaMax = computeMegaMax(grid);
+        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = gridInstance.getActiveMegaChunks();
+        int megaMax = computeMegaMax(gridInstance);
 
         long megaCoord = Coordinate2Long.toMegaChunkCoordinate(chunkInstance.getCoordinate());
-        MegaChunkInstance mega = activeMegaChunks.get(megaCoord);
+        MegaChunkInstance megaChunkInstance = activeMegaChunks.get(megaCoord);
 
-        if (mega != null)
-            return mega;
+        if (megaChunkInstance != null)
+            return megaChunkInstance;
 
-        mega = createMega(megaCoord, grid, megaMax, activeMegaChunks);
+        megaChunkInstance = createMega(megaCoord, gridInstance, megaMax, activeMegaChunks);
 
-        if (mega == null)
+        if (megaChunkInstance == null)
             return null;
 
-        activeMegaChunks.put(megaCoord, mega);
-        return mega;
+        activeMegaChunks.put(megaCoord, megaChunkInstance);
+
+        return megaChunkInstance;
     }
 
-    void mergeIntoMega(ChunkInstance chunkInstance, MegaChunkInstance mega, long expectedMegaCoordinate) {
-        mergeBranch.mergeChunkIntoMega(chunkInstance, mega, expectedMegaCoordinate);
+    void mergeIntoMega(ChunkInstance chunkInstance, MegaChunkInstance megaChunkInstance, long expectedMegaCoordinate) {
+        megaMergeBranch.mergeChunkIntoMega(chunkInstance, megaChunkInstance, expectedMegaCoordinate);
     }
 
     private MegaChunkInstance createMega(
             long megaCoord,
-            GridInstance grid,
+            GridInstance gridInstance,
             int megaMax,
             Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks) {
 
         if (!megaPool.isEmpty()) {
 
-            MegaChunkInstance pooled = megaPool.top();
-            MegaDataSyncContainer sync = pooled.getMegaDataSyncContainer();
+            MegaChunkInstance pooledMegaChunkInstance = megaPool.top();
+            MegaDataSyncContainer megaDataSyncContainer = pooledMegaChunkInstance.getMegaDataSyncContainer();
 
-            if (!sync.tryAcquire())
+            if (!megaDataSyncContainer.tryAcquire())
                 return null;
 
             try {
                 megaPool.pop();
-                return configureMega(pooled, megaCoord, grid);
+                return configureMega(pooledMegaChunkInstance, megaCoord, gridInstance);
             } finally {
-                sync.release();
+                megaDataSyncContainer.release();
             }
         }
 
         if (activeMegaChunks.size() >= megaMax)
             return null;
 
-        return configureMega(create(MegaChunkInstance.class), megaCoord, grid);
+        return configureMega(create(MegaChunkInstance.class), megaCoord, gridInstance);
     }
 
     private MegaChunkInstance configureMega(
-            MegaChunkInstance mega,
+            MegaChunkInstance megaChunkInstance,
             long megaCoord,
-            GridInstance grid) {
+            GridInstance gridInstance) {
 
-        mega.constructor(
+        megaChunkInstance.constructor(
                 worldRenderManager,
-                grid.getWorldHandle(),
+                gridInstance.getWorldHandle(),
                 megaCoord,
                 chunkStreamManager.getChunkVAO(),
                 megaScale);
 
-        return mega;
+        return megaChunkInstance;
     }
 
     // Assessment \\
 
-    // Round robin from the front of the linked map; an assessed mega moves to the back
-    private void assessActiveMegas(GridInstance grid) {
+    private void assessActiveMegas(GridInstance gridInstance) {
 
-        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = grid.getActiveMegaChunks();
+        Long2ObjectLinkedOpenHashMap<MegaChunkInstance> activeMegaChunks = gridInstance.getActiveMegaChunks();
 
         if (activeMegaChunks.isEmpty())
             return;
 
-        int megaMax = computeMegaMax(grid);
+        int megaMax = computeMegaMax(gridInstance);
         int assessCount = Math.min(megaAssessPerFrame, activeMegaChunks.size());
 
         deferredUploads.clear();
@@ -274,89 +274,88 @@ class MegaQueueManager extends ManagerPackage {
         for (int assessed = 0; assessed < assessCount; assessed++) {
 
             long megaCoord = activeMegaChunks.firstLongKey();
-            MegaChunkInstance mega = activeMegaChunks.getAndMoveToLast(megaCoord);
-            MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
-            GridSlotHandle gridSlotHandle = grid.getGridSlotForChunk(megaCoord);
+            MegaChunkInstance megaChunkInstance = activeMegaChunks.getAndMoveToLast(megaCoord);
+            MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
+            GridSlotHandle gridSlotHandle = gridInstance.getGridSlotForChunk(megaCoord);
 
             if (gridSlotHandle == null) {
 
-                if (unloadMega(mega, megaCoord, megaMax))
+                if (unloadMega(megaChunkInstance, megaCoord, megaMax))
                     activeMegaChunks.remove(megaCoord);
 
                 continue;
             }
 
-            MegaQueueOperation op = determineOperation(grid, mega, megaCoord, sync, gridSlotHandle);
+            MegaQueueOperation megaQueueOperation = determineOperation(gridInstance, megaChunkInstance, megaCoord,
+                    megaDataSyncContainer, gridSlotHandle);
 
-            switch (op) {
-                case ASSESS -> assessBranch.assessMega(mega);
+            switch (megaQueueOperation) {
+                case ASSESS -> megaAssessBranch.assessMega(megaChunkInstance);
                 case RENDER -> {
                     if (gpuUploadsThisFrame < megaGpuUploadBudget) {
-                        renderBranch.renderMega(mega, sync);
+                        megaRenderBranch.renderMega(megaChunkInstance, megaDataSyncContainer);
                         gpuUploadsThisFrame++;
                     } else
                         deferredUploads.add(megaCoord);
                 }
-                case TREE_BUILD -> treeBuildBranch.buildTrees(mega);
+                case TREE_BUILD -> megaTreeBuildBranch.buildTrees(megaChunkInstance);
                 case TREE_RENDER -> {
                     if (gpuUploadsThisFrame < megaGpuUploadBudget) {
-                        treeRenderBranch.renderTrees(mega, sync);
+                        megaTreeRenderBranch.renderTrees(megaChunkInstance, megaDataSyncContainer);
                         gpuUploadsThisFrame++;
                     } else
                         deferredUploads.add(megaCoord);
                 }
-                case DUMP -> dumpBranch.dumpMega(mega, sync, megaCoord);
+                case DUMP -> megaDumpBranch.dumpMega(megaChunkInstance, megaDataSyncContainer, megaCoord);
                 case SKIP -> {
                 }
             }
         }
 
         for (int i = deferredUploads.size() - 1; i >= 0; i--)
-            grid.promoteMega(deferredUploads.getLong(i));
+            gridInstance.promoteMega(deferredUploads.getLong(i));
     }
 
     private MegaQueueOperation determineOperation(
-            GridInstance grid,
-            MegaChunkInstance mega,
+            GridInstance gridInstance,
+            MegaChunkInstance megaChunkInstance,
             long megaCoord,
-            MegaDataSyncContainer sync,
+            MegaDataSyncContainer megaDataSyncContainer,
             GridSlotHandle gridSlotHandle) {
 
-        if (!sync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return MegaQueueOperation.SKIP;
 
         try {
-            GridSlotDetailLevel slotLevel = gridSlotHandle.getDetailLevel();
+            GridSlotDetailLevel gridSlotDetailLevel = gridSlotHandle.getDetailLevel();
 
-            MegaData toDump = MegaDataUtility.nextToDump(sync.getData(), slotLevel);
+            MegaData toDumpMegaData = MegaDataUtility.nextToDump(megaDataSyncContainer.getData(), gridSlotDetailLevel);
 
-            // Dumping a mega still standing in for its chunks would open a hole until they upload
-            if (toDump != null)
-                return worldRenderManager.isMegaStandingIn(grid, megaCoord)
+            if (toDumpMegaData != null)
+                return worldRenderManager.isMegaStandingIn(gridInstance, megaCoord)
                         ? MegaQueueOperation.SKIP
                         : MegaQueueOperation.DUMP;
 
-            MegaData toLoad = MegaDataUtility.nextToLoad(sync.getData(), slotLevel);
+            MegaData toLoadMegaData = MegaDataUtility.nextToLoad(megaDataSyncContainer.getData(), gridSlotDetailLevel);
 
-            if (toLoad == null)
+            if (toLoadMegaData == null)
                 return MegaQueueOperation.SKIP;
 
-            MegaQueueOperation operation = toOperation(toLoad);
+            MegaQueueOperation megaQueueOperation = toOperation(toLoadMegaData);
 
-            // A saturated pool leaves the mega for a later pass before its build is reserved
-            if (operation == MegaQueueOperation.TREE_BUILD
+            if (megaQueueOperation == MegaQueueOperation.TREE_BUILD
                     && (!worldStreamingThreadHandle.hasCapacity()
-                            || !sync.beginWorkLocked(MegaDataSyncContainer.WORK_TREE)))
+                            || !megaDataSyncContainer.beginWorkLocked(WorldSetting.MEGA_WORK_TREE)))
                 return MegaQueueOperation.SKIP;
 
-            return operation;
+            return megaQueueOperation;
         } finally {
-            sync.release();
+            megaDataSyncContainer.release();
         }
     }
 
-    private MegaQueueOperation toOperation(MegaData stage) {
-        return switch (stage) {
+    private MegaQueueOperation toOperation(MegaData stageMegaData) {
+        return switch (stageMegaData) {
             case BATCH_DATA -> MegaQueueOperation.ASSESS;
             case RENDER_DATA -> MegaQueueOperation.RENDER;
             case TREE_DATA -> MegaQueueOperation.TREE_BUILD;
@@ -367,24 +366,24 @@ class MegaQueueManager extends ManagerPackage {
 
     // Unload \\
 
-    private boolean unloadMega(MegaChunkInstance mega, long megaCoord, int megaMax) {
+    private boolean unloadMega(MegaChunkInstance megaChunkInstance, long megaCoord, int megaMax) {
 
-        MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
+        MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
 
-        if (!sync.tryAcquire())
+        if (!megaDataSyncContainer.tryAcquire())
             return false;
 
         try {
             worldRenderManager.removeMegaInstance(megaCoord);
-            mega.reset();
+            megaChunkInstance.reset();
         } finally {
-            sync.release();
+            megaDataSyncContainer.release();
         }
 
         if (megaPool.size() < megaMax)
-            megaPool.push(mega);
+            megaPool.push(megaChunkInstance);
         else
-            mega.dispose();
+            megaChunkInstance.dispose();
 
         return true;
     }
@@ -401,27 +400,26 @@ class MegaQueueManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
-            MegaChunkInstance mega = grid.getActiveMegaChunks().get(megaCoord);
+            GridInstance gridInstance = (GridInstance) elements[i];
+            MegaChunkInstance megaChunkInstance = gridInstance.getActiveMegaChunks().get(megaCoord);
 
-            if (mega == null)
+            if (megaChunkInstance == null)
                 continue;
 
-            MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
-            sync.acquire();
+            MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
+
+            megaDataSyncContainer.acquire();
 
             try {
                 worldRenderManager.removeMegaInstance(megaCoord);
-                clearChunkBatchFlags(mega);
-                mega.reset();
+                clearChunkBatchFlags(megaChunkInstance);
+                megaChunkInstance.reset();
             } finally {
-                sync.release();
+                megaDataSyncContainer.release();
             }
         }
     }
 
-    // The stand-ins of the mega holding a chunk built again from its trees as they now stand, the old ones drawn
-    // until the new ones land and the mega's terrain left as it is
     void invalidateMegaTrees(long chunkCoordinate) {
 
         long megaCoord = Coordinate2Long.toMegaChunkCoordinate(chunkCoordinate);
@@ -432,38 +430,40 @@ class MegaQueueManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            MegaChunkInstance mega = ((GridInstance) elements[i]).getActiveMegaChunks().get(megaCoord);
+            MegaChunkInstance megaChunkInstance = ((GridInstance) elements[i]).getActiveMegaChunks().get(megaCoord);
 
-            if (mega == null)
+            if (megaChunkInstance == null)
                 continue;
 
-            MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
-            sync.acquire();
+            MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
+
+            megaDataSyncContainer.acquire();
 
             try {
-                MegaDataUtility.cascadeClear(MegaData.TREE_DATA, sync.getData());
+                MegaDataUtility.cascadeClear(MegaData.TREE_DATA, megaDataSyncContainer.getData());
             } finally {
-                sync.release();
+                megaDataSyncContainer.release();
             }
         }
     }
 
-    private void clearChunkBatchFlags(MegaChunkInstance mega) {
+    private void clearChunkBatchFlags(MegaChunkInstance megaChunkInstance) {
 
-        ObjectArrayList<ChunkInstance> list = mega.getBatchedChunkList();
+        ObjectArrayList<ChunkInstance> list = megaChunkInstance.getBatchedChunkList();
         Object[] elements = list.elements();
         int size = list.size();
 
         for (int i = 0; i < size; i++) {
 
-            ChunkInstance chunk = (ChunkInstance) elements[i];
-            ChunkDataSyncContainer chunkSync = chunk.getChunkDataSyncContainer();
+            ChunkInstance chunkInstance = (ChunkInstance) elements[i];
+            ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-            chunkSync.acquire();
+            chunkDataSyncContainer.acquire();
+
             try {
-                chunkSync.getData()[ChunkData.BATCH_DATA.index] = false;
+                chunkDataSyncContainer.getData()[ChunkData.BATCH_DATA.index] = false;
             } finally {
-                chunkSync.release();
+                chunkDataSyncContainer.release();
             }
         }
     }

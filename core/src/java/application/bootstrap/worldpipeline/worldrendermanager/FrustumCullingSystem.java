@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.worldrendermanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.gridslot.GridSlotHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -21,7 +22,7 @@ class FrustumCullingSystem extends SystemPackage {
     private float megaAngularBleedBase;
     private float halfMega;
 
-    // Cached per frame — refreshed once per grid per renderWorld call
+    // Cached per frame
     private float fullCenterRadiusSq;
     private float cameraAngle;
     private float effectiveAngle;
@@ -33,33 +34,35 @@ class FrustumCullingSystem extends SystemPackage {
     protected void awake() {
 
         float megaSize = EngineSetting.MEGA_CHUNK_SIZE;
-        this.megaAngularBleedBase = (float) Math.sqrt(megaSize * megaSize + megaSize * megaSize) / 2f;
 
-        this.halfMega = megaSize / 2f;
+        this.megaAngularBleedBase = (float) (megaSize * EngineSetting.SQUARE_DIAGONAL_RATIO * EngineSetting.HALF);
+
+        this.halfMega = megaSize * EngineSetting.HALF;
     }
 
     // Refresh \\
 
-    void refresh(GridInstance grid) {
+    void refresh(GridInstance gridInstance) {
 
-        WindowInstance window = grid.getWindowInstance();
+        WindowInstance windowInstance = gridInstance.getWindowInstance();
 
-        if (window == null)
+        if (windowInstance == null)
             return;
 
-        CameraInstance camera = window.getActiveCamera();
+        CameraInstance cameraInstance = windowInstance.getActiveCamera();
 
-        if (camera == null)
+        if (cameraInstance == null)
             return;
 
-        float centerRadius = (grid.getRenderDistance() / 2f) + halfMega;
+        float centerRadius = gridInstance.getRenderRadius() + halfMega;
+
         this.fullCenterRadiusSq = centerRadius * centerRadius;
-        this.cameraAngle = getCameraAngle(camera);
+        this.cameraAngle = getCameraAngle(cameraInstance);
 
-        float halfFov = getDiagonalHalfFov(camera);
-        float absPitch = getAbsPitch(camera);
-        float tAngle = getPitchT(absPitch, EngineSetting.FRUSTUM_PITCH_POWER_ANGLE);
-        float tDistance = getPitchT(absPitch, EngineSetting.FRUSTUM_PITCH_POWER_DISTANCE);
+        float halfFov = getDiagonalHalfFov(cameraInstance);
+        float absPitch = getAbsPitch(cameraInstance);
+        float tAngle = getPitchT(absPitch, WorldSetting.FRUSTUM_PITCH_POWER_ANGLE);
+        float tDistance = getPitchT(absPitch, WorldSetting.FRUSTUM_PITCH_POWER_DISTANCE);
 
         this.effectiveAngle = getEffectiveHalfAngle(halfFov, tAngle);
         this.maxDistanceSq = getPitchMaxDistanceSq(tDistance);
@@ -67,11 +70,11 @@ class FrustumCullingSystem extends SystemPackage {
 
     // Culling \\
 
-    boolean isChunkVisible(GridSlotHandle slot) {
+    boolean isChunkVisible(GridSlotHandle gridSlotHandle) {
 
-        float distanceSq = slot.getChunkDistanceFromCenter();
+        float distanceSq = gridSlotHandle.getChunkDistanceFromCenter();
 
-        if (distanceSq <= EngineSetting.FRUSTUM_ALWAYS_VISIBLE_DIST_SQ)
+        if (distanceSq <= WorldSetting.FRUSTUM_ALWAYS_VISIBLE_DIST_SQ)
             return true;
 
         if (distanceSq > maxDistanceSq)
@@ -79,30 +82,30 @@ class FrustumCullingSystem extends SystemPackage {
 
         float distance = (float) Math.sqrt(distanceSq);
         float bleed = Math.max(
-                EngineSetting.FRUSTUM_MIN_BLEED,
-                EngineSetting.FRUSTUM_CHUNK_BLEED_SCALE / Math.max(distance, EngineSetting.DIVISION_EPSILON));
+                WorldSetting.FRUSTUM_MIN_BLEED,
+                WorldSetting.FRUSTUM_CHUNK_BLEED_SCALE / Math.max(distance, EngineSetting.DIVISION_EPSILON));
 
-        return isWithinAngle(slot.getChunkAngleFromCenter(), effectiveAngle + bleed);
+        return isWithinAngle(gridSlotHandle.getChunkAngleFromCenter(), effectiveAngle + bleed);
     }
 
-    boolean isMegaVisible(GridSlotHandle slot) {
+    boolean isMegaVisible(GridSlotHandle gridSlotHandle) {
 
-        float distanceSq = slot.getMegaDistanceFromCenter();
+        float distanceSq = gridSlotHandle.getMegaDistanceFromCenter();
 
         if (distanceSq > maxDistanceSq)
             return false;
 
         float distance = (float) Math.sqrt(distanceSq);
         float megaBleed = Math.max(
-                EngineSetting.FRUSTUM_MIN_BLEED,
+                WorldSetting.FRUSTUM_MIN_BLEED,
                 (float) Math.atan(megaAngularBleedBase / Math.max(distance, EngineSetting.DIVISION_EPSILON)));
 
-        return isWithinAngle(slot.getMegaAngleFromCenter(), effectiveAngle + megaBleed);
+        return isWithinAngle(gridSlotHandle.getMegaAngleFromCenter(), effectiveAngle + megaBleed);
     }
 
     boolean isMacroVisible(float angleFromCenter, float angularRadius) {
 
-        float bleed = Math.max(EngineSetting.FRUSTUM_MIN_BLEED, angularRadius);
+        float bleed = Math.max(WorldSetting.FRUSTUM_MIN_BLEED, angularRadius);
 
         return isWithinAngle(angleFromCenter, effectiveAngle + bleed);
     }
@@ -111,46 +114,49 @@ class FrustumCullingSystem extends SystemPackage {
 
         float diff = slotAngle - cameraAngle;
 
-        if (diff > EngineSetting.FRUSTUM_PI)
-            diff -= EngineSetting.FRUSTUM_TWO_PI;
+        if (diff > WorldSetting.FRUSTUM_PI)
+            diff -= EngineSetting.FULL_TURN_RADIANS;
 
-        if (diff < -EngineSetting.FRUSTUM_PI)
-            diff += EngineSetting.FRUSTUM_TWO_PI;
+        if (diff < -WorldSetting.FRUSTUM_PI)
+            diff += EngineSetting.FULL_TURN_RADIANS;
 
         return Math.abs(diff) <= tolerance;
     }
 
     // Camera Math \\
 
-    private float getCameraAngle(CameraInstance camera) {
-        return (float) Math.atan2(camera.getDirection().z, camera.getDirection().x);
+    private float getCameraAngle(CameraInstance cameraInstance) {
+        return (float) Math.atan2(cameraInstance.getDirection().z, cameraInstance.getDirection().x);
     }
 
-    private float getDiagonalHalfFov(CameraInstance camera) {
+    private float getDiagonalHalfFov(CameraInstance cameraInstance) {
 
-        float verticalHalfFov = (float) Math.toRadians(camera.getFOV() / 2f);
-        float aspectRatio = camera.getViewport().x / camera.getViewport().y;
+        float verticalHalfFov = (float) Math.toRadians(cameraInstance.getFOV() * EngineSetting.HALF);
+        float aspectRatio = cameraInstance.getViewport().x / cameraInstance.getViewport().y;
         float horizontalHalfFov = (float) Math.atan(Math.tan(verticalHalfFov) * aspectRatio);
 
-        return (float) Math.atan(Math.sqrt(
-                Math.pow(Math.tan(verticalHalfFov), 2) +
-                        Math.pow(Math.tan(horizontalHalfFov), 2)));
+        double verticalTangent = Math.tan(verticalHalfFov);
+        double horizontalTangent = Math.tan(horizontalHalfFov);
+
+        return (float) Math.atan(Math.sqrt(verticalTangent * verticalTangent + horizontalTangent * horizontalTangent));
     }
 
-    private float getAbsPitch(CameraInstance camera) {
-        float sinPitch = Math.max(-1f, Math.min(1f, -camera.getDirection().y));
+    private float getAbsPitch(CameraInstance cameraInstance) {
+
+        float sinPitch = Math.max(-1f, Math.min(1f, -cameraInstance.getDirection().y));
+
         return Math.abs((float) Math.asin(sinPitch));
     }
 
     private float getPitchT(float absPitch, float power) {
-        return (float) Math.pow(absPitch / EngineSetting.FRUSTUM_HALF_PI, power);
+        return (float) Math.pow(absPitch / WorldSetting.FRUSTUM_HALF_PI, power);
     }
 
     private float getEffectiveHalfAngle(float halfFov, float t) {
-        return halfFov + t * (EngineSetting.FRUSTUM_PI - halfFov);
+        return halfFov + t * (WorldSetting.FRUSTUM_PI - halfFov);
     }
 
     private float getPitchMaxDistanceSq(float t) {
-        return fullCenterRadiusSq + t * (EngineSetting.FRUSTUM_PITCH_MIN_DIST_SQ - fullCenterRadiusSq);
+        return fullCenterRadiusSq + t * (WorldSetting.FRUSTUM_PITCH_MIN_DIST_SQ - fullCenterRadiusSq);
     }
 }

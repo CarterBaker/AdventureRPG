@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.tree;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.TreeShapeUtility;
 import application.bootstrap.worldpipeline.util.TreeSkeletonUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -48,20 +49,19 @@ public class TreeInstance extends InstancePackage {
     private int growthStage;
     private boolean altered;
 
-    // Realized — guarded by the instance, null while the tree is virtual
-    private TreeSkeletonStruct skeleton;
+    // Realized
+    private TreeSkeletonStruct treeSkeletonStruct;
     private float[] severs;
     private boolean[] brokenLeaves;
     private TreeCarveStruct[] carves;
 
     // Shape
-    private volatile TreeShapeStruct shape;
+    private volatile TreeShapeStruct treeShapeStruct;
 
-    // Detail — the LOD every chunk, mega or macro tile drawing it draws it at (TreeLodUtility), read by builds on
-    // any thread
+    // Detail
     private volatile int lod;
 
-    // Lifetime — whether anything read the shape since the last idle check, and for how long nothing has
+    // Lifetime
     private volatile boolean used;
     private float idleSeconds;
 
@@ -69,7 +69,7 @@ public class TreeInstance extends InstancePackage {
     private long registryKey;
     private int references;
 
-    // Query — the last space query that visited this tree, so one query tests it once
+    // Query
     private int queryStamp;
 
     // Constructor \\
@@ -108,48 +108,46 @@ public class TreeInstance extends InstancePackage {
 
     // Registry \\
 
-    // One key per species and root column — the species' ID rides in the packed height a column leaves unused
     public static long toRegistryKey(long anchorX, long anchorZ, short treeID) {
         return Coordinate3Long.pack((int) anchorX, treeID, (int) anchorZ);
     }
 
     // Realization \\
 
-    // The skeleton grown from the seed and the shape standing at the tree's age, the first time anything needs them
     private synchronized TreeShapeStruct realize() {
 
-        if (shape != null)
-            return shape;
+        if (treeShapeStruct != null)
+            return treeShapeStruct;
 
-        this.skeleton = TreeSkeletonUtility.grow(treeHandle, seed);
-        this.severs = TreeShapeUtility.createSevers(skeleton);
-        this.brokenLeaves = TreeShapeUtility.createBrokenLeaves(skeleton);
+        this.treeSkeletonStruct = TreeSkeletonUtility.grow(treeHandle, seed);
+        this.severs = TreeShapeUtility.createSevers(treeSkeletonStruct);
+        this.brokenLeaves = TreeShapeUtility.createBrokenLeaves(treeSkeletonStruct);
         this.carves = new TreeCarveStruct[0];
-        this.shape = TreeShapeUtility.evaluate(treeHandle, seed, skeleton, age, severs, brokenLeaves, carves);
+        this.treeShapeStruct =
+                TreeShapeUtility.evaluate(treeHandle, seed, treeSkeletonStruct, age, severs, brokenLeaves, carves);
 
-        return shape;
+        return treeShapeStruct;
     }
 
-    // The tree back to its virtual self — only ever one nothing has altered, which grows back the very same
     private synchronized void release() {
 
         if (altered)
             return;
 
-        this.skeleton = null;
+        this.treeSkeletonStruct = null;
         this.severs = null;
         this.brokenLeaves = null;
         this.carves = null;
-        this.shape = null;
+        this.treeShapeStruct = null;
     }
 
     public boolean isRealized() {
-        return shape != null;
+        return treeShapeStruct != null;
     }
 
     // Lifetime \\
 
-    // Main thread — a shape nothing read for long enough is let go
+    // Main thread
     public void idle(float elapsedSeconds) {
 
         if (used) {
@@ -158,12 +156,12 @@ public class TreeInstance extends InstancePackage {
             return;
         }
 
-        if (shape == null || altered)
+        if (treeShapeStruct == null || altered)
             return;
 
         idleSeconds += elapsedSeconds;
 
-        if (idleSeconds < EngineSetting.TREE_SHAPE_IDLE_SECONDS)
+        if (idleSeconds < WorldSetting.TREE_SHAPE_IDLE_SECONDS)
             return;
 
         idleSeconds = 0f;
@@ -172,7 +170,6 @@ public class TreeInstance extends InstancePackage {
 
     // Growth \\
 
-    // The share of its full growth the tree has reached by a game day, held where its first wound froze it
     public float resolveAge(double currentDay) {
 
         if (!Float.isNaN(frozenAge))
@@ -183,22 +180,22 @@ public class TreeInstance extends InstancePackage {
         return (float) Math.max(0.0, Math.min(1.0, grownDays / treeHandle.getGrowth().getDays()));
     }
 
-    // The growth stage an age falls in — the shape only changes when the stage does
     public static int toStage(float age) {
-        return Math.min(EngineSetting.TREE_GROWTH_STAGES, (int) (age * EngineSetting.TREE_GROWTH_STAGES));
+        return Math.min(WorldSetting.TREE_GROWTH_STAGES, (int) (age * WorldSetting.TREE_GROWTH_STAGES));
     }
 
-    // Main thread — the tree grown to an age, publishing a new shape when it stands realized
+    // Main thread
     public synchronized void regrow(float age) {
 
         this.age = age;
         this.growthStage = toStage(age);
 
-        if (skeleton != null)
-            this.shape = TreeShapeUtility.evaluate(treeHandle, seed, skeleton, age, severs, brokenLeaves, carves);
+        if (treeSkeletonStruct != null)
+            this.treeShapeStruct =
+                    TreeShapeUtility.evaluate(treeHandle, seed, treeSkeletonStruct, age, severs, brokenLeaves, carves);
     }
 
-    // Main thread — the whole tree grown again from its seed after its species changed, every wound healed
+    // Main thread
     public synchronized void regrowSpecies(double currentDay) {
 
         this.matureHeight = TreeSkeletonUtility.resolveMatureHeight(treeHandle, seed);
@@ -207,17 +204,17 @@ public class TreeInstance extends InstancePackage {
         this.age = resolveAge(currentDay);
         this.growthStage = toStage(age);
 
-        this.skeleton = null;
+        this.treeSkeletonStruct = null;
         this.severs = null;
         this.brokenLeaves = null;
         this.carves = null;
-        this.shape = null;
+        this.treeShapeStruct = null;
     }
 
     // Wounds \\
 
-    // Main thread — a notch struck into the tree, freezing its age at the first one
-    public synchronized void addCarve(TreeCarveStruct carve, double currentDay) {
+    // Main thread
+    public synchronized void addCarve(TreeCarveStruct treeCarveStruct, double currentDay) {
 
         realize();
         freeze(currentDay);
@@ -225,44 +222,47 @@ public class TreeInstance extends InstancePackage {
         TreeCarveStruct[] grown = new TreeCarveStruct[carves.length + 1];
 
         System.arraycopy(carves, 0, grown, 0, carves.length);
-        grown[carves.length] = carve;
+        grown[carves.length] = treeCarveStruct;
 
         this.carves = grown;
         this.altered = true;
-        this.shape = shape.withCarves(grown);
+        this.treeShapeStruct = treeShapeStruct.withCarves(grown);
     }
 
-    // Main thread — one skeleton segment cut at a share of its length: everything beyond the cut leaves the tree,
-    // and the piece it frees is handed back
+    // Main thread
     public synchronized TreeShapeStruct sever(int segment, float share, double currentDay) {
 
         realize();
         freeze(currentDay);
 
-        TreeShapeStruct piece = TreeShapeUtility.extract(
-                treeHandle, seed, skeleton, frozenAge, severs, brokenLeaves, segment, share, carves);
+        TreeShapeStruct pieceTreeShapeStruct = TreeShapeUtility.extract(
+                treeHandle, seed, treeSkeletonStruct, frozenAge, severs, brokenLeaves, segment, share, carves);
         float[] cut = severs.clone();
+
         cut[segment] = Math.min(cut[segment], share);
 
         this.severs = cut;
         this.altered = true;
-        this.shape = TreeShapeUtility.evaluate(treeHandle, seed, skeleton, frozenAge, cut, brokenLeaves, carves);
+        this.treeShapeStruct =
+                TreeShapeUtility.evaluate(treeHandle, seed, treeSkeletonStruct, frozenAge, cut, brokenLeaves, carves);
 
-        return piece;
+        return pieceTreeShapeStruct;
     }
 
-    // Main thread — one skeleton cluster knocked off for good, the tree growing on without it
+    // Main thread
     public synchronized void breakLeaf(int leaf, double currentDay) {
 
         realize();
 
         boolean[] broken = brokenLeaves.clone();
+
         broken[leaf] = true;
 
         this.brokenLeaves = broken;
         this.altered = true;
         this.age = resolveAge(currentDay);
-        this.shape = TreeShapeUtility.evaluate(treeHandle, seed, skeleton, age, severs, broken, carves);
+        this.treeShapeStruct =
+                TreeShapeUtility.evaluate(treeHandle, seed, treeSkeletonStruct, age, severs, broken, carves);
     }
 
     private void freeze(double currentDay) {
@@ -274,7 +274,6 @@ public class TreeInstance extends InstancePackage {
         return !Float.isNaN(frozenAge);
     }
 
-    // True once an axe or a hand changed the tree from what its seed grows, so its shape is never let go
     public boolean isAltered() {
         return altered;
     }
@@ -309,7 +308,7 @@ public class TreeInstance extends InstancePackage {
         return planted;
     }
 
-    // The chunk its root stands in — the one whose mega draws its stand-in
+    // The chunk its root stands in
     public long getRootChunkCoordinate() {
         return rootChunkCoordinate;
     }
@@ -318,9 +317,8 @@ public class TreeInstance extends InstancePackage {
         return matureHeight;
     }
 
-    // True while its root lies within the tree detail distance, so it is drawn in full
     public boolean isDetailed() {
-        return lod == EngineSetting.TREE_LOD_FULL;
+        return lod == WorldSetting.TREE_LOD_FULL;
     }
 
     public int getLod() {
@@ -339,17 +337,16 @@ public class TreeInstance extends InstancePackage {
         return growthStage;
     }
 
-    // What stands of the tree, grown the first time anything asks — any thread
     public TreeShapeStruct getShape() {
 
-        TreeShapeStruct current = shape;
+        TreeShapeStruct currentTreeShapeStruct = treeShapeStruct;
 
-        if (current == null)
-            current = realize();
+        if (currentTreeShapeStruct == null)
+            currentTreeShapeStruct = realize();
 
         used = true;
 
-        return current;
+        return currentTreeShapeStruct;
     }
 
     public long getRegistryKey() {
@@ -364,7 +361,6 @@ public class TreeInstance extends InstancePackage {
         this.references = references;
     }
 
-    // True the first time a query with this stamp visits the tree
     public boolean visit(int stamp) {
 
         if (queryStamp == stamp)

@@ -1,8 +1,8 @@
 package application.bootstrap.worldpipeline.biome;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.graphics.color.Color;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.LinearSpline;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -31,9 +31,6 @@ public class BiomeData extends DataPackage {
      * TerrainShapeUtility's.
      */
 
-    public static final int MAP_COLOR_UNDEFINED = EngineSetting.BIOME_MAP_COLOR_UNDEFINED;
-    public static final int WATER_LEVEL_UNDEFINED = EngineSetting.LAKE_LEVEL_UNDEFINED;
-
     private final String biomeName;
     private final String displayName;
     private final short biomeID;
@@ -53,9 +50,9 @@ public class BiomeData extends DataPackage {
     private final String rockBlockName;
     private final float rockSlope;
 
-    private final BiomeCoveringStruct surfaceCovering;
-    private final BiomeCoveringStruct rockCovering;
-    private final BiomeCoveringStruct underwaterCovering;
+    private final BiomeCoveringStruct surfaceBiomeCoveringStruct;
+    private final BiomeCoveringStruct rockBiomeCoveringStruct;
+    private final BiomeCoveringStruct underwaterBiomeCoveringStruct;
 
     private final LinearSpline continentalnessSpline;
     private final LinearSpline erosionSpline;
@@ -63,13 +60,13 @@ public class BiomeData extends DataPackage {
     private final float detailAmplitudeBlocks;
     private final float detailWavelengthBlocks;
     private final float terrainHeightScale;
-    private final BiomeReliefStruct relief;
+    private final BiomeReliefStruct biomeReliefStruct;
 
-    private final BiomeCliffStruct cliffs;
-    private final BiomeRidgeStruct ridges;
-    private final BiomeCoastStruct coast;
-    private final BiomeRiverStruct river;
-    private final BiomeCaveStruct caves;
+    private final BiomeCliffStruct biomeCliffStruct;
+    private final BiomeRidgeStruct biomeRidgeStruct;
+    private final BiomeCoastStruct biomeCoastStruct;
+    private final BiomeRiverStruct biomeRiverStruct;
+    private final BiomeCaveStruct biomeCaveStruct;
     private final ObjectArrayList<BiomeCaveBiomeStruct> caveBiomes;
     private final ObjectArrayList<BiomeVeinStruct> veins;
     private final ObjectArrayList<BiomeTreeStruct> trees;
@@ -97,21 +94,21 @@ public class BiomeData extends DataPackage {
             String underwaterBlockName,
             String rockBlockName,
             float rockSlope,
-            BiomeCoveringStruct surfaceCovering,
-            BiomeCoveringStruct rockCovering,
-            BiomeCoveringStruct underwaterCovering,
+            BiomeCoveringStruct surfaceBiomeCoveringStruct,
+            BiomeCoveringStruct rockBiomeCoveringStruct,
+            BiomeCoveringStruct underwaterBiomeCoveringStruct,
             LinearSpline continentalnessSpline,
             LinearSpline erosionSpline,
             LinearSpline peaksValleysSpline,
             float detailAmplitudeBlocks,
             float detailWavelengthBlocks,
             float terrainHeightScale,
-            BiomeReliefStruct relief,
-            BiomeCliffStruct cliffs,
-            BiomeRidgeStruct ridges,
-            BiomeCoastStruct coast,
-            BiomeRiverStruct river,
-            BiomeCaveStruct caves,
+            BiomeReliefStruct biomeReliefStruct,
+            BiomeCliffStruct biomeCliffStruct,
+            BiomeRidgeStruct biomeRidgeStruct,
+            BiomeCoastStruct biomeCoastStruct,
+            BiomeRiverStruct biomeRiverStruct,
+            BiomeCaveStruct biomeCaveStruct,
             ObjectArrayList<BiomeCaveBiomeStruct> caveBiomes,
             ObjectArrayList<BiomeVeinStruct> veins,
             ObjectArrayList<BiomeTreeStruct> trees,
@@ -142,9 +139,9 @@ public class BiomeData extends DataPackage {
         this.rockBlockName = rockBlockName;
         this.rockSlope = rockSlope;
 
-        this.surfaceCovering = surfaceCovering;
-        this.rockCovering = rockCovering;
-        this.underwaterCovering = underwaterCovering;
+        this.surfaceBiomeCoveringStruct = surfaceBiomeCoveringStruct;
+        this.rockBiomeCoveringStruct = rockBiomeCoveringStruct;
+        this.underwaterBiomeCoveringStruct = underwaterBiomeCoveringStruct;
 
         this.continentalnessSpline = continentalnessSpline;
         this.erosionSpline = erosionSpline;
@@ -152,13 +149,13 @@ public class BiomeData extends DataPackage {
         this.detailAmplitudeBlocks = detailAmplitudeBlocks;
         this.detailWavelengthBlocks = detailWavelengthBlocks;
         this.terrainHeightScale = terrainHeightScale;
-        this.relief = relief;
+        this.biomeReliefStruct = biomeReliefStruct;
 
-        this.cliffs = cliffs;
-        this.ridges = ridges;
-        this.coast = coast;
-        this.river = river;
-        this.caves = caves;
+        this.biomeCliffStruct = biomeCliffStruct;
+        this.biomeRidgeStruct = biomeRidgeStruct;
+        this.biomeCoastStruct = biomeCoastStruct;
+        this.biomeRiverStruct = biomeRiverStruct;
+        this.biomeCaveStruct = biomeCaveStruct;
         this.caveBiomes = caveBiomes;
         this.veins = veins;
         this.trees = trees;
@@ -209,7 +206,7 @@ public class BiomeData extends DataPackage {
     }
 
     public boolean hasMapColor() {
-        return mapColor != MAP_COLOR_UNDEFINED;
+        return mapColor != WorldSetting.BIOME_MAP_COLOR_UNDEFINED;
     }
 
     public ObjectArrayList<ProbableBiomeStruct> getProbableBiomes() {
@@ -237,15 +234,15 @@ public class BiomeData extends DataPackage {
     }
 
     public BiomeCoveringStruct getSurfaceCovering() {
-        return surfaceCovering;
+        return surfaceBiomeCoveringStruct;
     }
 
     public BiomeCoveringStruct getRockCovering() {
-        return rockCovering;
+        return rockBiomeCoveringStruct;
     }
 
     public BiomeCoveringStruct getUnderwaterCovering() {
-        return underwaterCovering;
+        return underwaterBiomeCoveringStruct;
     }
 
     public LinearSpline getContinentalnessSpline() {
@@ -273,27 +270,27 @@ public class BiomeData extends DataPackage {
     }
 
     public BiomeReliefStruct getRelief() {
-        return relief;
+        return biomeReliefStruct;
     }
 
     public BiomeCliffStruct getCliffs() {
-        return cliffs;
+        return biomeCliffStruct;
     }
 
     public BiomeRidgeStruct getRidges() {
-        return ridges;
+        return biomeRidgeStruct;
     }
 
     public BiomeCoastStruct getCoast() {
-        return coast;
+        return biomeCoastStruct;
     }
 
     public BiomeRiverStruct getRiver() {
-        return river;
+        return biomeRiverStruct;
     }
 
     public BiomeCaveStruct getCaves() {
-        return caves;
+        return biomeCaveStruct;
     }
 
     public ObjectArrayList<BiomeCaveBiomeStruct> getCaveBiomes() {
@@ -325,11 +322,11 @@ public class BiomeData extends DataPackage {
     }
 
     public boolean hasRelativeStillWater() {
-        return waterLevelOffsetBlocks != WATER_LEVEL_UNDEFINED;
+        return waterLevelOffsetBlocks != WorldSetting.LAKE_LEVEL_UNDEFINED;
     }
 
     public boolean hasLakeWater() {
-        return waterLevelBlocks != WATER_LEVEL_UNDEFINED || hasRelativeStillWater();
+        return waterLevelBlocks != WorldSetting.LAKE_LEVEL_UNDEFINED || hasRelativeStillWater();
     }
 
     public String getBeachBiomeName() {

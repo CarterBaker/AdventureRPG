@@ -1,13 +1,14 @@
 package application.bootstrap.worldpipeline.megastreammanager;
 
+import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.megachunk.MegaChunkInstance;
 import application.bootstrap.worldpipeline.megachunk.MegaData;
 import application.bootstrap.worldpipeline.megachunk.MegaDataSyncContainer;
 import application.bootstrap.worldpipeline.tree.TreeInstance;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.threadpipeline.thread.ThreadHandle;
@@ -41,7 +42,7 @@ public class MegaTreeBuildBranch extends BranchPackage {
     private int batchDataIndex;
     private int treeDataIndex;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,78 +68,83 @@ public class MegaTreeBuildBranch extends BranchPackage {
 
     // Tree Build \\
 
-    public void buildTrees(MegaChunkInstance mega) {
+    public void buildTrees(MegaChunkInstance megaChunkInstance) {
 
-        MegaDataSyncContainer sync = mega.getMegaDataSyncContainer();
-        long expectedMegaCoordinate = mega.getCoordinate();
+        MegaDataSyncContainer megaDataSyncContainer = megaChunkInstance.getMegaDataSyncContainer();
+        long expectedMegaCoordinate = megaChunkInstance.getCoordinate();
 
         executeAsync(threadHandle, () -> {
 
-            MegaTreeAsyncContainer scratch = megaTreeAsyncContainer.getInstance();
+            MegaTreeAsyncContainer threadMegaTreeAsyncContainer = megaTreeAsyncContainer.getInstance();
 
             try {
-                sync.acquire();
+                megaDataSyncContainer.acquire();
+
                 try {
-                    if (mega.getCoordinate() == expectedMegaCoordinate && sync.getData()[batchDataIndex])
-                        sync.getData()[treeDataIndex] = buildLocked(mega, scratch);
+                    if (megaChunkInstance.getCoordinate() == expectedMegaCoordinate
+                            && megaDataSyncContainer.getData()[batchDataIndex])
+                        megaDataSyncContainer.getData()[treeDataIndex] =
+                                buildLocked(megaChunkInstance, threadMegaTreeAsyncContainer);
                 } finally {
-                    sync.release();
+                    megaDataSyncContainer.release();
                 }
             } finally {
-                sync.endWork(MegaDataSyncContainer.WORK_TREE);
-                scratch.reset();
+                megaDataSyncContainer.endWork(WorldSetting.MEGA_WORK_TREE);
+                threadMegaTreeAsyncContainer.reset();
             }
         });
     }
 
-    private boolean buildLocked(MegaChunkInstance mega, MegaTreeAsyncContainer scratch) {
+    private boolean buildLocked(MegaChunkInstance megaChunkInstance, MegaTreeAsyncContainer megaTreeAsyncContainer) {
 
-        scratch.reset();
+        megaTreeAsyncContainer.reset();
 
-        long megaCoordinate = mega.getCoordinate();
-        WorldHandle worldHandle = mega.getWorldHandle();
+        long megaCoordinate = megaChunkInstance.getCoordinate();
+        WorldHandle worldHandle = megaChunkInstance.getWorldHandle();
         long originX = (long) Coordinate2Long.unpackX(megaCoordinate) * chunkSize;
         long originZ = (long) Coordinate2Long.unpackY(megaCoordinate) * chunkSize;
-        ObjectArrayList<ChunkInstance> chunks = mega.getBatchedChunkList();
+        ObjectArrayList<ChunkInstance> chunks = megaChunkInstance.getBatchedChunkList();
 
         for (int i = 0; i < chunks.size(); i++) {
 
-            ChunkInstance chunk = chunks.get(i);
-            long chunkCoordinate = chunk.getCoordinate();
-            TreeInstance[] trees = chunk.getTreePaletteHandle().getTrees();
+            ChunkInstance chunkInstance = chunks.get(i);
+            long chunkCoordinate = chunkInstance.getCoordinate();
+            TreeInstance[] trees = chunkInstance.getTreePaletteHandle().getTrees();
 
             for (int t = 0; t < trees.length; t++) {
 
-                TreeInstance tree = trees[t];
+                TreeInstance treeInstance = trees[t];
 
-                if (tree.getRootChunkCoordinate() != chunkCoordinate)
+                if (treeInstance.getRootChunkCoordinate() != chunkCoordinate)
                     continue;
 
                 TreeModelUtility.emit(
-                        tree,
-                        WorldWrapUtility.wrappedBlockDeltaX(worldHandle, tree.getAnchorX(), originX)
-                                + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
-                        WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, tree.getAnchorZ(), originZ)
-                                + EngineSetting.TREE_ROOT_CENTER_BLOCKS,
-                        tree.getLod(),
-                        scratch.model,
-                        scratch.bark,
-                        scratch.leaves);
+                        treeInstance,
+                        WorldWrapUtility.wrappedBlockDeltaX(worldHandle, treeInstance.getAnchorX(), originX)
+                                + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
+                        WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, treeInstance.getAnchorZ(), originZ)
+                                + WorldSetting.TREE_ROOT_CENTER_BLOCKS,
+                        treeInstance.getLod(),
+                        megaTreeAsyncContainer.treeModelStruct,
+                        megaTreeAsyncContainer.bark,
+                        megaTreeAsyncContainer.leaves);
             }
         }
 
-        DynamicPacketInstance treePacketInstance = mega.getTreePacketInstance();
+        DynamicPacketInstance treeDynamicPacketInstance = megaChunkInstance.getTreePacketInstance();
 
-        treePacketInstance.beginGenerating();
-        treePacketInstance.clearModels();
+        treeDynamicPacketInstance.beginGenerating();
+        treeDynamicPacketInstance.clearModels();
 
-        boolean success = treePacketInstance.addVertices(treeManager.getBarkMaterialID(), scratch.bark)
-                && treePacketInstance.addVertices(treeManager.getLeafMaterialID(), scratch.leaves);
+        boolean success =
+                treeDynamicPacketInstance.addVertices(treeManager.getBarkMaterialID(), megaTreeAsyncContainer.bark)
+                && treeDynamicPacketInstance.addVertices(treeManager.getLeafMaterialID(),
+                megaTreeAsyncContainer.leaves);
 
-        if (treePacketInstance.hasModels())
-            treePacketInstance.setReady();
+        if (treeDynamicPacketInstance.hasModels())
+            treeDynamicPacketInstance.setReady();
         else
-            treePacketInstance.unlock();
+            treeDynamicPacketInstance.unlock();
 
         return success;
     }

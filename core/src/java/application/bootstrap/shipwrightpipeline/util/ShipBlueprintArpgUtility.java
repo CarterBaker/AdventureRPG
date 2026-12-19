@@ -7,6 +7,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
@@ -193,7 +194,7 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return isWithin(placeArpg.get(0).getAsInt(), 0, EngineSetting.SHIP_SHEET_LENGTH - 1)
                 && isWithin(placeArpg.get(1).getAsInt(), 0, EngineSetting.SHIP_SHEET_BREADTH - 1)
                 && (fields == EngineSetting.SHIP_PLACE_FIELDS
-                        || isWithin(placeArpg.get(2).getAsInt(), 0, EngineSetting.ENCODED_FACE_SPIN_COUNT - 1));
+                        || isWithin(placeArpg.get(2).getAsInt(), 0, WorldSetting.ENCODED_FACE_SPIN_COUNT - 1));
     }
 
     // A [deck, x, z] cell on one of the ship's decks

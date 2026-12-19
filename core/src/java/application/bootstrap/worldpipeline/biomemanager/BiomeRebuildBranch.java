@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.biomemanager;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.weatherpipeline.seasonmanager.SeasonManager;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.biome.BiomeCaveBiomeStruct;
 import application.bootstrap.worldpipeline.biome.BiomeCoveringStruct;
@@ -46,10 +47,11 @@ class BiomeRebuildBranch extends BranchPackage {
     private ArchitectureManager architectureManager;
     private CaveBiomeManager caveBiomeManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.biomeManager = get(BiomeManager.class);
         this.blockManager = get(BlockManager.class);
         this.coveringManager = get(CoveringManager.class);
@@ -79,6 +81,7 @@ class BiomeRebuildBranch extends BranchPackage {
         validateMapColor(biomeData);
 
         BiomeHandle biomeHandle = create(BiomeHandle.class);
+
         biomeHandle.constructor(biomeData);
 
         return biomeHandle;
@@ -96,36 +99,44 @@ class BiomeRebuildBranch extends BranchPackage {
             String variantName = probableBiomes.get(i).getBiomeName();
             String parentName = biomeManager.getVariantParentName(variantName);
 
-            requireBiome(biomeName, variantName, "probable_biomes");
+            requireBiome(biomeName, variantName, WorldSetting.BIOME_KEY_PROBABLE_BIOMES);
 
             if (parentName != null && !parentName.equals(biomeName))
-                throw fail(biomeName, "lists \"" + variantName + "\" in \"probable_biomes\", which already belongs "
+                throwException("Biome \"" + biomeName + "\" lists \"" + variantName
+                        + "\" in \"probable_biomes\", which already belongs "
                         + "to \"" + parentName + "\".");
 
             if (biomeManager.isChainedBeneath(biomeName, variantName))
-                throw fail(biomeName, "lists \"" + variantName + "\" in \"probable_biomes\", but is already chained "
+                throwException("Biome \"" + biomeName + "\" lists \"" + variantName
+                        + "\" in \"probable_biomes\", but is already chained "
                         + "beneath it — a probable biome chain cannot loop back on itself.");
         }
 
         if (biomeData.getBeachBiomeName() != null)
-            requireBiome(biomeName, biomeData.getBeachBiomeName(), "beach_biome");
+            requireBiome(biomeName, biomeData.getBeachBiomeName(), WorldSetting.BIOME_KEY_BEACH_BIOME);
     }
 
     private void validateBlocks(BiomeData biomeData) {
-        requireBlock(biomeData.getBiomeName(), biomeData.getSurfaceBlockName(), "surface_block");
-        requireBlock(biomeData.getBiomeName(), biomeData.getSubsurfaceBlockName(), "subsurface_block");
-        requireBlock(biomeData.getBiomeName(), biomeData.getUnderwaterBlockName(), "underwater_block");
-        requireBlock(biomeData.getBiomeName(), biomeData.getRockBlockName(), "rock_block");
+
+        requireBlock(biomeData.getBiomeName(), biomeData.getSurfaceBlockName(), WorldSetting.BIOME_KEY_SURFACE_BLOCK);
+        requireBlock(biomeData.getBiomeName(), biomeData.getSubsurfaceBlockName(),
+                WorldSetting.BIOME_KEY_SUBSURFACE_BLOCK);
+        requireBlock(biomeData.getBiomeName(), biomeData.getUnderwaterBlockName(),
+                WorldSetting.BIOME_KEY_UNDERWATER_BLOCK);
+        requireBlock(biomeData.getBiomeName(), biomeData.getRockBlockName(), WorldSetting.BIOME_KEY_ROCK_BLOCK);
     }
 
     private void validateCoverings(BiomeData biomeData) {
+
         requireCovering(
-                biomeData, biomeData.getSurfaceCovering(), biomeData.getSurfaceBlockName(), "surface_covering");
+                biomeData, biomeData.getSurfaceCovering(), biomeData.getSurfaceBlockName(),
+                WorldSetting.BIOME_KEY_SURFACE_COVERING);
         requireCovering(
-                biomeData, biomeData.getRockCovering(), biomeData.getRockBlockName(), "rock_covering");
+                biomeData, biomeData.getRockCovering(), biomeData.getRockBlockName(),
+                WorldSetting.BIOME_KEY_ROCK_COVERING);
         requireCovering(
                 biomeData, biomeData.getUnderwaterCovering(), biomeData.getUnderwaterBlockName(),
-                "underwater_covering");
+                WorldSetting.BIOME_KEY_UNDERWATER_COVERING);
     }
 
     private void validateVeins(BiomeData biomeData) {
@@ -134,7 +145,7 @@ class BiomeRebuildBranch extends BranchPackage {
 
         for (int i = 0; i < veins.size(); i++)
             if (!contentManager.hasContent(veins.get(i).getContentName()))
-                throw fail(biomeData.getBiomeName(), "\"veins\" names unknown content \""
+                throwException("Biome \"" + biomeData.getBiomeName() + "\" \"veins\" names unknown content \""
                         + veins.get(i).getContentName() + "\".");
     }
 
@@ -149,11 +160,12 @@ class BiomeRebuildBranch extends BranchPackage {
             ObjectArrayList<String> weatherNames = biomeData.getWeatherNamesForSeason(seasonName);
 
             if (!seasonManager.hasSeason(seasonName))
-                throw fail(biomeName, "\"weathers\" names unknown season \"" + seasonName + "\".");
+                throwException("Biome \"" + biomeName + "\" \"weathers\" names unknown season \"" + seasonName + "\".");
 
             for (int j = 0; j < weatherNames.size(); j++)
                 if (!weatherManager.hasWeather(weatherNames.get(j)))
-                    throw fail(biomeName, "\"weathers\" names unknown weather \"" + weatherNames.get(j) + "\".");
+                    throwException("Biome \"" + biomeName + "\" \"weathers\" names unknown weather \""
+                            + weatherNames.get(j) + "\".");
         }
     }
 
@@ -163,7 +175,7 @@ class BiomeRebuildBranch extends BranchPackage {
 
         for (int i = 0; i < trees.size(); i++)
             if (!treeManager.hasTree(trees.get(i).getTreeName()))
-                throw fail(biomeData.getBiomeName(), "\"trees\" names unknown tree \""
+                throwException("Biome \"" + biomeData.getBiomeName() + "\" \"trees\" names unknown tree \""
                         + trees.get(i).getTreeName() + "\".");
     }
 
@@ -173,7 +185,7 @@ class BiomeRebuildBranch extends BranchPackage {
 
         for (int i = 0; i < caveBiomes.size(); i++)
             if (!caveBiomeManager.hasCaveBiome(caveBiomes.get(i).getCaveBiomeName()))
-                throw fail(biomeData.getBiomeName(), "\"cave_biomes\" names unknown cave biome \""
+                throwException("Biome \"" + biomeData.getBiomeName() + "\" \"cave_biomes\" names unknown cave biome \""
                         + caveBiomes.get(i).getCaveBiomeName() + "\".");
     }
 
@@ -183,49 +195,51 @@ class BiomeRebuildBranch extends BranchPackage {
 
         for (int i = 0; i < architectureNames.size(); i++)
             if (!architectureManager.hasArchitecture(architectureNames.get(i)))
-                throw fail(biomeData.getBiomeName(), "\"architectures\" names unknown architecture \""
+                throwException("Biome \"" + biomeData.getBiomeName()
+                        + "\" \"architectures\" names unknown architecture \""
                         + architectureNames.get(i) + "\".");
     }
 
     private void validateMapColor(BiomeData biomeData) {
-
-        if (biomeData.getMapColor() == BiomeData.MAP_COLOR_UNDEFINED
+        if (biomeData.getMapColor() == WorldSetting.BIOME_MAP_COLOR_UNDEFINED
                 && biomeManager.isLastPaintedBiome(biomeData.getBiomeName()))
-            throw fail(biomeData.getBiomeName(), "is the last biome painted on the world map and must keep its "
+            throwException("Biome \"" + biomeData.getBiomeName()
+                    + "\" is the last biome painted on the world map and must keep its "
                     + "\"map_color\".");
     }
 
     // Utility \\
 
     private void requireBiome(String biomeName, String referencedName, String field) {
-
         if (!biomeManager.hasBiome(referencedName))
-            throw fail(biomeName, "\"" + field + "\" names unknown biome \"" + referencedName + "\".");
+            throwException("Biome \"" + biomeName + "\" \"" + field + "\" names unknown biome \"" + referencedName
+                    + "\".");
     }
 
     private void requireBlock(String biomeName, String blockName, String field) {
-
         if (!blockManager.hasBlock(blockName))
-            throw fail(biomeName, "\"" + field + "\" names unknown block \"" + blockName + "\".");
+            throwException("Biome \"" + biomeName + "\" \"" + field + "\" names unknown block \"" + blockName + "\".");
     }
 
-    private void requireCovering(BiomeData biomeData, BiomeCoveringStruct covering, String blockName, String field) {
+    private void requireCovering(
+            BiomeData biomeData,
+            BiomeCoveringStruct biomeCoveringStruct,
+            String blockName,
+            String field) {
 
-        if (covering == null)
+        if (biomeCoveringStruct == null)
             return;
 
         String biomeName = biomeData.getBiomeName();
-        CoveringHandle coveringHandle = coveringManager.findCoveringHandle(covering.getCoveringName());
+        CoveringHandle coveringHandle = coveringManager.findCoveringHandle(biomeCoveringStruct.getCoveringName());
 
         if (coveringHandle == null)
-            throw fail(biomeName, "\"" + field + "\" names unknown covering \"" + covering.getCoveringName() + "\".");
+            throwException("Biome \"" + biomeName + "\" \"" + field + "\" names unknown covering \""
+                    + biomeCoveringStruct.getCoveringName() + "\".");
 
         if (!coveringHandle.canHost(blockManager.getBlockHandleFromBlockName(blockName).getBlockID()))
-            throw fail(biomeName, "\"" + field + "\" lays \"" + covering.getCoveringName() + "\" over \"" + blockName
+            throwException("Biome \"" + biomeName + "\" \"" + field + "\" lays \""
+                    + biomeCoveringStruct.getCoveringName() + "\" over \"" + blockName
                     + "\", which it does not name among its \"hosts\".");
-    }
-
-    private InternalException fail(String biomeName, String message) {
-        return new InternalException("Biome \"" + biomeName + "\" " + message);
     }
 }

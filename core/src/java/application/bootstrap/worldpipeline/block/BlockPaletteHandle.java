@@ -2,10 +2,11 @@ package application.bootstrap.worldpipeline.block;
 
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.util.ChunkCoordinateUtility;
-import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import engine.util.mathematics.extras.Coordinate3Int;
@@ -33,35 +34,245 @@ public final class BlockPaletteHandle extends HandlePackage {
     private int maxPaletteSize;
     private short defaultBlockId;
 
-    // Storage — packed palette mode
+    // Packed Storage
     private ShortArrayList palette;
     private Short2IntOpenHashMap paletteIndexLookup;
     private long[] packedData;
     private int bitsPerEntry;
 
-    // Storage — direct mode (post-threshold)
+    // Direct Storage
     private short[] directData;
 
     // Storage Pool
-    private BlockStoragePoolStruct storagePool;
+    private BlockStoragePoolStruct blockStoragePoolStruct;
 
-    // Children — realized only by a partitioned block palette
+    // Children
     private BlockManager blockManager;
-    private BlockTypePaletteHandle fullPaletteHandle;
+    private BlockTypePaletteHandle fullBlockTypePaletteHandle;
     private SubBlockPaletteHandle subBlockPaletteHandle;
-    private BlockTypePaletteHandle complexPaletteHandle;
-    private LiquidBlockPaletteHandle liquidPaletteHandle;
+    private BlockTypePaletteHandle complexBlockTypePaletteHandle;
+    private LiquidBlockPaletteHandle liquidBlockPaletteHandle;
     private BlockTypePaletteHandle[] geometryType2TypePalette;
 
-    // Construction \\
+    // Internal \\
+
+    private void releaseOwnStorage() {
+
+        if (blockStoragePoolStruct == null)
+            return;
+
+        blockStoragePoolStruct.givePaletteList(palette);
+        blockStoragePoolStruct.givePaletteIndex(paletteIndexLookup);
+        blockStoragePoolStruct.giveWords(packedData);
+        blockStoragePoolStruct.giveShorts(directData);
+        palette = null;
+        paletteIndexLookup = null;
+        packedData = null;
+        directData = null;
+    }
+
+    private void takePalette() {
+
+        this.palette = blockStoragePoolStruct.takePaletteList();
+        this.paletteIndexLookup = blockStoragePoolStruct.takePaletteIndex();
+        this.paletteIndexLookup.defaultReturnValue(-1);
+    }
+
+    private int addToPalette(short blockId) {
+
+        int index = palette.size();
+
+        palette.add(blockId);
+        paletteIndexLookup.put(blockId, index);
+
+        return index;
+    }
+
+    private void allocatePackedArray() {
+
+        int longsNeeded = resolveWordCount(totalCells * bitsPerEntry);
+
+        this.packedData = blockStoragePoolStruct.takeWords(longsNeeded);
+    }
+
+    private int resolveWordCount(int bitCount) {
+        return (bitCount + WorldSetting.BLOCK_PALETTE_WORD_MASK) >>> WorldSetting.BLOCK_PALETTE_WORD_SHIFT;
+    }
+
+    private int calculateBitsNeeded(int paletteSize) {
+        return Math.max(1, Integer.SIZE - Integer.numberOfLeadingZeros(paletteSize - 1));
+    }
+
+    private int readPackedValue(int index) {
+        return readPackedValueFrom(packedData, bitsPerEntry, index);
+    }
+
+    private void writePackedValue(int index, int value) {
+
+        int startBit = index * bitsPerEntry;
+        int longIndex = startBit >>> WorldSetting.BLOCK_PALETTE_WORD_SHIFT;
+        int bitOffset = startBit & WorldSetting.BLOCK_PALETTE_WORD_MASK;
+        long mask = (1L << bitsPerEntry) - 1L;
+
+        if (bitOffset + bitsPerEntry <= WorldSetting.BLOCK_PALETTE_WORD_BITS) {
+            packedData[longIndex] = (packedData[longIndex] & ~(mask << bitOffset))
+                    | ((long) value << bitOffset);
+            return;
+        }
+
+        int lowBits = WorldSetting.BLOCK_PALETTE_WORD_BITS - bitOffset;
+        long lowMask = (1L << lowBits) - 1L;
+        long highMask = (1L << (bitsPerEntry - lowBits)) - 1L;
+
+        packedData[longIndex] = (packedData[longIndex] & ~(lowMask << bitOffset))
+                | (((long) value & lowMask) << bitOffset);
+        packedData[longIndex + 1] = (packedData[longIndex + 1] & ~highMask)
+                | ((long) value >>> lowBits);
+    }
+
+    private void expandBits(int newBits) {
+
+        long[] oldData = packedData;
+        int oldBits = bitsPerEntry;
+
+        bitsPerEntry = newBits;
+        allocatePackedArray();
+
+        for (int i = 0; i < totalCells; i++) {
+            int value = readPackedValueFrom(oldData, oldBits, i);
+
+            writePackedValue(i, value);
+        }
+
+        blockStoragePoolStruct.giveWords(oldData);
+    }
+
+    private static int readPackedValueFrom(long[] data, int bits, int index) {
+
+        int startBit = index * bits;
+        int longIndex = startBit >>> WorldSetting.BLOCK_PALETTE_WORD_SHIFT;
+        int bitOffset = startBit & WorldSetting.BLOCK_PALETTE_WORD_MASK;
+        long mask = (1L << bits) - 1L;
+
+        if (bitOffset + bits <= WorldSetting.BLOCK_PALETTE_WORD_BITS)
+            return (int) ((data[longIndex] >>> bitOffset) & mask);
+
+        int lowBits = WorldSetting.BLOCK_PALETTE_WORD_BITS - bitOffset;
+        long low = data[longIndex] >>> bitOffset;
+        long high = data[longIndex + 1] & ((1L << (bits - lowBits)) - 1L);
+
+        return (int) ((high << lowBits) | low);
+    }
+
+    private int getCellIndex(int packedXYZ) {
+
+        int x = (Coordinate3Int.unpackX(packedXYZ) & WorldSetting.CHUNK_COORDINATE_MASK) >> scaleBits;
+        int y = (Coordinate3Int.unpackY(packedXYZ) & WorldSetting.CHUNK_COORDINATE_MASK) >> scaleBits;
+        int z = (Coordinate3Int.unpackZ(packedXYZ) & WorldSetting.CHUNK_COORDINATE_MASK) >> scaleBits;
+
+        return (y * paletteAxisSize + z) * paletteAxisSize + x;
+    }
+
+    private void convertToDirect() {
+
+        directData = blockStoragePoolStruct.takeShorts(totalCells);
+
+        for (int i = 0; i < totalCells; i++)
+            directData[i] = palette.getShort(readPackedValue(i));
+
+        blockStoragePoolStruct.givePaletteList(palette);
+        blockStoragePoolStruct.givePaletteIndex(paletteIndexLookup);
+        blockStoragePoolStruct.giveWords(packedData);
+        palette = null;
+        paletteIndexLookup = null;
+        packedData = null;
+    }
+
+    private void setBlockByIndex(int index, short blockId) {
+
+        int paletteIndex = paletteIndexLookup.get(blockId);
+
+        if (paletteIndex == -1) {
+            paletteIndex = addToPalette(blockId);
+
+            int neededBits = calculateBitsNeeded(palette.size());
+
+            if (neededBits > bitsPerEntry)
+                expandBits(neededBits);
+        }
+
+        writePackedValue(index, paletteIndex);
+    }
+
+    private short readBlock(int index) {
+        return directData != null ? directData[index] : palette.getShort(readPackedValue(index));
+    }
+
+    private void writeBlock(int index, short blockId) {
+
+        if (directData != null) {
+            directData[index] = blockId;
+            return;
+        }
+
+        int paletteIndex = paletteIndexLookup.get(blockId);
+
+        if (paletteIndex == -1) {
+
+            if (palette.size() >= maxPaletteSize) {
+                convertToDirect();
+                directData[index] = blockId;
+                return;
+            }
+
+            paletteIndex = addToPalette(blockId);
+
+            int neededBits = calculateBitsNeeded(palette.size());
+
+            if (neededBits > bitsPerEntry)
+                expandBits(neededBits);
+        }
+
+        writePackedValue(index, paletteIndex);
+    }
+
+    private void collapse() {
+
+        ShortArrayList oldPalette = directData != null ? null : palette;
+        Short2IntOpenHashMap oldPaletteIndex = directData != null ? null : paletteIndexLookup;
+        long[] oldData = directData != null ? null : packedData;
+        int oldBits = bitsPerEntry;
+        short[] oldDirect = directData;
+
+        takePalette();
+        addToPalette(defaultBlockId);
+        bitsPerEntry = 1;
+        allocatePackedArray();
+        directData = null;
+
+        for (int i = 0; i < totalCells; i++) {
+            short block = oldDirect != null
+                    ? oldDirect[i]
+                    : oldPalette.getShort(readPackedValueFrom(oldData, oldBits, i));
+
+            setBlockByIndex(i, block);
+        }
+
+        blockStoragePoolStruct.givePaletteList(oldPalette);
+        blockStoragePoolStruct.givePaletteIndex(oldPaletteIndex);
+        blockStoragePoolStruct.giveWords(oldData);
+        blockStoragePoolStruct.giveShorts(oldDirect);
+    }
+
+    // Constructor \\
 
     public void constructor(
             int paletteAxisSize,
             int paletteThreshold,
             short defaultBlockId,
-            BlockStoragePoolStruct storagePool) {
+            BlockStoragePoolStruct blockStoragePoolStruct) {
 
-        this.storagePool = storagePool;
+        this.blockStoragePoolStruct = blockStoragePoolStruct;
         releaseOwnStorage();
         this.chunkSize = EngineSetting.CHUNK_SIZE;
 
@@ -102,25 +313,25 @@ public final class BlockPaletteHandle extends HandlePackage {
         if (geometryType2TypePalette == null)
             createTypePalettes();
 
-        for (BlockTypePaletteHandle typePalette : geometryType2TypePalette)
-            if (typePalette != null)
-                typePalette.constructor(totalCells, storagePool);
+        for (BlockTypePaletteHandle blockTypePaletteHandle : geometryType2TypePalette)
+            if (blockTypePaletteHandle != null)
+                blockTypePaletteHandle.constructor(totalCells, blockStoragePoolStruct);
 
         fillTypePalettes(defaultBlockId);
     }
 
     private void createTypePalettes() {
 
-        this.fullPaletteHandle = create(BlockTypePaletteHandle.class);
+        this.fullBlockTypePaletteHandle = create(BlockTypePaletteHandle.class);
         this.subBlockPaletteHandle = create(SubBlockPaletteHandle.class);
-        this.complexPaletteHandle = create(BlockTypePaletteHandle.class);
-        this.liquidPaletteHandle = create(LiquidBlockPaletteHandle.class);
+        this.complexBlockTypePaletteHandle = create(BlockTypePaletteHandle.class);
+        this.liquidBlockPaletteHandle = create(LiquidBlockPaletteHandle.class);
 
         this.geometryType2TypePalette = new BlockTypePaletteHandle[DynamicGeometryType.LENGTH];
-        this.geometryType2TypePalette[DynamicGeometryType.FULL.ordinal()] = fullPaletteHandle;
+        this.geometryType2TypePalette[DynamicGeometryType.FULL.ordinal()] = fullBlockTypePaletteHandle;
         this.geometryType2TypePalette[DynamicGeometryType.PARTIAL.ordinal()] = subBlockPaletteHandle;
-        this.geometryType2TypePalette[DynamicGeometryType.COMPLEX.ordinal()] = complexPaletteHandle;
-        this.geometryType2TypePalette[DynamicGeometryType.LIQUID.ordinal()] = liquidPaletteHandle;
+        this.geometryType2TypePalette[DynamicGeometryType.COMPLEX.ordinal()] = complexBlockTypePaletteHandle;
+        this.geometryType2TypePalette[DynamicGeometryType.LIQUID.ordinal()] = liquidBlockPaletteHandle;
     }
 
     public void clear() {
@@ -134,15 +345,16 @@ public final class BlockPaletteHandle extends HandlePackage {
         addToPalette(blockId);
         bitsPerEntry = 1;
 
-        int longsNeeded = (totalCells + 63) >>> 6;
+        int longsNeeded = resolveWordCount(totalCells);
+
         if (packedData != null && packedData.length == longsNeeded)
             Arrays.fill(packedData, 0L);
         else {
-            storagePool.giveWords(packedData);
-            packedData = storagePool.takeWords(longsNeeded);
+            blockStoragePoolStruct.giveWords(packedData);
+            packedData = blockStoragePoolStruct.takeWords(longsNeeded);
         }
 
-        storagePool.giveShorts(directData);
+        blockStoragePoolStruct.giveShorts(directData);
         directData = null;
 
         if (isPartitioned())
@@ -156,216 +368,9 @@ public final class BlockPaletteHandle extends HandlePackage {
         if (geometryType2TypePalette == null)
             return;
 
-        for (BlockTypePaletteHandle typePalette : geometryType2TypePalette)
-            if (typePalette != null)
-                typePalette.releaseStorage();
-    }
-
-    // Internal \\
-
-    // Every array and list of this palette back to the pool; the children keep theirs
-    private void releaseOwnStorage() {
-
-        if (storagePool == null)
-            return;
-
-        storagePool.givePaletteList(palette);
-        storagePool.givePaletteIndex(paletteIndexLookup);
-        storagePool.giveWords(packedData);
-        storagePool.giveShorts(directData);
-        palette = null;
-        paletteIndexLookup = null;
-        packedData = null;
-        directData = null;
-    }
-
-    private void takePalette() {
-        this.palette = storagePool.takePaletteList();
-        this.paletteIndexLookup = storagePool.takePaletteIndex();
-        this.paletteIndexLookup.defaultReturnValue(-1);
-    }
-
-    private int addToPalette(short blockId) {
-        int index = palette.size();
-        palette.add(blockId);
-        paletteIndexLookup.put(blockId, index);
-        return index;
-    }
-
-    private void allocatePackedArray() {
-        int longsNeeded = (totalCells * bitsPerEntry + 63) >>> 6;
-        this.packedData = storagePool.takeWords(longsNeeded);
-    }
-
-    private int calculateBitsNeeded(int paletteSize) {
-        return Math.max(1, 32 - Integer.numberOfLeadingZeros(paletteSize - 1));
-    }
-
-    private int readPackedValue(int index) {
-
-        int startBit = index * bitsPerEntry;
-        int longIndex = startBit >>> 6;
-        int bitOffset = startBit & 63;
-        long mask = (1L << bitsPerEntry) - 1L;
-
-        if (bitOffset + bitsPerEntry <= 64)
-            return (int) ((packedData[longIndex] >>> bitOffset) & mask);
-
-        int lowBits = 64 - bitOffset;
-        long low = packedData[longIndex] >>> bitOffset;
-        long high = packedData[longIndex + 1] & ((1L << (bitsPerEntry - lowBits)) - 1L);
-
-        return (int) ((high << lowBits) | low);
-    }
-
-    private void writePackedValue(int index, int value) {
-
-        int startBit = index * bitsPerEntry;
-        int longIndex = startBit >>> 6;
-        int bitOffset = startBit & 63;
-        long mask = (1L << bitsPerEntry) - 1L;
-
-        if (bitOffset + bitsPerEntry <= 64) {
-            packedData[longIndex] = (packedData[longIndex] & ~(mask << bitOffset))
-                    | ((long) value << bitOffset);
-            return;
-        }
-
-        int lowBits = 64 - bitOffset;
-        long lowMask = (1L << lowBits) - 1L;
-        long highMask = (1L << (bitsPerEntry - lowBits)) - 1L;
-
-        packedData[longIndex] = (packedData[longIndex] & ~(lowMask << bitOffset))
-                | (((long) value & lowMask) << bitOffset);
-        packedData[longIndex + 1] = (packedData[longIndex + 1] & ~highMask)
-                | ((long) value >>> lowBits);
-    }
-
-    private void expandBits(int newBits) {
-
-        long[] oldData = packedData;
-        int oldBits = bitsPerEntry;
-
-        bitsPerEntry = newBits;
-        allocatePackedArray();
-
-        for (int i = 0; i < totalCells; i++) {
-            int value = readPackedValueFrom(oldData, oldBits, i);
-            writePackedValue(i, value);
-        }
-
-        storagePool.giveWords(oldData);
-    }
-
-    private static int readPackedValueFrom(long[] data, int bits, int index) {
-
-        int startBit = index * bits;
-        int longIndex = startBit >>> 6;
-        int bitOffset = startBit & 63;
-        long mask = (1L << bits) - 1L;
-
-        if (bitOffset + bits <= 64)
-            return (int) ((data[longIndex] >>> bitOffset) & mask);
-
-        int lowBits = 64 - bitOffset;
-        long low = data[longIndex] >>> bitOffset;
-        long high = data[longIndex + 1] & ((1L << (bits - lowBits)) - 1L);
-
-        return (int) ((high << lowBits) | low);
-    }
-
-    private int getCellIndex(int packedXYZ) {
-        int x = ((packedXYZ) & 0xF) >> scaleBits;
-        int y = ((packedXYZ >> 20) & 0xF) >> scaleBits;
-        int z = ((packedXYZ >> 10) & 0xF) >> scaleBits;
-        return (y * paletteAxisSize + z) * paletteAxisSize + x;
-    }
-
-    private void convertToDirect() {
-
-        directData = storagePool.takeShorts(totalCells);
-
-        for (int i = 0; i < totalCells; i++)
-            directData[i] = palette.getShort(readPackedValue(i));
-
-        storagePool.givePaletteList(palette);
-        storagePool.givePaletteIndex(paletteIndexLookup);
-        storagePool.giveWords(packedData);
-        palette = null;
-        paletteIndexLookup = null;
-        packedData = null;
-    }
-
-    private void setBlockByIndex(int index, short blockId) {
-
-        int paletteIndex = paletteIndexLookup.get(blockId);
-
-        if (paletteIndex == -1) {
-            paletteIndex = addToPalette(blockId);
-            int neededBits = calculateBitsNeeded(palette.size());
-            if (neededBits > bitsPerEntry)
-                expandBits(neededBits);
-        }
-
-        writePackedValue(index, paletteIndex);
-    }
-
-    private short readBlock(int index) {
-        return directData != null ? directData[index] : palette.getShort(readPackedValue(index));
-    }
-
-    private void writeBlock(int index, short blockId) {
-
-        if (directData != null) {
-            directData[index] = blockId;
-            return;
-        }
-
-        int paletteIndex = paletteIndexLookup.get(blockId);
-
-        if (paletteIndex == -1) {
-
-            if (palette.size() >= maxPaletteSize) {
-                convertToDirect();
-                directData[index] = blockId;
-                return;
-            }
-
-            paletteIndex = addToPalette(blockId);
-
-            int neededBits = calculateBitsNeeded(palette.size());
-            if (neededBits > bitsPerEntry)
-                expandBits(neededBits);
-        }
-
-        writePackedValue(index, paletteIndex);
-    }
-
-    private void collapse() {
-
-        ShortArrayList oldPalette = directData != null ? null : palette;
-        Short2IntOpenHashMap oldPaletteIndex = directData != null ? null : paletteIndexLookup;
-        long[] oldData = directData != null ? null : packedData;
-        int oldBits = bitsPerEntry;
-        short[] oldDirect = directData;
-
-        takePalette();
-        addToPalette(defaultBlockId);
-        bitsPerEntry = 1;
-        allocatePackedArray();
-        directData = null;
-
-        for (int i = 0; i < totalCells; i++) {
-            short block = oldDirect != null
-                    ? oldDirect[i]
-                    : oldPalette.getShort(readPackedValueFrom(oldData, oldBits, i));
-            setBlockByIndex(i, block);
-        }
-
-        storagePool.givePaletteList(oldPalette);
-        storagePool.givePaletteIndex(oldPaletteIndex);
-        storagePool.giveWords(oldData);
-        storagePool.giveShorts(oldDirect);
+        for (BlockTypePaletteHandle blockTypePaletteHandle : geometryType2TypePalette)
+            if (blockTypePaletteHandle != null)
+                blockTypePaletteHandle.releaseStorage();
     }
 
     // Management \\
@@ -417,14 +422,14 @@ public final class BlockPaletteHandle extends HandlePackage {
 
     private void fillTypePalettes(short blockId) {
 
-        for (BlockTypePaletteHandle typePalette : geometryType2TypePalette)
-            if (typePalette != null)
-                typePalette.clear();
+        for (BlockTypePaletteHandle blockTypePaletteHandle : geometryType2TypePalette)
+            if (blockTypePaletteHandle != null)
+                blockTypePaletteHandle.clear();
 
-        BlockTypePaletteHandle typePalette = resolveTypePalette(blockId);
+        BlockTypePaletteHandle blockTypePaletteHandle = resolveTypePalette(blockId);
 
-        if (typePalette != null)
-            typePalette.fillAll();
+        if (blockTypePaletteHandle != null)
+            blockTypePaletteHandle.fillAll();
     }
 
     private void routeTypePalettes(int index, short oldBlockId, short newBlockId) {
@@ -432,27 +437,27 @@ public final class BlockPaletteHandle extends HandlePackage {
         if (oldBlockId == newBlockId && !subBlockPaletteHandle.contains(index))
             return;
 
-        BlockTypePaletteHandle oldTypePalette = resolveCellTypePalette(index, oldBlockId);
-        BlockTypePaletteHandle newTypePalette = resolveTypePalette(newBlockId);
+        BlockTypePaletteHandle oldBlockTypePaletteHandle = resolveCellTypePalette(index, oldBlockId);
+        BlockTypePaletteHandle newBlockTypePaletteHandle = resolveTypePalette(newBlockId);
 
-        if (oldTypePalette != null)
-            oldTypePalette.remove(index);
+        if (oldBlockTypePaletteHandle != null)
+            oldBlockTypePaletteHandle.remove(index);
 
-        if (newTypePalette != null)
-            newTypePalette.add(index);
+        if (newBlockTypePaletteHandle != null)
+            newBlockTypePaletteHandle.add(index);
     }
 
-    private BlockTypePaletteHandle requireTypePalette(DynamicGeometryType geometryType) {
+    private BlockTypePaletteHandle requireTypePalette(DynamicGeometryType dynamicGeometryType) {
 
         if (!isPartitioned())
             throwException("Block type queries require a palette constructed with a BlockManager");
 
-        BlockTypePaletteHandle typePalette = geometryType2TypePalette[geometryType.ordinal()];
+        BlockTypePaletteHandle blockTypePaletteHandle = geometryType2TypePalette[dynamicGeometryType.ordinal()];
 
-        if (typePalette == null)
-            throwException("Geometry type " + geometryType + " has no child palette");
+        if (blockTypePaletteHandle == null)
+            throwException("Geometry type " + dynamicGeometryType + " has no child palette");
 
-        return typePalette;
+        return blockTypePaletteHandle;
     }
 
     private LiquidBlockPaletteHandle requireLiquidPalette() {
@@ -460,17 +465,17 @@ public final class BlockPaletteHandle extends HandlePackage {
         if (!isPartitioned())
             throwException("Liquid queries require a palette constructed with a BlockManager");
 
-        return liquidPaletteHandle;
+        return liquidBlockPaletteHandle;
     }
 
     // Block Types \\
 
-    public int getBlockTypeCount(DynamicGeometryType geometryType) {
-        return requireTypePalette(geometryType).getCount();
+    public int getBlockTypeCount(DynamicGeometryType dynamicGeometryType) {
+        return requireTypePalette(dynamicGeometryType).getCount();
     }
 
-    public int nextBlockOfType(DynamicGeometryType geometryType, int fromIndex) {
-        return requireTypePalette(geometryType).nextMember(fromIndex);
+    public int nextBlockOfType(DynamicGeometryType dynamicGeometryType, int fromIndex) {
+        return requireTypePalette(dynamicGeometryType).nextMember(fromIndex);
     }
 
     // Liquid \\
@@ -520,7 +525,7 @@ public final class BlockPaletteHandle extends HandlePackage {
     public int getSubBlockMask(int packedXYZ) {
 
         if (!isPartitioned())
-            return SubBlockUtility.MASK_FULL;
+            return GeometrySetting.SUB_BLOCK_MASK_FULL;
 
         return subBlockPaletteHandle.getMask(getCellIndex(packedXYZ));
     }
@@ -530,20 +535,20 @@ public final class BlockPaletteHandle extends HandlePackage {
         if (!isPartitioned())
             throwException("Sub-block writes require a palette constructed with a BlockManager");
 
-        if (mask == SubBlockUtility.MASK_EMPTY)
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_EMPTY)
             throwException("An empty sub-block mask is air — write the cell through setBlock() instead");
 
         int index = getCellIndex(packedXYZ);
         short blockId = readBlock(index);
-        BlockTypePaletteHandle wholeTypePalette = resolveTypePalette(blockId);
+        BlockTypePaletteHandle wholeBlockTypePaletteHandle = resolveTypePalette(blockId);
 
-        if (mask == SubBlockUtility.MASK_FULL) {
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_FULL) {
 
             if (!subBlockPaletteHandle.contains(index))
                 return;
 
             subBlockPaletteHandle.remove(index);
-            wholeTypePalette.add(index);
+            wholeBlockTypePaletteHandle.add(index);
             return;
         }
 
@@ -551,7 +556,7 @@ public final class BlockPaletteHandle extends HandlePackage {
             throwException("Only a FULL-geometry block can be subdivided into sub-blocks, block ID: " + blockId);
 
         if (!subBlockPaletteHandle.contains(index)) {
-            wholeTypePalette.remove(index);
+            wholeBlockTypePaletteHandle.remove(index);
             subBlockPaletteHandle.add(index);
         }
 

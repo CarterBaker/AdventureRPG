@@ -19,9 +19,9 @@ public class TerrainSurfaceSampleStruct extends StructPackage {
      */
 
     // Biome Field
-    private final BiomeBlendStruct blend = new BiomeBlendStruct();
-    private final TerrainFeatureStruct features = new TerrainFeatureStruct();
-    private final SurfacePointStruct point = new SurfacePointStruct();
+    private final BiomeBlendStruct biomeBlendStruct = new BiomeBlendStruct();
+    private final TerrainFeatureStruct terrainFeatureStruct = new TerrainFeatureStruct();
+    private final SurfacePointStruct surfacePointStruct = new SurfacePointStruct();
 
     // Ground
     float groundHeightBlocks;
@@ -36,15 +36,15 @@ public class TerrainSurfaceSampleStruct extends StructPackage {
     // Accessible \\
 
     public BiomeBlendStruct getBlend() {
-        return blend;
+        return biomeBlendStruct;
     }
 
     public TerrainFeatureStruct getFeatures() {
-        return features;
+        return terrainFeatureStruct;
     }
 
     public SurfacePointStruct getPoint() {
-        return point;
+        return surfacePointStruct;
     }
 
     public float getGroundHeightBlocks() {
@@ -59,7 +59,6 @@ public class TerrainSurfaceSampleStruct extends StructPackage {
         return lakeWater;
     }
 
-    // Measured like the ground: the highest water block standing over it, or the ground itself where none does
     public float getWaterSurfaceBlocks() {
         return waterSurfaceBlocks;
     }

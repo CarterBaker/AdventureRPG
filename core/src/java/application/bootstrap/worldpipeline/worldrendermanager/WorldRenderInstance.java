@@ -14,7 +14,7 @@ public class WorldRenderInstance extends InstancePackage {
      */
 
     // Internal
-    private WorldRenderManager worldRenderSystem;
+    private WorldRenderManager systemWorldRenderManager;
     private WorldHandle worldHandle;
     private RenderType renderType;
     private long coordinate;
@@ -30,12 +30,12 @@ public class WorldRenderInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            WorldRenderManager worldRenderSystem,
+            WorldRenderManager systemWorldRenderManager,
             WorldHandle worldHandle,
             RenderType renderType,
             long coordinate) {
 
-        this.worldRenderSystem = worldRenderSystem;
+        this.systemWorldRenderManager = systemWorldRenderManager;
         this.worldHandle = worldHandle;
         this.renderType = renderType;
         this.coordinate = coordinate;
@@ -46,9 +46,9 @@ public class WorldRenderInstance extends InstancePackage {
 
     public void dispose() {
         if (renderType == RenderType.INDIVIDUAL)
-            worldRenderSystem.removeChunkInstance(coordinate);
+            systemWorldRenderManager.removeChunkInstance(coordinate);
         else
-            worldRenderSystem.removeMegaInstance(coordinate);
+            systemWorldRenderManager.removeMegaInstance(coordinate);
     }
 
     // Accessible \\

@@ -1,7 +1,8 @@
 package application.bootstrap.oceanpipeline.turbulence;
 
-import engine.root.EngineSetting;
+import application.bootstrap.oceanpipeline.OceanSetting;
 import engine.root.InstancePackage;
+import engine.util.mathematics.curves.CurveUtility;
 
 public class TurbulenceInstance extends InstancePackage {
 
@@ -28,7 +29,7 @@ public class TurbulenceInstance extends InstancePackage {
     @Override
     protected void create() {
 
-        int capacity = EngineSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES;
+        int capacity = OceanSetting.OCEAN_TURBULENCE_UBO_MAX_ENTRIES;
 
         // Cells
         this.cellCenterX = new float[capacity];
@@ -49,6 +50,7 @@ public class TurbulenceInstance extends InstancePackage {
     // Management \\
 
     public void beginField(float ambientStrength) {
+
         this.ambientStrength = ambientStrength;
         this.cellCount = 0;
     }
@@ -84,7 +86,7 @@ public class TurbulenceInstance extends InstancePackage {
             if (t <= 0f)
                 continue;
 
-            float influence = t * t * (3f - 2f * t) * cellWeight[i];
+            float influence = CurveUtility.smoothstep(t) * cellWeight[i];
 
             weightedStrength += cellStrength[i] * influence;
             totalWeight += influence;

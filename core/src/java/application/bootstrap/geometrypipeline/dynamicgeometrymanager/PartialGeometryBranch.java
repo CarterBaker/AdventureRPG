@@ -45,7 +45,7 @@ class PartialGeometryBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.divisions = SubBlockUtility.DIVISIONS;
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
         this.subChunkSize = EngineSetting.CHUNK_SIZE * divisions;
         this.maxMergeExtent = GeometrySetting.GEOMETRY_MAX_MERGE_EXTENT;
     }
@@ -89,7 +89,7 @@ class PartialGeometryBranch extends BranchPackage {
 
         boolean assembled = false;
 
-        for (int octant = 0; octant < SubBlockUtility.OCTANT_COUNT; octant++) {
+        for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
             if (!SubBlockUtility.hasOctant(mask, octant))
                 continue;

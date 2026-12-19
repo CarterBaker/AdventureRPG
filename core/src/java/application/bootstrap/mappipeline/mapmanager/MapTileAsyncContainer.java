@@ -1,5 +1,6 @@
 package application.bootstrap.mappipeline.mapmanager;
 
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.worldgenerationmanager.TerrainSurfaceSampleStruct;
@@ -19,9 +20,6 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
      * against them through. Filled and read by MapGenerationBranch on the
      * WorldMap pool, so a tile allocates nothing.
      */
-
-    static final int MAX_SAMPLES_PER_SIDE = EngineSetting.MAP_TILE_SAMPLES_PER_SIDE + 3;
-    static final int TEXELS_PER_SIDE = EngineSetting.MAP_TILE_TEXELS + 2;
 
     // Lattice
     int samplesPerSide;
@@ -44,17 +42,17 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
 
     // Layouts
     ObjectArrayList<LayoutPlanStruct> layouts;
-    LayoutSurfaceStruct layoutSurface;
+    LayoutSurfaceStruct layoutSurfaceStruct;
 
     // Surface
-    TerrainSurfaceSampleStruct sample;
+    TerrainSurfaceSampleStruct terrainSurfaceSampleStruct;
     Vector3Double direction;
 
     @Override
     protected void create() {
 
-        int sampleCount = MAX_SAMPLES_PER_SIDE * MAX_SAMPLES_PER_SIDE;
-        int texelCount = TEXELS_PER_SIDE * TEXELS_PER_SIDE;
+        int sampleCount = MapSetting.MAP_TILE_MAX_SAMPLES_PER_SIDE * MapSetting.MAP_TILE_MAX_SAMPLES_PER_SIDE;
+        int texelCount = MapSetting.MAP_TILE_TEXELS_PER_SIDE * MapSetting.MAP_TILE_TEXELS_PER_SIDE;
 
         this.sampleHeights = new float[sampleCount];
         this.sampleWater = new float[sampleCount];
@@ -71,14 +69,15 @@ public class MapTileAsyncContainer extends AsyncContainerPackage {
         this.texelLightX = new float[texelCount];
         this.texelLightZ = new float[texelCount];
         this.layouts = new ObjectArrayList<>();
-        this.layoutSurface = new LayoutSurfaceStruct();
-        this.sample = new TerrainSurfaceSampleStruct();
+        this.layoutSurfaceStruct = new LayoutSurfaceStruct();
+        this.terrainSurfaceSampleStruct = new TerrainSurfaceSampleStruct();
         this.direction = new Vector3Double();
     }
 
     @Override
     public void reset() {
-        sample.getBlend().reset();
+
+        terrainSurfaceSampleStruct.getBlend().reset();
         layouts.clear();
     }
 }

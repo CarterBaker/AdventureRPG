@@ -8,6 +8,7 @@ import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleLumpStruct;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
@@ -110,7 +111,7 @@ class VehicleHullBranch extends BranchPackage {
         ChunkInstance chunk = worldStreamManager.getChunkInstance(chunkCoordinate);
 
         if (chunk == null)
-            return EngineSetting.LIQUID_NO_SURFACE;
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         float localX = VehicleSpaceUtility.toChunkLocal(worldX);
         float localZ = VehicleSpaceUtility.toChunkLocal(worldZ);
@@ -119,12 +120,12 @@ class VehicleHullBranch extends BranchPackage {
         float tide = tideManager.getSurfaceHeightBlocks();
         int waterY = LiquidColumnUtility.findWaterY(chunk, blockManager, blockX, (int) Math.floor(lowY), blockZ, tide);
 
-        if (waterY == LiquidColumnUtility.NO_WATER)
+        if (waterY == EngineSetting.INDEX_NOT_FOUND)
             waterY = LiquidColumnUtility.findWaterY(
                     chunk, blockManager, blockX, (int) Math.floor(tide), blockZ, tide);
 
-        if (waterY == LiquidColumnUtility.NO_WATER)
-            return EngineSetting.LIQUID_NO_SURFACE;
+        if (waterY == EngineSetting.INDEX_NOT_FOUND)
+            return WorldSetting.LIQUID_NO_SURFACE;
 
         float surface = waveManager.sampleWaterSurface(chunk, chunkCoordinate, blockX, waterY, blockZ, localX, localZ);
 

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.biome;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -20,28 +21,23 @@ public class BiomeBlendStruct extends StructPackage {
      * patch's heart still stands on its host's ground.
      */
 
-    public static final int INDEX_NONE = EngineSetting.INDEX_NOT_FOUND;
-
-    private static final int CAPACITY = EngineSetting.BIOME_FIELD_MAX_CONTRIBUTORS;
-    private static final int WATER_LEVEL_UNDEFINED = EngineSetting.LAKE_LEVEL_UNDEFINED;
-
     // Contributors
-    private final BiomeHandle[] biomes = new BiomeHandle[CAPACITY];
-    private final float[] weights = new float[CAPACITY];
-    private final float[] bufferShares = new float[CAPACITY];
-    private final float[] convertedShares = new float[CAPACITY];
-    private final float[] crests = new float[CAPACITY];
+    private final BiomeHandle[] biomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final float[] weights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final float[] bufferShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final float[] convertedShares = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final float[] crests = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
 
     // Still Water
-    private final int[] waterLevels = new int[CAPACITY];
-    private final long[] lakeHashes = new long[CAPACITY];
-    private final double[] lakeCentersX = new double[CAPACITY];
-    private final double[] lakeCentersZ = new double[CAPACITY];
-    private final int[] lakeOffsets = new int[CAPACITY];
+    private final int[] waterLevels = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final long[] lakeHashes = new long[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final double[] lakeCentersX = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final double[] lakeCentersZ = new double[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final int[] lakeOffsets = new int[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
 
     // Base
-    private final BiomeHandle[] baseBiomes = new BiomeHandle[CAPACITY];
-    private final float[] baseWeights = new float[CAPACITY];
+    private final BiomeHandle[] baseBiomes = new BiomeHandle[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
+    private final float[] baseWeights = new float[WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS];
 
     private int count;
     private float weightSum;
@@ -66,14 +62,13 @@ public class BiomeBlendStruct extends StructPackage {
         baseWeightSum = 0f;
     }
 
-    // Returns the biome's index, or INDEX_NONE when its weight was too small to hold a place
-    public int accumulate(BiomeHandle biome, float weight, float crest) {
+    public int accumulate(BiomeHandle biomeHandle, float weight, float crest) {
 
-        if (biome == null || weight <= 0f)
-            return INDEX_NONE;
+        if (biomeHandle == null || weight <= 0f)
+            return EngineSetting.INDEX_NOT_FOUND;
 
         for (int i = 0; i < count; i++) {
-            if (biomes[i] == biome) {
+            if (biomes[i] == biomeHandle) {
                 crests[i] = (crests[i] * weights[i] + crest * weight) / (weights[i] + weight);
                 weights[i] += weight;
                 weightSum += weight;
@@ -81,56 +76,58 @@ public class BiomeBlendStruct extends StructPackage {
             }
         }
 
-        if (count < CAPACITY) {
-            place(count, biome, weight, crest);
+        if (count < WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS) {
+            place(count, biomeHandle, weight, crest);
             weightSum += weight;
             return count++;
         }
 
         int smallest = 0;
 
-        for (int i = 1; i < CAPACITY; i++)
+        for (int i = 1; i < WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS; i++)
             if (weights[i] < weights[smallest])
                 smallest = i;
 
         if (weights[smallest] >= weight)
-            return INDEX_NONE;
+            return EngineSetting.INDEX_NOT_FOUND;
 
         weightSum += weight - weights[smallest];
-        place(smallest, biome, weight, crest);
+        place(smallest, biomeHandle, weight, crest);
 
         return smallest;
     }
 
-    private void place(int index, BiomeHandle biome, float weight, float crest) {
-        biomes[index] = biome;
+    private void place(int index, BiomeHandle biomeHandle, float weight, float crest) {
+
+        biomes[index] = biomeHandle;
         weights[index] = weight;
         bufferShares[index] = 0f;
         convertedShares[index] = 0f;
         crests[index] = crest;
-        waterLevels[index] = biome.hasRelativeStillWater() ? WATER_LEVEL_UNDEFINED : biome.getWaterLevelBlocks();
+        waterLevels[index] = biomeHandle.hasRelativeStillWater() ? WorldSetting.LAKE_LEVEL_UNDEFINED
+                : biomeHandle.getWaterLevelBlocks();
         lakeHashes[index] = 0L;
         lakeCentersX[index] = 0.0;
         lakeCentersZ[index] = 0.0;
         lakeOffsets[index] = 0;
     }
 
-    public void accumulateBase(BiomeHandle baseBiome, float weight) {
+    public void accumulateBase(BiomeHandle baseBiomeHandle, float weight) {
 
-        if (baseBiome == null || weight <= 0f)
+        if (baseBiomeHandle == null || weight <= 0f)
             return;
 
         baseWeightSum += weight;
 
         for (int i = 0; i < baseCount; i++) {
-            if (baseBiomes[i] == baseBiome) {
+            if (baseBiomes[i] == baseBiomeHandle) {
                 baseWeights[i] += weight;
                 return;
             }
         }
 
-        if (baseCount < CAPACITY) {
-            baseBiomes[baseCount] = baseBiome;
+        if (baseCount < WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS) {
+            baseBiomes[baseCount] = baseBiomeHandle;
             baseWeights[baseCount] = weight;
             baseCount++;
             return;
@@ -138,7 +135,7 @@ public class BiomeBlendStruct extends StructPackage {
 
         int smallest = 0;
 
-        for (int i = 1; i < CAPACITY; i++)
+        for (int i = 1; i < WorldSetting.BIOME_FIELD_MAX_CONTRIBUTORS; i++)
             if (baseWeights[i] < baseWeights[smallest])
                 smallest = i;
 
@@ -148,7 +145,7 @@ public class BiomeBlendStruct extends StructPackage {
         }
 
         baseWeightSum -= baseWeights[smallest];
-        baseBiomes[smallest] = baseBiome;
+        baseBiomes[smallest] = baseBiomeHandle;
         baseWeights[smallest] = weight;
     }
 
@@ -179,7 +176,7 @@ public class BiomeBlendStruct extends StructPackage {
         baseWeightSum = 1f;
     }
 
-    public void convertToBuffer(int index, BiomeHandle bufferBiome, float fraction) {
+    public void convertToBuffer(int index, BiomeHandle bufferBiomeHandle, float fraction) {
 
         float converted = weights[index] * fraction;
 
@@ -191,18 +188,17 @@ public class BiomeBlendStruct extends StructPackage {
         weightSum -= converted;
         bufferWeight += converted;
 
-        accumulate(bufferBiome, converted, crests[index]);
+        accumulate(bufferBiomeHandle, converted, crests[index]);
 
         for (int i = 0; i < count; i++) {
-            if (biomes[i] == bufferBiome) {
+            if (biomes[i] == bufferBiomeHandle) {
                 bufferShares[i] = Math.min(weights[i], bufferShares[i] + converted);
                 return;
             }
         }
     }
 
-    // The ground converts by the same fraction, so a relative biome's host takes its shore beneath it
-    public void convertBaseToBuffer(int index, BiomeHandle bufferBiome, float fraction) {
+    public void convertBaseToBuffer(int index, BiomeHandle bufferBiomeHandle, float fraction) {
 
         float converted = baseWeights[index] * fraction;
 
@@ -212,12 +208,13 @@ public class BiomeBlendStruct extends StructPackage {
         baseWeights[index] -= converted;
         baseWeightSum -= converted;
 
-        accumulateBase(bufferBiome, converted);
+        accumulateBase(bufferBiomeHandle, converted);
     }
 
     // Still Water \\
 
     public void setLake(int index, long lakeHash, double centerX, double centerZ, int offsetBlocks) {
+
         lakeHashes[index] = lakeHash;
         lakeCentersX[index] = centerX;
         lakeCentersZ[index] = centerZ;
@@ -246,12 +243,10 @@ public class BiomeBlendStruct extends StructPackage {
         return weights[index];
     }
 
-    // The weight a biome holds by itself, as it stood before any shore buffer was converted into or out of it
     public float getNaturalWeight(int index) {
         return weights[index] - bufferShares[index] + convertedShares[index];
     }
 
-    // 1 where a relative biome's offset holds in full, falling toward 0 where it gathers away from a rolling edge
     public float getCrest(int index) {
         return crests[index];
     }
@@ -303,10 +298,9 @@ public class BiomeBlendStruct extends StructPackage {
         return biomes[dominant];
     }
 
-    // The land biome the position belongs to beneath any shore buffer, the dominant biome where no land reaches
     public BiomeHandle getDominantLandBiome() {
 
-        BiomeHandle dominant = getDominantBiome();
+        BiomeHandle dominantBiomeHandle = getDominantBiome();
         float dominantWeight = 0f;
 
         for (int i = 0; i < count; i++) {
@@ -315,11 +309,11 @@ public class BiomeBlendStruct extends StructPackage {
 
             if (!biomes[i].hasOceanWater() && naturalWeight > dominantWeight) {
                 dominantWeight = naturalWeight;
-                dominant = biomes[i];
+                dominantBiomeHandle = biomes[i];
             }
         }
 
-        return dominant;
+        return dominantBiomeHandle;
     }
 
     public float getOceanWeight() {

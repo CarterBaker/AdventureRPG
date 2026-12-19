@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -18,12 +19,13 @@ public final class MacroTerrainUtility extends EngineUtility {
     // Coverage — chunk units, relative to the active chunk's origin corner \\
 
     public static int resolveSettledHalf(int renderDistance) {
-        return Math.max(renderDistance / 2 - EngineSetting.MACRO_STREAMING_MARGIN_CHUNKS, 0);
+        return Math.max(renderDistance / EngineSetting.RADIUS_SIDES - WorldSetting.MACRO_STREAMING_MARGIN_CHUNKS, 0);
     }
 
     public static float resolveSettledRadiusSq(int renderDistance) {
 
-        float settledRadius = Math.max(renderDistance / 2f - EngineSetting.MACRO_STREAMING_MARGIN_CHUNKS, 0f);
+        float settledRadius = Math.max(
+                renderDistance * EngineSetting.HALF - WorldSetting.MACRO_STREAMING_MARGIN_CHUNKS, 0f);
 
         return settledRadius * settledRadius;
     }
@@ -49,7 +51,7 @@ public final class MacroTerrainUtility extends EngineUtility {
 
     public static float nearestDistanceChunks(int relativeX, int relativeZ, int spanChunks) {
 
-        float anchorCenter = EngineSetting.MACRO_ANCHOR_CENTER_CHUNKS;
+        float anchorCenter = WorldSetting.MACRO_ANCHOR_CENTER_CHUNKS;
         float deltaX = Math.clamp(anchorCenter, relativeX, relativeX + spanChunks) - anchorCenter;
         float deltaZ = Math.clamp(anchorCenter, relativeZ, relativeZ + spanChunks) - anchorCenter;
 
@@ -60,10 +62,10 @@ public final class MacroTerrainUtility extends EngineUtility {
 
     public static int resolveCellsPerSide(float nearestDistanceBlocks, float tileSizeBlocks) {
 
-        float cellTarget = nearestDistanceBlocks * EngineSetting.MACRO_CELL_ANGLE_RADIANS;
-        int cellsPerSide = EngineSetting.MACRO_CELLS_PER_SIDE_MAX;
+        float cellTarget = nearestDistanceBlocks * WorldSetting.MACRO_CELL_ANGLE_RADIANS;
+        int cellsPerSide = WorldSetting.MACRO_CELLS_PER_SIDE_MAX;
 
-        while (cellsPerSide > EngineSetting.MACRO_CELLS_PER_SIDE_MIN && tileSizeBlocks / cellsPerSide < cellTarget)
+        while (cellsPerSide > WorldSetting.MACRO_CELLS_PER_SIDE_MIN && tileSizeBlocks / cellsPerSide < cellTarget)
             cellsPerSide >>= 1;
 
         return cellsPerSide;

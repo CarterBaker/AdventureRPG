@@ -20,7 +20,7 @@ public class TreeShapeStruct extends StructPackage {
     private final TreeHandle treeHandle;
     private final long seed;
 
-    // Segments — blocks
+    // Segments
     private final int segmentCount;
     private final float[] startX;
     private final float[] startY;
@@ -38,9 +38,9 @@ public class TreeShapeStruct extends StructPackage {
     private final boolean[] cutEnd;
 
     // Nodes
-    private final TreeNodeStruct nodes;
+    private final TreeNodeStruct treeNodeStruct;
 
-    // Leaves — blocks
+    // Leaves
     private final int leafCount;
     private final float[] leafX;
     private final float[] leafY;
@@ -54,7 +54,7 @@ public class TreeShapeStruct extends StructPackage {
     // Notches
     private final TreeCarveStruct[] carves;
 
-    // Bounds — blocks
+    // Bounds
     private final float minX;
     private final float minY;
     private final float minZ;
@@ -82,7 +82,7 @@ public class TreeShapeStruct extends StructPackage {
             int[] depth,
             boolean[] cutStart,
             boolean[] cutEnd,
-            TreeNodeStruct nodes,
+            TreeNodeStruct treeNodeStruct,
             int leafCount,
             float[] leafX,
             float[] leafY,
@@ -116,7 +116,7 @@ public class TreeShapeStruct extends StructPackage {
         this.cutEnd = cutEnd;
 
         // Nodes
-        this.nodes = nodes;
+        this.treeNodeStruct = treeNodeStruct;
 
         // Leaves
         this.leafCount = leafCount;
@@ -135,58 +135,58 @@ public class TreeShapeStruct extends StructPackage {
         // Bounds
         float[] bounds = measureBounds();
 
-        this.minX = bounds[0];
-        this.minY = bounds[1];
-        this.minZ = bounds[2];
-        this.maxX = bounds[3];
-        this.maxY = bounds[4];
-        this.maxZ = bounds[5];
+        this.minX = bounds[EngineSetting.BOX_MIN_X];
+        this.minY = bounds[EngineSetting.BOX_MIN_Y];
+        this.minZ = bounds[EngineSetting.BOX_MIN_Z];
+        this.maxX = bounds[EngineSetting.BOX_MAX_X];
+        this.maxY = bounds[EngineSetting.BOX_MAX_Y];
+        this.maxZ = bounds[EngineSetting.BOX_MAX_Z];
     }
 
-    // The same wood and leaves with a different set of notches — every array shared, nothing copied
     public TreeShapeStruct withCarves(TreeCarveStruct[] newCarves) {
         return new TreeShapeStruct(
                 treeHandle, seed,
                 segmentCount, startX, startY, startZ, endX, endY, endZ, startRadius, endRadius,
-                sourceSegment, sourceStart, sourceEnd, depth, cutStart, cutEnd, nodes,
+                sourceSegment, sourceStart, sourceEnd, depth, cutStart, cutEnd, treeNodeStruct,
                 leafCount, leafX, leafY, leafZ, leafRadiusH, leafRadiusV, leafAccent, leafSeed, leafSource,
                 newCarves);
     }
 
     // Bounds \\
 
-    // The nodes' wood and the leaf clusters, each a node block's centre lying half a block above the root's level
-    // and half its width reaching at least the block's faces
     private float[] measureBounds() {
 
         float[] bounds = {
                 Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
                 -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE };
 
-        for (int node = 0; node < nodes.getCount(); node++) {
+        for (int node = 0; node < treeNodeStruct.getCount(); node++) {
 
-            float half = Math.max(nodes.getRadius(node), EngineSetting.SUB_VOXEL_RESOLUTION / 2)
+            float half = Math.max(treeNodeStruct.getRadius(node),
+                    EngineSetting.SUB_VOXEL_RESOLUTION / EngineSetting.HALVES_PER_WHOLE)
                     / (float) EngineSetting.SUB_VOXEL_RESOLUTION;
 
-            include(bounds, nodes.getX(node), nodes.getY(node) + 0.5f, nodes.getZ(node), half, half);
+            include(bounds, treeNodeStruct.getX(node), treeNodeStruct.getY(node) + EngineSetting.CELL_CENTER_OFFSET,
+                    treeNodeStruct.getZ(node), half, half);
         }
 
         for (int i = 0; i < leafCount; i++)
             include(bounds, leafX[i], leafY[i], leafZ[i], leafRadiusH[i], leafRadiusV[i]);
 
-        if (nodes.isEmpty() && leafCount == 0)
+        if (treeNodeStruct.isEmpty() && leafCount == 0)
             return new float[EngineSetting.BOX_INT_STRIDE];
 
         return bounds;
     }
 
     private void include(float[] bounds, float x, float y, float z, float radiusH, float radiusV) {
-        bounds[0] = Math.min(bounds[0], x - radiusH);
-        bounds[1] = Math.min(bounds[1], y - radiusV);
-        bounds[2] = Math.min(bounds[2], z - radiusH);
-        bounds[3] = Math.max(bounds[3], x + radiusH);
-        bounds[4] = Math.max(bounds[4], y + radiusV);
-        bounds[5] = Math.max(bounds[5], z + radiusH);
+
+        bounds[EngineSetting.BOX_MIN_X] = Math.min(bounds[EngineSetting.BOX_MIN_X], x - radiusH);
+        bounds[EngineSetting.BOX_MIN_Y] = Math.min(bounds[EngineSetting.BOX_MIN_Y], y - radiusV);
+        bounds[EngineSetting.BOX_MIN_Z] = Math.min(bounds[EngineSetting.BOX_MIN_Z], z - radiusH);
+        bounds[EngineSetting.BOX_MAX_X] = Math.max(bounds[EngineSetting.BOX_MAX_X], x + radiusH);
+        bounds[EngineSetting.BOX_MAX_Y] = Math.max(bounds[EngineSetting.BOX_MAX_Y], y + radiusV);
+        bounds[EngineSetting.BOX_MAX_Z] = Math.max(bounds[EngineSetting.BOX_MAX_Z], z + radiusH);
     }
 
     // Accessible \\
@@ -200,7 +200,7 @@ public class TreeShapeStruct extends StructPackage {
     }
 
     public boolean isEmpty() {
-        return nodes.isEmpty() && leafCount == 0;
+        return treeNodeStruct.isEmpty() && leafCount == 0;
     }
 
     public int getSegmentCount() {
@@ -239,17 +239,14 @@ public class TreeShapeStruct extends StructPackage {
         return endRadius[segment];
     }
 
-    // The skeleton segment this one was grown from
     public int getSourceSegment(int segment) {
         return sourceSegment[segment];
     }
 
-    // The share of its skeleton segment this segment starts at
     public float getSourceStart(int segment) {
         return sourceStart[segment];
     }
 
-    // The share of its skeleton segment this segment ends at
     public float getSourceEnd(int segment) {
         return sourceEnd[segment];
     }
@@ -267,7 +264,7 @@ public class TreeShapeStruct extends StructPackage {
     }
 
     public TreeNodeStruct getNodes() {
-        return nodes;
+        return treeNodeStruct;
     }
 
     public int getLeafCount() {
@@ -298,12 +295,10 @@ public class TreeShapeStruct extends StructPackage {
         return leafAccent[leaf];
     }
 
-    // A cluster's own value between zero and one, so each clump grows its own lumps and sways out of step
     public float getLeafSeed(int leaf) {
         return leafSeed[leaf];
     }
 
-    // The skeleton cluster this one was grown from
     public int getLeafSource(int leaf) {
         return leafSource[leaf];
     }

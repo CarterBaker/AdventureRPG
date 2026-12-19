@@ -3,6 +3,7 @@ package application.bootstrap.itempipeline.itemrotationmanager;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -65,7 +66,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
 
     private void buildRotations() {
 
-        this.rotations = new Matrix4[EngineSetting.ENCODED_ORIENTATION_COUNT];
+        this.rotations = new Matrix4[WorldSetting.ENCODED_ORIENTATION_COUNT];
         this.cellRotations = new int[rotations.length * cellRotationStride];
 
         for (Direction3Vector face : Direction3Vector.VALUES) {
@@ -81,7 +82,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
 
     private void buildTurns() {
 
-        int turnCount = EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
+        int turnCount = WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT;
         Direction3Vector up = Direction3Vector.UP;
 
         this.turnedOrientations = new int[rotations.length * turnCount];
@@ -153,7 +154,7 @@ public class ItemRotationBufferSystem extends SystemPackage {
     // by whole quarter turns — the same turn a construct's offsets take
     public int turnOrientation(int orientation, int quarterTurns) {
 
-        int turnCount = EngineSetting.CONSTRUCT_QUARTER_TURN_COUNT;
+        int turnCount = WorldSetting.CONSTRUCT_QUARTER_TURN_COUNT;
 
         return turnedOrientations[orientation * turnCount + Math.floorMod(quarterTurns, turnCount)];
     }

@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.world;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import engine.root.EngineSetting;
@@ -26,19 +27,19 @@ public class WorldEditRegionStruct extends StructPackage {
     private WorldHandle worldHandle;
     private boolean everything;
 
-    // Bounds — chunks, inclusive and unwrapped
+    // Bounds
     private int minChunkX;
     private int minChunkZ;
     private int maxChunkX;
     private int maxChunkZ;
     private boolean empty;
 
-    // Cap — what a globe's edits reach
-    private final GlobeCapStruct cap = new GlobeCapStruct();
+    // Cap
+    private final GlobeCapStruct globeCapStruct = new GlobeCapStruct();
 
     // Scratch
     private final Vector3Double directionScratch = new Vector3Double();
-    private final GlobeFrameStruct frameScratch = new GlobeFrameStruct();
+    private final GlobeFrameStruct globeFrameStruct = new GlobeFrameStruct();
 
     // Constructor \\
 
@@ -49,7 +50,8 @@ public class WorldEditRegionStruct extends StructPackage {
     // Management \\
 
     public void clear() {
-        cap.clear();
+
+        globeCapStruct.clear();
         this.worldHandle = null;
         this.everything = false;
         this.minChunkX = Integer.MAX_VALUE;
@@ -59,7 +61,6 @@ public class WorldEditRegionStruct extends StructPackage {
         this.empty = true;
     }
 
-    // Edits to two worlds in one run cannot share one box, so they reach everything
     public void includePixels(
             WorldHandle editedWorldHandle,
             int minPixelX,
@@ -78,7 +79,7 @@ public class WorldEditRegionStruct extends StructPackage {
         }
 
         int chunksPerPixel = EngineSetting.CHUNKS_PER_PIXEL;
-        int margin = EngineSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS;
+        int margin = WorldSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS;
 
         this.worldHandle = editedWorldHandle;
         this.minChunkX = Math.min(minChunkX, minPixelX * chunksPerPixel - margin);
@@ -88,7 +89,6 @@ public class WorldEditRegionStruct extends StructPackage {
         this.empty = false;
     }
 
-    // The cap round a span of one image face, widened by the rebuild margin
     private void includeGlobePixels(
             WorldHandle editedWorldHandle,
             int minPixelX,
@@ -98,23 +98,22 @@ public class WorldEditRegionStruct extends StructPackage {
 
         this.worldHandle = editedWorldHandle;
 
-        cap.includeImagePixels(
+        globeCapStruct.includeImagePixels(
                 editedWorldHandle, minPixelX, minPixelZ, maxPixelX, maxPixelZ,
-                EngineSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS * EngineSetting.CHUNK_SIZE
+                WorldSetting.WORLD_LIVE_REBUILD_MARGIN_CHUNKS * EngineSetting.CHUNK_SIZE
                         / GlobeUtility.getRadiusBlocks(editedWorldHandle));
         this.empty = false;
     }
 
     public void includeEverything() {
+
         this.everything = true;
         this.empty = false;
     }
 
     // Reach \\
 
-    // A square of sizeChunks chunks a side from its origin chunk in a grid, as a macro tile spans; on a globe the face
-    // cell the grid's chart lays its middle on, tested against the cap
-    public boolean reaches(GridInstance grid, long originChunkCoordinate, int sizeChunks) {
+    public boolean reaches(GridInstance gridInstance, long originChunkCoordinate, int sizeChunks) {
 
         if (empty)
             return false;
@@ -122,13 +121,13 @@ public class WorldEditRegionStruct extends StructPackage {
         if (everything)
             return true;
 
-        WorldHandle streamedWorldHandle = grid.getWorldHandle();
+        WorldHandle streamedWorldHandle = gridInstance.getWorldHandle();
 
         if (streamedWorldHandle != worldHandle)
             return false;
 
         if (worldHandle.isGlobe())
-            return reachesCap(grid, originChunkCoordinate, sizeChunks);
+            return reachesCap(gridInstance, originChunkCoordinate, sizeChunks);
 
         Vector2Int worldScale = worldHandle.getWorldScale();
 
@@ -146,21 +145,20 @@ public class WorldEditRegionStruct extends StructPackage {
                         worldScale.y / EngineSetting.CHUNK_SIZE);
     }
 
-    // The area's middle within the cap, widened by the angle from its middle to a corner
-    private boolean reachesCap(GridInstance grid, long originChunkCoordinate, int sizeChunks) {
+    private boolean reachesCap(GridInstance gridInstance, long originChunkCoordinate, int sizeChunks) {
 
-        grid.resolveFrame(
+        gridInstance.resolveFrame(
                 Coordinate2Long.pack(
-                        Coordinate2Long.unpackX(originChunkCoordinate) + sizeChunks / 2,
-                        Coordinate2Long.unpackY(originChunkCoordinate) + sizeChunks / 2),
-                frameScratch);
-        GlobeUtility.resolveChunkDirection(worldHandle, frameScratch.getCanonicalCoordinate(), directionScratch);
+                        Coordinate2Long.unpackX(originChunkCoordinate) + sizeChunks / EngineSetting.HALVES_PER_WHOLE,
+                        Coordinate2Long.unpackY(originChunkCoordinate) + sizeChunks / EngineSetting.HALVES_PER_WHOLE),
+                globeFrameStruct);
+        GlobeUtility.resolveChunkDirection(worldHandle, globeFrameStruct.getCanonicalCoordinate(), directionScratch);
 
-        return cap.reaches(directionScratch.x, directionScratch.y, directionScratch.z,
-                sizeChunks * EngineSetting.CHUNK_SIZE * Math.sqrt(0.5) / GlobeUtility.getRadiusBlocks(worldHandle));
+        return globeCapStruct.reaches(directionScratch.x, directionScratch.y, directionScratch.z,
+                sizeChunks * EngineSetting.CHUNK_SIZE * EngineSetting.SQUARE_DIAGONAL_RATIO * EngineSetting.HALF
+                / GlobeUtility.getRadiusBlocks(worldHandle));
     }
 
-    // Tests the span against the bounds and their copies one world over on that axis
     private boolean overlapsWrapped(int origin, int size, int min, int max, int worldChunks) {
 
         int span = max - min + 1;

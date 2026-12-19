@@ -14,7 +14,7 @@ public class RenderBranch extends BranchPackage {
      */
 
     // Internal
-    private WorldRenderManager worldRenderSystem;
+    private WorldRenderManager systemWorldRenderManager;
 
     // Settings
     private int renderIndex;
@@ -25,7 +25,7 @@ public class RenderBranch extends BranchPackage {
     protected void get() {
 
         // Internal
-        this.worldRenderSystem = get(WorldRenderManager.class);
+        this.systemWorldRenderManager = get(WorldRenderManager.class);
 
         // Settings
         this.renderIndex = ChunkData.RENDER_DATA.index;
@@ -35,15 +35,15 @@ public class RenderBranch extends BranchPackage {
 
     public void renderChunk(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
-        if (!syncContainer.tryAcquire())
+        if (!chunkDataSyncContainer.tryAcquire())
             return;
 
         try {
-            syncContainer.getData()[renderIndex] = worldRenderSystem.addChunkInstance(chunkInstance);
+            chunkDataSyncContainer.getData()[renderIndex] = systemWorldRenderManager.addChunkInstance(chunkInstance);
         } finally {
-            syncContainer.release();
+            chunkDataSyncContainer.release();
         }
     }
 }

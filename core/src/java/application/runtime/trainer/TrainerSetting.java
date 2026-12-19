@@ -1,4 +1,4 @@
-package application.trainer;
+package application.runtime.trainer;
 
 public class TrainerSetting {
 

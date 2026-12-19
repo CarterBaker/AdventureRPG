@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.macrostreammanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceKind;
 import application.bootstrap.worldpipeline.layout.LayoutSurfaceStruct;
 import application.bootstrap.worldpipeline.layoutmanager.LayoutManager;
@@ -26,82 +27,82 @@ public class MacroSettlementBranch extends BranchPackage {
     private SettlementManager settlementManager;
     private LayoutManager layoutManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.settlementManager = get(SettlementManager.class);
         this.layoutManager = get(LayoutManager.class);
     }
 
     // Gather \\
 
-    // Worker — every layout reaching the tile about its centre in the world's own coordinates, when one lattice cell
-    // is no wider than a building shows across
+    // Worker
     void gatherLayouts(
-            MacroBuildAsyncContainer scratch,
+            MacroBuildAsyncContainer macroBuildAsyncContainer,
             WorldHandle worldHandle,
             double centerX,
             double centerZ,
             float cellSizeBlocks) {
 
-        scratch.layouts.clear();
+        macroBuildAsyncContainer.layouts.clear();
 
-        if (cellSizeBlocks > EngineSetting.SETTLEMENT_MACRO_MAX_CELL_BLOCKS)
+        if (cellSizeBlocks > WorldSetting.SETTLEMENT_MACRO_MAX_CELL_BLOCKS)
             return;
 
-        double reach = EngineSetting.MACRO_TILE_SIZE_BLOCKS * 0.5 + cellSizeBlocks * 0.5;
+        double reach = (WorldSetting.MACRO_TILE_SIZE_BLOCKS + cellSizeBlocks) * EngineSetting.HALF;
 
         settlementManager.collectLayouts(
                 worldHandle,
                 centerX - reach, centerZ - reach,
                 centerX + reach, centerZ + reach,
-                scratch.layouts);
+                macroBuildAsyncContainer.layouts);
     }
 
     // Sample \\
 
-    // Worker — what the gathered layouts show at one lattice point in the world's own coordinates, read after its
-    // ground and canopy
+    // Worker
     void sampleSettlement(
-            MacroBuildAsyncContainer scratch,
+            MacroBuildAsyncContainer macroBuildAsyncContainer,
             WorldHandle worldHandle,
             int index,
             double x,
             double z,
             float cellSizeBlocks) {
 
-        scratch.constructHeights[index] = 0f;
+        macroBuildAsyncContainer.constructHeights[index] = 0f;
 
-        if (scratch.layouts.isEmpty())
+        if (macroBuildAsyncContainer.layouts.isEmpty())
             return;
 
-        LayoutSurfaceStruct surface = scratch.layoutSurface;
+        LayoutSurfaceStruct layoutSurfaceStruct = macroBuildAsyncContainer.layoutSurfaceStruct;
 
-        layoutManager.sampleSurface(worldHandle, scratch.layouts, x, z, cellSizeBlocks * 0.5, surface);
+        layoutManager.sampleSurface(worldHandle, macroBuildAsyncContainer.layouts, x, z,
+                cellSizeBlocks * EngineSetting.HALF, layoutSurfaceStruct);
 
-        if (!surface.isFound())
+        if (!layoutSurfaceStruct.isFound())
             return;
 
-        scratch.canopyHeights[index] = 0f;
+        macroBuildAsyncContainer.canopyHeights[index] = 0f;
 
-        if (surface.getKind() == LayoutSurfaceKind.GROUND) {
+        if (layoutSurfaceStruct.getKind() == LayoutSurfaceKind.GROUND) {
 
-            if (!scratch.openWater[index])
-                scratch.topColors[index] = surface.getTopColor();
+            if (!macroBuildAsyncContainer.openWater[index])
+                macroBuildAsyncContainer.topColors[index] = layoutSurfaceStruct.getTopColor();
 
             return;
         }
 
-        float raised = surface.getHeightBlocks() + EngineSetting.MACRO_SURFACE_OFFSET_BLOCKS
-                - scratch.heightBlocks[index];
+        float raised = layoutSurfaceStruct.getHeightBlocks() + WorldSetting.MACRO_SURFACE_OFFSET_BLOCKS
+                - macroBuildAsyncContainer.heightBlocks[index];
 
         if (raised <= 0f)
             return;
 
-        scratch.constructHeights[index] = raised;
-        scratch.constructTopColors[index] = surface.getTopColor();
-        scratch.constructSideColors[index] = surface.getSideColor();
-        scratch.constructCount++;
+        macroBuildAsyncContainer.constructHeights[index] = raised;
+        macroBuildAsyncContainer.constructTopColors[index] = layoutSurfaceStruct.getTopColor();
+        macroBuildAsyncContainer.constructSideColors[index] = layoutSurfaceStruct.getSideColor();
+        macroBuildAsyncContainer.constructCount++;
     }
 }

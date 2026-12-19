@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.road.RoadPathStruct;
 import application.bootstrap.worldpipeline.road.RoadQueryStruct;
 import engine.root.EngineSetting;
@@ -21,7 +22,7 @@ public final class RoadPathUtility extends EngineUtility {
      */
 
     // Settings
-    private static final double SPACING = EngineSetting.ROAD_POINT_SPACING_BLOCKS;
+    private static final double SPACING = WorldSetting.ROAD_POINT_SPACING_BLOCKS;
     private static final double TAU = Math.PI * 2.0;
 
     // Curves \\
@@ -53,10 +54,10 @@ public final class RoadPathUtility extends EngineUtility {
         double normalX = -deltaZ / length;
         double normalZ = deltaX / length;
         double first = signedRoll(seed, 1);
-        double second = signedRoll(seed, 2) * EngineSetting.ROAD_CURVE_HARMONIC_FALLOFF;
-        double third = signedRoll(seed, 3) * EngineSetting.ROAD_CURVE_HARMONIC_FALLOFF
-                * EngineSetting.ROAD_CURVE_HARMONIC_FALLOFF;
-        double amplitude = length * bend * EngineSetting.ROAD_CURVE_BEND_SCALE;
+        double second = signedRoll(seed, 2) * WorldSetting.ROAD_CURVE_HARMONIC_FALLOFF;
+        double third = signedRoll(seed, 3) * WorldSetting.ROAD_CURVE_HARMONIC_FALLOFF
+                * WorldSetting.ROAD_CURVE_HARMONIC_FALLOFF;
+        double amplitude = length * bend * WorldSetting.ROAD_CURVE_BEND_SCALE;
         int count = Math.max(1, (int) Math.ceil(length * (1.0 + bend) / SPACING));
 
         for (int i = 0; i <= count; i++) {
@@ -85,10 +86,10 @@ public final class RoadPathUtility extends EngineUtility {
         outZ.clear();
 
         double first = signedRoll(seed, 1);
-        double second = signedRoll(seed, 2) * EngineSetting.ROAD_CURVE_HARMONIC_FALLOFF;
+        double second = signedRoll(seed, 2) * WorldSetting.ROAD_CURVE_HARMONIC_FALLOFF;
         double firstPhase = (signedRoll(seed, 3) + 1.0) * Math.PI;
         double secondPhase = (signedRoll(seed, 4) + 1.0) * Math.PI;
-        int count = Math.max(EngineSetting.ROAD_RING_MIN_POINTS, (int) Math.ceil(TAU * radius / SPACING));
+        int count = Math.max(WorldSetting.ROAD_RING_MIN_POINTS, (int) Math.ceil(TAU * radius / SPACING));
 
         for (int i = 0; i <= count; i++) {
 
@@ -102,7 +103,7 @@ public final class RoadPathUtility extends EngineUtility {
     }
 
     private static double signedRoll(long seed, int index) {
-        return BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(seed, index, EngineSetting.ROAD_CURVE_ROLL_ROW))
+        return BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(seed, index, WorldSetting.ROAD_CURVE_ROLL_ROW))
                 * 2.0 - 1.0;
     }
 

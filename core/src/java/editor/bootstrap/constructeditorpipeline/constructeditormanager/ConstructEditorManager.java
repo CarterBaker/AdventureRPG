@@ -5,16 +5,17 @@ import java.util.Objects;
 import application.bootstrap.contentpipeline.contentmanager.ContentManager;
 import application.bootstrap.entitypipeline.placement.PlacementPreviewKind;
 import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingManager;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.block.SubBlockShape;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.construct.ConstructType;
 import application.bootstrap.worldpipeline.coveringmanager.CoveringManager;
-import application.bootstrap.worldpipeline.util.CoverageUtility;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorLayer;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
@@ -507,7 +508,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_TURN));
 
-        for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++)
+        for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
             rows.add(CharacterViewRowStruct.item(
                     EditorSetting.CONSTRUCT_EDITOR_ROW_TURN + spin,
                     EditorSetting.CONSTRUCT_EDITOR_TURN_LABELS[spin],
@@ -535,7 +536,7 @@ public class ConstructEditorManager extends ManagerPackage {
             for (int i = 0; i < slots.size(); i++)
                 rows.add(CharacterViewRowStruct.item(
                         EditorSetting.CONSTRUCT_EDITOR_ROW_SLOT + slots.get(i),
-                        LabelUtility.toWords(slots.get(i).replace(EngineSetting.ARCHITECTURE_SLOT_SEPARATOR,
+                        LabelUtility.toWords(slots.get(i).replace(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR,
                                 EditorSetting.INFO_KEY_WORD_SEPARATOR))
                                 + EditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR
                                 + toBlockLabel(slot2Block.get(slots.get(i))),
@@ -643,7 +644,7 @@ public class ConstructEditorManager extends ManagerPackage {
                 if (ArpgUtility.hasObject(blocksArpg, group))
                     for (String place : blocksArpg.getAsObject(group).keySet())
                         slot2Block.put(
-                                group + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR + place,
+                                group + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR + place,
                                 blocksArpg.getAsObject(group).get(place).getAsString());
         }
 
@@ -696,7 +697,7 @@ public class ConstructEditorManager extends ManagerPackage {
         boolean partial = Math.round(toolManager.getOption(ToolCanvas.CONSTRUCT, ToolOption.PIECE))
                 == EditorSetting.TOOL_PIECE_PARTIAL;
 
-        return breaking || partial ? SubBlockUtility.DIVISIONS : 1;
+        return breaking || partial ? EngineSetting.SUB_BLOCK_DIVISIONS : 1;
     }
 
     // A press on the place struck, in the grid the ray was cast through, or on the ground below the construct where
@@ -884,7 +885,7 @@ public class ConstructEditorManager extends ManagerPackage {
         fillQueue.add(start);
         fillSeen.add(start);
 
-        while (!fillQueue.isEmpty() && fillSeen.size() <= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT) {
+        while (!fillQueue.isEmpty() && fillSeen.size() <= WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT) {
 
             long cell = fillQueue.removeLong(fillQueue.size() - 1);
             int x = Coordinate3Long.unpackX(cell);
@@ -945,7 +946,7 @@ public class ConstructEditorManager extends ManagerPackage {
         }
 
         if ((tool == EditorTool.BRUSH && entry != null)
-                || (entry == null && countCells() >= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT))
+                || (entry == null && countCells() >= WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT))
             return;
 
         cells.put(cell, chosenEntry);
@@ -959,7 +960,7 @@ public class ConstructEditorManager extends ManagerPackage {
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
         ArpgObjectStruct entry = cells.get(cell);
         int bit = SubBlockUtility.getOctantBit(octant);
-        int mask = entry != null ? constructPaintBranch.resolveMask(entry) : SubBlockUtility.MASK_EMPTY;
+        int mask = entry != null ? constructPaintBranch.resolveMask(entry) : GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
         if (strokeErasing) {
 
@@ -987,7 +988,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         if (entry == null) {
 
-            if (countCells() >= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT)
+            if (countCells() >= WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT)
                 return;
 
             cells.put(cell, constructPaintBranch.withMask(chosenEntry, bit));
@@ -1119,7 +1120,7 @@ public class ConstructEditorManager extends ManagerPackage {
     // The covering's level the Brush's Strength gives, never under one
     private int resolveCoverageLevel() {
         return Math.max(1, Math.round(
-                toolManager.getOption(ToolCanvas.CONSTRUCT, ToolOption.STRENGTH) * CoverageUtility.LEVEL_MAX));
+                toolManager.getOption(ToolCanvas.CONSTRUCT, ToolOption.STRENGTH) * WorldSetting.COVERAGE_LEVEL_MAX));
     }
 
     private int countCells() {
@@ -1164,7 +1165,7 @@ public class ConstructEditorManager extends ManagerPackage {
         }
 
         boolean octant = ruleOctant != EngineSetting.INDEX_NOT_FOUND;
-        float size = octant ? SubBlockUtility.SIZE : EngineSetting.BLOCK_SIZE;
+        float size = octant ? GeometrySetting.SUB_BLOCK_SIZE : EngineSetting.BLOCK_SIZE;
 
         out.setFrame(
                 ruleKind,
@@ -1224,7 +1225,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         Long2ObjectOpenHashMap<ArpgObjectStruct> cells = part().getCells();
 
-        if (ruleMask == SubBlockUtility.MASK_EMPTY)
+        if (ruleMask == GeometrySetting.SUB_BLOCK_MASK_EMPTY)
             cells.remove(cell);
         else
             cells.put(cell, constructPaintBranch.withMask(strokeErasing ? cells.get(cell) : ruleBase, ruleMask));
@@ -1306,8 +1307,8 @@ public class ConstructEditorManager extends ManagerPackage {
         this.ruleMask = constructRuleBranch.resolvePlacedMask(shown, chosenEntry, ruleOctant, subBlock);
         this.ruleBase = shown != null && constructPaintBranch.isSameBlock(shown, chosenEntry) ? shown : chosenEntry;
 
-        if (ruleMask == SubBlockUtility.MASK_REFUSED
-                || (own == null && countCells() >= EngineSetting.CONSTRUCT_MAX_BLOCK_COUNT))
+        if (ruleMask == GeometrySetting.SUB_BLOCK_MASK_REFUSED
+                || (own == null && countCells() >= WorldSetting.CONSTRUCT_MAX_BLOCK_COUNT))
             return;
 
         targetBox.clear();
@@ -1351,8 +1352,8 @@ public class ConstructEditorManager extends ManagerPackage {
         int resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
         this.ruleKind = PlacementPreviewKind.ITEM;
-        this.ruleOrientation = EngineSetting.DEFAULT_BLOCK_ORIENTATION
-                + Math.floorMod(chosenSpin, EngineSetting.ENCODED_FACE_SPIN_COUNT);
+        this.ruleOrientation = WorldSetting.DEFAULT_BLOCK_ORIENTATION
+                + Math.floorMod(chosenSpin, WorldSetting.ENCODED_FACE_SPIN_COUNT);
 
         targetBox.clear();
         constructRuleBranch.addItemBox(
@@ -1419,9 +1420,9 @@ public class ConstructEditorManager extends ManagerPackage {
 
                 constructRuleBranch.addItemBox(
                         item,
-                        EngineSetting.DEFAULT_BLOCK_ORIENTATION
+                        WorldSetting.DEFAULT_BLOCK_ORIENTATION
                                 + Math.floorMod(ArpgUtility.getInt(entry, "spin", 0),
-                                        EngineSetting.ENCODED_FACE_SPIN_COUNT),
+                                        WorldSetting.ENCODED_FACE_SPIN_COUNT),
                         origin[EngineSetting.AXIS_X] * resolution
                                 + entry.getAsArray("corner").get(EngineSetting.AXIS_X).getAsInt(),
                         origin[EngineSetting.AXIS_Y] * resolution

@@ -23,6 +23,7 @@ import application.bootstrap.shipwrightpipeline.util.ShipRopeUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate3Long;
@@ -620,7 +621,7 @@ class ShipwrightFittingBranch extends BranchPackage {
         if (ShipCellUtility.stepZ(spin) != 0)
             return spin;
 
-        return z >= EngineSetting.SHIP_SHEET_HALF_BREADTH ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1;
+        return z >= EngineSetting.SHIP_SHEET_HALF_BREADTH ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
     }
 
     // True when a door or window could be set at an octant: on a wall, bulwark or planking at its height there or
@@ -772,7 +773,7 @@ class ShipwrightFittingBranch extends BranchPackage {
                 - ShipLayoutStruct.getFittingBound(boxes, fittingIndex, EngineSetting.BOX_MIN_Z);
 
         if (sizeX > sizeZ && ShipCellUtility.stepX(spin) != 0)
-            return spin == 0 ? 1 : EngineSetting.ENCODED_FACE_SPIN_COUNT - 1;
+            return spin == 0 ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
 
         if (sizeZ > sizeX && ShipCellUtility.stepZ(spin) != 0)
             return spin == 1 ? 0 : 2;
@@ -810,7 +811,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
             VehiclePartStruct lid = createLid(EngineSetting.SHIP_PART_PORT_LID + (i + 1),
                     EngineSetting.SHIP_TEXTURE_WALL, spin, top, alongX ? EngineSetting.AXIS_Z : EngineSetting.AXIS_X,
-                    (spin == 0 || spin == EngineSetting.ENCODED_FACE_SPIN_COUNT - 1 ? 1f : -1f) * angle);
+                    (spin == 0 || spin == WorldSetting.ENCODED_FACE_SPIN_COUNT - 1 ? 1f : -1f) * angle);
 
             addPanel(lid, normal, outward, EngineSetting.AXIS_Y, 0, 0);
             layout.addPart(lid);
@@ -1272,7 +1273,7 @@ class ShipwrightFittingBranch extends BranchPackage {
             int x = index % sizeX;
             int z = index / sizeX;
 
-            for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
+            for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
 
                 int nextX = x + ShipCellUtility.stepX(spin);
                 int nextZ = z + ShipCellUtility.stepZ(spin);
@@ -1349,7 +1350,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         int bottom = roofTops[x + z * sizeX] - EngineSetting.SHIP_ROOF_THICKNESS_SUB_VOXELS;
 
-        for (int spin = 0; spin < EngineSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
+        for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++) {
 
             int nextX = x + ShipCellUtility.stepX(spin);
             int nextZ = z + ShipCellUtility.stepZ(spin);
@@ -1742,7 +1743,7 @@ class ShipwrightFittingBranch extends BranchPackage {
 
         int spin = ShipCellUtility.unpackSpin(cell);
         int itemSpin = resolveItemSpin(furnishingName, spin);
-        int orientation = EngineSetting.DEFAULT_BLOCK_ORIENTATION + itemSpin;
+        int orientation = WorldSetting.DEFAULT_BLOCK_ORIENTATION + itemSpin;
         ItemShapeStruct shape = furnishingManager.getFurnishingHandleFromFurnishingName(furnishingName)
                 .getItems()[0].getShape();
         int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
@@ -1793,7 +1794,7 @@ class ShipwrightFittingBranch extends BranchPackage {
     // The octants a furnishing's largest item takes up on each axis once turned, written to the footprint
     void resolveFootprint(String furnishingName, int spin) {
 
-        int orientation = EngineSetting.DEFAULT_BLOCK_ORIENTATION + resolveItemSpin(furnishingName, spin);
+        int orientation = WorldSetting.DEFAULT_BLOCK_ORIENTATION + resolveItemSpin(furnishingName, spin);
         int octant = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
         ItemDefinitionHandle[] items = furnishingManager.getFurnishingHandleFromFurnishingName(furnishingName)
                 .getItems();

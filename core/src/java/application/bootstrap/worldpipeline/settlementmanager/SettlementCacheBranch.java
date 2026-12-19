@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.layout.LayoutPlanStruct;
@@ -11,7 +12,6 @@ import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.extras.Coordinate2Long;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 
@@ -130,11 +130,11 @@ class SettlementCacheBranch extends BranchPackage {
         }
 
         long seed = BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.SETTLEMENT_LINK_SALT,
-                ownerX * EngineSetting.SETTLEMENT_LINK_SIDES + side, ownerZ);
+                worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
+                ownerX * WorldSetting.SETTLEMENT_LINK_SIDES + side, ownerZ);
         LayoutPlanStruct link = cell.getSite() == null
                 || getSite(worldHandle, otherX, otherZ) == null
-                || BiomeFieldUtility.hash01(seed) >= EngineSetting.SETTLEMENT_LINK_CHANCE
+                || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE
                 ? null
                 : settlementLinkBranch.plan(
                         worldHandle,
@@ -158,15 +158,15 @@ class SettlementCacheBranch extends BranchPackage {
             int cellZ,
             int direction) {
 
-        int neighbourX = wrapCellX(worldHandle, cellX + (direction == EngineSetting.SETTLEMENT_LINK_EAST ? 1 : 0));
-        int neighbourZ = wrapCellZ(worldHandle, cellZ + (direction == EngineSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0));
+        int neighbourX = wrapCellX(worldHandle, cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0));
+        int neighbourZ = wrapCellZ(worldHandle, cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0));
         long seed = BiomeFieldUtility.hashCell(
-                worldHandle.getSeed() ^ EngineSetting.SETTLEMENT_LINK_SALT,
-                cellX * EngineSetting.SETTLEMENT_LINK_DIRECTIONS + direction, cellZ);
+                worldHandle.getSeed() ^ WorldSetting.SETTLEMENT_LINK_SALT,
+                cellX * WorldSetting.SETTLEMENT_LINK_DIRECTIONS + direction, cellZ);
 
         if (cell.getSite() == null
                 || getSite(worldHandle, neighbourX, neighbourZ) == null
-                || BiomeFieldUtility.hash01(seed) >= EngineSetting.SETTLEMENT_LINK_CHANCE)
+                || BiomeFieldUtility.hash01(seed) >= WorldSetting.SETTLEMENT_LINK_CHANCE)
             return null;
 
         return settlementLinkBranch.plan(
@@ -203,7 +203,7 @@ class SettlementCacheBranch extends BranchPackage {
 
             cellKey2Cell.putAndMoveToLast(key, settled);
 
-            while (cellKey2Cell.size() > EngineSetting.SETTLEMENT_CACHE_CAPACITY)
+            while (cellKey2Cell.size() > WorldSetting.SETTLEMENT_CACHE_CAPACITY)
                 cellKey2Cell.removeFirst();
 
             return settled;
@@ -248,7 +248,7 @@ class SettlementCacheBranch extends BranchPackage {
     }
 
     int resolveCellsPerFace(WorldHandle worldHandle) {
-        return GlobeUtility.getFaceBlocks(worldHandle) / EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        return GlobeUtility.getFaceBlocks(worldHandle) / WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
     }
 
     int wrapCellX(WorldHandle worldHandle, int cellX) {
@@ -263,10 +263,10 @@ class SettlementCacheBranch extends BranchPackage {
     int resolveCellCountX(WorldHandle worldHandle) {
 
         if (worldHandle.isGlobe())
-            return resolveCellsPerFace(worldHandle) * EngineSetting.GLOBE_FACE_STRIDE_SPANS
-                    * EngineSetting.GLOBE_FACE_COUNT;
+            return resolveCellsPerFace(worldHandle) * WorldSetting.GLOBE_FACE_STRIDE_SPANS
+                    * WorldSetting.GLOBE_FACE_COUNT;
 
-        return worldHandle.getWorldScale().x / EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        return worldHandle.getWorldScale().x / WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
     }
 
     int resolveCellCountZ(WorldHandle worldHandle) {
@@ -274,6 +274,6 @@ class SettlementCacheBranch extends BranchPackage {
         if (worldHandle.isGlobe())
             return resolveCellsPerFace(worldHandle);
 
-        return worldHandle.getWorldScale().y / EngineSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
+        return worldHandle.getWorldScale().y / WorldSetting.SETTLEMENT_CELL_SIZE_BLOCKS;
     }
 }

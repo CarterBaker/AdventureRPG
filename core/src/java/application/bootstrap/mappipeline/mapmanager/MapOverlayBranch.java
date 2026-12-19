@@ -4,12 +4,14 @@ import java.nio.ByteBuffer;
 
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import application.bootstrap.mappipeline.MapSetting;
 import application.bootstrap.mappipeline.util.MapShadeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.weatherpipeline.util.SkyColorUtility;
 import application.bootstrap.weatherpipeline.weather.WeatherHandle;
 import application.bootstrap.weatherpipeline.weathermanager.WeatherManager;
 import application.bootstrap.weatherpipeline.weatherpatternmanager.WeatherPatternManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.graphics.color.PackedColorUtility;
@@ -68,7 +70,7 @@ class MapOverlayBranch extends BranchPackage {
     private long weatherRequestFrame;
     private boolean weatherReady;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -82,6 +84,7 @@ class MapOverlayBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.textureManager = get(TextureManager.class);
         this.clockManager = get(ClockManager.class);
         this.weatherManager = get(WeatherManager.class);
@@ -123,7 +126,6 @@ class MapOverlayBranch extends BranchPackage {
 
     // World \\
 
-    // The weather texture keeps the world's aspect, so its texels stay square on the map
     private void resolveWorld(WorldHandle nextWorldHandle) {
 
         if (nextWorldHandle == worldHandle)
@@ -136,7 +138,7 @@ class MapOverlayBranch extends BranchPackage {
 
         resolveDaylightGrid();
 
-        int texelsX = alignToFaces(EngineSetting.MAP_OVERLAY_WEATHER_TEXELS);
+        int texelsX = alignToFaces(MapSetting.MAP_OVERLAY_WEATHER_TEXELS);
         int texelsZ = Math.max(1, (int) Math.round(
                 texelsX * (double) nextWorldHandle.getWorldScale().y / nextWorldHandle.getWorldScale().x));
 
@@ -154,23 +156,21 @@ class MapOverlayBranch extends BranchPackage {
                 texelsX, texelsZ, EngineSetting.GL_REPEAT, EngineSetting.GL_LINEAR);
     }
 
-    // A texel count across the world, on a globe the nearest below it that gives every face the same whole number
     private int alignToFaces(int texels) {
 
         if (!worldHandle.isGlobe())
             return texels;
 
-        return Math.max(1, texels / EngineSetting.GLOBE_FACE_COUNT) * EngineSetting.GLOBE_FACE_COUNT;
+        return Math.max(1, texels / WorldSetting.GLOBE_FACE_COUNT) * WorldSetting.GLOBE_FACE_COUNT;
     }
 
     // Day and Night \\
 
-    // On a globe every face holds a square of the rows, so the grid is as many faces of them wide
     private void resolveDaylightGrid() {
 
         int columns = worldHandle.isGlobe()
-                ? EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS * EngineSetting.GLOBE_FACE_COUNT
-                : EngineSetting.MAP_OVERLAY_DAYLIGHT_COLUMNS;
+                ? MapSetting.MAP_OVERLAY_DAYLIGHT_ROWS * WorldSetting.GLOBE_FACE_COUNT
+                : MapSetting.MAP_OVERLAY_DAYLIGHT_COLUMNS;
 
         if (columns == daylightColumns)
             return;
@@ -179,17 +179,17 @@ class MapOverlayBranch extends BranchPackage {
             textureManager.deleteTexture2D(daylightTexture);
 
         this.daylightColumns = columns;
-        this.daylightPixels = new byte[columns * EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS
+        this.daylightPixels = new byte[columns * MapSetting.MAP_OVERLAY_DAYLIGHT_ROWS
                 * EngineSetting.COLOR_CHANNEL_COUNT];
         this.daylightBuffer = BufferUtility.newByteBuffer(daylightPixels.length);
         this.daylightTexture = textureManager.createTexture2D(
-                columns, EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS, EngineSetting.GL_REPEAT, EngineSetting.GL_LINEAR);
+                columns, MapSetting.MAP_OVERLAY_DAYLIGHT_ROWS, EngineSetting.GL_REPEAT, EngineSetting.GL_LINEAR);
     }
 
     private void refreshDaylight() {
 
         int columns = daylightColumns;
-        int rows = EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
+        int rows = MapSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
 
         for (int row = 0; row < rows; row++) {
 
@@ -201,8 +201,8 @@ class MapOverlayBranch extends BranchPackage {
                         worldHandle,
                         Coordinate2Long.pack(resolveDaylightChunkX(column), chunkZ));
                 float night = 1f - SkyColorUtility.smoothstep(
-                        EngineSetting.MAP_NIGHT_ELEVATION_DARK,
-                        EngineSetting.MAP_NIGHT_ELEVATION_LIGHT,
+                        MapSetting.MAP_NIGHT_ELEVATION_DARK,
+                        MapSetting.MAP_NIGHT_ELEVATION_LIGHT,
                         (float) CelestialUtility.resolveSolarElevation(visualTimeOfDay));
 
                 MapShadeUtility.writeTexel(
@@ -219,15 +219,14 @@ class MapOverlayBranch extends BranchPackage {
         this.daylightReady = true;
     }
 
-    // The chunk column a texel column stands over: across the world's width, or on a globe at its share of its face,
-    // in the canonical layout that spaces the faces apart
     private int resolveDaylightChunkX(int column) {
 
         if (!worldHandle.isGlobe())
-            return (int) ((column + 0.5) / daylightColumns * (worldHandle.getWorldScale().x / EngineSetting.CHUNK_SIZE));
+            return (int) ((column + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) / daylightColumns
+                    * (worldHandle.getWorldScale().x / EngineSetting.CHUNK_SIZE));
 
         int faceBlocks = GlobeUtility.getFaceBlocks(worldHandle);
-        int faceColumns = daylightColumns / EngineSetting.GLOBE_FACE_COUNT;
+        int faceColumns = daylightColumns / WorldSetting.GLOBE_FACE_COUNT;
         int face = column / faceColumns;
         long blockX = GlobeUtility.faceOriginX(face, faceBlocks)
                 + resolveFaceBlock(column - face * faceColumns, faceColumns, faceBlocks);
@@ -235,18 +234,17 @@ class MapOverlayBranch extends BranchPackage {
         return (int) Math.floorDiv(blockX, EngineSetting.CHUNK_SIZE);
     }
 
-    // The chunk row a texel row stands over: across the world's height, or on a globe at its share of every face
     private int resolveDaylightChunkZ(int row) {
 
-        int rows = EngineSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
+        int rows = MapSetting.MAP_OVERLAY_DAYLIGHT_ROWS;
 
         if (!worldHandle.isGlobe())
-            return (int) ((row + 0.5) / rows * (worldHandle.getWorldScale().y / EngineSetting.CHUNK_SIZE));
+            return (int) ((row + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) / rows
+                    * (worldHandle.getWorldScale().y / EngineSetting.CHUNK_SIZE));
 
         return (int) (resolveFaceBlock(row, rows, GlobeUtility.getFaceBlocks(worldHandle)) / EngineSetting.CHUNK_SIZE);
     }
 
-    // The block across a face a texel stands on, the face's first and last texels on its two edges, held on the face
     private long resolveFaceBlock(int texel, int texels, int faceBlocks) {
         return Math.min(faceBlocks - 1, (long) Math.floor(texel / (double) (texels - 1) * faceBlocks));
     }
@@ -262,17 +260,17 @@ class MapOverlayBranch extends BranchPackage {
         double texelBlocksX = worldHandle.getWorldScale().x / (double) weatherTexelsX;
         double texelBlocksZ = worldHandle.getWorldScale().y / (double) weatherTexelsZ;
 
-        for (int i = 0; i < EngineSetting.MAP_OVERLAY_WEATHER_SAMPLES_PER_FRAME; i++) {
+        for (int i = 0; i < MapSetting.MAP_OVERLAY_WEATHER_SAMPLES_PER_FRAME; i++) {
 
             int x = weatherCursor % weatherTexelsX;
             int z = weatherCursor / weatherTexelsX;
-            WeatherHandle weather = weatherPatternManager.sampleNoiseWeather(
-                    (x + 0.5) * texelBlocksX,
-                    (z + 0.5) * texelBlocksZ);
+            WeatherHandle weatherHandle = weatherPatternManager.sampleNoiseWeather(
+                    (x + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * texelBlocksX,
+                    (z + EngineSetting.CELL_CENTER_OFFSET_DOUBLE) * texelBlocksZ);
 
             MapShadeUtility.writeTexel(weatherPixels, weatherCursor, PackedColorUtility.packUnit(
-                    weather.getCloudCoverage(),
-                    weather.getPrecipitationIntensity(),
+                    weatherHandle.getCloudCoverage(),
+                    weatherHandle.getPrecipitationIntensity(),
                     0f));
 
             weatherCursor++;
@@ -312,7 +310,6 @@ class MapOverlayBranch extends BranchPackage {
         return weatherTexture;
     }
 
-    // Noise space lags the world by the flow, so a view reads the weather this far behind its own world position
     float getWeatherOffsetU() {
         return (float) CelestialUtility.wrapFraction(
                 weatherManager.getFlowOffsetXBlocks() / worldHandle.getWorldScale().x);

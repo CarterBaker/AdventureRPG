@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.subchunk;
 
 import java.util.Arrays;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -38,13 +39,16 @@ public class LiquidFallStruct extends StructPackage {
         int index = count;
 
         if (index == feet.length)
-            feet = Arrays.copyOf(feet, Math.max(EngineSetting.LIQUID_FALL_FEET_INITIAL, index * 2));
+            feet = Arrays.copyOf(feet,
+                    Math.max(WorldSetting.LIQUID_FALL_FOOT_CAPACITY_INITIAL,
+                    index * EngineSetting.SCRATCH_BUFFER_GROWTH_FACTOR));
 
         feet[index] = foot;
         count = index + 1;
     }
 
     public void release() {
+
         count = 0;
         feet = EMPTY;
     }
@@ -55,11 +59,10 @@ public class LiquidFallStruct extends StructPackage {
         return count;
     }
 
-    // A foot the count covers, or LIQUID_FALL_FOOT_NONE where a release has let its storage go since the count was read
     public int getFoot(int index) {
 
         int[] current = feet;
 
-        return index < current.length ? current[index] : EngineSetting.LIQUID_FALL_FOOT_NONE;
+        return index < current.length ? current[index] : WorldSetting.LIQUID_FALL_FOOT_NONE;
     }
 }

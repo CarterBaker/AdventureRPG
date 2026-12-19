@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.pathfindingmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.pathfinding.PathLayer;
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
@@ -87,12 +88,12 @@ class PathTerrainBranch extends BranchPackage {
     protected void create() {
 
         // Settings
-        this.divisions = SubBlockUtility.DIVISIONS;
-        this.subBlockSize = SubBlockUtility.SIZE;
-        this.worldTopLayer = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE * SubBlockUtility.DIVISIONS;
-        this.layerMasks = new int[SubBlockUtility.DIVISIONS];
+        this.divisions = EngineSetting.SUB_BLOCK_DIVISIONS;
+        this.subBlockSize = GeometrySetting.SUB_BLOCK_SIZE;
+        this.worldTopLayer = EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE * EngineSetting.SUB_BLOCK_DIVISIONS;
+        this.layerMasks = new int[EngineSetting.SUB_BLOCK_DIVISIONS];
 
-        for (int octantY = 0; octantY < SubBlockUtility.DIVISIONS; octantY++)
+        for (int octantY = 0; octantY < EngineSetting.SUB_BLOCK_DIVISIONS; octantY++)
             layerMasks[octantY] = SubBlockUtility.layerMask(octantY);
 
         // Obstacles
@@ -246,10 +247,10 @@ class PathTerrainBranch extends BranchPackage {
 
         int layerMask = layerMasks[layer % divisions];
 
-        if ((cachedSolidMask & layerMask) != SubBlockUtility.MASK_EMPTY)
+        if ((cachedSolidMask & layerMask) != GeometrySetting.SUB_BLOCK_MASK_EMPTY)
             return PathLayer.SOLID;
 
-        if ((cachedLiquidMask & layerMask) != SubBlockUtility.MASK_EMPTY)
+        if ((cachedLiquidMask & layerMask) != GeometrySetting.SUB_BLOCK_MASK_EMPTY)
             return PathLayer.LIQUID;
 
         return PathLayer.OPEN;
@@ -265,14 +266,14 @@ class PathTerrainBranch extends BranchPackage {
         cachedCellX = cellX;
         cachedCellY = cellY;
         cachedCellZ = cellZ;
-        cachedSolidMask = SubBlockUtility.MASK_EMPTY;
-        cachedLiquidMask = SubBlockUtility.MASK_EMPTY;
+        cachedSolidMask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
+        cachedLiquidMask = GeometrySetting.SUB_BLOCK_MASK_EMPTY;
 
         int chunkSize = EngineSetting.CHUNK_SIZE;
         ChunkInstance chunk = resolveChunk(Math.floorDiv(cellX, chunkSize), Math.floorDiv(cellZ, chunkSize));
 
         if (chunk == null) {
-            cachedSolidMask = SubBlockUtility.MASK_FULL;
+            cachedSolidMask = GeometrySetting.SUB_BLOCK_MASK_FULL;
             return;
         }
 
@@ -283,7 +284,7 @@ class PathTerrainBranch extends BranchPackage {
                 Math.floorMod(cellZ, chunkSize));
         int mask = subChunk.getSubBlockMask(cellXYZ);
 
-        if (mask == SubBlockUtility.MASK_EMPTY)
+        if (mask == GeometrySetting.SUB_BLOCK_MASK_EMPTY)
             return;
 
         BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(subChunk.getBlock(cellXYZ));

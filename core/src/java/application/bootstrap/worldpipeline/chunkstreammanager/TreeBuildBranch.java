@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.chunkstreammanager;
 
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkDataSyncContainer;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -43,22 +44,21 @@ public class TreeBuildBranch extends BranchPackage {
 
     public void buildTrees(ChunkInstance chunkInstance) {
 
-        ChunkDataSyncContainer syncContainer = chunkInstance.getChunkDataSyncContainer();
+        ChunkDataSyncContainer chunkDataSyncContainer = chunkInstance.getChunkDataSyncContainer();
 
         executeAsync(
                 threadHandle,
                 () -> {
                     try {
-                        syncContainer.acquire();
-                        syncContainer.getData()[treeDataIndex] = buildLocked(chunkInstance);
+                        chunkDataSyncContainer.acquire();
+                        chunkDataSyncContainer.getData()[treeDataIndex] = buildLocked(chunkInstance);
                     } finally {
-                        syncContainer.release();
-                        syncContainer.endWork(ChunkDataSyncContainer.WORK_TREE);
+                        chunkDataSyncContainer.release();
+                        chunkDataSyncContainer.endWork(WorldSetting.CHUNK_WORK_TREE);
                     }
                 });
     }
 
-    // Under the chunk's lock, on any thread — true when every tree reached the packet
     boolean buildLocked(ChunkInstance chunkInstance) {
         return dynamicGeometryManager.buildTrees(chunkInstance);
     }

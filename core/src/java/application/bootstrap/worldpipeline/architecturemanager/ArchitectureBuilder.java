@@ -6,6 +6,7 @@ import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingMana
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureData;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecture.ArchitectureWallStruct;
@@ -143,13 +144,13 @@ class ArchitectureBuilder extends BuilderPackage {
             for (String place : groupArpg.keySet()) {
 
                 short blockSlotID = architectureManager.registerBlockSlotName(
-                        group + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR + place, architectureName);
+                        group + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR + place, architectureName);
                 BlockHandle blockHandle = blockManager.getSolidBlockHandleFromBlockName(
                         groupArpg.get(place).getAsString(), architectureName);
 
                 if (blockHandle.getGeometry() != DynamicGeometryType.FULL)
                     throwException("Architecture \"" + architectureName + "\" fills block slot \"" + group
-                            + EngineSetting.ARCHITECTURE_SLOT_SEPARATOR + place + "\" with \""
+                            + WorldSetting.ARCHITECTURE_SLOT_SEPARATOR + place + "\" with \""
                             + blockHandle.getBlockName() + "\" — a block slot takes a whole block, so the "
                             + "shapes a construct lays it in still hold.");
 

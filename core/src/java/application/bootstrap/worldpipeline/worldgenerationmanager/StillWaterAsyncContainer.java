@@ -1,10 +1,10 @@
 package application.bootstrap.worldpipeline.worldgenerationmanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.util.SurfacePointStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 
 public class StillWaterAsyncContainer extends AsyncContainerPackage {
 
@@ -17,11 +17,9 @@ public class StillWaterAsyncContainer extends AsyncContainerPackage {
      * world and biome revision it was read under.
      */
 
-    static final int LEVEL_CACHE_SIZE = EngineSetting.LAKE_LEVEL_CACHE_SIZE;
-
     // Heart
-    BiomeBlendStruct blend;
-    SurfacePointStruct point;
+    BiomeBlendStruct biomeBlendStruct;
+    SurfacePointStruct surfacePointStruct;
 
     // Lake Levels
     long[] lakeHashes;
@@ -33,12 +31,12 @@ public class StillWaterAsyncContainer extends AsyncContainerPackage {
     @Override
     protected void create() {
 
-        this.blend = new BiomeBlendStruct();
-        this.point = new SurfacePointStruct();
+        this.biomeBlendStruct = new BiomeBlendStruct();
+        this.surfacePointStruct = new SurfacePointStruct();
 
-        this.lakeHashes = new long[LEVEL_CACHE_SIZE];
-        this.lakeWorlds = new WorldHandle[LEVEL_CACHE_SIZE];
-        this.lakeRevisions = new int[LEVEL_CACHE_SIZE];
-        this.lakeLevels = new int[LEVEL_CACHE_SIZE];
+        this.lakeHashes = new long[WorldSetting.LAKE_LEVEL_CACHE_SIZE];
+        this.lakeWorlds = new WorldHandle[WorldSetting.LAKE_LEVEL_CACHE_SIZE];
+        this.lakeRevisions = new int[WorldSetting.LAKE_LEVEL_CACHE_SIZE];
+        this.lakeLevels = new int[WorldSetting.LAKE_LEVEL_CACHE_SIZE];
     }
 }

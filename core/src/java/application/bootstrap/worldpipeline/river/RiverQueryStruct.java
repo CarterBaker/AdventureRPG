@@ -26,7 +26,7 @@ public class RiverQueryStruct extends StructPackage {
     private float halfWidthBlocks;
     private float depthBlocks;
     private byte zone;
-    private BiomeHandle biome;
+    private BiomeHandle biomeHandle;
 
     // Management \\
 
@@ -39,7 +39,7 @@ public class RiverQueryStruct extends StructPackage {
             float halfWidthBlocks,
             float depthBlocks,
             byte zone,
-            BiomeHandle biome) {
+            BiomeHandle biomeHandle) {
 
         // Line
         this.distance = distance;
@@ -52,7 +52,7 @@ public class RiverQueryStruct extends StructPackage {
         this.halfWidthBlocks = halfWidthBlocks;
         this.depthBlocks = depthBlocks;
         this.zone = zone;
-        this.biome = biome;
+        this.biomeHandle = biomeHandle;
     }
 
     // Accessible \\
@@ -90,6 +90,6 @@ public class RiverQueryStruct extends StructPackage {
     }
 
     public BiomeHandle getBiome() {
-        return biome;
+        return biomeHandle;
     }
 }

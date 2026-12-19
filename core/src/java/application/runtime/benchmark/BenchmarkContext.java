@@ -1,6 +1,6 @@
-package application.benchmark;
+package application.runtime.benchmark;
 
-import application.benchmark.stream.StreamBenchmarkSystem;
+import application.runtime.benchmark.stream.StreamBenchmarkSystem;
 import engine.root.ContextPackage;
 
 public class BenchmarkContext extends ContextPackage {

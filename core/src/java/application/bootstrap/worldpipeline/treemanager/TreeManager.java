@@ -9,6 +9,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeShapeMe
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.tree.TreeCastStruct;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
@@ -87,7 +88,7 @@ public class TreeManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> treeName2TreeID;
     private ObjectArrayList<TreeHandle> treeID2TreeHandle;
 
-    // Reach — the farthest any species can reach from its root, and the most room any keeps around it, in blocks
+    // Reach
     private volatile float maxReachBlocks;
     private volatile float maxClearanceBlocks;
 
@@ -95,10 +96,10 @@ public class TreeManager extends ManagerPackage {
     private int barkMaterialID;
     private int leafMaterialID;
 
-    // Clock — the game day, published for the streaming threads
+    // Clock
     private volatile double currentDay;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -125,6 +126,7 @@ public class TreeManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.clockManager = get(ClockManager.class);
         this.materialManager = get(MaterialManager.class);
         this.dynamicGeometryManager = get(DynamicGeometryManager.class);
@@ -137,30 +139,10 @@ public class TreeManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Materials
-        this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_BARK_MATERIAL);
-        this.leafMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.TREE_LEAF_MATERIAL);
+        this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.TREE_BARK_MATERIAL);
+        this.leafMaterialID = materialManager.getMaterialIDFromMaterialName(WorldSetting.TREE_LEAF_MATERIAL);
 
         dynamicGeometryManager.bindTreeManager(this);
-    }
-
-    // Update \\
-
-    // Runs before the world streams each frame, so a chunk always generates against this frame's day
-    @Override
-    protected void update() {
-
-        ClockHandle clockHandle = clockManager.getClockHandle();
-        float deltaTime = internal.getDeltaTime();
-
-        currentDay = clockHandle.getTotalDaysElapsed() + clockHandle.getDayProgress();
-
-        treeDetailBranch.update(deltaTime);
-
-        if (clockManager.isPaused())
-            return;
-
-        treeGrowthBranch.update(deltaTime);
-        treeFallBranch.update(deltaTime);
     }
 
     // Management \\
@@ -182,32 +164,54 @@ public class TreeManager extends ManagerPackage {
         updateMaxReach(treeHandle);
     }
 
-    // A species reaching further, or keeping more room, than any before widens how far around a region its trees
-    // are looked for
     void updateMaxReach(TreeHandle treeHandle) {
+
         maxReachBlocks = Math.max(maxReachBlocks, treeHandle.getReachBlocks());
         maxClearanceBlocks = Math.max(maxClearanceBlocks, TreeDistributionUtility.resolveClearance(treeHandle));
     }
 
+    // On-Demand \\
+
+    public void request(String treeName) {
+        ((TreeLoader) internalLoader).request(treeName);
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+
+        ClockHandle clockHandle = clockManager.getClockHandle();
+        float deltaTime = internal.getDeltaTime();
+
+        currentDay = clockHandle.getTotalDaysElapsed() + clockHandle.getDayProgress();
+
+        treeDetailBranch.update(deltaTime);
+
+        if (clockManager.isPaused())
+            return;
+
+        treeGrowthBranch.update(deltaTime);
+        treeFallBranch.update(deltaTime);
+    }
+
     // Live Edit \\
 
-    // Throws a catchable InternalException, leaving the species as it was, when the edit cannot go live
     public void rebuildSpecies(String treeName, ArpgObjectStruct treeArpg) {
         treeSpeciesBranch.rebuild(treeName, treeArpg);
     }
 
-    // A species' impostor taken live, its layer written again the next frame — the editor's bake of it
-    public void applyImpostor(String treeName, TreeImpostorStruct impostor) {
+    public void applyImpostor(String treeName, TreeImpostorStruct treeImpostorStruct) {
 
         TreeHandle treeHandle = findTreeHandle(treeName);
 
         if (treeHandle != null)
-            treeHandle.setImpostor(impostor);
+            treeHandle.setImpostor(treeImpostorStruct);
     }
 
     // Impostors \\
 
-    // Main thread — a macro tile's sites laid as impostor instances, in the instance layout, in place of its last
+    // Main thread
     public void setMacroImpostorSites(long macroCoordinate, FloatArrayList sites) {
         treeImpostorRenderSystem.setMacroSites(macroCoordinate, sites);
     }
@@ -216,8 +220,6 @@ public class TreeManager extends ManagerPackage {
         treeImpostorRenderSystem.removeMacroSites(macroCoordinate);
     }
 
-    // The quad every impostor stands on and the arrays its species' impostors are written into, for whatever shows
-    // an impostor on its own
     public MeshHandle getImpostorQuad() {
         return treeImpostorRenderSystem.getQuad();
     }
@@ -230,48 +232,41 @@ public class TreeManager extends ManagerPackage {
         return treeImpostorRenderSystem.getNormalArray();
     }
 
-    // On-Demand \\
-
-    public void request(String treeName) {
-        ((TreeLoader) internalLoader).request(treeName);
-    }
-
     // Generation \\
 
-    // Streaming thread — the trees reaching a chunk handed to its palette, any it held before let go first
+    // Streaming thread
     public void generateTrees(
             WorldHandle worldHandle,
             long chunkCoordinate,
-            GlobeFrameStruct frame,
+            GlobeFrameStruct globeFrameStruct,
             TreePaletteHandle treePaletteHandle) {
 
         releaseTrees(treePaletteHandle);
-        treePaletteHandle.set(treePlacementBranch.placeTrees(worldHandle, chunkCoordinate, frame, currentDay));
+        treePaletteHandle.set(treePlacementBranch.placeTrees(worldHandle, chunkCoordinate, globeFrameStruct,
+                currentDay));
     }
 
-    // Any thread — every wild tree rooted in a block region that stands once its neighbours are judged, handed back
-    // from the thread's own scratch and read before the thread's next search
+    // Any thread
     public void collectSites(
-            SurfacePointStruct home,
+            SurfacePointStruct homeSurfacePointStruct,
             long minX,
             long minZ,
             long maxX,
             long maxZ,
             ObjectArrayList<TreeSiteStruct> out) {
-        treeSiteBranch.collectSites(home, minX, minZ, maxX, maxZ, out);
+        treeSiteBranch.collectSites(homeSurfacePointStruct, minX, minZ, maxX, maxZ, out);
     }
 
-    // Any thread — the LOD a tree rooted at a block column is drawn at, judged as every registered tree is
+    // Any thread
     public int resolveTreeLod(WorldHandle worldHandle, long anchorX, long anchorZ) {
         return treeDetailBranch.resolveLod(
                 worldHandle,
                 Coordinate2Long.pack(
                         (int) Math.floorDiv(anchorX, EngineSetting.CHUNK_SIZE),
                         (int) Math.floorDiv(anchorZ, EngineSetting.CHUNK_SIZE)),
-                EngineSetting.TREE_LOD_NONE);
+                WorldSetting.TREE_LOD_NONE);
     }
 
-    // Every tree a palette holds let go, the palette left empty
     public void releaseTrees(TreePaletteHandle treePaletteHandle) {
 
         TreeInstance[] released = treePaletteHandle.clear();
@@ -280,14 +275,12 @@ public class TreeManager extends ManagerPackage {
             treeRegistryBranch.release(released[i]);
     }
 
-    // Every tree standing in the loaded world, copied into the list
     public void collectTrees(ObjectArrayList<TreeInstance> out) {
         treeRegistryBranch.collectTrees(out);
     }
 
     // Space \\
 
-    // The nearest wood or leaf cluster a ray from a point of a chunk's frame meets within its reach
     public void castTree(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -298,7 +291,6 @@ public class TreeManager extends ManagerPackage {
         treeSpaceBranch.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, out);
     }
 
-    // Every wood box overlapping a box of a chunk's frame, appended six floats each, min corner then max
     public void collectWoodBoxes(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -314,25 +306,22 @@ public class TreeManager extends ManagerPackage {
 
     // Interaction \\
 
-    // A blow landing on what a cast met, swung or thrown
-    public BlowOutcome strikeTree(BlowStruct blow, TreeCastStruct cast) {
-        return treeChopBranch.strike(blow, cast);
+    public BlowOutcome strikeTree(BlowStruct blowStruct, TreeCastStruct treeCastStruct) {
+        return treeChopBranch.strike(blowStruct, treeCastStruct);
     }
 
-    // A seed of a species set into the ground, rooting in the block above — false when one already stands there
     public boolean plant(TreeHandle treeHandle, WorldHandle worldHandle, long anchorX, long anchorZ, int baseY) {
         return treePlantBranch.plant(treeHandle, worldHandle, anchorX, anchorZ, baseY);
     }
 
     // Geometry \\
 
-    // Any thread — a shape drawn whole, its wood and leaves appended in blocks from the centre of its root
-    public void buildShapeGeometry(TreeShapeStruct shape, FloatArrayList bark, FloatArrayList leaves) {
-        treeShapeMeshBranch.buildShape(shape, bark, leaves);
+    // Any thread
+    public void buildShapeGeometry(TreeShapeStruct treeShapeStruct, FloatArrayList bark, FloatArrayList leaves) {
+        treeShapeMeshBranch.buildShape(treeShapeStruct, bark, leaves);
     }
 
-    // Main thread — tree geometry in the chunk vertex layout uploaded as meshes, each cut before the mesh vertex
-    // limit
+    // Main thread
     public void uploadTreeMeshes(FloatArrayList vertices, ObjectArrayList<MeshInstance> out) {
         treeShapeMeshBranch.uploadMeshes(vertices, out);
     }
@@ -347,45 +336,42 @@ public class TreeManager extends ManagerPackage {
         return findTreeHandle(treeName) != null;
     }
 
-    // A loaded species by name, null when none carries it — never loads, so any thread may ask
     public TreeHandle findTreeHandle(String treeName) {
         return RegistryUtility.getHandle(treeName2TreeID, treeID2TreeHandle, treeName);
     }
 
     public TreeHandle getTreeHandleFromTreeName(String treeName) {
 
-        TreeHandle handle = findTreeHandle(treeName);
+        TreeHandle treeHandle = findTreeHandle(treeName);
 
-        if (handle == null) {
+        if (treeHandle == null) {
             request(treeName);
-            handle = findTreeHandle(treeName);
+            treeHandle = findTreeHandle(treeName);
         }
 
-        if (handle == null)
+        if (treeHandle == null)
             throwException("Tree \"" + treeName + "\" was not registered after its on-demand load completed — "
                     + "check for a resource-name/path mismatch in the tree directory.");
 
-        return handle;
+        return treeHandle;
     }
 
-    // A loaded species by ID, null for the sentinel slot or one never filled
     public TreeHandle findTreeHandleByID(short treeID) {
         return treeID > 0 && treeID < treeID2TreeHandle.size() ? treeID2TreeHandle.get(treeID) : null;
     }
 
-    // How many ID slots the palette holds, the sentinel included
     public int getTreeSlotCount() {
         return treeID2TreeHandle.size();
     }
 
     public TreeHandle getTreeHandleFromTreeID(short treeID) {
 
-        TreeHandle handle = RegistryUtility.getHandle(treeID2TreeHandle, treeID);
+        TreeHandle treeHandle = RegistryUtility.getHandle(treeID2TreeHandle, treeID);
 
-        if (handle == null)
+        if (treeHandle == null)
             throwException("No handle registered for tree ID: " + treeID);
 
-        return handle;
+        return treeHandle;
     }
 
     public float getMaxReachBlocks() {

@@ -1,5 +1,6 @@
 package editor.bootstrap.constructeditorpipeline.constructeditormanager;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
@@ -44,7 +45,7 @@ class ConstructRuleBranch extends BranchPackage {
 
         // Settings
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.subVoxelsPerSubBlock = resolution / SubBlockUtility.DIVISIONS;
+        this.subVoxelsPerSubBlock = resolution / EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Scratch
         this.octantBox = new IntArrayList(EngineSetting.AXIS_COUNT * 2);
@@ -66,7 +67,7 @@ class ConstructRuleBranch extends BranchPackage {
 
         if (entry == null)
             return SubBlockUtility.resolvePlacedMask(
-                    DynamicGeometryType.NONE, false, SubBlockUtility.MASK_EMPTY, geometry, octant, subBlock);
+                    DynamicGeometryType.NONE, false, GeometrySetting.SUB_BLOCK_MASK_EMPTY, geometry, octant, subBlock);
 
         return SubBlockUtility.resolvePlacedMask(
                 resolveGeometry(entry),
@@ -188,7 +189,7 @@ class ConstructRuleBranch extends BranchPackage {
 
         int mask = constructPaintBranch.resolveMask(entry);
 
-        for (int octant = 0; octant < SubBlockUtility.OCTANT_COUNT; octant++) {
+        for (int octant = 0; octant < GeometrySetting.SUB_BLOCK_OCTANT_COUNT; octant++) {
 
             if (!SubBlockUtility.hasOctant(mask, octant))
                 continue;

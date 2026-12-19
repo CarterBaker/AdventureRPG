@@ -19,9 +19,9 @@ import application.bootstrap.entitypipeline.npc.NpcHandle;
 import application.bootstrap.entitypipeline.npc.NpcHouseholdStruct;
 import application.bootstrap.entitypipeline.npc.NpcLineageStruct;
 import application.bootstrap.entitypipeline.npc.NpcMind;
-import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcPlaceTableStruct;
 import application.bootstrap.entitypipeline.npc.NpcRoamStruct;
+import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.race.RaceData;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
@@ -32,6 +32,7 @@ import application.bootstrap.progressionpipeline.progressionmanager.ProgressionM
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import application.bootstrap.worldpipeline.chunk.ChunkData;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
@@ -42,9 +43,9 @@ import application.bootstrap.worldpipeline.util.ColumnHeightUtility;
 import application.bootstrap.worldpipeline.util.ConstructPlacementUtility;
 import application.bootstrap.worldpipeline.util.LiquidColumnUtility;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
-import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worlditem.WorldItemInstance;
+import application.bootstrap.worldpipeline.worldspawn.WorldSpawnPaletteHandle;
 import application.bootstrap.worldpipeline.worldspawn.WorldSpawnStruct;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import engine.graphics.color.Color;
@@ -519,9 +520,9 @@ public class NpcManager extends ManagerPackage {
                 EngineSetting.WORLD_HEIGHT * EngineSetting.CHUNK_SIZE, blockZ);
 
         if (npcPerceptionBranch.isWatchedAt(worldHandle, chunkCoordinate,
-                (float) (blockX + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (blockX + WorldSetting.BLOCK_CENTER_OFFSET),
                 blockY + EngineSetting.NPC_SEEN_EYE_BLOCKS,
-                (float) (blockZ + EngineSetting.BLOCK_CENTER_OFFSET)))
+                (float) (blockZ + WorldSetting.BLOCK_CENTER_OFFSET)))
             return;
 
         if (LiquidColumnUtility.isLiquid(
@@ -575,9 +576,9 @@ public class NpcManager extends ManagerPackage {
         if (chunkInstance == null || npcPerceptionBranch.isWatchedAt(
                 chunkInstance.getWorldHandle(),
                 chunkInstance.getCoordinate(),
-                (float) (spawn.getBlockX() + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (spawn.getBlockX() + WorldSetting.BLOCK_CENTER_OFFSET),
                 spawn.getBlockY() + EngineSetting.NPC_SEEN_EYE_BLOCKS,
-                (float) (spawn.getBlockZ() + EngineSetting.BLOCK_CENTER_OFFSET)))
+                (float) (spawn.getBlockZ() + WorldSetting.BLOCK_CENTER_OFFSET)))
             return;
 
         WorldSpawnPaletteHandle palette = vacancyPalettes.get(index);
@@ -656,9 +657,9 @@ public class NpcManager extends ManagerPackage {
         return npcPerceptionBranch.isWatchedAt(
                 chunkInstance.getWorldHandle(),
                 chunkInstance.getCoordinate(),
-                (float) (positionScratch.x + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (positionScratch.x + WorldSetting.BLOCK_CENTER_OFFSET),
                 positionScratch.y + EngineSetting.NPC_SEEN_EYE_BLOCKS,
-                (float) (positionScratch.z + EngineSetting.BLOCK_CENTER_OFFSET));
+                (float) (positionScratch.z + WorldSetting.BLOCK_CENTER_OFFSET));
     }
 
     // Management \\
@@ -942,9 +943,9 @@ public class NpcManager extends ManagerPackage {
                 chunkInstance.getCoordinate(),
                 palette,
                 spawn,
-                (float) (blockX + EngineSetting.BLOCK_CENTER_OFFSET),
+                (float) (blockX + WorldSetting.BLOCK_CENTER_OFFSET),
                 blockY,
-                (float) (blockZ + EngineSetting.BLOCK_CENTER_OFFSET));
+                (float) (blockZ + WorldSetting.BLOCK_CENTER_OFFSET));
 
         residents.relate(
                 resident, lineage.getParentIdentity(), lineage.getOtherParentIdentity(), lineage.getMateIdentity());

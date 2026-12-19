@@ -1,9 +1,9 @@
 package application.bootstrap.worldpipeline.rivermanager;
 
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.river.RiverNetworkStruct;
 import application.bootstrap.worldpipeline.river.RiverPathStruct;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
 class RiverCacheBranch extends BranchPackage {
@@ -22,10 +22,10 @@ class RiverCacheBranch extends BranchPackage {
     // Internal
     private RiverPlanBranch riverPlanBranch;
 
-    // Paths — guarded by sourceIndex2Path
+    // Paths
     private Int2ObjectLinkedOpenHashMap<RiverPathStruct> sourceIndex2Path;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,32 +39,31 @@ class RiverCacheBranch extends BranchPackage {
 
     // Path \\
 
-    // The reach a river cell sends to the cell it drains into
-    RiverPathStruct getPath(RiverNetworkStruct network, int sourceIndex) {
+    RiverPathStruct getPath(RiverNetworkStruct riverNetworkStruct, int sourceIndex) {
 
         synchronized (sourceIndex2Path) {
 
-            RiverPathStruct path = sourceIndex2Path.getAndMoveToLast(sourceIndex);
+            RiverPathStruct riverPathStruct = sourceIndex2Path.getAndMoveToLast(sourceIndex);
 
-            if (path != null && path.getNetwork() == network)
-                return path;
+            if (riverPathStruct != null && riverPathStruct.getNetwork() == riverNetworkStruct)
+                return riverPathStruct;
         }
 
-        RiverPathStruct planned = riverPlanBranch.plan(network, sourceIndex);
+        RiverPathStruct plannedRiverPathStruct = riverPlanBranch.plan(riverNetworkStruct, sourceIndex);
 
         synchronized (sourceIndex2Path) {
 
-            RiverPathStruct path = sourceIndex2Path.get(sourceIndex);
+            RiverPathStruct riverPathStruct = sourceIndex2Path.get(sourceIndex);
 
-            if (path != null && path.getNetwork() == network)
-                return path;
+            if (riverPathStruct != null && riverPathStruct.getNetwork() == riverNetworkStruct)
+                return riverPathStruct;
 
-            sourceIndex2Path.putAndMoveToLast(sourceIndex, planned);
+            sourceIndex2Path.putAndMoveToLast(sourceIndex, plannedRiverPathStruct);
 
-            while (sourceIndex2Path.size() > EngineSetting.RIVER_CACHE_CAPACITY)
+            while (sourceIndex2Path.size() > WorldSetting.RIVER_CACHE_CAPACITY)
                 sourceIndex2Path.removeFirst();
 
-            return planned;
+            return plannedRiverPathStruct;
         }
     }
 }

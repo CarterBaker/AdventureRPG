@@ -69,7 +69,7 @@ class ItemBranch extends BranchPackage {
         // Settings
         this.chunkSize = EngineSetting.CHUNK_SIZE;
         this.subVoxelResolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.subVoxelsPerSubBlock = subVoxelResolution / SubBlockUtility.DIVISIONS;
+        this.subVoxelsPerSubBlock = subVoxelResolution / EngineSetting.SUB_BLOCK_DIVISIONS;
 
         // Scratch
         this.placementStruct = new WorldItemPlacementStruct();

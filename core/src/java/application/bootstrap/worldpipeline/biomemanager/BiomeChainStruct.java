@@ -17,10 +17,10 @@ class BiomeChainStruct extends StructPackage {
      */
 
     // Patch
-    final ProbablePatchStruct patch = new ProbablePatchStruct();
+    final ProbablePatchStruct probablePatchStruct = new ProbablePatchStruct();
 
     // Ground
-    BiomeHandle baseBiome;
+    BiomeHandle baseBiomeHandle;
 
     // Lake
     boolean lake;
@@ -31,36 +31,34 @@ class BiomeChainStruct extends StructPackage {
 
     // Management \\
 
-    // A biome painted on the world map fills no patch and stands on its own ground
-    void resetRoot(BiomeHandle mapBiome) {
-        patch.reset();
-        baseBiome = mapBiome;
+    void resetRoot(BiomeHandle mapBiomeHandle) {
+
+        probablePatchStruct.reset();
+        baseBiomeHandle = mapBiomeHandle;
         lake = false;
     }
 
-    // The biome takes its parent's ground when it is relative and its parent's lake when the parent is in one,
-    // and otherwise opens a lake of its own when it holds still water relative to its host
-    void linkBeneath(BiomeChainStruct parent, BiomeHandle biome) {
+    void linkBeneath(BiomeChainStruct parentBiomeChainStruct, BiomeHandle biomeHandle) {
 
-        baseBiome = biome.isRelative() ? parent.baseBiome : biome;
+        baseBiomeHandle = biomeHandle.isRelative() ? parentBiomeChainStruct.baseBiomeHandle : biomeHandle;
 
-        if (parent.lake) {
+        if (parentBiomeChainStruct.lake) {
             lake = true;
-            lakeHash = parent.lakeHash;
-            lakeCenterX = parent.lakeCenterX;
-            lakeCenterZ = parent.lakeCenterZ;
-            lakeOffsetBlocks = parent.lakeOffsetBlocks;
+            lakeHash = parentBiomeChainStruct.lakeHash;
+            lakeCenterX = parentBiomeChainStruct.lakeCenterX;
+            lakeCenterZ = parentBiomeChainStruct.lakeCenterZ;
+            lakeOffsetBlocks = parentBiomeChainStruct.lakeOffsetBlocks;
             return;
         }
 
-        lake = biome.hasRelativeStillWater();
+        lake = biomeHandle.hasRelativeStillWater();
 
         if (!lake)
             return;
 
-        lakeHash = patch.getPatchHash();
-        lakeCenterX = patch.getCenterX();
-        lakeCenterZ = patch.getCenterZ();
-        lakeOffsetBlocks = biome.getWaterLevelOffsetBlocks();
+        lakeHash = probablePatchStruct.getPatchHash();
+        lakeCenterX = probablePatchStruct.getCenterX();
+        lakeCenterZ = probablePatchStruct.getCenterZ();
+        lakeOffsetBlocks = biomeHandle.getWaterLevelOffsetBlocks();
     }
 }

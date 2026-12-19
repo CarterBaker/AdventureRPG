@@ -1,9 +1,9 @@
-package application.trainer;
+package application.runtime.trainer;
 
 import java.io.BufferedReader;
 import java.io.PrintStream;
 
-import application.trainer.talk.TrainerTalkSystem;
+import application.runtime.trainer.talk.TrainerTalkSystem;
 import engine.root.ContextPackage;
 
 public class TrainerContext extends ContextPackage {

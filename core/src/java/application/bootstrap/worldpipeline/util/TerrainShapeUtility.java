@@ -1,5 +1,7 @@
 package application.bootstrap.worldpipeline.util;
 
+import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biome.BiomeCaveStruct;
 import application.bootstrap.worldpipeline.biome.BiomeCliffStruct;
@@ -8,6 +10,7 @@ import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biome.BiomeRidgeStruct;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
+import engine.util.mathematics.curves.CurveUtility;
 import engine.util.mathematics.extras.LinearSpline;
 
 public final class TerrainShapeUtility extends EngineUtility {
@@ -36,64 +39,63 @@ public final class TerrainShapeUtility extends EngineUtility {
      */
 
     public static final LinearSpline DEFAULT_CONTINENTALNESS_SPLINE = new LinearSpline(
-            EngineSetting.TERRAIN_CONTINENTALNESS_SPLINE_X,
-            EngineSetting.TERRAIN_CONTINENTALNESS_SPLINE_HEIGHT_BLOCKS);
+            WorldSetting.TERRAIN_CONTINENTALNESS_SPLINE_X,
+            WorldSetting.TERRAIN_CONTINENTALNESS_SPLINE_HEIGHT_BLOCKS);
 
     public static final LinearSpline DEFAULT_EROSION_SPLINE = new LinearSpline(
-            EngineSetting.TERRAIN_EROSION_SPLINE_X,
-            EngineSetting.TERRAIN_EROSION_SPLINE_AMPLITUDE_BLOCKS);
+            WorldSetting.TERRAIN_EROSION_SPLINE_X,
+            WorldSetting.TERRAIN_EROSION_SPLINE_AMPLITUDE_BLOCKS);
 
     public static final LinearSpline DEFAULT_PEAKS_VALLEYS_SPLINE = new LinearSpline(
-            EngineSetting.TERRAIN_PV_SPLINE_X,
-            EngineSetting.TERRAIN_PV_SPLINE_CONTRIBUTION);
+            WorldSetting.TERRAIN_PV_SPLINE_X,
+            WorldSetting.TERRAIN_PV_SPLINE_CONTRIBUTION);
 
     // Macro Shape \\
 
     public static float computeMacroShapeBlocks(
-            long seed, SurfacePointStruct point,
-            BiomeBlendStruct blend,
+            long seed, SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
             float elevation) {
-        return computeShapeBlocks(seed, point, blend, elevation, true);
+        return computeShapeBlocks(seed, surfacePointStruct, biomeBlendStruct, elevation, true);
     }
 
-    // The ground the absolute biomes lay alone, with no relative biome's offset over it
     public static float computeBaseShapeBlocks(
-            long seed, SurfacePointStruct point,
-            BiomeBlendStruct blend,
+            long seed, SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
             float elevation) {
-        return computeShapeBlocks(seed, point, blend, elevation, false);
+        return computeShapeBlocks(seed, surfacePointStruct, biomeBlendStruct, elevation, false);
     }
 
     private static float computeShapeBlocks(
-            long seed, SurfacePointStruct point,
-            BiomeBlendStruct blend,
+            long seed, SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
             float elevation,
             boolean withRelief) {
 
-        if (blend.isEmpty())
-            return EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        if (biomeBlendStruct.isEmpty())
+            return WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
 
-        float continentalness = sampleContinentalness(seed, point);
-        float erosion = sampleErosion(seed, point);
-        float ridge = sampleRidge(seed, point);
+        float continentalness = sampleContinentalness(seed, surfacePointStruct);
+        float erosion = sampleErosion(seed, surfacePointStruct);
+        float ridge = sampleRidge(seed, surfacePointStruct);
 
-        float oceanWeight = blend.getOceanWeight();
+        float oceanWeight = biomeBlendStruct.getOceanWeight();
         float landReach = computeElevationReach(1f - oceanWeight);
         float oceanReach = computeElevationReach(oceanWeight);
 
-        float seaLevel = EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float seaLevel = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
         float groundHeight = 0f;
 
-        for (int i = 0; i < blend.getBaseCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getBaseCount(); i++) {
 
-            BiomeHandle biome = blend.getBaseBiome(i);
-            float biomeHeight = seaLevel + computeCurveBlocks(biome, continentalness, erosion, ridge, seaLevel);
+            BiomeHandle biomeHandle = biomeBlendStruct.getBaseBiome(i);
+            float biomeHeight = seaLevel + computeCurveBlocks(biomeHandle, continentalness, erosion, ridge, seaLevel);
 
-            float elevatedHeight = biome.hasOceanWater()
+            float elevatedHeight = biomeHandle.hasOceanWater()
                     ? elevateOcean(biomeHeight, elevation * oceanReach)
                     : elevateLand(biomeHeight, elevation * landReach);
 
-            groundHeight += elevatedHeight * blend.getBaseWeight(i);
+            groundHeight += elevatedHeight * biomeBlendStruct.getBaseWeight(i);
         }
 
         if (!withRelief)
@@ -101,17 +103,17 @@ public final class TerrainShapeUtility extends EngineUtility {
 
         float height = groundHeight;
 
-        for (int i = 0; i < blend.getCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-            BiomeHandle biome = blend.getBiome(i);
+            BiomeHandle biomeHandle = biomeBlendStruct.getBiome(i);
 
-            if (!biome.isRelative())
+            if (!biomeHandle.isRelative())
                 continue;
 
-            float crownHold = 1f - biome.getRelief().getCrown() * (1f - blend.getCrest(i));
+            float crownHold = 1f - biomeHandle.getRelief().getCrown() * (1f - biomeBlendStruct.getCrest(i));
 
-            height += computeReliefBlocks(blend, i, continentalness, erosion, ridge, groundHeight)
-                    * crownHold * blend.getWeight(i);
+            height += computeReliefBlocks(biomeBlendStruct, i, continentalness, erosion, ridge, groundHeight)
+                    * crownHold * biomeBlendStruct.getWeight(i);
         }
 
         return height;
@@ -120,145 +122,133 @@ public final class TerrainShapeUtility extends EngineUtility {
     // Macro Fields \\
 
     public static float sampleContinentalness(
-            long seed, SurfacePointStruct point) {
+            long seed, SurfacePointStruct surfacePointStruct) {
         return TerrainNoiseUtility.sampleFractal(
-                seed ^ EngineSetting.TERRAIN_CONTINENTALNESS_SEED_SALT,
-                point,
-                EngineSetting.TERRAIN_CONTINENTALNESS_WAVELENGTH_BLOCKS,
-                EngineSetting.TERRAIN_CONTINENTALNESS_OCTAVES,
-                EngineSetting.TERRAIN_CONTINENTALNESS_PERSISTENCE,
-                EngineSetting.TERRAIN_CONTINENTALNESS_LACUNARITY);
+                seed ^ WorldSetting.TERRAIN_CONTINENTALNESS_SEED_SALT,
+                surfacePointStruct,
+                WorldSetting.TERRAIN_CONTINENTALNESS_WAVELENGTH_BLOCKS,
+                WorldSetting.TERRAIN_CONTINENTALNESS_OCTAVES,
+                WorldSetting.TERRAIN_CONTINENTALNESS_PERSISTENCE,
+                WorldSetting.TERRAIN_CONTINENTALNESS_LACUNARITY);
     }
 
     public static float sampleErosion(
-            long seed, SurfacePointStruct point) {
+            long seed, SurfacePointStruct surfacePointStruct) {
         return TerrainNoiseUtility.sampleFractal(
-                seed ^ EngineSetting.TERRAIN_EROSION_SEED_SALT,
-                point,
-                EngineSetting.TERRAIN_EROSION_WAVELENGTH_BLOCKS,
-                EngineSetting.TERRAIN_EROSION_OCTAVES,
-                EngineSetting.TERRAIN_EROSION_PERSISTENCE,
-                EngineSetting.TERRAIN_EROSION_LACUNARITY);
+                seed ^ WorldSetting.TERRAIN_EROSION_SEED_SALT,
+                surfacePointStruct,
+                WorldSetting.TERRAIN_EROSION_WAVELENGTH_BLOCKS,
+                WorldSetting.TERRAIN_EROSION_OCTAVES,
+                WorldSetting.TERRAIN_EROSION_PERSISTENCE,
+                WorldSetting.TERRAIN_EROSION_LACUNARITY);
     }
 
-    // The peaks-valleys field folded into crests, 1 on a ridge line and 0 in a valley
     public static float sampleRidge(
-            long seed, SurfacePointStruct point) {
+            long seed, SurfacePointStruct surfacePointStruct) {
 
         float peaksValleysRaw = TerrainNoiseUtility.sampleFractal(
-                seed ^ EngineSetting.TERRAIN_PV_SEED_SALT,
-                point,
-                EngineSetting.TERRAIN_PV_WAVELENGTH_BLOCKS,
-                EngineSetting.TERRAIN_PV_OCTAVES,
-                EngineSetting.TERRAIN_PV_PERSISTENCE,
-                EngineSetting.TERRAIN_PV_LACUNARITY);
+                seed ^ WorldSetting.TERRAIN_PV_SEED_SALT,
+                surfacePointStruct,
+                WorldSetting.TERRAIN_PV_WAVELENGTH_BLOCKS,
+                WorldSetting.TERRAIN_PV_OCTAVES,
+                WorldSetting.TERRAIN_PV_PERSISTENCE,
+                WorldSetting.TERRAIN_PV_LACUNARITY);
 
         return 1f - Math.abs(peaksValleysRaw);
     }
 
     // Drainage \\
 
-    // A gentle swell in -1 to 1 over several drainage cells, so ground the macro fields leave as an even slope still
-    // gathers its water into valleys rather than sheeting it down in parallel
     public static float sampleDrainageRoughness(
-            long seed, SurfacePointStruct point) {
+            long seed, SurfacePointStruct surfacePointStruct) {
         return TerrainNoiseUtility.sampleFractal(
-                seed ^ EngineSetting.RIVER_ROUGHNESS_SALT,
-                point,
-                EngineSetting.RIVER_ROUGHNESS_WAVELENGTH_BLOCKS,
-                EngineSetting.RIVER_ROUGHNESS_OCTAVES,
-                EngineSetting.RIVER_ROUGHNESS_PERSISTENCE,
-                EngineSetting.RIVER_ROUGHNESS_LACUNARITY);
+                seed ^ WorldSetting.RIVER_ROUGHNESS_SALT,
+                surfacePointStruct,
+                WorldSetting.RIVER_ROUGHNESS_WAVELENGTH_BLOCKS,
+                WorldSetting.RIVER_ROUGHNESS_OCTAVES,
+                WorldSetting.RIVER_ROUGHNESS_PERSISTENCE,
+                WorldSetting.RIVER_ROUGHNESS_LACUNARITY);
     }
 
-    // The ground one biome lays alone as pure land, from the macro fields smooth enough to hold across a drainage
-    // cell: its continentalness and erosion, with a typical ridge standing in for peaks and valleys finer than the
-    // cell, then lifted or sunk by the height layer. Still water at a fixed level lies flat at that level
     public static float computeDrainageHeightBlocks(
-            BiomeHandle biome,
+            BiomeHandle biomeHandle,
             float continentalness,
             float erosion,
             float elevation) {
 
-        if (biome.getWaterLevelBlocks() != TerrainFeatureStruct.LAKE_LEVEL_UNDEFINED)
-            return biome.getWaterLevelBlocks();
+        if (biomeHandle.getWaterLevelBlocks() != WorldSetting.LAKE_LEVEL_UNDEFINED)
+            return biomeHandle.getWaterLevelBlocks();
 
-        float seaLevel = EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float seaLevel = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
         float biomeHeight = seaLevel + computeCurveBlocks(
-                biome, continentalness, erosion, EngineSetting.RIVER_PROXY_RIDGE, seaLevel);
+                biomeHandle, continentalness, erosion, WorldSetting.RIVER_PROXY_RIDGE, seaLevel);
 
         return elevateLand(biomeHeight, elevation);
     }
 
-    // A relative biome's offset over the ground; a lake's is measured from its own water instead, so its bed lies
-    // level beneath the surface however the ground it floods rises and falls
     private static float computeReliefBlocks(
-            BiomeBlendStruct blend,
+            BiomeBlendStruct biomeBlendStruct,
             int index,
             float continentalness,
             float erosion,
             float ridge,
             float groundHeight) {
 
-        float offset = computeCurveBlocks(blend.getBiome(index), continentalness, erosion, ridge, 0f);
-        int waterLevel = blend.getWaterLevelBlocks(index);
+        float offset = computeCurveBlocks(biomeBlendStruct.getBiome(index), continentalness, erosion, ridge, 0f);
+        int waterLevel = biomeBlendStruct.getWaterLevelBlocks(index);
 
-        if (!blend.getBiome(index).hasRelativeStillWater() || waterLevel == TerrainFeatureStruct.LAKE_LEVEL_UNDEFINED)
+        if (!biomeBlendStruct.getBiome(index).hasRelativeStillWater()
+                || waterLevel == WorldSetting.LAKE_LEVEL_UNDEFINED)
             return offset;
 
         return offset + waterLevel - groundHeight;
     }
 
-    // A biome's curves at the position measured from a datum, scaled by its height scale: blocks above sea level for
-    // an absolute biome, its offset over the host's ground for a relative one
     private static float computeCurveBlocks(
-            BiomeHandle biome,
+            BiomeHandle biomeHandle,
             float continentalness,
             float erosion,
             float ridge,
             float datumBlocks) {
 
-        float baseHeight = biome.getContinentalnessSpline().evaluate(continentalness);
-        float erosionAmplitude = biome.getErosionSpline().evaluate(erosion);
-        float peaksValleysContribution = biome.getPeaksValleysSpline().evaluate(ridge) * erosionAmplitude;
+        float baseHeight = biomeHandle.getContinentalnessSpline().evaluate(continentalness);
+        float erosionAmplitude = biomeHandle.getErosionSpline().evaluate(erosion);
+        float peaksValleysContribution = biomeHandle.getPeaksValleysSpline().evaluate(ridge) * erosionAmplitude;
 
-        return (baseHeight - datumBlocks + peaksValleysContribution) * biome.getTerrainHeightScale();
+        return (baseHeight - datumBlocks + peaksValleysContribution) * biomeHandle.getTerrainHeightScale();
     }
 
     // Elevation \\
 
-    // 0 up to the shore, where a kind holds half the position, rising to 1 where it holds all of it
     private static float computeElevationReach(float kindWeight) {
 
-        float start = EngineSetting.TERRAIN_ELEVATION_SHORE_FADE_START;
+        float start = WorldSetting.TERRAIN_ELEVATION_SHORE_FADE_START;
 
-        return smoothstep((kindWeight - start) / (1f - start));
+        return CurveUtility.smoothstepClamped((kindWeight - start) / (1f - start));
     }
 
     private static float elevateLand(float heightBlocks, float elevation) {
 
         if (elevation > 0f)
-            return pullToward(heightBlocks, EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS,
-                    elevation * EngineSetting.TERRAIN_ELEVATION_LAND_RAISE_SHARE);
+            return pullToward(heightBlocks, WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS,
+                    elevation * WorldSetting.TERRAIN_ELEVATION_LAND_RAISE_SHARE);
 
         return pullToward(heightBlocks,
-                EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS + EngineSetting.TERRAIN_ELEVATION_LAND_FLOOR_BLOCKS,
-                -elevation * EngineSetting.TERRAIN_ELEVATION_LAND_LOWER_SHARE);
+                WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS + WorldSetting.TERRAIN_ELEVATION_LAND_FLOOR_BLOCKS,
+                -elevation * WorldSetting.TERRAIN_ELEVATION_LAND_LOWER_SHARE);
     }
 
     private static float elevateOcean(float heightBlocks, float elevation) {
 
         if (elevation > 0f)
             return pullToward(heightBlocks,
-                    EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS - EngineSetting.TERRAIN_ELEVATION_OCEAN_CEILING_BLOCKS,
-                    elevation * EngineSetting.TERRAIN_ELEVATION_OCEAN_RAISE_SHARE);
+                    WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS - WorldSetting.TERRAIN_ELEVATION_OCEAN_CEILING_BLOCKS,
+                    elevation * WorldSetting.TERRAIN_ELEVATION_OCEAN_RAISE_SHARE);
 
-        return pullToward(heightBlocks, EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS,
-                -elevation * EngineSetting.TERRAIN_ELEVATION_OCEAN_DEEPEN_SHARE);
+        return pullToward(heightBlocks, WorldSetting.TERRAIN_MIN_HEIGHT_BLOCKS,
+                -elevation * WorldSetting.TERRAIN_ELEVATION_OCEAN_DEEPEN_SHARE);
     }
 
-    // Moves a height a fraction of the way to a limit, never past it and never away from it, so ground already
-    // beyond the limit stays as it is and nothing is flattened against it
     private static float pullToward(float heightBlocks, float limitBlocks, float fraction) {
 
         if (fraction <= 0f)
@@ -274,90 +264,89 @@ public final class TerrainShapeUtility extends EngineUtility {
     // Features \\
 
     public static void resolveFeatures(
-            long seed, SurfacePointStruct point,
-            BiomeBlendStruct blend,
-            TerrainFeatureStruct outFeatures) {
+            long seed, SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
+            TerrainFeatureStruct outTerrainFeatureStruct) {
 
-        outFeatures.coastalWeight = blend.isEmpty() ? 0f : blend.getCoastalWeight();
-        outFeatures.oceanWeight = blend.isEmpty() ? 0f : blend.getOceanWeight();
-        outFeatures.clearLayers();
+        outTerrainFeatureStruct.coastalWeight = biomeBlendStruct.isEmpty() ? 0f : biomeBlendStruct.getCoastalWeight();
+        outTerrainFeatureStruct.oceanWeight = biomeBlendStruct.isEmpty() ? 0f : biomeBlendStruct.getOceanWeight();
+        outTerrainFeatureStruct.clearLayers();
 
-        resolveDetail(blend, outFeatures);
-        resolveRidges(blend, outFeatures);
-        resolveCliffs(seed, point, blend, outFeatures);
-        resolveCoast(seed, point, blend, outFeatures);
-        resolveCaves(blend, outFeatures);
-        resolveLake(blend, outFeatures);
+        resolveDetail(biomeBlendStruct, outTerrainFeatureStruct);
+        resolveRidges(biomeBlendStruct, outTerrainFeatureStruct);
+        resolveCliffs(seed, surfacePointStruct, biomeBlendStruct, outTerrainFeatureStruct);
+        resolveCoast(seed, surfacePointStruct, biomeBlendStruct, outTerrainFeatureStruct);
+        resolveCaves(biomeBlendStruct, outTerrainFeatureStruct);
+        resolveLake(biomeBlendStruct, outTerrainFeatureStruct);
     }
 
-    private static void resolveDetail(BiomeBlendStruct blend, TerrainFeatureStruct outFeatures) {
+    private static void resolveDetail(BiomeBlendStruct biomeBlendStruct, TerrainFeatureStruct outTerrainFeatureStruct) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-        for (int i = 0; i < blend.getCount(); i++) {
+            BiomeHandle biomeHandle = biomeBlendStruct.getBiome(i);
 
-            BiomeHandle biome = blend.getBiome(i);
-
-            outFeatures.addDetailLayer(
-                    biome.getDetailWavelengthBlocks(),
-                    biome.getDetailAmplitudeBlocks() * biome.getTerrainHeightScale() * blend.getWeight(i));
+            outTerrainFeatureStruct.addDetailLayer(
+                    biomeHandle.getDetailWavelengthBlocks(),
+                    biomeHandle.getDetailAmplitudeBlocks() * biomeHandle.getTerrainHeightScale()
+                    * biomeBlendStruct.getWeight(i));
         }
     }
 
-    private static void resolveRidges(BiomeBlendStruct blend, TerrainFeatureStruct outFeatures) {
+    private static void resolveRidges(BiomeBlendStruct biomeBlendStruct, TerrainFeatureStruct outTerrainFeatureStruct) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-        for (int i = 0; i < blend.getCount(); i++) {
+            BiomeHandle biomeHandle = biomeBlendStruct.getBiome(i);
+            BiomeRidgeStruct biomeRidgeStruct = biomeHandle.getRidges();
 
-            BiomeHandle biome = blend.getBiome(i);
-            BiomeRidgeStruct ridges = biome.getRidges();
-
-            outFeatures.addRidgeLayer(
-                    ridges.getWavelengthBlocks(),
-                    ridges.getAmplitudeBlocks() * biome.getTerrainHeightScale() * blend.getWeight(i));
+            outTerrainFeatureStruct.addRidgeLayer(
+                    biomeRidgeStruct.getWavelengthBlocks(),
+                    biomeRidgeStruct.getAmplitudeBlocks() * biomeHandle.getTerrainHeightScale()
+                    * biomeBlendStruct.getWeight(i));
         }
     }
 
     private static void resolveCliffs(
             long seed,
-            SurfacePointStruct point,
-            BiomeBlendStruct blend,
-            TerrainFeatureStruct outFeatures) {
+            SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
+            TerrainFeatureStruct outTerrainFeatureStruct) {
 
         float strength = 0f;
         float coverage = 0f;
 
-        for (int i = 0; i < blend.getCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-            BiomeCliffStruct cliffs = blend.getBiome(i).getCliffs();
+            BiomeCliffStruct biomeCliffStruct = biomeBlendStruct.getBiome(i).getCliffs();
 
-            if (!cliffs.hasCliffs())
+            if (!biomeCliffStruct.hasCliffs())
                 continue;
 
-            float share = cliffs.getStrength() * blend.getWeight(i);
+            float share = biomeCliffStruct.getStrength() * biomeBlendStruct.getWeight(i);
 
             strength += share;
-            coverage += cliffs.getCoverage() * share;
-            outFeatures.addCliffLayer(cliffs.getStepBlocks(), share);
+            coverage += biomeCliffStruct.getCoverage() * share;
+            outTerrainFeatureStruct.addCliffLayer(biomeCliffStruct.getStepBlocks(), share);
         }
 
         if (strength <= 0f)
             return;
 
         float mask = computeCoverageMask(
-                seed ^ EngineSetting.TERRAIN_CLIFF_MASK_SEED_SALT,
-                point,
-                EngineSetting.TERRAIN_CLIFF_MASK_WAVELENGTH_BLOCKS,
+                seed ^ WorldSetting.TERRAIN_CLIFF_MASK_SEED_SALT,
+                surfacePointStruct,
+                WorldSetting.TERRAIN_CLIFF_MASK_WAVELENGTH_BLOCKS,
                 coverage / strength,
-                EngineSetting.TERRAIN_CLIFF_MASK_EDGE);
+                WorldSetting.TERRAIN_CLIFF_MASK_EDGE);
 
-        for (int i = 0; i < outFeatures.cliffLayerCount; i++)
-            outFeatures.cliffStrength[i] *= mask;
+        for (int i = 0; i < outTerrainFeatureStruct.cliffLayerCount; i++)
+            outTerrainFeatureStruct.cliffStrength[i] *= mask;
     }
 
-    // Only land shapes its shore, measured by the weight it holds itself rather than its shore buffer's
     private static void resolveCoast(
             long seed,
-            SurfacePointStruct point,
-            BiomeBlendStruct blend,
-            TerrainFeatureStruct outFeatures) {
+            SurfacePointStruct surfacePointStruct,
+            BiomeBlendStruct biomeBlendStruct,
+            TerrainFeatureStruct outTerrainFeatureStruct) {
 
         float landWeight = 0f;
         float height = 0f;
@@ -365,43 +354,43 @@ public final class TerrainShapeUtility extends EngineUtility {
         float overhang = 0f;
         float seaCaves = 0f;
 
-        for (int i = 0; i < blend.getCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-            BiomeHandle biome = blend.getBiome(i);
+            BiomeHandle biomeHandle = biomeBlendStruct.getBiome(i);
 
-            if (biome.hasOceanWater())
+            if (biomeHandle.hasOceanWater())
                 continue;
 
-            BiomeCoastStruct coast = biome.getCoast();
-            float weight = blend.getNaturalWeight(i);
+            BiomeCoastStruct biomeCoastStruct = biomeHandle.getCoast();
+            float weight = biomeBlendStruct.getNaturalWeight(i);
 
             landWeight += weight;
-            height += coast.getCliffHeightBlocks() * weight;
-            coverage += coast.getCoverage() * weight;
-            overhang += coast.getOverhangBlocks() * weight;
-            seaCaves += coast.getSeaCaves() * weight;
+            height += biomeCoastStruct.getCliffHeightBlocks() * weight;
+            coverage += biomeCoastStruct.getCoverage() * weight;
+            overhang += biomeCoastStruct.getOverhangBlocks() * weight;
+            seaCaves += biomeCoastStruct.getSeaCaves() * weight;
         }
 
         if (landWeight <= 0f || height <= 0f) {
-            outFeatures.coastCliffHeightBlocks = 0f;
-            outFeatures.coastOverhangBlocks = 0f;
-            outFeatures.seaCaves = 0f;
+            outTerrainFeatureStruct.coastCliffHeightBlocks = 0f;
+            outTerrainFeatureStruct.coastOverhangBlocks = 0f;
+            outTerrainFeatureStruct.seaCaves = 0f;
             return;
         }
 
         float mask = computeCoverageMask(
-                seed ^ EngineSetting.TERRAIN_COAST_MASK_SEED_SALT,
-                point,
-                EngineSetting.TERRAIN_COAST_MASK_WAVELENGTH_BLOCKS,
+                seed ^ WorldSetting.TERRAIN_COAST_MASK_SEED_SALT,
+                surfacePointStruct,
+                WorldSetting.TERRAIN_COAST_MASK_WAVELENGTH_BLOCKS,
                 coverage / landWeight,
-                EngineSetting.TERRAIN_COAST_MASK_EDGE);
+                WorldSetting.TERRAIN_COAST_MASK_EDGE);
 
-        outFeatures.coastCliffHeightBlocks = height / landWeight * mask;
-        outFeatures.coastOverhangBlocks = overhang / landWeight * mask;
-        outFeatures.seaCaves = seaCaves / landWeight * mask;
+        outTerrainFeatureStruct.coastCliffHeightBlocks = height / landWeight * mask;
+        outTerrainFeatureStruct.coastOverhangBlocks = overhang / landWeight * mask;
+        outTerrainFeatureStruct.seaCaves = seaCaves / landWeight * mask;
     }
 
-    private static void resolveCaves(BiomeBlendStruct blend, TerrainFeatureStruct outFeatures) {
+    private static void resolveCaves(BiomeBlendStruct biomeBlendStruct, TerrainFeatureStruct outTerrainFeatureStruct) {
 
         float tunnels = 0f;
         float caverns = 0f;
@@ -411,48 +400,46 @@ public final class TerrainShapeUtility extends EngineUtility {
         float maxDepth = 0f;
         float entrances = 0f;
 
-        for (int i = 0; i < blend.getCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-            BiomeCaveStruct caves = blend.getBiome(i).getCaves();
-            float weight = blend.getWeight(i);
+            BiomeCaveStruct biomeCaveStruct = biomeBlendStruct.getBiome(i).getCaves();
+            float weight = biomeBlendStruct.getWeight(i);
 
-            tunnels += caves.getTunnels() * weight;
-            caverns += caves.getCaverns() * weight;
-            noodles += caves.getNoodles() * weight;
-            lakes += caves.getLakes() * weight;
-            minHeight += caves.getMinHeightBlocks() * weight;
-            maxDepth += caves.getMaxDepthBlocks() * weight;
-            entrances += caves.hasEntrances() ? weight : 0f;
+            tunnels += biomeCaveStruct.getTunnels() * weight;
+            caverns += biomeCaveStruct.getCaverns() * weight;
+            noodles += biomeCaveStruct.getNoodles() * weight;
+            lakes += biomeCaveStruct.getLakes() * weight;
+            minHeight += biomeCaveStruct.getMinHeightBlocks() * weight;
+            maxDepth += biomeCaveStruct.getMaxDepthBlocks() * weight;
+            entrances += biomeCaveStruct.hasEntrances() ? weight : 0f;
         }
 
-        outFeatures.caveTunnels = tunnels;
-        outFeatures.caveCaverns = caverns;
-        outFeatures.caveNoodles = noodles;
-        outFeatures.caveLakes = lakes;
-        outFeatures.caveMinHeightBlocks = minHeight;
-        outFeatures.caveMaxDepthBlocks = maxDepth;
-        outFeatures.caveEntrances = entrances;
+        outTerrainFeatureStruct.caveTunnels = tunnels;
+        outTerrainFeatureStruct.caveCaverns = caverns;
+        outTerrainFeatureStruct.caveNoodles = noodles;
+        outTerrainFeatureStruct.caveLakes = lakes;
+        outTerrainFeatureStruct.caveMinHeightBlocks = minHeight;
+        outTerrainFeatureStruct.caveMaxDepthBlocks = maxDepth;
+        outTerrainFeatureStruct.caveEntrances = entrances;
     }
 
-    // Biomes sharing a level are one body of water, so the strongest level wins with the weight of every biome on it;
-    // each biome's level is its own fixed one or the one resolved for the lake it belongs to
-    private static void resolveLake(BiomeBlendStruct blend, TerrainFeatureStruct outFeatures) {
+    private static void resolveLake(BiomeBlendStruct biomeBlendStruct, TerrainFeatureStruct outTerrainFeatureStruct) {
 
-        int bestLevel = TerrainFeatureStruct.LAKE_LEVEL_UNDEFINED;
+        int bestLevel = WorldSetting.LAKE_LEVEL_UNDEFINED;
         float bestWeight = 0f;
 
-        for (int i = 0; i < blend.getCount(); i++) {
+        for (int i = 0; i < biomeBlendStruct.getCount(); i++) {
 
-            int level = blend.getWaterLevelBlocks(i);
+            int level = biomeBlendStruct.getWaterLevelBlocks(i);
 
-            if (level == TerrainFeatureStruct.LAKE_LEVEL_UNDEFINED)
+            if (level == WorldSetting.LAKE_LEVEL_UNDEFINED)
                 continue;
 
             float levelWeight = 0f;
 
-            for (int j = 0; j < blend.getCount(); j++)
-                if (blend.getWaterLevelBlocks(j) == level)
-                    levelWeight += blend.getWeight(j);
+            for (int j = 0; j < biomeBlendStruct.getCount(); j++)
+                if (biomeBlendStruct.getWaterLevelBlocks(j) == level)
+                    levelWeight += biomeBlendStruct.getWeight(j);
 
             if (levelWeight > bestWeight) {
                 bestWeight = levelWeight;
@@ -460,14 +447,13 @@ public final class TerrainShapeUtility extends EngineUtility {
             }
         }
 
-        outFeatures.lakeLevelBlocks = bestLevel;
-        outFeatures.lakeWeight = bestWeight;
+        outTerrainFeatureStruct.lakeLevelBlocks = bestLevel;
+        outTerrainFeatureStruct.lakeWeight = bestWeight;
     }
 
-    // 1 where the mask stands, 0 where it does not, with the share of the area it covers following coverage
     private static float computeCoverageMask(
             long seed,
-            SurfacePointStruct point,
+            SurfacePointStruct surfacePointStruct,
             double wavelengthBlocks,
             float coverage,
             float edge) {
@@ -479,206 +465,187 @@ public final class TerrainShapeUtility extends EngineUtility {
             return 1f;
 
         float noise = TerrainNoiseUtility.sampleFractal(
-                seed, point,
+                seed, surfacePointStruct,
                 wavelengthBlocks,
-                EngineSetting.TERRAIN_FEATURE_MASK_OCTAVES,
-                EngineSetting.TERRAIN_FEATURE_MASK_PERSISTENCE,
-                EngineSetting.TERRAIN_FEATURE_MASK_LACUNARITY);
+                WorldSetting.TERRAIN_FEATURE_MASK_OCTAVES,
+                WorldSetting.TERRAIN_FEATURE_MASK_PERSISTENCE,
+                WorldSetting.TERRAIN_FEATURE_MASK_LACUNARITY);
 
-        float threshold = (1f - 2f * coverage) * EngineSetting.TERRAIN_FEATURE_MASK_SPAN;
+        float threshold = (1f - EngineSetting.HALVES_PER_WHOLE_FLOAT * coverage)
+                * WorldSetting.TERRAIN_FEATURE_MASK_SPAN;
 
-        return smoothstep((noise - threshold) / edge + 0.5f);
+        return CurveUtility.smoothstepClamped((noise - threshold) / edge + EngineSetting.CELL_CENTER_OFFSET);
     }
 
     // Detail \\
 
     public static float computeDetailBlocks(
-            long seed, SurfacePointStruct point,
-            TerrainFeatureStruct features) {
+            long seed, SurfacePointStruct surfacePointStruct,
+            TerrainFeatureStruct terrainFeatureStruct) {
 
-        if (features.detailLayerCount == 0)
+        if (terrainFeatureStruct.detailLayerCount == 0)
             return 0f;
 
         float detail = 0f;
 
-        for (int i = 0; i < features.detailLayerCount; i++)
+        for (int i = 0; i < terrainFeatureStruct.detailLayerCount; i++)
             detail += TerrainNoiseUtility.sampleFractal(
-                    seed ^ EngineSetting.TERRAIN_DETAIL_SEED_SALT,
-                    point,
-                    features.detailWavelengthBlocks[i],
-                    EngineSetting.TERRAIN_DETAIL_OCTAVES,
-                    EngineSetting.TERRAIN_DETAIL_PERSISTENCE,
-                    EngineSetting.TERRAIN_DETAIL_LACUNARITY)
-                    * features.detailAmplitudeBlocks[i];
+                    seed ^ WorldSetting.TERRAIN_DETAIL_SEED_SALT,
+                    surfacePointStruct,
+                    terrainFeatureStruct.detailWavelengthBlocks[i],
+                    WorldSetting.TERRAIN_DETAIL_OCTAVES,
+                    WorldSetting.TERRAIN_DETAIL_PERSISTENCE,
+                    WorldSetting.TERRAIN_DETAIL_LACUNARITY)
+                    * terrainFeatureStruct.detailAmplitudeBlocks[i];
 
         return detail;
     }
 
-    // Centered on the ridged layer's typical value, so ridges carve gullies as much as they raise spines
     public static float computeRidgeBlocks(
-            long seed, SurfacePointStruct point,
-            TerrainFeatureStruct features) {
+            long seed, SurfacePointStruct surfacePointStruct,
+            TerrainFeatureStruct terrainFeatureStruct) {
 
-        if (features.ridgeLayerCount == 0)
+        if (terrainFeatureStruct.ridgeLayerCount == 0)
             return 0f;
 
         float ridges = 0f;
 
-        for (int i = 0; i < features.ridgeLayerCount; i++)
+        for (int i = 0; i < terrainFeatureStruct.ridgeLayerCount; i++)
             ridges += (TerrainNoiseUtility.sampleRidged(
-                    seed ^ EngineSetting.TERRAIN_RIDGE_SEED_SALT,
-                    point,
-                    features.ridgeWavelengthBlocks[i],
-                    EngineSetting.TERRAIN_RIDGE_OCTAVES,
-                    EngineSetting.TERRAIN_RIDGE_GAIN,
-                    EngineSetting.TERRAIN_RIDGE_LACUNARITY)
-                    - EngineSetting.TERRAIN_RIDGE_BIAS) * features.ridgeAmplitudeBlocks[i];
+                    seed ^ WorldSetting.TERRAIN_RIDGE_SEED_SALT,
+                    surfacePointStruct,
+                    terrainFeatureStruct.ridgeWavelengthBlocks[i],
+                    WorldSetting.TERRAIN_RIDGE_OCTAVES,
+                    WorldSetting.TERRAIN_RIDGE_GAIN,
+                    WorldSetting.TERRAIN_RIDGE_LACUNARITY)
+                    - WorldSetting.TERRAIN_RIDGE_BIAS) * terrainFeatureStruct.ridgeAmplitudeBlocks[i];
 
         return ridges;
     }
 
     // Shape \\
 
-    // Cliffs terrace the smooth macro shape alone and sea cliffs rise from it with its ridges, so the fine detail
-    // laid over them afterwards never jumps a whole step or flickers a cliff on and off along the shore
     public static float shapeGroundHeightBlocks(
             float macroShapeBlocks,
             float ridgeBlocks,
             float detailBlocks,
-            TerrainFeatureStruct features) {
+            TerrainFeatureStruct terrainFeatureStruct) {
 
-        float height = applyCliffs(macroShapeBlocks, features) + ridgeBlocks;
-        height = applyCoast(height, features) + detailBlocks;
-        height = applyLake(height, features);
+        float height = applyCliffs(macroShapeBlocks, terrainFeatureStruct) + ridgeBlocks;
+
+        height = applyCoast(height, terrainFeatureStruct) + detailBlocks;
+        height = applyLake(height, terrainFeatureStruct);
 
         return Math.max(
-                EngineSetting.TERRAIN_MIN_HEIGHT_BLOCKS,
-                Math.min(EngineSetting.TERRAIN_MAX_HEIGHT_BLOCKS, height));
+                WorldSetting.TERRAIN_MIN_HEIGHT_BLOCKS,
+                Math.min(WorldSetting.TERRAIN_MAX_HEIGHT_BLOCKS, height));
     }
 
     public static int finalizeGroundHeightBlocks(float shapedHeightBlocks) {
         return Math.round(shapedHeightBlocks);
     }
 
-    // Each layer pulls the ground toward its own terraces, so layers of different steps blend their ledges
-    private static float applyCliffs(float heightBlocks, TerrainFeatureStruct features) {
+    private static float applyCliffs(float heightBlocks, TerrainFeatureStruct terrainFeatureStruct) {
 
         float height = heightBlocks;
 
-        for (int i = 0; i < features.cliffLayerCount; i++)
-            height += (terrace(heightBlocks, features.cliffStepBlocks[i]) - heightBlocks)
-                    * Math.min(features.cliffStrength[i], 1f);
+        for (int i = 0; i < terrainFeatureStruct.cliffLayerCount; i++)
+            height += (terrace(heightBlocks, terrainFeatureStruct.cliffStepBlocks[i]) - heightBlocks)
+                    * Math.min(terrainFeatureStruct.cliffStrength[i], 1f);
 
         return height;
     }
 
-    // Each step holds a flat ledge, then rises over a narrow riser into the next
     private static float terrace(float heightBlocks, float stepBlocks) {
 
         float steps = heightBlocks / stepBlocks;
         float floor = (float) Math.floor(steps);
-        float riserFraction = EngineSetting.TERRAIN_CLIFF_RISER_FRACTION;
-        float riser = smoothstep((steps - floor - (1f - riserFraction)) / riserFraction);
+        float riserFraction = WorldSetting.TERRAIN_CLIFF_RISER_FRACTION;
+        float riser = CurveUtility.smoothstepClamped((steps - floor - (1f - riserFraction)) / riserFraction);
 
         return (floor + riser) * stepBlocks;
     }
 
-    // Near the sea, ground rising out of the water lifts sheer to the cliff top and ground just below it drops to a
-    // toe that stays under water even at low tide, so cliffs meet the sea at every tide, follow the natural
-    // shoreline and fade inland as the sea's share falls away
-    private static float applyCoast(float heightBlocks, TerrainFeatureStruct features) {
+    private static float applyCoast(float heightBlocks, TerrainFeatureStruct terrainFeatureStruct) {
 
-        float cliffHeight = features.coastCliffHeightBlocks;
+        float cliffHeight = terrainFeatureStruct.coastCliffHeightBlocks;
 
-        if (cliffHeight < EngineSetting.TERRAIN_COAST_CLIFF_MIN_HEIGHT_BLOCKS)
+        if (cliffHeight < WorldSetting.TERRAIN_COAST_CLIFF_MIN_HEIGHT_BLOCKS)
             return heightBlocks;
 
-        float zone = smoothstep(features.oceanWeight / EngineSetting.TERRAIN_COAST_ZONE_OCEAN_WEIGHT);
+        float zone = CurveUtility.smoothstepClamped(terrainFeatureStruct.oceanWeight
+                / WorldSetting.TERRAIN_COAST_ZONE_OCEAN_WEIGHT);
 
         if (zone <= 0f)
             return heightBlocks;
 
-        float seaLevel = EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS;
+        float seaLevel = WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS;
 
         if (heightBlocks >= seaLevel) {
 
             float aboveSea = heightBlocks - seaLevel;
-            float lift = cliffHeight * zone * smoothstep(aboveSea / EngineSetting.TERRAIN_COAST_CLIFF_RISE_BLOCKS);
+            float lift = cliffHeight * zone
+                    * CurveUtility.smoothstepClamped(aboveSea / WorldSetting.TERRAIN_COAST_CLIFF_RISE_BLOCKS);
 
-            return Math.max(heightBlocks, seaLevel + lift + aboveSea * EngineSetting.TERRAIN_COAST_PLATEAU_RELIEF);
+            return Math.max(heightBlocks, seaLevel + lift + aboveSea * WorldSetting.TERRAIN_COAST_PLATEAU_RELIEF);
         }
 
-        if (!isOceanReached(features))
+        if (!isOceanReached(terrainFeatureStruct))
             return heightBlocks;
 
-        float drop = smoothstep((seaLevel - heightBlocks) / EngineSetting.TERRAIN_COAST_TOE_DROP_BLOCKS);
-        float toeFloor = TideUtility.getTopWaterY(TideUtility.MIN_SURFACE_LEVELS)
-                - EngineSetting.TERRAIN_COAST_TOE_CLEARANCE_BLOCKS;
+        float drop =
+                CurveUtility.smoothstepClamped((seaLevel - heightBlocks) / WorldSetting.TERRAIN_COAST_TOE_DROP_BLOCKS);
+        float toeFloor = TideUtility.getTopWaterY(OceanSetting.OCEAN_TIDE_MIN_SURFACE_LEVELS)
+                - WorldSetting.TERRAIN_COAST_TOE_CLEARANCE_BLOCKS;
 
         return Math.min(heightBlocks, seaLevel - 1f - (seaLevel - 1f - toeFloor) * zone * drop);
     }
 
-    // Within the water's reach, ground below its level becomes its bed and sinks toward its heart, while ground
-    // above it stays shore; around that reach the ground is held up into a rim that contains it
-    private static float applyLake(float heightBlocks, TerrainFeatureStruct features) {
+    private static float applyLake(float heightBlocks, TerrainFeatureStruct terrainFeatureStruct) {
 
-        if (!features.hasLake() || isOceanReached(features))
+        if (!terrainFeatureStruct.hasLake() || isOceanReached(terrainFeatureStruct))
             return heightBlocks;
 
-        int level = features.lakeLevelBlocks;
-        float weight = features.lakeWeight;
+        int level = terrainFeatureStruct.lakeLevelBlocks;
+        float weight = terrainFeatureStruct.lakeWeight;
 
-        if (weight >= EngineSetting.LAKE_SHORE_WEIGHT) {
+        if (weight >= WorldSetting.LAKE_SHORE_WEIGHT) {
 
             if (heightBlocks >= level)
                 return heightBlocks;
 
             return Math.min(heightBlocks, level - 1f
-                    - (weight - EngineSetting.LAKE_SHORE_WEIGHT) * EngineSetting.LAKE_BED_DEPTH_PER_WEIGHT);
+                    - (weight - WorldSetting.LAKE_SHORE_WEIGHT) * WorldSetting.LAKE_BED_DEPTH_PER_WEIGHT);
         }
 
-        float rim = level + EngineSetting.LAKE_RIM_BLOCKS;
+        float rim = level + WorldSetting.LAKE_RIM_BLOCKS;
 
         if (heightBlocks >= rim)
             return heightBlocks;
 
-        return heightBlocks + (rim - heightBlocks) * smoothstep(weight / EngineSetting.LAKE_RIM_FULL_WEIGHT);
+        return heightBlocks
+                + (rim - heightBlocks) * CurveUtility.smoothstepClamped(weight / WorldSetting.LAKE_RIM_FULL_WEIGHT);
     }
 
     // Water \\
 
-    public static boolean isOceanReached(TerrainFeatureStruct features) {
-        return features.coastalWeight > EngineSetting.OCEAN_REACH_THRESHOLD;
+    public static boolean isOceanReached(TerrainFeatureStruct terrainFeatureStruct) {
+        return terrainFeatureStruct.coastalWeight > OceanSetting.OCEAN_REACH_THRESHOLD;
     }
 
-    public static boolean isLakeCovered(TerrainFeatureStruct features, int groundHeightBlocks) {
-        return features.hasLake()
-                && features.lakeWeight >= EngineSetting.LAKE_SHORE_WEIGHT
-                && groundHeightBlocks < features.lakeLevelBlocks
-                && !isOceanReached(features);
+    public static boolean isLakeCovered(TerrainFeatureStruct terrainFeatureStruct, int groundHeightBlocks) {
+        return terrainFeatureStruct.hasLake()
+                && terrainFeatureStruct.lakeWeight >= WorldSetting.LAKE_SHORE_WEIGHT
+                && groundHeightBlocks < terrainFeatureStruct.lakeLevelBlocks
+                && !isOceanReached(terrainFeatureStruct);
     }
 
-    // Blocks inland from the natural shoreline, read from the unshaped ground and its slope, negative out to sea
     public static float computeShoreDistanceBlocks(float rawHeightBlocks, float rawSlope) {
-        return (rawHeightBlocks - EngineSetting.TERRAIN_SEA_LEVEL_BLOCKS)
-                / Math.max(rawSlope, EngineSetting.TERRAIN_COAST_MIN_SLOPE);
+        return (rawHeightBlocks - WorldSetting.TERRAIN_SEA_LEVEL_BLOCKS)
+                / Math.max(rawSlope, WorldSetting.TERRAIN_COAST_MIN_SLOPE);
     }
 
-    // Blocks inland from where a sea cliff has risen to its full height, negative on its face
     public static float computeCliffFaceDistanceBlocks(float rawHeightBlocks, float rawSlope) {
-        return computeShoreDistanceBlocks(rawHeightBlocks - EngineSetting.TERRAIN_COAST_CLIFF_RISE_BLOCKS, rawSlope);
-    }
-
-    // Math \\
-
-    private static float smoothstep(float t) {
-
-        if (t <= 0f)
-            return 0f;
-
-        if (t >= 1f)
-            return 1f;
-
-        return t * t * (3f - 2f * t);
+        return computeShoreDistanceBlocks(rawHeightBlocks - WorldSetting.TERRAIN_COAST_CLIFF_RISE_BLOCKS, rawSlope);
     }
 }

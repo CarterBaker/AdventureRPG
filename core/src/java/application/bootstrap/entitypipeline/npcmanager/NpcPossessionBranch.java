@@ -23,6 +23,7 @@ import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
@@ -686,10 +687,10 @@ class NpcPossessionBranch extends BranchPackage {
         int turns = spawn.getQuarterTurns();
         int first = Math.min(count - 1, (int) (npcLifeBranch.drawAt(
                 identity, EngineSetting.NPC_POSSESSION_FLOOR_SALT, serial) * count));
-        int spins = EngineSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
+        int spins = WorldSetting.CONSTRUCT_ORIENTATION_SPIN_COUNT;
         int spin = Math.min(spins - 1, (int) (npcLifeBranch.drawAt(
                 identity, EngineSetting.NPC_POSSESSION_SPIN_SALT, serial) * spins));
-        int orientation = EngineSetting.DEFAULT_BLOCK_ORIENTATION + spin;
+        int orientation = WorldSetting.DEFAULT_BLOCK_ORIENTATION + spin;
 
         for (int tried = 0; tried < Math.min(count, EngineSetting.NPC_POSSESSION_FLOOR_TRIES); tried++) {
 

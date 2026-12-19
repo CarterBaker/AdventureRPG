@@ -4,6 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.chunkstreammanager.ChunkStreamManager;
@@ -15,7 +16,6 @@ import application.bootstrap.worldpipeline.megastreammanager.MegaStreamManager;
 import application.bootstrap.worldpipeline.world.WorldEditRegionStruct;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -63,7 +63,7 @@ public class WorldStreamManager extends ManagerPackage {
 
     // Live Rebuild
     private int rebuiltBiomeRevision;
-    private WorldEditRegionStruct liveRebuildRegion;
+    private WorldEditRegionStruct liveRebuildWorldEditRegionStruct;
     private float liveRebuildCountdown;
 
     // Internal \\
@@ -72,7 +72,7 @@ public class WorldStreamManager extends ManagerPackage {
     protected void create() {
 
         this.grids = new ObjectArrayList<>();
-        this.liveRebuildRegion = new WorldEditRegionStruct();
+        this.liveRebuildWorldEditRegionStruct = new WorldEditRegionStruct();
         this.chunkStreamManager = create(ChunkStreamManager.class);
         this.megaStreamManager = create(MegaStreamManager.class);
         this.macroStreamManager = create(MacroStreamManager.class);
@@ -80,6 +80,7 @@ public class WorldStreamManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.gridManager = get(GridManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.playerManager = get(PlayerManager.class);
@@ -97,13 +98,13 @@ public class WorldStreamManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
+            GridInstance gridInstance = (GridInstance) elements[i];
 
-            if (!grid.updateActiveChunkCoordinate())
+            if (!gridInstance.updateActiveChunkCoordinate())
                 continue;
 
-            chunkStreamManager.onGridMoved(grid);
-            megaStreamManager.onGridMoved(grid);
+            chunkStreamManager.onGridMoved(gridInstance);
+            megaStreamManager.onGridMoved(gridInstance);
             rebuilt = true;
         }
 
@@ -125,18 +126,17 @@ public class WorldStreamManager extends ManagerPackage {
         if (grids.isEmpty())
             return;
 
-        liveRebuildRegion.includePixels(editedWorldHandle, minPixelX, minPixelZ, maxPixelX, maxPixelZ);
-        this.liveRebuildCountdown = EngineSetting.WORLD_LIVE_REBUILD_DELAY_SECONDS;
+        liveRebuildWorldEditRegionStruct.includePixels(editedWorldHandle, minPixelX, minPixelZ, maxPixelX, maxPixelZ);
+        this.liveRebuildCountdown = WorldSetting.WORLD_LIVE_REBUILD_DELAY_SECONDS;
     }
 
-    // A rebuilt biome can change any part of the field, so it reaches everything
     private void requestBiomeRebuild() {
 
         if (grids.isEmpty())
             return;
 
-        liveRebuildRegion.includeEverything();
-        this.liveRebuildCountdown = EngineSetting.WORLD_LIVE_REBUILD_DELAY_SECONDS;
+        liveRebuildWorldEditRegionStruct.includeEverything();
+        this.liveRebuildCountdown = WorldSetting.WORLD_LIVE_REBUILD_DELAY_SECONDS;
     }
 
     private boolean advanceLiveRebuild() {
@@ -148,7 +148,7 @@ public class WorldStreamManager extends ManagerPackage {
             requestBiomeRebuild();
         }
 
-        if (liveRebuildRegion.isEmpty())
+        if (liveRebuildWorldEditRegionStruct.isEmpty())
             return false;
 
         liveRebuildCountdown -= internal.getDeltaTime();
@@ -157,21 +157,22 @@ public class WorldStreamManager extends ManagerPackage {
             return false;
 
         for (int i = 0; i < grids.size(); i++)
-            restreamRegion(grids.get(i), liveRebuildRegion);
+            restreamRegion(grids.get(i), liveRebuildWorldEditRegionStruct);
 
-        liveRebuildRegion.clear();
+        liveRebuildWorldEditRegionStruct.clear();
+
         return true;
     }
 
-    private void restreamRegion(GridInstance grid, WorldEditRegionStruct region) {
+    private void restreamRegion(GridInstance gridInstance, WorldEditRegionStruct worldEditRegionStruct) {
 
-        chunkStreamManager.restreamRegion(grid, region);
-        macroStreamManager.restreamRegion(grid, region);
+        chunkStreamManager.restreamRegion(gridInstance, worldEditRegionStruct);
+        macroStreamManager.restreamRegion(gridInstance, worldEditRegionStruct);
 
-        if (!region.reaches(grid, grid.getActiveChunkCoordinate(), 1))
+        if (!worldEditRegionStruct.reaches(gridInstance, gridInstance.getActiveChunkCoordinate(), 1))
             return;
 
-        int windowID = grid.getWindowInstance().getWindowID();
+        int windowID = gridInstance.getWindowInstance().getWindowID();
 
         if (playerManager.hasPlayerForWindow(windowID))
             playerManager.verifyPlayerPositionForWindow(windowID);
@@ -180,34 +181,41 @@ public class WorldStreamManager extends ManagerPackage {
     // Grid Lifecycle \\
 
     public GridInstance createGrid(
-            EntityInstance focalEntity,
+            EntityInstance focalEntityInstance,
             WindowInstance windowInstance,
-            FBOInstance renderTargetFbo,
-            GridRangeStruct range) {
-        GridInstance grid = gridManager.buildGrid(focalEntity, windowInstance, renderTargetFbo, range);
-        grids.add(grid);
-        return grid;
+            FBOInstance renderTargetFBOInstance,
+            GridRangeStruct gridRangeStruct) {
+
+        GridInstance gridInstance =
+                gridManager.buildGrid(focalEntityInstance, windowInstance, renderTargetFBOInstance, gridRangeStruct);
+
+        grids.add(gridInstance);
+
+        return gridInstance;
     }
 
-    public void removeGrid(GridInstance grid) {
-        grids.remove(grid);
-        chunkStreamManager.onGridRemoved(grid);
-        megaStreamManager.onGridRemoved(grid);
-        macroStreamManager.onGridRemoved(grid);
+    public void removeGrid(GridInstance gridInstance) {
+
+        grids.remove(gridInstance);
+        chunkStreamManager.onGridRemoved(gridInstance);
+        megaStreamManager.onGridRemoved(gridInstance);
+        macroStreamManager.onGridRemoved(gridInstance);
     }
 
-    private void rebuildGrid(GridInstance grid) {
-        chunkStreamManager.onGridRebuilt(grid);
-        megaStreamManager.onGridRebuilt(grid);
-        macroStreamManager.onGridRebuilt(grid);
-        gridManager.rebuildGrid(grid);
+    private void rebuildGrid(GridInstance gridInstance) {
+
+        chunkStreamManager.onGridRebuilt(gridInstance);
+        megaStreamManager.onGridRebuilt(gridInstance);
+        macroStreamManager.onGridRebuilt(gridInstance);
+        gridManager.rebuildGrid(gridInstance);
     }
 
     // Range \\
 
-    public void applyRange(GridInstance grid, GridRangeStruct range) {
-        grid.setRange(range);
-        refreshRange(grid);
+    public void applyRange(GridInstance gridInstance, GridRangeStruct gridRangeStruct) {
+
+        gridInstance.setRange(gridRangeStruct);
+        refreshRange(gridInstance);
     }
 
     private void followRangeRevision() {
@@ -223,13 +231,28 @@ public class WorldStreamManager extends ManagerPackage {
             refreshRange(grids.get(i));
     }
 
-    // A rebuild reloads every chunk around the focal entity, so a grid already laid for its range keeps its layout
-    private void refreshRange(GridInstance grid) {
+    private void refreshRange(GridInstance gridInstance) {
 
-        if (!grid.isLaidFor(grid.getRange()))
-            rebuildGrid(grid);
+        if (!gridInstance.isLaidFor(gridInstance.getRange()))
+            rebuildGrid(gridInstance);
 
-        gridManager.pushRenderSettings(grid);
+        gridManager.pushRenderSettings(gridInstance);
+    }
+
+    // Trees \\
+
+    public void refreshChunkTrees(ChunkInstance chunkInstance, boolean immediate) {
+        chunkStreamManager.refreshTrees(chunkInstance, immediate);
+    }
+
+    public void refreshMegaTrees(long chunkCoordinate) {
+        megaStreamManager.invalidateMegaTrees(chunkCoordinate);
+    }
+
+    // Tick Coordination \\
+
+    public boolean isWrappingPlayer() {
+        return wrappingPlayer;
     }
 
     // Utility \\
@@ -240,18 +263,6 @@ public class WorldStreamManager extends ManagerPackage {
 
     public void invalidateMegaForChunk(long chunkCoordinate) {
         megaStreamManager.invalidateMegaForChunk(chunkCoordinate);
-    }
-
-    // Trees \\
-
-    // A chunk's trees drawn again, at once for a change the player made, else through the stream
-    public void refreshChunkTrees(ChunkInstance chunkInstance, boolean immediate) {
-        chunkStreamManager.refreshTrees(chunkInstance, immediate);
-    }
-
-    // The stand-ins of the mega holding a chunk drawn again, its terrain left as it is
-    public void refreshMegaTrees(long chunkCoordinate) {
-        megaStreamManager.invalidateMegaTrees(chunkCoordinate);
     }
 
     // Accessible \\
@@ -270,50 +281,47 @@ public class WorldStreamManager extends ManagerPackage {
         int size = grids.size();
 
         for (int i = 0; i < size; i++) {
-            ChunkInstance chunk = ((GridInstance) elements[i]).getActiveChunks().get(chunkCoordinate);
-            if (chunk != null)
-                return chunk;
+            ChunkInstance chunkInstance = ((GridInstance) elements[i]).getActiveChunks().get(chunkCoordinate);
+
+            if (chunkInstance != null)
+                return chunkInstance;
         }
 
         return null;
     }
 
-    // The canonical face cell a loaded chunk stands on, for anything that reads the world by where a place truly is;
-    // a torus chunk, or one no grid holds, is its own
     public long toCanonicalChunk(long chunkCoordinate) {
 
-        ChunkInstance chunk = getChunkInstance(chunkCoordinate);
+        ChunkInstance chunkInstance = getChunkInstance(chunkCoordinate);
 
-        return chunk != null ? chunk.getCanonicalCoordinate() : chunkCoordinate;
+        return chunkInstance != null ? chunkInstance.getCanonicalCoordinate() : chunkCoordinate;
     }
 
-    // The grid following an entity — null when none does
-    public GridInstance getGridForFocal(EntityInstance entity) {
+    // The grid following an entity
+    public GridInstance getGridForFocal(EntityInstance entityInstance) {
 
         Object[] elements = grids.elements();
         int size = grids.size();
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
+            GridInstance gridInstance = (GridInstance) elements[i];
 
-            if (grid.getFocalEntity() == entity)
-                return grid;
+            if (gridInstance.getFocalEntity() == entityInstance)
+                return gridInstance;
         }
 
         return null;
     }
 
-    // The entity was just placed at a canonical position: the chart of the grid following it starts over there
-    public void restartChartFor(EntityInstance entity) {
+    public void restartChartFor(EntityInstance entityInstance) {
 
-        GridInstance grid = getGridForFocal(entity);
+        GridInstance gridInstance = getGridForFocal(entityInstance);
 
-        if (grid != null)
-            grid.restartChart();
+        if (gridInstance != null)
+            gridInstance.restartChart();
     }
 
-    // The grid that streams a chunk, whose weather and sea the world there follows — null when none does
     public GridInstance getGridForChunk(long chunkCoordinate) {
 
         Object[] elements = grids.elements();
@@ -321,10 +329,10 @@ public class WorldStreamManager extends ManagerPackage {
 
         for (int i = 0; i < size; i++) {
 
-            GridInstance grid = (GridInstance) elements[i];
+            GridInstance gridInstance = (GridInstance) elements[i];
 
-            if (grid.getGridSlotForChunk(chunkCoordinate) != null)
-                return grid;
+            if (gridInstance.getGridSlotForChunk(chunkCoordinate) != null)
+                return gridInstance;
         }
 
         return null;
@@ -336,11 +344,5 @@ public class WorldStreamManager extends ManagerPackage {
             return null;
 
         return grids.get(0).getWorldHandle();
-    }
-
-    // Tick Coordination \\
-
-    public boolean isWrappingPlayer() {
-        return wrappingPlayer;
     }
 }
