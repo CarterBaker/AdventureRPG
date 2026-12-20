@@ -6,10 +6,12 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.runtime.EditorSetting;
@@ -66,12 +68,12 @@ public class MaterialsManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, ObjectArrayList<String>> packName2MaterialNames;
     private ObjectArrayList<String> materialNames;
 
-    // Selection — the texture chosen, the workspace material open, and whether it is the one chosen
+    // Selection
     private String selectedMaterial;
-    private MaterialDocumentStruct document;
+    private MaterialDocumentInstance materialDocumentInstance;
     private boolean documentChosen;
 
-    // Drag — the material carried, and whether its drag was reported since the last update
+    // Drag
     private String draggedMaterial;
     private boolean dragReported;
 
@@ -83,7 +85,7 @@ public class MaterialsManager extends ManagerPackage {
     private int valueRevision;
     private String statusMessage;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -100,12 +102,12 @@ public class MaterialsManager extends ManagerPackage {
         this.materialNames = new ObjectArrayList<>();
 
         // Selection
-        this.selectedMaterial = EditorSetting.MATERIALS_DEFAULT_MATERIAL;
+        this.selectedMaterial = MaterialsSetting.MATERIALS_DEFAULT_MATERIAL;
 
         // Directory
         this.exportRoot = new File(
-                WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EXPORT_DIRECTORY),
-                EditorSetting.MATERIALS_EXPORT_DIRECTORY);
+                WorkspaceUtility.resolveFolder(internal.path, ImageEditorSetting.IMAGE_EXPORT_DIRECTORY),
+                MaterialsSetting.MATERIALS_EXPORT_DIRECTORY);
 
         // Status
         this.statusMessage = "";
@@ -113,6 +115,7 @@ public class MaterialsManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.textureManager = get(TextureManager.class);
         this.windowManager = get(WindowManager.class);
@@ -139,13 +142,13 @@ public class MaterialsManager extends ManagerPackage {
         }
 
         String material = draggedMaterial;
+
         draggedMaterial = null;
         drop(material);
     }
 
     // Palette \\
 
-    // The packs and their materials listed once, on first use, after every pack has loaded at bootstrap
     private void resolvePalette() {
 
         if (packNames != null)
@@ -162,7 +165,6 @@ public class MaterialsManager extends ManagerPackage {
         }
     }
 
-    // The material after or before one, pack by pack, the first or last for one not in the list
     public String stepMaterialName(String materialName, int direction) {
 
         resolvePalette();
@@ -180,7 +182,6 @@ public class MaterialsManager extends ManagerPackage {
 
     // Selection \\
 
-    // A texture of the game chosen, the open material, if any, no longer the one laid
     public void selectMaterial(String materialName) {
 
         if (!hasMaterial(materialName) || materialName.equals(selectedMaterial) && !documentChosen)
@@ -191,33 +192,28 @@ public class MaterialsManager extends ManagerPackage {
         changeSource();
     }
 
-    // Content selected in the Hierarchy that names a texture makes that texture the material chosen, so the Material
-    // Viewer and the Materials tab show what the Hierarchy holds
-    private void followSelection(InfoEntryStruct entry) {
+    private void followSelection(InfoEntryStruct infoEntryStruct) {
 
-        String textureName = infoManager.findResourceName(entry, EngineSetting.BLOCK_TEXTURE_PATH);
+        String textureName = infoManager.findResourceName(infoEntryStruct, EngineSetting.BLOCK_TEXTURE_PATH);
 
         if (textureName != null)
             selectMaterial(textureName);
     }
 
-    // The material chosen stepped through every material, pack by pack
     public void cycleMaterial(int direction) {
         selectMaterial(stepMaterialName(selectedMaterial, direction));
     }
 
-    // The open material of the workspace chosen again, its base the texture the hair and items take
     public void chooseDocument() {
 
-        if (document == null || documentChosen)
+        if (materialDocumentInstance == null || documentChosen)
             return;
 
         this.documentChosen = true;
-        this.selectedMaterial = document.getBaseTexture();
+        this.selectedMaterial = materialDocumentInstance.getBaseTexture();
         changeSource();
     }
 
-    // What is laid changed: the list marks it, and the images the old one read are let go
     private void changeSource() {
 
         this.statusMessage = "";
@@ -227,7 +223,6 @@ public class MaterialsManager extends ManagerPackage {
 
     // Drag \\
 
-    // Reported every frame the material's row is held, from the press until it is let go
     public void dragMaterial(String materialName) {
 
         selectMaterial(materialName);
@@ -237,8 +232,9 @@ public class MaterialsManager extends ManagerPackage {
 
     private void drop(String materialName) {
 
-        WindowInstance window = windowManager.getHoveredWindow();
-        ContextPackage context = window != null && window.hasContext() ? window.getContext() : null;
+        WindowInstance windowInstance = windowManager.getHoveredWindow();
+        ContextPackage context =
+                windowInstance != null && windowInstance.hasContext() ? windowInstance.getContext() : null;
 
         if (context instanceof MaterialDropProvider provider)
             provider.dropMaterial(materialName);
@@ -248,11 +244,11 @@ public class MaterialsManager extends ManagerPackage {
 
     void setBaseTexture(String textureName) {
 
-        if (document == null || !hasMaterial(textureName))
+        if (materialDocumentInstance == null || !hasMaterial(textureName))
             return;
 
-        materialHistoryBranch.record(document, null);
-        document.setBaseTexture(textureName);
+        materialHistoryBranch.record(materialDocumentInstance, null);
+        materialDocumentInstance.setBaseTexture(textureName);
 
         if (documentChosen)
             this.selectedMaterial = textureName;
@@ -262,47 +258,45 @@ public class MaterialsManager extends ManagerPackage {
 
     void setMapTexture(int map, String textureName) {
 
-        if (document == null || !textureName.isEmpty() && !hasMaterial(textureName))
+        if (materialDocumentInstance == null || !textureName.isEmpty() && !hasMaterial(textureName))
             return;
 
-        materialHistoryBranch.record(document, null);
-        document.setMapTexture(map, textureName);
+        materialHistoryBranch.record(materialDocumentInstance, null);
+        materialDocumentInstance.setMapTexture(map, textureName);
         changeSource();
     }
 
-    // A map taken from an image file, read again so a file changed since it was last read shows as it is now
     void setMapImage(int map, File imageFile) {
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             return;
 
         Pixmap image = materialSampleBranch.readImage(imageFile);
 
         if (image == null) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_IMAGE + imageFile.getPath());
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_IMAGE + imageFile.getPath());
             return;
         }
 
         String imagePath = materialDocumentBranch.toImagePath(imageFile);
 
         image.dispose();
-        materialHistoryBranch.record(document, null);
+        materialHistoryBranch.record(materialDocumentInstance, null);
         materialSampleBranch.forgetImage(imagePath);
-        document.setMapImage(map, imagePath);
+        materialDocumentInstance.setMapImage(map, imagePath);
         changeSource();
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_IMAGE + imagePath);
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_IMAGE + imagePath);
     }
 
-    // A parameter set, the steps of one row in a row recorded as one edit
     void setParameter(int parameter, float value, String rowKey) {
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             return;
 
-        boolean wasDirty = document.isDirty();
+        boolean wasDirty = materialDocumentInstance.isDirty();
 
-        materialHistoryBranch.record(document, rowKey);
-        document.setParameter(parameter, value);
+        materialHistoryBranch.record(materialDocumentInstance, rowKey);
+        materialDocumentInstance.setParameter(parameter, value);
         valueRevision++;
 
         if (!wasDirty)
@@ -311,22 +305,17 @@ public class MaterialsManager extends ManagerPackage {
 
     // Sample \\
 
-    // A map's texel of the material laid where a UV falls, repeating by its tiling and shaped by its parameters, as
-    // a texturing tool's brush lays a material's channels
     public int sampleMap(int map, float u, float v) {
 
-        float tiling = getParameter(EditorSetting.MATERIALS_PARAMETER_TILING);
+        float tiling = getParameter(MaterialsSetting.MATERIALS_PARAMETER_TILING);
 
         return materialSampleBranch.sample(getChosenDocument(), selectedMaterial, map, u * tiling, v * tiling);
     }
 
-    // The editor texture holding a map's image of the material laid, before its parameters, as the Material Viewer
-    // reads it; zero until its first upload
     public boolean hasThumbnail(String materialName) {
         return materialThumbnailBranch.hasThumbnail(materialName);
     }
 
-    // The material's thumbnail in the Materials tab, made from its albedo the first time it is asked for
     public int resolveThumbnail(String materialName) {
         return materialThumbnailBranch.resolveThumbnail(materialName);
     }
@@ -361,12 +350,10 @@ public class MaterialsManager extends ManagerPackage {
         materialRowBranch.setValue(key, text);
     }
 
-    // The map an image row names taken from the image file chosen
     public void setRowImage(String key, File imageFile) {
         materialRowBranch.setImage(key, imageFile);
     }
 
-    // The folder the image dialog starts in
     public File getImageFolder() {
         return materialDocumentBranch.getImageFolder();
     }
@@ -374,22 +361,19 @@ public class MaterialsManager extends ManagerPackage {
     // History \\
 
     public void undoMaterial() {
-
-        if (requireDocument() && materialHistoryBranch.undo(document))
+        if (requireDocument() && materialHistoryBranch.undo(materialDocumentInstance))
             restore();
     }
 
     public void redoMaterial() {
-
-        if (requireDocument() && materialHistoryBranch.redo(document))
+        if (requireDocument() && materialHistoryBranch.redo(materialDocumentInstance))
             restore();
     }
 
-    // A step put back shown everywhere: the base the hair and items take, the images read, every row and value
     private void restore() {
 
         if (documentChosen)
-            this.selectedMaterial = document.getBaseTexture();
+            this.selectedMaterial = materialDocumentInstance.getBaseTexture();
 
         changeSource();
         valueRevision++;
@@ -401,30 +385,29 @@ public class MaterialsManager extends ManagerPackage {
         return materialDocumentBranch.isNameAvailable(materialName);
     }
 
-    // A new material of the workspace made from the texture chosen, written at once, then opened and chosen
     public void newMaterial(String materialName) {
 
         if (!isMaterialNameAvailable(materialName))
             return;
 
-        MaterialDocumentStruct created = new MaterialDocumentStruct(materialName, selectedMaterial);
+        MaterialDocumentInstance createdMaterialDocumentInstance = create(MaterialDocumentInstance.class);
 
-        if (!materialDocumentBranch.write(created)) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_WRITTEN + materialName);
+        createdMaterialDocumentInstance.constructor(materialName, selectedMaterial);
+
+        if (!materialDocumentBranch.write(createdMaterialDocumentInstance)) {
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_WRITTEN + materialName);
             return;
         }
 
-        created.markSaved();
-        open(created);
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_CREATED + materialName);
+        createdMaterialDocumentInstance.markSaved();
+        open(createdMaterialDocumentInstance);
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_CREATED + materialName);
     }
 
-    // The workspace folder every material is kept in, where the open dialog starts
     public File getMaterialFolder() {
         return materialDocumentBranch.getFolder();
     }
 
-    // A material file picked in the open dialog opened and chosen; the status says why when it cannot be
     public void openMaterialFile(File file) {
 
         String materialName = materialDocumentBranch.toMaterialName(file);
@@ -434,20 +417,20 @@ public class MaterialsManager extends ManagerPackage {
             return;
         }
 
-        MaterialDocumentStruct read = materialDocumentBranch.read(materialName);
+        MaterialDocumentInstance readMaterialDocumentInstance = materialDocumentBranch.read(materialName);
 
-        if (read == null || !hasMaterial(read.getBaseTexture())) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_READ + materialName);
+        if (readMaterialDocumentInstance == null || !hasMaterial(readMaterialDocumentInstance.getBaseTexture())) {
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_READ + materialName);
             return;
         }
 
-        open(read);
+        open(readMaterialDocumentInstance);
     }
 
-    private void open(MaterialDocumentStruct opened) {
+    private void open(MaterialDocumentInstance openedMaterialDocumentInstance) {
 
         materialHistoryBranch.clear();
-        this.document = opened;
+        this.materialDocumentInstance = openedMaterialDocumentInstance;
         this.documentChosen = false;
         chooseDocument();
     }
@@ -457,85 +440,83 @@ public class MaterialsManager extends ManagerPackage {
         if (!requireDocument())
             return;
 
-        if (!materialDocumentBranch.write(document)) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_WRITTEN + document.getMaterialName());
+        if (!materialDocumentBranch.write(materialDocumentInstance)) {
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_WRITTEN
+                    + materialDocumentInstance.getMaterialName());
             return;
         }
 
-        document.markSaved();
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_SAVED + document.getMaterialName());
+        materialDocumentInstance.markSaved();
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_SAVED + materialDocumentInstance.getMaterialName());
     }
 
-    // The open material read again as its file holds it
     public void revertMaterial() {
 
         if (!requireDocument())
             return;
 
-        MaterialDocumentStruct read = materialDocumentBranch.read(document.getMaterialName());
+        MaterialDocumentInstance readMaterialDocumentInstance =
+                materialDocumentBranch.read(materialDocumentInstance.getMaterialName());
 
-        if (read == null || !hasMaterial(read.getBaseTexture())) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_READ + document.getMaterialName());
+        if (readMaterialDocumentInstance == null || !hasMaterial(readMaterialDocumentInstance.getBaseTexture())) {
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_READ + materialDocumentInstance.getMaterialName());
             return;
         }
 
         boolean chosen = documentChosen;
 
         materialHistoryBranch.clear();
-        this.document = read;
+        this.materialDocumentInstance = readMaterialDocumentInstance;
 
         if (chosen)
-            this.selectedMaterial = read.getBaseTexture();
+            this.selectedMaterial = readMaterialDocumentInstance.getBaseTexture();
 
         changeSource();
         valueRevision++;
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_REVERTED + read.getMaterialName());
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_REVERTED + readMaterialDocumentInstance.getMaterialName());
     }
 
-    // Whether a name is the open material's, the confirmation Delete asks for
     public boolean isOpenMaterialName(String materialName) {
-        return document != null && document.getMaterialName().equals(materialName);
+        return materialDocumentInstance != null && materialDocumentInstance.getMaterialName().equals(materialName);
     }
 
-    // The open material's file removed and the material closed, its base staying the texture chosen
     public void deleteMaterial() {
 
         if (!requireDocument())
             return;
 
-        String materialName = document.getMaterialName();
+        String materialName = materialDocumentInstance.getMaterialName();
 
         if (!materialDocumentBranch.delete(materialName)) {
-            setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NOT_DELETED + materialName);
+            setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NOT_DELETED + materialName);
             return;
         }
 
         materialHistoryBranch.clear();
-        this.document = null;
+        this.materialDocumentInstance = null;
         this.documentChosen = false;
         changeSource();
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_DELETED + materialName);
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_DELETED + materialName);
     }
 
     // Exchange \\
 
-    // Every map of the open material written as a PNG in the workspace's Exports folder, as a texturing tool exports
-    // a material's channels
     public void exportMaterial() {
 
         if (!requireDocument())
             return;
 
         File folder = resolveExportFolder();
-        int written = materialSampleBranch.export(document, folder, document.getMaterialName());
+        int written =
+                materialSampleBranch
+                .export(materialDocumentInstance, folder, materialDocumentInstance.getMaterialName());
 
         setStatusMessage(written == EngineSetting.INDEX_NOT_FOUND
-                ? EditorSetting.IMAGE_EXPORT_MESSAGE_NOT_WRITTEN + document.getMaterialName()
-                : EditorSetting.IMAGE_EXPORT_MESSAGE_WRITTEN + written + EditorSetting.IMAGE_EXPORT_MESSAGE_TO
+                ? ImageEditorSetting.IMAGE_EXPORT_MESSAGE_NOT_WRITTEN + materialDocumentInstance.getMaterialName()
+                : ImageEditorSetting.IMAGE_EXPORT_MESSAGE_WRITTEN + written + ImageEditorSetting.IMAGE_EXPORT_MESSAGE_TO
                         + folder.getPath());
     }
 
-    // Whether the open material has exported maps to import; the status says so when it has none
     public boolean canImport() {
 
         if (!requireDocument())
@@ -544,12 +525,11 @@ public class MaterialsManager extends ManagerPackage {
         if (imageEditorManager.hasMaps(resolveExportFolder()))
             return true;
 
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_EXPORT_FIRST);
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_EXPORT_FIRST);
+
         return false;
     }
 
-    // The open material's exported maps imported into the game as a tile of the pack, baked, and cleared from the
-    // workspace, as an image's are
     public void importMaterial(String packName, String tileName) {
 
         if (!requireDocument())
@@ -559,22 +539,23 @@ public class MaterialsManager extends ManagerPackage {
     }
 
     private File resolveExportFolder() {
-        return new File(exportRoot, document.getMaterialName());
+        return new File(exportRoot, materialDocumentInstance.getMaterialName());
     }
 
-    // Whether a material is open; the status says how to open one when none is
     private boolean requireDocument() {
 
-        if (document != null)
+        if (materialDocumentInstance != null)
             return true;
 
-        setStatusMessage(EditorSetting.MATERIALS_MESSAGE_NONE_OPEN);
+        setStatusMessage(MaterialsSetting.MATERIALS_MESSAGE_NONE_OPEN);
+
         return false;
     }
 
     // Status \\
 
     private void setStatusMessage(String message) {
+
         this.statusMessage = message;
         revision++;
     }
@@ -584,55 +565,51 @@ public class MaterialsManager extends ManagerPackage {
     public ObjectArrayList<String> getPackNames() {
 
         resolvePalette();
+
         return packNames;
     }
 
     public ObjectArrayList<String> getMaterialNames(String packName) {
 
         resolvePalette();
+
         return packName2MaterialNames.get(packName);
     }
 
-    // Whether painting lays the material chosen rather than the colour: the Materials tab worked in after the Palette
     public boolean isPaintingMaterial() {
 
-        WindowInstance recent = activeWindowManager.findRecent(MaterialsContext.class, PaletteContext.class);
+        WindowInstance recentWindowInstance =
+                activeWindowManager.findRecent(MaterialsContext.class, PaletteContext.class);
 
-        return recent != null && recent.getContext() instanceof MaterialsContext;
+        return recentWindowInstance != null && recentWindowInstance.getContext() instanceof MaterialsContext;
     }
 
     public boolean hasMaterial(String materialName) {
         return textureManager.hasTexture(materialName);
     }
 
-    // The texture of the game chosen: the open material's base while it is the one chosen
     public String getSelectedMaterial() {
         return selectedMaterial;
     }
 
-    // The workspace material open, null while none is
-    public MaterialDocumentStruct getDocument() {
-        return document;
+    public MaterialDocumentInstance getDocument() {
+        return materialDocumentInstance;
     }
 
-    // The workspace material laid, null while a texture of the game is
-    public MaterialDocumentStruct getChosenDocument() {
-        return documentChosen ? document : null;
+    public MaterialDocumentInstance getChosenDocument() {
+        return documentChosen ? materialDocumentInstance : null;
     }
 
-    // A parameter of the material laid, its default for a texture of the game
     public float getParameter(int parameter) {
         return documentChosen
-                ? document.getParameter(parameter)
-                : EditorSetting.MATERIALS_PARAMETER_DEFAULT[parameter];
+                ? materialDocumentInstance.getParameter(parameter)
+                : MaterialsSetting.MATERIALS_PARAMETER_DEFAULT[parameter];
     }
 
-    // The name of the material laid: the open material's, or the texture's
     public String getChosenName() {
-        return documentChosen ? document.getMaterialName() : selectedMaterial;
+        return documentChosen ? materialDocumentInstance.getMaterialName() : selectedMaterial;
     }
 
-    // What the last file action reported, empty since the choice last changed
     public String getStatusMessage() {
         return statusMessage;
     }

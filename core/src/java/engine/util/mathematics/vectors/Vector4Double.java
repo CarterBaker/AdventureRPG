@@ -142,10 +142,6 @@ public class Vector4Double extends EngineUtility {
         return Math.sqrt(x * x + y * y + z * z + w * w);
     }
 
-    public double lengthSquared() {
-        return x * x + y * y + z * z + w * w;
-    }
-
     public Vector4Double normalize() {
 
         double len = length();
@@ -190,9 +186,4 @@ public class Vector4Double extends EngineUtility {
         return "Vector4Double(" + x + ", " + y + ", " + z + ", " + w + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
-    }
 }

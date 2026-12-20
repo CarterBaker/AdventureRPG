@@ -78,10 +78,6 @@ public class AnimationClipData extends DataPackage {
         return getBoneTrack(boneIndex) != null;
     }
 
-    public int getBoneTrackCount() {
-        return boneTracks.length;
-    }
-
     public int getMorphTrackCount() {
         return morphTracks.length;
     }

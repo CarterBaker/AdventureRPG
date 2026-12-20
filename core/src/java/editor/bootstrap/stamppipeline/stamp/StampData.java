@@ -39,16 +39,16 @@ public class StampData extends DataPackage {
     private final ArpgObjectStruct animationsArpg;
 
     // Mesh
-    private final RiggedMeshStruct mesh;
+    private final RiggedMeshStruct riggedMeshStruct;
     private final Vector3 boundsMin;
     private final Vector3 boundsMax;
 
     // Sockets
-    private final StampSocketStruct plug;
+    private final StampSocketStruct plugStampSocketStruct;
     private final StampSocketStruct[] sockets;
 
     // Fur
-    private final StampFurStruct fur;
+    private final StampFurStruct stampFurStruct;
 
     // Constructor \\
 
@@ -61,10 +61,10 @@ public class StampData extends DataPackage {
             ArpgArrayStruct bonesArpg,
             ArpgArrayStruct partsArpg,
             ArpgObjectStruct animationsArpg,
-            RiggedMeshStruct mesh,
-            StampSocketStruct plug,
+            RiggedMeshStruct riggedMeshStruct,
+            StampSocketStruct plugStampSocketStruct,
             StampSocketStruct[] sockets,
-            StampFurStruct fur) {
+            StampFurStruct stampFurStruct) {
 
         // Identity
         this.stampName = stampName;
@@ -81,36 +81,36 @@ public class StampData extends DataPackage {
         this.animationsArpg = animationsArpg;
 
         // Mesh
-        this.mesh = mesh;
+        this.riggedMeshStruct = riggedMeshStruct;
         this.boundsMin = new Vector3();
         this.boundsMax = new Vector3();
         resolveBounds();
 
         // Sockets
-        this.plug = plug;
+        this.plugStampSocketStruct = plugStampSocketStruct;
         this.sockets = sockets;
 
         // Fur
-        this.fur = fur;
+        this.stampFurStruct = stampFurStruct;
     }
 
     private void resolveBounds() {
 
-        if (mesh.getVertexCount() == 0)
+        if (riggedMeshStruct.getVertexCount() == 0)
             return;
 
-        boundsMin.set(mesh.getX(0), mesh.getY(0), mesh.getZ(0));
+        boundsMin.set(riggedMeshStruct.getX(0), riggedMeshStruct.getY(0), riggedMeshStruct.getZ(0));
         boundsMax.set(boundsMin);
 
-        for (int v = 1; v < mesh.getVertexCount(); v++) {
+        for (int v = 1; v < riggedMeshStruct.getVertexCount(); v++) {
             boundsMin.set(
-                    Math.min(boundsMin.x, mesh.getX(v)),
-                    Math.min(boundsMin.y, mesh.getY(v)),
-                    Math.min(boundsMin.z, mesh.getZ(v)));
+                    Math.min(boundsMin.x, riggedMeshStruct.getX(v)),
+                    Math.min(boundsMin.y, riggedMeshStruct.getY(v)),
+                    Math.min(boundsMin.z, riggedMeshStruct.getZ(v)));
             boundsMax.set(
-                    Math.max(boundsMax.x, mesh.getX(v)),
-                    Math.max(boundsMax.y, mesh.getY(v)),
-                    Math.max(boundsMax.z, mesh.getZ(v)));
+                    Math.max(boundsMax.x, riggedMeshStruct.getX(v)),
+                    Math.max(boundsMax.y, riggedMeshStruct.getY(v)),
+                    Math.max(boundsMax.z, riggedMeshStruct.getZ(v)));
         }
     }
 
@@ -149,7 +149,7 @@ public class StampData extends DataPackage {
     }
 
     public RiggedMeshStruct getMesh() {
-        return mesh;
+        return riggedMeshStruct;
     }
 
     public Vector3 getBoundsMin() {
@@ -161,11 +161,11 @@ public class StampData extends DataPackage {
     }
 
     public boolean hasPlug() {
-        return plug != null;
+        return plugStampSocketStruct != null;
     }
 
     public StampSocketStruct getPlug() {
-        return plug;
+        return plugStampSocketStruct;
     }
 
     public int getSocketCount() {
@@ -177,10 +177,10 @@ public class StampData extends DataPackage {
     }
 
     public boolean hasFur() {
-        return fur != null;
+        return stampFurStruct != null;
     }
 
     public StampFurStruct getFur() {
-        return fur;
+        return stampFurStruct;
     }
 }

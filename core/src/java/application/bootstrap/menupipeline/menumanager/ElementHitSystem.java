@@ -2,19 +2,19 @@ package application.bootstrap.menupipeline.menumanager;
 
 import java.lang.reflect.Method;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementHandle;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.element.ElementStateStruct;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menulist.MenuListHandle;
-import application.bootstrap.menupipeline.util.StackDirection;
+import application.bootstrap.menupipeline.element.StackDirection;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import engine.input.Buttons;
 import engine.input.Input;
 import engine.root.ContextPackage;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.settings.KeyBindings;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -23,14 +23,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ElementHitSystem extends SystemPackage {
 
     /*
-     * Hover, click, drag and scroll dispatch across the hovered windows in
-     * priority order; the first hit wins. Callbacks name a class and method in
-     * menu ARPG and are resolved once, then invoked on the instance registered
-     * in the clicked window's context, inside that context's crash boundary. A
-     * method receives whichever of String, MenuInstance, WindowInstance and
-     * ElementInstance it declares. Actions run from outside a menu, such as a
-     * shortcut, take the same path with no menu or element to hand over. A
-     * click on a menu that names a click cue plays it.
+     * Hover, click, drag and scroll dispatch across the hovered windows in priority order; the first hit wins.
+     * Callbacks name a class and method in menu ARPG and are resolved once, then invoked on the instance registered in
+     * the clicked window's context, inside that context's crash boundary. A method receives whichever of String,
+     * MenuInstance, WindowInstance and ElementInstance it declares. Actions run from outside a menu, such as a
+     * shortcut, take the same path with no menu or element to hand over. A click on a menu that names a click cue plays
+     * it.
      */
 
     // Internal
@@ -38,53 +36,55 @@ public class ElementHitSystem extends SystemPackage {
     private SoundCueManager soundCueManager;
 
     // Interaction
-    private ElementInstance hoveredElement;
-    private ElementInstance pointedElement;
-    private ElementInstance draggedElement;
-    private ElementInstance openClickState;
-    private MenuInstance hoveredElementMenu;
-    private WindowInstance hoveredElementWindow;
-    private WindowInstance draggedElementWindow;
-    private WindowInstance openClickStateWindow;
+    private ElementInstance hoveredElementInstance;
+    private ElementInstance pointedElementInstance;
+    private ElementInstance draggedElementInstance;
+    private ElementInstance openClickStateElementInstance;
+    private MenuInstance hoveredElementMenuInstance;
+    private WindowInstance hoveredElementWindowInstance;
+    private WindowInstance draggedElementWindowInstance;
+    private WindowInstance openClickStateWindowInstance;
     private float collapseTolerance;
 
     // Callbacks
-    private Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String, ResolvedCallback>> actionClass2Callbacks;
+    private Object2ObjectOpenHashMap<String, Object2ObjectOpenHashMap<String,
+            ResolvedCallbackStruct>> actionClass2Callbacks;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.collapseTolerance = EngineSetting.DROPDOWN_COLLAPSE_TOLERANCE;
+
+        this.collapseTolerance = MenuSetting.DROPDOWN_COLLAPSE_TOLERANCE;
         this.actionClass2Callbacks = new Object2ObjectOpenHashMap<>();
     }
 
     @Override
     protected void get() {
+
         this.inputManager = get(InputManager.class);
         this.soundCueManager = get(SoundCueManager.class);
     }
 
-    // Entry Point \\
+    // Raycast \\
 
     public void updateRaycast(ObjectArrayList<WindowInstance> hoveredWindows) {
 
-        // A latched drag polls the window it started on, whatever hover or focus do
-        if (draggedElement != null) {
+        if (draggedElementInstance != null) {
 
-            Input rawInput = inputManager.getRawInput(draggedElementWindow);
+            Input rawInput = inputManager.getRawInput(draggedElementWindowInstance);
 
             if (rawInput.isMouseDown(Buttons.LEFT)) {
                 executeCallback(
-                        draggedElement.getEffectiveOnDragClass(),
-                        draggedElement.getEffectiveOnDragMethod(),
-                        draggedElement.getEffectiveOnDragArg(),
-                        null, draggedElementWindow, draggedElement);
+                        draggedElementInstance.getEffectiveOnDragClass(),
+                        draggedElementInstance.getEffectiveOnDragMethod(),
+                        draggedElementInstance.getEffectiveOnDragArg(),
+                        null, draggedElementWindowInstance, draggedElementInstance);
                 return;
             }
 
-            draggedElement = null;
-            draggedElementWindow = null;
+            draggedElementInstance = null;
+            draggedElementWindowInstance = null;
         }
 
         if (hoveredWindows.isEmpty()) {
@@ -97,51 +97,47 @@ public class ElementHitSystem extends SystemPackage {
         checkClickStateCollapse(hoveredWindows);
         updateScroll(hoveredWindows);
 
-        // Check for a primary click — use the highest-priority hovered window
-        // as the authority. If nothing is clicked, nothing to dispatch.
         if (!inputManager.bindingClicked(KeyBindings.PRIMARY, hoveredWindows.get(0)))
             return;
 
-        // Latch drag on the frame primary is first pressed over a draggable
-        // element. The window it was hovered on at this exact moment is
-        // remembered for the gesture's whole duration.
-        if (hoveredElement != null && hoveredElement.hasOnDrag()) {
-            draggedElement = hoveredElement;
-            draggedElementWindow = hoveredElementWindow;
+        if (hoveredElementInstance != null && hoveredElementInstance.hasOnDrag()) {
+            draggedElementInstance = hoveredElementInstance;
+            draggedElementWindowInstance = hoveredElementWindowInstance;
             return;
         }
 
-        // Click dispatch — iterate windows in priority order. First element
-        // hit across any window's menus consumes the click.
         for (int i = 0; i < hoveredWindows.size(); i++) {
 
-            WindowInstance window = hoveredWindows.get(i);
-            MenuListHandle menuList = window.getMenuListHandle();
+            WindowInstance windowInstance = hoveredWindows.get(i);
+            MenuListHandle menuListHandle = windowInstance.getMenuListHandle();
 
-            if (!menuList.isRaycastLocked())
+            if (!menuListHandle.isRaycastLocked())
                 continue;
 
-            float mx = inputManager.getHoverMouseX(window);
-            float my = inputManager.getHoverMouseY(window);
+            float mx = inputManager.getHoverMouseX(windowInstance);
+            float my = inputManager.getHoverMouseY(windowInstance);
 
-            ObjectArrayList<MenuInstance> menus = menuList.getMenus();
+            ObjectArrayList<MenuInstance> menus = menuListHandle.getMenus();
 
             for (int j = menus.size() - 1; j >= 0; j--) {
-                MenuInstance menu = menus.get(j);
-                if (!menu.isVisible())
+                MenuInstance menuInstance = menus.get(j);
+
+                if (!menuInstance.isVisible())
                     continue;
-                if (hitTestElements(menu.getElements(), mx, my,
-                        0, 0, window.getWidth(), window.getHeight(), menu))
+
+                if (hitTestElements(menuInstance.getElements(), mx, my,
+                        0, 0, windowInstance.getWidth(), windowInstance.getHeight(), menuInstance))
                     return;
             }
         }
     }
 
     public void resetPressed() {
-        this.openClickState = null;
-        this.openClickStateWindow = null;
-        this.draggedElement = null;
-        this.draggedElementWindow = null;
+
+        this.openClickStateElementInstance = null;
+        this.openClickStateWindowInstance = null;
+        this.draggedElementInstance = null;
+        this.draggedElementWindowInstance = null;
         clearHover();
     }
 
@@ -149,116 +145,142 @@ public class ElementHitSystem extends SystemPackage {
 
     private void updateHover(ObjectArrayList<WindowInstance> hoveredWindows) {
 
-        // Walk windows in priority order — first element hit across any window wins.
-        ElementInstance nextElement = null;
-        ElementInstance nextPointed = null;
-        MenuInstance nextMenu = null;
-        WindowInstance nextWindow = null;
+        ElementInstance nextElementInstance = null;
+        ElementInstance nextPointedElementInstance = null;
+        MenuInstance nextMenuInstance = null;
+        WindowInstance nextWindowInstance = null;
 
         outer: for (int i = 0; i < hoveredWindows.size(); i++) {
 
-            WindowInstance window = hoveredWindows.get(i);
-            MenuListHandle menuList = window.getMenuListHandle();
+            WindowInstance windowInstance = hoveredWindows.get(i);
+            MenuListHandle menuListHandle = windowInstance.getMenuListHandle();
 
-            if (!menuList.isRaycastLocked())
+            if (!menuListHandle.isRaycastLocked())
                 continue;
 
-            float mx = inputManager.getHoverMouseX(window);
-            float my = inputManager.getHoverMouseY(window);
+            float mx = inputManager.getHoverMouseX(windowInstance);
+            float my = inputManager.getHoverMouseY(windowInstance);
 
-            ObjectArrayList<MenuInstance> menus = menuList.getMenus();
+            ObjectArrayList<MenuInstance> menus = menuListHandle.getMenus();
 
             for (int j = menus.size() - 1; j >= 0; j--) {
-                MenuInstance menu = menus.get(j);
-                if (!menu.isVisible())
+                MenuInstance menuInstance = menus.get(j);
+
+                if (!menuInstance.isVisible())
                     continue;
-                ElementInstance hit = hoverTestElements(
-                        menu.getElements(), mx, my, 0, 0, window.getWidth(), window.getHeight());
-                if (hit != null) {
-                    nextElement = hit;
-                    nextPointed = pointTestElements(
-                            menu.getElements(), mx, my, 0, 0, window.getWidth(), window.getHeight());
-                    nextMenu = menu;
-                    nextWindow = window;
+
+                ElementInstance hitElementInstance = hoverTestElements(
+                        menuInstance.getElements(), mx, my, 0, 0, windowInstance.getWidth(),
+                        windowInstance.getHeight());
+
+                if (hitElementInstance != null) {
+                    nextElementInstance = hitElementInstance;
+                    nextPointedElementInstance = pointTestElements(
+                            menuInstance.getElements(), mx, my, 0, 0, windowInstance.getWidth(),
+                            windowInstance.getHeight());
+                    nextMenuInstance = menuInstance;
+                    nextWindowInstance = windowInstance;
                     break outer;
                 }
             }
         }
 
-        pointElement(nextPointed);
+        pointElement(nextPointedElementInstance);
 
-        if (nextElement == hoveredElement)
+        if (nextElementInstance == hoveredElementInstance)
             return;
 
-        if (hoveredElement != null)
+        if (hoveredElementInstance != null)
             fireHoverExit();
 
-        if (nextElement == null)
+        if (nextElementInstance == null)
             return;
 
-        hoveredElement = nextElement;
-        hoveredElementMenu = nextMenu;
-        hoveredElementWindow = nextWindow;
-        hoveredElement.setHovered(true);
+        hoveredElementInstance = nextElementInstance;
+        hoveredElementMenuInstance = nextMenuInstance;
+        hoveredElementWindowInstance = nextWindowInstance;
+        hoveredElementInstance.setHovered(true);
 
-        ElementStateStruct enterState = hoveredElement.getHandle().getHoverEnterState();
-        if (enterState != null) {
-            hoveredElement.setActiveHoverState(enterState);
-            if (enterState.hasAction())
-                executeCallback(enterState.getActionClass(), enterState.getActionMethod(),
-                        enterState.getActionArg(), hoveredElementMenu, hoveredElementWindow, hoveredElement);
+        ElementStateStruct enterElementStateStruct = hoveredElementInstance.getHandle().getHoverEnterState();
+
+        if (enterElementStateStruct != null) {
+            hoveredElementInstance.setActiveHoverState(enterElementStateStruct);
+
+            if (enterElementStateStruct.hasAction())
+                executeCallback(enterElementStateStruct.getActionClass(), enterElementStateStruct.getActionMethod(),
+                        enterElementStateStruct.getActionArg(), hoveredElementMenuInstance,
+                        hoveredElementWindowInstance, hoveredElementInstance);
         }
 
         // Immediately transition to hoverState if defined
-        ElementStateStruct hoverState = hoveredElement.getHandle().getHoverState();
-        if (hoverState != null)
-            hoveredElement.setActiveHoverState(hoverState);
+        ElementStateStruct hoverElementStateStruct = hoveredElementInstance.getHandle().getHoverState();
+
+        if (hoverElementStateStruct != null)
+            hoveredElementInstance.setActiveHoverState(hoverElementStateStruct);
     }
 
     private void fireHoverExit() {
-        ElementStateStruct exitState = hoveredElement.getHandle().getHoverExitState();
-        if (exitState != null) {
-            hoveredElement.setActiveHoverState(exitState);
-            if (exitState.hasAction())
-                executeCallback(exitState.getActionClass(), exitState.getActionMethod(),
-                        exitState.getActionArg(), hoveredElementMenu, hoveredElementWindow, hoveredElement);
+
+        ElementStateStruct exitElementStateStruct = hoveredElementInstance.getHandle().getHoverExitState();
+
+        if (exitElementStateStruct != null) {
+            hoveredElementInstance.setActiveHoverState(exitElementStateStruct);
+
+            if (exitElementStateStruct.hasAction())
+                executeCallback(exitElementStateStruct.getActionClass(), exitElementStateStruct.getActionMethod(),
+                        exitElementStateStruct.getActionArg(), hoveredElementMenuInstance, hoveredElementWindowInstance,
+                        hoveredElementInstance);
         }
-        hoveredElement.setHovered(false);
-        hoveredElement = null;
-        hoveredElementMenu = null;
-        hoveredElementWindow = null;
+
+        hoveredElementInstance.setHovered(false);
+        hoveredElementInstance = null;
+        hoveredElementMenuInstance = null;
+        hoveredElementWindowInstance = null;
     }
 
     private void fireOnHoverPerFrame() {
-        if (hoveredElement == null)
+
+        if (hoveredElementInstance == null)
             return;
-        ElementStateStruct hoverState = hoveredElement.getHandle().getHoverState();
-        if (hoverState == null)
+
+        ElementStateStruct hoverElementStateStruct = hoveredElementInstance.getHandle().getHoverState();
+
+        if (hoverElementStateStruct == null)
             return;
-        hoveredElement.setActiveHoverState(hoverState);
-        if (hoverState.hasAction())
-            executeCallback(hoverState.getActionClass(), hoverState.getActionMethod(),
-                    hoverState.getActionArg(), hoveredElementMenu, hoveredElementWindow, hoveredElement);
+
+        hoveredElementInstance.setActiveHoverState(hoverElementStateStruct);
+
+        if (hoverElementStateStruct.hasAction())
+            executeCallback(hoverElementStateStruct.getActionClass(), hoverElementStateStruct.getActionMethod(),
+                    hoverElementStateStruct.getActionArg(), hoveredElementMenuInstance, hoveredElementWindowInstance,
+                    hoveredElementInstance);
     }
 
     private void clearHover() {
+
         pointElement(null);
-        if (hoveredElement == null)
+
+        if (hoveredElementInstance == null)
             return;
-        hoveredElement.clearActiveHoverState();
-        hoveredElement.setHovered(false);
-        hoveredElement = null;
-        hoveredElementMenu = null;
-        hoveredElementWindow = null;
+
+        hoveredElementInstance.clearActiveHoverState();
+        hoveredElementInstance.setHovered(false);
+        hoveredElementInstance = null;
+        hoveredElementMenuInstance = null;
+        hoveredElementWindowInstance = null;
     }
 
     public void clearHoverIfWindowChanged(ObjectArrayList<WindowInstance> hoveredWindows) {
-        if (hoveredElement == null)
+
+        if (hoveredElementInstance == null)
             return;
-        if (draggedElement != null)
+
+        if (draggedElementInstance != null)
             return;
-        if (hoveredWindows.contains(hoveredElementWindow))
+
+        if (hoveredWindows.contains(hoveredElementWindowInstance))
             return;
+
         pointElement(null);
         fireHoverExit();
     }
@@ -266,37 +288,37 @@ public class ElementHitSystem extends SystemPackage {
     // Scroll \\
 
     private void updateScroll(ObjectArrayList<WindowInstance> hoveredWindows) {
-
         for (int i = 0; i < hoveredWindows.size(); i++) {
 
-            WindowInstance window = hoveredWindows.get(i);
-            MenuListHandle menuList = window.getMenuListHandle();
+            WindowInstance windowInstance = hoveredWindows.get(i);
+            MenuListHandle menuListHandle = windowInstance.getMenuListHandle();
 
-            if (!menuList.isRaycastLocked())
+            if (!menuListHandle.isRaycastLocked())
                 continue;
 
-            float wheel = inputManager.getRawInput(window).getScrollY();
+            float wheel = inputManager.getRawInput(windowInstance).getScrollY();
 
             if (wheel == 0f)
                 continue;
 
-            float mx = inputManager.getHoverMouseX(window);
-            float my = inputManager.getHoverMouseY(window);
+            float mx = inputManager.getHoverMouseX(windowInstance);
+            float my = inputManager.getHoverMouseY(windowInstance);
 
-            ObjectArrayList<MenuInstance> menus = menuList.getMenus();
+            ObjectArrayList<MenuInstance> menus = menuListHandle.getMenus();
 
             for (int j = menus.size() - 1; j >= 0; j--) {
 
-                MenuInstance menu = menus.get(j);
+                MenuInstance menuInstance = menus.get(j);
 
-                if (!menu.isVisible())
+                if (!menuInstance.isVisible())
                     continue;
 
-                ElementInstance scrollable = scrollTestElements(
-                        menu.getElements(), mx, my, 0, 0, window.getWidth(), window.getHeight());
+                ElementInstance scrollableElementInstance = scrollTestElements(
+                        menuInstance.getElements(), mx, my, 0, 0, windowInstance.getWidth(),
+                        windowInstance.getHeight());
 
-                if (scrollable != null) {
-                    scrollElement(scrollable, wheel * EngineSetting.MENU_SCROLL_PIXELS);
+                if (scrollableElementInstance != null) {
+                    scrollElement(scrollableElementInstance, wheel * MenuSetting.MENU_SCROLL_PIXELS);
                     return;
                 }
             }
@@ -311,55 +333,59 @@ public class ElementHitSystem extends SystemPackage {
 
         for (int i = elements.size() - 1; i >= 0; i--) {
 
-            ElementInstance element = elements.get(i);
+            ElementInstance elementInstance = elements.get(i);
 
-            if (element.hasChildren()) {
+            if (elementInstance.hasChildren()) {
                 float cl = clipLeft, ct = clipTop, cr = clipRight, cb = clipBottom;
-                if (element.getElementData().isMask()) {
-                    cl = Math.max(cl, element.getComputedLeft());
-                    ct = Math.max(ct, element.getComputedTop());
-                    cr = Math.min(cr, element.getComputedLeft() + element.getComputedW());
-                    cb = Math.min(cb, element.getComputedTop() + element.getComputedH());
+
+                if (elementInstance.getElementData().isMask()) {
+                    cl = Math.max(cl, elementInstance.getComputedLeft());
+                    ct = Math.max(ct, elementInstance.getComputedTop());
+                    cr = Math.min(cr, elementInstance.getComputedLeft() + elementInstance.getComputedW());
+                    cb = Math.min(cb, elementInstance.getComputedTop() + elementInstance.getComputedH());
                 }
-                ElementInstance childHit = scrollTestElements(
-                        element.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
-                if (childHit != null)
-                    return childHit;
+
+                ElementInstance childHitElementInstance = scrollTestElements(
+                        elementInstance.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
+
+                if (childHitElementInstance != null)
+                    return childHitElementInstance;
             }
 
-            if (!element.getElementData().isScrollable())
+            if (!elementInstance.getElementData().isScrollable())
                 continue;
+
             if (mouseX < clipLeft || mouseX > clipRight || mouseY < clipTop || mouseY > clipBottom)
                 continue;
-            if (isHit(element, mouseX, mouseY))
-                return element;
+
+            if (isHit(elementInstance, mouseX, mouseY))
+                return elementInstance;
         }
 
         return null;
     }
 
-    private void scrollElement(ElementInstance element, float distance) {
-
-        if (element.getElementData().getStackDirection() == StackDirection.VERTICAL)
-            element.setScrollY(element.getScrollY() - distance);
+    private void scrollElement(ElementInstance elementInstance, float distance) {
+        if (elementInstance.getElementData().getStackDirection() == StackDirection.VERTICAL)
+            elementInstance.setScrollY(elementInstance.getScrollY() - distance);
         else
-            element.setScrollX(element.getScrollX() - distance);
+            elementInstance.setScrollX(elementInstance.getScrollX() - distance);
     }
 
     // Point \\
 
-    private void pointElement(ElementInstance element) {
+    private void pointElement(ElementInstance elementInstance) {
 
-        if (element == pointedElement)
+        if (elementInstance == pointedElementInstance)
             return;
 
-        if (pointedElement != null)
-            pointedElement.setPointed(false);
+        if (pointedElementInstance != null)
+            pointedElementInstance.setPointed(false);
 
-        pointedElement = element;
+        pointedElementInstance = elementInstance;
 
-        if (pointedElement != null)
-            pointedElement.setPointed(true);
+        if (pointedElementInstance != null)
+            pointedElementInstance.setPointed(true);
     }
 
     private ElementInstance pointTestElements(
@@ -370,55 +396,66 @@ public class ElementHitSystem extends SystemPackage {
 
         for (int i = elements.size() - 1; i >= 0; i--) {
 
-            ElementInstance element = elements.get(i);
+            ElementInstance elementInstance = elements.get(i);
 
-            if (element.hasChildren()) {
+            if (elementInstance.hasChildren()) {
                 float cl = clipLeft, ct = clipTop, cr = clipRight, cb = clipBottom;
-                if (element.getElementData().isMask()) {
-                    cl = Math.max(cl, element.getComputedLeft());
-                    ct = Math.max(ct, element.getComputedTop());
-                    cr = Math.min(cr, element.getComputedLeft() + element.getComputedW());
-                    cb = Math.min(cb, element.getComputedTop() + element.getComputedH());
+
+                if (elementInstance.getElementData().isMask()) {
+                    cl = Math.max(cl, elementInstance.getComputedLeft());
+                    ct = Math.max(ct, elementInstance.getComputedTop());
+                    cr = Math.min(cr, elementInstance.getComputedLeft() + elementInstance.getComputedW());
+                    cb = Math.min(cb, elementInstance.getComputedTop() + elementInstance.getComputedH());
                 }
-                ElementInstance childHit = pointTestElements(
-                        element.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
-                if (childHit != null)
-                    return childHit;
+
+                ElementInstance childHitElementInstance = pointTestElements(
+                        elementInstance.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
+
+                if (childHitElementInstance != null)
+                    return childHitElementInstance;
             }
 
-            if (element.isClickExpanded() && element.hasClickStateChildren()) {
-                ElementInstance childHit = pointTestElements(
-                        element.getClickStateChildren(), mouseX, mouseY,
+            if (elementInstance.isClickExpanded() && elementInstance.hasClickStateChildren()) {
+                ElementInstance childHitElementInstance = pointTestElements(
+                        elementInstance.getClickStateChildren(), mouseX, mouseY,
                         clipLeft, clipTop, clipRight, clipBottom);
-                if (childHit != null)
-                    return childHit;
+
+                if (childHitElementInstance != null)
+                    return childHitElementInstance;
             }
 
-            if (element.hasActiveHoverState()) {
-                ElementInstance activeRoot = resolveActiveHoverRoot(element);
-                if (activeRoot != null) {
-                    ElementInstance childHit = pointTestElements(
-                            activeRoot.getChildren(), mouseX, mouseY,
+            if (elementInstance.hasActiveHoverState()) {
+                ElementInstance activeRootElementInstance = resolveActiveHoverRoot(elementInstance);
+
+                if (activeRootElementInstance != null) {
+                    ElementInstance childHitElementInstance = pointTestElements(
+                            activeRootElementInstance.getChildren(), mouseX, mouseY,
                             clipLeft, clipTop, clipRight, clipBottom);
-                    if (childHit != null)
-                        return childHit;
+
+                    if (childHitElementInstance != null)
+                        return childHitElementInstance;
                 }
-                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(element);
+
+                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(elementInstance);
+
                 if (activeChildren != null && !activeChildren.isEmpty()) {
-                    ElementInstance childHit = pointTestElements(
+                    ElementInstance childHitElementInstance = pointTestElements(
                             activeChildren, mouseX, mouseY,
                             clipLeft, clipTop, clipRight, clipBottom);
-                    if (childHit != null)
-                        return childHit;
+
+                    if (childHitElementInstance != null)
+                        return childHitElementInstance;
                 }
             }
 
-            if (!element.getElementData().hasHoverColor())
+            if (!elementInstance.getElementData().hasHoverColor())
                 continue;
+
             if (mouseX < clipLeft || mouseX > clipRight || mouseY < clipTop || mouseY > clipBottom)
                 continue;
-            if (isHit(element, mouseX, mouseY))
-                return element;
+
+            if (isHit(elementInstance, mouseX, mouseY))
+                return elementInstance;
         }
 
         return null;
@@ -434,209 +471,251 @@ public class ElementHitSystem extends SystemPackage {
 
         for (int i = elements.size() - 1; i >= 0; i--) {
 
-            ElementInstance element = elements.get(i);
+            ElementInstance elementInstance = elements.get(i);
 
-            if (element.hasChildren()) {
+            if (elementInstance.hasChildren()) {
                 float cl = clipLeft, ct = clipTop, cr = clipRight, cb = clipBottom;
-                if (element.getElementData().isMask()) {
-                    cl = Math.max(cl, element.getComputedLeft());
-                    ct = Math.max(ct, element.getComputedTop());
-                    cr = Math.min(cr, element.getComputedLeft() + element.getComputedW());
-                    cb = Math.min(cb, element.getComputedTop() + element.getComputedH());
+
+                if (elementInstance.getElementData().isMask()) {
+                    cl = Math.max(cl, elementInstance.getComputedLeft());
+                    ct = Math.max(ct, elementInstance.getComputedTop());
+                    cr = Math.min(cr, elementInstance.getComputedLeft() + elementInstance.getComputedW());
+                    cb = Math.min(cb, elementInstance.getComputedTop() + elementInstance.getComputedH());
                 }
-                ElementInstance childHit = hoverTestElements(
-                        element.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
-                if (childHit != null)
-                    return childHit;
+
+                ElementInstance childHitElementInstance = hoverTestElements(
+                        elementInstance.getChildren(), mouseX, mouseY, cl, ct, cr, cb);
+
+                if (childHitElementInstance != null)
+                    return childHitElementInstance;
             }
 
-            if (element.isClickExpanded() && element.hasClickStateChildren()) {
-                ElementInstance childHit = hoverTestElements(
-                        element.getClickStateChildren(), mouseX, mouseY,
+            if (elementInstance.isClickExpanded() && elementInstance.hasClickStateChildren()) {
+                ElementInstance childHitElementInstance = hoverTestElements(
+                        elementInstance.getClickStateChildren(), mouseX, mouseY,
                         clipLeft, clipTop, clipRight, clipBottom);
-                if (childHit != null)
-                    return childHit;
+
+                if (childHitElementInstance != null)
+                    return childHitElementInstance;
             }
 
-            if (element.hasActiveHoverState()) {
-                ElementInstance activeRoot = resolveActiveHoverRoot(element);
-                if (activeRoot != null) {
-                    if (isHit(activeRoot, mouseX, mouseY)
+            if (elementInstance.hasActiveHoverState()) {
+                ElementInstance activeRootElementInstance = resolveActiveHoverRoot(elementInstance);
+
+                if (activeRootElementInstance != null) {
+                    if (isHit(activeRootElementInstance, mouseX, mouseY)
                             && mouseX >= clipLeft && mouseX <= clipRight
                             && mouseY >= clipTop && mouseY <= clipBottom)
-                        return element;
-                    ElementInstance childHit = hoverTestElements(
-                            activeRoot.getChildren(), mouseX, mouseY,
+                        return elementInstance;
+
+                    ElementInstance childHitElementInstance = hoverTestElements(
+                            activeRootElementInstance.getChildren(), mouseX, mouseY,
                             clipLeft, clipTop, clipRight, clipBottom);
-                    if (childHit != null)
-                        return element;
+
+                    if (childHitElementInstance != null)
+                        return elementInstance;
                 }
-                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(element);
+
+                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(elementInstance);
+
                 if (activeChildren != null && !activeChildren.isEmpty()) {
-                    ElementInstance childHit = hoverTestElements(
+                    ElementInstance childHitElementInstance = hoverTestElements(
                             activeChildren, mouseX, mouseY,
                             clipLeft, clipTop, clipRight, clipBottom);
-                    if (childHit != null)
-                        return element;
+
+                    if (childHitElementInstance != null)
+                        return elementInstance;
                 }
             }
 
-            if (!element.isHoverable())
+            if (!elementInstance.isHoverable())
                 continue;
+
             if (mouseX < clipLeft || mouseX > clipRight || mouseY < clipTop || mouseY > clipBottom)
                 continue;
-            if (isHit(element, mouseX, mouseY))
-                return element;
+
+            if (isHit(elementInstance, mouseX, mouseY))
+                return elementInstance;
         }
 
         return null;
     }
 
-    // Hit Test (click) \\
+    // Click Test \\
 
     private boolean hitTestElements(
             ObjectArrayList<ElementInstance> elements,
             float mouseX, float mouseY,
             float clipLeft, float clipTop,
             float clipRight, float clipBottom,
-            MenuInstance menu) {
+            MenuInstance menuInstance) {
 
         for (int i = elements.size() - 1; i >= 0; i--) {
 
-            ElementInstance element = elements.get(i);
+            ElementInstance elementInstance = elements.get(i);
 
-            if (element.hasChildren()) {
+            if (elementInstance.hasChildren()) {
                 float cl = clipLeft, ct = clipTop, cr = clipRight, cb = clipBottom;
-                if (element.getElementData().isMask()) {
-                    cl = Math.max(cl, element.getComputedLeft());
-                    ct = Math.max(ct, element.getComputedTop());
-                    cr = Math.min(cr, element.getComputedLeft() + element.getComputedW());
-                    cb = Math.min(cb, element.getComputedTop() + element.getComputedH());
+
+                if (elementInstance.getElementData().isMask()) {
+                    cl = Math.max(cl, elementInstance.getComputedLeft());
+                    ct = Math.max(ct, elementInstance.getComputedTop());
+                    cr = Math.min(cr, elementInstance.getComputedLeft() + elementInstance.getComputedW());
+                    cb = Math.min(cb, elementInstance.getComputedTop() + elementInstance.getComputedH());
                 }
-                if (hitTestElements(element.getChildren(), mouseX, mouseY,
-                        cl, ct, cr, cb, menu))
+
+                if (hitTestElements(elementInstance.getChildren(), mouseX, mouseY,
+                        cl, ct, cr, cb, menuInstance))
                     return true;
             }
 
-            if (element.isClickExpanded() && element.hasClickStateChildren()) {
-                if (hitTestElements(element.getClickStateChildren(), mouseX, mouseY,
-                        clipLeft, clipTop, clipRight, clipBottom, menu))
+            if (elementInstance.isClickExpanded() && elementInstance.hasClickStateChildren()) {
+                if (hitTestElements(elementInstance.getClickStateChildren(), mouseX, mouseY,
+                        clipLeft, clipTop, clipRight, clipBottom, menuInstance))
                     return true;
             }
 
-            if (element.hasActiveHoverState()) {
-                ElementInstance activeRoot = resolveActiveHoverRoot(element);
-                if (activeRoot != null) {
-                    if (hitTestElements(activeRoot.getChildren(), mouseX, mouseY,
-                            clipLeft, clipTop, clipRight, clipBottom, menu))
+            if (elementInstance.hasActiveHoverState()) {
+                ElementInstance activeRootElementInstance = resolveActiveHoverRoot(elementInstance);
+
+                if (activeRootElementInstance != null) {
+                    if (hitTestElements(activeRootElementInstance.getChildren(), mouseX, mouseY,
+                            clipLeft, clipTop, clipRight, clipBottom, menuInstance))
                         return true;
                 }
-                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(element);
+
+                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(elementInstance);
+
                 if (activeChildren != null && !activeChildren.isEmpty()) {
                     if (hitTestElements(activeChildren, mouseX, mouseY,
-                            clipLeft, clipTop, clipRight, clipBottom, menu))
+                            clipLeft, clipTop, clipRight, clipBottom, menuInstance))
                         return true;
                 }
             }
 
-            if (!element.hasClickState() && !element.hasAction())
+            if (!elementInstance.hasClickState() && !elementInstance.hasAction())
                 continue;
+
             if (mouseX < clipLeft || mouseX > clipRight || mouseY < clipTop || mouseY > clipBottom)
                 continue;
-            if (!isHit(element, mouseX, mouseY))
+
+            if (!isHit(elementInstance, mouseX, mouseY))
                 continue;
 
-            playClick(menu);
+            playClick(menuInstance);
 
-            if (element.hasClickState() && element.hasClickStateChildren()) {
-                toggleClickState(element, menu.getWindow());
+            if (elementInstance.hasClickState() && elementInstance.hasClickStateChildren()) {
+                toggleClickState(elementInstance, menuInstance.getWindow());
                 return true;
             }
 
             executeCallback(
-                    element.getEffectiveActionClass(),
-                    element.getEffectiveActionMethod(),
-                    element.getEffectiveActionArg(),
-                    menu, menu.getWindow(), element);
+                    elementInstance.getEffectiveActionClass(),
+                    elementInstance.getEffectiveActionMethod(),
+                    elementInstance.getEffectiveActionArg(),
+                    menuInstance, menuInstance.getWindow(), elementInstance);
             return true;
         }
 
         return false;
     }
 
-    // Active Hover State Helpers \\
+    // Hover State \\
 
-    private ElementInstance resolveActiveHoverRoot(ElementInstance element) {
-        ElementStateStruct active = element.getActiveHoverState();
-        if (active == null || !active.hasMaster())
+    private ElementInstance resolveActiveHoverRoot(ElementInstance elementInstance) {
+
+        ElementStateStruct activeElementStateStruct = elementInstance.getActiveHoverState();
+
+        if (activeElementStateStruct == null || !activeElementStateStruct.hasMaster())
             return null;
-        ElementHandle handle = element.getHandle();
-        if (active == handle.getHoverEnterState())
-            return element.getHoverEnterStateRoot();
-        if (active == handle.getHoverState())
-            return element.getHoverStateRoot();
-        if (active == handle.getHoverExitState())
-            return element.getHoverExitStateRoot();
+
+        ElementHandle elementHandle = elementInstance.getHandle();
+
+        if (activeElementStateStruct == elementHandle.getHoverEnterState())
+            return elementInstance.getHoverEnterStateRoot();
+
+        if (activeElementStateStruct == elementHandle.getHoverState())
+            return elementInstance.getHoverStateRoot();
+
+        if (activeElementStateStruct == elementHandle.getHoverExitState())
+            return elementInstance.getHoverExitStateRoot();
+
         return null;
     }
 
-    private ObjectArrayList<ElementInstance> resolveActiveHoverChildren(ElementInstance element) {
-        ElementStateStruct active = element.getActiveHoverState();
-        if (active == null)
+    private ObjectArrayList<ElementInstance> resolveActiveHoverChildren(ElementInstance elementInstance) {
+
+        ElementStateStruct activeElementStateStruct = elementInstance.getActiveHoverState();
+
+        if (activeElementStateStruct == null)
             return null;
-        ElementHandle handle = element.getHandle();
-        if (active == handle.getHoverEnterState())
-            return element.getHoverEnterStateChildren();
-        if (active == handle.getHoverState())
-            return element.getHoverStateChildren();
-        if (active == handle.getHoverExitState())
-            return element.getHoverExitStateChildren();
+
+        ElementHandle elementHandle = elementInstance.getHandle();
+
+        if (activeElementStateStruct == elementHandle.getHoverEnterState())
+            return elementInstance.getHoverEnterStateChildren();
+
+        if (activeElementStateStruct == elementHandle.getHoverState())
+            return elementInstance.getHoverStateChildren();
+
+        if (activeElementStateStruct == elementHandle.getHoverExitState())
+            return elementInstance.getHoverExitStateChildren();
+
         return null;
     }
 
     // Sound \\
 
-    private void playClick(MenuInstance menu) {
-        soundCueManager.playCue(menu.getMenuData().getClickCueID());
+    private void playClick(MenuInstance menuInstance) {
+        soundCueManager.playCue(menuInstance.getMenuData().getClickCueID());
     }
 
     // Toggle \\
 
-    private void toggleClickState(ElementInstance element, WindowInstance window) {
-        if (openClickState != null && openClickState != element)
+    private void toggleClickState(ElementInstance elementInstance, WindowInstance windowInstance) {
+
+        if (openClickStateElementInstance != null && openClickStateElementInstance != elementInstance)
             collapseClickState();
-        boolean expanding = !element.isClickExpanded();
-        element.setClickExpanded(expanding);
-        openClickState = expanding ? element : null;
-        openClickStateWindow = expanding ? window : null;
+
+        boolean expanding = !elementInstance.isClickExpanded();
+
+        elementInstance.setClickExpanded(expanding);
+        openClickStateElementInstance = expanding ? elementInstance : null;
+        openClickStateWindowInstance = expanding ? windowInstance : null;
     }
 
     private void collapseClickState() {
-        openClickState.setClickExpanded(false);
-        openClickState = null;
-        openClickStateWindow = null;
+
+        openClickStateElementInstance.setClickExpanded(false);
+        openClickStateElementInstance = null;
+        openClickStateWindowInstance = null;
     }
 
     // Collapse \\
 
     private void checkClickStateCollapse(ObjectArrayList<WindowInstance> hoveredWindows) {
 
-        if (openClickState == null)
+        if (openClickStateElementInstance == null)
             return;
 
-        // Collapse immediately if the window owning the dropdown is no longer hovered
-        if (!hoveredWindows.contains(openClickStateWindow)) {
+        if (!hoveredWindows.contains(openClickStateWindowInstance)) {
             collapseClickState();
             return;
         }
 
-        float mouseX = inputManager.getHoverMouseX(openClickStateWindow);
-        float mouseY = inputManager.getHoverMouseY(openClickStateWindow);
+        float mouseX = inputManager.getHoverMouseX(openClickStateWindowInstance);
+        float mouseY = inputManager.getHoverMouseY(openClickStateWindowInstance);
 
-        float left = openClickState.getComputedLeft() - collapseTolerance;
-        float right = openClickState.getComputedLeft() + openClickState.getComputedW() + collapseTolerance;
-        float top = openClickState.getComputedTop() - openClickState.getClickStateContentH() - collapseTolerance;
-        float bottom = openClickState.getComputedTop() + openClickState.getComputedH() + collapseTolerance;
+        float left = openClickStateElementInstance.getComputedLeft() - collapseTolerance;
+        float right =
+                openClickStateElementInstance.getComputedLeft() + openClickStateElementInstance.getComputedW()
+                + collapseTolerance;
+        float top =
+                openClickStateElementInstance.getComputedTop() - openClickStateElementInstance.getClickStateContentH()
+                - collapseTolerance;
+        float bottom =
+                openClickStateElementInstance.getComputedTop() + openClickStateElementInstance.getComputedH()
+                + collapseTolerance;
 
         if (mouseX < left || mouseX > right || mouseY < top || mouseY > bottom)
             collapseClickState();
@@ -644,51 +723,54 @@ public class ElementHitSystem extends SystemPackage {
 
     // Callbacks \\
 
-    public void executeAction(String actionClass, String actionMethod, String actionArg, WindowInstance window) {
-        executeCallback(actionClass, actionMethod, actionArg, null, window, null);
+    public void executeAction(
+            String actionClass,
+            String actionMethod,
+            String actionArg,
+            WindowInstance windowInstance) {
+        executeCallback(actionClass, actionMethod, actionArg, null, windowInstance, null);
     }
 
-    // Resolves an action ahead of its first use, so a bad class or method fails where it is declared
     public void verifyAction(String actionClass, String actionMethod) {
-        getResolvedCallback(actionClass, actionMethod);
+        getResolvedCallbackStruct(actionClass, actionMethod);
     }
 
     private void executeCallback(
             String actionClass, String actionMethod, String actionArg,
-            MenuInstance menu, WindowInstance window, ElementInstance element) {
+            MenuInstance menuInstance, WindowInstance windowInstance, ElementInstance elementInstance) {
 
         if (actionClass == null || actionMethod == null)
             return;
 
-        ResolvedCallback callback = getResolvedCallback(actionClass, actionMethod);
-        ContextPackage context = window != null ? window.getContext() : null;
-        Object target = internal.getUnchecked(context, callback.type);
+        ResolvedCallbackStruct resolvedCallbackStruct = getResolvedCallbackStruct(actionClass, actionMethod);
+        ContextPackage context = windowInstance != null ? windowInstance.getContext() : null;
+        Object target = internal.getUnchecked(context, resolvedCallbackStruct.type);
 
-        fillArguments(callback, actionArg, menu, window, element);
-        internal.isolate(context, () -> invokeMethod(target, callback));
+        fillArguments(resolvedCallbackStruct, actionArg, menuInstance, windowInstance, elementInstance);
+        internal.isolate(context, () -> invokeMethod(target, resolvedCallbackStruct));
     }
 
-    private ResolvedCallback getResolvedCallback(String actionClass, String actionMethod) {
+    private ResolvedCallbackStruct getResolvedCallbackStruct(String actionClass, String actionMethod) {
 
-        Object2ObjectOpenHashMap<String, ResolvedCallback> method2Callback = actionClass2Callbacks.get(actionClass);
+        Object2ObjectOpenHashMap<String, ResolvedCallbackStruct> method2Callback =
+                actionClass2Callbacks.get(actionClass);
 
         if (method2Callback == null) {
             method2Callback = new Object2ObjectOpenHashMap<>();
             actionClass2Callbacks.put(actionClass, method2Callback);
         }
 
-        ResolvedCallback callback = method2Callback.get(actionMethod);
+        ResolvedCallbackStruct resolvedCallbackStruct = method2Callback.get(actionMethod);
 
-        if (callback == null) {
-            callback = resolveCallback(actionClass, actionMethod);
-            method2Callback.put(actionMethod, callback);
+        if (resolvedCallbackStruct == null) {
+            resolvedCallbackStruct = resolveCallback(actionClass, actionMethod);
+            method2Callback.put(actionMethod, resolvedCallbackStruct);
         }
 
-        return callback;
+        return resolvedCallbackStruct;
     }
 
-    private ResolvedCallback resolveCallback(String actionClass, String actionMethod) {
-
+    private ResolvedCallbackStruct resolveCallback(String actionClass, String actionMethod) {
         try {
             Class<?> type = Class.forName(actionClass);
             Method method = findCallbackMethod(type, actionMethod);
@@ -697,7 +779,7 @@ public class ElementHitSystem extends SystemPackage {
                 return throwException("No compatible method '" + actionMethod + "' on '" + actionClass
                         + "' — every parameter must be String, MenuInstance, WindowInstance or ElementInstance.");
 
-            return new ResolvedCallback(type, method);
+            return new ResolvedCallbackStruct(type, method);
         } catch (ClassNotFoundException e) {
             return throwException("Callback class not found: " + actionClass, e);
         }
@@ -728,11 +810,11 @@ public class ElementHitSystem extends SystemPackage {
     }
 
     private void fillArguments(
-            ResolvedCallback callback, String arg,
-            MenuInstance menu, WindowInstance window, ElementInstance element) {
+            ResolvedCallbackStruct resolvedCallbackStruct, String arg,
+            MenuInstance menuInstance, WindowInstance windowInstance, ElementInstance elementInstance) {
 
-        Class<?>[] paramTypes = callback.paramTypes;
-        Object[] args = callback.args;
+        Class<?>[] paramTypes = resolvedCallbackStruct.paramTypes;
+        Object[] args = resolvedCallbackStruct.args;
 
         for (int i = 0; i < paramTypes.length; i++) {
 
@@ -741,31 +823,37 @@ public class ElementHitSystem extends SystemPackage {
             if (type == String.class)
                 args[i] = arg;
             else if (type == MenuInstance.class)
-                args[i] = menu;
+                args[i] = menuInstance;
             else if (type == WindowInstance.class)
-                args[i] = window;
+                args[i] = windowInstance;
             else
-                args[i] = element;
+                args[i] = elementInstance;
         }
     }
 
-    private void invokeMethod(Object target, ResolvedCallback callback) {
-
+    private void invokeMethod(Object target, ResolvedCallbackStruct resolvedCallbackStruct) {
         try {
-            callback.method.invoke(target, callback.args);
+            resolvedCallbackStruct.method.invoke(target, resolvedCallbackStruct.args);
         } catch (Exception e) {
-            throwException("Callback failed: " + callback.method.getName(), e);
+            throwException("Callback failed: " + resolvedCallbackStruct.method.getName(), e);
         }
     }
 
-    private static final class ResolvedCallback {
+    private static final class ResolvedCallbackStruct {
 
+        /*
+         * A menu callback's class and method found once by reflection, with its parameter types and the argument array
+         * reused on every call.
+         */
+
+        // Identity
         private final Class<?> type;
         private final Method method;
         private final Class<?>[] paramTypes;
         private final Object[] args;
 
-        ResolvedCallback(Class<?> type, Method method) {
+        ResolvedCallbackStruct(Class<?> type, Method method) {
+
             this.type = type;
             this.method = method;
             this.paramTypes = method.getParameterTypes();
@@ -773,15 +861,16 @@ public class ElementHitSystem extends SystemPackage {
         }
     }
 
+    // Utility \\
+
+    private boolean isHit(ElementInstance elementInstance, float mouseX, float mouseY) {
+        return elementInstance.containsPoint(mouseX, mouseY);
+    }
+
     // Accessible \\
 
     public MenuInstance getHoveredMenu() {
-        return hoveredElementMenu;
+        return hoveredElementMenuInstance;
     }
 
-    // Util \\
-
-    private boolean isHit(ElementInstance element, float mouseX, float mouseY) {
-        return element.containsPoint(mouseX, mouseY);
-    }
 }

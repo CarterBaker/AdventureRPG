@@ -630,11 +630,4 @@ public class Lwjgl3WindowPlatform implements WindowPlatform {
         GL.setCapabilities(caps);
     }
 
-    private void syncInputForCurrentContext(long windowHandle) {
-
-        Input windowInput = application.getInputForHandle(windowHandle);
-
-        if (windowInput != null)
-            EngineContext.input = windowInput;
-    }
 }

@@ -3,6 +3,7 @@ package application.runtime.menueventsmanager.menus.music;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.performance.PerformanceInstance;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongCursorStruct;
@@ -13,7 +14,6 @@ import application.bootstrap.musicpipeline.util.SongFlattenUtility;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -201,7 +201,7 @@ public class SongbookBranch extends BranchPackage {
     // Every lane of the song that sounds a note, nested songs laid inside it counted on the lane they lie on
     private void collectPartLanes(SongData songData) {
 
-        int cursorCount = SongFlattenUtility.flatten(songData, EngineSetting.SONG_LANE_ALL, cursors);
+        int cursorCount = SongFlattenUtility.flatten(songData, MusicSetting.SONG_LANE_ALL, cursors);
 
         partLanes.clear();
 

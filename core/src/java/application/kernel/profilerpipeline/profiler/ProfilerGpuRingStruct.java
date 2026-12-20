@@ -101,10 +101,6 @@ public class ProfilerGpuRingStruct extends StructPackage {
 
     // Accessible \\
 
-    public int getSlot() {
-        return slot;
-    }
-
     public int getSlotCount() {
         return counts.length;
     }

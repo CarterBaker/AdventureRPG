@@ -1,5 +1,6 @@
 package editor.runtime.materialviewer;
 
+import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.runtime.EditorSetting;
 
 public class MaterialViewerSetting {
@@ -16,9 +17,9 @@ public class MaterialViewerSetting {
 
     // Uniforms — the maps the viewer reads, by their place in CHARACTER_PAINT_MAP_LABELS, each with its sampler
     public static final int[] SHOWN_MAPS = {
-            EditorSetting.MATERIALS_MAP_ALBEDO, EditorSetting.MATERIALS_MAP_NORMAL,
-            EditorSetting.MATERIALS_MAP_AMBIENT_OCCLUSION, EditorSetting.MATERIALS_MAP_METALLIC,
-            EditorSetting.MATERIALS_MAP_ROUGHNESS };
+            MaterialsSetting.MATERIALS_MAP_ALBEDO, MaterialsSetting.MATERIALS_MAP_NORMAL,
+            EditorSetting.MATERIALS_MAP_AMBIENT_OCCLUSION, MaterialsSetting.MATERIALS_MAP_METALLIC,
+            MaterialsSetting.MATERIALS_MAP_ROUGHNESS };
     public static final String[] UNIFORM_MAPS = {
             "u_albedoMap", "u_normalMap", "u_occlusionMap", "u_metallicMap", "u_roughnessMap" };
     public static final String UNIFORM_BASE_COLOR = "u_baseColor";

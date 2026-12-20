@@ -2,6 +2,7 @@ package editor.runtime.commandconsole.commandtree;
 
 import application.bootstrap.itempipeline.itemdefinition.ItemCategory;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -363,7 +364,7 @@ public class CommandConsoleTreeSystem extends SystemPackage {
     }
 
     private String toMarker(boolean expanded) {
-        return expanded ? EngineSetting.HIERARCHY_EXPANDED_MARKER : EngineSetting.HIERARCHY_COLLAPSED_MARKER;
+        return expanded ? MenuSetting.HIERARCHY_EXPANDED_MARKER : MenuSetting.HIERARCHY_COLLAPSED_MARKER;
     }
 
     private void setChildText(ElementInstance element, String childId, String text) {

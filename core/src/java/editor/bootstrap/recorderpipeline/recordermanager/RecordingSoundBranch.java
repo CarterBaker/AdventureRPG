@@ -1,5 +1,6 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
@@ -64,8 +65,8 @@ class RecordingSoundBranch extends BranchPackage {
                 0f,
                 length,
                 soundHandle.getSoundName(),
-                EngineSetting.DEFAULT_SOUND_VOLUME,
-                EngineSetting.DEFAULT_SOUND_PITCH,
+                SoundSetting.DEFAULT_SOUND_VOLUME,
+                SoundSetting.DEFAULT_SOUND_PITCH,
                 false,
                 0L,
                 0f,
@@ -155,8 +156,8 @@ class RecordingSoundBranch extends BranchPackage {
                 takeTime,
                 soundHandle.getPlayedLength(),
                 soundHandle.getSoundName(),
-                EngineSetting.DEFAULT_SOUND_VOLUME,
-                EngineSetting.DEFAULT_SOUND_PITCH,
+                SoundSetting.DEFAULT_SOUND_VOLUME,
+                SoundSetting.DEFAULT_SOUND_PITCH,
                 false,
                 0L,
                 0f,

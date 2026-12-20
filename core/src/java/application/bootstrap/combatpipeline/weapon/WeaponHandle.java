@@ -26,10 +26,6 @@ public class WeaponHandle extends HandlePackage {
 
     // Accessible \\
 
-    public WeaponData getWeaponData() {
-        return weaponData;
-    }
-
     public String getWeaponName() {
         return weaponData.getWeaponName();
     }

@@ -1,6 +1,7 @@
 package application.bootstrap.worldpipeline.settlementmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
+import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
 import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManager;
 import application.bootstrap.worldpipeline.layout.LayoutHandle;
@@ -201,8 +202,13 @@ public class SettlementManager extends ManagerPackage {
         return settlementWorksBranch.findMender(worldHandle, worldX, worldY, worldZ);
     }
 
-    public boolean isFelled(WorldHandle worldHandle, double worldX, double worldZ) {
-        return settlementWorksBranch.isFelled(worldHandle, worldX, worldZ);
+    public boolean isClaimedOrFelled(WorldHandle worldHandle, double worldX, double worldZ, double marginBlocks) {
+
+        ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
+                worldHandle, worldX, worldZ, Math.max(marginBlocks, WorldSetting.SETTLEMENT_WORKS_REACH_BLOCKS));
+
+        return layoutManager.isClaimed(worldHandle, plans, worldX, worldZ, marginBlocks)
+                || settlementWorksBranch.isFelled(worldHandle, plans, worldX, worldZ);
     }
 
     public boolean isClaimed(WorldHandle worldHandle, double worldX, double worldZ, double marginBlocks) {

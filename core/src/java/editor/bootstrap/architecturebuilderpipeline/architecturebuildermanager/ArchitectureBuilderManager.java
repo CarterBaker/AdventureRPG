@@ -12,6 +12,7 @@ import application.bootstrap.worldpipeline.architecturemanager.ArchitectureManag
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuilder.ArchitectureSlotKind;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -102,9 +103,9 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     protected void awake() {
 
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_ARCHITECTURES, entry -> applySelection(entry.getEntryName()));
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ARCHITECTURES, this::applyChange);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_ARCHITECTURES, this::applyDelete);
+                InfoSetting.INFO_SCHEMA_ARCHITECTURES, entry -> applySelection(entry.getEntryName()));
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ARCHITECTURES, this::applyChange);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ARCHITECTURES, this::applyDelete);
         gatherSlots();
     }
 
@@ -113,7 +114,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
     // An architecture picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectArchitecture(String selectedName) {
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_ARCHITECTURES, selectedName, selectedName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, selectedName, selectedName);
         applySelection(selectedName);
     }
 
@@ -160,7 +161,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
             return false;
         }
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
         return true;
     }
 
@@ -172,7 +173,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         rows.add(CharacterViewRowStruct.header(EditorSetting.ARCHITECTURE_BUILDER_PALETTE_ARCHITECTURES));
 
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_ARCHITECTURES,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
                 EditorSetting.ARCHITECTURE_BUILDER_ROW_ARCHITECTURE, architectureName);
 
         if (architectureName == null || !isSlot(layerKey))
@@ -424,7 +425,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         if (!focusArchitecture())
             return;
 
-        String message = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName)
+        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName)
                 ? EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVED
                 : EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_SAVE_FAILED;
 
@@ -436,7 +437,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
         if (!focusArchitecture())
             return;
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName);
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName);
         setStatusMessage(EditorSetting.ARCHITECTURE_BUILDER_MESSAGE_REVERTED + architectureName);
     }
 
@@ -473,7 +474,7 @@ public class ArchitectureBuilderManager extends ManagerPackage {
 
     // A slot named as people say it: "siding/wall" is Siding Wall, "beds/KidsBunk" is Beds Kids Bunk
     private String toSlotLabel(ArchitectureSlotKind kind, String slotName) {
-        return LabelUtility.toWords(toGroup(slotName)) + EditorSetting.INFO_LABEL_WORD_SEPARATOR
+        return LabelUtility.toWords(toGroup(slotName)) + InfoSetting.INFO_LABEL_WORD_SEPARATOR
                 + toPlaceLabel(kind, slotName);
     }
 

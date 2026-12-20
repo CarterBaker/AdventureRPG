@@ -1,14 +1,15 @@
 package application.runtime.structuretable;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.settings.KeyBindings;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -50,7 +51,7 @@ public class StructureTableDialogSystem extends SystemPackage {
     protected void create() {
 
         // Leave
-        this.pendingConstructName = EngineSetting.DRAFTING_NAME_NONE;
+        this.pendingConstructName = CraftingSetting.DRAFTING_NAME_NONE;
     }
 
     @Override
@@ -105,7 +106,7 @@ public class StructureTableDialogSystem extends SystemPackage {
         if (!structureTableSystem.isOpen() || !structureTableSystem.getSession().isDirty())
             return true;
 
-        requestLeave(DraftLeave.CLOSE, EngineSetting.DRAFTING_NAME_NONE);
+        requestLeave(DraftLeave.CLOSE, CraftingSetting.DRAFTING_NAME_NONE);
 
         return false;
     }
@@ -164,7 +165,7 @@ public class StructureTableDialogSystem extends SystemPackage {
                 structureTableSystem.getSession());
 
         if (constructNames.isEmpty()) {
-            injectRow(WorldSetting.STRUCTURE_TABLE_STATUS_NONE_KEPT, EngineSetting.DRAFTING_NAME_NONE);
+            injectRow(WorldSetting.STRUCTURE_TABLE_STATUS_NONE_KEPT, CraftingSetting.DRAFTING_NAME_NONE);
             return;
         }
 
@@ -199,7 +200,7 @@ public class StructureTableDialogSystem extends SystemPackage {
         String displayName = structureTableSystem.getSession().getBlueprint().getDisplayName();
 
         setMessage((displayName.isEmpty() ? WorldSetting.STRUCTURE_TABLE_NAME_UNNAMED_STRUCTURE : displayName)
-                + EngineSetting.SHIPWRIGHT_TEXT_UNSAVED_CHANGES);
+                + ShipwrightSetting.SHIPWRIGHT_TEXT_UNSAVED_CHANGES);
     }
 
     private void openNotice(String message) {

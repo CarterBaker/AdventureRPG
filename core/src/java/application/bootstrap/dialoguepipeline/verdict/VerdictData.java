@@ -5,12 +5,10 @@ import engine.root.DataPackage;
 public class VerdictData extends DataPackage {
 
     /*
-     * Immutable verdict loaded from ARPG: one judgement a trainer can pass on a
-     * turn of talk, the name it is shown by and the icon the trainer's button
-     * shows, whether it turns the answer down, so the being answers again,
-     * and what it is worth, from -1 to 1, to the understanding of what was
-     * said, to the choice of reply and to its wording. The seed is the stable
-     * number of its name. Owned by VerdictHandle for the engine lifetime.
+     * Immutable verdict loaded from ARPG: one judgement a trainer can pass on a turn of talk, the name it is shown by
+     * and the icon the trainer's button shows, whether it turns the answer down, so the being answers again, and what
+     * it is worth, from -1 to 1, to the understanding of what was said, to the choice of reply and to its wording. The
+     * seed is the stable number of its name. Owned by VerdictHandle for the engine lifetime.
      */
 
     // Identity

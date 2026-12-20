@@ -23,8 +23,8 @@ import application.bootstrap.worldpipeline.util.TreeLodUtility;
 import application.kernel.threadpipeline.thread.ThreadHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.treeimpostorpipeline.TreeImpostorSetting;
 import editor.bootstrap.treeimpostorpipeline.util.TreeImpostorAtlasUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.matrices.Matrix4;
@@ -58,13 +58,13 @@ class TreeImpostorBakeBranch extends BranchPackage {
     private ThreadHandle threadHandle;
 
     // Target
-    private FBOInstance bakeFbo;
-    private PBOInstance bakePbo;
+    private FBOInstance bakeFBOInstance;
+    private PBOInstance bakePBOInstance;
     private ByteBuffer readback;
     private int barkMaterialID;
     private int leafMaterialID;
 
-    // Job — the species baking, the source it carries, its shared tree's meshes and frame
+    // Job
     private String treeName;
     private long source;
     private ObjectArrayList<MeshInstance> barkMeshes;
@@ -75,7 +75,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
     private float centerY;
     private float radius;
 
-    // Views — the next to draw, the one drawn last, those read back but not yet retrieved, and how many are in
+    // Views
     private int nextView;
     private int lastView;
     private IntArrayList pendingViews;
@@ -86,14 +86,14 @@ class TreeImpostorBakeBranch extends BranchPackage {
     private byte[] normal;
     private boolean[] covered;
     private boolean[] coveredScratch;
-    private TextureCompressionScratchStruct compressionScratch;
+    private TextureCompressionScratchStruct textureCompressionScratchStruct;
     private volatile boolean compressing;
 
     // Scratch
     private float[] direction;
     private Matrix4 viewProjection;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -114,7 +114,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
         this.normal = new byte[albedo.length];
         this.covered = new boolean[atlasTexels * atlasTexels];
         this.coveredScratch = new boolean[covered.length];
-        this.compressionScratch = new TextureCompressionScratchStruct();
+        this.textureCompressionScratchStruct = new TextureCompressionScratchStruct();
 
         // Scratch
         this.direction = new float[EngineSetting.AXIS_COUNT];
@@ -123,6 +123,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.itemModelManager = get(ItemModelManager.class);
         this.materialManager = get(MaterialManager.class);
@@ -139,13 +140,13 @@ class TreeImpostorBakeBranch extends BranchPackage {
         int texels = WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS;
 
         // Target
-        this.bakeFbo = fboManager.getFbo(EditorSetting.FBO_TREE_IMPOSTOR_BAKE);
-        this.bakePbo = pboManager.createPbo(windowManager.getMainWindow(), texels, texels);
+        this.bakeFBOInstance = fboManager.getFbo(TreeImpostorSetting.FBO_TREE_IMPOSTOR_BAKE);
+        this.bakePBOInstance = pboManager.createPbo(windowManager.getMainWindow(), texels, texels);
         this.readback = ByteBuffer.allocateDirect(texels * texels * EngineSetting.COLOR_CHANNEL_COUNT);
         this.barkMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EditorSetting.TREE_IMPOSTOR_BAKE_BARK_MATERIAL);
+                TreeImpostorSetting.TREE_IMPOSTOR_BAKE_BARK_MATERIAL);
         this.leafMaterialID = materialManager.getMaterialIDFromMaterialName(
-                EditorSetting.TREE_IMPOSTOR_BAKE_LEAF_MATERIAL);
+                TreeImpostorSetting.TREE_IMPOSTOR_BAKE_LEAF_MATERIAL);
     }
 
     // Job \\
@@ -158,8 +159,6 @@ class TreeImpostorBakeBranch extends BranchPackage {
         return treeName;
     }
 
-    // Main thread — a species' shared tree grown and put on the GPU, its views drawn from the next frame; false when
-    // the species is not loaded
     boolean begin(String bakedName, long bakedSource) {
 
         TreeHandle treeHandle = treeManager.findTreeHandle(bakedName);
@@ -167,16 +166,17 @@ class TreeImpostorBakeBranch extends BranchPackage {
         if (treeHandle == null)
             return false;
 
-        TreeInstance tree = create(TreeInstance.class);
-        tree.constructor(
+        TreeInstance treeInstance = create(TreeInstance.class);
+
+        treeInstance.constructor(
                 treeHandle, null, 0L, 0L, 0, TreeLodUtility.resolveSharedSeed(treeHandle),
                 -treeHandle.getGrowth().getDays(), false, 0.0);
 
-        TreeShapeStruct shape = tree.getShape();
+        TreeShapeStruct treeShapeStruct = treeInstance.getShape();
 
         builtBark.clear();
         builtLeaves.clear();
-        treeManager.buildShapeGeometry(shape, builtBark, builtLeaves);
+        treeManager.buildShapeGeometry(treeShapeStruct, builtBark, builtLeaves);
         treeManager.uploadTreeMeshes(builtBark, barkMeshes);
         treeManager.uploadTreeMeshes(builtLeaves, leafMeshes);
         builtBark.clear();
@@ -184,17 +184,17 @@ class TreeImpostorBakeBranch extends BranchPackage {
         builtLeaves.clear();
         builtLeaves.trim();
 
-        float spanX = Math.max(Math.abs(shape.getMinX()), Math.abs(shape.getMaxX()));
-        float spanZ = Math.max(Math.abs(shape.getMinZ()), Math.abs(shape.getMaxZ()));
-        float halfHeight = (shape.getMaxY() - shape.getMinY()) * 0.5f;
+        float spanX = Math.max(Math.abs(treeShapeStruct.getMinX()), Math.abs(treeShapeStruct.getMaxX()));
+        float spanZ = Math.max(Math.abs(treeShapeStruct.getMinZ()), Math.abs(treeShapeStruct.getMaxZ()));
+        float halfHeight = (treeShapeStruct.getMaxY() - treeShapeStruct.getMinY()) * EngineSetting.HALF;
 
         this.treeName = bakedName;
         this.source = bakedSource;
-        this.height = tree.getMatureHeight();
-        this.centerY = (shape.getMinY() + shape.getMaxY()) * 0.5f;
+        this.height = treeInstance.getMatureHeight();
+        this.centerY = (treeShapeStruct.getMinY() + treeShapeStruct.getMaxY()) * EngineSetting.HALF;
         this.radius = Math.max(
                 (float) Math.sqrt(spanX * spanX + spanZ * spanZ + halfHeight * halfHeight),
-                EditorSetting.TREE_IMPOSTOR_MIN_RADIUS_BLOCKS);
+                TreeImpostorSetting.TREE_IMPOSTOR_MIN_RADIUS_BLOCKS);
         this.nextView = 0;
         this.lastView = EngineSetting.INDEX_NOT_FOUND;
         this.retrievedViews = 0;
@@ -203,32 +203,31 @@ class TreeImpostorBakeBranch extends BranchPackage {
         return true;
     }
 
-    // Main thread — one frame of the bake: the view drawn two frames ago taken in, the last one's read queued and the
-    // next one drawn, then the atlases handed to the worker once every view is in; true the frame the bake ends
     boolean step() {
 
         if (compressing)
             return false;
 
-        if (retrievedViews == EditorSetting.TREE_IMPOSTOR_BAKE_VIEWS) {
+        if (retrievedViews == TreeImpostorSetting.TREE_IMPOSTOR_BAKE_VIEWS) {
             finish();
             return true;
         }
 
-        WindowInstance window = windowManager.getMainWindow();
+        WindowInstance windowInstance = windowManager.getMainWindow();
 
-        if (pboManager.captureFbo(bakePbo, window, bakeFbo, readback) && !pendingViews.isEmpty())
+        if (pboManager.captureFbo(bakePBOInstance, windowInstance, bakeFBOInstance, readback)
+                && !pendingViews.isEmpty())
             takeView(pendingViews.removeInt(0));
 
         pendingViews.add(lastView);
 
-        if (nextView < EditorSetting.TREE_IMPOSTOR_BAKE_VIEWS) {
-            drawView(nextView, window);
+        if (nextView < TreeImpostorSetting.TREE_IMPOSTOR_BAKE_VIEWS) {
+            drawView(nextView, windowInstance);
             lastView = nextView++;
         } else
             lastView = EngineSetting.INDEX_NOT_FOUND;
 
-        if (retrievedViews == EditorSetting.TREE_IMPOSTOR_BAKE_VIEWS)
+        if (retrievedViews == TreeImpostorSetting.TREE_IMPOSTOR_BAKE_VIEWS)
             beginCompression();
 
         return false;
@@ -236,8 +235,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
 
     // Views \\
 
-    // A view drawn into the bake target: its frame's camera, the map it writes, every mesh of the shared tree
-    private void drawView(int view, WindowInstance window) {
+    private void drawView(int view, WindowInstance windowInstance) {
 
         int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
         int frame = view % (frames * frames);
@@ -246,24 +244,29 @@ class TreeImpostorBakeBranch extends BranchPackage {
         TreeImpostorAtlasUtility.resolveDirection(frame % frames, frame / frames, direction);
         TreeImpostorAtlasUtility.writeViewProjection(direction, centerY, radius, viewProjection);
 
-        pushMeshes(barkMeshes, barkMaterialID, map, window);
-        pushMeshes(leafMeshes, leafMaterialID, map, window);
-        renderManager.ensureFboRendered(bakeFbo, window);
+        pushMeshes(barkMeshes, barkMaterialID, map, windowInstance);
+        pushMeshes(leafMeshes, leafMaterialID, map, windowInstance);
+        renderManager.ensureFboRendered(bakeFBOInstance, windowInstance);
     }
 
-    private void pushMeshes(ObjectArrayList<MeshInstance> meshes, int materialID, int map, WindowInstance window) {
-
+    private void pushMeshes(
+            ObjectArrayList<MeshInstance> meshes,
+            int materialID,
+            int map,
+            WindowInstance windowInstance) {
         for (int i = 0; i < meshes.size(); i++) {
 
-            ModelInstance model = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
+            ModelInstance modelInstance = itemModelManager.acquireModel(meshes.get(i).getMeshData(), materialID);
 
-            model.getMaterial().setUniform(EditorSetting.UNIFORM_TREE_IMPOSTOR_BAKE_VIEW_PROJECTION, viewProjection);
-            model.getMaterial().setUniform(EditorSetting.UNIFORM_TREE_IMPOSTOR_BAKE_MAP, map);
-            renderManager.pushRenderCall(model, bakeFbo, EditorSetting.TREE_IMPOSTOR_BAKE_DEPTH, window);
+            modelInstance.getMaterial()
+                    .setUniform(TreeImpostorSetting.UNIFORM_TREE_IMPOSTOR_BAKE_VIEW_PROJECTION, viewProjection);
+            modelInstance.getMaterial().setUniform(TreeImpostorSetting.UNIFORM_TREE_IMPOSTOR_BAKE_MAP, map);
+            renderManager
+                    .pushRenderCall(modelInstance, bakeFBOInstance, TreeImpostorSetting.TREE_IMPOSTOR_BAKE_DEPTH,
+                    windowInstance);
         }
     }
 
-    // A view read back laid into its frame of its map; a frame read before any view was drawn is passed over
     private void takeView(int view) {
 
         if (view == EngineSetting.INDEX_NOT_FOUND)
@@ -271,7 +274,7 @@ class TreeImpostorBakeBranch extends BranchPackage {
 
         int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
         int frame = view % (frames * frames);
-        byte[] atlas = view / (frames * frames) == EditorSetting.TREE_IMPOSTOR_BAKE_MAP_ALBEDO ? albedo : normal;
+        byte[] atlas = view / (frames * frames) == TreeImpostorSetting.TREE_IMPOSTOR_BAKE_MAP_ALBEDO ? albedo : normal;
 
         TreeImpostorAtlasUtility.copyFrame(readback, atlas, frame % frames, frame / frames);
         retrievedViews++;
@@ -279,39 +282,38 @@ class TreeImpostorBakeBranch extends BranchPackage {
 
     // Compression \\
 
-    // Every view in: the shared tree's meshes let go and the atlases compressed and written on the worker
     private void beginCompression() {
 
         treeManager.disposeTreeMeshes(barkMeshes);
         treeManager.disposeTreeMeshes(leafMeshes);
 
         String bakedName = treeName;
-        TreeImpostorStruct frame = new TreeImpostorStruct(source, height, centerY, radius, null, null);
+        TreeImpostorStruct frameTreeImpostorStruct =
+                new TreeImpostorStruct(source, height, centerY, radius, null, null);
 
         compressing = true;
-        executeAsync(threadHandle, () -> compress(bakedName, frame));
+        executeAsync(threadHandle, () -> compress(bakedName, frameTreeImpostorStruct));
     }
 
-    // Worker — both maps dilated and compressed, the impostor written and handed over
-    private void compress(String bakedName, TreeImpostorStruct frame) {
-
+    // Worker
+    private void compress(String bakedName, TreeImpostorStruct frameTreeImpostorStruct) {
         try {
 
             TreeImpostorAtlasUtility.dilate(albedo, normal, covered, coveredScratch);
 
-            TreeImpostorStruct impostor = new TreeImpostorStruct(
-                    frame.getSource(), frame.getHeight(), frame.getCenterY(), frame.getRadius(),
-                    TreeImpostorAtlasUtility.compress(albedo, albedo, true, compressionScratch),
-                    TreeImpostorAtlasUtility.compress(normal, albedo, false, compressionScratch));
+            TreeImpostorStruct treeImpostorStruct = new TreeImpostorStruct(
+                    frameTreeImpostorStruct.getSource(), frameTreeImpostorStruct.getHeight(),
+                    frameTreeImpostorStruct.getCenterY(), frameTreeImpostorStruct.getRadius(),
+                    TreeImpostorAtlasUtility.compress(albedo, albedo, true, textureCompressionScratchStruct),
+                    TreeImpostorAtlasUtility.compress(normal, albedo, false, textureCompressionScratchStruct));
 
-            TreeImpostorArpgUtility.tryWrite(bakedName, impostor);
-            treeManager.applyImpostor(bakedName, impostor);
+            TreeImpostorArpgUtility.tryWrite(bakedName, treeImpostorStruct);
+            treeManager.applyImpostor(bakedName, treeImpostorStruct);
         } finally {
             compressing = false;
         }
     }
 
-    // The bake ended, the branch free for the next species; every frame of the atlases is drawn again by the next
     private void finish() {
         this.treeName = null;
     }

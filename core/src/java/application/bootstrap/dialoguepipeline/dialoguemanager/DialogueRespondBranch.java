@@ -1,5 +1,6 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
@@ -8,11 +9,11 @@ import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
-import application.bootstrap.dialoguepipeline.util.DialogueProfileStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueTopicState;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.BranchPackage;
@@ -21,19 +22,15 @@ import engine.root.EngineSetting;
 class DialogueRespondBranch extends BranchPackage {
 
     /*
-     * Chooses what a being answers with, for DialogueManager. respond() first
-     * lets what was meant land: the intent moves the being's regard for the
-     * speaker and its moods, more for harsher or kinder words and by as much
-     * as its traits allow. The being as it then stands is what the choice is
-     * made on. weigh() gathers the replies the intent can be answered with
-     * that the being may give, falling back on the confused intent's when
-     * none is open and never one barred on the turn unless every one is,
-     * raises a feature for everything about the being and the
-     * turn — alone and paired with the intent — and gives each reply a share
-     * from what its leans say of the being plus what the response model has
-     * learned. One reply is drawn by those shares, and it moves the being's
-     * regard and moods in turn. LearnBranch calls weigh() on a lesson's being
-     * to teach the model, so a turn is weighed one way live and relearned.
+     * Chooses what a being answers with, for DialogueManager. respond() first lets what was meant land: the intent
+     * moves the being's regard for the speaker and its moods, more for harsher or kinder words and by as much as its
+     * traits allow. The being as it then stands is what the choice is made on. weigh() gathers the replies the intent
+     * can be answered with that the being may give, falling back on the confused intent's when none is open and never
+     * one barred on the turn unless every one is, raises a feature for everything about the being and the turn — alone
+     * and paired with the intent — and gives each reply a share from what its leans say of the being plus what the
+     * response model has learned. One reply is drawn by those shares, and it moves the being's regard and moods in
+     * turn. LearnBranch calls weigh() on a lesson's being to teach the model, so a turn is weighed one way live and
+     * relearned.
      */
 
     // Internal
@@ -45,7 +42,7 @@ class DialogueRespondBranch extends BranchPackage {
     private RelationManager relationManager;
     private ProfessionManager professionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -62,174 +59,176 @@ class DialogueRespondBranch extends BranchPackage {
 
     // Respond \\
 
-    void respond(DialogueExchangeStruct exchange) {
+    void respond(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        IntentHandle intentHandle = intentManager.getIntentHandleFromIntentID(exchange.getIntentID());
-        float tone = exchange.getTone();
+        IntentHandle intentHandle = intentManager.getIntentHandleFromIntentID(dialogueExchangeInstance.getIntentID());
+        float tone = dialogueExchangeInstance.getTone();
 
         move(
-                exchange,
-                intentHandle.getAffinity() * (1f + Math.abs(tone)) + tone * EngineSetting.DIALOGUE_TONE_AFFINITY,
+                dialogueExchangeInstance,
+                intentHandle.getAffinity() * (1f + Math.abs(tone)) + tone * DialogueSetting.DIALOGUE_TONE_AFFINITY,
                 intentHandle.getMoodShifts());
-        exchange.getDecided().copy(exchange.getProfile());
-        weigh(exchange);
+        dialogueExchangeInstance.getDecided().copy(dialogueExchangeInstance.getProfile());
+        weigh(dialogueExchangeInstance);
 
-        if (exchange.getCandidateCount() == 0)
+        if (dialogueExchangeInstance.getCandidateCount() == 0)
             return;
 
         int chosen = DialogueMathUtility.pick(
-                exchange.getCandidateShares(), exchange.getCandidateCount(), exchange.roll());
-        ReplyHandle replyHandle = replyManager.getReplyHandleFromReplyID(exchange.getCandidateIDs()[chosen]);
+                dialogueExchangeInstance.getCandidateShares(), dialogueExchangeInstance.getCandidateCount(),
+                dialogueExchangeInstance.roll());
+        ReplyHandle replyHandle =
+                replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getCandidateIDs()[chosen]);
 
-        exchange.setReply(replyHandle.getReplyID(), replyHandle.getAction());
-        move(exchange, replyHandle.getAffinity(), replyHandle.getMoodShifts());
+        dialogueExchangeInstance.setReply(replyHandle.getReplyID(), replyHandle.getAction());
+        move(dialogueExchangeInstance, replyHandle.getAffinity(), replyHandle.getMoodShifts());
     }
 
     // Move \\
 
-    // The being's regard for the speaker and its moods moved, as far as its traits scale them
-    private void move(DialogueExchangeStruct exchange, float affinity, ValueMapStruct moodShifts) {
+    private void move(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            float affinity,
+            ValueMapStruct moodShiftsValueMapStruct) {
 
-        DialogueProfileStruct profile = exchange.getProfile();
+        DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getProfile();
         float scale = 1f;
 
-        for (int i = 0; i < profile.getTraitCount(); i++) {
+        for (int i = 0; i < dialogueProfileStruct.getTraitCount(); i++) {
 
-            TraitHandle traitHandle = traitManager.getTraitHandleFromTraitID(profile.getTraitID(i));
+            TraitHandle traitHandle = traitManager.getTraitHandleFromTraitID(dialogueProfileStruct.getTraitID(i));
 
             scale *= affinity > 0f ? traitHandle.getAffinityGain() : traitHandle.getAffinityLoss();
         }
 
-        exchange.addAffinityShift(profile.shiftAffinity(affinity * scale));
+        dialogueExchangeInstance.addAffinityShift(dialogueProfileStruct.shiftAffinity(affinity * scale));
 
-        for (int i = 0; i < moodShifts.size(); i++)
-            profile.shiftMood(
-                    moodShifts.getID(i),
-                    moodShifts.getValue(i) * (1f + resolveMoodLean(profile, moodShifts.getID(i))));
+        for (int i = 0; i < moodShiftsValueMapStruct.size(); i++)
+            dialogueProfileStruct.shiftMood(
+                    moodShiftsValueMapStruct.getID(i),
+                    moodShiftsValueMapStruct.getValue(i)
+                    * (1f + resolveMoodLean(dialogueProfileStruct, moodShiftsValueMapStruct.getID(i))));
     }
 
-    // How far the being's traits lean it toward a mood
-    private float resolveMoodLean(DialogueProfileStruct profile, short moodID) {
+    private float resolveMoodLean(DialogueProfileStruct dialogueProfileStruct, short moodID) {
 
         float lean = 0f;
 
-        for (int i = 0; i < profile.getTraitCount(); i++)
-            lean += traitManager.getTraitHandleFromTraitID(profile.getTraitID(i)).getMoodLeans().find(moodID, 0f);
+        for (int i = 0; i < dialogueProfileStruct.getTraitCount(); i++)
+            lean += traitManager.getTraitHandleFromTraitID(dialogueProfileStruct.getTraitID(i)).getMoodLeans()
+                    .find(moodID, 0f);
 
         return lean;
     }
 
     // Weigh \\
 
-    // The replies open to the being as the exchange decided it, each given its share
-    void weigh(DialogueExchangeStruct exchange) {
+    void weigh(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        resolveTopicState(exchange);
-        gatherOpen(exchange);
+        resolveTopicState(dialogueExchangeInstance);
+        gatherOpen(dialogueExchangeInstance);
 
-        if (exchange.getCandidateCount() == 0 && exchange.hasBarred()) {
-            exchange.unbarReplies();
-            gatherOpen(exchange);
+        if (dialogueExchangeInstance.getCandidateCount() == 0 && dialogueExchangeInstance.hasBarred()) {
+            dialogueExchangeInstance.unbarReplies();
+            gatherOpen(dialogueExchangeInstance);
         }
 
-        raiseFeatures(exchange);
-        shareCandidates(exchange);
+        raiseFeatures(dialogueExchangeInstance);
+        shareCandidates(dialogueExchangeInstance);
     }
 
-    // A topic the exchange's being knows, drawn evenly by its rolls, none when it knows none
-    short drawTopic(DialogueExchangeStruct exchange) {
+    short drawTopic(DialogueExchangeInstance dialogueExchangeInstance) {
 
         int known = 0;
 
         for (short topicID = 1; topicID < topicManager.getTopicIDCount(); topicID++)
-            if (isKnown(exchange, topicID))
+            if (isKnown(dialogueExchangeInstance, topicID))
                 known++;
 
-        int drawn = (int) (exchange.roll() * known);
+        int drawn = (int) (dialogueExchangeInstance.roll() * known);
 
         for (short topicID = 1; topicID < topicManager.getTopicIDCount(); topicID++)
-            if (isKnown(exchange, topicID) && drawn-- == 0)
+            if (isKnown(dialogueExchangeInstance, topicID) && drawn-- == 0)
                 return topicID;
 
         return EngineSetting.REGISTRY_RESERVED_ID;
     }
 
-    private boolean isKnown(DialogueExchangeStruct exchange, short topicID) {
+    private boolean isKnown(DialogueExchangeInstance dialogueExchangeInstance, short topicID) {
         return topicManager.getTopicHandleFromTopicID(topicID).getCondition()
-                .permits(exchange.getProfile(), DialogueTopicState.KNOWN);
+                .permits(dialogueExchangeInstance.getProfile(), DialogueTopicState.KNOWN);
     }
 
-    private void resolveTopicState(DialogueExchangeStruct exchange) {
+    private void resolveTopicState(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        if (exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID) {
-            exchange.setTopicState(DialogueTopicState.NONE);
+        if (dialogueExchangeInstance.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID) {
+            dialogueExchangeInstance.setTopicState(DialogueTopicState.NONE);
             return;
         }
 
-        boolean known = topicManager.getTopicHandleFromTopicID(exchange.getTopicID()).getCondition()
-                .permits(exchange.getDecided(), DialogueTopicState.KNOWN);
+        boolean known = topicManager.getTopicHandleFromTopicID(dialogueExchangeInstance.getTopicID()).getCondition()
+                .permits(dialogueExchangeInstance.getDecided(), DialogueTopicState.KNOWN);
 
-        exchange.setTopicState(known ? DialogueTopicState.KNOWN : DialogueTopicState.UNKNOWN);
+        dialogueExchangeInstance.setTopicState(known ? DialogueTopicState.KNOWN : DialogueTopicState.UNKNOWN);
     }
 
-    // The intent's replies the being may give, the confused intent's when none is
-    private void gatherOpen(DialogueExchangeStruct exchange) {
+    private void gatherOpen(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        gatherCandidates(exchange, exchange.getIntentID());
+        gatherCandidates(dialogueExchangeInstance, dialogueExchangeInstance.getIntentID());
 
-        if (exchange.getCandidateCount() == 0)
-            gatherCandidates(exchange, intentManager.getConfusedIntentID());
+        if (dialogueExchangeInstance.getCandidateCount() == 0)
+            gatherCandidates(dialogueExchangeInstance, intentManager.getConfusedIntentID());
     }
 
-    private void gatherCandidates(DialogueExchangeStruct exchange, short intentID) {
+    private void gatherCandidates(DialogueExchangeInstance dialogueExchangeInstance, short intentID) {
 
         short[] replyIDs = intentManager.getIntentHandleFromIntentID(intentID).getReplyIDs();
 
-        exchange.clearCandidates();
+        dialogueExchangeInstance.clearCandidates();
 
         for (int i = 0; i < replyIDs.length; i++)
-            if (!exchange.isBarred(replyIDs[i])
+            if (!dialogueExchangeInstance.isBarred(replyIDs[i])
                     && replyManager.getReplyHandleFromReplyID(replyIDs[i]).getCondition()
-                            .permits(exchange.getDecided(), exchange.getTopicState()))
-                exchange.addCandidate(replyIDs[i]);
+                            .permits(dialogueExchangeInstance.getDecided(), dialogueExchangeInstance.getTopicState()))
+                dialogueExchangeInstance.addCandidate(replyIDs[i]);
     }
 
-    private void raiseFeatures(DialogueExchangeStruct exchange) {
+    private void raiseFeatures(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        DialogueProfileStruct profile = exchange.getDecided();
-        int intentSeed = intentManager.getIntentHandleFromIntentID(exchange.getIntentID()).getSeed();
-        short moodID = profile.getDominantMoodID();
+        DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getDecided();
+        int intentSeed = intentManager.getIntentHandleFromIntentID(dialogueExchangeInstance.getIntentID()).getSeed();
+        short moodID = dialogueProfileStruct.getDominantMoodID();
 
-        exchange.clearResponseFeatures();
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_BIAS, 0));
+        dialogueExchangeInstance.clearResponseFeatures();
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_BIAS, 0));
 
-        for (int i = 0; i < profile.getTraitCount(); i++)
-            raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                    EngineSetting.DIALOGUE_SALT_TRAIT,
-                    traitManager.getTraitHandleFromTraitID(profile.getTraitID(i)).getSeed()));
+        for (int i = 0; i < dialogueProfileStruct.getTraitCount(); i++)
+            raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                    DialogueSetting.DIALOGUE_SALT_TRAIT,
+                    traitManager.getTraitHandleFromTraitID(dialogueProfileStruct.getTraitID(i)).getSeed()));
 
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_MOOD, dialogueManager.resolveMoodSeed(moodID)));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_AFFINITY, profile.getAffinityBand()));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_MORALITY, profile.getMoralityBand()));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_RELATION, resolveRelationSeed(profile.getRelationID())));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_PROFESSION, resolveProfessionSeed(profile.getProfessionID())));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_TOPIC, exchange.getTopicState().ordinal()));
-        raise(exchange, intentSeed, DialogueFeatureUtility.mix(
-                EngineSetting.DIALOGUE_SALT_TONE, exchange.getToneBand()));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_MOOD, dialogueManager.resolveMoodSeed(moodID)));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_AFFINITY, dialogueProfileStruct.getAffinityBand()));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_MORALITY, dialogueProfileStruct.getMoralityBand()));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_RELATION, resolveRelationSeed(dialogueProfileStruct.getRelationID())));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_PROFESSION,
+                resolveProfessionSeed(dialogueProfileStruct.getProfessionID())));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_TOPIC, dialogueExchangeInstance.getTopicState().ordinal()));
+        raise(dialogueExchangeInstance, intentSeed, DialogueFeatureUtility.mix(
+                DialogueSetting.DIALOGUE_SALT_TONE, dialogueExchangeInstance.getToneBand()));
     }
 
-    // A feature raised alone and again paired with the intent, so the model learns both what suits a being always
-    // and what suits it when told this
-    private void raise(DialogueExchangeStruct exchange, int intentSeed, int feature) {
-        exchange.addResponseFeature(feature);
-        exchange.addResponseFeature(
-                DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_INTENT, intentSeed, feature));
+    private void raise(DialogueExchangeInstance dialogueExchangeInstance, int intentSeed, int feature) {
+
+        dialogueExchangeInstance.addResponseFeature(feature);
+        dialogueExchangeInstance.addResponseFeature(
+                DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_INTENT, intentSeed, feature));
     }
 
     private int resolveRelationSeed(short relationID) {
@@ -245,22 +244,25 @@ class DialogueRespondBranch extends BranchPackage {
                         professionManager.getProfessionHandleFromProfessionID(professionID).getProfessionName());
     }
 
-    private void shareCandidates(DialogueExchangeStruct exchange) {
+    private void shareCandidates(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        short[] candidateIDs = exchange.getCandidateIDs();
-        float[] shares = exchange.getCandidateShares();
-        float scale = toScale(exchange.getResponseFeatureCount());
+        short[] candidateIDs = dialogueExchangeInstance.getCandidateIDs();
+        float[] shares = dialogueExchangeInstance.getCandidateShares();
+        float scale = toScale(dialogueExchangeInstance.getResponseFeatureCount());
 
-        for (int i = 0; i < exchange.getCandidateCount(); i++)
+        for (int i = 0; i < dialogueExchangeInstance.getCandidateCount(); i++)
             shares[i] = replyManager.getReplyHandleFromReplyID(candidateIDs[i]).getLean()
-                    .resolve(exchange.getDecided(), exchange.getTone())
+                    .resolve(dialogueExchangeInstance.getDecided(), dialogueExchangeInstance.getTone())
                     + dialogueManager.getResponseWeights().score(
-                            exchange.getResponseFeatures(), exchange.getResponseFeatureCount(), candidateIDs[i])
+                            dialogueExchangeInstance.getResponseFeatures(),
+                            dialogueExchangeInstance.getResponseFeatureCount(), candidateIDs[i])
                             * scale;
 
-        if (exchange.getCandidateCount() > 0)
+        if (dialogueExchangeInstance.getCandidateCount() > 0)
             DialogueMathUtility.softmax(
-                    shares, exchange.getCandidateCount(), EngineSetting.DIALOGUE_RESPONSE_TEMPERATURE);
+                    shares,
+                    dialogueExchangeInstance.getCandidateCount(),
+                    DialogueSetting.DIALOGUE_RESPONSE_TEMPERATURE);
     }
 
     float toScale(int featureCount) {

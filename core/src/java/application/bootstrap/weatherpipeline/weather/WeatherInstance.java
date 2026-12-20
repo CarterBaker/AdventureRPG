@@ -143,10 +143,6 @@ public class WeatherInstance extends InstancePackage {
         return lerp(previousWeatherHandle.getVisibility(), weatherHandle.getVisibility());
     }
 
-    public float getBlendedFogDensityScale() {
-        return lerp(previousWeatherHandle.getFogDensityScale(), weatherHandle.getFogDensityScale());
-    }
-
     public float getBlendedCloudCoverage() {
         return lerp(previousWeatherHandle.getCloudCoverage(), weatherHandle.getCloudCoverage());
     }

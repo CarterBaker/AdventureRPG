@@ -1,7 +1,7 @@
 package application.bootstrap.entitypipeline.progression;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
-import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -48,10 +48,10 @@ public class DispositionHandle extends HandlePackage {
     protected void create() {
 
         // Identity
-        this.name = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.name = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         // Traits
-        this.traitIDs = new short[EngineSetting.DIALOGUE_TRAIT_MAX];
+        this.traitIDs = new short[DialogueSetting.DIALOGUE_TRAIT_MAX];
 
         // Relations
         this.identity2RelationID = new Long2ShortOpenHashMap();
@@ -80,7 +80,7 @@ public class DispositionHandle extends HandlePackage {
     public void reset(double time) {
 
         // Identity
-        this.name = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.name = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         // Traits
         this.traitCount = 0;

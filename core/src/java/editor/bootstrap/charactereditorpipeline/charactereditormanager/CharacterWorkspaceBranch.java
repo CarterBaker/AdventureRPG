@@ -19,6 +19,7 @@ import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
@@ -116,7 +117,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
     // Whether a rig of that name is one of the game's
     boolean isRig(String rigName) {
-        return infoManager.hasDocument(EditorSetting.INFO_SCHEMA_RIGS, rigName);
+        return infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RIGS, rigName);
     }
 
     boolean hasModel(String modelName) {
@@ -130,7 +131,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // The mesh a model is worked as, by its name and its rig under the workspace's prefix, so a model moved onto a rig
     // of its own is loaded afresh on it
     private static String toWorkspaceMeshName(String modelName, String rigName) {
-        return EditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName + EditorSetting.INFO_FOLDER_SEPARATOR + rigName;
+        return EditorSetting.CHARACTER_WORKSPACE_PREFIX + modelName + InfoSetting.INFO_FOLDER_SEPARATOR + rigName;
     }
 
     // The race a model is previewed through goes by its name under the workspace's prefix
@@ -284,7 +285,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // a race is named; null for none
     private ArpgObjectStruct findGender(String rigName, String raceName) {
 
-        ObjectArrayList<InfoEntryStruct> races = infoManager.getEntries(EditorSetting.INFO_SCHEMA_RACES);
+        ObjectArrayList<InfoEntryStruct> races = infoManager.getEntries(InfoSetting.INFO_SCHEMA_RACES);
 
         for (int r = 0; r < races.size(); r++) {
 
@@ -325,7 +326,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     private ArpgObjectStruct buildStandaloneGender(String rigName) {
 
         String treeName = findAnimationTree(rigName);
-        ObjectArrayList<InfoEntryStruct> genders = infoManager.getEntries(EditorSetting.INFO_SCHEMA_GENDERS);
+        ObjectArrayList<InfoEntryStruct> genders = infoManager.getEntries(InfoSetting.INFO_SCHEMA_GENDERS);
 
         if (treeName == null || genders.isEmpty())
             return null;
@@ -345,7 +346,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // The first animation tree moving the rig; null for none
     private String findAnimationTree(String rigName) {
 
-        ObjectArrayList<InfoEntryStruct> trees = infoManager.getEntries(EditorSetting.INFO_SCHEMA_ANIMATION_TREES);
+        ObjectArrayList<InfoEntryStruct> trees = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ANIMATION_TREES);
 
         for (int i = 0; i < trees.size(); i++)
             if (rigName.equals(ArpgUtility.getString(
@@ -379,7 +380,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
         if (!FileUtility.isValidFileName(raceName, EditorSetting.NAME_INPUT_MAX_LENGTH))
             return false;
 
-        return !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_RACES, raceName)
+        return !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RACES, raceName)
                 || findGender(document.getRigHandle().getRigName(), raceName) != null;
     }
 
@@ -391,7 +392,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     boolean isImportEntity(String entityName) {
         return entityName.isEmpty()
                 || FileUtility.isValidFileName(entityName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_ENTITIES, entityName);
+                && !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName);
     }
 
     // The saved model brought into the game: its mesh written among the game's meshes, worn by the gender of the race
@@ -399,7 +400,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
     String importModel(CharacterDocumentInstance document, String raceName, String genderName, String entityName) {
 
         String meshName = EditorSetting.CHARACTER_MODEL_IMPORT_FOLDER + raceName.toLowerCase(Locale.ROOT)
-                + EditorSetting.INFO_FOLDER_SEPARATOR + FileUtility.getFileName(document.getModelName());
+                + InfoSetting.INFO_FOLDER_SEPARATOR + FileUtility.getFileName(document.getModelName());
         File meshFile = ArpgUtility.resolveFile(new File(EngineSetting.MESH_PATH), meshName);
         ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
 
@@ -412,27 +413,27 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
         ArpgObjectStruct gender = toGender(resolveGender(document.getRigHandle().getRigName()), meshName);
 
-        if (infoManager.hasDocument(EditorSetting.INFO_SCHEMA_RACES, raceName))
-            infoManager.editEntry(EditorSetting.INFO_SCHEMA_RACES, raceName, raceName, race -> wearGender(
+        if (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RACES, raceName))
+            infoManager.editEntry(InfoSetting.INFO_SCHEMA_RACES, raceName, raceName, race -> wearGender(
                     CharacterViewUtility.requireObject(race, EditorSetting.CHARACTER_MODEL_FIELD_GENDERS),
                     genderName,
                     gender,
                     meshName));
         else
-            infoManager.createDocument(EditorSetting.INFO_SCHEMA_RACES, raceName, race -> fillRace(
+            infoManager.createDocument(InfoSetting.INFO_SCHEMA_RACES, raceName, race -> fillRace(
                     race,
                     buildRace(document.getRigHandle().getRigName(), meshName, genderName)));
 
-        if (!infoManager.saveDocument(EditorSetting.INFO_SCHEMA_RACES, raceName))
+        if (!infoManager.saveDocument(InfoSetting.INFO_SCHEMA_RACES, raceName))
             return infoManager.getRefusal();
 
         if (entityName.isEmpty())
             return null;
 
-        infoManager.createDocument(EditorSetting.INFO_SCHEMA_ENTITIES, entityName, entity -> entity.addProperty(
+        infoManager.createDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName, entity -> entity.addProperty(
                 EditorSetting.CHARACTER_EDITOR_FIELD_RACE, raceName));
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ENTITIES, entityName)
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ENTITIES, entityName)
                 ? null
                 : infoManager.getRefusal();
     }
@@ -446,14 +447,14 @@ class CharacterWorkspaceBranch extends BranchPackage {
     String moveToNewRig(CharacterDocumentInstance document, boolean follow) {
 
         String sourceRig = document.getRigHandle().getRigName();
-        InfoEntryStruct source = infoManager.findEntry(EditorSetting.INFO_SCHEMA_RIGS, sourceRig, sourceRig);
+        InfoEntryStruct source = infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, sourceRig, sourceRig);
         ArpgObjectStruct modelArpg = ArpgUtility.tryLoadObject(resolveFile(document.getModelName()));
 
         if (source == null || modelArpg == null)
             return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + document.getModelName();
 
         String rigName = resolveNewRigName(FileUtility.getFileName(document.getModelName()));
-        String folder = rigName.toLowerCase(Locale.ROOT) + EditorSetting.INFO_FOLDER_SEPARATOR;
+        String folder = rigName.toLowerCase(Locale.ROOT) + InfoSetting.INFO_FOLDER_SEPARATOR;
         String clipName = folder + rigName + EditorSetting.CHARACTER_RIG_REST_CLIP_SUFFIX;
         String treeName = folder + rigName + EditorSetting.CHARACTER_RIG_REST_TREE_SUFFIX;
         ArpgObjectStruct rigArpg = follow
@@ -462,14 +463,14 @@ class CharacterWorkspaceBranch extends BranchPackage {
         String rootBone = rigArpg.getAsArray(EditorSetting.CHARACTER_RIG_FIELD_BONES).get(0).getAsObject()
                 .get(EditorSetting.CHARACTER_RIG_FIELD_NAME).getAsString();
 
-        String refusal = writeContent(EditorSetting.INFO_SCHEMA_RIGS, rigName, rigArpg);
+        String refusal = writeContent(InfoSetting.INFO_SCHEMA_RIGS, rigName, rigArpg);
 
         if (refusal == null)
-            refusal = writeContent(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName, buildRestClip(rigName, rootBone));
+            refusal = writeContent(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, buildRestClip(rigName, rootBone));
 
         if (refusal == null)
             refusal = writeContent(
-                    EditorSetting.INFO_SCHEMA_ANIMATION_TREES, treeName, buildRestTree(rigName, clipName));
+                    InfoSetting.INFO_SCHEMA_ANIMATION_TREES, treeName, buildRestTree(rigName, clipName));
 
         if (refusal != null)
             return refusal;
@@ -493,13 +494,13 @@ class CharacterWorkspaceBranch extends BranchPackage {
     String writeFollowerRig(String rigName, RigHandle leaderRig) {
 
         String leaderName = leaderRig.getRigName();
-        InfoEntryStruct leader = infoManager.findEntry(EditorSetting.INFO_SCHEMA_RIGS, leaderName, leaderName);
+        InfoEntryStruct leader = infoManager.findEntry(InfoSetting.INFO_SCHEMA_RIGS, leaderName, leaderName);
 
         if (leader == null)
             return EditorSetting.CHARACTER_MODEL_MESSAGE_NOT_READ + leaderName;
 
         String refusal = writeContent(
-                EditorSetting.INFO_SCHEMA_RIGS, rigName, buildFollowerRig(leaderName, leader.getArpg()));
+                InfoSetting.INFO_SCHEMA_RIGS, rigName, buildFollowerRig(leaderName, leader.getArpg()));
 
         if (refusal != null)
             return refusal;
@@ -535,7 +536,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
         String rigName = stem + EditorSetting.CHARACTER_RIG_NEW_SUFFIX;
         int number = 2;
 
-        while (infoManager.hasDocument(EditorSetting.INFO_SCHEMA_RIGS, rigName))
+        while (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RIGS, rigName))
             rigName = stem + EditorSetting.CHARACTER_RIG_NEW_SUFFIX + number++;
 
         return rigName;
@@ -594,11 +595,11 @@ class CharacterWorkspaceBranch extends BranchPackage {
     // The full name of the first item whose sub-voxels are the mesh; empty for none
     String findItemByMesh(String meshName) {
 
-        ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(EditorSetting.INFO_SCHEMA_ITEMS);
+        ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ITEMS);
 
         for (int i = 0; i < items.size(); i++)
             if (meshName.equals(ArpgUtility.getString(
-                    items.get(i).getArpg(), EditorSetting.INFO_ITEM_MESH_FIELD, "")))
+                    items.get(i).getArpg(), InfoSetting.INFO_ITEM_MESH_FIELD, "")))
                 return ItemRegistryUtility.toItemName(items.get(i).getDefinitionName(), items.get(i).getEntryName());
 
         return "";
@@ -625,12 +626,12 @@ class CharacterWorkspaceBranch extends BranchPackage {
         meshManager.addMeshFile(meshName, meshFile);
         infoManager.notifyResourcesChanged();
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ITEMS,
+                InfoSetting.INFO_SCHEMA_ITEMS,
                 item.getDefinitionName(),
                 item.getEntryName(),
                 itemArpg -> itemArpg.addProperty(ItemSetting.ITEM_PAINTED_FIELD, meshName));
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
                 ? null
                 : infoManager.getRefusal();
     }
@@ -643,7 +644,7 @@ class CharacterWorkspaceBranch extends BranchPackage {
         InfoEntryStruct item = findItem(itemName);
 
         return item != null && ArpgUtility.getEnum(
-                item.getArpg(), EditorSetting.INFO_ITEM_EQUIP_FIELD, EquipmentType.class, EquipmentType.NONE)
+                item.getArpg(), InfoSetting.INFO_ITEM_EQUIP_FIELD, EquipmentType.class, EquipmentType.NONE)
                 .isWornOnBody();
     }
 
@@ -675,13 +676,13 @@ class CharacterWorkspaceBranch extends BranchPackage {
         meshManager.addMeshFile(meshName, meshFile);
         infoManager.notifyResourcesChanged();
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ITEMS,
+                InfoSetting.INFO_SCHEMA_ITEMS,
                 item.getDefinitionName(),
                 item.getEntryName(),
                 itemArpg -> wearModel(itemArpg, meshName, genderName, sideName,
                         resolveWearerRig(document.getRigHandle()).getRigName()));
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, item.getDefinitionName())
                 ? null
                 : infoManager.getRefusal();
     }
@@ -704,22 +705,22 @@ class CharacterWorkspaceBranch extends BranchPackage {
             ArpgObjectStruct wornArpg = worn.get(i).getAsObject();
 
             if (genderName.equals(ArpgUtility.getString(
-                    wornArpg, EditorSetting.INFO_ITEM_WORN_GENDER_FIELD, ItemSetting.ITEM_WORN_GENDER_NONE))
+                    wornArpg, InfoSetting.INFO_ITEM_WORN_GENDER_FIELD, ItemSetting.ITEM_WORN_GENDER_NONE))
                     && sideName.equals(ArpgUtility.getString(
-                            wornArpg, EditorSetting.INFO_ITEM_WORN_SIDE_FIELD, EditorSetting.INFO_ITEM_WORN_SIDE_NONE))
-                    && isOnRig(ArpgUtility.getString(wornArpg, EditorSetting.INFO_ITEM_WORN_MESH_FIELD, ""),
+                            wornArpg, InfoSetting.INFO_ITEM_WORN_SIDE_FIELD, InfoSetting.INFO_ITEM_WORN_SIDE_NONE))
+                    && isOnRig(ArpgUtility.getString(wornArpg, InfoSetting.INFO_ITEM_WORN_MESH_FIELD, ""),
                             meshName, rigName))
                 worn.remove(i);
         }
 
         ArpgObjectStruct wornArpg = new ArpgObjectStruct();
-        wornArpg.addProperty(EditorSetting.INFO_ITEM_WORN_MESH_FIELD, meshName);
+        wornArpg.addProperty(InfoSetting.INFO_ITEM_WORN_MESH_FIELD, meshName);
 
         if (!genderName.isEmpty())
-            wornArpg.addProperty(EditorSetting.INFO_ITEM_WORN_GENDER_FIELD, genderName);
+            wornArpg.addProperty(InfoSetting.INFO_ITEM_WORN_GENDER_FIELD, genderName);
 
         if (!sideName.isEmpty())
-            wornArpg.addProperty(EditorSetting.INFO_ITEM_WORN_SIDE_FIELD, sideName);
+            wornArpg.addProperty(InfoSetting.INFO_ITEM_WORN_SIDE_FIELD, sideName);
 
         worn.add(wornArpg);
         itemArpg.add(ItemSetting.ITEM_WORN_FIELD, worn);
@@ -738,11 +739,11 @@ class CharacterWorkspaceBranch extends BranchPackage {
 
     private InfoEntryStruct findItem(String itemName) {
 
-        int separator = itemName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = itemName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator > 0
                 ? infoManager.findEntry(
-                        EditorSetting.INFO_SCHEMA_ITEMS,
+                        InfoSetting.INFO_SCHEMA_ITEMS,
                         ItemRegistryUtility.toDefinitionName(itemName),
                         itemName.substring(separator + 1))
                 : null;

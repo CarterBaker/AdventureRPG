@@ -1,6 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -38,7 +38,7 @@ class CharacterPaintRowBranch extends BranchPackage {
 
     void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterPaintCanvasStruct canvas = characterPaintPropertyBranch.getCanvas();
+        CharacterPaintCanvasInstance canvas = characterPaintPropertyBranch.getCanvas();
 
         if (canvas == null) {
             rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));
@@ -92,7 +92,7 @@ class CharacterPaintRowBranch extends BranchPackage {
     // Every map of the texture painted, as the Maps tab lists them, the one painted selected, and its settings
     void buildMapRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        CharacterPaintCanvasStruct canvas = characterPaintPropertyBranch.getCanvas();
+        CharacterPaintCanvasInstance canvas = characterPaintPropertyBranch.getCanvas();
 
         if (canvas == null) {
             rows.add(CharacterViewRowStruct.header(EditorSetting.CHARACTER_PAINT_HEADER_NO_TEXTURE));

@@ -1,8 +1,9 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.NoteUtility;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecordingCurveStruct;
@@ -83,12 +84,12 @@ class RecordingRowBranch extends BranchPackage {
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_TIME));
         rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_TEMPO, EditorSetting.RECORDER_ROW_LABEL_TEMPO,
-                getValueText(EditorSetting.RECORDER_ROW_TEMPO), bpm, EngineSetting.SONG_BPM_MIN,
-                EngineSetting.SONG_BPM_MAX, 1f));
+                getValueText(EditorSetting.RECORDER_ROW_TEMPO), bpm, MusicSetting.SONG_BPM_MIN,
+                MusicSetting.SONG_BPM_MAX, 1f));
         rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_BEATS_PER_BAR,
                 EditorSetting.RECORDER_ROW_LABEL_BEATS_PER_BAR,
                 getValueText(EditorSetting.RECORDER_ROW_BEATS_PER_BAR), recording.getBeatsPerBar(), 1f,
-                EngineSetting.SONG_BEATS_PER_BAR_MAX, 1f));
+                MusicSetting.SONG_BEATS_PER_BAR_MAX, 1f));
         rows.add(CharacterViewRowStruct.choice(EditorSetting.RECORDER_ROW_BEAT_UNIT,
                 EditorSetting.RECORDER_ROW_LABEL_BEAT_UNIT, getValueText(EditorSetting.RECORDER_ROW_BEAT_UNIT)));
         rows.add(CharacterViewRowStruct.header(EditorSetting.RECORDER_ROWS_HEADER_KEY));
@@ -167,7 +168,7 @@ class RecordingRowBranch extends BranchPackage {
                 codec.getVolume(), 0f, 1f, EditorSetting.RECORDER_ROW_MIX_STEP));
         rows.add(CharacterViewRowStruct.ranged(EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE,
                 EditorSetting.RECORDER_ROW_LABEL_TRANSPOSE, getValueText(EditorSetting.RECORDER_ROW_CLIP_TRANSPOSE),
-                codec.getTranspose(), -EngineSetting.SONG_CLIP_MAX_TRANSPOSE, EngineSetting.SONG_CLIP_MAX_TRANSPOSE,
+                codec.getTranspose(), -MusicSetting.SONG_CLIP_MAX_TRANSPOSE, MusicSetting.SONG_CLIP_MAX_TRANSPOSE,
                 1f));
     }
 
@@ -323,7 +324,7 @@ class RecordingRowBranch extends BranchPackage {
             case EditorSetting.RECORDER_ROW_TEMPO -> CharacterViewUtility.formatNumber(recording.getTempo().getBpm(0));
             case EditorSetting.RECORDER_ROW_BEATS_PER_BAR -> Integer.toString(recording.getBeatsPerBar());
             case EditorSetting.RECORDER_ROW_BEAT_UNIT -> Integer.toString(recording.getBeatUnit());
-            case EditorSetting.RECORDER_ROW_KEY_ROOT -> EngineSetting.NOTE_NAMES[recording.getKeyRoot()];
+            case EditorSetting.RECORDER_ROW_KEY_ROOT -> MusicSetting.NOTE_NAMES[recording.getKeyRoot()];
             case EditorSetting.RECORDER_ROW_KEY_SCALE -> CharacterViewUtility.toResourceLabel(
                     toWords(recording.getKeyScale()));
             case EditorSetting.RECORDER_ROW_LANE_NAME -> lane.getName();
@@ -466,7 +467,7 @@ class RecordingRowBranch extends BranchPackage {
         switch (key) {
             case EditorSetting.RECORDER_ROW_TEMPO -> recorderManager.setTempo(recording.getTempo().getBpm(0) + steps);
             case EditorSetting.RECORDER_ROW_BEATS_PER_BAR -> recorderManager.setMeter(
-                    Math.clamp(recording.getBeatsPerBar() + steps, 1, EngineSetting.SONG_BEATS_PER_BAR_MAX),
+                    Math.clamp(recording.getBeatsPerBar() + steps, 1, MusicSetting.SONG_BEATS_PER_BAR_MAX),
                     recording.getBeatUnit());
             case EditorSetting.RECORDER_ROW_LANE_VOLUME -> recorderManager.setLaneVolume(laneIndex,
                     lane.getVolume() + steps * EditorSetting.RECORDER_ROW_MIX_STEP);
@@ -545,7 +546,7 @@ class RecordingRowBranch extends BranchPackage {
     // The beat unit halved or doubled, round within 1 to SONG_BEAT_UNIT_MAX
     private int cycleBeatUnit(int beatUnit, int direction) {
 
-        int steps = Integer.numberOfTrailingZeros(EngineSetting.SONG_BEAT_UNIT_MAX) + 1;
+        int steps = Integer.numberOfTrailingZeros(MusicSetting.SONG_BEAT_UNIT_MAX) + 1;
 
         return 1 << Math.floorMod(Integer.numberOfTrailingZeros(beatUnit) + direction, steps);
     }
@@ -824,7 +825,7 @@ class RecordingRowBranch extends BranchPackage {
                 codec.getOffset(),
                 codec.isMuted(),
                 Math.clamp(CharacterViewUtility.round(volume), 0f, 1f),
-                Math.clamp(transpose, -EngineSetting.SONG_CLIP_MAX_TRANSPOSE, EngineSetting.SONG_CLIP_MAX_TRANSPOSE),
+                Math.clamp(transpose, -MusicSetting.SONG_CLIP_MAX_TRANSPOSE, MusicSetting.SONG_CLIP_MAX_TRANSPOSE),
                 instrumentName,
                 codec.getNotes(),
                 codec.getSongName(),

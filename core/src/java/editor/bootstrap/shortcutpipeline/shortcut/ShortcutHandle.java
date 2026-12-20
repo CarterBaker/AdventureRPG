@@ -49,7 +49,6 @@ public class ShortcutHandle extends HandlePackage {
 
     // Hint \\
 
-    // True when the hint belongs on the bar for a window working on this canvas with this tool, either null for none
     public boolean isHintShown(ToolCanvas canvas, EditorTool tool) {
 
         if (shortcutData.getHint() == null)
@@ -110,11 +109,6 @@ public class ShortcutHandle extends HandlePackage {
 
     public boolean hasAction() {
         return shortcutData.getActionClass() != null;
-    }
-
-    // True for a shortcut that runs only while its window claims its keys
-    public boolean isClaimed() {
-        return shortcutData.isClaimed();
     }
 
     public String getHint() {

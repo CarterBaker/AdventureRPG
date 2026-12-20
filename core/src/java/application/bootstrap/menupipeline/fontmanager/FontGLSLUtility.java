@@ -13,11 +13,9 @@ import engine.root.EngineUtility;
 class FontGLSLUtility extends EngineUtility {
 
     /*
-     * GL30 texture array upload for the font pipeline. Mirrors the texture
-     * manager's upload path exactly — fonts are single-layer arrays and go
-     * through the same GL path as everything else. GL_LINEAR instead of
-     * GL_NEAREST because fonts are not pixel art.
-     * Package-private — only FontManager internals may call these.
+     * GL30 texture array upload for the font pipeline. Mirrors the texture manager's upload path exactly — fonts are
+     * single-layer arrays and go through the same GL path as everything else. GL_LINEAR instead of GL_NEAREST because
+     * fonts are not pixel art. Package-private — only FontManager internals may call these.
      */
 
     // GPU Upload \\
@@ -59,6 +57,7 @@ class FontGLSLUtility extends EngineUtility {
 
             Pixmap pix = PixmapUtility.fromBufferedImage(layers[layer], false);
             ByteBuffer pixels = pix.getPixels();
+
             pixels.position(0);
 
             gl30.glTexSubImage3D(
@@ -87,14 +86,4 @@ class FontGLSLUtility extends EngineUtility {
         return handle;
     }
 
-    // GPU Disposal \\
-
-    static void deleteTextureArray(int handle) {
-
-        if (handle == 0)
-            return;
-
-        EngineContext.gl20.glBindTexture(EngineSetting.GL_TEXTURE_2D_ARRAY, 0);
-        EngineContext.gl20.glDeleteTexture(handle);
-    }
 }

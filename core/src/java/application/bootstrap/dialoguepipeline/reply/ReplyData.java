@@ -1,21 +1,19 @@
 package application.bootstrap.dialoguepipeline.reply;
 
-import application.bootstrap.dialoguepipeline.util.DialogueAction;
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLeanStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLeanStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.DataPackage;
 
 public class ReplyData extends DataPackage {
 
     /*
-     * Immutable reply loaded from ARPG: one thing a being can answer with. It
-     * carries who may give it, who it comes naturally to before training has a
-     * say, every way it can be worded, how giving it moves the replier's regard
-     * for the speaker and its moods, and what it does in the world. The seed is
-     * the stable number of its name the dialogue models weigh it by. Owned by
-     * ReplyHandle for the engine lifetime.
+     * Immutable reply loaded from ARPG: one thing a being can answer with. It carries who may give it, who it comes
+     * naturally to before training has a say, every way it can be worded, how giving it moves the replier's regard for
+     * the speaker and its moods, and what it does in the world. The seed is the stable number of its name the dialogue
+     * models weigh it by. Owned by ReplyHandle for the engine lifetime.
      */
 
     // Identity
@@ -27,15 +25,15 @@ public class ReplyData extends DataPackage {
     private final String description;
 
     // Choice
-    private final DialogueConditionStruct condition;
-    private final DialogueLeanStruct lean;
+    private final DialogueConditionStruct conditionDialogueConditionStruct;
+    private final DialogueLeanStruct leanDialogueLeanStruct;
 
     // Speech
     private final DialogueLineStruct[] lines;
 
     // Effect
     private final float affinity;
-    private final ValueMapStruct moodShifts;
+    private final ValueMapStruct moodShiftValueMapStruct;
     private final DialogueAction action;
 
     // Constructor \\
@@ -45,11 +43,11 @@ public class ReplyData extends DataPackage {
             short replyID,
             int seed,
             String description,
-            DialogueConditionStruct condition,
-            DialogueLeanStruct lean,
+            DialogueConditionStruct dialogueConditionStruct,
+            DialogueLeanStruct dialogueLeanStruct,
             DialogueLineStruct[] lines,
             float affinity,
-            ValueMapStruct moodShifts,
+            ValueMapStruct moodShiftsValueMapStruct,
             DialogueAction action) {
 
         // Identity
@@ -61,15 +59,15 @@ public class ReplyData extends DataPackage {
         this.description = description;
 
         // Choice
-        this.condition = condition;
-        this.lean = lean;
+        this.conditionDialogueConditionStruct = dialogueConditionStruct;
+        this.leanDialogueLeanStruct = dialogueLeanStruct;
 
         // Speech
         this.lines = lines;
 
         // Effect
         this.affinity = affinity;
-        this.moodShifts = moodShifts;
+        this.moodShiftValueMapStruct = moodShiftsValueMapStruct;
         this.action = action;
     }
 
@@ -92,11 +90,11 @@ public class ReplyData extends DataPackage {
     }
 
     public DialogueConditionStruct getCondition() {
-        return condition;
+        return conditionDialogueConditionStruct;
     }
 
     public DialogueLeanStruct getLean() {
-        return lean;
+        return leanDialogueLeanStruct;
     }
 
     public DialogueLineStruct[] getLines() {
@@ -108,7 +106,7 @@ public class ReplyData extends DataPackage {
     }
 
     public ValueMapStruct getMoodShifts() {
-        return moodShifts;
+        return moodShiftValueMapStruct;
     }
 
     public DialogueAction getAction() {

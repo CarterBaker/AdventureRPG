@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.fontmanager;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.font.FontHandle;
 import application.bootstrap.menupipeline.font.FontInstance;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
@@ -13,10 +14,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class FontManager extends ManagerPackage {
 
     /*
-     * Owns the font palette for the engine lifetime. Drives font rasterization
-     * and atlas registration via FontLoader, with font IDs assigned in
-     * registration order. GPU resources are owned and disposed by
-     * TextureManager — FontManager holds no GPU state directly.
+     * Owns the font palette for the engine lifetime. Drives font rasterization and atlas registration via FontLoader,
+     * with font IDs assigned in registration order. GPU resources are owned and disposed by TextureManager —
+     * FontManager holds no GPU state directly.
      */
 
     // Internal
@@ -26,7 +26,7 @@ public class FontManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> fontName2FontID;
     private ObjectArrayList<FontHandle> fontID2FontHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -70,12 +70,12 @@ public class FontManager extends ManagerPackage {
 
     public FontHandle getFontHandleFromFontID(int fontID) {
 
-        FontHandle handle = RegistryUtility.getHandle(fontID2FontHandle, fontID);
+        FontHandle fontHandle = RegistryUtility.getHandle(fontID2FontHandle, fontID);
 
-        if (handle == null)
+        if (fontHandle == null)
             throwException("Font ID not found: " + fontID);
 
-        return handle;
+        return fontHandle;
     }
 
     public FontHandle getFontHandleFromFontName(String fontName) {
@@ -88,21 +88,22 @@ public class FontManager extends ManagerPackage {
 
     public FontInstance cloneFont(String fontName, String materialNameOverride) {
 
-        FontHandle handle = getFontHandleFromFontName(fontName);
+        FontHandle fontHandle = getFontHandleFromFontName(fontName);
 
         int materialID = materialNameOverride != null
                 ? materialManager.getMaterialIDFromMaterialName(materialNameOverride)
-                : handle.getMaterialID();
+                : fontHandle.getMaterialID();
 
-        MaterialInstance material = materialManager.cloneMaterial(materialID);
+        MaterialInstance materialInstance = materialManager.cloneMaterial(materialID);
 
-        if (material.getUniform(EngineSetting.UNIFORM_FONT_ATLAS) != null)
-            material.setUniform(EngineSetting.UNIFORM_FONT_ATLAS, handle.getAtlasHandle().getGpuHandle());
+        if (materialInstance.getUniform(MenuSetting.UNIFORM_FONT_ATLAS) != null)
+            materialInstance.setUniform(MenuSetting.UNIFORM_FONT_ATLAS, fontHandle.getAtlasHandle().getGpuHandle());
 
-        FontInstance instance = create(FontInstance.class);
-        instance.constructor(handle, material);
+        FontInstance fontInstance = create(FontInstance.class);
 
-        return instance;
+        fontInstance.constructor(fontHandle, materialInstance);
+
+        return fontInstance;
     }
 
     public void request(String fontName) {

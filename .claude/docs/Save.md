@@ -1,8 +1,9 @@
 # Saves
 
 How the game keeps what players change and derives everything else: one world to a computer, every save through the
-save pipeline, world items kept by the world. Read it before touching `application.bootstrap.savepipeline`, anything
-written under `Saves/`, or anything that decides what is saved. `.claude/CLAUDE.md` still applies in full.
+save pipeline, world items kept by the world. The code guide is `.claude/docs/SavePipeline.md`. Read it before
+touching `application.bootstrap.savepipeline`, anything written under `Saves/`, or anything that decides what is
+saved. `.claude/CLAUDE.md` still applies in full.
 
 ---
 

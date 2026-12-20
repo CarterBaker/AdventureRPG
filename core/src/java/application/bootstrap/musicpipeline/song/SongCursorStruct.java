@@ -6,18 +6,15 @@ import engine.root.StructPackage;
 public class SongCursorStruct extends StructPackage {
 
     /*
-     * One notes or sound clip as a song lays it out flat, nested songs
-     * included: the clip, the lane of the played song it sounds on, the shift
-     * from its source's ticks to the played song's, the window of the played
-     * song's ticks it sounds within, and the transpose and gain every song
-     * clip around it adds up to. Playback keeps how far through the clip's
-     * notes it has walked, the instrument it plays them on and the sound and
-     * voice a sound clip plays through; reused from one play to the next, so
-     * playing allocates nothing once the cursors exist.
+     * One notes or sound clip as a song lays it out flat, nested songs included: the clip, the lane of the played song
+     * it sounds on, the shift from its source's ticks to the played song's, the window of the played song's ticks it
+     * sounds within, and the transpose and gain every song clip around it adds up to. Playback keeps how far through
+     * the clip's notes it has walked, the instrument it plays them on and the sound and voice a sound clip plays
+     * through; reused from one play to the next, so playing allocates nothing once the cursors exist.
      */
 
     // Layout
-    private SongClipStruct clip;
+    private SongClipStruct clipSongClipStruct;
     private int lane;
     private int shift;
     private int windowStart;
@@ -33,9 +30,8 @@ public class SongCursorStruct extends StructPackage {
 
     // Management \\
 
-    // The cursor takes up a clip as laid out, its playback state back at the clip's start
     public void begin(
-            SongClipStruct clip,
+            SongClipStruct songClipStruct,
             int lane,
             int shift,
             int windowStart,
@@ -44,7 +40,7 @@ public class SongCursorStruct extends StructPackage {
             float gain) {
 
         // Layout
-        this.clip = clip;
+        this.clipSongClipStruct = songClipStruct;
         this.lane = lane;
         this.shift = shift;
         this.windowStart = windowStart;
@@ -53,7 +49,7 @@ public class SongCursorStruct extends StructPackage {
         this.gain = gain;
 
         // Playback
-        this.instrumentID = clip.getInstrumentID();
+        this.instrumentID = songClipStruct.getInstrumentID();
         this.soundID = EngineSetting.INDEX_NOT_FOUND;
         this.nextNote = 0;
         this.voice = EngineSetting.INDEX_NOT_FOUND;
@@ -77,22 +73,18 @@ public class SongCursorStruct extends StructPackage {
 
     // Notes \\
 
-    // The played song's tick a tick of the clip's source falls at
     public int toSongTick(int sourceTick) {
         return sourceTick + shift;
     }
 
-    // The played song's tick the clip's note begins at
     public int getNoteTick(int note) {
-        return clip.getNoteStart(note) + shift;
+        return clipSongClipStruct.getNoteStart(note) + shift;
     }
 
-    // The played song's tick the clip's note ends at, cut where the clip's window ends
     public int getNoteEndTick(int note) {
-        return Math.min(getNoteTick(note) + clip.getNoteLength(note), windowEnd);
+        return Math.min(getNoteTick(note) + clipSongClipStruct.getNoteLength(note), windowEnd);
     }
 
-    // Whether the note begins inside the window, so it plays
     public boolean playsNote(int note) {
 
         int tick = getNoteTick(note);
@@ -100,27 +92,22 @@ public class SongCursorStruct extends StructPackage {
         return tick >= windowStart && tick < windowEnd;
     }
 
-    // The pitch the note sounds, transposed; outside 0 to 127 it does not sound
     public int getNotePitch(int note) {
-        return clip.getNotePitch(note) + transpose;
+        return clipSongClipStruct.getNotePitch(note) + transpose;
     }
 
     // Accessible \\
 
     public SongClipStruct getClip() {
-        return clip;
+        return clipSongClipStruct;
     }
 
     public SongClipKind getKind() {
-        return clip.getKind();
+        return clipSongClipStruct.getKind();
     }
 
     public int getLane() {
         return lane;
-    }
-
-    public int getShift() {
-        return shift;
     }
 
     public int getWindowStart() {

@@ -1,8 +1,9 @@
 package editor.runtime.menueventsmanager.menus.search;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -37,8 +38,8 @@ public class SearchFieldStruct extends StructPackage {
         this.placeholder = placeholder;
 
         // Colors
-        this.textColor = new MenuColorStruct(ThemeColor.TEXT, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
-        this.placeholderColor = new MenuColorStruct(ThemeColor.TEXT_MUTED, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.textColor = new MenuColorStruct(ThemeColor.TEXT, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.placeholderColor = new MenuColorStruct(ThemeColor.TEXT_MUTED, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
     }
 
     // Management \\
@@ -63,7 +64,7 @@ public class SearchFieldStruct extends StructPackage {
     public boolean type(char character) {
 
         if (!focused
-                || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND
+                || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND
                 || query.length() >= EditorSetting.SEARCH_QUERY_MAX_LENGTH)
             return false;
 

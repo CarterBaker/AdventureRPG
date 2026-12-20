@@ -269,9 +269,4 @@ public class Matrix2 extends EngineUtility {
                 ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0;
-    }
 }

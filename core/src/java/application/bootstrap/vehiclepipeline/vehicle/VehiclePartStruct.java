@@ -2,6 +2,7 @@ package application.bootstrap.vehiclepipeline.vehicle;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -11,18 +12,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehiclePartStruct extends StructPackage {
 
     /*
-     * One named part of a vehicle: its role, the texture its sub-voxels draw
-     * with, the design a piece of cloth carries squashed across it, the boxes of sub-voxels it fills in the vehicle's model grid and
-     * the bounds around them. A part that moves keeps its pivot in model
-     * blocks, its axle or hinge where it has one, how far it swings open, the
-     * mast, yard, sail, door, anchor or cloth it belongs to once assembly
-     * links it, and the meshes it is drawn with. The
-     * control a part works is its own when it is one, or the one it is a
-     * fitting of, so a hand on a wheel's stand takes the wheel.
-     * Boxes are six ints each, minimum inclusive and maximum exclusive. Rope
-     * and netting are flat quads instead, drawn from both sides with their
-     * texture laid on them and never filling a sub-voxel: a face index then
-     * four corners in winding order, in sub-voxels, thirteen ints each.
+     * One named part of a vehicle: its role, the texture its sub-voxels draw with, the design a piece of cloth carries
+     * squashed across it, the boxes of sub-voxels it fills in the vehicle's model grid and the bounds around them. A
+     * part that moves keeps its pivot in model blocks, its axle or hinge where it has one, how far it swings open, the
+     * mast, yard, sail, door, anchor or cloth it belongs to once assembly links it, and the meshes it is drawn with.
+     * The control a part works is its own when it is one, or the one it is a fitting of, so a hand on a wheel's stand
+     * takes the wheel. Boxes are six ints each, minimum inclusive and maximum exclusive. Rope and netting are flat
+     * quads instead, drawn from both sides with their texture laid on them and never filling a sub-voxel: a face index
+     * then four corners in winding order, in sub-voxels, thirteen ints each.
      */
 
     // Identity
@@ -52,7 +49,6 @@ public class VehiclePartStruct extends StructPackage {
     // Quads
     private final IntArrayList quads;
 
-    // Bounds — around every box and quad
     private int minX;
     private int minY;
     private int minZ;
@@ -78,7 +74,7 @@ public class VehiclePartStruct extends StructPackage {
         this.partName = partName;
         this.role = role;
         this.textureName = textureName;
-        this.designName = EngineSetting.VEHICLE_DESIGN_NONE;
+        this.designName = VehicleSetting.VEHICLE_DESIGN_NONE;
         this.linkName = linkName;
 
         // Pivot
@@ -131,14 +127,12 @@ public class VehiclePartStruct extends StructPackage {
         return boxes.size() / EngineSetting.BOX_INT_STRIDE;
     }
 
-    // One bound of a box: 0 to 2 its minimum on x, y and z, 3 to 5 its maximum
     public int getBoxBound(int boxIndex, int bound) {
         return boxes.getInt(boxIndex * EngineSetting.BOX_INT_STRIDE + bound);
     }
 
     // Quads \\
 
-    // A flat quad through four corners in winding order, read by the shader as the face given
     public void addQuad(
             int face,
             int ax, int ay, int az,
@@ -170,20 +164,18 @@ public class VehiclePartStruct extends StructPackage {
     }
 
     public int getQuadCount() {
-        return quads.size() / EngineSetting.VEHICLE_QUAD_INT_STRIDE;
+        return quads.size() / VehicleSetting.VEHICLE_QUAD_INT_STRIDE;
     }
 
     public int getQuadFace(int quadIndex) {
-        return quads.getInt(quadIndex * EngineSetting.VEHICLE_QUAD_INT_STRIDE);
+        return quads.getInt(quadIndex * VehicleSetting.VEHICLE_QUAD_INT_STRIDE);
     }
 
-    // One coordinate of a quad's corner in sub-voxels: corners 0 to 3 in winding order, axes x, y and z
     public int getQuadCorner(int quadIndex, int corner, int axis) {
-        return quads.getInt(quadIndex * EngineSetting.VEHICLE_QUAD_INT_STRIDE + 1
+        return quads.getInt(quadIndex * VehicleSetting.VEHICLE_QUAD_INT_STRIDE + 1
                 + corner * EngineSetting.AXIS_COUNT + axis);
     }
 
-    // The box around one quad: 0 to 2 its minimum on x, y and z, 3 to 5 its maximum
     public int getQuadBound(int quadIndex, int bound) {
 
         int axis = bound % EngineSetting.AXIS_COUNT;
@@ -199,6 +191,7 @@ public class VehiclePartStruct extends StructPackage {
     }
 
     private void includeBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
         this.minX = Math.min(this.minX, minX);
         this.minY = Math.min(this.minY, minY);
         this.minZ = Math.min(this.minZ, minZ);
@@ -209,12 +202,10 @@ public class VehiclePartStruct extends StructPackage {
 
     // Texture \\
 
-    // The part painted with another texture, as a ship's style dresses it before it is built
     public void setTextureName(String textureName) {
         this.textureName = textureName;
     }
 
-    // The picture laid once across a piece of cloth, a texture tile's name, as a ship's design dresses it
     public void setDesignName(String designName) {
         this.designName = designName;
     }
@@ -273,10 +264,6 @@ public class VehiclePartStruct extends StructPackage {
         return designName;
     }
 
-    public boolean hasDesign() {
-        return !designName.isEmpty();
-    }
-
     public String getLinkName() {
         return linkName;
     }
@@ -293,7 +280,6 @@ public class VehiclePartStruct extends StructPackage {
         return axis;
     }
 
-    // The angle in radians a swinging part turns through as it opens, signed by the way it turns
     public float getOpenAngle() {
         return openAngle;
     }
@@ -310,7 +296,6 @@ public class VehiclePartStruct extends StructPackage {
         return sailIndex;
     }
 
-    // The door this part opens and shuts as, INDEX_NOT_FOUND when it is none
     public int getDoorIndex() {
         return doorIndex;
     }
@@ -319,17 +304,10 @@ public class VehiclePartStruct extends StructPackage {
         return doorIndex != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // The anchor this part hangs as, INDEX_NOT_FOUND when it is none
     public int getAnchorIndex() {
         return anchorIndex;
     }
 
-    // The cloth this part is simulated as, INDEX_NOT_FOUND when it is none
-    public int getClothIndex() {
-        return clothIndex;
-    }
-
-    // The part whose control this part works, INDEX_NOT_FOUND when it works none
     public int getControlIndex() {
         return controlIndex;
     }

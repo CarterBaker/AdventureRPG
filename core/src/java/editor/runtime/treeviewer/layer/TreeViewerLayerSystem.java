@@ -4,9 +4,8 @@ import java.util.Arrays;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
-import editor.runtime.EditorSetting;
-import editor.runtime.treeviewer.TreeViewerSetting;
 import editor.runtime.viewcamera.ViewCameraSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -44,7 +43,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
 
         // Layers
         this.pickedLayer = EngineSetting.INDEX_NOT_FOUND;
-        this.layer2Shown = new boolean[EditorSetting.TREE_VIEWER_LAYER_COUNT];
+        this.layer2Shown = new boolean[TreeViewerSetting.TREE_VIEWER_LAYER_COUNT];
         Arrays.fill(layer2Shown, true);
     }
 
@@ -66,7 +65,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
 
     // Every mesh level before the impostor stage, and the impostor
     private boolean isListed(int layer) {
-        return layer == EditorSetting.TREE_VIEWER_LAYER_SHARED || layer < treeViewerManager.getSharedLevel();
+        return layer == TreeViewerSetting.TREE_VIEWER_LAYER_SHARED || layer < treeViewerManager.getSharedLevel();
     }
 
     public void select(String layerKey) {
@@ -94,7 +93,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
     }
 
     private String toKey(int layer) {
-        return layer == EditorSetting.TREE_VIEWER_LAYER_SHARED
+        return layer == TreeViewerSetting.TREE_VIEWER_LAYER_SHARED
                 ? TreeViewerSetting.LAYER_KEY_SHARED
                 : TreeViewerSetting.LAYER_KEY_LEVEL + layer;
     }
@@ -122,7 +121,7 @@ public class TreeViewerLayerSystem extends SystemPackage {
 
     public String getName(int layer) {
 
-        if (layer == EditorSetting.TREE_VIEWER_LAYER_SHARED)
+        if (layer == TreeViewerSetting.TREE_VIEWER_LAYER_SHARED)
             return TreeViewerSetting.LAYER_NAME_SHARED;
 
         if (layer == WorldSetting.TREE_LOD_FULL)

@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelModelStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -110,7 +111,7 @@ class ItemWorkspaceBranch extends BranchPackage {
 
     // The mesh the workspace item is written to among the game's item meshes
     String toMeshName(String itemName) {
-        return EditorSetting.ITEM_EDITOR_MESH_DIRECTORY + EditorSetting.INFO_FOLDER_SEPARATOR
+        return EditorSetting.ITEM_EDITOR_MESH_DIRECTORY + InfoSetting.INFO_FOLDER_SEPARATOR
                 + FileUtility.getFileName(itemName);
     }
 
@@ -121,10 +122,10 @@ class ItemWorkspaceBranch extends BranchPackage {
         if (infoManager.isResourceNamed(EngineSetting.MESH_PATH, toMeshName(itemName)))
             return true;
 
-        return (infoManager.hasDocument(EditorSetting.INFO_SCHEMA_ITEMS, definitionName)
+        return (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ITEMS, definitionName)
                 || FileUtility.isValidFileName(definitionName, EditorSetting.NAME_INPUT_MAX_LENGTH))
                 && !infoManager.hasEntry(
-                        EditorSetting.INFO_SCHEMA_ITEMS, definitionName, FileUtility.getFileName(itemName));
+                        InfoSetting.INFO_SCHEMA_ITEMS, definitionName, FileUtility.getFileName(itemName));
     }
 
     // The model brought into the game: its mesh written among the game's item meshes and an item naming it made in the
@@ -147,12 +148,12 @@ class ItemWorkspaceBranch extends BranchPackage {
             return null;
 
         infoManager.createEntry(
-                EditorSetting.INFO_SCHEMA_ITEMS,
+                InfoSetting.INFO_SCHEMA_ITEMS,
                 definitionName,
                 FileUtility.getFileName(itemName),
-                itemArpg -> itemArpg.addProperty(EditorSetting.INFO_ITEM_MESH_FIELD, meshName));
+                itemArpg -> itemArpg.addProperty(InfoSetting.INFO_ITEM_MESH_FIELD, meshName));
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, definitionName)
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, definitionName)
                 ? null
                 : infoManager.getRefusal();
     }

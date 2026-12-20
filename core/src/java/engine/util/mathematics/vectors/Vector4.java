@@ -190,9 +190,4 @@ public class Vector4 extends EngineUtility {
         return "Vector4(" + x + ", " + y + ", " + z + ", " + w + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
-    }
 }

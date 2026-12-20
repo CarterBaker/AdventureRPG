@@ -897,13 +897,18 @@ public class WorldGenerationManager extends ManagerPackage {
         TerrainSurfaceProfileStruct terrainSurfaceProfileStruct = column.columnProfile[columnIndex];
         int groundHeight = column.groundHeightBlocks[columnIndex];
 
+        TerrainCarveUtility.resolveLatticePoint(
+                column.veinLatticePointStruct, WorldSetting.CAVE_LATTICE_SIDE, WorldSetting.CAVE_LATTICE_SIDE,
+                column.veinCount * WorldSetting.CAVE_VEIN_CHANNELS_PER_VEIN,
+                localX, worldY - latticeOriginY, localZ);
+
         for (int i = 0; i < terrainSurfaceProfileStruct.veins.length; i++) {
 
             if (!canHold(terrainSurfaceProfileStruct.veinContentIDs[i], blockID))
                 continue;
 
-            float richness = sampleVeinRichness(column, terrainSurfaceProfileStruct.veins[i], column.veinSlots[i],
-                    localX, localZ, worldY, latticeOriginY, groundHeight);
+            float richness = sampleVeinRichness(
+                    column, terrainSurfaceProfileStruct.veins[i], column.veinSlots[i], worldY, groundHeight);
 
             if (richness > 0f)
                 return packCellContent(terrainSurfaceProfileStruct.veinContentIDs[i], richness);
@@ -918,8 +923,7 @@ public class WorldGenerationManager extends ManagerPackage {
                 continue;
 
             float richness = sampleVeinRichness(column, terrainCaveProfileStruct.veins[i],
-                    findVeinSlot(column, terrainCaveProfileStruct.veins[i].getFieldSeed()),
-                    localX, localZ, worldY, latticeOriginY, groundHeight);
+                    findVeinSlot(column, terrainCaveProfileStruct.veins[i].getFieldSeed()), worldY, groundHeight);
 
             if (richness > 0f)
                 return packCellContent(terrainCaveProfileStruct.veinContentIDs[i], richness);
@@ -944,9 +948,7 @@ public class WorldGenerationManager extends ManagerPackage {
             TerrainColumnAsyncContainer column,
             BiomeVeinStruct biomeVeinStruct,
             int slot,
-            int localX, int localZ,
             int worldY,
-            int latticeOriginY,
             int groundHeight) {
 
         if (slot == EngineSetting.INDEX_NOT_FOUND
@@ -956,14 +958,7 @@ public class WorldGenerationManager extends ManagerPackage {
                 || worldY < groundHeight - biomeVeinStruct.getMaxDepthBlocks())
             return 0f;
 
-        int channels = column.veinCount * WorldSetting.CAVE_VEIN_CHANNELS_PER_VEIN;
         int channel = slot * WorldSetting.CAVE_VEIN_CHANNELS_PER_VEIN;
-        int localY = worldY - latticeOriginY;
-
-        TerrainCarveUtility.resolveLatticePoint(
-                column.veinLatticePointStruct, WorldSetting.CAVE_LATTICE_SIDE, WorldSetting.CAVE_LATTICE_SIDE, channels,
-                localX, localY, localZ);
-
         float gate = TerrainCarveUtility.sampleLatticePoint(
                 column.veinLattice, column.veinLatticePointStruct, channel + WorldSetting.CAVE_CHANNEL_VEIN_GATE);
 

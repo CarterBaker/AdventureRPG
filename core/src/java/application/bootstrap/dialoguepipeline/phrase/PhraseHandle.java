@@ -1,13 +1,13 @@
 package application.bootstrap.dialoguepipeline.phrase;
 
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import engine.root.HandlePackage;
 
 public class PhraseHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded phrase definition. Registered and owned by
-     * PhraseManager. Delegates all accessors through PhraseData.
+     * Persistent reference to a loaded phrase definition. Registered and owned by PhraseManager. Delegates all
+     * accessors through PhraseData.
      */
 
     // Internal
@@ -22,10 +22,6 @@ public class PhraseHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public PhraseData getPhraseData() {
-        return phraseData;
-    }
 
     public String getPhraseName() {
         return phraseData.getPhraseName();

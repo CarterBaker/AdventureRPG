@@ -21,10 +21,6 @@ public class RecipeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public RecipeData getRecipeData() {
-        return recipeData;
-    }
-
     public String getRecipeName() {
         return recipeData.getRecipeName();
     }

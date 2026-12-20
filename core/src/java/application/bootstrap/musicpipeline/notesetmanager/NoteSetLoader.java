@@ -2,6 +2,7 @@ package application.bootstrap.musicpipeline.notesetmanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.noteset.NoteSetHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -11,26 +12,24 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 class NoteSetLoader extends LoaderPackage {
 
     /*
-     * Scans the note set ARPG directory and remembers every file by name,
-     * queueing none: a note set loads only when an instrument names it, at
-     * bootstrap or while the game runs, so the loader persists for the engine
-     * lifetime.
+     * Scans the note set ARPG directory and remembers every file by name, queueing none: a note set loads only when an
+     * instrument names it, at bootstrap or while the game runs, so the loader persists for the engine lifetime.
      */
 
     // Internal
     private File root;
     private NoteSetManager noteSetManager;
-    private NoteSetBuilder internalBuilder;
+    private NoteSetBuilder internalNoteSetBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> noteSetName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EngineSetting.NOTE_SET_PATH);
+        this.root = new File(MusicSetting.NOTE_SET_PATH);
         this.noteSetName2File = new Object2ObjectOpenHashMap<>();
 
         FileUtility.verifyDirectory(root, "Note set ARPG directory not found: " + root.getAbsolutePath());
@@ -41,7 +40,7 @@ class NoteSetLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(NoteSetBuilder.class);
+        this.internalNoteSetBuilder = create(NoteSetBuilder.class);
     }
 
     @Override
@@ -49,7 +48,6 @@ class NoteSetLoader extends LoaderPackage {
         this.noteSetManager = get(NoteSetManager.class);
     }
 
-    // Kept for the engine lifetime, so a note set loads whenever an instrument first names it
     @Override
     protected boolean persists() {
         return true;
@@ -61,12 +59,12 @@ class NoteSetLoader extends LoaderPackage {
     protected void load(File file) {
 
         String noteSetName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        NoteSetHandle handle = internalBuilder.build(file, noteSetName);
+        NoteSetHandle noteSetHandle = internalNoteSetBuilder.build(file, noteSetName);
 
-        if (handle == null)
+        if (noteSetHandle == null)
             throwException("Failed to build note set from: " + file.getAbsolutePath());
 
-        noteSetManager.addNoteSet(handle);
+        noteSetManager.addNoteSet(noteSetHandle);
     }
 
     // On-Demand \\

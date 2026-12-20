@@ -1,6 +1,5 @@
 package application.bootstrap.renderpipeline.rendermanager;
 
-import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 import application.bootstrap.geometrypipeline.vao.VAOData;
@@ -136,13 +135,6 @@ class RenderGLSLUtility extends EngineUtility {
 
         if (blockIndex != EngineSetting.GL_INVALID_INDEX)
             EngineContext.gl30.glUniformBlockBinding(shaderProgram, blockIndex, bindingPoint);
-    }
-
-    static void updateUniformBuffer(int gpuHandle, int offset, ByteBuffer data) {
-
-        EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, gpuHandle);
-        EngineContext.gl30.glBufferSubData(EngineSetting.GL_UNIFORM_BUFFER, offset, data.remaining(), data);
-        EngineContext.gl30.glBindBuffer(EngineSetting.GL_UNIFORM_BUFFER, EngineSetting.GL_HANDLE_NONE);
     }
 
     // Texture \\

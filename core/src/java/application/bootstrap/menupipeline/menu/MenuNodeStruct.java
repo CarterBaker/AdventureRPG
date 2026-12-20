@@ -1,34 +1,31 @@
 package application.bootstrap.menupipeline.menu;
 
 import application.bootstrap.menupipeline.element.ElementHandle;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.LayoutStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class MenuNodeStruct extends StructPackage {
 
     /*
-     * One node of a resolved menu tree: its master ElementHandle, per-placement
-     * overrides for callbacks, sprite, text, color and layout, and its ordered
-     * children. Hover states are defined on the master only.
+     * One node of a resolved menu tree: its master ElementHandle, per-placement overrides for callbacks, sprite, text,
+     * color and layout, and its ordered children. Hover states are defined on the master only.
      */
 
     // Master
-    private ElementHandle master;
+    private ElementHandle masterElementHandle;
 
-    // Overrides — visuals
+    // Overrides
     private final String spriteNameOverride;
     private final String textOverride;
-    private final MenuColorStruct colorOverride;
-    private LayoutStruct layoutOverride;
+    private final MenuColorStruct overrideMenuColorStruct;
+    private LayoutStruct overrideLayoutStruct;
 
-    // Overrides — on_click
+    // Callbacks
     private final String actionClassOverride;
     private final String actionMethodOverride;
     private final String actionArgOverride;
-
-    // Overrides — on_drag
     private final String onDragClassOverride;
     private final String onDragMethodOverride;
     private final String onDragArgOverride;
@@ -36,13 +33,15 @@ public class MenuNodeStruct extends StructPackage {
     // Tree
     private final ObjectArrayList<MenuNodeStruct> children;
 
-    // Constructor — master + children only \\
-    public MenuNodeStruct(ElementHandle master, ObjectArrayList<MenuNodeStruct> children) {
-        this.master = master;
+    // Constructor \\
+
+    public MenuNodeStruct(ElementHandle masterElementHandle, ObjectArrayList<MenuNodeStruct> children) {
+
+        this.masterElementHandle = masterElementHandle;
         this.spriteNameOverride = null;
         this.textOverride = null;
-        this.colorOverride = null;
-        this.layoutOverride = null;
+        this.overrideMenuColorStruct = null;
+        this.overrideLayoutStruct = null;
         this.actionClassOverride = null;
         this.actionMethodOverride = null;
         this.actionArgOverride = null;
@@ -52,46 +51,48 @@ public class MenuNodeStruct extends StructPackage {
         this.children = children != null ? children : new ObjectArrayList<>();
     }
 
-    // Constructor — full \\
     public MenuNodeStruct(
-            ElementHandle master,
+            ElementHandle masterElementHandle,
             String spriteNameOverride,
             String textOverride,
-            MenuColorStruct colorOverride,
+            MenuColorStruct colorOverrideMenuColorStruct,
             String actionClassOverride,
             String actionMethodOverride,
             String actionArgOverride,
             String onDragClassOverride,
             String onDragMethodOverride,
             String onDragArgOverride,
-            LayoutStruct layoutOverride,
+            LayoutStruct layoutOverrideLayoutStruct,
             ObjectArrayList<MenuNodeStruct> children) {
-        this.master = master;
+
+        this.masterElementHandle = masterElementHandle;
         this.spriteNameOverride = spriteNameOverride;
         this.textOverride = textOverride;
-        this.colorOverride = colorOverride;
+        this.overrideMenuColorStruct = colorOverrideMenuColorStruct;
         this.actionClassOverride = actionClassOverride;
         this.actionMethodOverride = actionMethodOverride;
         this.actionArgOverride = actionArgOverride;
         this.onDragClassOverride = onDragClassOverride;
         this.onDragMethodOverride = onDragMethodOverride;
         this.onDragArgOverride = onDragArgOverride;
-        this.layoutOverride = layoutOverride;
+        this.overrideLayoutStruct = layoutOverrideLayoutStruct;
         this.children = children != null ? children : new ObjectArrayList<>();
     }
 
     // Deferred Resolution \\
-    public void setMaster(ElementHandle master) {
-        this.master = master;
+
+    public void setMaster(ElementHandle masterElementHandle) {
+        this.masterElementHandle = masterElementHandle;
     }
 
-    public void setLayoutOverride(LayoutStruct layoutOverride) {
-        this.layoutOverride = layoutOverride;
+    public void setLayoutOverride(LayoutStruct layoutOverrideLayoutStruct) {
+        this.overrideLayoutStruct = layoutOverrideLayoutStruct;
     }
 
     // Accessible \\
+
     public ElementHandle getMaster() {
-        return master;
+        return masterElementHandle;
     }
 
     public String getSpriteNameOverride() {
@@ -103,15 +104,11 @@ public class MenuNodeStruct extends StructPackage {
     }
 
     public MenuColorStruct getColorOverride() {
-        return colorOverride;
-    }
-
-    public boolean hasColorOverride() {
-        return colorOverride != null;
+        return overrideMenuColorStruct;
     }
 
     public LayoutStruct getLayoutOverride() {
-        return layoutOverride;
+        return overrideLayoutStruct;
     }
 
     public boolean hasChildren() {

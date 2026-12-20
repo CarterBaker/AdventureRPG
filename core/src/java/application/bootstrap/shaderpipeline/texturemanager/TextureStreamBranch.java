@@ -4,22 +4,14 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 
-import application.bootstrap.entitypipeline.entity.EntityInstance;
-import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texture.TextureBakeStruct;
 import application.bootstrap.shaderpipeline.texture.TextureLoadStruct;
 import application.bootstrap.shaderpipeline.texture.TextureMapType;
-import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
 import application.kernel.threadpipeline.thread.ThreadHandle;
-import application.kernel.windowpipeline.window.WindowInstance;
-import application.kernel.windowpipeline.windowmanager.WindowManager;
-import engine.assets.camera.CameraInstance;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
-import engine.util.mathematics.extras.Coordinate2Long;
-import engine.util.mathematics.vectors.Vector2;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 
 class TextureStreamBranch extends BranchPackage {
@@ -29,7 +21,8 @@ class TextureStreamBranch extends BranchPackage {
      * streaming uses. Texture users (a loaded chunk, a spawned entity, an
      * open inventory) register the tiles their meshes use with the bounds
      * they occupy, and release them when they go; every frame each user's
-     * distance from the viewer, and from where the viewer is heading, places
+     * distance from the viewer the player pushes each frame, and from where
+     * the viewer is heading, places
      * it in the band of tiers it needs, and every tile wants the highest band
      * any of its users holds. Missing tiers are read on the thread pipeline,
      * lowest tier first, and uploaded under a per-frame byte budget. A tile
@@ -45,8 +38,6 @@ class TextureStreamBranch extends BranchPackage {
 
     // Internal
     private TexturePoolBranch texturePoolBranch;
-    private WindowManager windowManager;
-    private PlayerManager playerManager;
     private ProfilerManager profilerManager;
     private ThreadHandle threadHandle;
 
@@ -77,6 +68,8 @@ class TextureStreamBranch extends BranchPackage {
     private int generation;
 
     // Viewer
+    private boolean viewerPushed;
+    private float viewerFocalPixels;
     private boolean hasViewer;
     private float viewerX;
     private float viewerZ;
@@ -138,8 +131,6 @@ class TextureStreamBranch extends BranchPackage {
     protected void get() {
 
         this.texturePoolBranch = get(TexturePoolBranch.class);
-        this.windowManager = get(WindowManager.class);
-        this.playerManager = get(PlayerManager.class);
         this.profilerManager = get(ProfilerManager.class);
         this.threadHandle = getThreadHandleFromThreadName(ShaderSetting.TEXTURE_STREAM_THREAD_NAME);
     }
@@ -278,31 +269,32 @@ class TextureStreamBranch extends BranchPackage {
 
     private void resolveViewer() {
 
-        WindowInstance windowInstance = windowManager.getMainWindow();
-
-        this.hasViewer = windowInstance != null && playerManager.hasPlayerForWindow(windowInstance.getWindowID());
+        this.hasViewer = viewerPushed;
+        this.viewerPushed = false;
 
         if (!hasViewer)
             return;
 
-        int windowID = windowInstance.getWindowID();
-        EntityInstance entityInstance = playerManager.getPlayerForWindow(windowID);
-        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
-        long chunk = worldPositionStruct.getChunkCoordinate();
-        Vector2 velocity = entityInstance.getEntityStateHandle().getHorizontalVelocity();
-        CameraInstance cameraInstance = playerManager.getCameraForWindow(windowID);
-
-        this.viewerX = Coordinate2Long.unpackX(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().x;
-        this.viewerZ = Coordinate2Long.unpackY(chunk) * EngineSetting.CHUNK_SIZE + worldPositionStruct.getPosition().z;
-        this.aheadX = viewerX + velocity.x * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
-        this.aheadZ = viewerZ + velocity.y * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
-
-        float focalPixels = windowInstance.getHeight() * EngineSetting.HALF
-                / (float) Math.tan(Math.toRadians(cameraInstance.getFOV()) * EngineSetting.HALF);
-
         for (int band = 1; band < ShaderSetting.TEXTURE_TIER_COUNT; band++)
-            bandDistances[band] = focalPixels / ShaderSetting.TEXTURE_TIER_SIZES[band - 1]
+            bandDistances[band] = viewerFocalPixels / ShaderSetting.TEXTURE_TIER_SIZES[band - 1]
                     * ShaderSetting.TEXTURE_STREAM_TIER_DISTANCE_BIAS;
+    }
+
+    void pushViewer(
+            float viewerX,
+            float viewerZ,
+            float velocityX,
+            float velocityZ,
+            float fieldOfViewDegrees,
+            int windowHeight) {
+
+        this.viewerX = viewerX;
+        this.viewerZ = viewerZ;
+        this.aheadX = viewerX + velocityX * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
+        this.aheadZ = viewerZ + velocityZ * ShaderSetting.TEXTURE_STREAM_PREFETCH_SECONDS;
+        this.viewerFocalPixels = windowHeight * EngineSetting.HALF
+                / (float) Math.tan(Math.toRadians(fieldOfViewDegrees) * EngineSetting.HALF);
+        this.viewerPushed = true;
     }
 
     private void updateBands() {

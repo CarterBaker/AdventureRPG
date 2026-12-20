@@ -103,10 +103,6 @@ public class FBOData extends DataPackage {
         return clearColor;
     }
 
-    public float getResolutionScale() {
-        return resolutionScale;
-    }
-
     public int scaleWindowDimension(int windowDimension) {
         return Math.max(1, Math.round(windowDimension * resolutionScale));
     }

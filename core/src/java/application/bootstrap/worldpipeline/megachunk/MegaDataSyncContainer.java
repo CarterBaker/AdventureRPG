@@ -63,28 +63,4 @@ public class MegaDataSyncContainer extends SyncContainerPackage {
         return data;
     }
 
-    public boolean hasData(MegaData megaData) {
-
-        if (!tryAcquire())
-            return false;
-
-        try {
-            return data[megaData.index];
-        } finally {
-            release();
-        }
-    }
-
-    public boolean setData(MegaData megaData, boolean value) {
-
-        if (!tryAcquire())
-            return false;
-
-        try {
-            data[megaData.index] = value;
-            return true;
-        } finally {
-            release();
-        }
-    }
 }

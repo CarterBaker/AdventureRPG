@@ -5,6 +5,7 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.runtime.EditorSetting;
@@ -249,7 +250,7 @@ public class InfoDialogBranch extends BranchPackage {
 
         String text = infoManager.getDraftValueText(field);
 
-        setValue(row, text.isEmpty() ? EditorSetting.INFO_VALUE_NONE : text);
+        setValue(row, text.isEmpty() ? InfoSetting.INFO_VALUE_NONE : text);
 
         ElementInstance track = row.findChildById(EditorSetting.ELEMENT_INFO_DIALOG_SLIDER_TRACK);
 

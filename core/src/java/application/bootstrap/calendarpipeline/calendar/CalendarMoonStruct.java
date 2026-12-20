@@ -58,10 +58,6 @@ public class CalendarMoonStruct extends StructPackage {
         return phaseOffset;
     }
 
-    public float getInclination() {
-        return inclination;
-    }
-
     public float getInclinationRadians() {
         return inclinationRadians;
     }

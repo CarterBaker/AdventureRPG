@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
 import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
@@ -31,10 +32,11 @@ public class LayoutSaveBranch extends BranchPackage {
     private DockLayoutSystem dockLayoutSystem;
     private WindowManager windowManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.tabManager = get(TabManager.class);
         this.dockLayoutSystem = get(DockLayoutSystem.class);
         this.windowManager = get(WindowManager.class);
@@ -45,8 +47,9 @@ public class LayoutSaveBranch extends BranchPackage {
     boolean save(File layoutFile) {
 
         ArpgObjectStruct layoutArpg = new ArpgObjectStruct();
-        layoutArpg.add("tabs", buildTabs());
-        layoutArpg.add("windows", buildWindows());
+
+        layoutArpg.add(TabSetting.LAYOUT_KEY_TABS, buildTabs());
+        layoutArpg.add(TabSetting.LAYOUT_KEY_WINDOWS, buildWindows());
 
         return ArpgUtility.tryWriteObject(layoutFile, layoutArpg);
     }
@@ -63,9 +66,9 @@ public class LayoutSaveBranch extends BranchPackage {
             TabHandle tabHandle = openTabs.get(i);
             ArpgObjectStruct tabArpg = new ArpgObjectStruct();
 
-            tabArpg.addProperty("id", tabHandle.getTabID());
-            tabArpg.addProperty("baseTitle", tabHandle.getTabData().getBaseTitle());
-            tabArpg.addProperty("contentClass", tabHandle.getContentContextClass().getName());
+            tabArpg.addProperty(TabSetting.LAYOUT_KEY_ID, tabHandle.getTabID());
+            tabArpg.addProperty(TabSetting.LAYOUT_KEY_BASE_TITLE, tabHandle.getTabData().getBaseTitle());
+            tabArpg.addProperty(TabSetting.LAYOUT_KEY_CONTENT_CLASS, tabHandle.getContentContextClass().getName());
             tabsArpg.add(tabArpg);
         }
 
@@ -88,39 +91,42 @@ public class LayoutSaveBranch extends BranchPackage {
         return windowsArpg;
     }
 
-    private ArpgObjectStruct buildWindow(WindowInstance osWindow, DockNodeStruct root) {
+    private ArpgObjectStruct buildWindow(WindowInstance osWindowInstance, DockNodeStruct rootDockNodeStruct) {
 
         ArpgObjectStruct windowArpg = new ArpgObjectStruct();
-        boolean isMain = osWindow == windowManager.getMainWindow();
+        boolean isMain = osWindowInstance == windowManager.getMainWindow();
 
-        windowArpg.addProperty("isMain", isMain);
+        windowArpg.addProperty(TabSetting.LAYOUT_KEY_IS_MAIN, isMain);
 
         if (!isMain) {
-            windowArpg.addProperty("screenX", (int) osWindow.getScreenX());
-            windowArpg.addProperty("screenY", (int) osWindow.getScreenY());
-            windowArpg.addProperty("width", osWindow.getWidth());
-            windowArpg.addProperty("height", osWindow.getHeight());
+            windowArpg.addProperty(TabSetting.LAYOUT_KEY_SCREEN_X, (int) osWindowInstance.getScreenX());
+            windowArpg.addProperty(TabSetting.LAYOUT_KEY_SCREEN_Y, (int) osWindowInstance.getScreenY());
+            windowArpg.addProperty(TabSetting.LAYOUT_KEY_WIDTH, osWindowInstance.getWidth());
+            windowArpg.addProperty(TabSetting.LAYOUT_KEY_HEIGHT, osWindowInstance.getHeight());
         }
 
-        windowArpg.add("node", buildNode(root));
+        windowArpg.add(TabSetting.LAYOUT_KEY_NODE, buildNode(rootDockNodeStruct));
+
         return windowArpg;
     }
 
-    private ArpgObjectStruct buildNode(DockNodeStruct node) {
+    private ArpgObjectStruct buildNode(DockNodeStruct dockNodeStruct) {
 
         ArpgObjectStruct nodeArpg = new ArpgObjectStruct();
-        nodeArpg.addProperty("split", node.isSplit());
 
-        if (!node.isSplit()) {
-            nodeArpg.addProperty("tab", node.getActiveTab().getTabID());
-            nodeArpg.add("tabs", buildStack(node.getTabs()));
+        nodeArpg.addProperty(TabSetting.LAYOUT_KEY_SPLIT, dockNodeStruct.isSplit());
+
+        if (!dockNodeStruct.isSplit()) {
+            nodeArpg.addProperty(TabSetting.LAYOUT_KEY_TAB, dockNodeStruct.getActiveTab().getTabID());
+            nodeArpg.add(TabSetting.LAYOUT_KEY_TABS, buildStack(dockNodeStruct.getTabs()));
             return nodeArpg;
         }
 
-        nodeArpg.addProperty("splitHorizontal", node.isSplitHorizontal());
-        nodeArpg.addProperty("ratio", node.getRatio());
-        nodeArpg.add("first", buildNode(node.getFirst()));
-        nodeArpg.add("second", buildNode(node.getSecond()));
+        nodeArpg.addProperty(TabSetting.LAYOUT_KEY_SPLIT_HORIZONTAL, dockNodeStruct.isSplitHorizontal());
+        nodeArpg.addProperty(TabSetting.LAYOUT_KEY_RATIO, dockNodeStruct.getRatio());
+        nodeArpg.add(TabSetting.LAYOUT_KEY_FIRST, buildNode(dockNodeStruct.getFirst()));
+        nodeArpg.add(TabSetting.LAYOUT_KEY_SECOND, buildNode(dockNodeStruct.getSecond()));
+
         return nodeArpg;
     }
 

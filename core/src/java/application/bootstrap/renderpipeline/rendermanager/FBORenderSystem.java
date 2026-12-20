@@ -10,7 +10,6 @@ import application.bootstrap.renderpipeline.fbo.FBOStandInStruct;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector4;
@@ -91,7 +90,7 @@ public class FBORenderSystem extends SystemPackage {
     // Push \\
 
     public void pushFbo(FBOInstance fboInstance, int layer, WindowInstance windowInstance) {
-        pushFbo(fboInstance, layer, windowInstance, null, EngineSetting.SCREEN_ORDER_FOREGROUND);
+        pushFbo(fboInstance, layer, windowInstance, null, RenderSetting.SCREEN_ORDER_FOREGROUND);
     }
 
     public void pushFbo(
@@ -99,7 +98,7 @@ public class FBORenderSystem extends SystemPackage {
             int layer,
             WindowInstance windowInstance,
             FBODestinationStruct fboDestinationStruct) {
-        pushFbo(fboInstance, layer, windowInstance, fboDestinationStruct, EngineSetting.SCREEN_ORDER_FOREGROUND);
+        pushFbo(fboInstance, layer, windowInstance, fboDestinationStruct, RenderSetting.SCREEN_ORDER_FOREGROUND);
     }
 
     public void pushFbo(FBOInstance fboInstance, int layer, WindowInstance windowInstance, int screenOrder) {
@@ -132,7 +131,7 @@ public class FBORenderSystem extends SystemPackage {
         if (queue.size() >= RenderSetting.MAX_RENDER_CALLS_PER_FRAME)
             return;
 
-        int sortKey = windowInstance.getZOrder() * EngineSetting.FBO_LAYER_STRIDE + layer;
+        int sortKey = windowInstance.getZOrder() * RenderSetting.FBO_LAYER_STRIDE + layer;
 
         fboInstance.setPushData(
                 windowInstance, layer, sortKey, screenOrder, resolveDestRect(windowInstance, fboDestinationStruct));
@@ -276,7 +275,7 @@ public class FBORenderSystem extends SystemPackage {
             renderManager.pushRenderCall(
                     fboStandInStruct.getStandInModel(),
                     fboStandInStruct.getStandIn(),
-                    EngineSetting.FBO_STAND_IN_LAYER,
+                    RenderSetting.FBO_STAND_IN_LAYER,
                     sourceWindowInstance);
 
             FBOInstance fboInstance = window2CaptureTarget.get(sourceWindowInstance);
@@ -285,10 +284,10 @@ public class FBORenderSystem extends SystemPackage {
                 renderManager.pushRenderCall(
                         bindBlitModel(fboStandInStruct.getStandIn(), null, sourceWindowInstance),
                         fboInstance,
-                        EngineSetting.FBO_STAND_IN_LAYER,
+                        RenderSetting.FBO_STAND_IN_LAYER,
                         sourceWindowInstance);
 
-            pushFbo(fboStandInStruct.getStandIn(), EngineSetting.FBO_STAND_IN_LAYER, sourceWindowInstance);
+            pushFbo(fboStandInStruct.getStandIn(), RenderSetting.FBO_STAND_IN_LAYER, sourceWindowInstance);
         }
     }
 

@@ -49,11 +49,11 @@ public class LayersManager extends ManagerPackage {
     // Revision
     private int revision;
 
-    // Scratch — the target's stack and its rows as the tab lists them, top first
+    // Scratch
     private ObjectArrayList<LayerNodeStruct> rootScratch;
     private ObjectArrayList<LayerNodeStruct> rowScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -69,6 +69,7 @@ public class LayersManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.windowManager = get(WindowManager.class);
         this.inputManager = get(InputManager.class);
@@ -76,14 +77,16 @@ public class LayersManager extends ManagerPackage {
 
     // Windows \\
 
-    public void openWindow(WindowInstance window, LayersProvider provider) {
-        window2Provider.put(window, provider);
-        window2ToggledKeys.put(window, new ObjectOpenHashSet<>());
+    public void openWindow(WindowInstance windowInstance, LayersProvider provider) {
+
+        window2Provider.put(windowInstance, provider);
+        window2ToggledKeys.put(windowInstance, new ObjectOpenHashSet<>());
     }
 
-    public void closeWindow(WindowInstance window) {
-        window2Provider.remove(window);
-        window2ToggledKeys.remove(window);
+    public void closeWindow(WindowInstance windowInstance) {
+
+        window2Provider.remove(windowInstance);
+        window2ToggledKeys.remove(windowInstance);
     }
 
     // Layers \\
@@ -96,8 +99,6 @@ public class LayersManager extends ManagerPackage {
             provider.selectLayer(layerKey);
     }
 
-    // The layer listed a number of rows below the one picked, or above it for a negative step, as the tab shows the
-    // stack with its groups folded or open; a group's own row counts as one
     public void stepLayer(int direction) {
 
         LayersProvider provider = getProvider();
@@ -127,15 +128,14 @@ public class LayersManager extends ManagerPackage {
         rowScratch.clear();
     }
 
-    // A node and, while its group is open, everything it holds, in the order the tab lists them
-    private void collectRows(LayerNodeStruct node) {
+    private void collectRows(LayerNodeStruct layerNodeStruct) {
 
-        rowScratch.add(node);
+        rowScratch.add(layerNodeStruct);
 
-        if (!node.isGroup() || !isExpanded(node))
+        if (!layerNodeStruct.isGroup() || !isExpanded(layerNodeStruct))
             return;
 
-        ObjectArrayList<LayerNodeStruct> children = node.getChildren();
+        ObjectArrayList<LayerNodeStruct> children = layerNodeStruct.getChildren();
 
         for (int i = 0; i < children.size(); i++)
             collectRows(children.get(i));
@@ -149,39 +149,35 @@ public class LayersManager extends ManagerPackage {
             provider.toggleLayerVisible(layerKey);
     }
 
-    // A draggable layer held, carried by the target window from the Layers tab's window
-    public void dragLayer(String layerKey, WindowInstance window) {
+    public void dragLayer(String layerKey, WindowInstance windowInstance) {
         if (getProvider() instanceof LayerDragProvider drags)
-            drags.dragLayer(layerKey, window);
+            drags.dragLayer(layerKey, windowInstance);
     }
 
-    // The key of the layer under the pointer in the Layers tab hovered, when it lists a window's stack; null when the
-    // pointer is over no such tab or over none of its rows
     public String findDropLayer(LayersProvider provider) {
 
-        WindowInstance hovered = windowManager.getHoveredWindow();
+        WindowInstance hoveredWindowInstance = windowManager.getHoveredWindow();
 
-        if (provider == null || getProvider() != provider || hovered == null || !hovered.hasContext()
-                || !(hovered.getContext() instanceof LayersContext layers))
+        if (provider == null || getProvider() != provider || hoveredWindowInstance == null
+                || !hoveredWindowInstance.hasContext()
+                || !(hoveredWindowInstance.getContext() instanceof LayersContext layersContext))
             return null;
 
-        return layers.findLayerAt(inputManager.getHoverMouseX(hovered), inputManager.getHoverMouseY(hovered));
+        return layersContext
+                .findLayerAt(inputManager.getHoverMouseX(hoveredWindowInstance),
+                inputManager.getHoverMouseY(hoveredWindowInstance));
     }
 
-    // The view the target window lists its stack in, where it lists it more than one way
     public void showLayerView(int view) {
         if (getProvider() instanceof LayerViewsProvider views)
             views.showLayerView(view);
     }
 
-    // A New, Delete, Move Up, Move Down or Rename run on the target window's stack, where it takes that edit; a
-    // rename opens its dialog over the window it was run from
-    public void editLayers(LayerEdit edit, WindowInstance window) {
+    public void editLayers(LayerEdit edit, WindowInstance windowInstance) {
         if (takesLayerEdit(edit))
-            ((LayerEditProvider) getProvider()).editLayers(edit, window);
+            ((LayerEditProvider) getProvider()).editLayers(edit, windowInstance);
     }
 
-    // Whether the target window's stack takes an edit, so the tab offers its icon
     public boolean takesLayerEdit(LayerEdit edit) {
         return getProvider() instanceof LayerEditProvider edits && edits.takesLayerEdit(edit);
     }
@@ -190,12 +186,12 @@ public class LayersManager extends ManagerPackage {
 
     public void toggleExpanded(String layerKey) {
 
-        WindowInstance targetWindow = getTargetWindow();
+        WindowInstance targetWindowInstance = getTargetWindow();
 
-        if (targetWindow == null)
+        if (targetWindowInstance == null)
             return;
 
-        ObjectOpenHashSet<String> toggledKeys = window2ToggledKeys.get(targetWindow);
+        ObjectOpenHashSet<String> toggledKeys = window2ToggledKeys.get(targetWindowInstance);
 
         if (!toggledKeys.remove(layerKey))
             toggledKeys.add(layerKey);
@@ -203,32 +199,29 @@ public class LayersManager extends ManagerPackage {
         revision++;
     }
 
-    // Whether a group of the target window lists what it holds: folded as it starts, until it is opened
-    public boolean isExpanded(LayerNodeStruct node) {
+    public boolean isExpanded(LayerNodeStruct layerNodeStruct) {
 
-        WindowInstance targetWindow = getTargetWindow();
+        WindowInstance targetWindowInstance = getTargetWindow();
 
-        return targetWindow != null && window2ToggledKeys.get(targetWindow).contains(node.getLayerKey());
+        return targetWindowInstance != null
+                && window2ToggledKeys.get(targetWindowInstance).contains(layerNodeStruct.getLayerKey());
     }
 
     // Accessible \\
 
-    // The window worked in last among those that work on layers, null before any is worked in
     private WindowInstance getTargetWindow() {
         return activeWindowManager.findRecent(window2Provider);
     }
 
-    // The window the Layers tab shows, null before any is worked in
     public WindowInstance getProviderWindow() {
         return getTargetWindow();
     }
 
-    // What the window worked in last shows in the Layers tab, null before any is worked in
     public LayersProvider getProvider() {
 
-        WindowInstance targetWindow = getTargetWindow();
+        WindowInstance targetWindowInstance = getTargetWindow();
 
-        return targetWindow != null ? window2Provider.get(targetWindow) : null;
+        return targetWindowInstance != null ? window2Provider.get(targetWindowInstance) : null;
     }
 
     public int getRevision() {

@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.replymanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.reply.ReplyHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,20 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ReplyLoader extends LoaderPackage {
 
     /*
-     * Scans the reply ARPG directory and loads every reply into ReplyManager. Each
-     * reply's name is mapped to its file during scan, so a name asked for before
-     * the bootstrap batch reaches it loads its file on demand.
+     * Scans the reply ARPG directory and loads every reply into ReplyManager. Each reply's name is mapped to its file
+     * during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private ReplyManager replyManager;
-    private ReplyBuilder internalBuilder;
+    private ReplyBuilder internalReplyBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> replyName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +46,7 @@ class ReplyLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ReplyBuilder.class);
+        this.internalReplyBuilder = create(ReplyBuilder.class);
     }
 
     @Override
@@ -54,24 +54,12 @@ class ReplyLoader extends LoaderPackage {
         this.replyManager = get(ReplyManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct replyArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "replies");
-
-        for (int i = 0; i < replyArray.size(); i++) {
-            ArpgObjectStruct replyArpg = replyArray.get(i).getAsObject();
-            replyName2File.put(ArpgUtility.validateString(replyArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<ReplyHandle> replies = internalBuilder.build(file);
+        ObjectArrayList<ReplyHandle> replies = internalReplyBuilder.build(file);
 
         for (int i = 0; i < replies.size(); i++)
             replyManager.addReplyHandle(replies.get(i));
@@ -87,5 +75,19 @@ class ReplyLoader extends LoaderPackage {
             throwException("On-demand reply load failed — no file found for: \"" + replyName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct replyArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.REPLY_KEY_REPLIES);
+
+        for (int i = 0; i < replyArray.size(); i++) {
+            ArpgObjectStruct replyArpg = replyArray.get(i).getAsObject();
+
+            replyName2File.put(ArpgUtility.validateString(replyArpg, DialogueSetting.REPLY_KEY_NAME), file);
+        }
     }
 }

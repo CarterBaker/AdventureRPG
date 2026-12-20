@@ -45,16 +45,6 @@ public class CompositeBufferInstance extends InstancePackage {
         return instanceCount;
     }
 
-    public void updateInstance(int index, float[] data) {
-
-        int floatsPerInstance = compositeBufferData.getFloatsPerInstance();
-
-        System.arraycopy(data, 0, compositeBufferData.getInstanceData(),
-                index * floatsPerInstance, floatsPerInstance);
-
-        compositeBufferData.setCpuVersion(compositeBufferData.getCpuVersion() + 1);
-    }
-
     public int removeInstance(int index) {
 
         int floatsPerInstance = compositeBufferData.getFloatsPerInstance();
@@ -89,10 +79,6 @@ public class CompositeBufferInstance extends InstancePackage {
     }
 
     // Upload Tracking \\
-
-    public void markUploaded() {
-        compositeBufferData.setUploadedVersion(compositeBufferData.getCpuVersion());
-    }
 
     public void clearNeedsGpuRealloc() {
         compositeBufferData.setNeedsGpuRealloc(false);
@@ -146,10 +132,6 @@ public class CompositeBufferInstance extends InstancePackage {
 
     public int getMaxInstances() {
         return compositeBufferData.getMaxInstances();
-    }
-
-    public boolean needsUpload() {
-        return compositeBufferData.getCpuVersion() != compositeBufferData.getUploadedVersion();
     }
 
     public boolean needsGpuRealloc() {

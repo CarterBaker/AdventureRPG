@@ -3,6 +3,7 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
@@ -89,7 +90,7 @@ class CharacterMeshRowBranch extends BranchPackage {
     }
 
     private String toLocalName(String meshName) {
-        return meshName.substring(meshName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1);
+        return meshName.substring(meshName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1);
     }
 
     // Mesh \\

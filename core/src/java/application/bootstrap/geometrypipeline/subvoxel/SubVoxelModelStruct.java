@@ -20,6 +20,7 @@ public class SubVoxelModelStruct extends StructPackage {
      * generated vertex lands exactly on a sub-voxel boundary.
      */
 
+    // Size
     private final int blocksX;
     private final int blocksY;
     private final int blocksZ;
@@ -35,6 +36,9 @@ public class SubVoxelModelStruct extends StructPackage {
 
     // Walls
     private final byte[] walls;
+    private final int[] wallBases;
+    private final int[] wallStrides;
+    private final int[] wallLimits;
 
     // Constructor \\
 
@@ -70,6 +74,10 @@ public class SubVoxelModelStruct extends StructPackage {
         // Walls
         this.walls = new byte[(sizeX + 1) * sizeY * sizeZ + sizeX * (sizeY + 1) * sizeZ
                 + sizeX * sizeY * (sizeZ + 1)];
+        this.wallBases = new int[GeometrySetting.SUB_VOXEL_AXIS_COUNT];
+        this.wallStrides = new int[GeometrySetting.SUB_VOXEL_AXIS_COUNT * GeometrySetting.SUB_VOXEL_AXIS_COUNT];
+        this.wallLimits = new int[GeometrySetting.SUB_VOXEL_AXIS_COUNT * GeometrySetting.SUB_VOXEL_AXIS_COUNT];
+        layoutWalls();
     }
 
     public SubVoxelModelStruct(SubVoxelModelStruct sourceSubVoxelModelStruct) {
@@ -97,6 +105,9 @@ public class SubVoxelModelStruct extends StructPackage {
 
         // Walls
         this.walls = sourceSubVoxelModelStruct.walls.clone();
+        this.wallBases = sourceSubVoxelModelStruct.wallBases;
+        this.wallStrides = sourceSubVoxelModelStruct.wallStrides;
+        this.wallLimits = sourceSubVoxelModelStruct.wallLimits;
     }
 
     // Parts \\
@@ -174,12 +185,6 @@ public class SubVoxelModelStruct extends StructPackage {
         cells[toCellIndex(x, y, z)] = (byte) (partIndex + 1);
     }
 
-    public void clearCell(int x, int y, int z) {
-
-        verifyCell(x, y, z);
-        cells[toCellIndex(x, y, z)] = (byte) GeometrySetting.SUB_VOXEL_EMPTY_CELL;
-    }
-
     public int getCellPartAt(int cellIndex) {
         return (cells[cellIndex] & EngineSetting.UNSIGNED_BYTE_MASK) - 1;
     }
@@ -206,20 +211,15 @@ public class SubVoxelModelStruct extends StructPackage {
 
     public boolean isWallInside(int axis, int x, int y, int z) {
 
-        int[] position = { x, y, z };
-
         if (axis < 0 || axis >= GeometrySetting.SUB_VOXEL_AXIS_COUNT)
             return false;
 
-        for (int i = 0; i < GeometrySetting.SUB_VOXEL_AXIS_COUNT; i++) {
+        int offset = axis * GeometrySetting.SUB_VOXEL_AXIS_COUNT;
 
-            int limit = i == axis ? getSize(i) : getSize(i) - 1;
-
-            if (position[i] < 0 || position[i] > limit)
-                return false;
-        }
-
-        return true;
+        return x >= 0 && y >= 0 && z >= 0
+                && x <= wallLimits[offset + EngineSetting.AXIS_X]
+                && y <= wallLimits[offset + EngineSetting.AXIS_Y]
+                && z <= wallLimits[offset + EngineSetting.AXIS_Z];
     }
 
     public boolean hasWall(int axis, int x, int y, int z) {
@@ -272,22 +272,39 @@ public class SubVoxelModelStruct extends StructPackage {
 
     // Utility \\
 
+    private void layoutWalls() {
+
+        int base = 0;
+
+        for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++) {
+
+            int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
+            int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
+            int offset = axis * GeometrySetting.SUB_VOXEL_AXIS_COUNT;
+
+            wallBases[axis] = base;
+            wallStrides[offset + axis] = 1;
+            wallStrides[offset + uAxis] = getSize(axis) + 1;
+            wallStrides[offset + vAxis] = (getSize(axis) + 1) * getSize(uAxis);
+            wallLimits[offset + axis] = getSize(axis);
+            wallLimits[offset + uAxis] = getSize(uAxis) - 1;
+            wallLimits[offset + vAxis] = getSize(vAxis) - 1;
+            base += countWalls(axis);
+        }
+    }
+
     public int toCellIndex(int x, int y, int z) {
         return x + sizeX * (y + sizeY * z);
     }
 
     private int toWallIndex(int axis, int x, int y, int z) {
 
-        int[] position = { x, y, z };
-        int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
-        int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % GeometrySetting.SUB_VOXEL_AXIS_COUNT;
-        int base = 0;
+        int offset = axis * GeometrySetting.SUB_VOXEL_AXIS_COUNT;
 
-        for (int previous = 0; previous < axis; previous++)
-            base += countWalls(previous);
-
-        return base + position[axis]
-                + (getSize(axis) + 1) * (position[uAxis] + getSize(uAxis) * position[vAxis]);
+        return wallBases[axis]
+                + x * wallStrides[offset + EngineSetting.AXIS_X]
+                + y * wallStrides[offset + EngineSetting.AXIS_Y]
+                + z * wallStrides[offset + EngineSetting.AXIS_Z];
     }
 
     private int countWalls(int axis) {

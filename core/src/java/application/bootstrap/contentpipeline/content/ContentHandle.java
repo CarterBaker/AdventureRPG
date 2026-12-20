@@ -22,10 +22,6 @@ public class ContentHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ContentData getContentData() {
-        return contentData;
-    }
-
     public String getContentName() {
         return contentData.getContentName();
     }

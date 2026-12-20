@@ -26,10 +26,6 @@ public interface GL20 {
 
     void glBlendFuncSeparate(int srcRGB, int dstRGB, int srcAlpha, int dstAlpha);
 
-    void glCullFace(int mode);
-
-    void glFrontFace(int mode);
-
     void glScissor(int x, int y, int w, int h);
 
     void glViewport(int x, int y, int w, int h);
@@ -170,7 +166,4 @@ public interface GL20 {
 
     void glUniformMatrix4fv(int loc, int count, boolean transpose, FloatBuffer value);
 
-    // Error \\
-
-    int glGetError();
 }

@@ -67,7 +67,7 @@ class SettlementCollectBranch extends BranchPackage {
         try {
             collectLinks(scratch, worldHandle, minX, minZ, maxX, maxZ, countX);
             collectSettlements(scratch, worldHandle, minX, minZ, maxX, maxZ, countX, countZ);
-            out.addAll(scratch.order2Layout.values());
+            out.addAll(scratch.orderedLayouts);
         } finally {
             scratch.reset();
         }
@@ -104,20 +104,25 @@ class SettlementCollectBranch extends BranchPackage {
         int sides = globe ? WorldSetting.SETTLEMENT_LINK_SIDES : WorldSetting.SETTLEMENT_LINK_DIRECTIONS;
 
         for (int cellZ = firstZ; cellZ <= lastZ; cellZ++) {
+
+            long from = settlementCacheBranch.canonicalizeCell(worldHandle, firstX, cellZ, scratch.globeFrameStruct);
+            int fromTurns = scratch.globeFrameStruct.getTurns();
+
             for (int cellX = firstX; cellX <= lastX; cellX++) {
+
+                scratch.neighbourCells[WorldSetting.SETTLEMENT_LINK_EAST] = settlementCacheBranch.canonicalizeCell(
+                        worldHandle, cellX + 1, cellZ, scratch.globeFrameStruct);
+                scratch.neighbourTurns[WorldSetting.SETTLEMENT_LINK_EAST] = scratch.globeFrameStruct.getTurns();
+                scratch.neighbourCells[WorldSetting.SETTLEMENT_LINK_SOUTH] = settlementCacheBranch.canonicalizeCell(
+                        worldHandle, cellX, cellZ + 1, scratch.globeFrameStruct);
+                scratch.neighbourTurns[WorldSetting.SETTLEMENT_LINK_SOUTH] = scratch.globeFrameStruct.getTurns();
 
                 for (int direction = 0; direction < WorldSetting.SETTLEMENT_LINK_DIRECTIONS; direction++) {
 
-                    int neighbourX = cellX + (direction == WorldSetting.SETTLEMENT_LINK_EAST ? 1 : 0);
-                    int neighbourZ = cellZ + (direction == WorldSetting.SETTLEMENT_LINK_SOUTH ? 1 : 0);
-
-                    long from = settlementCacheBranch.canonicalizeCell(worldHandle, cellX, cellZ,
-                            scratch.globeFrameStruct);
-                    int fromSide = (direction + scratch.globeFrameStruct.getTurns()) & EngineSetting.QUARTER_TURN_MASK;
-                    long to = settlementCacheBranch.canonicalizeCell(
-                            worldHandle, neighbourX, neighbourZ, scratch.globeFrameStruct);
-                    int toSide = (direction + EngineSetting.HALF_TURN_QUARTERS
-                            + scratch.globeFrameStruct.getTurns()) & EngineSetting.QUARTER_TURN_MASK;
+                    long to = scratch.neighbourCells[direction];
+                    int fromSide = (direction + fromTurns) & EngineSetting.QUARTER_TURN_MASK;
+                    int toSide = (direction + EngineSetting.HALF_TURN_QUARTERS + scratch.neighbourTurns[direction])
+                            & EngineSetting.QUARTER_TURN_MASK;
 
                     boolean fromOwns = !globe || from < to;
                     long owner = fromOwns ? from : to;
@@ -137,8 +142,11 @@ class SettlementCollectBranch extends BranchPackage {
 
                     if (layoutPlanStruct != null
                             && reaches(scratch, worldHandle, layoutPlanStruct, minX, minZ, maxX, maxZ))
-                        scratch.order2Layout.put(((long) ownerZ * countX + ownerX) * sides + side, layoutPlanStruct);
+                        putOrdered(scratch, ((long) ownerZ * countX + ownerX) * sides + side, layoutPlanStruct);
                 }
+
+                from = scratch.neighbourCells[WorldSetting.SETTLEMENT_LINK_EAST];
+                fromTurns = scratch.neighbourTurns[WorldSetting.SETTLEMENT_LINK_EAST];
             }
         }
     }
@@ -231,8 +239,8 @@ class SettlementCollectBranch extends BranchPackage {
 
                 if (settlementPlanStruct != null
                         && reaches(scratch, worldHandle, settlementPlanStruct.getLayout(), minX, minZ, maxX, maxZ))
-                    scratch.order2Layout.put(settlementOrder + (long) wrappedZ * countX + wrappedX,
-                    settlementPlanStruct.getLayout());
+                    putOrdered(scratch, settlementOrder + (long) wrappedZ * countX + wrappedX,
+                            settlementPlanStruct.getLayout());
             }
         }
     }
@@ -293,5 +301,31 @@ class SettlementCollectBranch extends BranchPackage {
         return layoutPlanStruct.overlaps(
                 Math.min(cornerAX, cornerBX), Math.min(cornerAZ, cornerBZ),
                 Math.max(cornerAX, cornerBX), Math.max(cornerAZ, cornerBZ));
+    }
+
+    // Order \\
+
+    private void putOrdered(SettlementCollectAsyncContainer scratch, long order, LayoutPlanStruct layoutPlanStruct) {
+
+        int low = 0;
+        int high = scratch.orders.size();
+
+        while (low < high) {
+
+            int middle = (low + high) >>> 1;
+
+            if (scratch.orders.getLong(middle) < order)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        if (low < scratch.orders.size() && scratch.orders.getLong(low) == order) {
+            scratch.orderedLayouts.set(low, layoutPlanStruct);
+            return;
+        }
+
+        scratch.orders.add(low, order);
+        scratch.orderedLayouts.add(low, layoutPlanStruct);
     }
 }

@@ -43,8 +43,8 @@ of each area are in `EditorWorld.md`, `EditorMedia.md` and `EditorAssets.md`; ke
 - **Everything folded starts folded**; only what the owner opens is remembered. Every header row of a tool's rows
   folds (`toggleHeader`, marker `row_fold_label`) and folds hold while a panel lists other windows' rows.
 - **Text stays readable:** it shrinks no smaller than the Minimum Text Size setting, then ellipsizes. Docked panels
-  never split below `DOCK_PANEL_MIN_SIZE`. Tab strips go through `StripLayoutUtility`: full titles while there is
-  room, widest shrinking first (`resolveRowCap`), then wrapping (`resolveRowEnd`); never a second routine.
+  never split below `TabSetting.DOCK_PANEL_MIN_SIZE`. Tab strips go through `StripLayoutUtility`: full titles while
+  there is room, widest shrinking first (`resolveRowCap`), then wrapping (`resolveRowEnd`); never a second routine.
 
 ## The active window
 

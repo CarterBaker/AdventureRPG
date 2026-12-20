@@ -18,7 +18,7 @@ public class InfoRecordStruct extends StructPackage {
     private final ObjectArrayList<String> slotKeys;
     private final ObjectArrayList<InfoRuleStruct> slotRules;
 
-    // Span — the slots holding a record's start and length, and the sibling its end keeps within
+    // Span
     private final int spanStartSlot;
     private final int spanLengthSlot;
     private final String spanWithin;

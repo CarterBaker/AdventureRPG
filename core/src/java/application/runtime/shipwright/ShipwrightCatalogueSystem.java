@@ -4,7 +4,8 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
@@ -67,7 +68,7 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
         this.tileOptions = new IntArrayList();
 
         // Colors
-        this.pickedColor = new MenuColorStruct(EngineSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
+        this.pickedColor = new MenuColorStruct(ShipwrightSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
     }
 
     @Override
@@ -113,14 +114,14 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
         this.shownOptionCount = count;
         this.shownOption = EngineSetting.INDEX_NOT_FOUND;
 
-        menuManager.ejectAll(tableMenu, EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
+        menuManager.ejectAll(tableMenu, ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
         tileElements.clear();
         iconElements.clear();
         tileItems.clear();
         tilePreviews.clear();
         tileOptions.clear();
 
-        ElementInstance list = tableMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
+        ElementInstance list = tableMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
         String section = null;
         ElementInstance row = null;
 
@@ -137,18 +138,18 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
                 injectHeading(tableMenu, optionSection);
             }
 
-            if (row == null || row.getChildren().size() == EngineSetting.SHIPWRIGHT_CATALOGUE_COLUMNS)
-                row = menuManager.inject(tableMenu, EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE,
-                        EngineSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_ROW);
+            if (row == null || row.getChildren().size() == ShipwrightSetting.SHIPWRIGHT_CATALOGUE_COLUMNS)
+                row = menuManager.inject(tableMenu, ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE,
+                        ShipwrightSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_ROW);
 
             injectTile(row, session, entry);
         }
     }
 
     private void injectHeading(MenuInstance tableMenu, String section) {
-        menuManager.inject(tableMenu, EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE,
-                EngineSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_HEADING,
-                element -> element.findChildById(EngineSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_HEADING_LABEL)
+        menuManager.inject(tableMenu, ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE,
+                ShipwrightSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_HEADING,
+                element -> element.findChildById(ShipwrightSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_HEADING_LABEL)
                         .setFontText(section));
     }
 
@@ -160,15 +161,15 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
         ItemDefinitionHandle item = shipwrightManager.getOptionItem(tool, option);
         ShipPreviewStruct preview = shipwrightManager.getOptionPreview(tool, option);
         String template = item == null && preview == null
-                ? EngineSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_TEXT
-                : EngineSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_ITEM;
+                ? ShipwrightSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_TEXT
+                : ShipwrightSetting.SHIPWRIGHT_TEMPLATE_CATALOGUE_ITEM;
         ElementInstance tile = menuManager.inject(row, template, element -> {
             element.setActionArgOverride(Integer.toString(entry));
-            element.findChildById(EngineSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_LABEL).setFontText(name);
+            element.findChildById(ShipwrightSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_LABEL).setFontText(name);
         });
 
         tileElements.add(tile);
-        iconElements.add(tile.findChildById(EngineSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_ICON));
+        iconElements.add(tile.findChildById(ShipwrightSetting.SHIPWRIGHT_ELEMENT_CATALOGUE_ICON));
         tileItems.add(item);
         tilePreviews.add(preview);
         tileOptions.add(entry);
@@ -192,7 +193,7 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
         if (!scrollPending)
             return;
 
-        ElementInstance list = shownMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
+        ElementInstance list = shownMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE);
         int index = tileOptions.indexOf(shownOption);
 
         if (list == null || index == EngineSetting.INDEX_NOT_FOUND) {
@@ -222,7 +223,7 @@ public class ShipwrightCatalogueSystem extends SystemPackage {
 
     // The list the tiles scroll in, null while no table is open
     public ElementInstance getListElement() {
-        return shownMenu != null ? shownMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE) : null;
+        return shownMenu != null ? shownMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE) : null;
     }
 
     public int getTileCount() {

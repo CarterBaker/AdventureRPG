@@ -27,6 +27,7 @@ public class SceneAssetRowStruct extends StructPackage {
             String schemaName,
             String definitionName,
             String entryName) {
+
         this.label = label;
         this.value = value;
         this.schemaName = schemaName;
@@ -44,7 +45,6 @@ public class SceneAssetRowStruct extends StructPackage {
         return value;
     }
 
-    // True when the row names content the Info Panel can open
     public boolean isContent() {
         return schemaName != null;
     }

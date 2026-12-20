@@ -67,6 +67,12 @@ the owner's and are strict; the files below spell them out and apply in full.
 - **Finish the job.** Complete, compiling code; no TODOs, stubs or partial methods. Update every caller, and every
   asset when a format changes.
 - **Professional.** No hacks, debug leftovers, commented-out code or bloat.
+- **No dead code (owner's rule).** Everything is used or removed: every class, method, field, constant, setting,
+  enum value, asset key, asset and file has a live caller or reader. Removing a caller removes what only it used, in
+  the same change. The only exception is a small, essential general-purpose method in a shared utility (the math
+  library, `ArpgUtility`, `EngineUtility`) whose family would be incomplete without it; say so when keeping one.
+  `tools/DeadCode.py` lists candidates; reflection (`create(Class)`, menu callbacks named in `.arpg` files, `ENGINE_`
+  tokens) counts as use.
 - **Rules, then neighbours.** Where the rules are silent, match neighbouring classes.
 - **Don't "fix" the architecture.** Outside a cleanup pass, never refactor, rename or reformat code unrelated to the
   task.
@@ -90,7 +96,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Item Editor, materials painting into items, character tool tabs overview | `docs/EditorAssets.md` |
 | Editor keyboard shortcuts (any key or modifier) | `docs/Shortcut.md` |
 | glTF import and export | `docs/GLTF.md` |
-| Saves, anything under `Saves/`, what is saved | `docs/Save.md` |
+| Saves, anything under `Saves/`, what is saved | `docs/Save.md` (design), `docs/SavePipeline.md` (code) |
 | Worlds, blocks, coverings, liquids, grids, chunk streaming, ticks, world rendering, terrain generation, biomes, caves, rivers, trees | `docs/WorldPipeline.md` |
 | The world map: tiles, views, overlays, markers | `docs/MapPipeline.md` |
 | Tides, turbulence, exposure, waves | `docs/OceanPipeline.md` |
@@ -106,6 +112,7 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Sun, moon and star light | `docs/LightingPipeline.md` |
 | Image editing framework (strokes, layers, history, map generation) | `docs/ImagePipeline.md` |
 | Image Editor, Palette maps, layered images | `docs/ImageEditorPipeline.md` |
+| Editor tabs, docking, layouts, tools, shortcut dispatch, File menu, Layers and Properties targets, info content, commands, stamps, transitions, libraries, materials, tree viewer and impostors (code) | `docs/EditorCorePipeline.md` |
 | Character tool tabs, UV and Animation Editors, races, appearance | `docs/CharacterEditorPipeline.md` |
 | Levels, stats, gear, skills, professions, morality, health | `docs/ProgressionPipeline.md`, `docs/Progression.md` |
 | Movement, collision, swimming, ledges, hazards, raycasts | `docs/PhysicsPipeline.md` |
@@ -119,15 +126,17 @@ Always loaded: this file, `docs/Engine.md`, `docs/Syntax.md`, `docs/Performance.
 | Recipes, crafting, station locks, drafting tables | `docs/Crafting.md` (design), `docs/CraftingPipeline.md` (code) |
 | Furnishing tables and furnished places | `docs/FurnishingPipeline.md` |
 | Loot tables and draws | `docs/LootPipeline.md` |
-| Sounds | `docs/Sound.md` |
+| Sounds, cues, voices, sound loading | `docs/SoundPipeline.md` |
+| Menus, fonts, elements, hit testing, hierarchy panels | `docs/MenuPipeline.md` |
 | Instruments, songs, MIDI, the sampler | `docs/MusicPipeline.md`, `docs/Music.md` |
 | Talk with NPCs, dialogue models, NPC lives and households | `docs/DialoguePipeline.md`, `docs/Dialogue.md` |
-| A cleanup conversation | `docs/Cleanup.md` (first), `docs/SettingNotes.md` |
+| A cleanup conversation | `docs/Cleanup.md` (first) |
 
 Each pipeline gets a code guide `docs/<Name>Pipeline.md` (where things live, who owns each operation, traps) and,
 where it has design rules, a design file `docs/<Name>.md`. Keep this map current when one is added.
 
 Tools Claude runs itself (never the engine): `tools/SyntaxLint.py` (checks and fixes Java against `docs/Syntax.md`),
+`tools/DeadCode.py` (lists classes, methods, fields and constants nothing uses),
 `tools/SfzConvert.py` (`docs/MusicPipeline.md`), `tools/EditorSmoke.sh` (`docs/Build.md`). `assets/` and `catalogue/`
 under `.claude/` are the owner's; `Delivery.bat` and the `Version.md` it writes apply deliveries.
 
@@ -158,9 +167,14 @@ cross-cutting change): read everything touched, trace callers, compile and verif
 The owner ordered a full cleanup, pipeline by pipeline, tracked in `docs/Cleanup.md` (read it first in every cleanup
 conversation and update it before delivering). Each batch:
 
-1. Brings its folders up to every rule: `python3 .claude/tools/SyntaxLint.py --fix` first, then by hand (class
-   comments, constants into settings, Structs into the chain, names, garbage, baking, UBOs, streaming, compatibility
-   code removed, assets updated). It ends at zero findings and a compiling build.
+1. Brings its folders up to every rule: `python3 .claude/tools/SyntaxLint.py --fix` first, then
+   `python3 .claude/tools/DeadCode.py --wide` (remove every dead class, method, field and constant), then by hand
+   (class comments, constants into settings, Structs into the chain, names, garbage, baking, UBOs, streaming,
+   compatibility code removed, assets updated), then the performance pass: every hot path followed into its
+   helpers, garbage, repeated work and growth removed, the benchmark run before and after with unchanged checksums
+   (`docs/Cleanup.md`, Decisions, Performance). It ends at zero findings, a compiling build and one launch of the
+   game and the editor; test what the change needs, nothing more. Run the lint and
+   tools on the batch's folders only, never on every uncommitted file.
 2. Writes or updates the pipeline's code guide and design file.
 3. Writes the owner's guide `docs/<Name>Pipeline.docx` at the project root, written for a person.
 4. Delivers the zip, then sends the updated `docs/Cleanup.md` as the pick-up file.

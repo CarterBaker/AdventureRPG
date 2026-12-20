@@ -5,11 +5,11 @@ import engine.root.InstancePackage;
 public class CanvasInstance extends InstancePackage {
 
     /*
-     * Computed screen rect for a menu's canvas_area element, stored in
-     * OpenGL space (Y+ up, origin bottom-left). Written every frame by
-     * MenuRenderSystem. Null on MenuInstance means this menu has no canvas.
+     * Computed screen rect for a menu's canvas_area element, stored in OpenGL space (Y+ up, origin bottom-left).
+     * Written every frame by MenuRenderSystem. Null on MenuInstance means this menu has no canvas.
      */
 
+    // Bounds
     private int x;
     private int y;
     private int w;
@@ -18,6 +18,7 @@ public class CanvasInstance extends InstancePackage {
     // Internal \\
 
     public void set(int x, int y, int w, int h) {
+
         this.x = x;
         this.y = y;
         this.w = w;

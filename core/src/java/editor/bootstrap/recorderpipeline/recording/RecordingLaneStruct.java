@@ -1,7 +1,7 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongLaneStruct;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class RecordingLaneStruct extends StructPackage {
@@ -26,11 +26,11 @@ public class RecordingLaneStruct extends StructPackage {
     // Constructor \\
 
     public RecordingLaneStruct() {
-        this.name = EngineSetting.SONG_LANE_NAME_NONE;
-        this.volume = EngineSetting.DEFAULT_SONG_LANE_VOLUME;
-        this.pan = EngineSetting.DEFAULT_SONG_LANE_PAN;
-        this.muted = EngineSetting.DEFAULT_SONG_LANE_MUTED;
-        this.solo = EngineSetting.DEFAULT_SONG_LANE_SOLO;
+        this.name = MusicSetting.SONG_LANE_NAME_NONE;
+        this.volume = MusicSetting.DEFAULT_SONG_LANE_VOLUME;
+        this.pan = MusicSetting.DEFAULT_SONG_LANE_PAN;
+        this.muted = MusicSetting.DEFAULT_SONG_LANE_MUTED;
+        this.solo = MusicSetting.DEFAULT_SONG_LANE_SOLO;
     }
 
     // Song \\

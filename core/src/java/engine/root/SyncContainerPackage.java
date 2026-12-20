@@ -14,12 +14,12 @@ public abstract class SyncContainerPackage extends InstancePackage {
 
     // Synchronization
     private static final VarHandle LOCKED;
-
     private volatile int locked;
 
     static {
         try {
-            LOCKED = MethodHandles.lookup().findVarHandle(SyncContainerPackage.class, EngineSetting.SYNC_CONTAINER_LOCK_FIELD, int.class);
+            LOCKED = MethodHandles.lookup().findVarHandle(
+                    SyncContainerPackage.class, EngineSetting.SYNC_CONTAINER_LOCK_FIELD, int.class);
         } catch (ReflectiveOperationException e) {
             throw new InternalException("Failed to bind SyncContainerPackage lock handle", e);
         }
@@ -46,10 +46,6 @@ public abstract class SyncContainerPackage extends InstancePackage {
 
         reset();
         this.locked = 0;
-    }
-
-    public final boolean isLocked() {
-        return locked != 0;
     }
 
     // Lifecycle \\

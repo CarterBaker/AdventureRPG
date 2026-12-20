@@ -762,10 +762,6 @@ public class MapManager extends ManagerPackage {
 
     // Accessible \\
 
-    public int getMaxLevel() {
-        return maxLevel;
-    }
-
     public boolean hasDayNightOverlay() {
         return mapOverlayBranch.isDaylightReady();
     }

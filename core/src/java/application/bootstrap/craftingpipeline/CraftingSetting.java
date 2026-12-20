@@ -35,4 +35,14 @@ public class CraftingSetting {
     public static final String DISCOVERY_PREFIX_CONSTRUCT = "construct/";
     public static final String DISCOVERY_PREFIX_LAYOUT = "layout/";
     public static final char DISCOVERY_SEPARATOR = '/';
+
+    // Draft Session Instance
+    public static final char DRAFTING_NAME_WORD_JOINER = '-';
+    public static final char DRAFTING_NAME_WORD_SEPARATOR = ' ';
+    public static final String DRAFTING_STATUS_REDONE = "Redone";
+    public static final String DRAFTING_STATUS_UNDONE = "Undone";
+    public static final int DRAFTING_UNDO_DEPTH = 64;
+    public static final String DRAFTING_STATUS_NONE = "";
+    public static final String DRAFTING_PROBLEM_NONE = "";
+    public static final String DRAFTING_NAME_NONE = "";
 }

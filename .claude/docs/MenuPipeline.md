@@ -1,0 +1,66 @@
+# Menu Pipeline (code guide)
+
+Where the menu code lives, who owns each operation, its settings and its traps: fonts, menus and their elements, hit
+testing, menu drawing and the hierarchy panels. `.claude/CLAUDE.md` still applies in full.
+
+---
+
+## Layout
+
+- **`MenuPipeline`** (`application/bootstrap/menupipeline/`) creates `FontManager`, then `MenuManager`, then
+  `HierarchyManager` (fonts before menus, since menus need fonts at load; panels lay out after the frame's menus have
+  drawn and dispatched clicks).
+- **`fontmanager/`:** `FontManager` (the font palette), `FontLoader` (every TTF and OTF under the fonts folder),
+  `FontBuilder` (rasterize, pack into an atlas, upload as a one-layer texture array through `TextureManager`),
+  `FontRasterizerUtility` and `FontGLSLUtility` (package-private helpers), `FontRenderSystem` (glyph instances into
+  the shared composite path, one buffer per window and font).
+- **`menumanager/`:** `MenuManager` (the menu palette and every open and close), `MenuLoader` and `MenuBuilder` (menu
+  files into `MenuHandle`s and master `ElementHandle`s, with `MenuFileParserUtility` for state blocks, callbacks,
+  colours and animations), `ElementSystem` (the master registry and every element instance built), `ElementHitSystem`
+  (hover, click, drag and scroll across the hovered windows; callbacks resolved once by reflection), `MenuRenderSystem`
+  (each visible element tree drawn every frame: state, sprite, colour, text fit, pose, masks).
+- **`hierarchymanager/`:** `HierarchyManager` (providers become tabs on every panel; `openHierarchy` and
+  `closeHierarchy`), `HierarchyLayoutBranch` (tabs and rows injected into the panel's menu), `HierarchyBranch` (click
+  handlers).
+- **Data folders:** `font/` (`FontHandle`, `FontInstance`, `FontTileData`, `GlyphMetricStruct`), `menu/`
+  (`MenuData`, `MenuHandle`, `MenuInstance`, `MenuNodeStruct`), `element/` (`ElementData`, `ElementHandle`,
+  `ElementInstance`, the layout, colour, state and animation records, and the enums `ElementType`, `StackDirection`,
+  `TextAlign`, `ThemeColor`, `MenuEase`), `menulist/` (`MenuListHandle`, a window's open menus), `canvas/`
+  (`CanvasInstance`), `hierarchy/` (`HierarchyInstance`, `HierarchyNodeStruct`, `HierarchyTabProvider`).
+- **`util/`:** `StripLayoutUtility` (every tab bar's widths).
+
+## Settings
+
+`MenuSetting` beside `MenuPipeline`, in the shader token list, one label per class in creation order. Every key of a
+menu file is a `MENU_KEY_*` setting (`MenuBuilder` and `MenuFileParserUtility` share one set), and the font, theme,
+layout and animation keys likewise. The font size bounds the user settings read (`FONT_MIN_SIZE_*`) and
+`MAIN_WINDOW_ID` stay in `EngineSetting`, since `engine/` reads them.
+
+- **Dimensions.** A dimension is a percentage of its parent (`MENU_DIMENSION_PERCENT_SUFFIX`), pixels
+  (`MENU_DIMENSION_PIXEL_SUFFIX`) or `calc(...)` of both (`MENU_DIMENSION_CALC_OPEN`, `MENU_DIMENSION_CALC_CLOSE`).
+- **Callbacks.** A callback is written class, method, argument (`MENU_CALLBACK_CLASS`, `MENU_CALLBACK_METHOD`,
+  `MENU_CALLBACK_ARGUMENT`).
+- **Font instances.** One glyph is eight floats (`FONT_GLYPH_X` ... `FONT_GLYPH_V_SPAN`), sent as three attributes
+  (`FONT_INSTANCE_ATTRIBUTE_SIZES`).
+- **Tab strips.** The halvings that find the width a row's widest tabs shrink to (`StripLayoutUtility`).
+
+## Structs kept
+
+All stay Structs because the chain cannot hold them: the parsed records a menu file is built from
+(`LayoutStruct`, `DimensionValueStruct`, `DimensionVector2Struct`, `MenuColorStruct`, `ElementStateStruct`,
+`ElementAnimationStruct`, `ElementKeyframeStruct`, `MenuNodeStruct`), `ElementPoseStruct` (one scratch pose
+`MenuRenderSystem` reuses for every animated element), `GlyphMetricStruct` (a record in `FontHandle`'s table),
+`HierarchyNodeStruct` (a provider's row), and the nested scratch of the systems (`FontCompositeStruct`,
+`ResolvedCallbackStruct`).
+
+## Traps
+
+- **Menu space runs 0 to 1, left to right and bottom to top;** `CanvasInstance` is in OpenGL space.
+- **Masters register by key before any menu refers to them.** `MenuLoader.onComplete` resolves every deferred
+  reference once all files are read; a reference to a master no file defines fails loudly there.
+- **Callbacks are resolved once.** `ElementHitSystem` caches each callback's class, method and argument; a method
+  renamed in code must be renamed in every menu file.
+- **Themed colours are read live** from the user settings on every resolve, so a palette change shows at once; never
+  cache a themed colour's RGBA.
+- **Text is laid out only when it changes.** `FontInstance.setText` and `fitWidth` return early on the same input;
+  keep any new text path behind the same checks.

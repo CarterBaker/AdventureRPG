@@ -37,18 +37,6 @@ public class ChunkDataSyncContainer extends SyncContainerPackage {
         Arrays.fill(workInProgress, false);
     }
 
-    public boolean beginWork(int workType) {
-
-        if (!tryAcquire())
-            return false;
-
-        try {
-            return beginWorkLocked(workType);
-        } finally {
-            release();
-        }
-    }
-
     public boolean beginWorkLocked(int workType) {
 
         if (workInProgress[workType])

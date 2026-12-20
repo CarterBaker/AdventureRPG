@@ -183,10 +183,6 @@ public class Vector2Int extends EngineUtility {
 
     // Utility \\
 
-    public boolean hasValues() {
-        return x != 0 || y != 0;
-    }
-
     public long pack() {
         return Coordinate2Long.pack(x, y);
     }

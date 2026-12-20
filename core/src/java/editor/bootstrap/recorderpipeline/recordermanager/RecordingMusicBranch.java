@@ -2,6 +2,7 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongData;
@@ -13,7 +14,6 @@ import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -89,7 +89,7 @@ class RecordingMusicBranch extends BranchPackage {
 
         return new SongData(
                 recording.getRecordingName(),
-                EngineSetting.SONG_NONE,
+                MusicSetting.SONG_NONE,
                 recording.getDisplayName(),
                 recording.getTempo(),
                 recording.getBeatsPerBar(),
@@ -102,7 +102,7 @@ class RecordingMusicBranch extends BranchPackage {
 
     private boolean isPlayable(SongClipStruct songClip) {
         return switch (songClip.getKind()) {
-            case NOTES -> songClip.getInstrumentID() != EngineSetting.INSTRUMENT_NONE;
+            case NOTES -> songClip.getInstrumentID() != MusicSetting.INSTRUMENT_NONE;
             case SONG -> songClip.getSongHandle() != null;
             case SOUND -> soundManager.hasSoundFile(songClip.getSoundName());
         };
@@ -161,14 +161,14 @@ class RecordingMusicBranch extends BranchPackage {
                 clip.getLane(),
                 startTick,
                 length,
-                EngineSetting.DEFAULT_SONG_CLIP_OFFSET,
+                MusicSetting.DEFAULT_SONG_CLIP_OFFSET,
                 clip.isMuted(),
                 codec.getVolume(),
                 codec.getTranspose(),
                 codec.getInstrumentName(),
                 notes,
-                EngineSetting.SONG_REFERENCE_NONE,
-                EngineSetting.SONG_REFERENCE_NONE);
+                MusicSetting.SONG_REFERENCE_NONE,
+                MusicSetting.SONG_REFERENCE_NONE);
 
         written.resolveInstrument(codec.getInstrumentID());
         return written;
@@ -188,12 +188,12 @@ class RecordingMusicBranch extends BranchPackage {
                 length,
                 offset,
                 clip.isMuted(),
-                codec != null ? codec.getVolume() : EngineSetting.DEFAULT_SONG_CLIP_VOLUME,
-                codec != null ? codec.getTranspose() : EngineSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
-                EngineSetting.SONG_REFERENCE_NONE,
+                codec != null ? codec.getVolume() : MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
+                codec != null ? codec.getTranspose() : MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
+                MusicSetting.SONG_REFERENCE_NONE,
                 SongArpgUtility.NO_NOTES,
                 clip.getSourceName(),
-                EngineSetting.SONG_REFERENCE_NONE);
+                MusicSetting.SONG_REFERENCE_NONE);
         if (clip.getSong() != null)
             written.resolveSong(songManager.getSongHandleFromSongName(clip.getSourceName()));
 
@@ -215,11 +215,11 @@ class RecordingMusicBranch extends BranchPackage {
                 length,
                 offset,
                 clip.isMuted(),
-                EngineSetting.DEFAULT_SONG_CLIP_VOLUME,
-                EngineSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
-                EngineSetting.SONG_REFERENCE_NONE,
+                MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
+                MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE,
+                MusicSetting.SONG_REFERENCE_NONE,
                 SongArpgUtility.NO_NOTES,
-                EngineSetting.SONG_REFERENCE_NONE,
+                MusicSetting.SONG_REFERENCE_NONE,
                 soundName);
     }
 

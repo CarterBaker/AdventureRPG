@@ -1,11 +1,13 @@
 package application.bootstrap.shipwrightpipeline.util;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipFurnitureStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipMastStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipWall;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
@@ -20,44 +22,34 @@ import it.unimi.dsi.fastutil.ints.IntArrays;
 public class ShipBlueprintArpgUtility extends EngineUtility {
 
     /*
-     * The one reader and writer of vehicle files, shared by the loader at boot
-     * and the drafting table's library while the game runs. A vehicle file
-     * keeps its display name, the "category" it is built as, the "style" it
-     * is dressed in (empty for as built), the design laid on its sails and on
-     * its flag ("sail_design", "flag_design", each a design's tile name, empty
-     * for plain cloth) and its "decks" from the bottom up. Each deck keeps its
-     * "outline": the octants it reaches out from the centre line at every
-     * octant along the sheet from its "start", aft to fore, to starboard and
-     * to port alike unless a "port_outline" of the same length gives the port
-     * side apart; the "waists" cut through its floor and the "roofs" laid
-     * over it; and everything standing on it, each at [x, z]
-     * across the full breadth, or [x, z, spin] where it faces a way: "walls",
-     * "half_walls", "railings", "lips", "doors", "windows", "hatches",
-     * "grates", "glass_floors", "gun_platforms", "stairs", "ladders",
-     * "boarding_ladders", the drives ("inboard_motors", "outboard_motors",
-     * "fans", "envelopes") and every piece of "furniture" naming its
-     * furnishing table and its "cell". A deck kept before gun platforms were
-     * drawn gets one under every cannon standing on it. The "helm", "console"
-     * and "capstan" are one [deck, x, z] each, empty for none, a ship steered
-     * from one of the helm and the console, and every mast keeps only its "x",
-     * everything else about it following from the hull. findProblem() says
-     * what keeps a file from
-     * being read, so a ship in the assets fails loudly and a ship in a
-     * player's saves is skipped.
+     * The one reader and writer of vehicle files, shared by the loader at boot and the drafting table's library while
+     * the game runs. A vehicle file keeps its display name, the "category" it is built as, the "style" it is dressed in
+     * (empty for as built), the design laid on its sails and on its flag ("sail_design", "flag_design", each a design's
+     * tile name, empty for plain cloth) and its "decks" from the bottom up. Each deck keeps its "outline": the octants
+     * it reaches out from the centre line at every octant along the sheet from its "start", aft to fore, to starboard
+     * and to port alike unless a "port_outline" of the same length gives the port side apart; the "waists" cut through
+     * its floor and the "roofs" laid over it; and everything standing on it, each at [x, z] across the full breadth, or
+     * [x, z, spin] where it faces a way: "walls", "half_walls", "railings", "lips", "doors", "windows", "hatches",
+     * "grates", "glass_floors", "gun_platforms", "stairs", "ladders", "boarding_ladders", the drives ("inboard_motors",
+     * "outboard_motors", "fans", "envelopes") and every piece of "furniture" naming its furnishing table and its
+     * "cell". A deck kept before gun platforms were drawn gets one under every cannon standing on it. The "helm",
+     * "console" and "capstan" are one [deck, x, z] each, empty for none, a ship steered from one of the helm and the
+     * console, and every mast keeps only its "x", everything else about it following from the hull. findProblem() says
+     * what keeps a file from being read, so a ship in the assets fails loudly and a ship in a player's saves is
+     * skipped.
      */
 
     // Problem \\
 
-    // What keeps a ship file from being read, SHIP_PROBLEM_NONE when it is sound
     public static String findProblem(ArpgObjectStruct arpg) {
 
-        if (!ArpgUtility.hasArray(arpg, "decks"))
+        if (!ArpgUtility.hasArray(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_DECKS))
             return "it lists no decks";
 
-        ArpgArrayStruct decksArpg = arpg.getAsArray("decks");
+        ArpgArrayStruct decksArpg = arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DECKS);
 
-        if (decksArpg.size() < 1 || decksArpg.size() > EngineSetting.SHIP_MAX_DECKS)
-            return "it lists " + decksArpg.size() + " decks, outside the 1 to " + EngineSetting.SHIP_MAX_DECKS
+        if (decksArpg.size() < 1 || decksArpg.size() > ShipwrightSetting.SHIP_MAX_DECKS)
+            return "it lists " + decksArpg.size() + " decks, outside the 1 to " + ShipwrightSetting.SHIP_MAX_DECKS
                     + " a ship may have";
 
         for (ArpgElementStruct deckArpg : decksArpg) {
@@ -72,12 +64,16 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
         int deckCount = decksArpg.size();
 
-        if (hasCell(arpg, "helm") && !isCellSound(arpg.getAsArray("helm"), deckCount)
-                || hasCell(arpg, "console") && !isCellSound(arpg.getAsArray("console"), deckCount)
-                || hasCell(arpg, "capstan") && !isCellSound(arpg.getAsArray("capstan"), deckCount))
+        if (hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM)
+                && !isCellSound(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM), deckCount)
+                || hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE)
+                        && !isCellSound(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE), deckCount)
+                || hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CAPSTAN)
+                        && !isCellSound(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CAPSTAN), deckCount))
             return "its helm, console or capstan stands off its sheet";
 
-        if (hasCell(arpg, "helm") && hasCell(arpg, "console"))
+        if (hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM)
+                && hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE))
             return "it is steered from both a helm and a console";
 
         for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
@@ -85,89 +81,104 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
                     && !ArpgUtility.hasString(arpg, ShipDesignTarget.VALUES[i].getKey()))
                 return "its " + ShipDesignTarget.VALUES[i].getKey() + " is not a design's name";
 
-        if (ArpgUtility.hasArray(arpg, "masts")) {
+        if (ArpgUtility.hasArray(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_MASTS)) {
 
-            ArpgArrayStruct mastsArpg = arpg.getAsArray("masts");
+            ArpgArrayStruct mastsArpg = arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_MASTS);
 
-            if (mastsArpg.size() > EngineSetting.SHIP_MAX_MASTS)
-                return "it steps more than " + EngineSetting.SHIP_MAX_MASTS + " masts";
+            if (mastsArpg.size() > ShipwrightSetting.SHIP_MAX_MASTS)
+                return "it steps more than " + ShipwrightSetting.SHIP_MAX_MASTS + " masts";
 
             for (ArpgElementStruct mastArpg : mastsArpg)
                 if (!mastArpg.isObject()
-                        || !ArpgUtility.hasNumber(mastArpg.getAsObject(), "x")
-                        || !isWithin(mastArpg.getAsObject().get("x").getAsInt(), 0,
-                                EngineSetting.SHIP_SHEET_LENGTH - EngineSetting.SHIP_MAST_OCTANTS))
+                        || !ArpgUtility.hasNumber(mastArpg.getAsObject(), ShipwrightSetting.SHIP_BLUEPRINT_KEY_X)
+                        || !isWithin(mastArpg.getAsObject().get(ShipwrightSetting.SHIP_BLUEPRINT_KEY_X).getAsInt(), 0,
+                                ShipwrightSetting.SHIP_SHEET_LENGTH - ShipwrightSetting.SHIP_MAST_OCTANTS))
                     return "a mast stands off its sheet";
         }
 
-        return EngineSetting.SHIP_PROBLEM_NONE;
+        return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
     private static String findDeckProblem(ArpgObjectStruct deckArpg) {
 
-        if (!ArpgUtility.hasNumber(deckArpg, "start") || !ArpgUtility.hasArray(deckArpg, "outline"))
+        if (!ArpgUtility.hasNumber(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_START)
+                || !ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_OUTLINE))
             return "a deck does not give its start and outline";
 
-        int start = deckArpg.get("start").getAsInt();
-        ArpgArrayStruct outlineArpg = deckArpg.getAsArray("outline");
+        int start = deckArpg.get(ShipwrightSetting.SHIP_BLUEPRINT_KEY_START).getAsInt();
+        ArpgArrayStruct outlineArpg = deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_OUTLINE);
 
-        if (start < 0 || start + outlineArpg.size() > EngineSetting.SHIP_SHEET_LENGTH)
+        if (start < 0 || start + outlineArpg.size() > ShipwrightSetting.SHIP_SHEET_LENGTH)
             return "a deck's outline runs off its sheet";
 
         if (!isOutlineSound(outlineArpg))
             return "a deck's outline reaches wider than its sheet";
 
-        if (ArpgUtility.hasArray(deckArpg, "port_outline")
-                && (deckArpg.getAsArray("port_outline").size() != outlineArpg.size()
-                        || !isOutlineSound(deckArpg.getAsArray("port_outline"))))
+        if (ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE)
+                && (deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE).size() != outlineArpg.size()
+                        || !isOutlineSound(deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE))))
             return "a deck's port outline does not match its outline or reaches wider than its sheet";
 
-        if (!areCellsSound(deckArpg, "waists", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "roofs", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "walls", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "half_walls", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "railings", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "lips", EngineSetting.SHIP_PLACE_FIELDS)
-                || !areCellsSound(deckArpg, "doors", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "windows", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "hatches", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "grates", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "glass_floors", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "gun_platforms", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "stairs", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "ladders", EngineSetting.SHIP_PLACE_FIELDS + 1)
-                || !areCellsSound(deckArpg, "boarding_ladders", EngineSetting.SHIP_PLACE_FIELDS + 1)
+        if (!areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WAISTS, ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_ROOFS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WALLS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HALF_WALLS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAILINGS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_LIPS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_DOORS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WINDOWS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HATCHES,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GRATES,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GLASS_FLOORS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GUN_PLATFORMS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_STAIRS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_LADDERS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
+                || !areCellsSound(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS,
+                        ShipwrightSetting.SHIP_PLACE_FIELDS + 1)
                 || !areDrivesSound(deckArpg))
             return "its waist, a wall, railing, lip, door, window, hatch, floor, gun platform, stair, ladder or drive"
                     + " stands off its sheet";
 
-        if (ArpgUtility.hasArray(deckArpg, "furniture"))
-            for (ArpgElementStruct pieceArpg : deckArpg.getAsArray("furniture"))
+        if (ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
+            for (ArpgElementStruct pieceArpg : deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
                 if (!pieceArpg.isObject()
-                        || !ArpgUtility.hasString(pieceArpg.getAsObject(), "furnishing")
-                        || !ArpgUtility.hasArray(pieceArpg.getAsObject(), "cell")
-                        || !isPlaceSound(pieceArpg.getAsObject().getAsArray("cell"),
-                                EngineSetting.SHIP_PLACE_FIELDS + 1))
+                        || !ArpgUtility.hasString(pieceArpg.getAsObject(),
+                                ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNISHING)
+                        || !ArpgUtility.hasArray(pieceArpg.getAsObject(), ShipwrightSetting.SHIP_BLUEPRINT_KEY_CELL)
+                        || !isPlaceSound(pieceArpg.getAsObject().getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CELL),
+                                ShipwrightSetting.SHIP_PLACE_FIELDS + 1))
                     return "a piece of its furniture names no furnishing or stands off its sheet";
 
-        return EngineSetting.SHIP_PROBLEM_NONE;
+        return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
     private static boolean areDrivesSound(ArpgObjectStruct deckArpg) {
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            if (!areCellsSound(deckArpg, EngineSetting.SHIP_DRIVE_KEYS[i], EngineSetting.SHIP_PLACE_FIELDS + 1))
+            if (!areCellsSound(deckArpg, ShipwrightSetting.SHIP_DRIVE_KEYS[i], ShipwrightSetting.SHIP_PLACE_FIELDS + 1))
                 return false;
 
         return true;
     }
 
-    // Every half-beam of an outline a number from none to the sheet's half breadth
     private static boolean isOutlineSound(ArpgArrayStruct outlineArpg) {
 
-        for (ArpgElementStruct halfBeam : outlineArpg)
-            if (!halfBeam.isValue() || !halfBeam.getAsValue().isNumber()
-                    || !isWithin(halfBeam.getAsInt(), 0, EngineSetting.SHIP_SHEET_HALF_BREADTH))
+        for (ArpgElementStruct halfBeamArpg : outlineArpg)
+            if (!halfBeamArpg.isValue() || !halfBeamArpg.getAsValue().isNumber()
+                    || !isWithin(halfBeamArpg.getAsInt(), 0, ShipwrightSetting.SHIP_SHEET_HALF_BREADTH))
                 return false;
 
         return true;
@@ -185,24 +196,24 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return true;
     }
 
-    // An [x, z] or [x, z, spin] place on a deck's sheet
     private static boolean isPlaceSound(ArpgArrayStruct placeArpg, int fields) {
 
         if (placeArpg.size() != fields || !areNumbers(placeArpg))
             return false;
 
-        return isWithin(placeArpg.get(0).getAsInt(), 0, EngineSetting.SHIP_SHEET_LENGTH - 1)
-                && isWithin(placeArpg.get(1).getAsInt(), 0, EngineSetting.SHIP_SHEET_BREADTH - 1)
-                && (fields == EngineSetting.SHIP_PLACE_FIELDS
-                        || isWithin(placeArpg.get(2).getAsInt(), 0, WorldSetting.ENCODED_FACE_SPIN_COUNT - 1));
+        return isWithin(placeArpg.get(0).getAsInt(), 0, ShipwrightSetting.SHIP_SHEET_LENGTH - 1)
+                && isWithin(placeArpg.get(1).getAsInt(), 0, ShipwrightSetting.SHIP_SHEET_BREADTH - 1)
+                && (fields == ShipwrightSetting.SHIP_PLACE_FIELDS
+                        || isWithin(placeArpg.get(ShipwrightSetting.SHIP_PLACE_FIELD_SPIN).getAsInt(), 0,
+                                WorldSetting.ENCODED_FACE_SPIN_COUNT - 1));
     }
 
-    // A [deck, x, z] cell on one of the ship's decks
     private static boolean isCellSound(ArpgArrayStruct cellArpg, int deckCount) {
-        return cellArpg.size() == EngineSetting.SHIP_PLACE_FIELDS + 1 && areNumbers(cellArpg)
+        return cellArpg.size() == ShipwrightSetting.SHIP_PLACE_FIELDS + 1 && areNumbers(cellArpg)
                 && isWithin(cellArpg.get(0).getAsInt(), 0, deckCount - 1)
-                && isWithin(cellArpg.get(1).getAsInt(), 0, EngineSetting.SHIP_SHEET_LENGTH - 1)
-                && isWithin(cellArpg.get(2).getAsInt(), 0, EngineSetting.SHIP_SHEET_BREADTH - 1);
+                && isWithin(cellArpg.get(1).getAsInt(), 0, ShipwrightSetting.SHIP_SHEET_LENGTH - 1)
+                && isWithin(cellArpg.get(ShipwrightSetting.SHIP_CELL_FIELD_Z).getAsInt(), 0,
+                        ShipwrightSetting.SHIP_SHEET_BREADTH - 1);
     }
 
     private static boolean areNumbers(ArpgArrayStruct valuesArpg) {
@@ -214,7 +225,6 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return true;
     }
 
-    // True when a single cell is given; an empty one stands for none
     private static boolean hasCell(ArpgObjectStruct arpg, String key) {
         return ArpgUtility.hasArray(arpg, key) && arpg.getAsArray(key).size() > 0;
     }
@@ -225,7 +235,6 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
     // Read \\
 
-    // A ship in the game's own content, which stops the game when anything about it is wrong
     public static ShipBlueprintStruct parseContent(ArpgObjectStruct arpg, String shipName) {
 
         String problem = findProblem(arpg);
@@ -236,94 +245,106 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return parse(arpg, shipName);
     }
 
-    // A sound ship file as a blueprint; findProblem() must have found nothing wrong with it
     public static ShipBlueprintStruct parse(ArpgObjectStruct arpg, String shipName) {
 
-        ShipBlueprintStruct blueprint = new ShipBlueprintStruct();
-        ArpgArrayStruct decksArpg = arpg.getAsArray("decks");
+        ShipBlueprintStruct shipBlueprintStruct = new ShipBlueprintStruct();
+        ArpgArrayStruct decksArpg = arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DECKS);
 
-        blueprint.setShipName(shipName);
-        blueprint.setDisplayName(ArpgUtility.getString(arpg, "display_name", shipName));
-        blueprint.setCategory(ArpgUtility.getEnum(arpg, "category", VehicleCategory.class, VehicleCategory.SHIP));
-        blueprint.setStyleName(ArpgUtility.getString(arpg, "style", EngineSetting.SHIP_STYLE_AS_BUILT));
+        shipBlueprintStruct.setShipName(shipName);
+        shipBlueprintStruct.setDisplayName(ArpgUtility.getString(arpg,
+                ShipwrightSetting.SHIP_BLUEPRINT_KEY_DISPLAY_NAME, shipName));
+        shipBlueprintStruct.setCategory(ArpgUtility.getEnum(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CATEGORY,
+                VehicleCategory.class, VehicleCategory.SHIP));
+        shipBlueprintStruct.setStyleName(ArpgUtility.getString(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_STYLE,
+                ShipwrightSetting.SHIP_STYLE_AS_BUILT));
 
         for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
-            blueprint.setDesignName(ShipDesignTarget.VALUES[i], ArpgUtility.getString(
-                    arpg, ShipDesignTarget.VALUES[i].getKey(), EngineSetting.VEHICLE_DESIGN_NONE));
+            shipBlueprintStruct.setDesignName(ShipDesignTarget.VALUES[i], ArpgUtility.getString(
+                    arpg, ShipDesignTarget.VALUES[i].getKey(), VehicleSetting.VEHICLE_DESIGN_NONE));
 
-        blueprint.setDeckCount(decksArpg.size());
+        shipBlueprintStruct.setDeckCount(decksArpg.size());
 
         for (int deck = 0; deck < decksArpg.size(); deck++)
-            parseDeck(decksArpg.get(deck).getAsObject(), deck, blueprint);
+            parseDeck(decksArpg.get(deck).getAsObject(), deck, shipBlueprintStruct);
 
-        if (hasCell(arpg, "helm"))
-            blueprint.setHelm(parseCell(arpg.getAsArray("helm")));
+        if (hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM))
+            shipBlueprintStruct.setHelm(parseCell(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM)));
 
-        if (hasCell(arpg, "console"))
-            blueprint.setConsole(parseCell(arpg.getAsArray("console")));
+        if (hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE))
+            shipBlueprintStruct.setConsole(parseCell(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE)));
 
-        if (hasCell(arpg, "capstan"))
-            blueprint.setCapstan(parseCell(arpg.getAsArray("capstan")));
+        if (hasCell(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_CAPSTAN))
+            shipBlueprintStruct.setCapstan(parseCell(arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CAPSTAN)));
 
-        if (ArpgUtility.hasArray(arpg, "masts"))
-            for (ArpgElementStruct mastArpg : arpg.getAsArray("masts"))
-                blueprint.addMast(new ShipMastStruct(mastArpg.getAsObject().get("x").getAsInt()));
+        if (ArpgUtility.hasArray(arpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_MASTS))
+            for (ArpgElementStruct mastArpg : arpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_MASTS))
+                shipBlueprintStruct
+                        .addMast(new ShipMastStruct(mastArpg.getAsObject().get(ShipwrightSetting.SHIP_BLUEPRINT_KEY_X)
+                        .getAsInt()));
 
-        return blueprint;
+        return shipBlueprintStruct;
     }
 
-    private static void parseDeck(ArpgObjectStruct deckArpg, int deck, ShipBlueprintStruct blueprint) {
+    private static void parseDeck(ArpgObjectStruct deckArpg, int deck, ShipBlueprintStruct shipBlueprintStruct) {
 
-        int start = deckArpg.get("start").getAsInt();
-        ArpgArrayStruct outlineArpg = deckArpg.getAsArray("outline");
-        ArpgArrayStruct portArpg = ArpgUtility.hasArray(deckArpg, "port_outline")
-                ? deckArpg.getAsArray("port_outline")
+        int start = deckArpg.get(ShipwrightSetting.SHIP_BLUEPRINT_KEY_START).getAsInt();
+        ArpgArrayStruct outlineArpg = deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_OUTLINE);
+        ArpgArrayStruct portArpg = ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE)
+                ? deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE)
                 : outlineArpg;
 
         for (int i = 0; i < outlineArpg.size(); i++) {
-            blueprint.setOutline(deck, start + i, EngineSetting.SHIP_SIDE_STARBOARD, outlineArpg.get(i).getAsInt());
-            blueprint.setOutline(deck, start + i, EngineSetting.SHIP_SIDE_PORT, portArpg.get(i).getAsInt());
+            shipBlueprintStruct.setOutline(deck, start + i, ShipwrightSetting.SHIP_SIDE_STARBOARD,
+                    outlineArpg.get(i).getAsInt());
+            shipBlueprintStruct.setOutline(deck, start + i, ShipwrightSetting.SHIP_SIDE_PORT,
+                    portArpg.get(i).getAsInt());
         }
 
-        parseCells(deckArpg, "waists", deck, blueprint.getWaists());
-        parseCells(deckArpg, "roofs", deck, blueprint.getRoofs());
-        parseWalls(deckArpg, "walls", deck, ShipWall.FULL, blueprint);
-        parseWalls(deckArpg, "half_walls", deck, ShipWall.HALF, blueprint);
-        parseWalls(deckArpg, "railings", deck, ShipWall.RAILING, blueprint);
-        parseWalls(deckArpg, "lips", deck, ShipWall.LIP, blueprint);
-        parsePlaces(deckArpg, "doors", deck, blueprint.getDoors());
-        parsePlaces(deckArpg, "windows", deck, blueprint.getWindows());
-        parsePlaces(deckArpg, "hatches", deck, blueprint.getHatches());
-        parsePlaces(deckArpg, "grates", deck, blueprint.getGrates());
-        parsePlaces(deckArpg, "glass_floors", deck, blueprint.getGlassFloors());
-        parsePlaces(deckArpg, "gun_platforms", deck, blueprint.getGunPlatforms());
-        parsePlaces(deckArpg, "stairs", deck, blueprint.getStairs());
-        parsePlaces(deckArpg, "ladders", deck, blueprint.getLadders());
-        parsePlaces(deckArpg, "boarding_ladders", deck, blueprint.getBoardingLadders());
+        parseCells(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WAISTS, deck, shipBlueprintStruct.getWaists());
+        parseCells(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_ROOFS, deck, shipBlueprintStruct.getRoofs());
+        parseWalls(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WALLS, deck, ShipWall.FULL, shipBlueprintStruct);
+        parseWalls(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HALF_WALLS, deck, ShipWall.HALF, shipBlueprintStruct);
+        parseWalls(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAILINGS, deck, ShipWall.RAILING,
+                shipBlueprintStruct);
+        parseWalls(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_LIPS, deck, ShipWall.LIP, shipBlueprintStruct);
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_DOORS, deck, shipBlueprintStruct.getDoors());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_WINDOWS, deck, shipBlueprintStruct.getWindows());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_HATCHES, deck, shipBlueprintStruct.getHatches());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GRATES, deck, shipBlueprintStruct.getGrates());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GLASS_FLOORS, deck,
+                shipBlueprintStruct.getGlassFloors());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GUN_PLATFORMS, deck,
+                shipBlueprintStruct.getGunPlatforms());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_STAIRS, deck, shipBlueprintStruct.getStairs());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_LADDERS, deck, shipBlueprintStruct.getLadders());
+        parsePlaces(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS, deck,
+                shipBlueprintStruct.getBoardingLadders());
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            parsePlaces(deckArpg, EngineSetting.SHIP_DRIVE_KEYS[i], deck, blueprint.getDrives(ShipDrive.VALUES[i]));
+            parsePlaces(deckArpg, ShipwrightSetting.SHIP_DRIVE_KEYS[i], deck,
+                    shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]));
 
-        if (!ArpgUtility.hasArray(deckArpg, "furniture"))
+        if (!ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE))
             return;
 
-        boolean platformed = ArpgUtility.hasArray(deckArpg, "gun_platforms");
+        boolean platformed = ArpgUtility.hasArray(deckArpg, ShipwrightSetting.SHIP_BLUEPRINT_KEY_GUN_PLATFORMS);
 
-        for (ArpgElementStruct pieceArpg : deckArpg.getAsArray("furniture")) {
+        for (ArpgElementStruct pieceArpg : deckArpg.getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE)) {
 
-            String furnishingName = pieceArpg.getAsObject().get("furnishing").getAsString();
-            int cell = parsePlace(pieceArpg.getAsObject().getAsArray("cell"), deck);
+            String furnishingName =
+                    pieceArpg.getAsObject().get(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNISHING).getAsString();
+            int cell = parsePlace(pieceArpg.getAsObject().getAsArray(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CELL), deck);
 
-            blueprint.getFurniture().add(new ShipFurnitureStruct(furnishingName, cell));
+            shipBlueprintStruct.getFurniture().add(new ShipFurnitureStruct(furnishingName, cell));
 
-            if (!platformed && furnishingName.equals(EngineSetting.SHIP_CANNON_FURNISHING))
-                blueprint.getGunPlatforms().add(cell);
+            if (!platformed && furnishingName.equals(ShipwrightSetting.SHIP_CANNON_FURNISHING))
+                shipBlueprintStruct.getGunPlatforms().add(cell);
         }
 
-        IntArrays.quickSort(blueprint.getGunPlatforms().elements(), 0, blueprint.getGunPlatforms().size());
+        IntArrays.quickSort(shipBlueprintStruct.getGunPlatforms().elements(), 0,
+                shipBlueprintStruct.getGunPlatforms().size());
     }
 
-    // Every [x, z] place of a deck kept in a sorted list of cells, the waist cut or the roof laid there
     private static void parseCells(ArpgObjectStruct deckArpg, String key, int deck, IntArrayList cells) {
 
         if (!ArpgUtility.hasArray(deckArpg, key))
@@ -341,13 +362,13 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
             String key,
             int deck,
             ShipWall wall,
-            ShipBlueprintStruct blueprint) {
+            ShipBlueprintStruct shipBlueprintStruct) {
 
         if (!ArpgUtility.hasArray(deckArpg, key))
             return;
 
         for (ArpgElementStruct placeArpg : deckArpg.getAsArray(key))
-            blueprint.setWall(deck, placeArpg.getAsArray().get(0).getAsInt(),
+            shipBlueprintStruct.setWall(deck, placeArpg.getAsArray().get(0).getAsInt(),
                     placeArpg.getAsArray().get(1).getAsInt(), wall);
     }
 
@@ -367,42 +388,44 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
 
     private static int parsePlace(ArpgArrayStruct placeArpg, int deck) {
         return ShipCellUtility.pack(deck, placeArpg.get(0).getAsInt(), placeArpg.get(1).getAsInt(),
-                placeArpg.size() > EngineSetting.SHIP_PLACE_FIELDS ? placeArpg.get(2).getAsInt() : 0);
+                placeArpg.size() > ShipwrightSetting.SHIP_PLACE_FIELDS
+                ? placeArpg.get(ShipwrightSetting.SHIP_PLACE_FIELD_SPIN).getAsInt() : 0);
     }
 
     private static int parseCell(ArpgArrayStruct cellArpg) {
         return ShipCellUtility.pack(cellArpg.get(0).getAsInt(), cellArpg.get(1).getAsInt(),
-                cellArpg.get(2).getAsInt(), 0);
+                cellArpg.get(ShipwrightSetting.SHIP_CELL_FIELD_Z).getAsInt(), 0);
     }
 
     // Write \\
 
-    public static ArpgObjectStruct write(ShipBlueprintStruct blueprint) {
+    public static ArpgObjectStruct write(ShipBlueprintStruct shipBlueprintStruct) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
         ArpgArrayStruct decksArpg = new ArpgArrayStruct();
 
-        for (int deck = 0; deck < blueprint.getDeckCount(); deck++)
-            decksArpg.add(writeDeck(blueprint, deck));
+        for (int deck = 0; deck < shipBlueprintStruct.getDeckCount(); deck++)
+            decksArpg.add(writeDeck(shipBlueprintStruct, deck));
 
-        arpg.addProperty("display_name", blueprint.getDisplayName());
-        arpg.addProperty("category", ArpgUtility.toEnumName(blueprint.getCategory()));
-        arpg.addProperty("style", blueprint.getStyleName());
+        arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DISPLAY_NAME, shipBlueprintStruct.getDisplayName());
+        arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CATEGORY,
+                ArpgUtility.toEnumName(shipBlueprintStruct.getCategory()));
+        arpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_STYLE, shipBlueprintStruct.getStyleName());
 
         for (int i = 0; i < ShipDesignTarget.VALUES.length; i++)
             arpg.addProperty(ShipDesignTarget.VALUES[i].getKey(),
-                    blueprint.getDesignName(ShipDesignTarget.VALUES[i]));
+                    shipBlueprintStruct.getDesignName(ShipDesignTarget.VALUES[i]));
 
-        arpg.add("decks", decksArpg);
-        arpg.add("helm", writeCell(blueprint.getHelm()));
-        arpg.add("console", writeCell(blueprint.getConsole()));
-        arpg.add("capstan", writeCell(blueprint.getCapstan()));
-        arpg.add("masts", writeMasts(blueprint));
+        arpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DECKS, decksArpg);
+        arpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_HELM, writeCell(shipBlueprintStruct.getHelm()));
+        arpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CONSOLE, writeCell(shipBlueprintStruct.getConsole()));
+        arpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CAPSTAN, writeCell(shipBlueprintStruct.getCapstan()));
+        arpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_MASTS, writeMasts(shipBlueprintStruct));
 
         return arpg;
     }
 
-    private static ArpgObjectStruct writeDeck(ShipBlueprintStruct blueprint, int deck) {
+    private static ArpgObjectStruct writeDeck(ShipBlueprintStruct shipBlueprintStruct, int deck) {
 
         ArpgObjectStruct deckArpg = new ArpgObjectStruct();
         ArpgArrayStruct outlineArpg = new ArpgArrayStruct();
@@ -411,48 +434,65 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         int end = 0;
         boolean mirrored = true;
 
-        for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
-            if (blueprint.getOutline(deck, x) > 0) {
+        for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++)
+            if (shipBlueprintStruct.getOutline(deck, x) > 0) {
                 start = end == 0 ? x : start;
                 end = x + 1;
             }
 
         for (int x = start; x < end; x++) {
 
-            int starboard = blueprint.getOutline(deck, x, EngineSetting.SHIP_SIDE_STARBOARD);
-            int port = blueprint.getOutline(deck, x, EngineSetting.SHIP_SIDE_PORT);
+            int starboard = shipBlueprintStruct.getOutline(deck, x, ShipwrightSetting.SHIP_SIDE_STARBOARD);
+            int port = shipBlueprintStruct.getOutline(deck, x, ShipwrightSetting.SHIP_SIDE_PORT);
 
             outlineArpg.add(starboard);
             portArpg.add(port);
             mirrored &= starboard == port;
         }
 
-        deckArpg.addProperty("start", start);
-        deckArpg.add("outline", outlineArpg);
+        deckArpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_START, start);
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_OUTLINE, outlineArpg);
 
         if (!mirrored)
-            deckArpg.add("port_outline", portArpg);
+            deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_PORT_OUTLINE, portArpg);
 
-        deckArpg.add("waists", writePlaces(blueprint.getWaists(), deck, false));
-        deckArpg.add("roofs", writePlaces(blueprint.getRoofs(), deck, false));
-        deckArpg.add("walls", writePlaces(blueprint.getWalls(), deck, false));
-        deckArpg.add("half_walls", writePlaces(blueprint.getHalfWalls(), deck, false));
-        deckArpg.add("railings", writePlaces(blueprint.getRailings(), deck, false));
-        deckArpg.add("lips", writePlaces(blueprint.getLips(), deck, false));
-        deckArpg.add("doors", writePlaces(blueprint.getDoors(), deck, true));
-        deckArpg.add("windows", writePlaces(blueprint.getWindows(), deck, true));
-        deckArpg.add("hatches", writePlaces(blueprint.getHatches(), deck, true));
-        deckArpg.add("grates", writePlaces(blueprint.getGrates(), deck, true));
-        deckArpg.add("glass_floors", writePlaces(blueprint.getGlassFloors(), deck, true));
-        deckArpg.add("gun_platforms", writePlaces(blueprint.getGunPlatforms(), deck, true));
-        deckArpg.add("stairs", writePlaces(blueprint.getStairs(), deck, true));
-        deckArpg.add("ladders", writePlaces(blueprint.getLadders(), deck, true));
-        deckArpg.add("boarding_ladders", writePlaces(blueprint.getBoardingLadders(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_WAISTS,
+                writePlaces(shipBlueprintStruct.getWaists(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_ROOFS,
+                writePlaces(shipBlueprintStruct.getRoofs(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_WALLS,
+                writePlaces(shipBlueprintStruct.getWalls(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_HALF_WALLS,
+                writePlaces(shipBlueprintStruct.getHalfWalls(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_RAILINGS,
+                writePlaces(shipBlueprintStruct.getRailings(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_LIPS,
+                writePlaces(shipBlueprintStruct.getLips(), deck, false));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_DOORS,
+                writePlaces(shipBlueprintStruct.getDoors(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_WINDOWS,
+                writePlaces(shipBlueprintStruct.getWindows(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_HATCHES,
+                writePlaces(shipBlueprintStruct.getHatches(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_GRATES,
+                writePlaces(shipBlueprintStruct.getGrates(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_GLASS_FLOORS,
+                writePlaces(shipBlueprintStruct.getGlassFloors(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_GUN_PLATFORMS,
+                writePlaces(shipBlueprintStruct.getGunPlatforms(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_STAIRS,
+                writePlaces(shipBlueprintStruct.getStairs(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_LADDERS,
+                writePlaces(shipBlueprintStruct.getLadders(), deck, true));
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_BOARDING_LADDERS,
+                writePlaces(shipBlueprintStruct.getBoardingLadders(), deck, true));
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            deckArpg.add(EngineSetting.SHIP_DRIVE_KEYS[i], writePlaces(blueprint.getDrives(ShipDrive.VALUES[i]), deck,
+            deckArpg.add(ShipwrightSetting.SHIP_DRIVE_KEYS[i],
+                    writePlaces(shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]), deck,
                     true));
-        deckArpg.add("furniture", writeFurniture(blueprint, deck));
+
+        deckArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNITURE, writeFurniture(shipBlueprintStruct, deck));
 
         return deckArpg;
     }
@@ -481,12 +521,11 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return placeArpg;
     }
 
-    // A [deck, x, z] cell, empty for none
     private static ArpgArrayStruct writeCell(int cell) {
 
         ArpgArrayStruct cellArpg = new ArpgArrayStruct();
 
-        if (cell == EngineSetting.SHIP_CELL_NONE)
+        if (cell == ShipwrightSetting.SHIP_CELL_NONE)
             return cellArpg;
 
         cellArpg.add(ShipCellUtility.unpackLevel(cell));
@@ -496,37 +535,39 @@ public class ShipBlueprintArpgUtility extends EngineUtility {
         return cellArpg;
     }
 
-    private static ArpgArrayStruct writeFurniture(ShipBlueprintStruct blueprint, int deck) {
+    private static ArpgArrayStruct writeFurniture(ShipBlueprintStruct shipBlueprintStruct, int deck) {
 
         ArpgArrayStruct furnitureArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < blueprint.getFurniture().size(); i++) {
+        for (int i = 0; i < shipBlueprintStruct.getFurniture().size(); i++) {
 
-            ShipFurnitureStruct piece = blueprint.getFurniture().get(i);
+            ShipFurnitureStruct pieceShipFurnitureStruct = shipBlueprintStruct.getFurniture().get(i);
 
-            if (ShipCellUtility.unpackLevel(piece.getCell()) != deck)
+            if (ShipCellUtility.unpackLevel(pieceShipFurnitureStruct.getCell()) != deck)
                 continue;
 
             ArpgObjectStruct pieceArpg = new ArpgObjectStruct();
 
-            pieceArpg.addProperty("furnishing", piece.getFurnishingName());
-            pieceArpg.add("cell", writePlace(piece.getCell(), true));
+            pieceArpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_FURNISHING,
+                    pieceShipFurnitureStruct.getFurnishingName());
+            pieceArpg.add(ShipwrightSetting.SHIP_BLUEPRINT_KEY_CELL,
+                    writePlace(pieceShipFurnitureStruct.getCell(), true));
             furnitureArpg.add(pieceArpg);
         }
 
         return furnitureArpg;
     }
 
-    private static ArpgArrayStruct writeMasts(ShipBlueprintStruct blueprint) {
+    private static ArpgArrayStruct writeMasts(ShipBlueprintStruct shipBlueprintStruct) {
 
         ArpgArrayStruct mastsArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < blueprint.getMasts().size(); i++) {
+        for (int i = 0; i < shipBlueprintStruct.getMasts().size(); i++) {
 
-            ShipMastStruct mast = blueprint.getMasts().get(i);
+            ShipMastStruct shipMastStruct = shipBlueprintStruct.getMasts().get(i);
             ArpgObjectStruct mastArpg = new ArpgObjectStruct();
 
-            mastArpg.addProperty("x", mast.getX());
+            mastArpg.addProperty(ShipwrightSetting.SHIP_BLUEPRINT_KEY_X, shipMastStruct.getX());
             mastsArpg.add(mastArpg);
         }
 

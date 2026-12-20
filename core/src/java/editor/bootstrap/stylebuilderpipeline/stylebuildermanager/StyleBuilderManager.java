@@ -5,6 +5,7 @@ import java.util.Objects;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleSlot;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -75,16 +76,16 @@ public class StyleBuilderManager extends ManagerPackage {
     @Override
     protected void awake() {
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_SHIP_STYLES, entry -> applySelection(entry.getEntryName()));
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_SHIP_STYLES, this::applyChange);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_SHIP_STYLES, this::applyDelete);
+                InfoSetting.INFO_SCHEMA_SHIP_STYLES, entry -> applySelection(entry.getEntryName()));
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_SHIP_STYLES, this::applyChange);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_SHIP_STYLES, this::applyDelete);
     }
 
     // Selection \\
 
     // A style picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectStyle(String selectedName) {
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_SHIP_STYLES, selectedName, selectedName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, selectedName, selectedName);
         applySelection(selectedName);
     }
 
@@ -131,7 +132,7 @@ public class StyleBuilderManager extends ManagerPackage {
             return false;
         }
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
         return true;
     }
 
@@ -182,7 +183,7 @@ public class StyleBuilderManager extends ManagerPackage {
         rows.add(CharacterViewRowStruct.header(EditorSetting.STYLE_BUILDER_PALETTE_STYLES));
 
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_SHIP_STYLES,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_SHIP_STYLES,
                 EditorSetting.STYLE_BUILDER_ROW_STYLE, styleName);
 
         ShipStyleSlot slot = getSlot();
@@ -249,7 +250,7 @@ public class StyleBuilderManager extends ManagerPackage {
     // A slot painted with a texture, or left as built for none, through the Info Panel's own edit
     private void edit(ShipStyleSlot slot, String texture) {
 
-        infoManager.editEntry(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName, styleArpg -> {
+        infoManager.editEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName, styleArpg -> {
             if (texture == null)
                 styleArpg.remove(slot.getKey());
             else
@@ -259,10 +260,10 @@ public class StyleBuilderManager extends ManagerPackage {
 
     private InfoEntryStruct findEntry() {
 
-        if (styleName == null || !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName))
+        if (styleName == null || !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName))
             return null;
 
-        return infoManager.findEntry(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
+        return infoManager.findEntry(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName, styleName);
     }
 
     // How many different textures the style paints its slots with
@@ -303,7 +304,7 @@ public class StyleBuilderManager extends ManagerPackage {
         if (!focusStyle())
             return;
 
-        String message = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName)
+        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName)
                 ? EditorSetting.STYLE_BUILDER_MESSAGE_SAVED
                 : EditorSetting.STYLE_BUILDER_MESSAGE_SAVE_FAILED;
 
@@ -315,7 +316,7 @@ public class StyleBuilderManager extends ManagerPackage {
         if (!focusStyle())
             return;
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_SHIP_STYLES, styleName);
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_SHIP_STYLES, styleName);
         setStatusMessage(EditorSetting.STYLE_BUILDER_MESSAGE_REVERTED + styleName);
     }
 

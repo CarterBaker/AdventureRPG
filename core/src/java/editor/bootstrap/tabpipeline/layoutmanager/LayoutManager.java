@@ -2,7 +2,7 @@ package editor.bootstrap.tabpipeline.layoutmanager;
 
 import java.io.File;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -29,7 +29,7 @@ public class LayoutManager extends ManagerPackage {
     private LayoutSaveBranch layoutSaveBranch;
     private LayoutRestoreBranch layoutRestoreBranch;
 
-    // Directory — the user's layouts
+    // Directory
     private File layoutDirectory;
 
     // Session
@@ -38,7 +38,7 @@ public class LayoutManager extends ManagerPackage {
     // Load
     private File pendingLayoutFile;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -50,42 +50,16 @@ public class LayoutManager extends ManagerPackage {
         // Directory
         this.layoutDirectory = new File(
                 internal.path,
-                EngineSetting.BIN_DIRECTORY + "/" + EngineSetting.EDITOR_LAYOUT_DIRECTORY);
+                EngineSetting.BIN_DIRECTORY + EngineSetting.PATH_SEPARATOR + EngineSetting.EDITOR_LAYOUT_DIRECTORY);
     }
 
     @Override
     protected void awake() {
 
-        File sessionFile = getLayoutFile(EditorSetting.LAYOUT_SESSION_NAME);
+        File sessionFile = getLayoutFile(TabSetting.LAYOUT_SESSION_NAME);
 
         if (sessionFile.exists())
             restore(sessionFile);
-    }
-
-    // Update \\
-
-    @Override
-    protected void update() {
-
-        if (pendingLayoutFile != null)
-            restorePendingLayout();
-
-        if (sessionChanged)
-            saveSession();
-    }
-
-    private void restorePendingLayout() {
-
-        File layoutFile = pendingLayoutFile;
-        pendingLayoutFile = null;
-
-        if (restore(layoutFile))
-            notifyLayoutChanged();
-    }
-
-    private void saveSession() {
-        sessionChanged = false;
-        layoutSaveBranch.save(getLayoutFile(EditorSetting.LAYOUT_SESSION_NAME));
     }
 
     // Management \\
@@ -134,7 +108,36 @@ public class LayoutManager extends ManagerPackage {
 
         errorLog("Layout '" + FileUtility.getFileName(layoutFile) + "' is unreadable or malformed and was skipped: "
                 + layoutFile.getAbsolutePath());
+
         return false;
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+
+        if (pendingLayoutFile != null)
+            restorePendingLayout();
+
+        if (sessionChanged)
+            saveSession();
+    }
+
+    private void restorePendingLayout() {
+
+        File layoutFile = pendingLayoutFile;
+
+        pendingLayoutFile = null;
+
+        if (restore(layoutFile))
+            notifyLayoutChanged();
+    }
+
+    private void saveSession() {
+
+        sessionChanged = false;
+        layoutSaveBranch.save(getLayoutFile(TabSetting.LAYOUT_SESSION_NAME));
     }
 
     // Utility \\
@@ -143,7 +146,6 @@ public class LayoutManager extends ManagerPackage {
         return ArpgUtility.resolveFile(layoutDirectory, layoutName);
     }
 
-    // The user's layout of that name, or none
     private File getSavedLayoutFile(String layoutName) {
 
         if (!isLayoutNameValid(layoutName))
@@ -155,17 +157,18 @@ public class LayoutManager extends ManagerPackage {
             return layoutFile;
 
         errorLog("Layout '" + layoutName + "' no longer exists: " + layoutFile.getAbsolutePath());
+
         return null;
     }
 
     private boolean isSessionName(String layoutName) {
-        return layoutName.equalsIgnoreCase(EditorSetting.LAYOUT_SESSION_NAME);
+        return layoutName.equalsIgnoreCase(TabSetting.LAYOUT_SESSION_NAME);
     }
 
     // Accessible \\
 
     public boolean isLayoutNameValid(String layoutName) {
-        return FileUtility.isValidFileName(layoutName, EditorSetting.LAYOUT_NAME_MAX_LENGTH)
+        return FileUtility.isValidFileName(layoutName, TabSetting.LAYOUT_NAME_MAX_LENGTH)
                 && !isSessionName(layoutName);
     }
 
@@ -193,6 +196,7 @@ public class LayoutManager extends ManagerPackage {
         }
 
         layoutNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return layoutNames;
     }
 }

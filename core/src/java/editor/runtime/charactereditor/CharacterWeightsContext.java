@@ -1,7 +1,7 @@
 package editor.runtime.charactereditor;
 
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 
 public class CharacterWeightsContext extends CharacterToolContext {
 
@@ -20,6 +20,6 @@ public class CharacterWeightsContext extends CharacterToolContext {
 
     @Override
     protected String getTabTitle() {
-        return EditorSetting.TAB_TITLE_CHARACTER_WEIGHTS;
+        return TabSetting.TAB_TITLE_CHARACTER_WEIGHTS;
     }
 }

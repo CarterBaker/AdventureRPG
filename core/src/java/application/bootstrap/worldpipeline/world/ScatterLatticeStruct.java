@@ -1,7 +1,6 @@
 package application.bootstrap.worldpipeline.world;
 
 import application.bootstrap.worldpipeline.util.GlobeUtility;
-import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
@@ -168,14 +167,6 @@ public class ScatterLatticeStruct extends StructPackage {
 
     public double getQueryZ() {
         return queryZ;
-    }
-
-    int getCellCountX() {
-        return cellCountX;
-    }
-
-    int getCellCountZ() {
-        return cellCountZ;
     }
 
     public double getCellWidthBlocks() {

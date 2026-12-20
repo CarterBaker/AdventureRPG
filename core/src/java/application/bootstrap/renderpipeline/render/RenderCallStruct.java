@@ -112,8 +112,4 @@ public class RenderCallStruct extends StructPackage {
     public MaskStruct getMask() {
         return masked ? maskStruct : null;
     }
-
-    public boolean hasMask() {
-        return masked;
-    }
 }

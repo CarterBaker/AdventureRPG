@@ -5,10 +5,10 @@ import application.bootstrap.craftingpipeline.util.DraftNameUtility;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.settings.KeyBindings;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -50,7 +50,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
     protected void create() {
 
         // Leave
-        this.pendingDesignName = EngineSetting.SHIP_NAME_NONE;
+        this.pendingDesignName = ShipwrightSetting.SHIP_NAME_NONE;
     }
 
     @Override
@@ -105,7 +105,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
         if (!shipDesignSystem.isOpen() || !shipDesignSystem.getSession().isDirty())
             return true;
 
-        requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        requestLeave(DraftLeave.CLOSE, ShipwrightSetting.SHIP_NAME_NONE);
 
         return false;
     }
@@ -157,13 +157,13 @@ public class ShipDesignDialogSystem extends SystemPackage {
     // Every design kept in the player's saves, one row each
     public void openDesignList() {
 
-        if (!openDialog(EngineSetting.SHIP_DESIGN_MENU_DESIGNS))
+        if (!openDialog(ShipwrightSetting.SHIP_DESIGN_MENU_DESIGNS))
             return;
 
         ObjectArrayList<String> designNames = shipDesignManager.listKeptDesigns(shipDesignSystem.getSession());
 
         if (designNames.isEmpty()) {
-            injectDesignRow(EngineSetting.SHIP_DESIGN_TEXT_NONE_KEPT, EngineSetting.SHIP_NAME_NONE);
+            injectDesignRow(ShipwrightSetting.SHIP_DESIGN_TEXT_NONE_KEPT, ShipwrightSetting.SHIP_NAME_NONE);
             return;
         }
 
@@ -172,10 +172,10 @@ public class ShipDesignDialogSystem extends SystemPackage {
     }
 
     private void injectDesignRow(String label, String designName) {
-        menuManager.inject(dialogMenu, EngineSetting.SHIP_DESIGN_ENTRY_DESIGN_LIST,
-                EngineSetting.SHIP_DESIGN_TEMPLATE_DESIGN_ROW, element -> {
+        menuManager.inject(dialogMenu, ShipwrightSetting.SHIP_DESIGN_ENTRY_DESIGN_LIST,
+                ShipwrightSetting.SHIP_DESIGN_TEMPLATE_DESIGN_ROW, element -> {
                     element.setActionArgOverride(designName);
-                    element.findChildById(EngineSetting.SHIP_DESIGN_ELEMENT_DESIGN_ROW_LABEL).setFontText(label);
+                    element.findChildById(ShipwrightSetting.SHIP_DESIGN_ELEMENT_DESIGN_ROW_LABEL).setFontText(label);
                 });
     }
 
@@ -192,19 +192,19 @@ public class ShipDesignDialogSystem extends SystemPackage {
 
     private void openConfirm() {
 
-        if (!openDialog(EngineSetting.SHIP_DESIGN_MENU_CONFIRM))
+        if (!openDialog(ShipwrightSetting.SHIP_DESIGN_MENU_CONFIRM))
             return;
 
         String designName = shipDesignSystem.getSession().getDesignName();
 
         setMessage((designName.isEmpty()
-                ? EngineSetting.SHIP_DESIGN_NAME_UNNAMED
-                : DraftNameUtility.toWords(designName)) + EngineSetting.SHIP_DESIGN_TEXT_UNSAVED_CHANGES);
+                ? ShipwrightSetting.SHIP_DESIGN_NAME_UNNAMED
+                : DraftNameUtility.toWords(designName)) + ShipwrightSetting.SHIP_DESIGN_TEXT_UNSAVED_CHANGES);
     }
 
     private void openNotice(String message) {
 
-        if (openDialog(EngineSetting.SHIP_DESIGN_MENU_NOTICE))
+        if (openDialog(ShipwrightSetting.SHIP_DESIGN_MENU_NOTICE))
             setMessage(message);
     }
 
@@ -223,7 +223,7 @@ public class ShipDesignDialogSystem extends SystemPackage {
 
     private void setMessage(String message) {
 
-        ElementInstance label = dialogMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_DIALOG_MESSAGE);
+        ElementInstance label = dialogMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_DIALOG_MESSAGE);
 
         if (label != null)
             label.setFontText(message);

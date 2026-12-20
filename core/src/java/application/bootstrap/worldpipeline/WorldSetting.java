@@ -1842,6 +1842,7 @@ public class WorldSetting {
     public static final String TREE_IMPOSTOR_MATERIAL = "trees/TreeImpostorMaterial";
     public static final String UNIFORM_TREE_IMPOSTOR_ALBEDO = "u_impostorAlbedo";
     public static final String UNIFORM_TREE_IMPOSTOR_NORMAL = "u_impostorNormal";
+    public static final float TREE_IMPOSTOR_CUTOFF = 0.5f;
     public static final float TREE_IMPOSTOR_LAY_SECONDS = 0.2f;
     public static final float TREE_IMPOSTOR_FALLING = -1f;
     public static final float TREE_IMPOSTOR_HOLD_SECONDS = 2f;
@@ -2161,4 +2162,22 @@ public class WorldSetting {
 
     // World Wrap
     public static final int GLOBE_GREAT_CIRCLE_FACES = 4;
+
+    // Sub Block Utility
+    public static final int SUB_BLOCK_AXIS_SHIFT_Z = 1;
+    public static final int SUB_BLOCK_AXIS_SHIFT_Y = 2;
+    public static final int SUB_BLOCK_AXIS_BIT_X = 1;
+    public static final int SUB_BLOCK_AXIS_BIT_Y = 4;
+    public static final int SUB_BLOCK_AXIS_BIT_Z = 2;
+
+    // Tree Fall Branch
+    public static final String SOUND_CUE_TREE_FALL = "trees/Fall";
+    public static final String SOUND_CUE_TREE_LAND = "trees/Land";
+
+    // Tree Chop Branch
+    public static final String SOUND_SURFACE_LEAVES = "leaves";
+    public static final String SOUND_CUE_CHOP = "trees/Chop";
+
+    // World Render Manager
+    public static final int DEFAULT_RENDER_DEPTH = 0;
 }

@@ -22,7 +22,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
-import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -198,43 +197,6 @@ public class WaveManager extends ManagerPackage {
                 gridInstance,
                 turbulenceManager.toRelativeX(gridInstance, worldBlockX),
                 turbulenceManager.toRelativeZ(gridInstance, worldBlockZ));
-    }
-
-    public void sampleSurfaceSlope(
-            GridInstance gridInstance,
-            double worldBlockX,
-            double worldBlockZ,
-            Vector2 outSlope) {
-
-        float relativeX = turbulenceManager.toRelativeX(gridInstance, worldBlockX);
-        float relativeZ = turbulenceManager.toRelativeZ(gridInstance, worldBlockZ);
-
-        sampleSlope(
-                gridInstance.getWaveInstance(),
-                relativeX,
-                relativeZ,
-                sampleSeaStateRelative(gridInstance, relativeX, relativeZ),
-                outSlope);
-    }
-
-    public float sampleSeaState(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
-        return sampleSeaStateRelative(
-                gridInstance,
-                turbulenceManager.toRelativeX(gridInstance, worldBlockX),
-                turbulenceManager.toRelativeZ(gridInstance, worldBlockZ));
-    }
-
-    public float sampleWhitecap(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
-
-        float relativeX = turbulenceManager.toRelativeX(gridInstance, worldBlockX);
-        float relativeZ = turbulenceManager.toRelativeZ(gridInstance, worldBlockZ);
-        float seaState = sampleSeaStateRelative(gridInstance, relativeX, relativeZ);
-        float totalAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState)
-                + OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
-        float crest = sampleDisplacement(gridInstance.getWaveInstance(), relativeX, relativeZ, seaState)
-                / Math.max(totalAmplitude, OceanSetting.OCEAN_WAVE_AMPLITUDE_EPSILON);
-
-        return OceanWaveUtility.resolveWhitecap(seaState, crest);
     }
 
     // Update \\
@@ -453,33 +415,6 @@ public class WaveManager extends ManagerPackage {
         }
 
         return displacement;
-    }
-
-    private void sampleSlope(
-            WaveInstance waveInstance,
-            float relativeX,
-            float relativeZ,
-            float seaState,
-            Vector2 outSlope) {
-
-        float chopAmplitude = OceanWaveUtility.resolveChopAmplitudeBlocks(seaState);
-        float swellAmplitude = OceanWaveUtility.resolveSwellAmplitudeBlocks(seaState);
-        float slopeX = 0f;
-        float slopeZ = 0f;
-
-        for (int i = 0; i < OceanSetting.OCEAN_WAVE_COUNT; i++) {
-
-            float amplitude = (isSwell(i) ? swellAmplitude : chopAmplitude) * waveShare[i];
-            float derivative = amplitude * OceanWaveUtility.shapeSlope(
-                    resolveTheta(waveInstance, i, relativeX, relativeZ),
-                    OceanSetting.OCEAN_WAVE_SHARPNESS,
-                    shapeMean);
-
-            slopeX += derivative * (float) waveVectorX[i];
-            slopeZ += derivative * (float) waveVectorZ[i];
-        }
-
-        outSlope.set(slopeX, slopeZ);
     }
 
     private void sampleMotion(

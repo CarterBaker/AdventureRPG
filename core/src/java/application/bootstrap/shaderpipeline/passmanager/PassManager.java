@@ -76,10 +76,6 @@ public class PassManager extends ManagerPackage {
         return passHandle;
     }
 
-    public PassHandle getPassHandleFromPassName(String passName) {
-        return getPassHandleFromPassID(getPassIDFromPassName(passName));
-    }
-
     public PassInstance clonePass(int passID) {
 
         PassHandle passHandle = getPassHandleFromPassID(passID);

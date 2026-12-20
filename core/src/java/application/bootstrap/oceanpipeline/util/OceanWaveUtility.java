@@ -48,14 +48,6 @@ public final class OceanWaveUtility extends EngineUtility {
                 openWaterFraction);
     }
 
-    public static float resolveWhitecap(float seaState, float crest) {
-        return CurveUtility.smoothstep(
-                OceanSetting.OCEAN_WHITECAP_SEA_STATE_START,
-                OceanSetting.OCEAN_WHITECAP_SEA_STATE_FULL,
-                seaState)
-                * CurveUtility.smoothstep(OceanSetting.OCEAN_WHITECAP_CREST_START, 1f, crest);
-    }
-
     // Wave Shape \\
 
     public static float computeShapeMean(float sharpness) {

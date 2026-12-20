@@ -1,6 +1,6 @@
 package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -63,7 +63,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     String getValueText(String key) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         return switch (CharacterViewUtility.getKeyName(key)) {
             case EditorSetting.CHARACTER_PAINT_KEY_OPACITY -> canvas != null
@@ -127,7 +127,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
             return;
 
         String keyName = CharacterViewUtility.getKeyName(key);
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (keyName.equals(EditorSetting.CHARACTER_PAINT_KEY_COLOR))
             write(key, characterPaintBranch.getColor(CharacterViewUtility.getKeyIndex(key))
@@ -174,7 +174,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // A layer picked in the Layers tab becomes the one painted
     void selectLayer(int layerIndex) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (isIdle() && canvas != null)
             characterPaintBranch.selectLayer(canvas, layerIndex);
@@ -183,7 +183,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // A layer's eye in the Layers tab shows or hides it
     void toggleLayerVisible(int layerIndex) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (isIdle() && canvas != null)
             characterPaintBranch.toggleLayerVisible(canvas, layerIndex);
@@ -192,7 +192,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // A New, Delete, Move Up or Move Down run from the Layers tab on the map painted; its stack lists bottom first
     void editLayers(LayerEdit edit) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (!isIdle() || canvas == null)
             return;
@@ -209,7 +209,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     void renameLayer(String layerName) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (isIdle() && canvas != null)
             characterPaintBranch.renameLayer(canvas, layerName);
@@ -218,7 +218,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // The name of the layer painted, empty with none open
     String getLayerName() {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         return canvas != null ? canvas.getLayerName(canvas.getActiveLayer()) : "";
     }
@@ -227,7 +227,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // saying so
     boolean canRenameLayer() {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (canvas == null)
             return false;
@@ -242,7 +242,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
 
     void act(String key) {
 
-        CharacterPaintCanvasStruct canvas = getCanvas();
+        CharacterPaintCanvasInstance canvas = getCanvas();
 
         if (!isIdle() || canvas == null)
             return;
@@ -258,7 +258,7 @@ class CharacterPaintPropertyBranch extends BranchPackage {
     // Utility \\
 
     // The canvas of the active part's texture under the map painted, null with no part or texture open
-    CharacterPaintCanvasStruct getCanvas() {
+    CharacterPaintCanvasInstance getCanvas() {
         return characterPaintBranch.resolveActiveCanvas(characterEditorManager.getActiveMeshDocument());
     }
 

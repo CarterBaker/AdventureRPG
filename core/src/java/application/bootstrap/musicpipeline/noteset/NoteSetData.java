@@ -5,14 +5,11 @@ import engine.root.DataPackage;
 public class NoteSetData extends DataPackage {
 
     /*
-     * Immutable note set loaded from ARPG — the samples an instrument plays
-     * from, as an SFZ instrument lays them out: its regions in order of their
-     * lowest pitch, one amplitude envelope for every note, and how strongly
-     * velocity sets loudness, 0 for not at all to 1 for the square of the
-     * velocity's share of 127. A per-pitch index built once lists, for every
-     * pitch, the regions covering it in velocity order, so finding the region
-     * a note plays walks only those and allocates nothing; live and offline
-     * playback both find it here. Owned by NoteSetHandle for the engine
+     * Immutable note set loaded from ARPG — the samples an instrument plays from, as an SFZ instrument lays them out:
+     * its regions in order of their lowest pitch, one amplitude envelope for every note, and how strongly velocity sets
+     * loudness, 0 for not at all to 1 for the square of the velocity's share of 127. A per-pitch index built once
+     * lists, for every pitch, the regions covering it in velocity order, so finding the region a note plays walks only
+     * those and allocates nothing; live and offline playback both find it here. Owned by NoteSetHandle for the engine
      * lifetime.
      */
 
@@ -20,18 +17,18 @@ public class NoteSetData extends DataPackage {
     private final String noteSetName;
     private final short noteSetID;
 
-    // Regions — in order of their lowest pitch
+    // Regions
     private final NoteRegionStruct[] regions;
 
-    // Index — pitch2RegionStart[pitch] to pitch2RegionStart[pitch + 1] in regionIndices covers the pitch
+    // Index
     private final int[] pitch2RegionStart;
     private final int[] regionIndices;
 
     // Envelope
-    private final NoteEnvelopeStruct envelope;
+    private final NoteEnvelopeStruct envelopeNoteEnvelopeStruct;
     private final float velocityTracking;
 
-    // Coverage — the lowest and highest pitch any region covers
+    // Coverage
     private final int low;
     private final int high;
 
@@ -43,7 +40,7 @@ public class NoteSetData extends DataPackage {
             NoteRegionStruct[] regions,
             int[] pitch2RegionStart,
             int[] regionIndices,
-            NoteEnvelopeStruct envelope,
+            NoteEnvelopeStruct noteEnvelopeStruct,
             float velocityTracking,
             int low,
             int high) {
@@ -60,7 +57,7 @@ public class NoteSetData extends DataPackage {
         this.regionIndices = regionIndices;
 
         // Envelope
-        this.envelope = envelope;
+        this.envelopeNoteEnvelopeStruct = noteEnvelopeStruct;
         this.velocityTracking = velocityTracking;
 
         // Coverage
@@ -70,8 +67,6 @@ public class NoteSetData extends DataPackage {
 
     // Lookup \\
 
-    // The one lookup every playback shares: the region a pitch plays at a velocity on a turn of the round robin,
-    // null when none covers it
     public NoteRegionStruct findRegion(int pitch, int velocity, int roundRobinTurn) {
 
         if (pitch < 0 || pitch >= pitch2RegionStart.length - 1)
@@ -79,16 +74,15 @@ public class NoteSetData extends DataPackage {
 
         for (int i = pitch2RegionStart[pitch]; i < pitch2RegionStart[pitch + 1]; i++) {
 
-            NoteRegionStruct region = regions[regionIndices[i]];
+            NoteRegionStruct noteRegionStruct = regions[regionIndices[i]];
 
-            if (region.matches(velocity, roundRobinTurn))
-                return region;
+            if (noteRegionStruct.matches(velocity, roundRobinTurn))
+                return noteRegionStruct;
         }
 
         return null;
     }
 
-    // Whether some region sounds for every pitch from low to high
     public boolean covers(int fromPitch, int toPitch) {
 
         if (fromPitch < 0 || toPitch >= pitch2RegionStart.length - 1 || fromPitch > toPitch)
@@ -120,7 +114,7 @@ public class NoteSetData extends DataPackage {
     }
 
     public NoteEnvelopeStruct getEnvelope() {
-        return envelope;
+        return envelopeNoteEnvelopeStruct;
     }
 
     public float getVelocityTracking() {

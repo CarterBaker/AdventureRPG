@@ -24,7 +24,10 @@ public class SubVoxelMeshUtility extends EngineUtility {
 
     // Model \\
 
-    static void writeGrid(SubVoxelModelStruct subVoxelModelStruct, SubVoxelGridStruct subVoxelGridStruct) {
+    static void writeGrid(
+            SubVoxelModelStruct subVoxelModelStruct,
+            SubVoxelGridStruct subVoxelGridStruct,
+            int[] position) {
 
         subVoxelGridStruct.clear();
 
@@ -39,15 +42,15 @@ public class SubVoxelMeshUtility extends EngineUtility {
                 }
 
         for (int axis = 0; axis < GeometrySetting.SUB_VOXEL_AXIS_COUNT; axis++)
-            writeWalls(subVoxelModelStruct, subVoxelGridStruct, axis);
+            writeWalls(subVoxelModelStruct, subVoxelGridStruct, axis, position);
     }
 
     private static void writeWalls(
             SubVoxelModelStruct subVoxelModelStruct,
             SubVoxelGridStruct subVoxelGridStruct,
-            int axis) {
+            int axis,
+            int[] position) {
 
-        int[] position = new int[EngineSetting.AXIS_COUNT];
         int uAxis = (axis + EngineSetting.AXIS_U_OFFSET) % EngineSetting.AXIS_COUNT;
         int vAxis = (axis + EngineSetting.AXIS_V_OFFSET) % EngineSetting.AXIS_COUNT;
 
@@ -81,6 +84,11 @@ public class SubVoxelMeshUtility extends EngineUtility {
             float[] maxScratch,
             FloatArrayList vertices,
             ShortArrayList indices) {
+
+        vertices.ensureCapacity(vertices.size()
+                + (last - first) * RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.SUB_VOXEL_VERTEX_STRIDE);
+        indices.ensureCapacity(indices.size() + (last - first) * RenderSetting.QUAD_INDEX_COUNT);
+
         for (int quad = first; quad < last; quad++) {
 
             resolveQuadBounds(subVoxelQuadListStruct, quad, minScratch, maxScratch);
@@ -97,13 +105,12 @@ public class SubVoxelMeshUtility extends EngineUtility {
             int sizeY,
             int sizeZ,
             int tile,
+            float[] min,
+            float[] max,
             FloatArrayList vertices,
             ShortArrayList indices) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int[] size = { sizeX, sizeY, sizeZ };
-        float[] min = new float[EngineSetting.AXIS_COUNT];
-        float[] max = new float[EngineSetting.AXIS_COUNT];
 
         for (int face = 0; face < GeometrySetting.SUB_VOXEL_FACE_COUNT; face++) {
 
@@ -112,12 +119,14 @@ public class SubVoxelMeshUtility extends EngineUtility {
             if (axis == EngineSetting.AXIS_Y && GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis] < 0)
                 continue;
 
-            for (int component = 0; component < EngineSetting.AXIS_COUNT; component++) {
-                min[component] = 0f;
-                max[component] = size[component] / resolution;
-            }
+            min[EngineSetting.AXIS_X] = 0f;
+            min[EngineSetting.AXIS_Y] = 0f;
+            min[EngineSetting.AXIS_Z] = 0f;
+            max[EngineSetting.AXIS_X] = sizeX / resolution;
+            max[EngineSetting.AXIS_Y] = sizeY / resolution;
+            max[EngineSetting.AXIS_Z] = sizeZ / resolution;
 
-            float plane = GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis] > 0 ? 0f : size[axis] / resolution;
+            float plane = GeometrySetting.SUB_VOXEL_FACE_NORMALS[face][axis] > 0 ? 0f : max[axis];
 
             min[axis] = plane;
             max[axis] = plane;

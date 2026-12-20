@@ -2,12 +2,12 @@ package editor.bootstrap.shortcutpipeline.shortcutmanager;
 
 import java.io.File;
 
+import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutData;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutHandle;
 import editor.bootstrap.shortcutpipeline.util.ShortcutModifier;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
 import engine.input.InputNameUtility;
 import engine.root.BuilderPackage;
 import engine.root.ContextPackage;
@@ -36,7 +36,7 @@ class ShortcutBuilder extends BuilderPackage {
     // Internal
     private ShortcutManager shortcutManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -49,23 +49,23 @@ class ShortcutBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         Class<? extends ContextPackage> contextClass = parseContextClass(
-                ArpgUtility.validateString(arpg, "context"), setName);
+                ArpgUtility.validateString(arpg, ShortcutSetting.SHORTCUT_KEY_CONTEXT), setName);
         ObjectArrayList<ShortcutHandle> shortcutHandles = new ObjectArrayList<>();
 
-        if (ArpgUtility.getBoolean(arpg, "shared", false))
+        if (ArpgUtility.getBoolean(arpg, ShortcutSetting.SHORTCUT_KEY_SHARED, false))
             shortcutManager.shareContext(contextClass);
 
-        if (ArpgUtility.hasArray(arpg, "pressed")) {
+        if (ArpgUtility.hasArray(arpg, ShortcutSetting.SHORTCUT_KEY_PRESSED)) {
 
-            ArpgArrayStruct pressedArpg = ArpgUtility.validateArray(arpg, "pressed");
+            ArpgArrayStruct pressedArpg = ArpgUtility.validateArray(arpg, ShortcutSetting.SHORTCUT_KEY_PRESSED);
 
             for (int i = 0; i < pressedArpg.size(); i++)
                 shortcutHandles.add(buildPressed(pressedArpg.get(i).getAsObject(), setName, contextClass));
         }
 
-        if (ArpgUtility.hasArray(arpg, "held")) {
+        if (ArpgUtility.hasArray(arpg, ShortcutSetting.SHORTCUT_KEY_HELD)) {
 
-            ArpgArrayStruct heldArpg = ArpgUtility.validateArray(arpg, "held");
+            ArpgArrayStruct heldArpg = ArpgUtility.validateArray(arpg, ShortcutSetting.SHORTCUT_KEY_HELD);
 
             for (int i = 0; i < heldArpg.size(); i++)
                 shortcutHandles.add(buildHeld(heldArpg.get(i).getAsObject(), setName, contextClass));
@@ -84,13 +84,12 @@ class ShortcutBuilder extends BuilderPackage {
         return createShortcut(
                 shortcutName,
                 contextClass,
-                parseKey(ArpgUtility.validateString(shortcutArpg, "key"), shortcutName),
+                parseKey(ArpgUtility.validateString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_KEY), shortcutName),
                 parseModifiers(shortcutArpg),
-                ArpgUtility.validateString(shortcutArpg, "class"),
-                ArpgUtility.validateString(shortcutArpg, "method"),
-                ArpgUtility.getString(shortcutArpg, "arg", null),
-                ArpgUtility.getBoolean(shortcutArpg, "claimed", false),
-                ArpgUtility.getBoolean(shortcutArpg, "repeat", false),
+                ArpgUtility.validateString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_CLASS),
+                ArpgUtility.validateString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_METHOD),
+                ArpgUtility.getString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_ARG, null),
+                ArpgUtility.getBoolean(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_REPEAT, false),
                 shortcutArpg);
     }
 
@@ -100,8 +99,8 @@ class ShortcutBuilder extends BuilderPackage {
             Class<? extends ContextPackage> contextClass) {
 
         String shortcutName = parseShortcutName(shortcutArpg, setName);
-        int key = ArpgUtility.hasString(shortcutArpg, "key")
-                ? parseKey(ArpgUtility.validateString(shortcutArpg, "key"), shortcutName)
+        int key = ArpgUtility.hasString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_KEY)
+                ? parseKey(ArpgUtility.validateString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_KEY), shortcutName)
                 : EngineSetting.INDEX_NOT_FOUND;
         int modifiers = parseModifiers(shortcutArpg);
 
@@ -109,7 +108,7 @@ class ShortcutBuilder extends BuilderPackage {
             throwException("Shortcut '" + shortcutName + "' is held, so it needs a key or a modifier to hold.");
 
         return createShortcut(
-                shortcutName, contextClass, key, modifiers, null, null, null, false, false, shortcutArpg);
+                shortcutName, contextClass, key, modifiers, null, null, null, false, shortcutArpg);
     }
 
     private ShortcutHandle createShortcut(
@@ -120,7 +119,6 @@ class ShortcutBuilder extends BuilderPackage {
             String actionClass,
             String actionMethod,
             String actionArg,
-            boolean claimed,
             boolean repeat,
             ArpgObjectStruct shortcutArpg) {
 
@@ -133,13 +131,13 @@ class ShortcutBuilder extends BuilderPackage {
                 actionClass,
                 actionMethod,
                 actionArg,
-                claimed,
                 repeat,
                 parseHint(shortcutArpg),
-                parseMask(shortcutArpg, "canvases", ToolCanvas.class),
-                parseMask(shortcutArpg, "tools", EditorTool.class));
+                parseMask(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_CANVASES, ToolCanvas.class),
+                parseMask(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_TOOLS, EditorTool.class));
 
         ShortcutHandle shortcutHandle = create(ShortcutHandle.class);
+
         shortcutHandle.constructor(shortcutData);
 
         return shortcutHandle;
@@ -148,7 +146,6 @@ class ShortcutBuilder extends BuilderPackage {
     // Parse \\
 
     private Class<? extends ContextPackage> parseContextClass(String contextClassName, String setName) {
-
         try {
             Class<?> type = Class.forName(contextClassName);
 
@@ -164,7 +161,8 @@ class ShortcutBuilder extends BuilderPackage {
     }
 
     private String parseShortcutName(ArpgObjectStruct shortcutArpg, String setName) {
-        return setName + EditorSetting.SHORTCUT_NAME_SEPARATOR + ArpgUtility.validateString(shortcutArpg, "name");
+        return setName + ShortcutSetting.SHORTCUT_NAME_SEPARATOR
+                + ArpgUtility.validateString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_NAME);
     }
 
     private int parseKey(String keyName, String shortcutName) {
@@ -179,10 +177,10 @@ class ShortcutBuilder extends BuilderPackage {
 
     private int parseModifiers(ArpgObjectStruct shortcutArpg) {
 
-        if (!ArpgUtility.hasArray(shortcutArpg, "modifiers"))
+        if (!ArpgUtility.hasArray(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_MODIFIERS))
             return ShortcutModifier.NONE;
 
-        ArpgArrayStruct modifiersArpg = ArpgUtility.validateArray(shortcutArpg, "modifiers");
+        ArpgArrayStruct modifiersArpg = ArpgUtility.validateArray(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_MODIFIERS);
         int modifiers = ShortcutModifier.NONE;
 
         for (int i = 0; i < modifiersArpg.size(); i++)
@@ -191,15 +189,13 @@ class ShortcutBuilder extends BuilderPackage {
         return modifiers;
     }
 
-    // The hint's words, null for none, an empty hint included
     private String parseHint(ArpgObjectStruct shortcutArpg) {
 
-        String hint = ArpgUtility.getString(shortcutArpg, "hint", "");
+        String hint = ArpgUtility.getString(shortcutArpg, ShortcutSetting.SHORTCUT_KEY_HINT, "");
 
         return hint.isEmpty() ? null : hint;
     }
 
-    // One bit per named constant, 0 when the array is absent so the hint shows with every one
     private <T extends Enum<T>> int parseMask(ArpgObjectStruct shortcutArpg, String key, Class<T> type) {
 
         if (!ArpgUtility.hasArray(shortcutArpg, key))

@@ -10,7 +10,9 @@ public class ShaderSourceStruct extends StructPackage {
 
     /*
      * Bootstrap-only container for a single parsed GLSL source file. Holds all
-     * parse and assembly phase fields. Lives in ShaderLoader's lists during
+     * parse and assembly phase fields, the body without comments or
+     * directives included, so a file is read once however many shaders
+     * include it. Lives in ShaderLoader's lists during
      * bootstrap and GCs with the loader when the queue empties. Nothing here
      * survives past compilation.
      */
@@ -21,6 +23,7 @@ public class ShaderSourceStruct extends StructPackage {
     private final File shaderFile;
 
     // Parsed
+    private String body;
     private String version;
     private final ObjectArrayList<ShaderSourceStruct> directIncludes;
     private final ObjectArrayList<String> bufferBlockNames;
@@ -49,6 +52,10 @@ public class ShaderSourceStruct extends StructPackage {
     }
 
     // Parse Phase \\
+
+    public void setBody(String body) {
+        this.body = body;
+    }
 
     public void setVersion(String version) {
         this.version = version;
@@ -104,6 +111,10 @@ public class ShaderSourceStruct extends StructPackage {
 
     public File getShaderFile() {
         return shaderFile;
+    }
+
+    public String getBody() {
+        return body;
     }
 
     public String getVersion() {

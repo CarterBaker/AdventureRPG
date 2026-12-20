@@ -24,10 +24,6 @@ public class NpcHandle extends HandlePackage {
 
     // Accessible \\
 
-    public NpcData getNpcData() {
-        return npcData;
-    }
-
     public String getNpcName() {
         return npcData.getNpcName();
     }

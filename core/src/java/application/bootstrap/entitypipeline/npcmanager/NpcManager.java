@@ -5,7 +5,7 @@ import application.bootstrap.combatpipeline.combatmanager.CombatManager;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
 import application.bootstrap.entitypipeline.appearance.AppearanceHandle;
@@ -163,7 +163,6 @@ public class NpcManager extends ManagerPackage {
     private BlockManager blockManager;
 
     // Branches
-    private NpcSteerBranch npcSteerBranch;
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcWanderBranch npcWanderBranch;
     private NpcCombatBranch npcCombatBranch;
@@ -227,7 +226,7 @@ public class NpcManager extends ManagerPackage {
         this.npcTableStruct = new NpcTableStruct();
 
         // Branches
-        this.npcSteerBranch = create(NpcSteerBranch.class);
+        create(NpcSteerBranch.class);
         this.npcPerceptionBranch = create(NpcPerceptionBranch.class);
         this.npcWanderBranch = create(NpcWanderBranch.class);
         this.npcCombatBranch = create(NpcCombatBranch.class);
@@ -1272,13 +1271,13 @@ public class NpcManager extends ManagerPackage {
         npcTableStruct.setTalker(resident, null);
     }
 
-    public boolean act(int resident, EntityInstance entityInstance, DialogueExchangeStruct dialogueExchangeStruct) {
-        return switch (dialogueExchangeStruct.getAction()) {
+    public boolean act(int resident, EntityInstance entityInstance, DialogueExchangeInstance dialogueExchangeInstance) {
+        return switch (dialogueExchangeInstance.getAction()) {
             case NONE -> false;
             case LEAVE -> true;
             case RENAME -> {
                 dialogueManager.callBeing(npcTableStruct.getEntityInstance(resident), entityInstance,
-                        dialogueExchangeStruct.getGiven());
+                        dialogueExchangeInstance.getGiven());
 
                 yield false;
             }

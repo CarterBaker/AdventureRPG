@@ -110,10 +110,6 @@ public class StatisticsHandle extends HandlePackage {
         this.careerRevision = careerRevision;
     }
 
-    public void invalidate() {
-        resolved = false;
-    }
-
     public float[] getStats() {
         return stats;
     }
@@ -166,47 +162,23 @@ public class StatisticsHandle extends HandlePackage {
         return walkSpeed;
     }
 
-    public void setWalkSpeed(float walkSpeed) {
-        this.walkSpeed = walkSpeed;
-    }
-
     public float getMovementSpeed() {
         return movementSpeed;
-    }
-
-    public void setMovementSpeed(float movementSpeed) {
-        this.movementSpeed = movementSpeed;
     }
 
     public float getSprintSpeed() {
         return sprintSpeed;
     }
 
-    public void setSprintSpeed(float sprintSpeed) {
-        this.sprintSpeed = sprintSpeed;
-    }
-
     public float getJumpHeight() {
         return jumpHeight;
-    }
-
-    public void setJumpHeight(float jumpHeight) {
-        this.jumpHeight = jumpHeight;
     }
 
     public float getSwimSpeed() {
         return swimSpeed;
     }
 
-    public void setSwimSpeed(float swimSpeed) {
-        this.swimSpeed = swimSpeed;
-    }
-
     public float getReach() {
         return reach;
-    }
-
-    public void setReach(float reach) {
-        this.reach = reach;
     }
 }

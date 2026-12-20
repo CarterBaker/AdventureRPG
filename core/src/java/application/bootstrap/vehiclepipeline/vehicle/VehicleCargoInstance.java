@@ -6,12 +6,10 @@ import engine.root.InstancePackage;
 public class VehicleCargoInstance extends InstancePackage {
 
     /*
-     * One item set down aboard a vehicle: the real item, contents and all, the
-     * corner of its model grid in the vehicle's model sub-voxels, its packed
-     * orientation, and the rough box around every cell its turned shape
-     * claims, and whether it stands open. It lives in the vehicle's own
-     * frame, so it stays exactly where it was set down wherever the vehicle
-     * sails.
+     * One item set down aboard a vehicle: the real item, contents and all, the corner of its model grid in the
+     * vehicle's model sub-voxels, its packed orientation, and the rough box around every cell its turned shape claims,
+     * and whether it stands open. It lives in the vehicle's own frame, so it stays exactly where it was set down
+     * wherever the vehicle sails.
      */
 
     // Internal
@@ -23,7 +21,6 @@ public class VehicleCargoInstance extends InstancePackage {
     private int cornerZ;
     private int orientation;
 
-    // Bounds — model sub-voxels, minimum inclusive and maximum exclusive
     private int minX;
     private int minY;
     private int minZ;
@@ -51,6 +48,7 @@ public class VehicleCargoInstance extends InstancePackage {
     // Bounds \\
 
     public void setBounds(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+
         this.minX = minX;
         this.minY = minY;
         this.minZ = minZ;

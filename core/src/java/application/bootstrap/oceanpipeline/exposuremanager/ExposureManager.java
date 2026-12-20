@@ -78,12 +78,6 @@ public class ExposureManager extends ManagerPackage {
         this.worldStreamManager = get(WorldStreamManager.class);
     }
 
-    // On-Demand \\
-
-    public float sampleExposure(GridInstance gridInstance, float relativeX, float relativeZ) {
-        return gridInstance.getExposureInstance().sample(relativeX, relativeZ);
-    }
-
     // Update \\
 
     @Override

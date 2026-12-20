@@ -86,10 +86,6 @@ public enum MapGenerateOption {
         return step;
     }
 
-    public float getDefault() {
-        return defaultValue;
-    }
-
     public boolean isToggle() {
         return toggle;
     }

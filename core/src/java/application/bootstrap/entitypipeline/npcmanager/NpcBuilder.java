@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.entitypipeline.EntitySetting;
@@ -118,10 +119,10 @@ class NpcBuilder extends BuilderPackage {
                     + file.getName());
 
         if (traitDraws < 0 || traitDraws > traitPoolIDs.length
-                || traitIDs.length + traitDraws > EngineSetting.DIALOGUE_TRAIT_MAX)
+                || traitIDs.length + traitDraws > DialogueSetting.DIALOGUE_TRAIT_MAX)
             throwException("NPC \"" + npcName + "\" draws " + traitDraws + " traits from a pool of "
                     + traitPoolIDs.length + " beside " + traitIDs.length + " of its own — it may draw no more than "
-                    + "its pool holds and hold no more than " + EngineSetting.DIALOGUE_TRAIT_MAX + " in all. File: "
+                    + "its pool holds and hold no more than " + DialogueSetting.DIALOGUE_TRAIT_MAX + " in all. File: "
                     + file.getName());
 
         NpcData npcData = new NpcData(

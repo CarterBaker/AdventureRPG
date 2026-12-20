@@ -242,10 +242,6 @@ public class InventoryHandle extends HandlePackage {
         return itemInstance.getItemDefinitionHandle().isGear() && itemInstance.getLevel() > wieldLevel;
     }
 
-    public int getWieldLevel() {
-        return wieldLevel;
-    }
-
     public void setWieldLevel(int wieldLevel) {
         this.wieldLevel = wieldLevel;
     }

@@ -7,10 +7,9 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 public class FontHandle extends HandlePackage {
 
     /*
-     * Immutable font definition owned by FontManager. Holds the TextureHandle
-     * for the rasterized glyph atlas, the atlas pixel size, and two per-glyph
-     * tables keyed by codepoint — metrics for layout, TextureHandle for UVs.
-     * Never mutated after bootstrap completes.
+     * Immutable font definition owned by FontManager. Holds the TextureHandle for the rasterized glyph atlas, the atlas
+     * pixel size, and two per-glyph tables keyed by codepoint — metrics for layout, TextureHandle for UVs. Never
+     * mutated after bootstrap completes.
      */
 
     // Identity
@@ -20,7 +19,7 @@ public class FontHandle extends HandlePackage {
     private int rasterPixelSize;
 
     // Atlas
-    private TextureHandle atlasHandle;
+    private TextureHandle atlasTextureHandle;
 
     // Glyphs
     private Int2ObjectOpenHashMap<GlyphMetricStruct> glyphs;
@@ -30,7 +29,7 @@ public class FontHandle extends HandlePackage {
 
     public void constructor(
             String name,
-            TextureHandle atlasHandle,
+            TextureHandle atlasTextureHandle,
             int materialID,
             int atlasPixelSize,
             int rasterPixelSize,
@@ -38,7 +37,7 @@ public class FontHandle extends HandlePackage {
             Int2ObjectOpenHashMap<TextureHandle> glyphHandles) {
 
         this.name = name;
-        this.atlasHandle = atlasHandle;
+        this.atlasTextureHandle = atlasTextureHandle;
         this.materialID = materialID;
         this.atlasPixelSize = atlasPixelSize;
         this.rasterPixelSize = rasterPixelSize;
@@ -53,23 +52,15 @@ public class FontHandle extends HandlePackage {
     }
 
     public TextureHandle getAtlasHandle() {
-        return atlasHandle;
+        return atlasTextureHandle;
     }
 
     public int getMaterialID() {
         return materialID;
     }
 
-    public int getAtlasPixelSize() {
-        return atlasPixelSize;
-    }
-
     public int getRasterPixelSize() {
         return rasterPixelSize;
-    }
-
-    public boolean hasGlyph(int codepoint) {
-        return glyphs.containsKey(codepoint);
     }
 
     public GlyphMetricStruct getGlyph(int codepoint) {
@@ -80,7 +71,4 @@ public class FontHandle extends HandlePackage {
         return glyphHandles.get(codepoint);
     }
 
-    public Int2ObjectOpenHashMap<GlyphMetricStruct> getGlyphs() {
-        return glyphs;
-    }
 }

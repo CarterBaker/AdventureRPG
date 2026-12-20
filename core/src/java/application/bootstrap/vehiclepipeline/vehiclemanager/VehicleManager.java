@@ -4,6 +4,7 @@ import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -24,33 +25,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleManager extends ManagerPackage {
 
     /*
-     * Owns the vehicle palette and every vehicle in the world; spawn() and
-     * despawn() are the one way a vehicle enters and leaves it. Vehicles step
-     * in UPDATE on their own fixed clock, ahead of the entity pipeline, so
-     * every entity moved and every camera placed this frame meets a vehicle
-     * where it is drawn. Each step a vehicle whose chunk is loaded steers and
-     * trims through VehicleRigBranch, pays out or hauls in its anchors'
-     * cables through VehicleMooringBranch, blows its cloth through
-     * VehicleClothBranch, samples the sea and floods through
-     * VehicleHullBranch, then over every sub-step gathers gravity, the sea's
-     * lift and drag, its sails, motors, envelope and rudder, the land and its
-     * anchors, and VehicleMotionBranch integrates them. A vehicle is never
-     * pinned to the world: at anchor it still floats and rocks, held only by
-     * its cables. A puppet's cloth and cables are stepped through animate().
-     * Riders are carried to where the deck now stands once every vehicle has
-     * stepped, and every door swings toward open or shut. The helm, the
-     * sails, the doors and the anchor change only through here, and an entity
-     * leaving the world lets go of every vehicle through releaseEntity().
-     * Every vehicle type is drawn at the drafting table, the game's own by
-     * the editor and the player's in the game, and enters the palette through
-     * registerVehicle(), at boot or while the game runs; a type drawn
-     * again under the same name replaces the old one, which keeps sailing
-     * where it already floats and frees its meshes once the last of it
-     * leaves the world. spawnBeside() launches a vehicle beside an entity.
-     * Every vehicle is heard through VehicleSoundBranch, and while the game
-     * is paused no vehicle steps and every one falls silent. While held — a
-     * recording plays back in their stead — none steps or is drawn, and
-     * createPuppet() makes the drawn-only vehicles a recording poses instead.
+     * Owns the vehicle palette and every vehicle in the world; spawn() and despawn() are the one way a vehicle enters
+     * and leaves it. Vehicles step in UPDATE on their own fixed clock, ahead of the entity pipeline, so every entity
+     * moved and every camera placed this frame meets a vehicle where it is drawn. Each step a vehicle whose chunk is
+     * loaded steers and trims through VehicleRigBranch, pays out or hauls in its anchors' cables through
+     * VehicleMooringBranch, blows its cloth through VehicleClothBranch, samples the sea and floods through
+     * VehicleHullBranch, then over every sub-step gathers gravity, the sea's lift and drag, its sails, motors, envelope
+     * and rudder, the land and its anchors, and VehicleMotionBranch integrates them. A vehicle is never pinned to the
+     * world: at anchor it still floats and rocks, held only by its cables. A puppet's cloth and cables are stepped
+     * through animate(). Riders are carried to where the deck now stands once every vehicle has stepped, and every door
+     * swings toward open or shut. The helm, the sails, the doors and the anchor change only through here, and an entity
+     * leaving the world lets go of every vehicle through releaseEntity(). Every vehicle type is drawn at the drafting
+     * table, the game's own by the editor and the player's in the game, and enters the palette through
+     * registerVehicle(), at boot or while the game runs; a type drawn again under the same name replaces the old one,
+     * which keeps sailing where it already floats and frees its meshes once the last of it leaves the world.
+     * spawnBeside() launches a vehicle beside an entity. Every vehicle is heard through VehicleSoundBranch, and while
+     * the game is paused no vehicle steps and every one falls silent. While held — a recording plays back in their
+     * stead — none steps or is drawn, and createPuppet() makes the drawn-only vehicles a recording poses instead.
      */
 
     // Internal
@@ -74,10 +65,8 @@ public class VehicleManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, VehicleHandle> vehicleName2VehicleHandle;
     private ObjectArrayList<VehicleHandle> vehicleHandles;
 
-    // Revision — counted up whenever a type enters or leaves the palette
     private int paletteRevision;
 
-    // Retired — types replaced or removed while vehicles of them may still float
     private ObjectArrayList<VehicleHandle> retiredHandles;
 
     // Vehicles
@@ -92,9 +81,9 @@ public class VehicleManager extends ManagerPackage {
     private Vector3 offsetScratch;
     private Vector3 modelScratch;
     private Quaternion orientationScratch;
-    private WorldPositionStruct spawnScratch;
+    private WorldPositionStruct spawnScratchWorldPositionStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -134,13 +123,63 @@ public class VehicleManager extends ManagerPackage {
         this.offsetScratch = new Vector3();
         this.modelScratch = new Vector3();
         this.orientationScratch = new Quaternion();
-        this.spawnScratch = new WorldPositionStruct();
+        this.spawnScratchWorldPositionStruct = new WorldPositionStruct();
     }
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.clockManager = get(ClockManager.class);
+    }
+
+    // Management \\
+
+    public VehicleHandle registerVehicle(VehicleDesignStruct vehicleDesignStruct) {
+
+        VehicleHandle vehicleHandle = vehicleAssemblyBranch.assemble(vehicleDesignStruct);
+        VehicleHandle replacedVehicleHandle = vehicleName2VehicleHandle.put(vehicleHandle.getVehicleName(),
+                vehicleHandle);
+
+        paletteRevision++;
+
+        if (replacedVehicleHandle == null) {
+            vehicleHandles.add(vehicleHandle);
+            return vehicleHandle;
+        }
+
+        vehicleHandles.set(vehicleHandles.indexOf(replacedVehicleHandle), vehicleHandle);
+        retire(replacedVehicleHandle);
+
+        return vehicleHandle;
+    }
+
+    private void retire(VehicleHandle vehicleHandle) {
+
+        retiredHandles.add(vehicleHandle);
+        releaseRetired();
+    }
+
+    private void releaseRetired() {
+        for (int i = retiredHandles.size() - 1; i >= 0; i--) {
+
+            VehicleHandle retiredVehicleHandle = retiredHandles.get(i);
+
+            if (isAfloat(retiredVehicleHandle))
+                continue;
+
+            vehicleAssemblyBranch.release(retiredVehicleHandle);
+            retiredHandles.remove(i);
+        }
+    }
+
+    private boolean isAfloat(VehicleHandle vehicleHandle) {
+
+        for (int i = 0; i < vehicles.size(); i++)
+            if (vehicles.get(i).getVehicleHandle() == vehicleHandle)
+                return true;
+
+        return false;
     }
 
     // Update \\
@@ -159,6 +198,7 @@ public class VehicleManager extends ManagerPackage {
         }
 
         accumulatedTime += internal.getDeltaTime();
+
         int steps = 0;
 
         while (accumulatedTime >= timeStep && steps < EngineSetting.MAX_FIXED_STEPS_PER_FRAME) {
@@ -176,101 +216,36 @@ public class VehicleManager extends ManagerPackage {
         vehicleRiderSystem.carryRiders();
     }
 
-    private void stepVehicle(VehicleInstance vehicle) {
+    private void stepVehicle(VehicleInstance vehicleInstance) {
 
-        if (worldStreamManager.getChunkInstance(vehicle.getWorldPositionStruct().getChunkCoordinate()) == null)
+        if (worldStreamManager.getChunkInstance(vehicleInstance.getWorldPositionStruct().getChunkCoordinate()) == null)
             return;
 
-        vehicleDoorBranch.swing(vehicle, timeStep);
-        vehicleRigBranch.trim(vehicle, timeStep);
-        vehicleMooringBranch.stepAnchors(vehicle, timeStep);
-        vehicleClothBranch.step(vehicle, timeStep);
-        vehicleHullBranch.sampleSea(vehicle);
-        vehicleHullBranch.flood(vehicle, timeStep);
+        vehicleDoorBranch.swing(vehicleInstance, timeStep);
+        vehicleRigBranch.trim(vehicleInstance, timeStep);
+        vehicleMooringBranch.stepAnchors(vehicleInstance, timeStep);
+        vehicleClothBranch.step(vehicleInstance, timeStep);
+        vehicleHullBranch.sampleSea(vehicleInstance);
+        vehicleHullBranch.flood(vehicleInstance, timeStep);
 
-        float subStep = timeStep / EngineSetting.VEHICLE_SUB_STEPS;
+        float subStep = timeStep / VehicleSetting.VEHICLE_SUB_STEPS;
 
-        for (int i = 0; i < EngineSetting.VEHICLE_SUB_STEPS; i++) {
+        for (int i = 0; i < VehicleSetting.VEHICLE_SUB_STEPS; i++) {
 
-            vehicle.clearForces();
-            vehicleMotionBranch.applyGravity(vehicle);
-            vehicleHullBranch.applyForces(vehicle);
-            vehicleRigBranch.applyForces(vehicle);
-            vehicleGroundBranch.applyForces(vehicle);
-            vehicleMooringBranch.applyForces(vehicle);
-            vehicleMotionBranch.integrate(vehicle, subStep);
+            vehicleInstance.clearForces();
+            vehicleMotionBranch.applyGravity(vehicleInstance);
+            vehicleHullBranch.applyForces(vehicleInstance);
+            vehicleRigBranch.applyForces(vehicleInstance);
+            vehicleGroundBranch.applyForces(vehicleInstance);
+            vehicleMooringBranch.applyForces(vehicleInstance);
+            vehicleMotionBranch.integrate(vehicleInstance, subStep);
         }
 
-        WorldPositionUtility.settleChunk(vehicle.getWorldHandle(), vehicle.getWorldPositionStruct());
-    }
-
-    // Management \\
-
-    // The one way a vehicle type enters the palette: assembled from the design drawn for it, replacing any type of
-    // its name
-    public VehicleHandle registerVehicle(VehicleDesignStruct design) {
-
-        VehicleHandle vehicleHandle = vehicleAssemblyBranch.assemble(design);
-        VehicleHandle replaced = vehicleName2VehicleHandle.put(vehicleHandle.getVehicleName(), vehicleHandle);
-
-        paletteRevision++;
-
-        if (replaced == null) {
-            vehicleHandles.add(vehicleHandle);
-            return vehicleHandle;
-        }
-
-        vehicleHandles.set(vehicleHandles.indexOf(replaced), vehicleHandle);
-        retire(replaced);
-
-        return vehicleHandle;
-    }
-
-    // Takes a type out of the palette; vehicles of it already afloat keep sailing until they leave the world
-    public void removeVehicle(String vehicleName) {
-
-        VehicleHandle removed = vehicleName2VehicleHandle.remove(vehicleName);
-
-        if (removed == null)
-            return;
-
-        paletteRevision++;
-        vehicleHandles.remove(removed);
-        retire(removed);
-    }
-
-    private void retire(VehicleHandle vehicleHandle) {
-        retiredHandles.add(vehicleHandle);
-        releaseRetired();
-    }
-
-    // Frees every retired type no vehicle in the world is still made of
-    private void releaseRetired() {
-
-        for (int i = retiredHandles.size() - 1; i >= 0; i--) {
-
-            VehicleHandle retired = retiredHandles.get(i);
-
-            if (isAfloat(retired))
-                continue;
-
-            vehicleAssemblyBranch.release(retired);
-            retiredHandles.remove(i);
-        }
-    }
-
-    private boolean isAfloat(VehicleHandle vehicleHandle) {
-
-        for (int i = 0; i < vehicles.size(); i++)
-            if (vehicles.get(i).getVehicleHandle() == vehicleHandle)
-                return true;
-
-        return false;
+        WorldPositionUtility.settleChunk(vehicleInstance.getWorldHandle(), vehicleInstance.getWorldPositionStruct());
     }
 
     // Survey \\
 
-    // The hull a set of parts would float as at a draft, worked out without entering anything in the palette
     public VehicleHullStruct surveyHull(
             String vehicleName,
             ObjectArrayList<VehiclePartStruct> parts,
@@ -279,38 +254,30 @@ public class VehicleManager extends ManagerPackage {
         return vehicleAssemblyBranch.surveyHull(vehicleName, parts, draft, centerOfMassHeight);
     }
 
-    // The tonnes of sea a set of parts displaces floating level at a draft in model blocks
     public float resolveDisplacement(String vehicleName, ObjectArrayList<VehiclePartStruct> parts, float draft) {
         return vehicleAssemblyBranch.resolveDisplacement(vehicleName, parts, draft);
     }
 
-    // The draft a set of parts floats at carrying a mass in tonnes, VEHICLE_DRAFT_SINKS when it cannot float it
     public float solveDraft(String vehicleName, ObjectArrayList<VehiclePartStruct> parts, float mass) {
         return vehicleAssemblyBranch.solveDraft(vehicleName, parts, mass);
     }
 
-    // How far a hull heeled by an angle in radians is pushed back upright, in blocks; negative rolls it over
-    public float resolveRightingArm(VehicleHullStruct hull, float heel) {
-        return vehicleAssemblyBranch.resolveRightingArm(hull, heel);
+    public float resolveRightingArm(VehicleHullStruct vehicleHullStruct, float heel) {
+        return vehicleAssemblyBranch.resolveRightingArm(vehicleHullStruct, heel);
     }
 
-    // The triangles a set of parts draws once meshed, counted through the vehicle mesher without building a mesh
     public int countTriangles(ObjectArrayList<VehiclePartStruct> parts) {
         return vehicleAssemblyBranch.countTriangles(parts);
     }
 
-    // A set of parts meshed as an assembled vehicle meshes them, as one list to draw at rest, such as a picture of them
     public ObjectArrayList<MeshInstance> buildRestingMeshes(ObjectArrayList<VehiclePartStruct> parts) {
         return vehicleAssemblyBranch.buildRestingMeshes(parts);
     }
 
-    // The sub-voxels riders and cargo would collide with, laid exactly as an assembled vehicle lays them
     public SubVoxelGridStruct buildSolidGrid(ObjectArrayList<VehiclePartStruct> parts) {
         return vehicleAssemblyBranch.buildSolidGrid(parts);
     }
 
-    // Spawns a vehicle at anchor and furnished, level, its bow on the heading given and its centre of mass over the
-    // position given, its design waterline on the water there — the one way a vehicle enters the world
     public VehicleInstance spawn(
             VehicleHandle vehicleHandle,
             WorldHandle worldHandle,
@@ -318,69 +285,67 @@ public class VehicleManager extends ManagerPackage {
             Vector3 position,
             float heading) {
 
-        VehicleInstance vehicle = create(VehicleInstance.class);
-        vehicle.constructor(
+        VehicleInstance vehicleInstance = create(VehicleInstance.class);
+
+        vehicleInstance.constructor(
                 vehicleHandle,
                 worldHandle,
                 position,
                 chunkCoordinate,
                 vehicleMooringBranch.resolveLevelOrientation(heading, orientationScratch));
 
-        vehicle.getWorldPositionStruct().getPosition().y = vehicleMooringBranch.resolveRestHeight(vehicle);
-        vehicles.add(vehicle);
-        vehicleSoundBranch.attach(vehicle);
-        vehicleMooringBranch.dropAnchor(vehicle);
-        vehicleMooringBranch.settleAnchors(vehicle);
-        vehicleClothBranch.settle(vehicle);
-        vehicleCargoSystem.stow(vehicle);
+        vehicleInstance.getWorldPositionStruct().getPosition().y =
+                vehicleMooringBranch.resolveRestHeight(vehicleInstance);
+        vehicles.add(vehicleInstance);
+        vehicleSoundBranch.attach(vehicleInstance);
+        vehicleMooringBranch.dropAnchor(vehicleInstance);
+        vehicleMooringBranch.settleAnchors(vehicleInstance);
+        vehicleClothBranch.settle(vehicleInstance);
+        vehicleCargoSystem.stow(vehicleInstance);
 
-        return vehicle;
+        return vehicleInstance;
     }
 
-    // Launches a vehicle broadside in front of an entity along the direction given, clear of it by its half-beam
-    // and the spawn clearance, at anchor: its waterline on the water where there is water, its keel level with
-    // the entity's feet where there is not
-    public VehicleInstance spawnBeside(VehicleHandle vehicleHandle, EntityInstance entity, Vector3 direction) {
+    public VehicleInstance spawnBeside(VehicleHandle vehicleHandle, EntityInstance entityInstance, Vector3 direction) {
 
         float directionLength = (float) Math.sqrt(direction.x * direction.x + direction.z * direction.z);
         float forwardX = directionLength > 0f ? direction.x / directionLength : 0f;
         float forwardZ = directionLength > 0f ? direction.z / directionLength : 1f;
 
         Vector3 centerOfMass = vehicleHandle.getHull().getCenterOfMass();
-        float halfBeam = (vehicleHandle.getMaxZ() - vehicleHandle.getMinZ()) * 0.5f
+        float halfBeam = (vehicleHandle.getMaxZ() - vehicleHandle.getMinZ()) * EngineSetting.HALF
                 / EngineSetting.SUB_VOXEL_RESOLUTION;
-        float distance = halfBeam + EngineSetting.VEHICLE_SPAWN_CLEARANCE;
-        Vector3 feet = entity.getWorldPositionStruct().getPosition();
-        Vector3 size = entity.getSize();
+        float distance = halfBeam + VehicleSetting.VEHICLE_SPAWN_CLEARANCE;
+        Vector3 feet = entityInstance.getWorldPositionStruct().getPosition();
+        Vector3 size = entityInstance.getSize();
 
-        spawnScratch.setChunkCoordinate(entity.getWorldPositionStruct().getChunkCoordinate());
-        spawnScratch.getPosition().set(
-                feet.x + size.x * 0.5f + forwardX * distance,
+        spawnScratchWorldPositionStruct
+                .setChunkCoordinate(entityInstance.getWorldPositionStruct().getChunkCoordinate());
+        spawnScratchWorldPositionStruct.getPosition().set(
+                feet.x + size.x * EngineSetting.HALF + forwardX * distance,
                 feet.y + centerOfMass.y,
-                feet.z + size.z * 0.5f + forwardZ * distance);
-        WorldPositionUtility.settleChunk(entity.getWorldHandle(), spawnScratch);
+                feet.z + size.z * EngineSetting.HALF + forwardZ * distance);
+        WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), spawnScratchWorldPositionStruct);
 
         return spawn(
                 vehicleHandle,
-                entity.getWorldHandle(),
-                spawnScratch.getChunkCoordinate(),
-                spawnScratch.getPosition(),
-                (float) Math.atan2(forwardX, forwardZ) + (float) Math.PI * 0.5f);
+                entityInstance.getWorldHandle(),
+                spawnScratchWorldPositionStruct.getChunkCoordinate(),
+                spawnScratchWorldPositionStruct.getPosition(),
+                (float) Math.atan2(forwardX, forwardZ) + EngineSetting.QUARTER_TURN_RADIANS);
     }
 
-    // The one way a vehicle leaves the world — its helmsman, riders and cargo go with it
-    public void despawn(VehicleInstance vehicle) {
+    public void despawn(VehicleInstance vehicleInstance) {
 
-        if (!vehicles.remove(vehicle))
+        if (!vehicles.remove(vehicleInstance))
             return;
 
-        vehicleSoundBranch.detach(vehicle);
-        vehicle.setHelmsman(null);
-        vehicleRiderSystem.releaseVehicle(vehicle);
+        vehicleSoundBranch.detach(vehicleInstance);
+        vehicleInstance.setHelmsman(null);
+        vehicleRiderSystem.releaseVehicle(vehicleInstance);
         releaseRetired();
     }
 
-    // A vehicle drawn only, never part of the world, so nothing steps, carries or despawns it
     public VehicleInstance createPuppet(
             VehicleHandle vehicleHandle,
             WorldHandle worldHandle,
@@ -388,23 +353,22 @@ public class VehicleManager extends ManagerPackage {
             Vector3 position,
             Quaternion orientation) {
 
-        VehicleInstance puppet = create(VehicleInstance.class);
-        puppet.constructor(vehicleHandle, worldHandle, position, chunkCoordinate, orientation);
-        vehicleMooringBranch.settleAnchors(puppet);
-        vehicleClothBranch.settle(puppet);
+        VehicleInstance puppetVehicleInstance = create(VehicleInstance.class);
 
-        return puppet;
+        puppetVehicleInstance.constructor(vehicleHandle, worldHandle, position, chunkCoordinate, orientation);
+        vehicleMooringBranch.settleAnchors(puppetVehicleInstance);
+        vehicleClothBranch.settle(puppetVehicleInstance);
+
+        return puppetVehicleInstance;
     }
 
-    // A puppet's anchors and cloth carried on by a span of seconds in fixed steps as they would be afloat, once it
-    // has been posed
-    public void animate(VehicleInstance puppet, float seconds) {
+    public void animate(VehicleInstance puppetVehicleInstance, float seconds) {
 
         int steps = Math.min(EngineSetting.MAX_FIXED_STEPS_PER_FRAME, (int) Math.ceil(seconds / timeStep));
 
         for (int step = 0; step < steps; step++) {
-            vehicleMooringBranch.stepAnchors(puppet, timeStep);
-            vehicleClothBranch.step(puppet, timeStep);
+            vehicleMooringBranch.stepAnchors(puppetVehicleInstance, timeStep);
+            vehicleClothBranch.step(puppetVehicleInstance, timeStep);
         }
     }
 
@@ -420,33 +384,30 @@ public class VehicleManager extends ManagerPackage {
 
     // Helm \\
 
-    // An entity takes the helm, the motors starting at full ahead as the wheel or console is taken
-    public void takeHelm(VehicleInstance vehicle, EntityInstance entity) {
+    public void takeHelm(VehicleInstance vehicleInstance, EntityInstance entityInstance) {
 
-        releaseHelm(entity);
-        vehicle.setHelmsman(entity);
-        vehicle.setThrottle(1f);
-        vehicleSoundBranch.helm(vehicle);
+        releaseHelm(entityInstance);
+        vehicleInstance.setHelmsman(entityInstance);
+        vehicleInstance.setThrottle(1f);
+        vehicleSoundBranch.helm(vehicleInstance);
     }
 
-    // Lets go of whatever helm an entity holds
-    public void releaseHelm(EntityInstance entity) {
-
+    public void releaseHelm(EntityInstance entityInstance) {
         for (int i = 0; i < vehicles.size(); i++)
-            if (vehicles.get(i).getHelmsman() == entity)
+            if (vehicles.get(i).getHelmsman() == entityInstance)
                 vehicles.get(i).setHelmsman(null);
     }
 
-    // An entity leaving the world lets go of its helm and goes ashore
-    public void releaseEntity(EntityInstance entity) {
-        releaseHelm(entity);
-        vehicleRiderSystem.releaseEntity(entity);
+    public void releaseEntity(EntityInstance entityInstance) {
+
+        releaseHelm(entityInstance);
+        vehicleRiderSystem.releaseEntity(entityInstance);
     }
 
-    public VehicleInstance findHelmFor(EntityInstance entity) {
+    public VehicleInstance findHelmFor(EntityInstance entityInstance) {
 
         for (int i = 0; i < vehicles.size(); i++)
-            if (vehicles.get(i).getHelmsman() == entity)
+            if (vehicles.get(i).getHelmsman() == entityInstance)
                 return vehicles.get(i);
 
         return null;
@@ -454,57 +415,56 @@ public class VehicleManager extends ManagerPackage {
 
     // Rig \\
 
-    public void setSail(VehicleInstance vehicle, int sailIndex, boolean set) {
-        vehicle.setSailSet(sailIndex, set);
+    public void setSail(VehicleInstance vehicleInstance, int sailIndex, boolean set) {
+        vehicleInstance.setSailSet(sailIndex, set);
     }
 
-    // Every sail on a yard set or taken in together, as one hand at that yard would
-    public void toggleYard(VehicleInstance vehicle, int yardPartIndex) {
+    public void toggleYard(VehicleInstance vehicleInstance, int yardPartIndex) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         boolean anySet = false;
 
         for (int sailIndex = 0; sailIndex < vehicleHandle.getSailCount(); sailIndex++)
-            if (vehicleHandle.getSail(sailIndex).getYardIndex() == yardPartIndex && vehicle.isSailSet(sailIndex))
+            if (vehicleHandle.getSail(sailIndex).getYardIndex() == yardPartIndex
+                    && vehicleInstance.isSailSet(sailIndex))
                 anySet = true;
 
         for (int sailIndex = 0; sailIndex < vehicleHandle.getSailCount(); sailIndex++)
             if (vehicleHandle.getSail(sailIndex).getYardIndex() == yardPartIndex)
-                setSail(vehicle, sailIndex, !anySet);
+                setSail(vehicleInstance, sailIndex, !anySet);
 
-        vehicleSoundBranch.hoist(vehicle, !anySet);
+        vehicleSoundBranch.hoist(vehicleInstance, !anySet);
     }
 
     // Doors \\
 
-    // Opens a door that is shut or shutting, or shuts one that is open unless cargo stands where it closes
-    public void toggleDoor(VehicleInstance vehicle, int doorIndex) {
+    public void toggleDoor(VehicleInstance vehicleInstance, int doorIndex) {
 
-        boolean open = !vehicle.isDoorOpen(doorIndex);
+        boolean open = !vehicleInstance.isDoorOpen(doorIndex);
 
-        if (!open && !vehicleCargoSystem.isPartClear(vehicle, vehicle.getVehicleHandle().getDoor(doorIndex)))
+        if (!open
+                && !vehicleCargoSystem.isPartClear(vehicleInstance,
+                vehicleInstance.getVehicleHandle().getDoor(doorIndex)))
             return;
 
-        vehicle.setDoorOpen(doorIndex, open);
-        vehicleSoundBranch.door(vehicle);
+        vehicleInstance.setDoorOpen(doorIndex, open);
+        vehicleSoundBranch.door(vehicleInstance);
     }
 
     // Anchor \\
 
-    public void toggleAnchor(VehicleInstance vehicle) {
+    public void toggleAnchor(VehicleInstance vehicleInstance) {
 
-        if (vehicle.isAnchored())
-            vehicleMooringBranch.weighAnchor(vehicle);
+        if (vehicleInstance.isAnchored())
+            vehicleMooringBranch.weighAnchor(vehicleInstance);
         else
-            vehicleMooringBranch.dropAnchor(vehicle);
+            vehicleMooringBranch.dropAnchor(vehicleInstance);
 
-        vehicleSoundBranch.anchor(vehicle);
+        vehicleSoundBranch.anchor(vehicleInstance);
     }
 
     // Query \\
 
-    // The vehicle whose model grid holds a chunk-local point nearest its centre, within its bounding radius plus
-    // the margin given — null when none reaches it
     public VehicleInstance findVehicleNear(
             WorldHandle worldHandle,
             long chunkCoordinate,
@@ -513,50 +473,49 @@ public class VehicleManager extends ManagerPackage {
             float z,
             float margin) {
 
-        VehicleInstance nearest = null;
+        VehicleInstance nearestVehicleInstance = null;
         float nearestDistance = Float.MAX_VALUE;
 
         for (int i = 0; i < vehicles.size(); i++) {
 
-            VehicleInstance vehicle = vehicles.get(i);
+            VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (vehicle.getWorldHandle() != worldHandle)
+            if (vehicleInstance.getWorldHandle() != worldHandle)
                 continue;
 
-            float reach = vehicle.getVehicleHandle().getBoundingRadius() + margin;
-            float distance = VehicleSpaceUtility.toOffset(vehicle, chunkCoordinate, x, y, z, offsetScratch)
+            float reach = vehicleInstance.getVehicleHandle().getBoundingRadius() + margin;
+            float distance = VehicleSpaceUtility.toOffset(vehicleInstance, chunkCoordinate, x, y, z, offsetScratch)
                     .lengthSquared();
 
             if (distance > reach * reach || distance >= nearestDistance)
                 continue;
 
-            nearest = vehicle;
+            nearestVehicleInstance = vehicleInstance;
             nearestDistance = distance;
         }
 
-        return nearest;
+        return nearestVehicleInstance;
     }
 
-    // True when a chunk-local point lies in the dry inside of a hull not yet swamped
     public boolean isInsideHull(WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
 
         for (int i = 0; i < vehicles.size(); i++) {
 
-            VehicleInstance vehicle = vehicles.get(i);
+            VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (vehicle.getWorldHandle() != worldHandle
-                    || vehicle.getFlood() >= EngineSetting.VEHICLE_DRY_FLOOD_LIMIT)
+            if (vehicleInstance.getWorldHandle() != worldHandle
+                    || vehicleInstance.getFlood() >= VehicleSetting.VEHICLE_DRY_FLOOD_LIMIT)
                 continue;
 
-            float reach = vehicle.getVehicleHandle().getBoundingRadius();
+            float reach = vehicleInstance.getVehicleHandle().getBoundingRadius();
 
-            if (VehicleSpaceUtility.toOffset(vehicle, chunkCoordinate, x, y, z, offsetScratch)
+            if (VehicleSpaceUtility.toOffset(vehicleInstance, chunkCoordinate, x, y, z, offsetScratch)
                     .lengthSquared() > reach * reach)
                 continue;
 
-            VehicleSpaceUtility.offsetToModel(vehicle, offsetScratch, modelScratch);
+            VehicleSpaceUtility.offsetToModel(vehicleInstance, offsetScratch, modelScratch);
 
-            if (vehicle.getVehicleHandle().getHull().isDry(modelScratch.x, modelScratch.y, modelScratch.z))
+            if (vehicleInstance.getVehicleHandle().getHull().isDry(modelScratch.x, modelScratch.y, modelScratch.z))
                 return true;
         }
 
@@ -583,18 +542,17 @@ public class VehicleManager extends ManagerPackage {
 
     public VehicleHandle getVehicleHandleFromVehicleName(String vehicleName) {
 
-        VehicleHandle handle = vehicleName2VehicleHandle.get(vehicleName);
+        VehicleHandle vehicleHandle = vehicleName2VehicleHandle.get(vehicleName);
 
-        if (handle == null)
+        if (vehicleHandle == null)
             throwException("[VehicleManager] No vehicle is registered as \"" + vehicleName + "\"");
 
-        return handle;
+        return vehicleHandle;
     }
 
-    // A vehicle type by its full name, or by a local or display name only one type carries — null when none matches
     public VehicleHandle findVehicleHandle(String query) {
 
-        VehicleHandle match = null;
+        VehicleHandle matchVehicleHandle = null;
 
         for (int i = 0; i < vehicleHandles.size(); i++) {
 
@@ -608,12 +566,12 @@ public class VehicleManager extends ManagerPackage {
             if (!localName.equalsIgnoreCase(query) && !vehicleHandle.getDisplayName().equalsIgnoreCase(query))
                 continue;
 
-            if (match != null && match != vehicleHandle)
+            if (matchVehicleHandle != null && matchVehicleHandle != vehicleHandle)
                 return null;
 
-            match = vehicleHandle;
+            matchVehicleHandle = vehicleHandle;
         }
 
-        return match;
+        return matchVehicleHandle;
     }
 }

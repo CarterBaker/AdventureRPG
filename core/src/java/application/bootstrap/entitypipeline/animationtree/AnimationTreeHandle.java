@@ -25,10 +25,6 @@ public class AnimationTreeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public AnimationTreeData getAnimationTreeData() {
-        return animationTreeData;
-    }
-
     public String getTreeName() {
         return animationTreeData.getTreeName();
     }

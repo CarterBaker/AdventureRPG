@@ -23,10 +23,6 @@ public class DamageTypeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public DamageTypeData getDamageTypeData() {
-        return damageTypeData;
-    }
-
     public String getDamageTypeName() {
         return damageTypeData.getDamageTypeName();
     }

@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
@@ -8,6 +9,7 @@ import application.bootstrap.furnishingpipeline.furnishingmanager.FurnishingMana
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
 import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
@@ -24,6 +26,7 @@ import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInst
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTool;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import engine.root.EngineSetting;
@@ -35,31 +38,22 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ShipwrightManager extends ManagerPackage {
 
     /*
-     * Owns the drafting table, the one shipwright the editor and the game
-     * share, and with it every vehicle there is: no vehicle is written by
-     * hand. Every vehicle the editor drew into the assets is loaded at boot
-     * and every one the player drew into their saves once the game is up,
-     * each compiled and registered as a vehicle, so any of them can be
-     * launched; a ship saved at a table is
-     * registered again at once. A drafting table in use is a session opened
-     * here, writing to the assets or to the saves, and every change it makes
-     * is worked through ShipwrightEditBranch, compiled through
-     * ShipwrightCompileBranch at once and drawn through ShipwrightDraftBranch;
-     * what stands under the cursor, and why the thing in hand could not be
-     * set down there, is found through ShipwrightInspectBranch whenever the
-     * table changes;
-     * measuring it through ShipwrightSurveyBranch meshes the whole ship, so
-     * that waits until the drawing has rested a moment, keeping every stroke
-     * and press free of a hitch. A new ship starts as a blank sheet, its
-     * bottom deck waiting to be drawn. A ship must be named, buildable, within the triangle
-     * limit — at boot as at the table — and fitted with a helm to steer by and
-     * a capstan to weigh the anchors it always carries to be saved,
-     * and saved to be launched; a ship that would capsize may still be saved,
-     * the table having said so; a save says where the file was written, or
-     * why it was not. Whether unsaved work may be thrown away is asked by the
-     * table before it starts or opens another ship. A table writing to the assets hands each ship to the
-     * asset writer set on it, so the editor checks and records the write as it
-     * does every content file; with none set the file is written directly.
+     * Owns the drafting table, the one shipwright the editor and the game share, and with it every vehicle there is: no
+     * vehicle is written by hand. Every vehicle the editor drew into the assets is loaded at boot and every one the
+     * player drew into their saves once the game is up, each compiled and registered as a vehicle, so any of them can
+     * be launched; a ship saved at a table is registered again at once. A drafting table in use is a session opened
+     * here, writing to the assets or to the saves, and every change it makes is worked through ShipwrightEditBranch,
+     * compiled through ShipwrightCompileBranch at once and drawn through ShipwrightDraftBranch; what stands under the
+     * cursor, and why the thing in hand could not be set down there, is found through ShipwrightInspectBranch whenever
+     * the table changes; measuring it through ShipwrightSurveyBranch meshes the whole ship, so that waits until the
+     * drawing has rested a moment, keeping every stroke and press free of a hitch. A new ship starts as a blank sheet,
+     * its bottom deck waiting to be drawn. A ship must be named, buildable, within the triangle limit — at boot as at
+     * the table — and fitted with a helm to steer by and a capstan to weigh the anchors it always carries to be saved,
+     * and saved to be launched; a ship that would capsize may still be saved, the table having said so; a save says
+     * where the file was written, or why it was not. Whether unsaved work may be thrown away is asked by the table
+     * before it starts or opens another ship. A table writing to the assets hands each ship to the asset writer set on
+     * it, so the editor checks and records the write as it does every content file; with none set the file is written
+     * directly.
      */
 
     // Internal
@@ -83,15 +77,12 @@ public class ShipwrightManager extends ManagerPackage {
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightPreviewBranch shipwrightPreviewBranch;
 
-    // Furnishings — every furnishing table in the game, by section then by the name of the item it furnishes, and the
-    // section each is listed under
     private ObjectArrayList<String> furnishingNames;
     private ObjectArrayList<String> furnishingSections;
 
-    // Scratch — main thread only
-    private ShipLayoutStruct contentLayout;
+    private ShipLayoutStruct contentShipLayoutStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -116,11 +107,12 @@ public class ShipwrightManager extends ManagerPackage {
         this.furnishingSections = new ObjectArrayList<>();
 
         // Scratch
-        this.contentLayout = new ShipLayoutStruct(new ShipOctantGridStruct());
+        this.contentShipLayoutStruct = new ShipLayoutStruct(new ShipOctantGridStruct());
     }
 
     @Override
     protected void get() {
+
         this.vehicleManager = get(VehicleManager.class);
         this.meshManager = get(MeshManager.class);
         this.furnishingManager = get(FurnishingManager.class);
@@ -133,7 +125,7 @@ public class ShipwrightManager extends ManagerPackage {
     protected void awake() {
 
         // Cues
-        this.launchCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_LAUNCH);
+        this.launchCueID = soundCueManager.getCueIDFromCueName(ShipwrightSetting.SOUND_CUE_SHIP_LAUNCH);
 
         collectFurnishings();
         shipwrightPreviewBranch.buildPreviews();
@@ -141,10 +133,9 @@ public class ShipwrightManager extends ManagerPackage {
         registerSavedShips();
     }
 
-    // Every furnishing table in the game listed by the folder it is kept in, then by the name of the item it furnishes
     private void collectFurnishings() {
 
-        furnishingManager.collectFurnishingNames(EngineSetting.SHIPWRIGHT_FURNISHING_FOLDER, furnishingNames);
+        furnishingManager.collectFurnishingNames(ShipwrightSetting.SHIPWRIGHT_FURNISHING_FOLDER, furnishingNames);
         furnishingNames.sort((first, second) -> {
             int section = resolveSection(first).compareTo(resolveSection(second));
             return section != 0 ? section : resolveDisplayName(first).compareTo(resolveDisplayName(second));
@@ -154,13 +145,12 @@ public class ShipwrightManager extends ManagerPackage {
             furnishingSections.add(resolveSection(furnishingNames.get(i)));
     }
 
-    // The section a furnishing table is listed under: the folder it is kept in, capitalised
     private static String resolveSection(String furnishingName) {
 
         int separator = furnishingName.indexOf(EngineSetting.PATH_SEPARATOR);
 
         if (separator <= 0)
-            return EngineSetting.SHIPWRIGHT_TEXT_OTHER_FURNITURE;
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_OTHER_FURNITURE;
 
         return Character.toUpperCase(furnishingName.charAt(0)) + furnishingName.substring(1, separator);
     }
@@ -170,284 +160,279 @@ public class ShipwrightManager extends ManagerPackage {
                 .getDisplayName();
     }
 
-    // Writes every ship a table keeps in the assets through the writer given, in place of writing its file directly
     public void setAssetWriter(DraftAssetWriter assetWriter) {
         shipwrightLibraryBranch.setAssetWriter(assetWriter);
     }
 
-    // The writer given stops being used, unless another has been set since
     public void clearAssetWriter(DraftAssetWriter assetWriter) {
         shipwrightLibraryBranch.clearAssetWriter(assetWriter);
     }
 
     // Registration \\
 
-    // A ship in the assets compiled and registered as a vehicle, stopping the game when it cannot be built
-    void addContentShip(ShipBlueprintStruct blueprint) {
+    void addContentShip(ShipBlueprintStruct shipBlueprintStruct) {
 
-        String problem = compileForRegistration(blueprint);
+        String problem = compileForRegistration(shipBlueprintStruct);
 
         if (!problem.isEmpty())
-            throwException("Vehicle '" + blueprint.getShipName() + "' cannot be built: " + problem);
+            throwException("Vehicle '" + shipBlueprintStruct.getShipName() + "' cannot be built: " + problem);
 
-        registerVehicle(DraftStorage.ASSETS, blueprint, contentLayout);
+        registerVehicle(DraftStorage.ASSETS, shipBlueprintStruct, contentShipLayoutStruct);
     }
 
-    // Every ship in the player's saves registered, those that cannot be read or built logged and passed over
     private void registerSavedShips() {
 
         ObjectArrayList<String> shipNames = shipwrightLibraryBranch.listShips(DraftStorage.SAVES);
 
         for (int i = 0; i < shipNames.size(); i++) {
 
-            ShipBlueprintStruct blueprint = shipwrightLibraryBranch.load(DraftStorage.SAVES, shipNames.get(i));
+            ShipBlueprintStruct shipBlueprintStruct = shipwrightLibraryBranch.load(DraftStorage.SAVES,
+                    shipNames.get(i));
 
-            if (blueprint == null)
+            if (shipBlueprintStruct == null)
                 continue;
 
-            String problem = compileForRegistration(blueprint);
+            String problem = compileForRegistration(shipBlueprintStruct);
 
             if (!problem.isEmpty()) {
                 errorLog("Saved vehicle '" + shipNames.get(i) + "' was skipped: " + problem);
                 continue;
             }
 
-            registerVehicle(DraftStorage.SAVES, blueprint, contentLayout);
+            registerVehicle(DraftStorage.SAVES, shipBlueprintStruct, contentShipLayoutStruct);
         }
     }
 
-    // A ship compiled into the registration layout, the reason it cannot be registered or SHIP_PROBLEM_NONE
-    private String compileForRegistration(ShipBlueprintStruct blueprint) {
+    private String compileForRegistration(ShipBlueprintStruct shipBlueprintStruct) {
 
-        shipwrightCompileBranch.compile(blueprint, contentLayout);
+        shipwrightCompileBranch.compile(shipBlueprintStruct, contentShipLayoutStruct);
 
-        if (contentLayout.hasProblem())
-            return contentLayout.getProblem();
+        if (contentShipLayoutStruct.hasProblem())
+            return contentShipLayoutStruct.getProblem();
 
-        if (vehicleManager.countTriangles(contentLayout.getParts()) > EngineSetting.SHIP_TRIANGLE_LIMIT)
-            return EngineSetting.SHIPWRIGHT_REFUSAL_TRIANGLES + EngineSetting.SHIP_TRIANGLE_LIMIT;
+        if (vehicleManager.countTriangles(contentShipLayoutStruct.getParts()) > ShipwrightSetting.SHIP_TRIANGLE_LIMIT)
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_TRIANGLES + ShipwrightSetting.SHIP_TRIANGLE_LIMIT;
 
-        return EngineSetting.SHIP_PROBLEM_NONE;
+        return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
-    private void registerVehicle(DraftStorage storage, ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+    private void registerVehicle(
+            DraftStorage storage,
+            ShipBlueprintStruct shipBlueprintStruct,
+            ShipLayoutStruct shipLayoutStruct) {
         vehicleManager.registerVehicle(shipwrightCompileBranch.toDesign(
-                blueprint,
-                layout,
-                toVehicleName(storage, blueprint.getShipName())));
+                shipBlueprintStruct,
+                shipLayoutStruct,
+                toVehicleName(storage, shipBlueprintStruct.getShipName())));
     }
 
-    // The vehicle a design kept in a storage is registered as: the game's own by its path below the vehicle
-    // directory, as every resource is named, the player's apart from them
     public String toVehicleName(DraftStorage storage, String shipName) {
-        return storage == DraftStorage.ASSETS ? shipName : EngineSetting.VEHICLE_SAVED_PREFIX + shipName;
+        return storage == DraftStorage.ASSETS ? shipName : ShipwrightSetting.VEHICLE_SAVED_PREFIX + shipName;
     }
 
     // Session \\
 
-    // A drafting table writing to a storage, a new ship on its sheet
     public ShipwrightSessionInstance openSession(DraftStorage storage) {
 
-        ShipwrightSessionInstance session = create(ShipwrightSessionInstance.class);
+        ShipwrightSessionInstance shipwrightSessionInstance = create(ShipwrightSessionInstance.class);
 
-        session.constructor(storage, new ShipBlueprintStruct());
-        compileSession(session);
-        surveySession(session);
+        shipwrightSessionInstance.constructor(storage, new ShipBlueprintStruct());
+        compileSession(shipwrightSessionInstance);
+        surveySession(shipwrightSessionInstance);
 
-        return session;
+        return shipwrightSessionInstance;
     }
 
-    // The blueprint on a session's sheet compiled and its views drawn, its survey due once it rests
-    void compileSession(ShipwrightSessionInstance session) {
+    void compileSession(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        shipwrightCompileBranch.compile(session.getBlueprint(), session.getLayout());
-        shipwrightDraftBranch.drawViews(session);
-        session.scheduleSurvey(EngineSetting.SHIPWRIGHT_SURVEY_DELAY);
-        session.markChanged();
+        shipwrightCompileBranch.compile(shipwrightSessionInstance.getBlueprint(),
+                shipwrightSessionInstance.getLayout());
+        shipwrightDraftBranch.drawViews(shipwrightSessionInstance);
+        shipwrightSessionInstance.scheduleSurvey(ShipwrightSetting.SHIPWRIGHT_SURVEY_DELAY);
+        shipwrightSessionInstance.markChanged();
     }
 
-    // The ship on a session's sheet compiled again in the styles as they now stand, once a style was saved again while
-    // the table is open
-    public void redress(ShipwrightSessionInstance session) {
-        compileSession(session);
+    public void redress(ShipwrightSessionInstance shipwrightSessionInstance) {
+        compileSession(shipwrightSessionInstance);
     }
 
-    // Surveys a session's ship once it has rested since it last compiled, meshing it as the game will
-    public void updateSurvey(ShipwrightSessionInstance session, float deltaTime) {
-
-        if (session.tickSurvey(deltaTime))
-            surveySession(session);
+    public void updateSurvey(ShipwrightSessionInstance shipwrightSessionInstance, float deltaTime) {
+        if (shipwrightSessionInstance.tickSurvey(deltaTime))
+            surveySession(shipwrightSessionInstance);
     }
 
-    private void surveySession(ShipwrightSessionInstance session) {
+    private void surveySession(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        shipwrightSurveyBranch.survey(session.getBlueprint(), session.getLayout(), session.getSurvey());
-        session.clearSurvey();
+        shipwrightSurveyBranch.survey(shipwrightSessionInstance.getBlueprint(), shipwrightSessionInstance.getLayout(),
+                shipwrightSessionInstance.getSurvey());
+        shipwrightSessionInstance.clearSurvey();
 
-        if (session.getSurvey().getTriangles() > EngineSetting.SHIP_TRIANGLE_LIMIT)
-            session.setStatus(EngineSetting.SHIPWRIGHT_REFUSAL_TRIANGLES + EngineSetting.SHIP_TRIANGLE_LIMIT);
+        if (shipwrightSessionInstance.getSurvey().getTriangles() > ShipwrightSetting.SHIP_TRIANGLE_LIMIT)
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_REFUSAL_TRIANGLES
+                    + ShipwrightSetting.SHIP_TRIANGLE_LIMIT);
 
-        session.markChanged();
+        shipwrightSessionInstance.markChanged();
     }
 
-    public void drawSheet(ShipwrightSessionInstance session) {
-        shipwrightDraftBranch.drawSheet(session);
+    public void drawSheet(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightDraftBranch.drawSheet(shipwrightSessionInstance);
     }
 
-    // Whatever stands under the cursor, and why the thing in hand could not be set down there, written to the session;
-    // nothing is found under a style in hand, as a style dresses the whole ship and is never set down on the sheet
-    public void inspect(ShipwrightSessionInstance session) {
+    public void inspect(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        int x = ShipwrightEditBranch.toSheetX(session.getCursorU());
-        int z = ShipwrightEditBranch.toSheetZ(session.getCursorV());
+        int x = ShipwrightEditBranch.toSheetX(shipwrightSessionInstance.getCursorU());
+        int z = ShipwrightEditBranch.toSheetZ(shipwrightSessionInstance.getCursorV());
 
-        shipwrightInspectBranch.pick(session, x, z, session.getHover());
+        shipwrightInspectBranch.pick(shipwrightSessionInstance, x, z, shipwrightSessionInstance.getHover());
 
-        if (shipwrightEditBranch.isMounting(session, session.getHover())
-                || session.getTool() == ShipwrightTool.STYLES)
-            session.getHover().clear();
+        if (shipwrightEditBranch.isMounting(shipwrightSessionInstance, shipwrightSessionInstance.getHover())
+                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
+            shipwrightSessionInstance.getHover().clear();
 
-        session.setPlacementProblem(session.getHover().isEmpty()
-                ? shipwrightEditBranch.findPlacementProblem(session, x, z)
-                : EngineSetting.SHIP_PROBLEM_NONE);
+        shipwrightSessionInstance.setPlacementProblem(shipwrightSessionInstance.getHover().isEmpty()
+                ? shipwrightEditBranch.findPlacementProblem(shipwrightSessionInstance, x, z)
+                : ShipwrightSetting.SHIP_PROBLEM_NONE);
     }
 
-    // The octants the sheet spans, written to the session
-    public void resolveSheetSize(ShipwrightSessionInstance session) {
-        shipwrightDraftBranch.resolveSheetSize(session);
+    public void resolveSheetSize(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightDraftBranch.resolveSheetSize(shipwrightSessionInstance);
     }
 
     // File \\
 
-    public void newShip(ShipwrightSessionInstance session) {
-        session.load(new ShipBlueprintStruct(), EngineSetting.SHIP_NAME_NONE);
-        compileSession(session);
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_NEW);
+    public void newShip(ShipwrightSessionInstance shipwrightSessionInstance) {
+
+        shipwrightSessionInstance.load(new ShipBlueprintStruct(), ShipwrightSetting.SHIP_NAME_NONE);
+        compileSession(shipwrightSessionInstance);
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_NEW);
     }
 
-    // Every ship kept in the session's storage, by resource name, sorted
-    public ObjectArrayList<String> listShips(ShipwrightSessionInstance session) {
-        return shipwrightLibraryBranch.listShips(session.getStorage());
+    public ObjectArrayList<String> listShips(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightLibraryBranch.listShips(shipwrightSessionInstance.getStorage());
     }
 
-    // A ship kept in the session's storage put on the sheet by its resource name
-    public void openShip(ShipwrightSessionInstance session, String shipName) {
+    public void openShip(ShipwrightSessionInstance shipwrightSessionInstance, String shipName) {
 
-        ShipBlueprintStruct blueprint = shipwrightLibraryBranch.hasShip(session.getStorage(), shipName)
-                ? shipwrightLibraryBranch.load(session.getStorage(), shipName)
+        ShipBlueprintStruct shipBlueprintStruct =
+                shipwrightLibraryBranch.hasShip(shipwrightSessionInstance.getStorage(), shipName)
+                ? shipwrightLibraryBranch.load(shipwrightSessionInstance.getStorage(), shipName)
                 : null;
 
-        if (blueprint == null) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_UNREADABLE + shipName);
+        if (shipBlueprintStruct == null) {
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_UNREADABLE + shipName);
             return;
         }
 
-        session.load(blueprint, shipName);
-        compileSession(session);
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_OPENED + blueprint.getDisplayName());
+        shipwrightSessionInstance.load(shipBlueprintStruct, shipName);
+        compileSession(shipwrightSessionInstance);
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_OPENED
+                + shipBlueprintStruct.getDisplayName());
     }
 
-    // Writes the ship on the sheet to its storage and registers it, true once it is; otherwise the status says why
-    // it was not saved
-    public boolean saveShip(ShipwrightSessionInstance session) {
+    public boolean saveShip(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        String shipName = DraftNameUtility.toResourceName(blueprint.getDisplayName());
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        String shipName = DraftNameUtility.toResourceName(shipBlueprintStruct.getDisplayName());
 
-        if (session.isSurveyDue())
-            surveySession(session);
+        if (shipwrightSessionInstance.isSurveyDue())
+            surveySession(shipwrightSessionInstance);
 
-        String refusal = resolveSaveRefusal(session, shipName);
+        String refusal = resolveSaveRefusal(shipwrightSessionInstance, shipName);
 
         if (!refusal.isEmpty()) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_NOT_SAVED + refusal);
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_NOT_SAVED + refusal);
             return false;
         }
 
-        blueprint.setShipName(shipName);
+        shipBlueprintStruct.setShipName(shipName);
 
-        String writeRefusal = shipwrightLibraryBranch.save(session.getStorage(), blueprint);
+        String writeRefusal = shipwrightLibraryBranch.save(shipwrightSessionInstance.getStorage(), shipBlueprintStruct);
 
         if (!writeRefusal.isEmpty()) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_NOT_SAVED + writeRefusal);
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_NOT_SAVED + writeRefusal);
             return false;
         }
 
-        registerVehicle(session.getStorage(), blueprint, session.getLayout());
-        compileSession(session);
-        surveySession(session);
-        session.markSaved(shipName);
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_SAVED
-                + shipwrightLibraryBranch.describeFile(session.getStorage(), shipName));
+        registerVehicle(shipwrightSessionInstance.getStorage(), shipBlueprintStruct,
+                shipwrightSessionInstance.getLayout());
+        compileSession(shipwrightSessionInstance);
+        surveySession(shipwrightSessionInstance);
+        shipwrightSessionInstance.markSaved(shipName);
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_SAVED
+                + shipwrightLibraryBranch.describeFile(shipwrightSessionInstance.getStorage(), shipName));
 
         return true;
     }
 
-    private String resolveSaveRefusal(ShipwrightSessionInstance session, String shipName) {
+    private String resolveSaveRefusal(ShipwrightSessionInstance shipwrightSessionInstance, String shipName) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
 
         if (shipName.isEmpty())
-            return EngineSetting.SHIPWRIGHT_REFUSAL_NAME;
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_NAME;
 
-        if (!shipName.equals(session.getSavedName())
-                && shipwrightLibraryBranch.hasShip(session.getStorage(), shipName))
-            return EngineSetting.SHIPWRIGHT_REFUSAL_NAME_TAKEN;
+        if (!shipName.equals(shipwrightSessionInstance.getSavedName())
+                && shipwrightLibraryBranch.hasShip(shipwrightSessionInstance.getStorage(), shipName))
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_NAME_TAKEN;
 
-        if (session.getLayout().hasProblem())
-            return session.getLayout().getProblem();
+        if (shipwrightSessionInstance.getLayout().hasProblem())
+            return shipwrightSessionInstance.getLayout().getProblem();
 
-        if (session.getSurvey().getTriangles() > EngineSetting.SHIP_TRIANGLE_LIMIT)
-            return EngineSetting.SHIPWRIGHT_REFUSAL_TRIANGLES + EngineSetting.SHIP_TRIANGLE_LIMIT;
+        if (shipwrightSessionInstance.getSurvey().getTriangles() > ShipwrightSetting.SHIP_TRIANGLE_LIMIT)
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_TRIANGLES + ShipwrightSetting.SHIP_TRIANGLE_LIMIT;
 
-        if (!blueprint.isSteered())
-            return EngineSetting.SHIPWRIGHT_REFUSAL_HELM;
+        if (!shipBlueprintStruct.isSteered())
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_HELM;
 
-        if (blueprint.hasDrives() && !blueprint.hasConsole())
-            return EngineSetting.SHIPWRIGHT_REFUSAL_CONSOLE;
+        if (shipBlueprintStruct.hasDrives() && !shipBlueprintStruct.hasConsole())
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CONSOLE;
 
-        if (!blueprint.hasCapstan())
-            return EngineSetting.SHIPWRIGHT_REFUSAL_CAPSTAN;
+        if (!shipBlueprintStruct.hasCapstan())
+            return ShipwrightSetting.SHIPWRIGHT_REFUSAL_CAPSTAN;
 
-        return EngineSetting.DRAFTING_STATUS_NONE;
+        return CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
-    // Launches the ship on the sheet beside an entity once it is saved as it stands, true when it was launched
-    public boolean launchShip(ShipwrightSessionInstance session, EntityInstance entity, Vector3 direction) {
+    public boolean launchShip(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            EntityInstance entityInstance,
+            Vector3 direction) {
 
-        String vehicleName = toVehicleName(session.getStorage(), session.getSavedName());
+        String vehicleName = toVehicleName(shipwrightSessionInstance.getStorage(),
+                shipwrightSessionInstance.getSavedName());
 
-        if (!session.isSaved() || session.isDirty() || !vehicleManager.hasVehicle(vehicleName)) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_REFUSAL_LAUNCH);
+        if (!shipwrightSessionInstance.isSaved() || shipwrightSessionInstance.isDirty()
+                || !vehicleManager.hasVehicle(vehicleName)) {
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_REFUSAL_LAUNCH);
             return false;
         }
 
-        VehicleInstance vehicle = vehicleManager.spawnBeside(
-                vehicleManager.getVehicleHandleFromVehicleName(vehicleName), entity, direction);
+        VehicleInstance vehicleInstance = vehicleManager.spawnBeside(
+                vehicleManager.getVehicleHandleFromVehicleName(vehicleName), entityInstance, direction);
 
-        soundCueManager.playCueAt(launchCueID, vehicle.getWorldHandle(), vehicle.getWorldPositionStruct());
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_LAUNCHED + session.getBlueprint().getDisplayName());
+        soundCueManager.playCueAt(launchCueID, vehicleInstance.getWorldHandle(),
+                vehicleInstance.getWorldPositionStruct());
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_LAUNCHED
+                + shipwrightSessionInstance.getBlueprint().getDisplayName());
 
         return true;
     }
 
     // Draft \\
 
-    // The ship on a session's sheet built into a draft for a viewer as a ship of it would be built, every part meshed
-    // at rest, the meshes of the draft's last build freed first; called once the sheet has rested, as its survey is
-    public void buildDraft(ShipwrightSessionInstance session, ShipDraftStruct draft) {
+    public void buildDraft(ShipwrightSessionInstance shipwrightSessionInstance, ShipDraftStruct shipDraftStruct) {
 
-        releaseDraft(draft);
-        shipwrightCompileBranch.compile(session.getBlueprint(), draft.getLayout());
+        releaseDraft(shipDraftStruct);
+        shipwrightCompileBranch.compile(shipwrightSessionInstance.getBlueprint(), shipDraftStruct.getLayout());
 
-        draft.getMeshes().addAll(vehicleManager.buildRestingMeshes(draft.getLayout().getParts()));
-        draft.setIdentity(session.getBlueprint().getDisplayName(), session.getBlueprint().getDeckCount());
+        shipDraftStruct.getMeshes().addAll(vehicleManager.buildRestingMeshes(shipDraftStruct.getLayout().getParts()));
+        shipDraftStruct.setIdentity(shipwrightSessionInstance.getBlueprint().getDisplayName(),
+                shipwrightSessionInstance.getBlueprint().getDeckCount());
     }
 
-    // Every mesh a draft was built with freed
-    public void releaseDraft(ShipDraftStruct draft) {
+    public void releaseDraft(ShipDraftStruct shipDraftStruct) {
 
-        ObjectArrayList<MeshInstance> meshes = draft.getMeshes();
+        ObjectArrayList<MeshInstance> meshes = shipDraftStruct.getMeshes();
 
         for (int i = 0; i < meshes.size(); i++)
             meshManager.removeMesh(meshes.get(i));
@@ -457,65 +442,93 @@ public class ShipwrightManager extends ManagerPackage {
 
     // Edit \\
 
-    public void selectTab(ShipwrightSessionInstance session, ShipwrightTab tab) {
-        shipwrightEditBranch.selectTab(session, tab);
+    public void selectTab(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTab tab) {
+        shipwrightEditBranch.selectTab(shipwrightSessionInstance, tab);
     }
 
-    public void beginStroke(ShipwrightSessionInstance session, boolean erasing) {
-        shipwrightEditBranch.beginStroke(session, erasing);
+    public void beginStroke(ShipwrightSessionInstance shipwrightSessionInstance, boolean erasing) {
+        shipwrightEditBranch.beginStroke(shipwrightSessionInstance, erasing);
     }
 
-    public void strokeAt(ShipwrightSessionInstance session, int u, int v) {
-        shipwrightEditBranch.strokeAt(session, u, v);
+    public void strokeAt(ShipwrightSessionInstance shipwrightSessionInstance, int u, int v) {
+        shipwrightEditBranch.strokeAt(shipwrightSessionInstance, u, v);
     }
 
-    public void endStroke(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.endStroke(session);
+    public void endStroke(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.endStroke(shipwrightSessionInstance);
     }
 
-    public void stepDeck(ShipwrightSessionInstance session, int step) {
-        shipwrightEditBranch.stepDeck(session, step);
+    public void stepDeck(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
+        shipwrightEditBranch.stepDeck(shipwrightSessionInstance, step);
     }
 
-    public void addDeck(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.addDeck(session);
+    public void addDeck(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.addDeck(shipwrightSessionInstance);
     }
 
-    public void removeDeck(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.removeDeck(session);
+    public void removeDeck(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.removeDeck(shipwrightSessionInstance);
     }
 
-    public void turn(ShipwrightSessionInstance session, int step) {
-        shipwrightEditBranch.turn(session, step);
+    public void turn(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
+        shipwrightEditBranch.turn(shipwrightSessionInstance, step);
     }
 
-    public void stepOption(ShipwrightSessionInstance session, int step) {
-        shipwrightEditBranch.stepOption(session, step);
+    public void stepOption(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
+        shipwrightEditBranch.stepOption(shipwrightSessionInstance, step);
     }
 
-    public void pickOption(ShipwrightSessionInstance session, int index) {
-        shipwrightEditBranch.pickOption(session, index);
+    public void pickOption(ShipwrightSessionInstance shipwrightSessionInstance, int index) {
+        shipwrightEditBranch.pickOption(shipwrightSessionInstance, index);
     }
 
-    // Lays the design in hand on the sails or the flag, as one change
-    public void layDesign(ShipwrightSessionInstance session, ShipDesignTarget target) {
-        shipwrightEditBranch.layDesign(session, target);
+    public void layDesign(ShipwrightSessionInstance shipwrightSessionInstance, ShipDesignTarget target) {
+        shipwrightEditBranch.layDesign(shipwrightSessionInstance, target);
     }
 
-    public void nextTab(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.selectTab(session, session.getTab().next());
+    public void nextTab(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.selectTab(shipwrightSessionInstance, shipwrightSessionInstance.getTab().next());
     }
 
-    public void undo(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.undo(session);
+    public void undo(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.undo(shipwrightSessionInstance);
     }
 
-    public void redo(ShipwrightSessionInstance session) {
-        shipwrightEditBranch.redo(session);
+    public void redo(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightEditBranch.redo(shipwrightSessionInstance);
     }
 
-    public void confirmName(ShipwrightSessionInstance session, String displayName) {
-        shipwrightEditBranch.confirmName(session, displayName);
+    public void confirmName(ShipwrightSessionInstance shipwrightSessionInstance, String displayName) {
+        shipwrightEditBranch.confirmName(shipwrightSessionInstance, displayName);
+    }
+
+    // Designs \\
+
+    public int getStyleOptionCount() {
+        return getDesignOptionOffset() + 1 + shipDesignManager.getDesignCount();
+    }
+
+    public int getDesignOptionOffset() {
+        return 1 + shipStyleManager.getStyleCount();
+    }
+
+    public boolean isDesignOption(int option) {
+        return option >= getDesignOptionOffset();
+    }
+
+    public String getOptionDesignName(int option) {
+        return option == getDesignOptionOffset()
+                ? VehicleSetting.VEHICLE_DESIGN_NONE
+                : shipDesignManager.getDesignName(option - getDesignOptionOffset() - 1);
+    }
+
+    public int getDesignRevision() {
+        return shipDesignManager.getRevision();
+    }
+
+    public String getMastName(ShipwrightSessionInstance shipwrightSessionInstance, int mastIndex) {
+        return shipwrightRigBranch.resolveMastName(shipwrightSessionInstance.getBlueprint().getMasts().size(),
+                mastIndex);
     }
 
     // Accessible \\
@@ -524,88 +537,78 @@ public class ShipwrightManager extends ManagerPackage {
         return furnishingNames.size();
     }
 
-    // How many options the tab open lists in its catalogue
-    public int getOptionCount(ShipwrightSessionInstance session) {
-        return shipwrightEditBranch.getOptionCount(session);
+    public int getOptionCount(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightEditBranch.getOptionCount(shipwrightSessionInstance);
     }
 
-    // The entry of the tab open the option in hand is listed as, INDEX_NOT_FOUND when none is
-    public int getOptionIndex(ShipwrightSessionInstance session) {
-        return shipwrightEditBranch.getOptionIndex(session);
+    public int getOptionIndex(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightEditBranch.getOptionIndex(shipwrightSessionInstance);
     }
 
-    // True when the thing in hand is painted octant by octant as the cursor is dragged
-    public boolean isPaintedHand(ShipwrightSessionInstance session) {
-        return shipwrightEditBranch.isPaintedHand(session);
+    public boolean isPaintedHand(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightEditBranch.isPaintedHand(shipwrightSessionInstance);
     }
 
-    // The option of its tool in hand, INDEX_NOT_FOUND for no mast picked
-    public int getHeldOption(ShipwrightSessionInstance session) {
-        return shipwrightEditBranch.getHeldOption(session);
+    public int getHeldOption(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightEditBranch.getHeldOption(shipwrightSessionInstance);
     }
 
-    // The tool an entry of the tab open works
-    public ShipwrightTool getEntryTool(ShipwrightSessionInstance session, int entry) {
-        return shipwrightEditBranch.getEntryTool(session, entry);
+    public ShipwrightTool getEntryTool(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
+        return shipwrightEditBranch.getEntryTool(shipwrightSessionInstance, entry);
     }
 
-    // The option of its tool an entry of the tab open stands for
-    public int getEntryOption(ShipwrightSessionInstance session, int entry) {
-        return shipwrightEditBranch.getEntryOption(session, entry);
+    public int getEntryOption(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
+        return shipwrightEditBranch.getEntryOption(shipwrightSessionInstance, entry);
     }
 
-    // The section of the tab open an entry is listed under: the tab's own for its fixed entries and masts, furniture
-    // by the folder its table is kept in
-    public String getEntrySection(ShipwrightSessionInstance session, int entry) {
+    public String getEntrySection(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
 
-        ShipwrightTab tab = session.getTab();
+        ShipwrightTab tab = shipwrightSessionInstance.getTab();
 
         if (entry < tab.getEntryCount())
             return tab.getEntrySection(entry);
 
         if (tab.getFollowingTool() == ShipwrightTool.MASTS)
-            return EngineSetting.SHIPWRIGHT_SECTION_MASTS;
+            return ShipwrightSetting.SHIPWRIGHT_SECTION_MASTS;
 
         if (tab.getFollowingTool() == ShipwrightTool.STYLES)
-            return isDesignOption(getEntryOption(session, entry))
-                    ? EngineSetting.SHIPWRIGHT_SECTION_DESIGNS
-                    : EngineSetting.SHIPWRIGHT_SECTION_STYLES;
+            return isDesignOption(getEntryOption(shipwrightSessionInstance, entry))
+                    ? ShipwrightSetting.SHIPWRIGHT_SECTION_DESIGNS
+                    : ShipwrightSetting.SHIPWRIGHT_SECTION_STYLES;
 
-        return furnishingSections.get(getEntryOption(session, entry) - EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS);
+        return furnishingSections.get(getEntryOption(shipwrightSessionInstance, entry)
+                - ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS);
     }
 
-    // The name an option of a tool's catalogue is shown by
-    public String getOptionName(ShipwrightSessionInstance session, ShipwrightTool tool, int option) {
+    public String getOptionName(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTool tool, int option) {
 
         if (option < 0)
-            return tool == ShipwrightTool.FURNITURE ? EngineSetting.SHIPWRIGHT_TEXT_UNKNOWN_ITEM : tool.getTitle();
+            return tool == ShipwrightTool.FURNITURE ? ShipwrightSetting.SHIPWRIGHT_TEXT_UNKNOWN_ITEM : tool.getTitle();
 
         return switch (tool) {
             case WALLS -> ShipWall.VALUES[option].getTitle();
             case OPENINGS -> ShipOpening.VALUES[option].getTitle();
             case STAIRS -> ShipClimb.VALUES[option].getTitle();
             case FURNITURE -> getItemName(option);
-            case MASTS -> getMastName(session, option);
+            case MASTS -> getMastName(shipwrightSessionInstance, option);
             case STYLES -> getStyleName(option);
             default -> tool.getTitle(option);
         };
     }
 
-    // The name of the furniture item at an index of the drafting table's list: the helm, the capstan, the console,
-    // the drives, then every furnishing by the name of the item it furnishes
     public String getItemName(int itemIndex) {
 
-        int item = Math.floorMod(itemIndex, EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS + furnishingNames.size());
+        int item = Math.floorMod(itemIndex, ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS + furnishingNames.size());
         ShipDrive drive = ShipDrive.ofItem(item);
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM)
-            return EngineSetting.SHIPWRIGHT_TEXT_HELM;
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_HELM;
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN)
-            return EngineSetting.SHIPWRIGHT_TEXT_CAPSTAN;
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN)
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_CAPSTAN;
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE)
-            return EngineSetting.SHIPWRIGHT_TEXT_CONSOLE;
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_CONSOLE;
 
         if (drive != null)
             return drive.getTitle();
@@ -613,19 +616,17 @@ public class ShipwrightManager extends ManagerPackage {
         return resolveDisplayName(getItemFurnishingName(item));
     }
 
-    // The little model an option of a tool's catalogue is pictured by where no item stands for it, null for one an
-    // item pictures
     public ShipPreviewStruct getOptionPreview(ShipwrightTool tool, int option) {
         return shipwrightPreviewBranch.getPreview(tool, option);
     }
 
-    // The item an option of a tool's catalogue is pictured by, null for one no item stands for
     public ItemDefinitionHandle getOptionItem(ShipwrightTool tool, int option) {
 
-        String furnishingName = tool == ShipwrightTool.FURNITURE && option >= EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS
+        String furnishingName = tool == ShipwrightTool.FURNITURE
+                && option >= ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS
                 ? getItemFurnishingName(option)
                 : tool == ShipwrightTool.OPENINGS && option == ShipOpening.DOOR.ordinal()
-                        ? EngineSetting.SHIP_DOOR_FURNISHING
+                        ? ShipwrightSetting.SHIP_DOOR_FURNISHING
                         : null;
 
         if (furnishingName == null || !furnishingManager.hasFurnishing(furnishingName))
@@ -634,44 +635,39 @@ public class ShipwrightManager extends ManagerPackage {
         return furnishingManager.getFurnishingHandleFromFurnishingName(furnishingName).getItems()[0];
     }
 
-    // The furnishing table a furniture item past the fittings and the drives is drawn from
     public String getItemFurnishingName(int itemIndex) {
-        return furnishingNames.get(itemIndex - EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS);
+        return furnishingNames.get(itemIndex - ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS);
     }
 
-    // The furniture item a furnishing table is listed as, INDEX_NOT_FOUND for one the drafting table does not offer
     public int findItemIndex(String furnishingName) {
 
         int index = furnishingNames.indexOf(furnishingName);
 
-        return index == EngineSetting.INDEX_NOT_FOUND ? index : EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS + index;
+        return index == EngineSetting.INDEX_NOT_FOUND ? index : ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS + index;
     }
 
-    // The name a recipe unlocks an option of a tool's catalogue by: shipwright/<tool>/<option>, the option its
-    // enum's name, its item's, its furnishing table's or its style's, or every mast alike
     public String getOptionUnlockName(ShipwrightTool tool, int option) {
 
         String optionName = switch (tool) {
-            case DECK, WAIST, ROOF -> option == EngineSetting.SHIPWRIGHT_OPTION_ONE_SIDE
-                    ? EngineSetting.SHIPWRIGHT_UNLOCK_ONE_SIDE
-                    : EngineSetting.SHIPWRIGHT_UNLOCK_MIRRORED;
+            case DECK, WAIST, ROOF -> option == ShipwrightSetting.SHIPWRIGHT_OPTION_ONE_SIDE
+                    ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_ONE_SIDE
+                    : ShipwrightSetting.SHIPWRIGHT_UNLOCK_MIRRORED;
             case WALLS -> ArpgUtility.toEnumName(ShipWall.VALUES[option]);
             case OPENINGS -> ArpgUtility.toEnumName(ShipOpening.VALUES[option]);
             case STAIRS -> ArpgUtility.toEnumName(ShipClimb.VALUES[option]);
             case FURNITURE -> resolveItemUnlockName(option);
             case STYLES -> isDesignOption(option)
-                    ? EngineSetting.SHIPWRIGHT_UNLOCK_DESIGN
+                    ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_DESIGN
                     : option <= 0 || option > shipStyleManager.getStyleCount()
-                            ? EngineSetting.SHIPWRIGHT_UNLOCK_AS_BUILT
+                            ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_AS_BUILT
                             : shipStyleManager.getStyle(option - 1).getStyleName();
-            case MASTS -> EngineSetting.SHIPWRIGHT_UNLOCK_MAST;
+            case MASTS -> ShipwrightSetting.SHIPWRIGHT_UNLOCK_MAST;
         };
 
-        return EngineSetting.SHIPWRIGHT_UNLOCK_PREFIX + ArpgUtility.toEnumName(tool)
+        return ShipwrightSetting.SHIPWRIGHT_UNLOCK_PREFIX + ArpgUtility.toEnumName(tool)
                 + EngineSetting.PATH_SEPARATOR + optionName;
     }
 
-    // The helm, the capstan, the console, a drive or a furnishing table as named in an unlock
     private String resolveItemUnlockName(int item) {
 
         ShipDrive drive = ShipDrive.ofItem(item);
@@ -679,55 +675,22 @@ public class ShipwrightManager extends ManagerPackage {
         if (drive != null)
             return ArpgUtility.toEnumName(drive);
 
-        return item == EngineSetting.SHIPWRIGHT_ITEM_HELM ? EngineSetting.SHIPWRIGHT_UNLOCK_HELM
-                : item == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN ? EngineSetting.SHIPWRIGHT_UNLOCK_CAPSTAN
-                        : item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE ? EngineSetting.SHIPWRIGHT_UNLOCK_CONSOLE
+        return item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_HELM
+                : item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_CAPSTAN
+                        : item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE
+                                ? ShipwrightSetting.SHIPWRIGHT_UNLOCK_CONSOLE
                                 : getItemFurnishingName(item);
     }
 
-    // The name an option of the styles is shown by: as built first, then every style kept by its display name, then
-    // plain cloth and every design by its own
     public String getStyleName(int option) {
 
         if (isDesignOption(option))
             return option == getDesignOptionOffset()
-                    ? EngineSetting.SHIPWRIGHT_TEXT_PLAIN_CLOTH
+                    ? ShipwrightSetting.SHIPWRIGHT_TEXT_PLAIN_CLOTH
                     : shipDesignManager.getDisplayName(option - getDesignOptionOffset() - 1);
 
         return option <= 0 || option > shipStyleManager.getStyleCount()
-                ? EngineSetting.SHIPWRIGHT_TEXT_AS_BUILT
+                ? ShipwrightSetting.SHIPWRIGHT_TEXT_AS_BUILT
                 : shipStyleManager.getStyle(option - 1).getDisplayName();
-    }
-
-    // Designs \\
-
-    // How many options the styles list: as built, every style, plain cloth and every design
-    public int getStyleOptionCount() {
-        return getDesignOptionOffset() + 1 + shipDesignManager.getDesignCount();
-    }
-
-    // The option of the styles plain cloth is listed as, every design following it
-    public int getDesignOptionOffset() {
-        return 1 + shipStyleManager.getStyleCount();
-    }
-
-    // Whether an option of the styles lays a design, plain cloth among them, rather than dressing the ship
-    public boolean isDesignOption(int option) {
-        return option >= getDesignOptionOffset();
-    }
-
-    // The design an option of the styles lays, VEHICLE_DESIGN_NONE for plain cloth
-    public String getOptionDesignName(int option) {
-        return option == getDesignOptionOffset()
-                ? EngineSetting.VEHICLE_DESIGN_NONE
-                : shipDesignManager.getDesignName(option - getDesignOptionOffset() - 1);
-    }
-
-    public int getDesignRevision() {
-        return shipDesignManager.getRevision();
-    }
-
-    public String getMastName(ShipwrightSessionInstance session, int mastIndex) {
-        return shipwrightRigBranch.resolveMastName(session.getBlueprint().getMasts().size(), mastIndex);
     }
 }

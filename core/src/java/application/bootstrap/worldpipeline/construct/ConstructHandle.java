@@ -24,10 +24,6 @@ public class ConstructHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ConstructData getConstructData() {
-        return constructData;
-    }
-
     public String getConstructName() {
         return constructData.getConstructName();
     }

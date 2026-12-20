@@ -4,7 +4,7 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.entitypipeline.progression.ProgressionHandle;
 import application.bootstrap.itempipeline.item.ItemInstance;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;

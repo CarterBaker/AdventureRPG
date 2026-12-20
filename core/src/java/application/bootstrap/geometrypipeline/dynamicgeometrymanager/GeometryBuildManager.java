@@ -3,7 +3,6 @@ package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 import java.util.BitSet;
 
 import application.bootstrap.geometrypipeline.dynamicgeometry.SubCellGridStruct;
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.dynamicpacket.DynamicPacketInstance;
 import application.bootstrap.geometrypipeline.quadpacket.QuadPacketInstance;
 import application.bootstrap.worldpipeline.WorldSetting;

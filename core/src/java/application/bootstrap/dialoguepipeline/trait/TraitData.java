@@ -6,14 +6,12 @@ import engine.root.DataPackage;
 public class TraitData extends DataPackage {
 
     /*
-     * Immutable personality trait loaded from ARPG: a lasting part of a being's
-     * nature or of how it speaks. It names the trait it can never be held beside,
-     * whether it leaves its holder wordless — a beast, answering only in the lines
-     * written for it — the level each mood rests at in its holder, which also
-     * quickens that mood, and how it scales what its holder's regard for a speaker
-     * gains and loses, and how readily its holder speaks up unasked — a
-     * greeting, a chat. The seed is the stable number of its name the dialogue
-     * models weigh it by. Owned by TraitHandle for the engine lifetime.
+     * Immutable personality trait loaded from ARPG: a lasting part of a being's nature or of how it speaks. It names
+     * the trait it can never be held beside, whether it leaves its holder wordless — a beast, answering only in the
+     * lines written for it — the level each mood rests at in its holder, which also quickens that mood, and how it
+     * scales what its holder's regard for a speaker gains and loses, and how readily its holder speaks up unasked — a
+     * greeting, a chat. The seed is the stable number of its name the dialogue models weigh it by. Owned by TraitHandle
+     * for the engine lifetime.
      */
 
     // Identity
@@ -30,7 +28,7 @@ public class TraitData extends DataPackage {
     private final boolean wordless;
 
     // Sway
-    private final ValueMapStruct moodLeans;
+    private final ValueMapStruct moodLeanValueMapStruct;
     private final float affinityGain;
     private final float affinityLoss;
     private final float sociability;
@@ -45,7 +43,7 @@ public class TraitData extends DataPackage {
             String description,
             short oppositeID,
             boolean wordless,
-            ValueMapStruct moodLeans,
+            ValueMapStruct moodLeansValueMapStruct,
             float affinityGain,
             float affinityLoss,
             float sociability) {
@@ -64,7 +62,7 @@ public class TraitData extends DataPackage {
         this.wordless = wordless;
 
         // Sway
-        this.moodLeans = moodLeans;
+        this.moodLeanValueMapStruct = moodLeansValueMapStruct;
         this.affinityGain = affinityGain;
         this.affinityLoss = affinityLoss;
         this.sociability = sociability;
@@ -101,7 +99,7 @@ public class TraitData extends DataPackage {
     }
 
     public ValueMapStruct getMoodLeans() {
-        return moodLeans;
+        return moodLeanValueMapStruct;
     }
 
     public float getAffinityGain() {
@@ -112,7 +110,6 @@ public class TraitData extends DataPackage {
         return affinityLoss;
     }
 
-    // How readily a being of the trait speaks up unasked, a greeting or a chat, scaling how often it does
     public float getSociability() {
         return sociability;
     }

@@ -65,10 +65,6 @@ public class GridSlotHandle extends HandlePackage {
         return WorldWrapUtility.wrapAroundWorld(gridInstance.getWorldHandle(), raw);
     }
 
-    public long getMegaCoordinate() {
-        return Coordinate2Long.toMegaChunkCoordinate(getChunkCoordinate());
-    }
-
     // Accessible \\
 
     public long getGridCoordinate() {

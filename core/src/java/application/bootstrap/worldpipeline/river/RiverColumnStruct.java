@@ -2,7 +2,6 @@ package application.bootstrap.worldpipeline.river;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.biome.BiomeHandle;
-import application.bootstrap.worldpipeline.util.LiquidFlowUtility;
 import engine.root.StructPackage;
 
 public class RiverColumnStruct extends StructPackage {
@@ -81,11 +80,6 @@ public class RiverColumnStruct extends StructPackage {
     }
 
     // Accessible \\
-
-    public boolean isAffected() {
-        return zone != WorldSetting.RIVER_COLUMN_ZONE_NONE || caveFloorMinY != WorldSetting.RIVER_COLUMN_CAVE_FLOOR_FREE
-                || caveCeilingMaxY != WorldSetting.RIVER_COLUMN_CAVE_CEILING_FREE;
-    }
 
     public int getGroundHeightBlocks() {
         return groundHeightBlocks;

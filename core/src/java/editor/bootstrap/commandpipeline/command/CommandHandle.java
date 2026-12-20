@@ -1,6 +1,6 @@
 package editor.bootstrap.commandpipeline.command;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import engine.root.HandlePackage;
 
 public class CommandHandle extends HandlePackage {
@@ -27,10 +27,6 @@ public class CommandHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public CommandData getCommandData() {
-        return commandData;
-    }
 
     public String getCommandName() {
         return commandData.getCommandName();
@@ -70,23 +66,23 @@ public class CommandHandle extends HandlePackage {
 
     public boolean takesItem() {
         return commandData.getArgumentCount() == 1
-                && commandData.getArgumentName(0).equals(EditorSetting.COMMAND_ARGUMENT_ITEM);
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_ITEM);
     }
 
     public boolean takesVehicle() {
         return commandData.getArgumentCount() == 1
-                && commandData.getArgumentName(0).equals(EditorSetting.COMMAND_ARGUMENT_VEHICLE);
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_VEHICLE);
     }
 
     public boolean takesChunk() {
-        return commandData.getArgumentCount() == 2
-                && commandData.getArgumentName(0).equals(EditorSetting.COMMAND_ARGUMENT_CHUNK_X)
-                && commandData.getArgumentName(1).equals(EditorSetting.COMMAND_ARGUMENT_CHUNK_Y);
+        return commandData.getArgumentCount() == CommandSetting.COMMAND_PAIR_ARGUMENT_COUNT
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_CHUNK_X)
+                && commandData.getArgumentName(1).equals(CommandSetting.COMMAND_ARGUMENT_CHUNK_Y);
     }
 
     public boolean takesTime() {
-        return commandData.getArgumentCount() == 2
-                && commandData.getArgumentName(0).equals(EditorSetting.COMMAND_ARGUMENT_TIME_UNIT)
-                && commandData.getArgumentName(1).equals(EditorSetting.COMMAND_ARGUMENT_TIME_AMOUNT);
+        return commandData.getArgumentCount() == CommandSetting.COMMAND_PAIR_ARGUMENT_COUNT
+                && commandData.getArgumentName(0).equals(CommandSetting.COMMAND_ARGUMENT_TIME_UNIT)
+                && commandData.getArgumentName(1).equals(CommandSetting.COMMAND_ARGUMENT_TIME_AMOUNT);
     }
 }

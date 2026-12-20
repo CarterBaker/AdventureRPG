@@ -7,6 +7,7 @@ import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.oceanpipeline.wavemanager.WaveManager;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -119,7 +120,7 @@ public class SwimBranch extends BranchPackage {
         float centerZ = position.z + size.z * EngineSetting.HALF;
 
         if (vehicleManager.isInsideHull(entityInstance.getWorldHandle(), chunkCoordinate,
-                centerX, position.y + EngineSetting.VEHICLE_HULL_PROBE_HEIGHT, centerZ))
+                centerX, position.y + PhysicsSetting.VEHICLE_HULL_PROBE_HEIGHT, centerZ))
             return false;
 
         int blockX = (int) Math.floor(position.x);

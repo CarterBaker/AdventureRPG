@@ -5,6 +5,7 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
 import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
@@ -12,7 +13,6 @@ import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.bootstrap.tabpipeline.util.DropTargetStruct;
 import editor.bootstrap.tabpipeline.util.DropZone;
 import editor.bootstrap.tabpipeline.util.TabDragLayoutStruct;
-import editor.runtime.EditorSetting;
 import engine.input.Buttons;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -35,17 +35,21 @@ public class TabDragManager extends ManagerPackage {
     private InputManager inputManager;
     private DockLayoutSystem dockLayoutSystem;
     private TabDragLayoutStruct tabDragLayoutStruct;
+
     // Press
-    private TabHandle pressedHandle;
+    private TabHandle pressedTabHandle;
     private float pressX;
     private float pressY;
+
     // Drag
-    private TabHandle draggedHandle;
-    private DropTargetStruct lastDropTarget;
+    private TabHandle draggedTabHandle;
+    private DropTargetStruct lastTargetDropTargetStruct;
+
     // Zone Ghost
-    private MenuInstance zoneGhost;
+    private MenuInstance zoneGhostMenuInstance;
 
     // Internal \\
+
     @Override
     protected void create() {
         this.tabDragLayoutStruct = new TabDragLayoutStruct();
@@ -53,6 +57,7 @@ public class TabDragManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.windowManager = get(WindowManager.class);
         this.menuManager = get(MenuManager.class);
         this.tabManager = get(TabManager.class);
@@ -63,141 +68,153 @@ public class TabDragManager extends ManagerPackage {
     @Override
     protected void update() {
 
-        if (pressedHandle != null) {
+        if (pressedTabHandle != null) {
             updatePress();
             return;
         }
 
-        if (draggedHandle == null)
+        if (draggedTabHandle == null)
             return;
 
-        if (!draggedHandle.isOpen()) {
+        if (!draggedTabHandle.isOpen()) {
             clearState();
             return;
         }
 
-        WindowInstance sourceOsWindow = draggedHandle.getTabContext().getWindow().getGLWindow();
+        WindowInstance sourceOsWindowInstance = draggedTabHandle.getTabContext().getWindow().getGLWindow();
 
-        if (inputManager.getRawInput(sourceOsWindow).isMouseReleased(Buttons.LEFT)) {
+        if (inputManager.getRawInput(sourceOsWindowInstance).isMouseReleased(Buttons.LEFT)) {
             executeDrop();
             return;
         }
 
-        updateDraggedTab(sourceOsWindow);
+        updateDraggedTab(sourceOsWindowInstance);
 
-        DropTargetStruct target = resolveDropTarget();
-        updateZoneGhost(target);
-        lastDropTarget = target;
+        DropTargetStruct dropTargetStruct = resolveDropTarget();
+
+        updateZoneGhost(dropTargetStruct);
+        lastTargetDropTargetStruct = dropTargetStruct;
     }
 
     // Entry Point \\
-    public void onTabPressed(TabHandle handle) {
 
-        if (handle == null || pressedHandle != null || draggedHandle != null)
+    public void onTabPressed(TabHandle tabHandle) {
+
+        if (tabHandle == null || pressedTabHandle != null || draggedTabHandle != null)
             return;
 
-        WindowInstance osWindow = handle.getTabContext().getWindow().getGLWindow();
+        WindowInstance osWindowInstance = tabHandle.getTabContext().getWindow().getGLWindow();
 
-        if (!inputManager.getRawInput(osWindow).isMouseDown(Buttons.LEFT))
+        if (!inputManager.getRawInput(osWindowInstance).isMouseDown(Buttons.LEFT))
             return;
 
-        pressedHandle = handle;
-        pressX = inputManager.getGlobalMouseX(osWindow);
-        pressY = inputManager.getGlobalMouseY(osWindow);
+        pressedTabHandle = tabHandle;
+        pressX = inputManager.getGlobalMouseX(osWindowInstance);
+        pressY = inputManager.getGlobalMouseY(osWindowInstance);
     }
 
     // Press \\
+
     private void updatePress() {
 
-        TabHandle handle = pressedHandle;
+        TabHandle tabHandle = pressedTabHandle;
 
-        if (!handle.isOpen()) {
-            pressedHandle = null;
+        if (!tabHandle.isOpen()) {
+            pressedTabHandle = null;
             return;
         }
 
-        WindowInstance osWindow = handle.getTabContext().getWindow().getGLWindow();
+        WindowInstance osWindowInstance = tabHandle.getTabContext().getWindow().getGLWindow();
 
-        if (!inputManager.getRawInput(osWindow).isMouseDown(Buttons.LEFT)) {
-            pressedHandle = null;
-            tabManager.activateTab(handle);
+        if (!inputManager.getRawInput(osWindowInstance).isMouseDown(Buttons.LEFT)) {
+            pressedTabHandle = null;
+            tabManager.activateTab(tabHandle);
             return;
         }
 
-        float dx = inputManager.getGlobalMouseX(osWindow) - pressX;
-        float dy = inputManager.getGlobalMouseY(osWindow) - pressY;
-        float threshold = EditorSetting.TAB_DRAG_THRESHOLD;
+        float dx = inputManager.getGlobalMouseX(osWindowInstance) - pressX;
+        float dy = inputManager.getGlobalMouseY(osWindowInstance) - pressY;
+        float threshold = TabSetting.TAB_DRAG_THRESHOLD;
 
         if (dx * dx + dy * dy < threshold * threshold)
             return;
 
-        pressedHandle = null;
-        latchDrag(handle, osWindow);
+        pressedTabHandle = null;
+        latchDrag(tabHandle, osWindowInstance);
     }
 
     // Drag Start \\
-    private void latchDrag(TabHandle handle, WindowInstance osWindow) {
-        draggedHandle = handle;
-        handle.getTabContext().bringToFront();
-        handle.getTabContext().undock();
-        dockLayoutSystem.removeTab(osWindow, handle);
+
+    private void latchDrag(TabHandle tabHandle, WindowInstance osWindowInstance) {
+
+        draggedTabHandle = tabHandle;
+        tabHandle.getTabContext().bringToFront();
+        tabHandle.getTabContext().undock();
+        dockLayoutSystem.removeTab(osWindowInstance, tabHandle);
         tabManager.pushRects();
-        updateDraggedTab(osWindow);
+        updateDraggedTab(osWindowInstance);
     }
 
     // Drag Tracking \\
-    private void updateDraggedTab(WindowInstance osWindow) {
-        draggedHandle.getTabContext().placeAt(
-                inputManager.getGlobalMouseX(osWindow),
-                inputManager.getGlobalMouseY(osWindow),
-                EditorSetting.TAB_DRAG_PREVIEW_W,
-                EditorSetting.TAB_DRAG_PREVIEW_H);
+
+    private void updateDraggedTab(WindowInstance osWindowInstance) {
+        draggedTabHandle.getTabContext().placeAt(
+                inputManager.getGlobalMouseX(osWindowInstance),
+                inputManager.getGlobalMouseY(osWindowInstance),
+                TabSetting.TAB_DRAG_PREVIEW_W,
+                TabSetting.TAB_DRAG_PREVIEW_H);
     }
 
     // Zone Ghost \\
-    private void updateZoneGhost(DropTargetStruct target) {
 
-        if (target != null && target.matches(lastDropTarget))
+    private void updateZoneGhost(DropTargetStruct dropTargetStruct) {
+
+        if (dropTargetStruct != null && dropTargetStruct.matches(lastTargetDropTargetStruct))
             return;
 
-        DockNodeStruct leaf = target != null ? target.getLeaf() : null;
+        DockNodeStruct leafDockNodeStruct = dropTargetStruct != null ? dropTargetStruct.getLeaf() : null;
 
-        if (zoneGhost != null && (leaf == null || zoneGhost.getWindow().getGLWindow() != target.getWindow()))
+        if (zoneGhostMenuInstance != null
+                && (leafDockNodeStruct == null
+                || zoneGhostMenuInstance.getWindow().getGLWindow() != dropTargetStruct.getWindow()))
             closeZoneGhost();
 
-        if (leaf == null)
+        if (leafDockNodeStruct == null)
             return;
 
-        if (zoneGhost == null)
-            zoneGhost = menuManager.openMenuWindow(EditorSetting.MENU_TAB_GHOST, target.getWindow());
+        if (zoneGhostMenuInstance == null)
+            zoneGhostMenuInstance = menuManager.openMenuWindow(TabSetting.MENU_TAB_GHOST, dropTargetStruct.getWindow());
 
-        DropZone zone = target.getZone();
-        zoneGhost.getWindow().place(
-                tabDragLayoutStruct.zoneX(leaf.getX(), leaf.getW(), zone),
-                tabDragLayoutStruct.zoneY(leaf.getY(), leaf.getH(), zone),
-                tabDragLayoutStruct.zoneW(leaf.getW(), zone),
-                tabDragLayoutStruct.zoneH(leaf.getH(), zone));
+        DropZone zone = dropTargetStruct.getZone();
+
+        zoneGhostMenuInstance.getWindow().place(
+                tabDragLayoutStruct.zoneX(leafDockNodeStruct.getX(), leafDockNodeStruct.getW(), zone),
+                tabDragLayoutStruct.zoneY(leafDockNodeStruct.getY(), leafDockNodeStruct.getH(), zone),
+                tabDragLayoutStruct.zoneW(leafDockNodeStruct.getW(), zone),
+                tabDragLayoutStruct.zoneH(leafDockNodeStruct.getH(), zone));
     }
 
     private void closeZoneGhost() {
-        menuManager.closeMenuWindow(zoneGhost);
-        zoneGhost = null;
+
+        menuManager.closeMenuWindow(zoneGhostMenuInstance);
+        zoneGhostMenuInstance = null;
     }
 
     // Drop Resolution \\
+
     private DropTargetStruct resolveDropTarget() {
 
-        WindowInstance osWindow = resolveHoveredOsWindow();
+        WindowInstance osWindowInstance = resolveHoveredOsWindow();
 
-        if (osWindow == null)
+        if (osWindowInstance == null)
             return null;
 
-        float localX = inputManager.getGlobalMouseX(osWindow);
-        float localY = inputManager.getGlobalMouseY(osWindow);
-        DockNodeStruct leaf = dockLayoutSystem.findLeafAt(osWindow, localX, localY);
-        DropZone zone = leaf != null ? classifyZone(leaf, localX, localY) : null;
+        float localX = inputManager.getGlobalMouseX(osWindowInstance);
+        float localY = inputManager.getGlobalMouseY(osWindowInstance);
+        DockNodeStruct leafDockNodeStruct = dockLayoutSystem.findLeafAt(osWindowInstance, localX, localY);
+        DropZone zone = leafDockNodeStruct != null ? classifyZone(leafDockNodeStruct, localX, localY) : null;
 
-        return new DropTargetStruct(osWindow, leaf, zone);
+        return new DropTargetStruct(osWindowInstance, leafDockNodeStruct, zone);
     }
 
     private WindowInstance resolveHoveredOsWindow() {
@@ -205,55 +222,62 @@ public class TabDragManager extends ManagerPackage {
         ObjectArrayList<WindowInstance> hoveredWindows = windowManager.getHoveredWindows();
 
         for (int i = 0; i < hoveredWindows.size(); i++) {
-            WindowInstance window = hoveredWindows.get(i);
-            if (window.hasNativeHandle())
-                return window;
+            WindowInstance windowInstance = hoveredWindows.get(i);
+
+            if (windowInstance.hasNativeHandle())
+                return windowInstance;
         }
 
         return null;
     }
 
-    private DropZone classifyZone(DockNodeStruct leaf, float localX, float localY) {
-        float relX = (localX - leaf.getX()) / leaf.getW();
-        float relY = (localY - leaf.getY()) / leaf.getH();
-        float edge = EditorSetting.TAB_DRAG_EDGE_FRACTION;
+    private DropZone classifyZone(DockNodeStruct leafDockNodeStruct, float localX, float localY) {
+
+        float relX = (localX - leafDockNodeStruct.getX()) / leafDockNodeStruct.getW();
+        float relY = (localY - leafDockNodeStruct.getY()) / leafDockNodeStruct.getH();
+        float edge = TabSetting.TAB_DRAG_EDGE_FRACTION;
+
         if (relX < edge)
             return DropZone.LEFT;
+
         if (relX > 1f - edge)
             return DropZone.RIGHT;
+
         if (relY < edge)
             return DropZone.TOP;
+
         if (relY > 1f - edge)
             return DropZone.BOTTOM;
+
         return DropZone.CENTER;
     }
 
     // Drop Execution \\
+
     private void executeDrop() {
 
-        TabHandle handle = draggedHandle;
-        DropTargetStruct target = lastDropTarget;
+        TabHandle tabHandle = draggedTabHandle;
+        DropTargetStruct dropTargetStruct = lastTargetDropTargetStruct;
+
         clearState();
 
-        if (target != null)
-            tabManager.dockTab(handle, target.getWindow(), target.getLeaf(), target.getZone());
+        if (dropTargetStruct != null)
+            tabManager
+                    .dockTab(tabHandle, dropTargetStruct.getWindow(), dropTargetStruct.getLeaf(),
+                    dropTargetStruct.getZone());
         else
-            tabManager.openSecondaryWindowForTab(handle);
+            tabManager.openSecondaryWindowForTab(tabHandle);
 
-        windowManager.setFocusedWindow(handle.getWindow());
+        windowManager.setFocusedWindow(tabHandle.getWindow());
     }
 
     // State Cleanup \\
 
     private void clearState() {
-        closeZoneGhost();
-        pressedHandle = null;
-        draggedHandle = null;
-        lastDropTarget = null;
-    }
 
-    // Accessible \\
-    public boolean isDragging() {
-        return draggedHandle != null;
+        closeZoneGhost();
+        pressedTabHandle = null;
+        draggedTabHandle = null;
+        lastTargetDropTargetStruct = null;
     }
 }

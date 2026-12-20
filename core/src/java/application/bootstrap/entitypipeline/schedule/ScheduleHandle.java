@@ -21,10 +21,6 @@ public class ScheduleHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ScheduleData getScheduleData() {
-        return scheduleData;
-    }
-
     public String getScheduleName() {
         return scheduleData.getScheduleName();
     }

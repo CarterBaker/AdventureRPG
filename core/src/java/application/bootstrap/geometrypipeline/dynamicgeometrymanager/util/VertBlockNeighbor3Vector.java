@@ -67,7 +67,4 @@ public enum VertBlockNeighbor3Vector {
         this.vertOffset3Int = Coordinate3Int.pack(vx, vy, vz);
     }
 
-    public Direction2Vector to2D() {
-        return TO_2D_LOOKUP[this.ordinal()];
-    }
 }

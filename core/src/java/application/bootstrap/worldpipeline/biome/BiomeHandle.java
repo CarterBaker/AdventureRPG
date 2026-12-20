@@ -30,10 +30,6 @@ public class BiomeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public BiomeData getBiomeData() {
-        return biomeData;
-    }
-
     public String getBiomeName() {
         return biomeData.getBiomeName();
     }
@@ -66,10 +62,6 @@ public class BiomeHandle extends HandlePackage {
         FloatArrayList chances = biomeData.getWeatherChancesForSeason(seasonName);
 
         return chances != null ? chances : EMPTY_CHANCES;
-    }
-
-    public boolean hasWeathersForSeason(String seasonName) {
-        return biomeData.getWeatherNamesForSeason(seasonName) != null;
     }
 
     public ObjectArrayList<String> getDefinedSeasonNames() {

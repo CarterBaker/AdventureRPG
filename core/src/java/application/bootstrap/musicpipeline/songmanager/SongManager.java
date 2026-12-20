@@ -2,6 +2,7 @@ package application.bootstrap.musicpipeline.songmanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongHandle;
 import application.bootstrap.musicpipeline.util.SongMidiUtility;
@@ -17,16 +18,12 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class SongManager extends ManagerPackage {
 
     /*
-     * Owns the song palette for the engine lifetime, with IDs assigned in
-     * registration order. A song is an arrangement of clips on lanes over a
-     * tempo map; the project's songs load on demand, when a song clip, a
-     * player or a tool first names one, and SONG_NONE (0) is the reserved
-     * sentinel. A player's songs are MIDI files in MEDIA_USER_DIRECTORY,
-     * listed newest first, read through SongMidiUtility when played and kept
-     * by name apart from the palette, held by every play that loads one and
-     * let go once the last of them releases it; an unreadable one is logged
-     * and plays nothing. Auto-triggers an on-demand load via SongLoader on a
-     * name-based cache miss.
+     * Owns the song palette for the engine lifetime, with IDs assigned in registration order. A song is an arrangement
+     * of clips on lanes over a tempo map; the project's songs load on demand, when a song clip, a player or a tool
+     * first names one, and SONG_NONE (0) is the reserved sentinel. A player's songs are MIDI files in
+     * MEDIA_USER_DIRECTORY, listed newest first, read through SongMidiUtility when played and kept by name apart from
+     * the palette, held by every play that loads one and let go once the last of them releases it; an unreadable one is
+     * logged and plays nothing. Auto-triggers an on-demand load via SongLoader on a name-based cache miss.
      */
 
     // Internal
@@ -36,12 +33,12 @@ public class SongManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> songName2SongID;
     private ObjectArrayList<SongHandle> songID2SongHandle;
 
-    // User Songs — the player's songs being played, and how many plays hold each
+    // User Songs
     private File userSongDirectory;
     private Object2ObjectOpenHashMap<String, SongHandle> userSongName2SongHandle;
     private Object2IntOpenHashMap<String> userSongName2HoldCount;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,8 +68,8 @@ public class SongManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
     }
 
-    void addSong(SongHandle handle) {
-        songID2SongHandle.set(handle.getSongID(), handle);
+    void addSong(SongHandle songHandle) {
+        songID2SongHandle.set(songHandle.getSongID(), songHandle);
     }
 
     boolean hasSongFile(String songName) {
@@ -81,7 +78,6 @@ public class SongManager extends ManagerPackage {
 
     // User Songs \\
 
-    // Every player song's name, the most recently changed first
     public ObjectArrayList<String> getUserSongNames() {
 
         ObjectArrayList<File> songFiles = collectUserSongFiles();
@@ -96,30 +92,27 @@ public class SongManager extends ManagerPackage {
         return songNames;
     }
 
-    // The player's song held for one more play, read from its MIDI file when no play holds it yet; null, logged,
-    // when it is gone or unreadable
     public SongHandle loadUserSong(String songName) {
 
-        SongHandle handle = userSongName2SongHandle.get(songName);
+        SongHandle songHandle = userSongName2SongHandle.get(songName);
 
-        if (handle == null)
-            handle = readUserSong(songName);
+        if (songHandle == null)
+            songHandle = readUserSong(songName);
 
-        if (handle == null)
+        if (songHandle == null)
             return null;
 
-        userSongName2SongHandle.put(songName, handle);
+        userSongName2SongHandle.put(songName, songHandle);
         userSongName2HoldCount.addTo(songName, 1);
 
-        return handle;
+        return songHandle;
     }
 
-    // One play's hold on a player's song let go; the song is let go with the last
-    public void releaseUserSong(SongHandle handle) {
+    public void releaseUserSong(SongHandle songHandle) {
 
-        String songName = handle.getSongName();
+        String songName = songHandle.getSongName();
 
-        if (userSongName2SongHandle.get(songName) != handle)
+        if (userSongName2SongHandle.get(songName) != songHandle)
             return;
 
         if (userSongName2HoldCount.addTo(songName, -1) > 1)
@@ -127,10 +120,6 @@ public class SongManager extends ManagerPackage {
 
         userSongName2HoldCount.removeInt(songName);
         userSongName2SongHandle.remove(songName);
-    }
-
-    public boolean isUserSongHeld(String songName) {
-        return userSongName2SongHandle.containsKey(songName);
     }
 
     private SongHandle readUserSong(String songName) {
@@ -144,10 +133,10 @@ public class SongManager extends ManagerPackage {
 
         try {
 
-            SongHandle handle = create(SongHandle.class);
-            handle.constructor(SongMidiUtility.read(songFile, instrumentManager));
+            SongHandle songHandle = create(SongHandle.class);
 
-            return handle;
+            songHandle.constructor(SongMidiUtility.read(songFile, instrumentManager));
+            return songHandle;
         } catch (InternalException e) {
             errorLog("Song '" + songName + "' could not be read and was skipped: " + e.getMessage());
             return null;
@@ -172,7 +161,7 @@ public class SongManager extends ManagerPackage {
 
         if (files != null)
             for (File file : files)
-                if (file.isFile() && FileUtility.hasExtension(file, EngineSetting.SONG_USER_FILE_EXTENSION))
+                if (file.isFile() && FileUtility.hasExtension(file, MusicSetting.SONG_USER_FILE_EXTENSION))
                     songFiles.add(file);
 
         return songFiles;
@@ -180,7 +169,6 @@ public class SongManager extends ManagerPackage {
 
     // Live Edit \\
 
-    // Every project song by name, sorted by name, into the list given
     public void collectSongNames(ObjectArrayList<String> songNames) {
         ((SongLoader) internalLoader).collectNames(songNames);
     }
@@ -204,12 +192,12 @@ public class SongManager extends ManagerPackage {
 
     public SongHandle getSongHandleFromSongID(short songID) {
 
-        SongHandle handle = RegistryUtility.getHandle(songID2SongHandle, songID);
+        SongHandle songHandle = RegistryUtility.getHandle(songID2SongHandle, songID);
 
-        if (handle == null)
+        if (songHandle == null)
             throwException("Song ID not found: " + songID);
 
-        return handle;
+        return songHandle;
     }
 
     public SongHandle getSongHandleFromSongName(String songName) {

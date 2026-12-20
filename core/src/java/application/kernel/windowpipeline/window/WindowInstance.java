@@ -353,16 +353,8 @@ public class WindowInstance extends InstancePackage {
         return activeCameraInstance;
     }
 
-    public void setActiveCamera(CameraInstance activeCameraInstance) {
-        this.activeCameraInstance = activeCameraInstance;
-    }
-
     public OrthographicCameraInstance getOrthoCamera() {
         return orthographicCameraInstance;
-    }
-
-    public void setOrthoCamera(OrthographicCameraInstance orthographicCameraInstance) {
-        this.orthographicCameraInstance = orthographicCameraInstance;
     }
 
     // Accessible \\

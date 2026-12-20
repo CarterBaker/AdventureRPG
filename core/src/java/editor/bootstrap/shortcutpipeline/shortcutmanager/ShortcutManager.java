@@ -3,6 +3,7 @@ package editor.bootstrap.shortcutpipeline.shortcutmanager;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutData;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutHandle;
 import editor.bootstrap.shortcutpipeline.util.ShortcutModifier;
@@ -11,7 +12,6 @@ import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
 import editor.runtime.menueventsmanager.menus.ExportDialogBranch;
 import editor.runtime.menueventsmanager.menus.NameDialogBranch;
 import editor.runtime.menueventsmanager.menus.search.EditorSearchBranch;
@@ -44,11 +44,7 @@ public class ShortcutManager extends ManagerPackage {
      * tool keys, after that window's own, so a window's own key wins where the
      * two share one. The shortcuts that carry a hint are read out for the
      * hint bar through appendHints(), the window's own first, and a rebind
-     * moves the revision so the bar reads them again. A window may claim the
-     * keys of some of its shortcuts, as a played keyboard would: while it does,
-     * the one check at dispatch skips every other shortcut on the same chord
-     * there, and a shortcut marked claimed runs only while its window claims
-     * it. A window holding a modal gesture (a transform under way) reads that
+     * moves the revision so the bar reads them again. A window holding a modal gesture (a transform under way) reads that
      * gesture's keys itself, so none of its shortcuts runs until it lets go.
      */
 
@@ -71,17 +67,13 @@ public class ShortcutManager extends ManagerPackage {
             contextClass2HintedShortcuts;
     private ObjectArrayList<Class<? extends ContextPackage>> sharedContextClasses;
 
-    // Claims — the window claiming the keys of its shortcuts, and those shortcuts
-    private WindowInstance claimWindow;
-    private int[] claimShortcutIDs;
-
-    // Gesture — the window whose modal gesture keeps its keys, or none
-    private WindowInstance gestureWindow;
+    // Gesture
+    private WindowInstance gestureWindowInstance;
 
     // Status
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -97,6 +89,7 @@ public class ShortcutManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.inputManager = get(InputManager.class);
         this.toolManager = get(ToolManager.class);
@@ -137,7 +130,6 @@ public class ShortcutManager extends ManagerPackage {
             findOrCreateShortcuts(contextClass2HintedShortcuts, shortcutHandle.getContextClass()).add(shortcutHandle);
     }
 
-    // A file's keys made to work in every window ToolManager opens as well as in its own tool
     void shareContext(Class<? extends ContextPackage> contextClass) {
         if (!sharedContextClasses.contains(contextClass))
             sharedContextClasses.add(contextClass);
@@ -150,13 +142,13 @@ public class ShortcutManager extends ManagerPackage {
         ObjectArrayList<ShortcutHandle> pressedShortcuts = findOrCreateShortcuts(
                 contextClass2PressedShortcuts, shortcutHandle.getContextClass());
 
-        ShortcutHandle clash = findPressedClash(
+        ShortcutHandle clashShortcutHandle = findPressedClash(
                 shortcutHandle,
                 shortcutHandle.getKey(),
                 shortcutHandle.getModifiers());
 
-        if (clash != null)
-            throwException("Shortcuts '" + clash.getShortcutName() + "' and '"
+        if (clashShortcutHandle != null)
+            throwException("Shortcuts '" + clashShortcutHandle.getShortcutName() + "' and '"
                     + shortcutHandle.getShortcutName() + "' are both pressed with the same keys in one tool.");
 
         pressedShortcuts.add(shortcutHandle);
@@ -176,7 +168,6 @@ public class ShortcutManager extends ManagerPackage {
         return contextShortcuts;
     }
 
-    // Gives the shortcut new keys in place, under the same ID, so every tool reading it follows at once
     public void rebindShortcut(int shortcutID, int key, int modifiers) {
 
         ShortcutHandle shortcutHandle = getShortcutHandleFromShortcutID(shortcutID);
@@ -189,11 +180,11 @@ public class ShortcutManager extends ManagerPackage {
             throwException("Shortcut '" + shortcutHandle.getShortcutName()
                     + "' is held, so it needs a key or a modifier to hold.");
 
-        ShortcutHandle clash = findPressedClash(shortcutHandle, key, modifiers);
+        ShortcutHandle clashShortcutHandle = findPressedClash(shortcutHandle, key, modifiers);
 
-        if (clash != null)
+        if (clashShortcutHandle != null)
             throwException("Shortcut '" + shortcutHandle.getShortcutName() + "' cannot take the keys of '"
-                    + clash.getShortcutName() + "' in the same tool.");
+                    + clashShortcutHandle.getShortcutName() + "' in the same tool.");
 
         shortcutHandle.constructor(new ShortcutData(
                 shortcutData.getShortcutName(),
@@ -204,7 +195,6 @@ public class ShortcutManager extends ManagerPackage {
                 shortcutData.getActionClass(),
                 shortcutData.getActionMethod(),
                 shortcutData.getActionArg(),
-                shortcutData.isClaimed(),
                 shortcutData.isRepeat(),
                 shortcutData.getHint(),
                 shortcutData.getCanvasMask(),
@@ -217,18 +207,19 @@ public class ShortcutManager extends ManagerPackage {
     @Override
     protected void update() {
 
-        WindowInstance window = activeWindowManager.getActiveWindow();
+        WindowInstance windowInstance = activeWindowManager.getActiveWindow();
 
-        if (window == null || window.getContext() == null || isWithheld() || window == gestureWindow)
+        if (windowInstance == null || windowInstance.getContext() == null || isWithheld()
+                || windowInstance == gestureWindowInstance)
             return;
 
-        Input input = inputManager.getRawInput(window);
+        Input input = inputManager.getRawInput(windowInstance);
         int heldModifiers = ShortcutModifier.resolveHeld(input);
 
         ObjectArrayList<ShortcutHandle> ownShortcuts = findShortcuts(
-                contextClass2PressedShortcuts, window.getContext().getClass());
+                contextClass2PressedShortcuts, windowInstance.getContext().getClass());
 
-        if (runPressed(ownShortcuts, window, input, heldModifiers) || !toolManager.isToolWindow(window))
+        if (runPressed(ownShortcuts, windowInstance, input, heldModifiers) || !toolManager.isToolWindow(windowInstance))
             return;
 
         for (int i = 0; i < sharedContextClasses.size(); i++) {
@@ -236,13 +227,11 @@ public class ShortcutManager extends ManagerPackage {
             ObjectArrayList<ShortcutHandle> sharedShortcuts = contextClass2PressedShortcuts.get(
                     sharedContextClasses.get(i));
 
-            if (runPressed(sharedShortcuts, window, input, heldModifiers))
+            if (runPressed(sharedShortcuts, windowInstance, input, heldModifiers))
                 return;
         }
     }
 
-    // A tool's shortcuts: its own context's, else the nearest context it extends that names some, so a file naming a
-    // shared base keys every tab built on it
     private ObjectArrayList<ShortcutHandle> findShortcuts(
             Object2ObjectOpenHashMap<Class<? extends ContextPackage>, ObjectArrayList<ShortcutHandle>> shortcuts,
             Class<?> contextClass) {
@@ -258,10 +247,9 @@ public class ShortcutManager extends ManagerPackage {
         return null;
     }
 
-    // The first of the shortcuts pressed this frame run; false when none was
     private boolean runPressed(
             ObjectArrayList<ShortcutHandle> pressedShortcuts,
-            WindowInstance window,
+            WindowInstance windowInstance,
             Input input,
             int heldModifiers) {
 
@@ -270,72 +258,33 @@ public class ShortcutManager extends ManagerPackage {
 
         for (int i = 0; i < pressedShortcuts.size(); i++) {
 
-            ShortcutHandle shortcut = pressedShortcuts.get(i);
+            ShortcutHandle shortcutHandle = pressedShortcuts.get(i);
 
-            if (!shortcut.isPressed(input, heldModifiers) || isClaimedAway(shortcut, window))
+            if (!shortcutHandle.isPressed(input, heldModifiers))
                 continue;
 
             elementHitSystem.executeAction(
-                    shortcut.getActionClass(),
-                    shortcut.getActionMethod(),
-                    shortcut.getActionArg(),
-                    window);
+                    shortcutHandle.getActionClass(),
+                    shortcutHandle.getActionMethod(),
+                    shortcutHandle.getActionArg(),
+                    windowInstance);
             return true;
         }
 
         return false;
     }
 
-    // Claims \\
+    // Gestures \\
 
-    // The window claims the chords of the shortcuts given, until it lets them go
-    public void claimKeys(WindowInstance window, int[] shortcutIDs) {
-        this.claimWindow = window;
-        this.claimShortcutIDs = shortcutIDs;
+    public void holdGesture(WindowInstance windowInstance) {
+        this.gestureWindowInstance = windowInstance;
     }
 
-    public void releaseKeys(WindowInstance window) {
-
-        if (claimWindow != window)
-            return;
-
-        this.claimWindow = null;
-        this.claimShortcutIDs = null;
+    public void releaseGesture(WindowInstance windowInstance) {
+        if (gestureWindowInstance == windowInstance)
+            this.gestureWindowInstance = null;
     }
 
-    // A modal gesture under way in the window keeps every key there to itself until it lets go
-    public void holdGesture(WindowInstance window) {
-        this.gestureWindow = window;
-    }
-
-    public void releaseGesture(WindowInstance window) {
-
-        if (gestureWindow == window)
-            this.gestureWindow = null;
-    }
-
-    // The one claim check at dispatch: a claimed shortcut waits for its window to claim it, and while the window
-    // claims keys every other shortcut on one of their chords gives way
-    private boolean isClaimedAway(ShortcutHandle shortcut, WindowInstance window) {
-
-        boolean claiming = window == claimWindow;
-
-        if (shortcut.isClaimed() || !claiming)
-            return shortcut.isClaimed() && !claiming;
-
-        for (int i = 0; i < claimShortcutIDs.length; i++) {
-
-            ShortcutHandle claimed = shortcutID2ShortcutHandle.get(claimShortcutIDs[i]);
-
-            if (claimed != shortcut && claimed.getKey() == shortcut.getKey()
-                    && claimed.getModifiers() == shortcut.getModifiers())
-                return true;
-        }
-
-        return false;
-    }
-
-    // A dialog taking typed text, or the settings dialog, keeps every key to itself
     private boolean isWithheld() {
         return nameDialogBranch.isOpen()
                 || exportDialogBranch.isOpen()
@@ -345,24 +294,28 @@ public class ShortcutManager extends ManagerPackage {
 
     // Hints \\
 
-    // The hints of a window's keys on its canvas with its tool, its own then the shared tool keys where it takes them
-    public void appendHints(StringBuilder textBuilder, WindowInstance window, ToolCanvas canvas, EditorTool tool) {
+    public void appendHints(
+            StringBuilder textStringBuilder,
+            WindowInstance windowInstance,
+            ToolCanvas canvas,
+            EditorTool tool) {
 
-        if (window == null || window.getContext() == null)
+        if (windowInstance == null || windowInstance.getContext() == null)
             return;
 
-        appendHints(textBuilder, findShortcuts(contextClass2HintedShortcuts, window.getContext().getClass()),
+        appendHints(textStringBuilder,
+                findShortcuts(contextClass2HintedShortcuts, windowInstance.getContext().getClass()),
                 canvas, tool);
 
-        if (!toolManager.isToolWindow(window))
+        if (!toolManager.isToolWindow(windowInstance))
             return;
 
         for (int i = 0; i < sharedContextClasses.size(); i++)
-            appendHints(textBuilder, contextClass2HintedShortcuts.get(sharedContextClasses.get(i)), canvas, tool);
+            appendHints(textStringBuilder, contextClass2HintedShortcuts.get(sharedContextClasses.get(i)), canvas, tool);
     }
 
     private void appendHints(
-            StringBuilder textBuilder,
+            StringBuilder textStringBuilder,
             ObjectArrayList<ShortcutHandle> hintedShortcuts,
             ToolCanvas canvas,
             EditorTool tool) {
@@ -372,22 +325,21 @@ public class ShortcutManager extends ManagerPackage {
 
         for (int i = 0; i < hintedShortcuts.size(); i++) {
 
-            ShortcutHandle shortcut = hintedShortcuts.get(i);
+            ShortcutHandle shortcutHandle = hintedShortcuts.get(i);
 
-            if (!shortcut.isHintShown(canvas, tool))
+            if (!shortcutHandle.isHintShown(canvas, tool))
                 continue;
 
-            if (!textBuilder.isEmpty())
-                textBuilder.append(EditorSetting.HINT_BAR_ENTRY_SEPARATOR);
+            if (!textStringBuilder.isEmpty())
+                textStringBuilder.append(ShortcutSetting.HINT_BAR_ENTRY_SEPARATOR);
 
-            ShortcutUtility.appendChord(textBuilder, shortcut.getKey(), shortcut.getModifiers());
-            textBuilder.append(EditorSetting.HINT_BAR_KEY_SEPARATOR).append(shortcut.getHint());
+            ShortcutUtility.appendChord(textStringBuilder, shortcutHandle.getKey(), shortcutHandle.getModifiers());
+            textStringBuilder.append(ShortcutSetting.HINT_BAR_KEY_SEPARATOR).append(shortcutHandle.getHint());
         }
     }
 
     // Accessible \\
 
-    // The pressed shortcut of the same tool already on these keys, other than the shortcut itself; null for none
     public ShortcutHandle findPressedClash(ShortcutHandle shortcutHandle, int key, int modifiers) {
 
         if (!shortcutHandle.hasAction())
@@ -401,21 +353,20 @@ public class ShortcutManager extends ManagerPackage {
 
         for (int i = 0; i < pressedShortcuts.size(); i++) {
 
-            ShortcutHandle other = pressedShortcuts.get(i);
+            ShortcutHandle otherShortcutHandle = pressedShortcuts.get(i);
 
-            if (other != shortcutHandle && other.getKey() == key && other.getModifiers() == modifiers)
-                return other;
+            if (otherShortcutHandle != shortcutHandle && otherShortcutHandle.getKey() == key
+                    && otherShortcutHandle.getModifiers() == modifiers)
+                return otherShortcutHandle;
         }
 
         return null;
     }
 
-    // Moves whenever a shortcut takes new keys, which the hint bar reads out again
     public int getRevision() {
         return revision;
     }
 
-    // Every shortcut ID lies below this, in the order their files declare them
     public int getShortcutIDCount() {
         return shortcutID2ShortcutHandle.size();
     }
@@ -434,26 +385,24 @@ public class ShortcutManager extends ManagerPackage {
 
     public ShortcutHandle getShortcutHandleFromShortcutID(int shortcutID) {
 
-        ShortcutHandle handle = RegistryUtility.getHandle(shortcutID2ShortcutHandle, shortcutID);
+        ShortcutHandle shortcutHandle = RegistryUtility.getHandle(shortcutID2ShortcutHandle, shortcutID);
 
-        if (handle == null)
+        if (shortcutHandle == null)
             throwException("Shortcut ID not found: " + shortcutID);
 
-        return handle;
+        return shortcutHandle;
     }
 
-    // True on the frame the shortcut's key goes down on the window's input with exactly its modifiers held
-    public boolean isPressed(int shortcutID, WindowInstance window) {
+    public boolean isPressed(int shortcutID, WindowInstance windowInstance) {
 
-        Input input = inputManager.getRawInput(window);
+        Input input = inputManager.getRawInput(windowInstance);
 
         return getShortcutHandleFromShortcutID(shortcutID).isPressed(input, ShortcutModifier.resolveHeld(input));
     }
 
-    // True while the held shortcut's key and modifiers are down on the window's input
-    public boolean isHeld(int shortcutID, WindowInstance window) {
+    public boolean isHeld(int shortcutID, WindowInstance windowInstance) {
 
-        Input input = inputManager.getRawInput(window);
+        Input input = inputManager.getRawInput(windowInstance);
 
         return getShortcutHandleFromShortcutID(shortcutID).isHeld(input, ShortcutModifier.resolveHeld(input));
     }

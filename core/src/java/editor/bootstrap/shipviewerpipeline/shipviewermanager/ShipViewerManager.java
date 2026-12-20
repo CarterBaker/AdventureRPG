@@ -1,8 +1,8 @@
 package editor.bootstrap.shipviewerpipeline.shipviewermanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
@@ -43,8 +43,8 @@ public class ShipViewerManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_VEHICLES, entry -> choose(entry.getEntryName()));
-        infoManager.addSaveListener(EditorSetting.INFO_SCHEMA_SHIP_STYLES, this::applyStyle);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_VEHICLES, entry -> choose(entry.getEntryName()));
+        infoManager.addSaveListener(InfoSetting.INFO_SCHEMA_SHIP_STYLES, this::applyStyle);
     }
 
     // A ship style as it was saved applied to the game, the ship on the table dressed in it again

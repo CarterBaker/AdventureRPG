@@ -1,12 +1,13 @@
 package editor.bootstrap.stamppipeline.stampmanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.stamppipeline.StampSetting;
 import editor.bootstrap.stamppipeline.stamp.StampData;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -46,13 +47,13 @@ public class StampManager extends ManagerPackage {
     private ObjectArrayList<StampHandle> stamps;
 
     // Active
-    private StampHandle activeStamp;
+    private StampHandle activeStampHandle;
     private String activeImageStamp;
 
     // Status
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -68,6 +69,7 @@ public class StampManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.toolManager = get(ToolManager.class);
     }
@@ -77,9 +79,9 @@ public class StampManager extends ManagerPackage {
 
         internalLoader.requestAll();
 
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_STAMPS, this::rebuildStamp);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_STAMPS, this::retireStamp);
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_STAMPS, entry -> selectStamp(entry.getEntryName()));
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_STAMPS, this::rebuildStamp);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_STAMPS, this::retireStamp);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_STAMPS, entry -> selectStamp(entry.getEntryName()));
     }
 
     // Management \\
@@ -89,7 +91,6 @@ public class StampManager extends ManagerPackage {
                 stampName2StampID, stampID2StampHandle, stampName, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    // A stamp built for the first time is listed; one built again takes its new data in place
     void addStampData(StampData stampData) {
 
         StampHandle stampHandle = RegistryUtility.getHandle(stampID2StampHandle, stampData.getStampID());
@@ -114,28 +115,26 @@ public class StampManager extends ManagerPackage {
 
     // Live Edit \\
 
-    private void rebuildStamp(InfoEntryStruct entry) {
-
+    private void rebuildStamp(InfoEntryStruct infoEntryStruct) {
         try {
-            ((StampLoader) internalLoader).build(entry.getEntryName(), entry.getArpg());
+            ((StampLoader) internalLoader).build(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
         } catch (InternalException e) {
-            errorLog(EditorSetting.STAMP_MESSAGE_REFUSED + e.getMessage());
+            errorLog(StampSetting.STAMP_MESSAGE_REFUSED + e.getMessage());
         }
     }
 
-    // A deleted stamp leaves the list, put down if it was in use
-    private void retireStamp(InfoEntryStruct entry) {
+    private void retireStamp(InfoEntryStruct infoEntryStruct) {
 
         StampHandle stampHandle = RegistryUtility.getHandle(
-                stampName2StampID, stampID2StampHandle, entry.getEntryName());
+                stampName2StampID, stampID2StampHandle, infoEntryStruct.getEntryName());
 
         if (stampHandle == null || !stamps.remove(stampHandle))
             return;
 
         stampThumbnailBranch.release(stampHandle.getStampID());
 
-        if (stampHandle == activeStamp)
-            this.activeStamp = null;
+        if (stampHandle == activeStampHandle)
+            this.activeStampHandle = null;
 
         notifyChanged();
     }
@@ -149,31 +148,28 @@ public class StampManager extends ManagerPackage {
 
         StampHandle stampHandle = getStampHandleFromStampName(stampName);
 
-        if (stampHandle == activeStamp)
+        if (stampHandle == activeStampHandle)
             return;
 
-        this.activeStamp = stampHandle;
+        this.activeStampHandle = stampHandle;
         notifyChanged();
     }
 
-    // The stamp in use put down, so no part is armed
     public void clearActiveStamp() {
 
-        if (activeStamp == null)
+        if (activeStampHandle == null)
             return;
 
-        this.activeStamp = null;
+        this.activeStampHandle = null;
         notifyChanged();
     }
 
     // Pictures \\
 
-    // Whether the stamps shown are the Image Editor's pictures: the Image Editor is the canvas worked last
     public boolean showsImages() {
         return toolManager.getCanvas() == ToolCanvas.IMAGE_EDITOR;
     }
 
-    // The workspace's pictures read again, the one in use put down when it is gone
     public void refreshImages() {
 
         if (!stampImageBranch.scan())
@@ -194,7 +190,6 @@ public class StampManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The picture in use put down, so the Image Editor's Brush paints again
     public void clearActiveImageStamp() {
 
         if (activeImageStamp == null)
@@ -204,7 +199,6 @@ public class StampManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The stamp a tile names chosen, a picture or a part by the stamps shown
     public void chooseStamp(String name) {
 
         if (showsImages()) {
@@ -216,7 +210,6 @@ public class StampManager extends ManagerPackage {
         showActiveStamp();
     }
 
-    // The next stamp along among those shown
     public void stepStamp(int step) {
 
         if (!showsImages()) {
@@ -232,24 +225,22 @@ public class StampManager extends ManagerPackage {
             selectImageStamp(names.get(Math.floorMod(index + step, names.size())));
     }
 
-    // The next stamp along, the first or last when none is in use
     public void cycleStamp(int step) {
 
-        int index = activeStamp != null ? stamps.indexOf(activeStamp) : step > 0 ? -1 : stamps.size();
+        int index = activeStampHandle != null ? stamps.indexOf(activeStampHandle) : step > 0 ? -1 : stamps.size();
 
         if (!stamps.isEmpty())
             selectStamp(stamps.get(Math.floorMod(index + step, stamps.size())).getStampName());
     }
 
-    // The stamp in use picked in the Hierarchy, so the Info Panel shows it
     public void showActiveStamp() {
 
-        if (activeStamp == null)
+        if (activeStampHandle == null)
             return;
 
-        String stampName = activeStamp.getStampName();
+        String stampName = activeStampHandle.getStampName();
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_STAMPS, stampName, stampName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_STAMPS, stampName, stampName);
     }
 
     // Status \\
@@ -270,7 +261,6 @@ public class StampManager extends ManagerPackage {
         return stampHandle;
     }
 
-    // True for a stamp listed under a name, false for none or one deleted
     public boolean hasStamp(String stampName) {
 
         StampHandle stampHandle = RegistryUtility.getHandle(stampName2StampID, stampID2StampHandle, stampName);
@@ -278,7 +268,6 @@ public class StampManager extends ManagerPackage {
         return stampHandle != null && stamps.contains(stampHandle);
     }
 
-    // Main thread — the stamp's emblem texture, drawn first when it is missing or the stamp was rebuilt
     public int getThumbnail(StampHandle stampHandle) {
         return stampThumbnailBranch.getThumbnail(stampHandle);
     }
@@ -291,24 +280,20 @@ public class StampManager extends ManagerPackage {
         return stampImageBranch.getNames();
     }
 
-    // Null while no picture is in use
     public String getActiveImageStamp() {
         return activeImageStamp;
     }
 
-    // Main thread — the picture's emblem texture, 0 when it cannot be read
     public int getImageThumbnail(String name) {
         return stampImageBranch.getThumbnail(name);
     }
 
-    // The picture's pixels, null when it cannot be read
     public Pixmap getImagePixmap(String name) {
         return stampImageBranch.getPixmap(name);
     }
 
-    // Null while no stamp is in use
     public StampHandle getActiveStamp() {
-        return activeStamp;
+        return activeStampHandle;
     }
 
     public int getRevision() {

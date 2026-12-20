@@ -20,10 +20,6 @@ public class CloudHandle extends HandlePackage {
         this.cloudData = cloudData;
     }
 
-    public CloudData getCloudData() {
-        return cloudData;
-    }
-
     public String getCloudName() {
         return cloudData.getCloudName();
     }

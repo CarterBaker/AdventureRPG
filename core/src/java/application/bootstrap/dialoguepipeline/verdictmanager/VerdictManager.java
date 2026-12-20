@@ -10,17 +10,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VerdictManager extends ManagerPackage {
 
     /*
-     * Owns the verdict palette: every judgement a trainer can pass on a turn of
-     * talk, and what each is worth to the three dialogue models. IDs are assigned
-     * in registration order, and a name declared twice is rejected. Every verdict
-     * is resolved in awake().
+     * Owns the verdict palette: every judgement a trainer can pass on a turn of talk, and what each is worth to the
+     * three dialogue models. IDs are assigned in registration order, and a name declared twice is rejected. Every
+     * verdict is resolved in awake().
      */
 
     // Palette
     private Object2IntOpenHashMap<String> verdictName2VerdictID;
     private ObjectArrayList<VerdictHandle> verdictID2VerdictHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -33,7 +32,6 @@ public class VerdictManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         internalLoader.requestAll();
     }
 
@@ -75,19 +73,18 @@ public class VerdictManager extends ManagerPackage {
 
     public VerdictHandle getVerdictHandleFromVerdictID(short verdictID) {
 
-        VerdictHandle handle = RegistryUtility.getHandle(verdictID2VerdictHandle, verdictID);
+        VerdictHandle verdictHandle = RegistryUtility.getHandle(verdictID2VerdictHandle, verdictID);
 
-        if (handle == null)
+        if (verdictHandle == null)
             throwException("Verdict ID not found: " + verdictID);
 
-        return handle;
+        return verdictHandle;
     }
 
     public VerdictHandle getVerdictHandleFromVerdictName(String verdictName) {
         return getVerdictHandleFromVerdictID(getVerdictIDFromVerdictName(verdictName));
     }
 
-    // Every verdict ID lies below this — the length of an array indexed by verdict ID
     public int getVerdictIDCount() {
         return verdictID2VerdictHandle.size();
     }

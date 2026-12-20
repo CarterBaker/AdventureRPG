@@ -85,10 +85,6 @@ public class ThreadHandle extends HandlePackage {
         return inFlightCount.get();
     }
 
-    public int getInFlightCapacity() {
-        return inFlightCapacity;
-    }
-
     // Accessible \\
 
     public long getBusyNanos() {

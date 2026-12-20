@@ -11,6 +11,7 @@ import application.bootstrap.entitypipeline.entitymanager.EntityManager;
 import application.bootstrap.entitypipeline.race.RaceData;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
 import editor.bootstrap.animationtreeeditorpipeline.util.AnimationTreeEditorView;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -107,9 +108,9 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, this::openEntry);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, this::refreshEntry);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, this::closeEntry);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::openEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::refreshEntry);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, this::closeEntry);
     }
 
     // Update \\
@@ -215,7 +216,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
                         EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
                 : EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
 
-        infoManager.createDocument(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, toSiblingName(localName), root -> {
+        infoManager.createDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, toSiblingName(localName), root -> {
 
             ArpgObjectStruct baseLayer = new ArpgObjectStruct();
             baseLayer.addProperty(
@@ -238,7 +239,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
             return;
 
         setStatusMessage(
-                infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName())
+                infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName())
                         ? EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_SAVED + activeDocument.getTreeName()
                         : infoManager.getRefusal());
     }
@@ -248,7 +249,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
         if (activeDocument == null)
             return;
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName());
         setStatusMessage(EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_REVERTED + activeDocument.getTreeName());
     }
 
@@ -259,14 +260,14 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
         String treeName = activeDocument.getTreeName();
 
-        setStatusMessage(infoManager.deleteDocument(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, treeName)
+        setStatusMessage(infoManager.deleteDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, treeName)
                 ? EditorSetting.ANIMATION_TREE_EDITOR_MESSAGE_DELETED + treeName
                 : infoManager.getRefusal());
     }
 
     public boolean isTreeNameAvailable(String localName) {
         return FileUtility.isValidFileName(localName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, toSiblingName(localName));
+                && !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, toSiblingName(localName));
     }
 
     public boolean isActiveTreeName(String localName) {
@@ -284,15 +285,15 @@ public class AnimationTreeEditorManager extends ManagerPackage {
             return localName;
 
         String treeName = activeDocument.getTreeName();
-        int separator = treeName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = treeName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator == EngineSetting.INDEX_NOT_FOUND
                 ? localName
-                : treeName.substring(0, separator + EditorSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
+                : treeName.substring(0, separator + InfoSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
     }
 
     private String toLocalName(String treeName) {
-        return treeName.substring(treeName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1);
+        return treeName.substring(treeName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1);
     }
 
     // Layers and Nodes \\
@@ -485,7 +486,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
             return;
 
         this.characterName = entityName;
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, treeName, treeName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, treeName, treeName);
         notifyChanged();
     }
 
@@ -506,7 +507,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
         ObjectArrayList<String> clipNames = new ObjectArrayList<>();
         String rigName = ArpgUtility.getString(getTreeArpg(), EditorSetting.ANIMATION_TREE_EDITOR_FIELD_RIG, "");
-        ObjectArrayList<InfoEntryStruct> clips = infoManager.getEntries(EditorSetting.INFO_SCHEMA_ANIMATIONS);
+        ObjectArrayList<InfoEntryStruct> clips = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ANIMATIONS);
 
         for (int i = 0; i < clips.size(); i++)
             if (rigName.equals(ArpgUtility.getString(
@@ -624,7 +625,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
     ArpgObjectStruct getTreeArpg() {
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_ANIMATION_TREES,
+                InfoSetting.INFO_SCHEMA_ANIMATION_TREES,
                 activeDocument.getTreeName(),
                 activeDocument.getTreeName());
 
@@ -698,7 +699,7 @@ public class AnimationTreeEditorManager extends ManagerPackage {
 
         status.append(activeDocument.getTreeName());
 
-        if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName()))
+        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATION_TREES, activeDocument.getTreeName()))
             status.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
         status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR).append(view.getLabel());

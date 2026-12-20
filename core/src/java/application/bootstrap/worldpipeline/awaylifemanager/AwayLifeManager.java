@@ -201,18 +201,4 @@ public class AwayLifeManager extends ManagerPackage {
 
         return awayLifeHandle;
     }
-
-    public short getAwayLifeIDFromAwayLifeName(String awayLifeName) {
-        return getAwayLifeHandleFromAwayLifeName(awayLifeName).getAwayLifeID();
-    }
-
-    public AwayLifeHandle getAwayLifeHandleFromAwayLifeID(short awayLifeID) {
-
-        AwayLifeHandle awayLifeHandle = RegistryUtility.getHandle(awayLifeID2AwayLifeHandle, awayLifeID);
-
-        if (awayLifeHandle == null)
-            throwException("No handle registered for away life ID: " + awayLifeID);
-
-        return awayLifeHandle;
-    }
 }

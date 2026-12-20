@@ -59,10 +59,6 @@ public class TreeWoodStruct extends StructPackage {
         return barkSubVoxels;
     }
 
-    public String getToolTypeName() {
-        return toolTypeName;
-    }
-
     public short getToolTypeID() {
         return toolTypeID;
     }

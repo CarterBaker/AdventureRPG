@@ -26,10 +26,6 @@ public class FeatureHandle extends HandlePackage {
 
     // Accessible \\
 
-    public FeatureData getFeatureData() {
-        return featureData;
-    }
-
     public String getFeatureName() {
         return featureData.getFeatureName();
     }

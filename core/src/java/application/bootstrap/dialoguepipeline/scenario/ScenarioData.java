@@ -6,12 +6,10 @@ import engine.root.DataPackage;
 public class ScenarioData extends DataPackage {
 
     /*
-     * Immutable trainer scenario loaded from ARPG: a being to hold a practice talk
-     * with and how it stands toward the speaker as the talk opens — its name,
-     * profession, traits and moods, its regard for the speaker, its morality and
-     * what the speaker is to it — and the name the speaker goes by. The seed is
-     * the stable number of its name. Owned by ScenarioHandle for the engine
-     * lifetime.
+     * Immutable trainer scenario loaded from ARPG: a being to hold a practice talk with and how it stands toward the
+     * speaker as the talk opens — its name, profession, traits and moods, its regard for the speaker, its morality and
+     * what the speaker is to it — and the name the speaker goes by. The seed is the stable number of its name. Owned by
+     * ScenarioHandle for the engine lifetime.
      */
 
     // Identity
@@ -27,7 +25,7 @@ public class ScenarioData extends DataPackage {
     private final String listenerName;
     private final short professionID;
     private final short[] traitIDs;
-    private final ValueMapStruct moodLevels;
+    private final ValueMapStruct moodLevelValueMapStruct;
     private final float affinity;
     private final float morality;
     private final short relationID;
@@ -46,7 +44,7 @@ public class ScenarioData extends DataPackage {
             String listenerName,
             short professionID,
             short[] traitIDs,
-            ValueMapStruct moodLevels,
+            ValueMapStruct moodLevelsValueMapStruct,
             float affinity,
             float morality,
             short relationID,
@@ -65,7 +63,7 @@ public class ScenarioData extends DataPackage {
         this.listenerName = listenerName;
         this.professionID = professionID;
         this.traitIDs = traitIDs;
-        this.moodLevels = moodLevels;
+        this.moodLevelValueMapStruct = moodLevelsValueMapStruct;
         this.affinity = affinity;
         this.morality = morality;
         this.relationID = relationID;
@@ -109,7 +107,7 @@ public class ScenarioData extends DataPackage {
     }
 
     public ValueMapStruct getMoodLevels() {
-        return moodLevels;
+        return moodLevelValueMapStruct;
     }
 
     public float getAffinity() {

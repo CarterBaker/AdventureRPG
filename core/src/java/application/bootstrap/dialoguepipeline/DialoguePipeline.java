@@ -17,19 +17,17 @@ import engine.root.PipelinePackage;
 public class DialoguePipeline extends PipelinePackage {
 
     /*
-     * Registers the dialogue pipeline in dependency order: the moods traits
-     * lean toward, the traits and relations every condition names, the
-     * dictionary whose words carry conditions, the phrases, topics and
-     * replies whose lines draw on all of those, the intents that name their
-     * replies, the quick replies a talk offers after them, DialogueManager,
+     * Registers the dialogue pipeline in dependency order: the moods traits lean toward, the traits and relations every
+     * condition names, the dictionary whose words carry conditions, the phrases, topics and replies whose lines draw on
+     * all of those, the intents that name their replies, the quick replies a talk offers after them, DialogueManager,
      * which builds the three models from them and holds every talk, and last the verdicts and scenarios the trainer
-     * judges and practises with. The pipeline is created after the
-     * progression pipeline, whose professions conditions name, and ahead of
-     * the entity pipeline, whose NPC definitions name traits.
+     * judges and practises with. The pipeline is created after the progression pipeline, whose professions conditions
+     * name, and ahead of the entity pipeline, whose NPC definitions name traits.
      */
 
     @Override
     protected void create() {
+
         create(MoodManager.class);
         create(TraitManager.class);
         create(RelationManager.class);

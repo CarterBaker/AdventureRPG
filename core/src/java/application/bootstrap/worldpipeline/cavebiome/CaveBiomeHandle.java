@@ -24,10 +24,6 @@ public class CaveBiomeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public CaveBiomeData getCaveBiomeData() {
-        return caveBiomeData;
-    }
-
     public String getCaveBiomeName() {
         return caveBiomeData.getCaveBiomeName();
     }

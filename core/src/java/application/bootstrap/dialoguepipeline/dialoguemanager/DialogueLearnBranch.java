@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import java.util.Arrays;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
@@ -11,9 +12,9 @@ import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
-import application.bootstrap.dialoguepipeline.util.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
 import engine.root.BranchPackage;
@@ -25,21 +26,15 @@ import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 class DialogueLearnBranch extends BranchPackage {
 
     /*
-     * Teaches the three dialogue models, for DialogueManager. train() builds
-     * them from nothing, the same way on every machine: the understanding
-     * model learns every intent's examples and every lesson that says what a
-     * sentence meant, passed over a fixed number of times in a fixed shuffle,
-     * and the response and wording models are then taught every lesson in the
-     * order it was recorded. learn() teaches one new lesson at once, so a
-     * verdict shows in the very next turn. record() turns a judged exchange
-     * into the lesson both read. A lesson is replayed through the same
-     * reading, weighing and feature code a live turn runs, on the being as
-     * the lesson recorded it, and any name it holds that the content has
-     * since lost is passed over. The understanding model moves toward the
-     * true intent by its error on each example; the response model moves the
-     * chosen reply's share up or down by the verdict, or straight toward the
-     * better reply when one was named; the wording model raises or lowers
-     * every feature of the wording that was judged.
+     * Teaches the three dialogue models, for DialogueManager. train() builds them from nothing, the same way on every
+     * machine: the understanding model learns every intent's examples and every lesson that says what a sentence meant,
+     * passed over a fixed number of times in a fixed shuffle, and the response and wording models are then taught every
+     * lesson in the order it was recorded. learn() teaches one new lesson at once, so a verdict shows in the very next
+     * turn. record() turns a judged exchange into the lesson both read. A lesson is replayed through the same reading,
+     * weighing and feature code a live turn runs, on the being as the lesson recorded it, and any name it holds that
+     * the content has since lost is passed over. The understanding model moves toward the true intent by its error on
+     * each example; the response model moves the chosen reply's share up or down by the verdict, or straight toward the
+     * better reply when one was named; the wording model raises or lowers every feature of the wording that was judged.
      */
 
     // Internal
@@ -57,13 +52,13 @@ class DialogueLearnBranch extends BranchPackage {
     private TopicManager topicManager;
 
     // Scratch
-    private DialogueExchangeStruct lessonExchange;
+    private DialogueExchangeInstance lessonDialogueExchangeInstance;
     private float[] amountScratch;
     private IntArrayList keyScratch;
     private IntArrayList seedScratch;
     private int[] featureScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,7 +66,7 @@ class DialogueLearnBranch extends BranchPackage {
         // Scratch
         this.keyScratch = new IntArrayList();
         this.seedScratch = new IntArrayList();
-        this.featureScratch = new int[EngineSetting.DIALOGUE_WORDING_FEATURE_CAPACITY];
+        this.featureScratch = new int[DialogueSetting.DIALOGUE_WORDING_FEATURE_CAPACITY];
     }
 
     @Override
@@ -96,7 +91,7 @@ class DialogueLearnBranch extends BranchPackage {
     protected void awake() {
 
         // Scratch
-        this.lessonExchange = dialogueManager.createExchange();
+        this.lessonDialogueExchangeInstance = dialogueManager.createExchange();
         this.amountScratch = new float[intentManager.getIntentIDCount()];
 
         train();
@@ -121,7 +116,6 @@ class DialogueLearnBranch extends BranchPackage {
         }
     }
 
-    // Every example read once into its features, then passed over in a shuffle drawn afresh each time
     private void trainUnderstanding(ObjectArrayList<LessonStruct> lessons) {
 
         ObjectArrayList<int[]> examples = new ObjectArrayList<>();
@@ -147,14 +141,15 @@ class DialogueLearnBranch extends BranchPackage {
         for (int i = 0; i < order.length; i++)
             order[i] = i;
 
-        lessonExchange.begin(EngineSetting.DIALOGUE_ROLL_SEED);
+        lessonDialogueExchangeInstance.begin(DialogueSetting.DIALOGUE_ROLL_SEED);
 
-        for (int pass = 0; pass < EngineSetting.DIALOGUE_UNDERSTANDING_PASSES; pass++) {
+        for (int pass = 0; pass < DialogueSetting.DIALOGUE_UNDERSTANDING_PASSES; pass++) {
 
             shuffle(order);
 
             for (int i = 0; i < order.length; i++) {
                 int[] features = examples.get(order[i]);
+
                 stepUnderstanding(features, features.length, labels.getShort(order[i]));
             }
         }
@@ -163,15 +158,17 @@ class DialogueLearnBranch extends BranchPackage {
     private void addExample(ObjectArrayList<int[]> examples, ShortArrayList labels, String sentence, short intentID) {
 
         read(sentence);
-        examples.add(Arrays.copyOf(lessonExchange.getHeardFeatures(), lessonExchange.getHeardFeatureCount()));
+        examples
+                .add(Arrays
+                .copyOf(lessonDialogueExchangeInstance.getHeardFeatures(),
+                lessonDialogueExchangeInstance.getHeardFeatureCount()));
         labels.add(intentID);
     }
 
     private void shuffle(int[] order) {
-
         for (int i = order.length - 1; i > 0; i--) {
 
-            int other = (int) (lessonExchange.roll() * (i + 1));
+            int other = (int) (lessonDialogueExchangeInstance.roll() * (i + 1));
             int held = order[i];
 
             order[i] = order[other];
@@ -179,49 +176,47 @@ class DialogueLearnBranch extends BranchPackage {
         }
     }
 
-    // True for a lesson that says what its sentence meant, by an intent the content still holds
-    private boolean teachesUnderstanding(LessonStruct lesson) {
-        return lesson.getUnderstanding() > 0f
-                && intentManager.hasIntent(lesson.getIntentName())
-                && !lesson.getIntentName().equals(EngineSetting.DIALOGUE_INTENT_CONFUSED);
+    private boolean teachesUnderstanding(LessonStruct lessonStruct) {
+        return lessonStruct.getUnderstanding() > 0f
+                && intentManager.hasIntent(lessonStruct.getIntentName())
+                && !lessonStruct.getIntentName().equals(DialogueSetting.DIALOGUE_INTENT_CONFUSED);
     }
 
     // Learn \\
 
-    // One new lesson taught to all three models at once
-    void learn(LessonStruct lesson) {
+    void learn(LessonStruct lessonStruct) {
 
-        if (teachesUnderstanding(lesson)) {
+        if (teachesUnderstanding(lessonStruct)) {
 
-            short intentID = intentManager.getIntentIDFromIntentName(lesson.getIntentName());
+            short intentID = intentManager.getIntentIDFromIntentName(lessonStruct.getIntentName());
 
-            read(lesson.getHeard());
+            read(lessonStruct.getHeard());
 
-            for (int i = 0; i < EngineSetting.DIALOGUE_UNDERSTANDING_STEPS; i++)
+            for (int i = 0; i < DialogueSetting.DIALOGUE_UNDERSTANDING_STEPS; i++)
                 stepUnderstanding(
-                        lessonExchange.getHeardFeatures(), lessonExchange.getHeardFeatureCount(), intentID);
+                        lessonDialogueExchangeInstance.getHeardFeatures(),
+                        lessonDialogueExchangeInstance.getHeardFeatureCount(), intentID);
         }
 
-        restore(lesson);
-        teachResponse(lesson);
-        teachWording(lesson);
+        restore(lessonStruct);
+        teachResponse(lessonStruct);
+        teachWording(lessonStruct);
     }
 
     // Understanding \\
 
     private void read(String sentence) {
 
-        lessonExchange.beginTurn();
-        lessonExchange.getHeard().setLength(0);
-        lessonExchange.getHeard().append(sentence);
-        dialogueUnderstandBranch.read(lessonExchange);
+        lessonDialogueExchangeInstance.beginTurn();
+        lessonDialogueExchangeInstance.getHeard().setLength(0);
+        lessonDialogueExchangeInstance.getHeard().append(sentence);
+        dialogueUnderstandBranch.read(lessonDialogueExchangeInstance);
     }
 
-    // Every intent's weights moved by how far its share of belief was from the truth
     private void stepUnderstanding(int[] features, int featureCount, short intentID) {
 
         float[] shares = dialogueUnderstandBranch.weigh(features, featureCount);
-        float rate = EngineSetting.DIALOGUE_UNDERSTANDING_RATE * dialogueUnderstandBranch.toScale(featureCount);
+        float rate = DialogueSetting.DIALOGUE_UNDERSTANDING_RATE * dialogueUnderstandBranch.toScale(featureCount);
 
         for (int i = 0; i < amountScratch.length; i++)
             amountScratch[i] = rate * ((i == intentID ? 1f : 0f) - shares[i]);
@@ -231,18 +226,16 @@ class DialogueLearnBranch extends BranchPackage {
 
     // Restore \\
 
-    // The lesson's sentence read and its being rebuilt as the exchange's decided profile, for the response and
-    // wording models to be taught on
-    private void restore(LessonStruct lesson) {
+    private void restore(LessonStruct lessonStruct) {
 
-        DialogueProfileStruct profile = lessonExchange.getDecided();
-        String[] traitNames = lesson.getTraitNames();
-        String[] moodNames = lesson.getMoodNames();
+        DialogueProfileStruct dialogueProfileStruct = lessonDialogueExchangeInstance.getDecided();
+        String[] traitNames = lessonStruct.getTraitNames();
+        String[] moodNames = lessonStruct.getMoodNames();
 
-        read(lesson.getHeard());
-        profile.clear();
-        profile.setAffinity(lesson.getAffinity());
-        profile.setMorality(lesson.getMorality());
+        read(lessonStruct.getHeard());
+        dialogueProfileStruct.clear();
+        dialogueProfileStruct.setAffinity(lessonStruct.getAffinity());
+        dialogueProfileStruct.setMorality(lessonStruct.getMorality());
 
         for (int i = 0; i < traitNames.length; i++) {
 
@@ -251,71 +244,75 @@ class DialogueLearnBranch extends BranchPackage {
 
             TraitHandle traitHandle = traitManager.getTraitHandleFromTraitName(traitNames[i]);
 
-            profile.addTrait(traitHandle.getTraitID(), traitHandle.isWordless());
+            dialogueProfileStruct.addTrait(traitHandle.getTraitID(), traitHandle.isWordless());
         }
 
         for (int i = 0; i < moodNames.length; i++)
             if (moodManager.hasMood(moodNames[i]))
-                profile.setMoodLevel(moodManager.getMoodIDFromMoodName(moodNames[i]), lesson.getMoodLevels()[i]);
+                dialogueProfileStruct
+                        .setMoodLevel(moodManager.getMoodIDFromMoodName(moodNames[i]), lessonStruct.getMoodLevels()[i]);
 
-        if (relationManager.hasRelation(lesson.getRelationName()))
-            profile.setRelationID(relationManager.getRelationIDFromRelationName(lesson.getRelationName()));
+        if (relationManager.hasRelation(lessonStruct.getRelationName()))
+            dialogueProfileStruct
+                    .setRelationID(relationManager.getRelationIDFromRelationName(lessonStruct.getRelationName()));
 
-        if (professionManager.hasProfession(lesson.getProfessionName()))
-            profile.setProfessionID(professionManager.getProfessionIDFromProfessionName(lesson.getProfessionName()));
+        if (professionManager.hasProfession(lessonStruct.getProfessionName()))
+            dialogueProfileStruct
+                    .setProfessionID(professionManager
+                    .getProfessionIDFromProfessionName(lessonStruct.getProfessionName()));
     }
 
     // Response \\
 
-    // The reply the lesson's being gave made likelier or less likely by the verdict among the replies that were
-    // open to it — or the better reply made likelier, when the lesson names one that was open
-    private void teachResponse(LessonStruct lesson) {
+    private void teachResponse(LessonStruct lessonStruct) {
 
-        boolean corrected = replyManager.hasReply(lesson.getBetterReplyName());
+        boolean corrected = replyManager.hasReply(lessonStruct.getBetterReplyName());
 
-        if ((lesson.getResponse() == 0f && !corrected) || !intentManager.hasIntent(lesson.getIntentName()))
+        if ((lessonStruct.getResponse() == 0f && !corrected) || !intentManager.hasIntent(lessonStruct.getIntentName()))
             return;
 
-        lessonExchange.setUnderstanding(intentManager.getIntentIDFromIntentName(lesson.getIntentName()), 1f);
-        dialogueRespondBranch.weigh(lessonExchange);
+        lessonDialogueExchangeInstance
+                .setUnderstanding(intentManager.getIntentIDFromIntentName(lessonStruct.getIntentName()), 1f);
+        dialogueRespondBranch.weigh(lessonDialogueExchangeInstance);
 
         int better = corrected
-                ? lessonExchange.findCandidate(replyManager.getReplyIDFromReplyName(lesson.getBetterReplyName()))
+                ? lessonDialogueExchangeInstance
+                        .findCandidate(replyManager.getReplyIDFromReplyName(lessonStruct.getBetterReplyName()))
                 : EngineSetting.INDEX_NOT_FOUND;
-        int given = replyManager.hasReply(lesson.getReplyName())
-                ? lessonExchange.findCandidate(replyManager.getReplyIDFromReplyName(lesson.getReplyName()))
+        int given = replyManager.hasReply(lessonStruct.getReplyName())
+                ? lessonDialogueExchangeInstance
+                        .findCandidate(replyManager.getReplyIDFromReplyName(lessonStruct.getReplyName()))
                 : EngineSetting.INDEX_NOT_FOUND;
         int target = better != EngineSetting.INDEX_NOT_FOUND ? better : given;
-        float worth = better != EngineSetting.INDEX_NOT_FOUND ? 1f : lesson.getResponse();
+        float worth = better != EngineSetting.INDEX_NOT_FOUND ? 1f : lessonStruct.getResponse();
 
         if (target == EngineSetting.INDEX_NOT_FOUND || worth == 0f)
             return;
 
-        float rate = EngineSetting.DIALOGUE_RESPONSE_RATE * worth
-                * dialogueRespondBranch.toScale(lessonExchange.getResponseFeatureCount());
+        float rate = DialogueSetting.DIALOGUE_RESPONSE_RATE * worth
+                * dialogueRespondBranch.toScale(lessonDialogueExchangeInstance.getResponseFeatureCount());
 
-        for (int i = 0; i < lessonExchange.getCandidateCount(); i++)
+        for (int i = 0; i < lessonDialogueExchangeInstance.getCandidateCount(); i++)
             dialogueManager.getResponseWeights().shift(
-                    lessonExchange.getResponseFeatures(),
-                    lessonExchange.getResponseFeatureCount(),
-                    lessonExchange.getCandidateIDs()[i],
-                    rate * ((i == target ? 1f : 0f) - lessonExchange.getCandidateShares()[i]));
+                    lessonDialogueExchangeInstance.getResponseFeatures(),
+                    lessonDialogueExchangeInstance.getResponseFeatureCount(),
+                    lessonDialogueExchangeInstance.getCandidateIDs()[i],
+                    rate * ((i == target ? 1f : 0f) - lessonDialogueExchangeInstance.getCandidateShares()[i]));
     }
 
     // Wording \\
 
-    // Every feature of the wording the lesson recorded raised or lowered by the verdict
-    private void teachWording(LessonStruct lesson) {
+    private void teachWording(LessonStruct lessonStruct) {
 
-        if (lesson.getWording() == 0f)
+        if (lessonStruct.getWording() == 0f)
             return;
 
-        DialogueProfileStruct profile = lessonExchange.getDecided();
-        String[] wordNames = lesson.getWordNames();
+        DialogueProfileStruct dialogueProfileStruct = lessonDialogueExchangeInstance.getDecided();
+        String[] wordNames = lessonStruct.getWordNames();
 
         keyScratch.clear();
         seedScratch.clear();
-        keyScratch.addElements(0, lesson.getLineKeys());
+        keyScratch.addElements(0, lessonStruct.getLineKeys());
 
         for (int i = 0; i < wordNames.length; i++)
             seedScratch.add(DialogueFeatureUtility.hashName(wordNames[i]));
@@ -323,26 +320,24 @@ class DialogueLearnBranch extends BranchPackage {
         int featureCount = dialogueWordingBranch.raiseFeatures(
                 keyScratch,
                 seedScratch,
-                lesson.getSaid(),
-                dialogueManager.resolveMoodSeed(profile.getDominantMoodID()),
-                profile.getAffinityBand(),
-                DialogueFeatureUtility.hashName(lesson.getReplyName()),
+                lessonStruct.getSaid(),
+                dialogueManager.resolveMoodSeed(dialogueProfileStruct.getDominantMoodID()),
+                dialogueProfileStruct.getAffinityBand(),
+                DialogueFeatureUtility.hashName(lessonStruct.getReplyName()),
                 featureScratch);
 
         dialogueManager.getWordingWeights().shift(
                 featureScratch,
                 featureCount,
                 0,
-                EngineSetting.DIALOGUE_WORDING_RATE * lesson.getWording()
+                DialogueSetting.DIALOGUE_WORDING_RATE * lessonStruct.getWording()
                         * dialogueWordingBranch.toScale(featureCount));
     }
 
     // Record \\
 
-    // A judged exchange as the lesson it teaches: the being as it stood when it chose its reply, and everything the
-    // turn heard, chose and said, by name
     LessonStruct record(
-            DialogueExchangeStruct exchange,
+            DialogueExchangeInstance dialogueExchangeInstance,
             String verdictName,
             float understanding,
             float response,
@@ -350,60 +345,62 @@ class DialogueLearnBranch extends BranchPackage {
             short intentID,
             short betterReplyID) {
 
-        DialogueProfileStruct profile = exchange.getDecided();
-        String[] traitNames = new String[profile.getTraitCount()];
+        DialogueProfileStruct dialogueProfileStruct = dialogueExchangeInstance.getDecided();
+        String[] traitNames = new String[dialogueProfileStruct.getTraitCount()];
         ObjectArrayList<String> moodNames = new ObjectArrayList<>();
-        IntArrayList wordIDs = exchange.getWordIDs();
+        IntArrayList wordIDs = dialogueExchangeInstance.getWordIDs();
         String[] wordNames = new String[wordIDs.size()];
 
         for (int i = 0; i < traitNames.length; i++)
-            traitNames[i] = traitManager.getTraitHandleFromTraitID(profile.getTraitID(i)).getTraitName();
+            traitNames[i] = traitManager.getTraitHandleFromTraitID(dialogueProfileStruct.getTraitID(i)).getTraitName();
 
-        for (short moodID = EngineSetting.REGISTRY_RESERVED_ID + 1; moodID < profile.getMoodIDCount(); moodID++)
-            if (profile.getMoodLevel(moodID) > 0f)
+        for (short moodID =
+                EngineSetting.REGISTRY_RESERVED_ID + 1; moodID < dialogueProfileStruct.getMoodIDCount(); moodID++)
+            if (dialogueProfileStruct.getMoodLevel(moodID) > 0f)
                 moodNames.add(moodManager.getMoodHandleFromMoodID(moodID).getMoodName());
 
         float[] moodLevels = new float[moodNames.size()];
 
         for (int i = 0; i < moodLevels.length; i++)
-            moodLevels[i] = profile.getMoodLevel(moodManager.getMoodIDFromMoodName(moodNames.get(i)));
+            moodLevels[i] = dialogueProfileStruct.getMoodLevel(moodManager.getMoodIDFromMoodName(moodNames.get(i)));
 
         for (int i = 0; i < wordNames.length; i++)
             wordNames[i] = wordManager.getWordHandleFromWordID(wordIDs.getInt(i)).getWordName();
 
         return new LessonStruct(
-                exchange.getTalkName(),
-                exchange.getTurnCount(),
-                exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
-                        ? EngineSetting.DIALOGUE_TEXT_NONE
-                        : topicManager.getTopicHandleFromTopicID(exchange.getTopicID()).getTopicName(),
-                profile.getName(),
-                exchange.getHeard().toString(),
+                dialogueExchangeInstance.getTalkName(),
+                dialogueExchangeInstance.getTurnCount(),
+                dialogueExchangeInstance.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
+                        ? DialogueSetting.DIALOGUE_TEXT_NONE
+                        : topicManager.getTopicHandleFromTopicID(dialogueExchangeInstance.getTopicID()).getTopicName(),
+                dialogueProfileStruct.getName(),
+                dialogueExchangeInstance.getHeard().toString(),
                 intentManager.getIntentHandleFromIntentID(intentID).getIntentName(),
                 traitNames,
                 moodNames.toArray(new String[0]),
                 moodLevels,
-                profile.getAffinity(),
-                profile.getMorality(),
-                profile.getRelationID() == EngineSetting.REGISTRY_RESERVED_ID
-                        ? EngineSetting.DIALOGUE_TEXT_NONE
-                        : relationManager.getRelationHandleFromRelationID(profile.getRelationID()).getRelationName(),
-                profile.getProfessionID() == EngineSetting.REGISTRY_RESERVED_ID
-                        ? EngineSetting.DIALOGUE_TEXT_NONE
-                        : professionManager.getProfessionHandleFromProfessionID(profile.getProfessionID())
+                dialogueProfileStruct.getAffinity(),
+                dialogueProfileStruct.getMorality(),
+                dialogueProfileStruct.getRelationID() == EngineSetting.REGISTRY_RESERVED_ID
+                        ? DialogueSetting.DIALOGUE_TEXT_NONE
+                        : relationManager.getRelationHandleFromRelationID(dialogueProfileStruct.getRelationID())
+                                .getRelationName(),
+                dialogueProfileStruct.getProfessionID() == EngineSetting.REGISTRY_RESERVED_ID
+                        ? DialogueSetting.DIALOGUE_TEXT_NONE
+                        : professionManager.getProfessionHandleFromProfessionID(dialogueProfileStruct.getProfessionID())
                                 .getProfessionName(),
-                exchange.hasReply()
-                        ? replyManager.getReplyHandleFromReplyID(exchange.getReplyID()).getReplyName()
-                        : EngineSetting.DIALOGUE_TEXT_NONE,
-                exchange.getSaid().toString(),
-                exchange.getLineKeys().toIntArray(),
+                dialogueExchangeInstance.hasReply()
+                        ? replyManager.getReplyHandleFromReplyID(dialogueExchangeInstance.getReplyID()).getReplyName()
+                        : DialogueSetting.DIALOGUE_TEXT_NONE,
+                dialogueExchangeInstance.getSaid().toString(),
+                dialogueExchangeInstance.getLineKeys().toIntArray(),
                 wordNames,
                 verdictName,
                 understanding,
                 response,
                 wording,
                 betterReplyID == EngineSetting.REGISTRY_RESERVED_ID
-                        ? EngineSetting.DIALOGUE_TEXT_NONE
+                        ? DialogueSetting.DIALOGUE_TEXT_NONE
                         : replyManager.getReplyHandleFromReplyID(betterReplyID).getReplyName(),
                 true);
     }

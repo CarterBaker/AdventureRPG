@@ -1,8 +1,9 @@
 package application.bootstrap.dialoguepipeline.dialoguemanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueMathUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
@@ -14,27 +15,19 @@ import engine.root.EngineSetting;
 class DialogueUnderstandBranch extends BranchPackage {
 
     /*
-     * Works out what was meant by what was heard, for DialogueManager. read()
-     * walks the sentence word by word through the dictionary and raises a
-     * feature for every word it knows, every tag that word carries, every
-     * word it does not know, the word the sentence opens with, each pair of
-     * neighbouring words and each mark it ends on; it also takes the
-     * sentence's tone from the words that carry one and the topic from the
-     * first word that raises one. A tag's name written in braces, {violence},
-     * stands for any word carrying that tag: it raises only the tag's feature,
-     * the very feature each such word raises, so a lesson written with it
-     * teaches every word of the class at once. weigh() scores those features
-     * against every
-     * intent with the understanding model and turns the scores into shares.
-     * hear() does both and settles on the intent with the largest share, or
-     * on the confused intent when no word was known or no intent is sure
-     * enough. When the intent settled on is a naming one, the name the
-     * speaker gave is taken from what it said: the last word the dictionary
-     * does not know or knows as a name, else the last word it knows as a
-     * thing said after a word that only joins others ("call me sir"),
-     * written as a name; one that gives none was not understood.
-     * Event intents are never heard from words: sense() hands a turn one
-     * directly, with the topic it bears on.
+     * Works out what was meant by what was heard, for DialogueManager. read() walks the sentence word by word through
+     * the dictionary and raises a feature for every word it knows, every tag that word carries, every word it does not
+     * know, the word the sentence opens with, each pair of neighbouring words and each mark it ends on; it also takes
+     * the sentence's tone from the words that carry one and the topic from the first word that raises one. A tag's name
+     * written in braces, {violence}, stands for any word carrying that tag: it raises only the tag's feature, the very
+     * feature each such word raises, so a lesson written with it teaches every word of the class at once. weigh()
+     * scores those features against every intent with the understanding model and turns the scores into shares. hear()
+     * does both and settles on the intent with the largest share, or on the confused intent when no word was known or
+     * no intent is sure enough. When the intent settled on is a naming one, the name the speaker gave is taken from
+     * what it said: the last word the dictionary does not know or knows as a name, else the last word it knows as a
+     * thing said after a word that only joins others ("call me sir"), written as a name; one that gives none was not
+     * understood. Event intents are never heard from words: sense() hands a turn one directly, with the topic it bears
+     * on.
      */
 
     // Internal
@@ -44,17 +37,17 @@ class DialogueUnderstandBranch extends BranchPackage {
     private IntentManager intentManager;
 
     // Scratch
-    private StringBuilder tokenScratch;
+    private StringBuilder tokenScratchStringBuilder;
     private float[] shareScratch;
     private int tagEnd;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.tokenScratch = new StringBuilder();
+        this.tokenScratchStringBuilder = new StringBuilder();
     }
 
     @Override
@@ -76,27 +69,28 @@ class DialogueUnderstandBranch extends BranchPackage {
 
     // Hear \\
 
-    void hear(DialogueExchangeStruct exchange) {
+    void hear(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        read(exchange);
+        read(dialogueExchangeInstance);
 
-        float[] shares = weigh(exchange.getHeardFeatures(), exchange.getHeardFeatureCount());
+        float[] shares =
+                weigh(dialogueExchangeInstance.getHeardFeatures(), dialogueExchangeInstance.getHeardFeatureCount());
         int likeliest = DialogueMathUtility.findHighest(shares, shares.length);
-        boolean sure = exchange.getKnownWordCount() > 0
-                && shares[likeliest] >= EngineSetting.DIALOGUE_CONFIDENCE_MIN;
+        boolean sure = dialogueExchangeInstance.getKnownWordCount() > 0
+                && shares[likeliest] >= DialogueSetting.DIALOGUE_CONFIDENCE_MIN;
 
-        exchange.setUnderstanding(
+        dialogueExchangeInstance.setUnderstanding(
                 sure ? (short) likeliest : intentManager.getConfusedIntentID(),
                 shares[likeliest]);
 
-        if (intentManager.getIntentHandleFromIntentID(exchange.getIntentID()).isNaming() && !readGiven(exchange))
-            exchange.setUnderstanding(intentManager.getConfusedIntentID(), shares[likeliest]);
+        if (intentManager.getIntentHandleFromIntentID(dialogueExchangeInstance.getIntentID()).isNaming()
+                && !readGiven(dialogueExchangeInstance))
+            dialogueExchangeInstance.setUnderstanding(intentManager.getConfusedIntentID(), shares[likeliest]);
     }
 
-    // The name the speaker gave written into the exchange, false when it gave none
-    private boolean readGiven(DialogueExchangeStruct exchange) {
+    private boolean readGiven(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        CharSequence heard = exchange.getHeard();
+        CharSequence heard = dialogueExchangeInstance.getHeard();
         int nameStart = EngineSetting.INDEX_NOT_FOUND;
         int nameEnd = EngineSetting.INDEX_NOT_FOUND;
         int wordStart = EngineSetting.INDEX_NOT_FOUND;
@@ -112,18 +106,18 @@ class DialogueUnderstandBranch extends BranchPackage {
 
             if (wordID == EngineSetting.REGISTRY_RESERVED_ID
                     || (wordID != EngineSetting.INDEX_NOT_FOUND
-                            && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_NAME))) {
+                            && wordManager.carriesTag(wordID, DialogueSetting.DIALOGUE_TAG_NAME))) {
                 nameStart = start;
                 nameEnd = end;
             } else if (joined && wordID != EngineSetting.INDEX_NOT_FOUND
-                    && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_NOUN)) {
+                    && wordManager.carriesTag(wordID, DialogueSetting.DIALOGUE_TAG_NOUN)) {
                 wordStart = start;
                 wordEnd = end;
             }
 
             joined |= wordID != EngineSetting.INDEX_NOT_FOUND
                     && wordID != EngineSetting.REGISTRY_RESERVED_ID
-                    && wordManager.carriesTag(wordID, EngineSetting.DIALOGUE_TAG_FUNCTION);
+                    && wordManager.carriesTag(wordID, DialogueSetting.DIALOGUE_TAG_FUNCTION);
 
             start = DialogueTextUtility.findWordStart(heard, end);
         }
@@ -136,38 +130,36 @@ class DialogueUnderstandBranch extends BranchPackage {
         if (nameStart == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        StringBuilder given = exchange.getGiven();
+        StringBuilder givenStringBuilder = dialogueExchangeInstance.getGiven();
 
-        given.append(Character.toUpperCase(heard.charAt(nameStart)));
+        givenStringBuilder.append(Character.toUpperCase(heard.charAt(nameStart)));
 
         for (int i = nameStart + 1; i < nameEnd; i++)
-            given.append(Character.toLowerCase(heard.charAt(i)));
+            givenStringBuilder.append(Character.toLowerCase(heard.charAt(i)));
 
         return true;
     }
 
-    // The turn takes an event as surely meant, on a topic when one is given, its subject the first word raising it
-    void sense(DialogueExchangeStruct exchange, short intentID, short topicID) {
+    void sense(DialogueExchangeInstance dialogueExchangeInstance, short intentID, short topicID) {
 
-        exchange.getHeard().setLength(0);
-        exchange.setUnderstanding(intentID, 1f);
+        dialogueExchangeInstance.getHeard().setLength(0);
+        dialogueExchangeInstance.setUnderstanding(intentID, 1f);
 
         if (topicID != EngineSetting.REGISTRY_RESERVED_ID)
-            exchange.setTopic(topicID, topicManager.getTopicHandleFromTopicID(topicID).getWordIDs()[0]);
+            dialogueExchangeInstance.setTopic(topicID, topicManager.getTopicHandleFromTopicID(topicID).getWordIDs()[0]);
     }
 
     // Read \\
 
-    // Every feature, the tone and the topic of what the exchange heard
-    void read(DialogueExchangeStruct exchange) {
+    void read(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        CharSequence heard = exchange.getHeard();
+        CharSequence heard = dialogueExchangeInstance.getHeard();
         float toneTotal = 0f;
         int tonedCount = 0;
         int previousSeed = 0;
         int wordIndex = 0;
 
-        exchange.addHeardFeature(DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_BIAS, 0));
+        dialogueExchangeInstance.addHeardFeature(DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_BIAS, 0));
 
         for (int start = DialogueTextUtility.findWordStart(heard, 0); start < heard.length();) {
 
@@ -180,56 +172,55 @@ class DialogueUnderstandBranch extends BranchPackage {
             if (tagID != EngineSetting.INDEX_NOT_FOUND) {
                 seed = wordManager.getTagSeed(tagID);
                 end = tagEnd;
-                raiseTag(exchange, seed);
+                raiseTag(dialogueExchangeInstance, seed);
             } else if (wordID != EngineSetting.REGISTRY_RESERVED_ID) {
 
                 WordHandle wordHandle = wordManager.getWordHandleFromWordID(wordID);
 
                 seed = wordHandle.getSeed();
-                raiseWord(exchange, wordHandle);
+                raiseWord(dialogueExchangeInstance, wordHandle);
 
                 if (wordHandle.getTone() != 0f) {
                     toneTotal += wordHandle.getTone();
                     tonedCount++;
                 }
             } else
-                exchange.addHeardFeature(DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_UNKNOWN, seed));
+                dialogueExchangeInstance
+                        .addHeardFeature(DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_UNKNOWN, seed));
 
-            exchange.addHeardFeature(wordIndex == 0
-                    ? DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_FIRST, seed)
-                    : DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_PAIR, previousSeed, seed));
+            dialogueExchangeInstance.addHeardFeature(wordIndex == 0
+                    ? DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_FIRST, seed)
+                    : DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_PAIR, previousSeed, seed));
 
             previousSeed = seed;
             wordIndex++;
             start = DialogueTextUtility.findWordStart(heard, end);
         }
 
-        raiseMarks(exchange, heard);
-        exchange.setTone(tonedCount > 0 ? toneTotal / tonedCount : 0f);
-        exchange.addHeardFeature(
-                DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_TONE, exchange.getToneBand()));
+        raiseMarks(dialogueExchangeInstance, heard);
+        dialogueExchangeInstance.setTone(tonedCount > 0 ? toneTotal / tonedCount : 0f);
+        dialogueExchangeInstance.addHeardFeature(
+                DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_TONE, dialogueExchangeInstance.getToneBand()));
     }
 
     private String toToken(CharSequence heard, int start, int end) {
 
-        tokenScratch.setLength(0);
+        tokenScratchStringBuilder.setLength(0);
 
         for (int i = start; i < end; i++)
-            tokenScratch.append(Character.toLowerCase(heard.charAt(i)));
+            tokenScratchStringBuilder.append(Character.toLowerCase(heard.charAt(i)));
 
-        return tokenScratch.toString();
+        return tokenScratchStringBuilder.toString();
     }
 
-    // The tag the braces opening just before the start name, not found when there are none or they name no tag the
-    // dictionary holds; tagEnd is left just past the closing brace
     private int readTag(CharSequence heard, int start) {
 
-        if (start == 0 || heard.charAt(start - 1) != EngineSetting.DIALOGUE_HEARD_TAG_OPEN)
+        if (start == 0 || heard.charAt(start - 1) != DialogueSetting.DIALOGUE_HEARD_TAG_OPEN)
             return EngineSetting.INDEX_NOT_FOUND;
 
         int close = start;
 
-        while (close < heard.length() && heard.charAt(close) != EngineSetting.DIALOGUE_HEARD_TAG_CLOSE)
+        while (close < heard.length() && heard.charAt(close) != DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE)
             close++;
 
         if (close == heard.length())
@@ -245,42 +236,42 @@ class DialogueUnderstandBranch extends BranchPackage {
         return wordManager.getTagIDFromTagName(tagName);
     }
 
-    // A tag written for any word carrying it counts as a known word and raises only the tag
-    private void raiseTag(DialogueExchangeStruct exchange, int tagSeed) {
-        exchange.countKnownWord();
-        exchange.addHeardFeature(DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_TAG, tagSeed));
+    private void raiseTag(DialogueExchangeInstance dialogueExchangeInstance, int tagSeed) {
+
+        dialogueExchangeInstance.countKnownWord();
+        dialogueExchangeInstance.addHeardFeature(
+                DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_TAG, tagSeed));
     }
 
-    // A known word raises itself and each of its tags, and the first to raise a topic sets the talk's
-    private void raiseWord(DialogueExchangeStruct exchange, WordHandle wordHandle) {
+    private void raiseWord(DialogueExchangeInstance dialogueExchangeInstance, WordHandle wordHandle) {
 
         int[] tagIDs = wordHandle.getTagIDs();
 
-        exchange.countKnownWord();
-        exchange.addHeardFeature(
-                DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_WORD, wordHandle.getSeed()));
+        dialogueExchangeInstance.countKnownWord();
+        dialogueExchangeInstance.addHeardFeature(
+                DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_WORD, wordHandle.getSeed()));
 
         for (int i = 0; i < tagIDs.length; i++)
-            exchange.addHeardFeature(
-                    DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_TAG, wordManager.getTagSeed(tagIDs[i])));
+            dialogueExchangeInstance.addHeardFeature(
+                    DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_TAG, wordManager.getTagSeed(tagIDs[i])));
 
-        if (exchange.getTopicID() != EngineSetting.REGISTRY_RESERVED_ID)
+        if (dialogueExchangeInstance.getTopicID() != EngineSetting.REGISTRY_RESERVED_ID)
             return;
 
         short topicID = topicManager.getTopicIDFromWordID(wordHandle.getWordID());
 
         if (topicID != EngineSetting.REGISTRY_RESERVED_ID)
-            exchange.setTopic(topicID, wordHandle.getWordID());
+            dialogueExchangeInstance.setTopic(topicID, wordHandle.getWordID());
     }
 
-    private void raiseMarks(DialogueExchangeStruct exchange, CharSequence heard) {
+    private void raiseMarks(DialogueExchangeInstance dialogueExchangeInstance, CharSequence heard) {
+        for (int i = 0; i < DialogueSetting.DIALOGUE_SENTENCE_MARKS.length(); i++) {
 
-        for (int i = 0; i < EngineSetting.DIALOGUE_SENTENCE_MARKS.length(); i++) {
-
-            char mark = EngineSetting.DIALOGUE_SENTENCE_MARKS.charAt(i);
+            char mark = DialogueSetting.DIALOGUE_SENTENCE_MARKS.charAt(i);
 
             if (contains(heard, mark))
-                exchange.addHeardFeature(DialogueFeatureUtility.mix(EngineSetting.DIALOGUE_SALT_MARK, mark));
+                dialogueExchangeInstance
+                        .addHeardFeature(DialogueFeatureUtility.mix(DialogueSetting.DIALOGUE_SALT_MARK, mark));
         }
     }
 
@@ -295,8 +286,6 @@ class DialogueUnderstandBranch extends BranchPackage {
 
     // Weigh \\
 
-    // The share of belief each intent is given for the features, indexed by intent ID — neither the reserved ID nor
-    // the confused intent ever takes a share. The array is this branch's scratch, read before the next call
     float[] weigh(int[] features, int featureCount) {
 
         for (int intentID = 0; intentID < shareScratch.length; intentID++)
@@ -318,7 +307,6 @@ class DialogueUnderstandBranch extends BranchPackage {
         return shareScratch;
     }
 
-    // What every feature's weight counts for, so a long sentence weighs no more than a short one
     float toScale(int featureCount) {
         return 1f / (float) Math.sqrt(Math.max(1, featureCount));
     }

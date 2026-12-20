@@ -1,5 +1,6 @@
 package editor.runtime.menueventsmanager.menus;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
@@ -13,6 +14,7 @@ import editor.bootstrap.recorderpipeline.recording.RecorderDragKind;
 import editor.bootstrap.recorderpipeline.recording.RecordingDragStruct;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.soundlibrarypipeline.soundlibrarymanager.SoundLibraryManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.transitionpipeline.transitionmanager.TransitionManager;
 import editor.runtime.EditorSetting;
 import engine.input.Buttons;
@@ -24,66 +26,42 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class RecorderBranch extends BranchPackage {
 
     /*
-     * Menu event handlers for the Recorder tabs — the transport, the
-     * Timeline, the Keys and the Keys Graph — and the Tools tab's actions on
-     * them, each the same key its shortcut runs. Every action
-     * works on the one recorder all tabs share. The File menu makes a media
-     * file of the name typed, copies the open one under another and deletes
-     * it once its name is typed back; a media file pressed in the Palette tab
-     * is picked up and laid nested in the open one when let go over the
-     * Timeline's lanes, or opened when let go where it was pressed.
-     * The lane strips select, mute and solo their lanes, the Properties rows
-     * step, cycle and take typed values, and the File menu's Export sends a
-     * video through the export dialog and exports music at once; Export MIDI
-     * writes the music among the player's songs. Play loops round the range
-     * while the Loop switch is on.
-     * The range's ends are set at the playhead, and Back returns to
-     * the recording the open one was opened inside. A note pressed in the
-     * Note Library is picked up and laid as a note clip the same way.
-     * Nest Selection names its new recording through the name dialog. Takes are named
-     * through the text dialog, and deleting a take asks for its name to be
-     * typed back. Dragging along the ruler
-     * moves the playhead to the moment under the cursor. A take pressed in the
-     * Palette tab is picked up, and letting go over the lanes
-     * lays it there, or where it was pressed picks it; the take picked is
-     * laid at the playhead, renamed or deleted by the take actions. A sound pressed in the sound library is picked up and laid
-     * as a take of its own over the lanes of whichever Recorder tab the
-     * cursor is let go above, in any window, or let go over the rows of a
-     * Keys tab is added to the take shown there at the moment under the
-     * cursor; a transition pressed in the transitions tool is picked up the
-     * same way and laid on the clip edge of whichever Recorder tab's lanes it
-     * is let go over. A
-     * press on the lanes is handed to the recorder once, where it began, to
-     * take hold of a clip's edge, a node, a clip or the empty lanes; letting
-     * go trims, retimes, moves or scrolls, and a press that never travels
-     * selects instead, or on an empty lane moves the playhead there. Holding
-     * Shift lets a drag go free of the timeline's edges. Every modifier a drag
-     * or the wheel reads is a held shortcut, resolved once from its name, so
-     * each is bound in the Recorder's shortcut file. While the Cut tool is
-     * chosen, the recorder is told every frame where it would cut with the pointer
-     * over the lanes. The wheel over the lanes, the ruler, the Keys rows'
-     * strips or the Keys graph zooms about the pointer, and with Shift, or
-     * scrolled sideways, moves the view along; with Ctrl on the graph it zooms
-     * the graph's values, and over the Keys rows' names it scrolls the rows.
-     * On the Keys tab a name selects its curve, a press on a
-     * row's strip or on the graph is handed to the recorder once to take hold
-     * of a key, a handle or a node, or on nothing to scroll the view as it
-     * travels; a press on nothing boxes keys across every row or the graph,
-     * with Shift to add them, with Ctrl to take them away, and the pan
-     * button drags the rows' or the graph's view along; a sound's bar on
-     * the Sounds layer is selected and dragged along its row to retime it, and
-     * its volume, pitch and length are typed in the text dialog, while the
-     * Sound Library's selection is what a sound is added from or replaced
-     * with; a selected transition's length is typed the same way, and the
-     * transitions tool's selection is what one is laid from or replaced
-     * with. The value under the cursor on the graph is read from the span of
-     * values it shows. On the Assets pane a section's head opens or
-     * closes it. The drag is read from the window the press began in until the
-     * button is let go. Rows hand back the index of the take they show, Keys
-     * rows their track's place and what they show, section heads their
-     * section, and setting rows the key of what they change. Exporting goes
-     * through the export dialog, which holds the editor until the video is
-     * finished. Deleting removes whatever is selected, keys before a sound
+     * Menu event handlers for the Recorder tabs — the transport, the Timeline, the Keys and the Keys Graph — and the
+     * Tools tab's actions on them, each the same key its shortcut runs. Every action works on the one recorder all tabs
+     * share. The File menu makes a media file of the name typed, copies the open one under another and deletes it once
+     * its name is typed back; a media file pressed in the Palette tab is picked up and laid nested in the open one when
+     * let go over the Timeline's lanes, or opened when let go where it was pressed. The lane strips select, mute and
+     * solo their lanes, the Properties rows step, cycle and take typed values, and the File menu's Export sends a video
+     * through the export dialog and exports music at once; Export MIDI writes the music among the player's songs. Play
+     * loops round the range while the Loop switch is on. The range's ends are set at the playhead, and Back returns to
+     * the recording the open one was opened inside. A note pressed in the Note Library is picked up and laid as a note
+     * clip the same way. Nest Selection names its new recording through the name dialog. Takes are named through the
+     * text dialog, and deleting a take asks for its name to be typed back. Dragging along the ruler moves the playhead
+     * to the moment under the cursor. A take pressed in the Palette tab is picked up, and letting go over the lanes
+     * lays it there, or where it was pressed picks it; the take picked is laid at the playhead, renamed or deleted by
+     * the take actions. A sound pressed in the sound library is picked up and laid as a take of its own over the lanes
+     * of whichever Recorder tab the cursor is let go above, in any window, or let go over the rows of a Keys tab is
+     * added to the take shown there at the moment under the cursor; a transition pressed in the transitions tool is
+     * picked up the same way and laid on the clip edge of whichever Recorder tab's lanes it is let go over. A press on
+     * the lanes is handed to the recorder once, where it began, to take hold of a clip's edge, a node, a clip or the
+     * empty lanes; letting go trims, retimes, moves or scrolls, and a press that never travels selects instead, or on
+     * an empty lane moves the playhead there. Holding Shift lets a drag go free of the timeline's edges. Every modifier
+     * a drag or the wheel reads is a held shortcut, resolved once from its name, so each is bound in the Recorder's
+     * shortcut file. While the Cut tool is chosen, the recorder is told every frame where it would cut with the pointer
+     * over the lanes. The wheel over the lanes, the ruler, the Keys rows' strips or the Keys graph zooms about the
+     * pointer, and with Shift, or scrolled sideways, moves the view along; with Ctrl on the graph it zooms the graph's
+     * values, and over the Keys rows' names it scrolls the rows. On the Keys tab a name selects its curve, a press on a
+     * row's strip or on the graph is handed to the recorder once to take hold of a key, a handle or a node, or on
+     * nothing to scroll the view as it travels; a press on nothing boxes keys across every row or the graph, with Shift
+     * to add them, with Ctrl to take them away, and the pan button drags the rows' or the graph's view along; a sound's
+     * bar on the Sounds layer is selected and dragged along its row to retime it, and its volume, pitch and length are
+     * typed in the text dialog, while the Sound Library's selection is what a sound is added from or replaced with; a
+     * selected transition's length is typed the same way, and the transitions tool's selection is what one is laid from
+     * or replaced with. The value under the cursor on the graph is read from the span of values it shows. On the Assets
+     * pane a section's head opens or closes it. The drag is read from the window the press began in until the button is
+     * let go. Rows hand back the index of the take they show, Keys rows their track's place and what they show, section
+     * heads their section, and setting rows the key of what they change. Exporting goes through the export dialog,
+     * which holds the editor until the video is finished. Deleting removes whatever is selected, keys before a sound
      * before a transition before a node before a clip.
      */
 
@@ -222,7 +200,7 @@ public class RecorderBranch extends BranchPackage {
         boolean overStrips = isUnderCursor(window, keyStrips);
 
         if (!overStrips && isUnderCursor(window, keyRows)) {
-            keyRows.setScrollY(keyRows.getScrollY() - wheel * EngineSetting.MENU_SCROLL_PIXELS);
+            keyRows.setScrollY(keyRows.getScrollY() - wheel * MenuSetting.MENU_SCROLL_PIXELS);
             return;
         }
 
@@ -1027,49 +1005,49 @@ public class RecorderBranch extends BranchPackage {
 
     public void actSetting(String settingKey, WindowInstance window) {
 
-        if (settingKey.startsWith(EditorSetting.RECORDER_KEY_TRANSITION_PREFIX)) {
+        if (settingKey.startsWith(ToolSetting.RECORDER_KEY_TRANSITION_PREFIX)) {
             recorderManager.applyTransition(resolveEdge(settingKey));
             return;
         }
 
         switch (settingKey) {
-            case EditorSetting.RECORDER_KEY_TAKE_PLACE -> placeTake();
-            case EditorSetting.RECORDER_KEY_TAKE_RENAME -> renameTake(window);
-            case EditorSetting.RECORDER_KEY_TAKE_DELETE -> deleteTake(window);
-            case EditorSetting.RECORDER_KEY_CLIP_TRIM_START -> recorderManager.trimClipStart();
-            case EditorSetting.RECORDER_KEY_CLIP_TRIM_END -> recorderManager.trimClipEnd();
-            case EditorSetting.RECORDER_KEY_CLIP_SPLIT -> recorderManager.splitClip();
-            case EditorSetting.RECORDER_KEY_CLIP_STAMP -> recorderManager.stampClip();
-            case EditorSetting.RECORDER_KEY_CLIP_REMOVE -> recorderManager.removeClip();
-            case EditorSetting.RECORDER_KEY_CLIP_NEST -> openNestSelection(window);
-            case EditorSetting.RECORDER_KEY_CLIP_OPEN -> recorderManager.openNested(recorderManager.getSelectedClip());
-            case EditorSetting.RECORDER_KEY_NODE_NEXT -> recorderManager.nextNodeState();
-            case EditorSetting.RECORDER_KEY_NODE_PREVIOUS -> recorderManager.previousNodeState();
-            case EditorSetting.RECORDER_KEY_NODE_REMOVE -> recorderManager.removeNode();
-            case EditorSetting.RECORDER_KEY_KEY_ADD -> recorderManager.addKeyAtPlayhead();
-            case EditorSetting.RECORDER_KEY_KEY_DELETE -> recorderManager.deleteKeys();
-            case EditorSetting.RECORDER_KEY_KEY_COPY -> recorderManager.copyKeys();
-            case EditorSetting.RECORDER_KEY_KEY_PASTE -> recorderManager.pasteKeys();
-            case EditorSetting.RECORDER_KEY_KEY_MODE -> recorderManager.cycleKeyMode();
-            case EditorSetting.RECORDER_KEY_KEY_VALUE -> openKeyValue(window);
-            case EditorSetting.RECORDER_KEY_FRAME_KEYS -> recorderManager.frameKeys();
-            case EditorSetting.RECORDER_KEY_CURVE_REFIT -> recorderManager.refitCurve();
-            case EditorSetting.RECORDER_KEY_TAKE_REFIT -> recorderManager.refitTake();
-            case EditorSetting.RECORDER_KEY_SOUND_VOLUME -> openSoundVolume(window);
-            case EditorSetting.RECORDER_KEY_SOUND_PITCH -> openSoundPitch(window);
-            case EditorSetting.RECORDER_KEY_SOUND_LENGTH -> openSoundLength(window);
-            case EditorSetting.RECORDER_KEY_SOUND_REPLACE -> replaceSound();
-            case EditorSetting.RECORDER_KEY_SOUND_COPY -> recorderManager.copySoundToPlayhead();
-            case EditorSetting.RECORDER_KEY_SOUND_ADD -> addSound();
-            case EditorSetting.RECORDER_KEY_SOUND_SEEK -> recorderManager.seekSound();
-            case EditorSetting.RECORDER_KEY_SOUND_REMOVE -> recorderManager.removeSound();
-            case EditorSetting.RECORDER_KEY_SOUND_REMOVE_ALL -> recorderManager.removeEverySound();
-            case EditorSetting.RECORDER_KEY_TRANSITION_LENGTH -> openTransitionLength(window);
-            case EditorSetting.RECORDER_KEY_TRANSITION_REPLACE -> recorderManager.replaceTransition();
-            case EditorSetting.RECORDER_KEY_TRANSITION_REMOVE -> recorderManager.removeTransition();
-            case EditorSetting.RECORDER_KEY_FILTER_APPLY -> recorderManager.applyFilter();
-            case EditorSetting.RECORDER_KEY_FILTER_REMOVE -> recorderManager.removeFilter();
-            case EditorSetting.RECORDER_KEY_EXPORT_MIDI -> recorderManager.exportMidi();
+            case ToolSetting.RECORDER_KEY_TAKE_PLACE -> placeTake();
+            case ToolSetting.RECORDER_KEY_TAKE_RENAME -> renameTake(window);
+            case ToolSetting.RECORDER_KEY_TAKE_DELETE -> deleteTake(window);
+            case ToolSetting.RECORDER_KEY_CLIP_TRIM_START -> recorderManager.trimClipStart();
+            case ToolSetting.RECORDER_KEY_CLIP_TRIM_END -> recorderManager.trimClipEnd();
+            case ToolSetting.RECORDER_KEY_CLIP_SPLIT -> recorderManager.splitClip();
+            case ToolSetting.RECORDER_KEY_CLIP_STAMP -> recorderManager.stampClip();
+            case ToolSetting.RECORDER_KEY_CLIP_REMOVE -> recorderManager.removeClip();
+            case ToolSetting.RECORDER_KEY_CLIP_NEST -> openNestSelection(window);
+            case ToolSetting.RECORDER_KEY_CLIP_OPEN -> recorderManager.openNested(recorderManager.getSelectedClip());
+            case ToolSetting.RECORDER_KEY_NODE_NEXT -> recorderManager.nextNodeState();
+            case ToolSetting.RECORDER_KEY_NODE_PREVIOUS -> recorderManager.previousNodeState();
+            case ToolSetting.RECORDER_KEY_NODE_REMOVE -> recorderManager.removeNode();
+            case ToolSetting.RECORDER_KEY_KEY_ADD -> recorderManager.addKeyAtPlayhead();
+            case ToolSetting.RECORDER_KEY_KEY_DELETE -> recorderManager.deleteKeys();
+            case ToolSetting.RECORDER_KEY_KEY_COPY -> recorderManager.copyKeys();
+            case ToolSetting.RECORDER_KEY_KEY_PASTE -> recorderManager.pasteKeys();
+            case ToolSetting.RECORDER_KEY_KEY_MODE -> recorderManager.cycleKeyMode();
+            case ToolSetting.RECORDER_KEY_KEY_VALUE -> openKeyValue(window);
+            case ToolSetting.RECORDER_KEY_FRAME_KEYS -> recorderManager.frameKeys();
+            case ToolSetting.RECORDER_KEY_CURVE_REFIT -> recorderManager.refitCurve();
+            case ToolSetting.RECORDER_KEY_TAKE_REFIT -> recorderManager.refitTake();
+            case ToolSetting.RECORDER_KEY_SOUND_VOLUME -> openSoundVolume(window);
+            case ToolSetting.RECORDER_KEY_SOUND_PITCH -> openSoundPitch(window);
+            case ToolSetting.RECORDER_KEY_SOUND_LENGTH -> openSoundLength(window);
+            case ToolSetting.RECORDER_KEY_SOUND_REPLACE -> replaceSound();
+            case ToolSetting.RECORDER_KEY_SOUND_COPY -> recorderManager.copySoundToPlayhead();
+            case ToolSetting.RECORDER_KEY_SOUND_ADD -> addSound();
+            case ToolSetting.RECORDER_KEY_SOUND_SEEK -> recorderManager.seekSound();
+            case ToolSetting.RECORDER_KEY_SOUND_REMOVE -> recorderManager.removeSound();
+            case ToolSetting.RECORDER_KEY_SOUND_REMOVE_ALL -> recorderManager.removeEverySound();
+            case ToolSetting.RECORDER_KEY_TRANSITION_LENGTH -> openTransitionLength(window);
+            case ToolSetting.RECORDER_KEY_TRANSITION_REPLACE -> recorderManager.replaceTransition();
+            case ToolSetting.RECORDER_KEY_TRANSITION_REMOVE -> recorderManager.removeTransition();
+            case ToolSetting.RECORDER_KEY_FILTER_APPLY -> recorderManager.applyFilter();
+            case ToolSetting.RECORDER_KEY_FILTER_REMOVE -> recorderManager.removeFilter();
+            case ToolSetting.RECORDER_KEY_EXPORT_MIDI -> recorderManager.exportMidi();
             default -> throwException("Unknown recorder setting: " + settingKey);
         }
     }
@@ -1077,7 +1055,7 @@ public class RecorderBranch extends BranchPackage {
     private RecorderClipEdge resolveEdge(String settingKey) {
 
         RecorderClipEdge edge = RecorderClipEdge.findByKey(
-                settingKey.substring(EditorSetting.RECORDER_KEY_TRANSITION_PREFIX.length()));
+                settingKey.substring(ToolSetting.RECORDER_KEY_TRANSITION_PREFIX.length()));
 
         if (edge == null)
             throwException("Unknown recorder clip edge: " + settingKey);

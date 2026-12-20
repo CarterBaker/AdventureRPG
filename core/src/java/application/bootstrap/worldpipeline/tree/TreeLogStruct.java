@@ -33,10 +33,6 @@ public class TreeLogStruct extends StructPackage {
         return itemName;
     }
 
-    public int getItemID() {
-        return itemID;
-    }
-
     public int getMinRadiusSubVoxels() {
         return minRadiusSubVoxels;
     }

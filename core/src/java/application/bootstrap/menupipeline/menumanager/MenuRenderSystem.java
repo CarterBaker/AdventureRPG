@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.menumanager;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementAnimationStruct;
 import application.bootstrap.menupipeline.element.ElementData;
 import application.bootstrap.menupipeline.element.ElementHandle;
@@ -10,10 +11,10 @@ import application.bootstrap.menupipeline.element.ElementType;
 import application.bootstrap.menupipeline.font.FontInstance;
 import application.bootstrap.menupipeline.fontmanager.FontRenderSystem;
 import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.StackDirection;
-import application.bootstrap.menupipeline.util.TextAlign;
+import application.bootstrap.menupipeline.element.LayoutStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.StackDirection;
+import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.render.MaskStruct;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
@@ -29,113 +30,128 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class MenuRenderSystem extends SystemPackage {
 
     /*
-     * Renders every visible menu element tree each frame. Resolves each
-     * element's active state, sprite and color, including hover, pointed and
-     * themed colors, fits label text to its element, and poses animated
-     * elements from the menu's clock, and turns rotated ones, before drawing.
+     * Renders every visible menu element tree each frame. Resolves each element's active state, sprite and color,
+     * including hover, pointed and themed colors, fits label text to its element, and poses animated elements from the
+     * menu's clock, and turns rotated ones, before drawing.
      */
 
+    // Internal
     private RenderManager renderManager;
     private FontRenderSystem fontRenderSystem;
     private FBORenderSystem fboRenderSystem;
 
+    // Masks
     private MaskStruct[] maskPool;
     private int maskDepth;
 
-    private MenuInstance currentMenu;
-    private WindowInstance currentWindow;
-    private FBOInstance targetFbo;
+    // Target
+    private MenuInstance currentMenuInstance;
+    private WindowInstance currentWindowInstance;
+    private FBOInstance targetFboFBOInstance;
 
+    // Scratch
     private Vector4 resolvedColor;
 
-    private ElementPoseStruct pose;
+    // Pose
+    private ElementPoseStruct elementPoseStruct;
     private float alphaScale;
     private boolean hoverScope;
 
+    // Internal \\
+
     @Override
     protected void create() {
-        this.maskPool = new MaskStruct[EngineSetting.MAX_MASK_DEPTH];
+
+        this.maskPool = new MaskStruct[MenuSetting.MAX_MASK_DEPTH];
+
         for (int i = 0; i < maskPool.length; i++)
             maskPool[i] = new MaskStruct();
+
         this.resolvedColor = new Vector4();
-        this.pose = new ElementPoseStruct();
+        this.elementPoseStruct = new ElementPoseStruct();
     }
 
     @Override
     protected void get() {
+
         this.renderManager = get(RenderManager.class);
         this.fontRenderSystem = get(FontRenderSystem.class);
         this.fboRenderSystem = get(FBORenderSystem.class);
     }
 
-    // Entry Point \\
+    // Render \\
 
-    public void renderMenu(MenuInstance instance, FBOInstance uiTargetFbo, int layer) {
+    public void renderMenu(MenuInstance menuInstance, FBOInstance uiTargetFboFBOInstance, int layer) {
 
-        if (!instance.isVisible() || uiTargetFbo == null)
+        if (!menuInstance.isVisible() || uiTargetFboFBOInstance == null)
             return;
 
-        currentMenu = instance;
-        currentWindow = instance.getWindow();
-        this.targetFbo = uiTargetFbo;
+        currentMenuInstance = menuInstance;
+        currentWindowInstance = menuInstance.getWindow();
+        this.targetFboFBOInstance = uiTargetFboFBOInstance;
         this.alphaScale = 1f;
         this.hoverScope = false;
 
-        float screenW = currentWindow.getWidth();
-        float screenH = currentWindow.getHeight();
+        float screenW = currentWindowInstance.getWidth();
+        float screenH = currentWindowInstance.getHeight();
 
         if (screenW == 0 || screenH == 0)
             return;
 
-        ObjectArrayList<ElementInstance> elements = instance.getElements();
+        ObjectArrayList<ElementInstance> elements = menuInstance.getElements();
 
         for (int i = 0; i < elements.size(); i++)
             renderElement(elements.get(i), 0f, 0f, screenW, screenH);
 
-        fboRenderSystem.pushFbo(uiTargetFbo, layer, currentWindow);
+        fboRenderSystem.pushFbo(uiTargetFboFBOInstance, layer, currentWindowInstance);
     }
 
     // Element Rendering \\
 
     private void renderElement(
-            ElementInstance element,
+            ElementInstance elementInstance,
             float parentLeft, float parentTop,
             float parentW, float parentH) {
 
-        ElementStateStruct activeState = resolveActiveState(element);
-        ElementType type = element.getElementData().getType();
+        ElementStateStruct activeElementStateStruct = resolveActiveState(elementInstance);
+        ElementType type = elementInstance.getElementData().getType();
 
         if (type == ElementType.TOOLBAR) {
-            element.computeToolbarTransform(currentWindow.getWidth(), currentWindow.getHeight());
+            elementInstance
+                    .computeToolbarTransform(currentWindowInstance.getWidth(), currentWindowInstance.getHeight());
         } else {
-            LayoutStruct stateLayout = activeState != null ? activeState.getLayoutOverride() : null;
-            element.computeTransform(parentLeft, parentTop, parentW, parentH, stateLayout);
+            LayoutStruct stateLayoutStruct =
+                    activeElementStateStruct != null ? activeElementStateStruct.getLayoutOverride() : null;
+
+            elementInstance.computeTransform(parentLeft, parentTop, parentW, parentH, stateLayoutStruct);
         }
 
         if (type == ElementType.CANVAS_AREA) {
-            currentMenu.getCanvas().set(
-                    (int) element.getComputedLeft(), (int) element.getComputedTop(),
-                    (int) element.getComputedW(), (int) element.getComputedH());
+            currentMenuInstance.getCanvas().set(
+                    (int) elementInstance.getComputedLeft(), (int) elementInstance.getComputedTop(),
+                    (int) elementInstance.getComputedW(), (int) elementInstance.getComputedH());
         }
 
-        renderElementContent(element, activeState);
+        renderElementContent(elementInstance, activeElementStateStruct);
     }
 
     private void renderStackedElement(
-            ElementInstance element,
+            ElementInstance elementInstance,
             float left, float top,
             float parentW, float parentH) {
 
-        ElementStateStruct activeState = resolveActiveState(element);
-        LayoutStruct stateLayout = activeState != null ? activeState.getLayoutOverride() : null;
-        element.computeStackedTransform(left, top, parentW, parentH, stateLayout);
-        renderElementContent(element, activeState);
+        ElementStateStruct activeElementStateStruct = resolveActiveState(elementInstance);
+        LayoutStruct stateLayoutStruct =
+                activeElementStateStruct != null ? activeElementStateStruct.getLayoutOverride() : null;
+
+        elementInstance.computeStackedTransform(left, top, parentW, parentH, stateLayoutStruct);
+        renderElementContent(elementInstance, activeElementStateStruct);
     }
 
-    private void renderElementContent(ElementInstance element, ElementStateStruct activeState) {
+    private void renderElementContent(ElementInstance elementInstance, ElementStateStruct activeElementStateStruct) {
 
-        ElementData data = element.getElementData();
-        ElementType type = data.getType();
+        ElementData elementData = elementInstance.getElementData();
+        ElementType type = elementData.getType();
 
         if (type == ElementType.CANVAS_AREA)
             return;
@@ -143,45 +159,46 @@ public class MenuRenderSystem extends SystemPackage {
         float parentAlphaScale = alphaScale;
         boolean parentHoverScope = hoverScope;
 
-        if (data.hasAnimation())
-            applyAnimation(element, data.getAnimation());
-        else if (element.hasRotation())
-            element.applyRotation();
+        if (elementData.hasAnimation())
+            applyAnimation(elementInstance, elementData.getAnimation());
+        else if (elementInstance.hasRotation())
+            elementInstance.applyRotation();
 
-        MenuColorStruct color = resolveColor(element, activeState);
+        MenuColorStruct menuColorStruct = resolveColor(elementInstance, activeElementStateStruct);
 
-        SpriteInstance sprite = resolveSprite(element, activeState);
-        if (sprite != null)
-            pushSpriteRenderCall(element, sprite, color);
+        SpriteInstance spriteInstance = resolveSprite(elementInstance, activeElementStateStruct);
 
-        if (element.hasFont())
-            pushFontRenderCall(element, activeState, color);
+        if (spriteInstance != null)
+            pushSpriteRenderCall(elementInstance, spriteInstance, menuColorStruct);
 
-        hoverScope |= element.isHovered() || element.isPointed();
+        if (elementInstance.hasFont())
+            pushFontRenderCall(elementInstance, activeElementStateStruct, menuColorStruct);
 
-        // Active hover state — root-based overlay takes priority over inline children
-        if (activeState != null && !element.isClickExpanded()) {
+        hoverScope |= elementInstance.isHovered() || elementInstance.isPointed();
 
-            ElementInstance activeRoot = resolveActiveHoverRoot(element, activeState);
+        if (activeElementStateStruct != null && !elementInstance.isClickExpanded()) {
 
-            if (activeRoot != null) {
-                renderElement(activeRoot,
-                        element.getComputedLeft(), element.getComputedTop(),
-                        element.getComputedW(), element.getComputedH());
-                // root renders its own children — skip default and inline
+            ElementInstance activeRootElementInstance =
+                    resolveActiveHoverRoot(elementInstance, activeElementStateStruct);
+
+            if (activeRootElementInstance != null) {
+                renderElement(activeRootElementInstance,
+                        elementInstance.getComputedLeft(), elementInstance.getComputedTop(),
+                        elementInstance.getComputedW(), elementInstance.getComputedH());
             } else {
-                ObjectArrayList<ElementInstance> activeChildren = resolveActiveHoverChildren(element, activeState);
+                ObjectArrayList<ElementInstance> activeChildren =
+                        resolveActiveHoverChildren(elementInstance, activeElementStateStruct);
 
-                renderChildren(element, data, activeChildren != null && !activeChildren.isEmpty()
+                renderChildren(elementInstance, elementData, activeChildren != null && !activeChildren.isEmpty()
                         ? activeChildren
-                        : element.getChildren());
+                        : elementInstance.getChildren());
             }
         } else {
-            renderChildren(element, data, element.getChildren());
+            renderChildren(elementInstance, elementData, elementInstance.getChildren());
         }
 
-        if (element.isClickExpanded() && element.hasClickStateChildren())
-            renderClickStateChildren(element);
+        if (elementInstance.isClickExpanded() && elementInstance.hasClickStateChildren())
+            renderClickStateChildren(elementInstance);
 
         alphaScale = parentAlphaScale;
         hoverScope = parentHoverScope;
@@ -189,254 +206,286 @@ public class MenuRenderSystem extends SystemPackage {
 
     // Animation \\
 
-    private void applyAnimation(ElementInstance element, ElementAnimationStruct animation) {
-        animation.sample(currentMenu.getElapsed(), pose);
-        element.applyPose(pose);
-        alphaScale *= pose.getAlpha();
+    private void applyAnimation(ElementInstance elementInstance, ElementAnimationStruct elementAnimationStruct) {
+
+        elementAnimationStruct.sample(currentMenuInstance.getElapsed(), elementPoseStruct);
+        elementInstance.applyPose(elementPoseStruct);
+        alphaScale *= elementPoseStruct.getAlpha();
     }
 
     private void renderChildren(
-            ElementInstance parent,
-            ElementData data,
+            ElementInstance parentElementInstance,
+            ElementData elementData,
             ObjectArrayList<ElementInstance> children) {
 
         if (children.isEmpty())
             return;
 
-        if (data.isMask())
-            pushMask(parent);
+        if (elementData.isMask())
+            pushMask(parentElementInstance);
 
-        ElementType type = data.getType();
+        ElementType type = elementData.getType();
         StackDirection stack = type == ElementType.TOOLBAR
                 ? StackDirection.HORIZONTAL
-                : data.getStackDirection();
+                : elementData.getStackDirection();
 
         if (stack != StackDirection.NONE)
-            renderStacked(parent, children, stack);
+            renderStacked(parentElementInstance, children, stack);
         else
             for (int i = 0; i < children.size(); i++)
                 renderElement(children.get(i),
-                        parent.getComputedLeft(), parent.getComputedTop(),
-                        parent.getComputedW(), parent.getComputedH());
+                        parentElementInstance.getComputedLeft(), parentElementInstance.getComputedTop(),
+                        parentElementInstance.getComputedW(), parentElementInstance.getComputedH());
 
-        if (data.isMask())
+        if (elementData.isMask())
             popMask();
     }
 
-    // Active State Helpers \\
+    // Active State \\
 
-    private ElementInstance resolveActiveHoverRoot(ElementInstance element,
-            ElementStateStruct activeState) {
-        if (!activeState.hasMaster())
+    private ElementInstance resolveActiveHoverRoot(ElementInstance elementInstance,
+            ElementStateStruct activeElementStateStruct) {
+
+        if (!activeElementStateStruct.hasMaster())
             return null;
-        ElementHandle handle = element.getHandle();
-        if (activeState == handle.getHoverEnterState())
-            return element.getHoverEnterStateRoot();
-        if (activeState == handle.getHoverState())
-            return element.getHoverStateRoot();
-        if (activeState == handle.getHoverExitState())
-            return element.getHoverExitStateRoot();
+
+        ElementHandle elementHandle = elementInstance.getHandle();
+
+        if (activeElementStateStruct == elementHandle.getHoverEnterState())
+            return elementInstance.getHoverEnterStateRoot();
+
+        if (activeElementStateStruct == elementHandle.getHoverState())
+            return elementInstance.getHoverStateRoot();
+
+        if (activeElementStateStruct == elementHandle.getHoverExitState())
+            return elementInstance.getHoverExitStateRoot();
+
         return null;
     }
 
-    private ObjectArrayList<ElementInstance> resolveActiveHoverChildren(ElementInstance element,
-            ElementStateStruct activeState) {
-        ElementHandle handle = element.getHandle();
-        if (activeState == handle.getHoverEnterState())
-            return element.getHoverEnterStateChildren();
-        if (activeState == handle.getHoverState())
-            return element.getHoverStateChildren();
-        if (activeState == handle.getHoverExitState())
-            return element.getHoverExitStateChildren();
+    private ObjectArrayList<ElementInstance> resolveActiveHoverChildren(ElementInstance elementInstance,
+            ElementStateStruct activeElementStateStruct) {
+
+        ElementHandle elementHandle = elementInstance.getHandle();
+
+        if (activeElementStateStruct == elementHandle.getHoverEnterState())
+            return elementInstance.getHoverEnterStateChildren();
+
+        if (activeElementStateStruct == elementHandle.getHoverState())
+            return elementInstance.getHoverStateChildren();
+
+        if (activeElementStateStruct == elementHandle.getHoverExitState())
+            return elementInstance.getHoverExitStateChildren();
+
         return null;
     }
 
     // State Resolution \\
 
-    private ElementStateStruct resolveActiveState(ElementInstance element) {
-        ElementHandle handle = element.getHandle();
-        if (element.isClickExpanded() && handle.hasClickState())
-            return handle.getClickState();
-        if (element.hasActiveHoverState())
-            return element.getActiveHoverState();
+    private ElementStateStruct resolveActiveState(ElementInstance elementInstance) {
+
+        ElementHandle elementHandle = elementInstance.getHandle();
+
+        if (elementInstance.isClickExpanded() && elementHandle.hasClickState())
+            return elementHandle.getClickState();
+
+        if (elementInstance.hasActiveHoverState())
+            return elementInstance.getActiveHoverState();
+
         return null;
     }
 
-    private SpriteInstance resolveSprite(ElementInstance element, ElementStateStruct activeState) {
+    private SpriteInstance resolveSprite(ElementInstance elementInstance, ElementStateStruct activeElementStateStruct) {
 
-        if (activeState != null && activeState.hasSpriteOverride()) {
-            ElementHandle handle = element.getHandle();
-            SpriteInstance stateSprite = null;
-            if (element.isClickExpanded())
-                stateSprite = element.getClickSpriteInstance();
-            else if (activeState == handle.getHoverEnterState())
-                stateSprite = element.getHoverEnterSpriteInstance();
-            else if (activeState == handle.getHoverState())
-                stateSprite = element.getHoverSpriteInstance();
-            else if (activeState == handle.getHoverExitState())
-                stateSprite = element.getHoverExitSpriteInstance();
-            if (stateSprite != null)
-                return stateSprite;
+        if (activeElementStateStruct != null && activeElementStateStruct.hasSpriteOverride()) {
+            ElementHandle elementHandle = elementInstance.getHandle();
+            SpriteInstance stateSpriteInstance = null;
+
+            if (elementInstance.isClickExpanded())
+                stateSpriteInstance = elementInstance.getClickSpriteInstance();
+            else if (activeElementStateStruct == elementHandle.getHoverEnterState())
+                stateSpriteInstance = elementInstance.getHoverEnterSpriteInstance();
+            else if (activeElementStateStruct == elementHandle.getHoverState())
+                stateSpriteInstance = elementInstance.getHoverSpriteInstance();
+            else if (activeElementStateStruct == elementHandle.getHoverExitState())
+                stateSpriteInstance = elementInstance.getHoverExitSpriteInstance();
+
+            if (stateSpriteInstance != null)
+                return stateSpriteInstance;
         }
 
-        return element.hasSprite() ? element.getSpriteInstance() : null;
+        return elementInstance.hasSprite() ? elementInstance.getSpriteInstance() : null;
     }
 
-    private MenuColorStruct resolveColor(ElementInstance element, ElementStateStruct activeState) {
+    private MenuColorStruct resolveColor(ElementInstance elementInstance, ElementStateStruct activeElementStateStruct) {
 
-        if (activeState != null && activeState.hasColorOverride())
-            return activeState.getColorOverride();
+        if (activeElementStateStruct != null && activeElementStateStruct.hasColorOverride())
+            return activeElementStateStruct.getColorOverride();
 
-        ElementData data = element.getElementData();
+        ElementData elementData = elementInstance.getElementData();
 
-        if (data.hasHoverColor() && (element.isHovered() || element.isPointed()))
-            return data.getHoverColor();
+        if (elementData.hasHoverColor() && (elementInstance.isHovered() || elementInstance.isPointed()))
+            return elementData.getHoverColor();
 
-        if (data.hasParentHoverColor() && hoverScope)
-            return data.getParentHoverColor();
+        if (elementData.hasParentHoverColor() && hoverScope)
+            return elementData.getParentHoverColor();
 
-        return element.getColor();
+        return elementInstance.getColor();
     }
 
-    private LayoutStruct resolveLayout(ElementInstance element, ElementStateStruct activeState) {
-        if (activeState != null && activeState.hasLayoutOverride())
-            return activeState.getLayoutOverride();
-        if (element.getLayoutOverride() != null)
-            return element.getLayoutOverride();
-        return element.getElementData().getLayout();
+    private LayoutStruct resolveLayout(ElementInstance elementInstance, ElementStateStruct activeElementStateStruct) {
+
+        if (activeElementStateStruct != null && activeElementStateStruct.hasLayoutOverride())
+            return activeElementStateStruct.getLayoutOverride();
+
+        if (elementInstance.getLayoutOverride() != null)
+            return elementInstance.getLayoutOverride();
+
+        return elementInstance.getElementData().getLayout();
     }
 
     // Click State Children \\
 
-    private void renderClickStateChildren(ElementInstance element) {
+    private void renderClickStateChildren(ElementInstance elementInstance) {
 
-        float left = element.getComputedLeft();
-        float parentW = element.getComputedW();
-        float parentH = element.getComputedH();
-        float cursor = element.getComputedTop();
+        float left = elementInstance.getComputedLeft();
+        float parentW = elementInstance.getComputedW();
+        float parentH = elementInstance.getComputedH();
+        float cursor = elementInstance.getComputedTop();
         float totalH = 0f;
 
-        ObjectArrayList<ElementInstance> children = element.getClickStateChildren();
+        ObjectArrayList<ElementInstance> children = elementInstance.getClickStateChildren();
 
         for (int i = 0; i < children.size(); i++) {
 
-            ElementInstance child = children.get(i);
-            LayoutStruct layout = resolveLayout(child, resolveActiveState(child));
-            float childH = layout.resolveHeight(parentW, parentH);
+            ElementInstance childElementInstance = children.get(i);
+            LayoutStruct layoutStruct = resolveLayout(childElementInstance, resolveActiveState(childElementInstance));
+            float childH = layoutStruct.resolveHeight(parentW, parentH);
 
             cursor -= childH;
             totalH += childH;
-            renderStackedElement(child, left, cursor, parentW, parentH);
+            renderStackedElement(childElementInstance, left, cursor, parentW, parentH);
         }
 
-        element.setClickStateContentH(totalH);
+        elementInstance.setClickStateContentH(totalH);
     }
 
     // Stacked Rendering \\
 
     private void renderStacked(
-            ElementInstance parent,
+            ElementInstance parentElementInstance,
             ObjectArrayList<ElementInstance> children,
             StackDirection dir) {
 
         boolean vertical = dir == StackDirection.VERTICAL;
-        float parentW = parent.getComputedW();
-        float parentH = parent.getComputedH();
-        ElementData pData = parent.getElementData();
+        float parentW = parentElementInstance.getComputedW();
+        float parentH = parentElementInstance.getComputedH();
+        ElementData pElementData = parentElementInstance.getElementData();
 
-        float spacing = pData.getSpacing() != null
-                ? pData.getSpacing().resolve(vertical ? parentH : parentW)
+        float spacing = pElementData.getSpacing() != null
+                ? pElementData.getSpacing().resolve(vertical ? parentH : parentW)
                 : 0f;
 
         float cursor = vertical
-                ? parent.getComputedTop() + parent.getComputedH() + parent.getScrollY()
-                : parent.getComputedLeft() - parent.getScrollX();
+                ? parentElementInstance.getComputedTop() + parentElementInstance.getComputedH()
+                        + parentElementInstance.getScrollY()
+                : parentElementInstance.getComputedLeft() - parentElementInstance.getScrollX();
 
         float contentSize = 0f;
 
         for (int i = 0; i < children.size(); i++) {
 
-            ElementInstance child = children.get(i);
-            LayoutStruct layout = resolveLayout(child, resolveActiveState(child));
+            ElementInstance childElementInstance = children.get(i);
+            LayoutStruct layoutStruct = resolveLayout(childElementInstance, resolveActiveState(childElementInstance));
 
             if (vertical) {
 
-                float childH = layout.resolveHeight(parentW, parentH);
+                float childH = layoutStruct.resolveHeight(parentW, parentH);
 
                 cursor -= childH;
-                renderStackedElement(child, parent.getComputedLeft(), cursor, parentW, parentH);
-                contentSize += child.getComputedH() + (i < children.size() - 1 ? spacing : 0f);
+                renderStackedElement(childElementInstance, parentElementInstance.getComputedLeft(), cursor, parentW,
+                        parentH);
+                contentSize += childElementInstance.getComputedH() + (i < children.size() - 1 ? spacing : 0f);
                 cursor -= spacing;
             } else {
 
-                renderStackedElement(child, cursor, parent.getComputedTop(), parentW, parentH);
-                float childW = child.getComputedW();
+                renderStackedElement(childElementInstance, cursor, parentElementInstance.getComputedTop(), parentW,
+                        parentH);
+
+                float childW = childElementInstance.getComputedW();
+
                 contentSize += childW + (i < children.size() - 1 ? spacing : 0f);
                 cursor += childW + spacing;
             }
         }
 
         if (vertical)
-            parent.setContentH(contentSize);
+            parentElementInstance.setContentH(contentSize);
         else
-            parent.setContentW(contentSize);
+            parentElementInstance.setContentW(contentSize);
     }
 
     // Render Calls \\
 
-    private void pushSpriteRenderCall(ElementInstance element, SpriteInstance sprite, MenuColorStruct color) {
+    private void pushSpriteRenderCall(
+            ElementInstance elementInstance,
+            SpriteInstance spriteInstance,
+            MenuColorStruct menuColorStruct) {
 
-        Vector4 tint = resolveTint(color, EngineSetting.SPRITE_DEFAULT_COLOR);
+        Vector4 tint = resolveTint(menuColorStruct, MenuSetting.SPRITE_DEFAULT_COLOR);
 
         if (tint.w <= EngineSetting.COLOR_CHANNEL_MIN)
             return;
 
-        sprite.setColor(tint);
-        sprite.getModelInstance().getMaterial().setUniform(EngineSetting.UNIFORM_TRANSFORM, element.getTransform());
-        renderManager.pushRenderCall(sprite.getModelInstance(),
-                targetFbo, 0, currentMask(), currentWindow);
+        spriteInstance.setColor(tint);
+        spriteInstance.getModelInstance().getMaterial()
+                .setUniform(MenuSetting.UNIFORM_TRANSFORM, elementInstance.getTransform());
+        renderManager.pushRenderCall(spriteInstance.getModelInstance(),
+                targetFboFBOInstance, 0, currentMask(), currentWindowInstance);
     }
 
     private void pushFontRenderCall(
-            ElementInstance element,
-            ElementStateStruct activeState,
-            MenuColorStruct color) {
+            ElementInstance elementInstance,
+            ElementStateStruct activeElementStateStruct,
+            MenuColorStruct menuColorStruct) {
 
-        FontInstance font = element.getFontInstance();
-        ElementData data = element.getElementData();
+        FontInstance fontInstance = elementInstance.getFontInstance();
+        ElementData elementData = elementInstance.getElementData();
 
-        Vector4 tint = resolveTint(color, EngineSetting.FONT_DEFAULT_COLOR);
-        font.setColor(tint.x, tint.y, tint.z, tint.w);
+        Vector4 tint = resolveTint(menuColorStruct, MenuSetting.FONT_DEFAULT_COLOR);
 
-        String text = activeState != null && activeState.getTextOverride() != null
-                ? activeState.getTextOverride()
-                : element.getText();
+        fontInstance.setColor(tint.x, tint.y, tint.z, tint.w);
+
+        String text = activeElementStateStruct != null && activeElementStateStruct.getTextOverride() != null
+                ? activeElementStateStruct.getTextOverride()
+                : elementInstance.getText();
 
         if (text != null)
-            font.setText(text);
+            fontInstance.setText(text);
 
-        float rasterPixelSize = font.getHandle().getRasterPixelSize();
-        float scale = resolveTextScale(element, font, data, rasterPixelSize);
-        fitTextWidth(element, font, scale);
-        font.setFontSize(scale * rasterPixelSize);
+        float rasterPixelSize = fontInstance.getHandle().getRasterPixelSize();
+        float scale = resolveTextScale(elementInstance, fontInstance, elementData, rasterPixelSize);
 
-        if (!font.hasGlyphs())
+        fitTextWidth(elementInstance, fontInstance, scale);
+        fontInstance.setFontSize(scale * rasterPixelSize);
+
+        if (!fontInstance.hasGlyphs())
             return;
 
-        float x = resolveTextX(element, data.getTextAlign(), font.getTextWidth() * scale);
-        float y = element.getComputedTop()
-                + (element.getComputedH() - font.getTextHeight() * scale) * 0.5f
-                - font.getTextBottom() * scale;
+        float x = resolveTextX(elementInstance, elementData.getTextAlign(), fontInstance.getTextWidth() * scale);
+        float y = elementInstance.getComputedTop()
+                + (elementInstance.getComputedH() - fontInstance.getTextHeight() * scale) * EngineSetting.HALF
+                - fontInstance.getTextBottom() * scale;
 
-        fontRenderSystem.submit(font, x, y, scale, currentMask(), targetFbo, currentWindow);
+        fontRenderSystem.submit(fontInstance, x, y, scale, currentMask(), targetFboFBOInstance, currentWindowInstance);
     }
 
     // Color \\
 
-    private Vector4 resolveTint(MenuColorStruct color, Color fallback) {
+    private Vector4 resolveTint(MenuColorStruct menuColorStruct, Color fallback) {
 
-        if (color != null)
-            color.resolve(settings, resolvedColor);
+        if (menuColorStruct != null)
+            menuColorStruct.resolve(settings, resolvedColor);
         else
             resolvedColor.set(fallback.r, fallback.g, fallback.b, fallback.a);
 
@@ -447,73 +496,74 @@ public class MenuRenderSystem extends SystemPackage {
 
     // Text Fit \\
 
-    // Text shrinks to fit its element down to the smallest size Settings allows, so it is never drawn unreadable
-
     private float resolveTextScale(
-            ElementInstance element,
-            FontInstance font,
-            ElementData data,
+            ElementInstance elementInstance,
+            FontInstance fontInstance,
+            ElementData elementData,
             float rasterPixelSize) {
 
         if (rasterPixelSize <= 0f)
             return 1f;
 
-        float targetFontSize = Math.max(1f, data.getFontSize().resolve(element.getComputedH()));
+        float targetFontSize = Math.max(1f, elementData.getFontSize().resolve(elementInstance.getComputedH()));
         float scale = targetFontSize / rasterPixelSize;
 
-        float availableW = resolveTextWidth(element);
-        float availableH = element.getComputedH() - EngineSetting.FONT_FIT_PADDING_Y_PIXELS * 2f;
+        float availableW = resolveTextWidth(elementInstance);
+        float availableH =
+                elementInstance.getComputedH()
+                - MenuSetting.FONT_FIT_PADDING_Y_PIXELS * MenuSetting.FONT_FIT_PADDED_SIDES;
 
-        if (font.getWholeTextWidth() > 0f && availableW > 0f)
-            scale = Math.min(scale, availableW / font.getWholeTextWidth());
+        if (fontInstance.getWholeTextWidth() > 0f && availableW > 0f)
+            scale = Math.min(scale, availableW / fontInstance.getWholeTextWidth());
 
-        if (font.getTextHeight() > 0f && availableH > 0f)
-            scale = Math.min(scale, availableH / font.getTextHeight());
+        if (fontInstance.getTextHeight() > 0f && availableH > 0f)
+            scale = Math.min(scale, availableH / fontInstance.getTextHeight());
 
         return Math.max(scale, settings.minTextSize / rasterPixelSize);
     }
 
-    // Text too wide at the smallest readable size is cut behind an ellipsis, never shrunk further
-    private void fitTextWidth(ElementInstance element, FontInstance font, float scale) {
+    private void fitTextWidth(ElementInstance elementInstance, FontInstance fontInstance, float scale) {
 
-        float availableW = resolveTextWidth(element);
+        float availableW = resolveTextWidth(elementInstance);
 
-        font.fitWidth(availableW > 0f ? availableW / scale : Float.POSITIVE_INFINITY);
+        fontInstance.fitWidth(availableW > 0f ? availableW / scale : Float.POSITIVE_INFINITY);
     }
 
-    private float resolveTextWidth(ElementInstance element) {
-        return element.getComputedW() - EngineSetting.FONT_FIT_PADDING_X_PIXELS * 2f;
+    private float resolveTextWidth(ElementInstance elementInstance) {
+        return elementInstance.getComputedW()
+                - MenuSetting.FONT_FIT_PADDING_X_PIXELS * MenuSetting.FONT_FIT_PADDED_SIDES;
     }
 
-    private float resolveTextX(ElementInstance element, TextAlign align, float scaledW) {
+    private float resolveTextX(ElementInstance elementInstance, TextAlign align, float scaledW) {
 
-        float left = element.getComputedLeft();
-        float width = element.getComputedW();
+        float left = elementInstance.getComputedLeft();
+        float width = elementInstance.getComputedW();
 
         if (align == TextAlign.LEFT)
-            return left + EngineSetting.FONT_FIT_PADDING_X_PIXELS;
+            return left + MenuSetting.FONT_FIT_PADDING_X_PIXELS;
 
         if (align == TextAlign.RIGHT)
-            return left + width - EngineSetting.FONT_FIT_PADDING_X_PIXELS - scaledW;
+            return left + width - MenuSetting.FONT_FIT_PADDING_X_PIXELS - scaledW;
 
-        return left + (width - scaledW) * 0.5f;
+        return left + (width - scaledW) * EngineSetting.HALF;
     }
 
     // Mask \\
 
-    private void pushMask(ElementInstance element) {
+    private void pushMask(ElementInstance elementInstance) {
 
-        int x = (int) element.getComputedLeft();
-        int y = (int) element.getComputedTop();
-        int w = (int) element.getComputedW();
-        int h = (int) element.getComputedH();
+        int x = (int) elementInstance.getComputedLeft();
+        int y = (int) elementInstance.getComputedTop();
+        int w = (int) elementInstance.getComputedW();
+        int h = (int) elementInstance.getComputedH();
 
         if (maskDepth > 0) {
-            MaskStruct prev = maskPool[maskDepth - 1];
-            int ix = Math.max(x, prev.getX());
-            int iy = Math.max(y, prev.getY());
-            int ix2 = Math.min(x + w, prev.getX() + prev.getW());
-            int iy2 = Math.min(y + h, prev.getY() + prev.getH());
+            MaskStruct prevMaskStruct = maskPool[maskDepth - 1];
+            int ix = Math.max(x, prevMaskStruct.getX());
+            int iy = Math.max(y, prevMaskStruct.getY());
+            int ix2 = Math.min(x + w, prevMaskStruct.getX() + prevMaskStruct.getW());
+            int iy2 = Math.min(y + h, prevMaskStruct.getY() + prevMaskStruct.getH());
+
             x = ix;
             y = iy;
             w = Math.max(0, ix2 - ix);
@@ -532,9 +582,9 @@ public class MenuRenderSystem extends SystemPackage {
         return maskDepth == 0 ? null : maskPool[maskDepth - 1];
     }
 
-    // Cleanup \\
+    // Release \\
 
-    public void releaseWindow(WindowInstance window) {
-        fontRenderSystem.removeWindow(window.getWindowID());
+    public void releaseWindow(WindowInstance windowInstance) {
+        fontRenderSystem.removeWindow(windowInstance.getWindowID());
     }
 }

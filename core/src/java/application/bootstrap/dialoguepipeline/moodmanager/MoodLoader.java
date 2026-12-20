@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.moodmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.mood.MoodHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,20 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class MoodLoader extends LoaderPackage {
 
     /*
-     * Scans the mood ARPG directory and loads every mood into MoodManager. Each
-     * mood's name is mapped to its file during scan, so a name asked for before
-     * the bootstrap batch reaches it loads its file on demand.
+     * Scans the mood ARPG directory and loads every mood into MoodManager. Each mood's name is mapped to its file
+     * during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private MoodManager moodManager;
-    private MoodBuilder internalBuilder;
+    private MoodBuilder internalMoodBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> moodName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +46,7 @@ class MoodLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(MoodBuilder.class);
+        this.internalMoodBuilder = create(MoodBuilder.class);
     }
 
     @Override
@@ -54,24 +54,12 @@ class MoodLoader extends LoaderPackage {
         this.moodManager = get(MoodManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct moodArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "moods");
-
-        for (int i = 0; i < moodArray.size(); i++) {
-            ArpgObjectStruct moodArpg = moodArray.get(i).getAsObject();
-            moodName2File.put(ArpgUtility.validateString(moodArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<MoodHandle> moods = internalBuilder.build(file);
+        ObjectArrayList<MoodHandle> moods = internalMoodBuilder.build(file);
 
         for (int i = 0; i < moods.size(); i++)
             moodManager.addMoodHandle(moods.get(i));
@@ -87,5 +75,19 @@ class MoodLoader extends LoaderPackage {
             throwException("On-demand mood load failed — no file found for: \"" + moodName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct moodArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.MOOD_KEY_MOODS);
+
+        for (int i = 0; i < moodArray.size(); i++) {
+            ArpgObjectStruct moodArpg = moodArray.get(i).getAsObject();
+
+            moodName2File.put(ArpgUtility.validateString(moodArpg, DialogueSetting.MOOD_KEY_NAME), file);
+        }
     }
 }

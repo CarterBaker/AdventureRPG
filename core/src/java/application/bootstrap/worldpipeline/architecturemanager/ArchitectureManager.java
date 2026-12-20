@@ -117,21 +117,6 @@ public class ArchitectureManager extends ManagerPackage {
         return architectureHandle;
     }
 
-    public short getArchitectureIDFromArchitectureName(String architectureName) {
-        return getArchitectureHandleFromArchitectureName(architectureName).getArchitectureID();
-    }
-
-    public ArchitectureHandle getArchitectureHandleFromArchitectureID(short architectureID) {
-
-        ArchitectureHandle architectureHandle = RegistryUtility.getHandle(architectureID2ArchitectureHandle,
-                architectureID);
-
-        if (architectureHandle == null)
-            throwException("No handle registered for architecture ID: " + architectureID);
-
-        return architectureHandle;
-    }
-
     public ObjectArrayList<ArchitectureHandle> getArchitectureHandles() {
         return architectureHandles;
     }

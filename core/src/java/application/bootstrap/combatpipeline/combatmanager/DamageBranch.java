@@ -83,9 +83,9 @@ class DamageBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.hitCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_HIT);
-        this.guardCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_GUARD);
-        this.defeatCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_DEFEAT);
+        this.hitCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_HIT);
+        this.guardCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_GUARD);
+        this.defeatCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_DEFEAT);
     }
 
     // Damage \\
@@ -143,7 +143,7 @@ class DamageBranch extends BranchPackage {
         knockBack(targetEntityInstance, direction, passed);
         soundCueManager.playCueAt(
                 guarded > 0f ? guardCueID : hitCueID,
-                Math.min(1f, EngineSetting.SOUND_HIT_VOLUME_MIN + share),
+                Math.min(1f, CombatSetting.SOUND_HIT_VOLUME_MIN + share),
                 targetEntityInstance.getWorldHandle(),
                 targetEntityInstance.getWorldPositionStruct());
 

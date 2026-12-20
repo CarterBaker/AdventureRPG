@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.verdictmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,21 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class VerdictLoader extends LoaderPackage {
 
     /*
-     * Scans the verdict ARPG directory and loads every verdict into
-     * VerdictManager. Each verdict's name is mapped to its file during scan, so a
-     * name asked for before the bootstrap batch reaches it loads its file on
-     * demand.
+     * Scans the verdict ARPG directory and loads every verdict into VerdictManager. Each verdict's name is mapped to
+     * its file during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private VerdictManager verdictManager;
-    private VerdictBuilder internalBuilder;
+    private VerdictBuilder internalVerdictBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> verdictName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +46,7 @@ class VerdictLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(VerdictBuilder.class);
+        this.internalVerdictBuilder = create(VerdictBuilder.class);
     }
 
     @Override
@@ -55,24 +54,12 @@ class VerdictLoader extends LoaderPackage {
         this.verdictManager = get(VerdictManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct verdictArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "verdicts");
-
-        for (int i = 0; i < verdictArray.size(); i++) {
-            ArpgObjectStruct verdictArpg = verdictArray.get(i).getAsObject();
-            verdictName2File.put(ArpgUtility.validateString(verdictArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<VerdictHandle> verdicts = internalBuilder.build(file);
+        ObjectArrayList<VerdictHandle> verdicts = internalVerdictBuilder.build(file);
 
         for (int i = 0; i < verdicts.size(); i++)
             verdictManager.addVerdictHandle(verdicts.get(i));
@@ -88,5 +75,19 @@ class VerdictLoader extends LoaderPackage {
             throwException("On-demand verdict load failed — no file found for: \"" + verdictName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct verdictArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.VERDICT_KEY_VERDICTS);
+
+        for (int i = 0; i < verdictArray.size(); i++) {
+            ArpgObjectStruct verdictArpg = verdictArray.get(i).getAsObject();
+
+            verdictName2File.put(ArpgUtility.validateString(verdictArpg, DialogueSetting.VERDICT_KEY_NAME), file);
+        }
     }
 }

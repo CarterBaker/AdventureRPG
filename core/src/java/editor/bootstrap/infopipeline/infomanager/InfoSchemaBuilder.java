@@ -2,6 +2,7 @@ package editor.bootstrap.infopipeline.infomanager;
 
 import java.io.File;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoLocalStepStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRecordStruct;
@@ -13,7 +14,6 @@ import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.bootstrap.infopipeline.util.InfoLocalStep;
 import editor.bootstrap.infopipeline.util.InfoReferenceKind;
 import editor.bootstrap.infopipeline.util.InfoResourceNaming;
-import editor.runtime.EditorSetting;
 import engine.root.BuilderPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -54,18 +54,20 @@ class InfoSchemaBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
 
-        String tabName = ArpgUtility.validateString(arpg, "tab");
-        int order = ArpgUtility.getInt(arpg, "order", 0);
-        String directory = ArpgUtility.validateString(arpg, "directory");
-        String entriesKey = ArpgUtility.getString(arpg, "entries", null);
-        String nameField = entriesKey != null ? ArpgUtility.validateString(arpg, "name_field") : null;
-        String defaultFile = entriesKey != null ? ArpgUtility.validateString(arpg, "default_file") : null;
+        String tabName = ArpgUtility.validateString(arpg, InfoSetting.INFO_SCHEMA_KEY_TAB);
+        int order = ArpgUtility.getInt(arpg, InfoSetting.INFO_SCHEMA_KEY_ORDER, 0);
+        String directory = ArpgUtility.validateString(arpg, InfoSetting.INFO_SCHEMA_KEY_DIRECTORY);
+        String entriesKey = ArpgUtility.getString(arpg, InfoSetting.INFO_SCHEMA_KEY_ENTRIES, null);
+        String nameField =
+                entriesKey != null ? ArpgUtility.validateString(arpg, InfoSetting.INFO_SCHEMA_KEY_NAME_FIELD) : null;
+        String defaultFile =
+                entriesKey != null ? ArpgUtility.validateString(arpg, InfoSetting.INFO_SCHEMA_KEY_DEFAULT_FILE) : null;
         boolean referencedByName = parseReferenceForm(arpg, entriesKey != null, schemaName);
         ObjectArrayList<String> requiredNames = parseStrings(
-                arpg, "required_names", "Info schema '" + schemaName + "'");
-        boolean fixedEntries = ArpgUtility.getBoolean(arpg, "fixed_entries", false);
+                arpg, InfoSetting.INFO_SCHEMA_KEY_REQUIRED_NAMES, describeSchema(schemaName));
+        boolean fixedEntries = ArpgUtility.getBoolean(arpg, InfoSetting.INFO_SCHEMA_KEY_FIXED_ENTRIES, false);
 
-        InfoFieldStruct rootField = new InfoFieldStruct(
+        InfoFieldStruct rootInfoFieldStruct = new InfoFieldStruct(
                 null,
                 InfoFieldType.OBJECT,
                 true,
@@ -76,26 +78,28 @@ class InfoSchemaBuilder extends BuilderPackage {
                 null,
                 null,
                 createOpenRule(),
-                parseFields(ArpgUtility.validateArray(arpg, "fields"), true, false, schemaName),
+                parseFields(ArpgUtility.validateArray(arpg, InfoSetting.INFO_SCHEMA_KEY_FIELDS), true, false,
+                schemaName),
                 null,
                 0);
 
-        if (nameField != null && !isRequiredString(rootField.findField(nameField)))
+        if (nameField != null && !isRequiredString(rootInfoFieldStruct.findField(nameField)))
             throwException("Info schema '" + schemaName + "' must declare its name field '" + nameField
                     + "' as a required string.");
 
-        if (nameField != null && rootField.findField(nameField).isUnique())
+        if (nameField != null && rootInfoFieldStruct.findField(nameField).isUnique())
             throwException("Info schema '" + schemaName + "' marks its name field '" + nameField
                     + "' unique; entry names are unique already.");
 
-        verifyLocalReferences(rootField, rootField, schemaName);
-        verifyEntryRules(rootField, rootField, entriesKey == null, schemaName);
+        verifyLocalReferences(rootInfoFieldStruct, rootInfoFieldStruct, schemaName);
+        verifyEntryRules(rootInfoFieldStruct, rootInfoFieldStruct, entriesKey == null, schemaName);
 
         ObjectArrayList<String> referencedSchemaNames = new ObjectArrayList<>();
         ObjectArrayList<String> referencedDirectories = new ObjectArrayList<>();
-        collectDependencies(rootField, referencedSchemaNames, referencedDirectories);
 
-        InfoSchemaData schemaData = new InfoSchemaData(
+        collectDependencies(rootInfoFieldStruct, referencedSchemaNames, referencedDirectories);
+
+        InfoSchemaData infoSchemaData = new InfoSchemaData(
                 schemaName,
                 tabName,
                 order,
@@ -106,34 +110,35 @@ class InfoSchemaBuilder extends BuilderPackage {
                 referencedByName,
                 requiredNames,
                 fixedEntries,
-                rootField,
-                collectUniqueKeys(rootField),
+                rootInfoFieldStruct,
+                collectUniqueKeys(rootInfoFieldStruct),
                 referencedSchemaNames,
                 referencedDirectories);
 
-        InfoSchemaHandle schemaHandle = create(InfoSchemaHandle.class);
-        schemaHandle.constructor(schemaData);
+        InfoSchemaHandle infoSchemaHandle = create(InfoSchemaHandle.class);
 
-        return schemaHandle;
+        infoSchemaHandle.constructor(infoSchemaData);
+
+        return infoSchemaHandle;
     }
 
     private boolean parseReferenceForm(ArpgObjectStruct arpg, boolean arrayLayout, String schemaName) {
 
         String referenceForm = ArpgUtility.getString(
-                arpg, "reference_form", EditorSetting.INFO_REFERENCE_FORM_PATH);
+                arpg, InfoSetting.INFO_SCHEMA_KEY_REFERENCE_FORM, InfoSetting.INFO_REFERENCE_FORM_PATH);
 
-        if (!referenceForm.equals(EditorSetting.INFO_REFERENCE_FORM_PATH)
-                && !referenceForm.equals(EditorSetting.INFO_REFERENCE_FORM_NAME))
+        if (!referenceForm.equals(InfoSetting.INFO_REFERENCE_FORM_PATH)
+                && !referenceForm.equals(InfoSetting.INFO_REFERENCE_FORM_NAME))
             throwException("Info schema '" + schemaName + "' has unknown reference form '" + referenceForm
-                    + "'; use '" + EditorSetting.INFO_REFERENCE_FORM_PATH + "' or '"
-                    + EditorSetting.INFO_REFERENCE_FORM_NAME + "'.");
+                    + "'; use '" + InfoSetting.INFO_REFERENCE_FORM_PATH + "' or '"
+                    + InfoSetting.INFO_REFERENCE_FORM_NAME + "'.");
 
-        boolean referencedByName = referenceForm.equals(EditorSetting.INFO_REFERENCE_FORM_NAME);
+        boolean referencedByName = referenceForm.equals(InfoSetting.INFO_REFERENCE_FORM_NAME);
 
         if (referencedByName && !arrayLayout)
             throwException("Info schema '" + schemaName + "' keeps one entry per file, so its entries are "
                     + "referenced by their file and cannot use the reference form '"
-                    + EditorSetting.INFO_REFERENCE_FORM_NAME + "'.");
+                    + InfoSetting.INFO_REFERENCE_FORM_NAME + "'.");
 
         return referencedByName;
     }
@@ -150,17 +155,19 @@ class InfoSchemaBuilder extends BuilderPackage {
 
         for (int i = 0; i < fieldsArpg.size(); i++) {
 
-            InfoFieldStruct field = parseField(fieldsArpg.get(i).getAsObject(), true, topLevel, inArray, schemaName);
+            InfoFieldStruct infoFieldStruct =
+                    parseField(fieldsArpg.get(i).getAsObject(), true, topLevel, inArray, schemaName);
 
             for (int j = 0; j < fields.size(); j++)
-                if (fields.get(j).getKey().equals(field.getKey()))
-                    throwException("Info schema '" + schemaName + "' declares field '" + field.getKey()
+                if (fields.get(j).getKey().equals(infoFieldStruct.getKey()))
+                    throwException("Info schema '" + schemaName + "' declares field '" + infoFieldStruct.getKey()
                             + "' twice in one object.");
 
-            fields.add(field);
+            fields.add(infoFieldStruct);
         }
 
         verifySiblings(fields, schemaName);
+
         return fields;
     }
 
@@ -171,35 +178,37 @@ class InfoSchemaBuilder extends BuilderPackage {
             boolean inArray,
             String schemaName) {
 
-        String key = keyed ? ArpgUtility.validateString(fieldArpg, "key") : null;
-        String typeName = ArpgUtility.validateString(fieldArpg, "type");
+        String key = keyed ? ArpgUtility.validateString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_KEY) : null;
+        String typeName = ArpgUtility.validateString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_TYPE);
         InfoFieldType type = InfoFieldType.fromSchemaName(typeName);
 
         if (type == null)
             throwException("Info schema '" + schemaName + "' field '" + key + "' has unknown type '"
                     + typeName + "'.");
 
-        boolean required = ArpgUtility.getBoolean(fieldArpg, "required", false);
-        boolean unique = ArpgUtility.getBoolean(fieldArpg, "unique", false);
-        boolean distinct = ArpgUtility.getBoolean(fieldArpg, "distinct", false);
+        boolean required = ArpgUtility.getBoolean(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_REQUIRED, false);
+        boolean unique = ArpgUtility.getBoolean(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_UNIQUE, false);
+        boolean distinct = ArpgUtility.getBoolean(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_DISTINCT, false);
         ObjectArrayList<String> values = type == InfoFieldType.ENUM
                 ? parseValues(fieldArpg, key, schemaName)
                 : new ObjectArrayList<>();
-        InfoReferenceStruct reference = parseReference(fieldArpg, type, key, schemaName);
-        InfoReferenceStruct keyReference = parseKeyReference(fieldArpg, type, key, schemaName);
-        InfoRuleStruct rule = parseRule(fieldArpg, type, key, schemaName);
+        InfoReferenceStruct infoReferenceStruct = parseReference(fieldArpg, type, key, schemaName);
+        InfoReferenceStruct keyInfoReferenceStruct = parseKeyReference(fieldArpg, type, key, schemaName);
+        InfoRuleStruct infoRuleStruct = parseRule(fieldArpg, type, key, schemaName);
         ObjectArrayList<InfoFieldStruct> fields = type == InfoFieldType.OBJECT
-                ? parseFields(ArpgUtility.validateArray(fieldArpg, "fields"), false, inArray, schemaName)
+                ? parseFields(ArpgUtility.validateArray(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_FIELDS), false, inArray,
+                        schemaName)
                 : new ObjectArrayList<>();
-        InfoFieldStruct element = type == InfoFieldType.ARRAY || type == InfoFieldType.MAP
+        InfoFieldStruct elementInfoFieldStruct = type == InfoFieldType.ARRAY || type == InfoFieldType.MAP
                 ? parseField(
-                        ArpgUtility.validateObject(fieldArpg, "element"),
+                        ArpgUtility.validateObject(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ELEMENT),
                         false,
                         false,
                         type == InfoFieldType.ARRAY || inArray,
                         schemaName)
                 : null;
-        int length = type == InfoFieldType.ARRAY ? ArpgUtility.getInt(fieldArpg, "length", 0) : 0;
+        int length =
+                type == InfoFieldType.ARRAY ? ArpgUtility.getInt(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_LENGTH, 0) : 0;
         ArpgElementStruct defaultValue = type.isGroup() ? null : parseDefault(fieldArpg, type, values, key, schemaName);
 
         if (length < 0)
@@ -214,26 +223,28 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + "' is marked distinct, but only a primitive field inside an array element can be.");
 
         if (defaultValue != null && defaultValue.isValue() && defaultValue.getAsValue().isNumber()
-                && (!rule.isWithinBounds(defaultValue.getAsDouble()) || !rule.isOneOf(defaultValue.getAsDouble())))
+                && (!infoRuleStruct.isWithinBounds(defaultValue.getAsDouble())
+                        || !infoRuleStruct.isOneOf(defaultValue.getAsDouble())))
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' has a default outside its own bounds.");
 
-        if (rule.hasRecord() && element.getType() != InfoFieldType.INT)
+        if (infoRuleStruct.hasRecord() && elementInfoFieldStruct.getType() != InfoFieldType.INT)
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' reads as records, but only an array of int values can.");
 
-        if (rule.hasAscendingFrom() && !inArray)
+        if (infoRuleStruct.hasAscendingFrom() && !inArray)
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' climbs from one element to the next, but only a field inside an array element can.");
 
         return new InfoFieldStruct(
-                key, type, required, unique, distinct, defaultValue, values, reference, keyReference, rule,
-                fields, element, length);
+                key, type, required, unique, distinct, defaultValue, values, infoReferenceStruct,
+                keyInfoReferenceStruct, infoRuleStruct,
+                fields, elementInfoFieldStruct, length);
     }
 
     private ObjectArrayList<String> parseValues(ArpgObjectStruct fieldArpg, String key, String schemaName) {
 
-        ArpgArrayStruct valuesArpg = ArpgUtility.validateArray(fieldArpg, "values");
+        ArpgArrayStruct valuesArpg = ArpgUtility.validateArray(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_VALUES);
         ObjectArrayList<String> values = new ObjectArrayList<>(valuesArpg.size());
 
         for (int i = 0; i < valuesArpg.size(); i++)
@@ -252,8 +263,8 @@ class InfoSchemaBuilder extends BuilderPackage {
             String key,
             String schemaName) {
 
-        ArpgElementStruct defaultValue = fieldArpg.has("default")
-                ? fieldArpg.get("default").deepCopy()
+        ArpgElementStruct defaultValue = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_DEFAULT)
+                ? fieldArpg.get(InfoSetting.INFO_SCHEMA_KEY_DEFAULT).deepCopy()
                 : createEmptyValue(type, values);
 
         if (!type.accepts(defaultValue))
@@ -268,7 +279,6 @@ class InfoSchemaBuilder extends BuilderPackage {
     }
 
     private ArpgElementStruct createEmptyValue(InfoFieldType type, ObjectArrayList<String> values) {
-
         return switch (type) {
             case STRING -> new ArpgValueStruct("");
             case INT -> new ArpgValueStruct(0);
@@ -283,34 +293,41 @@ class InfoSchemaBuilder extends BuilderPackage {
 
     private InfoRuleStruct parseRule(ArpgObjectStruct fieldArpg, InfoFieldType type, String key, String schemaName) {
 
-        if ((fieldArpg.has("min") && fieldArpg.has("above")) || (fieldArpg.has("max") && fieldArpg.has("below")))
+        if ((fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_MIN) && fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_ABOVE))
+                || (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_MAX) && fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_BELOW)))
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' declares an inclusive and an exclusive bound on the same side.");
 
-        boolean minExclusive = fieldArpg.has("above");
-        boolean maxExclusive = fieldArpg.has("below");
+        boolean minExclusive = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_ABOVE);
+        boolean maxExclusive = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_BELOW);
         double min = parseBound(
-                fieldArpg, minExclusive ? "above" : "min", Double.NEGATIVE_INFINITY, type, key, schemaName);
+                fieldArpg, minExclusive ? InfoSetting.INFO_SCHEMA_KEY_ABOVE : InfoSetting.INFO_SCHEMA_KEY_MIN,
+                Double.NEGATIVE_INFINITY, type, key, schemaName);
         double max = parseBound(
-                fieldArpg, maxExclusive ? "below" : "max", Double.POSITIVE_INFINITY, type, key, schemaName);
-        String atLeastField = ArpgUtility.getString(fieldArpg, "at_least_field", null);
-        DoubleArrayList oneOf = parseNumbers(fieldArpg, "one_of", type, key, schemaName);
-        String indexInto = ArpgUtility.getString(fieldArpg, "index_into", null);
-        double ascendingFrom = parseBound(fieldArpg, "ascending_from", Double.NaN, type, key, schemaName);
-        int minCount = ArpgUtility.getInt(fieldArpg, "min_count", 0);
-        int maxCount = ArpgUtility.getInt(fieldArpg, "max_count", Integer.MAX_VALUE);
-        InfoRecordStruct record = fieldArpg.has("record")
-                ? parseRecord(ArpgUtility.validateObject(fieldArpg, "record"), key, schemaName)
+                fieldArpg, maxExclusive ? InfoSetting.INFO_SCHEMA_KEY_BELOW : InfoSetting.INFO_SCHEMA_KEY_MAX,
+                Double.POSITIVE_INFINITY, type, key, schemaName);
+        String atLeastField = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_AT_LEAST_FIELD, null);
+        DoubleArrayList oneOf = parseNumbers(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ONE_OF, type, key, schemaName);
+        String indexInto = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_INDEX_INTO, null);
+        double ascendingFrom =
+                parseBound(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ASCENDING_FROM, Double.NaN, type, key, schemaName);
+        int minCount = ArpgUtility.getInt(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_MIN_COUNT, 0);
+        int maxCount = ArpgUtility.getInt(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_MAX_COUNT, Integer.MAX_VALUE);
+        InfoRecordStruct infoRecordStruct = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_RECORD)
+                ? parseRecord(ArpgUtility.validateObject(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_RECORD), key,
+                        schemaName)
                 : null;
-        boolean acyclic = ArpgUtility.getBoolean(fieldArpg, "acyclic", false);
-        String requiredUnless = ArpgUtility.getString(fieldArpg, "required_unless", null);
-        String conflictsWith = ArpgUtility.getString(fieldArpg, "conflicts_with", null);
-        ArpgObjectStruct requiredWhenArpg = fieldArpg.has("required_when")
-                ? ArpgUtility.validateObject(fieldArpg, "required_when")
+        boolean acyclic = ArpgUtility.getBoolean(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ACYCLIC, false);
+        String requiredUnless = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_REQUIRED_UNLESS, null);
+        String conflictsWith = ArpgUtility.getString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_CONFLICTS_WITH, null);
+        ArpgObjectStruct requiredWhenArpg = fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_REQUIRED_WHEN)
+                ? ArpgUtility.validateObject(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_REQUIRED_WHEN)
                 : null;
-        String requiredWhenKey = requiredWhenArpg != null ? ArpgUtility.validateString(requiredWhenArpg, "key") : null;
+        String requiredWhenKey =
+                requiredWhenArpg != null
+                ? ArpgUtility.validateString(requiredWhenArpg, InfoSetting.INFO_SCHEMA_KEY_KEY) : null;
         ObjectArrayList<String> requiredWhenValues = requiredWhenArpg != null
-                ? parseStrings(requiredWhenArpg, "values", "Info schema '" + schemaName + "' field '" + key + "'")
+                ? parseStrings(requiredWhenArpg, InfoSetting.INFO_SCHEMA_KEY_VALUES, describeField(schemaName, key))
                 : new ObjectArrayList<>();
 
         if (min > max || (min == max && (minExclusive || maxExclusive)))
@@ -337,7 +354,7 @@ class InfoSchemaBuilder extends BuilderPackage {
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' indexes a list, but only an int field can.");
 
-        if (record != null && type != InfoFieldType.ARRAY)
+        if (infoRecordStruct != null && type != InfoFieldType.ARRAY)
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' reads as records, but only an array can.");
 
@@ -347,7 +364,8 @@ class InfoSchemaBuilder extends BuilderPackage {
 
         return new InfoRuleStruct(
                 min, max, minExclusive, maxExclusive, atLeastField, oneOf, indexInto, ascendingFrom, minCount,
-                maxCount, record, requiredUnless, requiredWhenKey, requiredWhenValues, conflictsWith, acyclic);
+                maxCount, infoRecordStruct, requiredUnless, requiredWhenKey, requiredWhenValues, conflictsWith,
+                acyclic);
     }
 
     private InfoRuleStruct createOpenRule() {
@@ -356,7 +374,6 @@ class InfoSchemaBuilder extends BuilderPackage {
                 Double.NaN, 0, Integer.MAX_VALUE, null, null, null, new ObjectArrayList<>(), null, false);
     }
 
-    // The numbers a field lists, none when it lists none
     private DoubleArrayList parseNumbers(
             ArpgObjectStruct fieldArpg,
             String numbersKey,
@@ -391,82 +408,78 @@ class InfoSchemaBuilder extends BuilderPackage {
         return numbers;
     }
 
-    // A record's slots, each with its own bounds, and the slots and sibling its span names
     private InfoRecordStruct parseRecord(ArpgObjectStruct recordArpg, String key, String schemaName) {
 
-        ArpgArrayStruct slotsArpg = ArpgUtility.validateArray(recordArpg, "slots");
+        ArpgArrayStruct slotsArpg = ArpgUtility.validateArray(recordArpg, InfoSetting.INFO_SCHEMA_KEY_SLOTS);
         ObjectArrayList<String> slotKeys = new ObjectArrayList<>(slotsArpg.size());
         ObjectArrayList<InfoRuleStruct> slotRules = new ObjectArrayList<>(slotsArpg.size());
 
         for (int i = 0; i < slotsArpg.size(); i++) {
 
             ArpgObjectStruct slotArpg = slotsArpg.get(i).getAsObject();
-            String slotKey = ArpgUtility.validateString(slotArpg, "key");
+            String slotKey = ArpgUtility.validateString(slotArpg, InfoSetting.INFO_SCHEMA_KEY_KEY);
 
             if (slotKeys.contains(slotKey))
                 throwException("Info schema '" + schemaName + "' field '" + key + "' names record slot '" + slotKey
                         + "' twice.");
 
             slotKeys.add(slotKey);
-            slotRules.add(parseRule(slotArpg, InfoFieldType.INT, key + EditorSetting.INFO_PATH_SEPARATOR + slotKey,
+            slotRules.add(parseRule(slotArpg, InfoFieldType.INT, key + InfoSetting.INFO_PATH_SEPARATOR + slotKey,
                     schemaName));
         }
 
         if (slotKeys.isEmpty())
             throwException("Info schema '" + schemaName + "' field '" + key + "' reads as records of no slots.");
 
-        if (!recordArpg.has("span"))
+        if (!recordArpg.has(InfoSetting.INFO_SCHEMA_KEY_SPAN))
             return new InfoRecordStruct(slotKeys, slotRules, EngineSetting.INDEX_NOT_FOUND,
                     EngineSetting.INDEX_NOT_FOUND, null);
 
-        ArpgObjectStruct spanArpg = ArpgUtility.validateObject(recordArpg, "span");
-        int spanStartSlot = slotKeys.indexOf(ArpgUtility.validateString(spanArpg, "start"));
-        int spanLengthSlot = slotKeys.indexOf(ArpgUtility.validateString(spanArpg, "length"));
+        ArpgObjectStruct spanArpg = ArpgUtility.validateObject(recordArpg, InfoSetting.INFO_SCHEMA_KEY_SPAN);
+        int spanStartSlot = slotKeys.indexOf(ArpgUtility.validateString(spanArpg, InfoSetting.INFO_SCHEMA_KEY_START));
+        int spanLengthSlot = slotKeys.indexOf(ArpgUtility.validateString(spanArpg, InfoSetting.INFO_SCHEMA_KEY_LENGTH));
 
         if (spanStartSlot == EngineSetting.INDEX_NOT_FOUND || spanLengthSlot == EngineSetting.INDEX_NOT_FOUND)
             throwException("Info schema '" + schemaName + "' field '" + key
                     + "' has a record span naming a slot the record does not hold.");
 
         return new InfoRecordStruct(slotKeys, slotRules, spanStartSlot, spanLengthSlot,
-                ArpgUtility.validateString(spanArpg, "within"));
+                ArpgUtility.validateString(spanArpg, InfoSetting.INFO_SCHEMA_KEY_WITHIN));
     }
 
-    // Every sibling a field's rule or keyed reference names present in its object, with the type the rule reads when
-    // it reads one
     private void verifySiblings(ObjectArrayList<InfoFieldStruct> fields, String schemaName) {
-
         for (int i = 0; i < fields.size(); i++) {
 
-            InfoFieldStruct field = fields.get(i);
-            InfoRuleStruct rule = field.getRule();
+            InfoFieldStruct infoFieldStruct = fields.get(i);
+            InfoRuleStruct infoRuleStruct = infoFieldStruct.getRule();
 
-            if (rule.hasAtLeastField())
-                verifySibling(fields, field, rule.getAtLeastField(), schemaName,
+            if (infoRuleStruct.hasAtLeastField())
+                verifySibling(fields, infoFieldStruct, infoRuleStruct.getAtLeastField(), schemaName,
                         InfoFieldType.INT, InfoFieldType.FLOAT);
 
-            if (rule.hasRequiredUnless())
-                verifySibling(fields, field, rule.getRequiredUnless(), schemaName, null, null);
+            if (infoRuleStruct.hasRequiredUnless())
+                verifySibling(fields, infoFieldStruct, infoRuleStruct.getRequiredUnless(), schemaName, null, null);
 
-            if (rule.hasRequiredWhen())
-                verifySibling(fields, field, rule.getRequiredWhenKey(), schemaName,
+            if (infoRuleStruct.hasRequiredWhen())
+                verifySibling(fields, infoFieldStruct, infoRuleStruct.getRequiredWhenKey(), schemaName,
                         InfoFieldType.ENUM, InfoFieldType.STRING);
 
-            if (rule.hasConflict())
-                verifySibling(fields, field, rule.getConflictsWith(), schemaName, null, null);
+            if (infoRuleStruct.hasConflict())
+                verifySibling(fields, infoFieldStruct, infoRuleStruct.getConflictsWith(), schemaName, null, null);
 
-            if (rule.hasRecord() && rule.getRecord().hasSpan())
-                verifySibling(fields, field, rule.getRecord().getSpanWithin(), schemaName,
+            if (infoRuleStruct.hasRecord() && infoRuleStruct.getRecord().hasSpan())
+                verifySibling(fields, infoFieldStruct, infoRuleStruct.getRecord().getSpanWithin(), schemaName,
                         InfoFieldType.INT, InfoFieldType.FLOAT);
 
-            if (field.hasReference() && field.getReference().isKeyed())
-                verifySibling(fields, field, field.getReference().getKeyField(), schemaName,
+            if (infoFieldStruct.hasReference() && infoFieldStruct.getReference().isKeyed())
+                verifySibling(fields, infoFieldStruct, infoFieldStruct.getReference().getKeyField(), schemaName,
                         InfoFieldType.ENUM, InfoFieldType.STRING);
         }
     }
 
     private void verifySibling(
             ObjectArrayList<InfoFieldStruct> fields,
-            InfoFieldStruct field,
+            InfoFieldStruct infoFieldStruct,
             String siblingKey,
             String schemaName,
             InfoFieldType firstType,
@@ -481,7 +494,7 @@ class InfoSchemaBuilder extends BuilderPackage {
                 return;
         }
 
-        throwException("Info schema '" + schemaName + "' field '" + field.getKey() + "' names sibling '"
+        throwException("Info schema '" + schemaName + "' field '" + infoFieldStruct.getKey() + "' names sibling '"
                 + siblingKey + "', which its object does not declare"
                 + (firstType != null ? " as " + firstType.getSchemaName() : "") + ".");
     }
@@ -536,13 +549,13 @@ class InfoSchemaBuilder extends BuilderPackage {
             String key,
             String schemaName) {
 
-        int declared = (fieldArpg.has("reference") ? 1 : 0)
-                + (fieldArpg.has("resource") ? 1 : 0)
-                + (fieldArpg.has("local") ? 1 : 0);
+        int declared = (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_REFERENCE) ? 1 : 0)
+                + (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_RESOURCE) ? 1 : 0)
+                + (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_LOCAL) ? 1 : 0);
 
         if (declared == 0) {
 
-            if (fieldArpg.has("allow"))
+            if (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_ALLOW))
                 throwException("Info schema '" + schemaName + "' field '" + key
                         + "' lists allowed values but declares no reference.");
 
@@ -558,17 +571,19 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + "' declares a reference, but only a string field can name something.");
 
         ObjectArrayList<String> allowedValues = parseStrings(
-                fieldArpg, "allow", "Info schema '" + schemaName + "' field '" + key + "'");
+                fieldArpg, InfoSetting.INFO_SCHEMA_KEY_ALLOW, describeField(schemaName, key));
 
-        if (fieldArpg.has("reference"))
-            return parseSchemaReference(fieldArpg.get("reference"), allowedValues, key, schemaName);
+        if (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_REFERENCE))
+            return parseSchemaReference(fieldArpg.get(InfoSetting.INFO_SCHEMA_KEY_REFERENCE), allowedValues, key,
+                    schemaName);
 
-        if (fieldArpg.has("resource"))
+        if (fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_RESOURCE))
             return parseResourceReference(fieldArpg, allowedValues, key, schemaName);
 
         return new InfoReferenceStruct(
                 InfoReferenceKind.LOCAL, null, null, null, null, null,
-                parseLocalSteps(ArpgUtility.validateString(fieldArpg, "local"), key, schemaName),
+                parseLocalSteps(ArpgUtility.validateString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_LOCAL), key,
+                schemaName),
                 allowedValues);
     }
 
@@ -578,7 +593,7 @@ class InfoSchemaBuilder extends BuilderPackage {
             String key,
             String schemaName) {
 
-        if (!fieldArpg.has("key_reference"))
+        if (!fieldArpg.has(InfoSetting.INFO_SCHEMA_KEY_KEY_REFERENCE))
             return null;
 
         if (type != InfoFieldType.MAP)
@@ -586,7 +601,8 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + "' declares a key reference, but only a map has keys that name something.");
 
         return new InfoReferenceStruct(
-                InfoReferenceKind.SCHEMA, ArpgUtility.validateString(fieldArpg, "key_reference"),
+                InfoReferenceKind.SCHEMA,
+                ArpgUtility.validateString(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_KEY_REFERENCE),
                 null, null, null, null, null, new ObjectArrayList<>());
     }
 
@@ -606,8 +622,8 @@ class InfoSchemaBuilder extends BuilderPackage {
                     + "' has a reference that is neither a schema name nor an object.");
 
         ArpgObjectStruct keyedArpg = referenceArpg.getAsObject();
-        String keyField = ArpgUtility.validateString(keyedArpg, "by");
-        ArpgObjectStruct schemasArpg = ArpgUtility.validateObject(keyedArpg, "schemas");
+        String keyField = ArpgUtility.validateString(keyedArpg, InfoSetting.INFO_SCHEMA_KEY_BY);
+        ArpgObjectStruct schemasArpg = ArpgUtility.validateObject(keyedArpg, InfoSetting.INFO_SCHEMA_KEY_SCHEMAS);
         Object2ObjectOpenHashMap<String, String> keyValue2SchemaName = new Object2ObjectOpenHashMap<>();
 
         for (String keyValue : schemasArpg.keySet())
@@ -627,9 +643,9 @@ class InfoSchemaBuilder extends BuilderPackage {
             String key,
             String schemaName) {
 
-        ArpgObjectStruct resourceArpg = ArpgUtility.validateObject(fieldArpg, "resource");
-        String directory = ArpgUtility.validateString(resourceArpg, "directory");
-        String namingName = ArpgUtility.validateString(resourceArpg, "naming");
+        ArpgObjectStruct resourceArpg = ArpgUtility.validateObject(fieldArpg, InfoSetting.INFO_SCHEMA_KEY_RESOURCE);
+        String directory = ArpgUtility.validateString(resourceArpg, InfoSetting.INFO_SCHEMA_KEY_DIRECTORY);
+        String namingName = ArpgUtility.validateString(resourceArpg, InfoSetting.INFO_SCHEMA_KEY_NAMING);
         InfoResourceNaming naming = InfoResourceNaming.fromSchemaName(namingName);
 
         if (naming == null)
@@ -649,36 +665,36 @@ class InfoSchemaBuilder extends BuilderPackage {
 
         for (int i = 0; i < segments.size(); i++) {
 
-            InfoLocalStepStruct step = parseLocalStep(segments.get(i));
+            InfoLocalStepStruct infoLocalStepStruct = parseLocalStep(segments.get(i));
             boolean last = i == segments.size() - 1;
 
-            if (step.getKey().isEmpty())
+            if (infoLocalStepStruct.getKey().isEmpty())
                 throwException("Info schema '" + schemaName + "' field '" + key + "' has a local path '" + path
                         + "' with an empty step.");
 
-            if (step.getStep() == InfoLocalStep.MAP_KEYS && !last)
+            if (infoLocalStepStruct.getStep() == InfoLocalStep.MAP_KEYS && !last)
                 throwException("Info schema '" + schemaName + "' field '" + key + "' has a local path '" + path
                         + "' that reads map keys before its end.");
 
-            if (last && step.getStep() != InfoLocalStep.FIELD && step.getStep() != InfoLocalStep.MAP_KEYS)
+            if (last && infoLocalStepStruct.getStep() != InfoLocalStep.FIELD
+                    && infoLocalStepStruct.getStep() != InfoLocalStep.MAP_KEYS)
                 throwException("Info schema '" + schemaName + "' field '" + key + "' has a local path '" + path
                         + "' that ends on an array or a map entry instead of a value or map keys.");
 
-            steps.add(step);
+            steps.add(infoLocalStepStruct);
         }
 
         return steps;
     }
 
-    // A local path cut at every separator outside a step's brackets, so a same-entry step keeps its own
     private ObjectArrayList<String> splitLocalPath(String path) {
 
         ObjectArrayList<String> segments = new ObjectArrayList<>();
-        char separator = EditorSetting.INFO_LOCAL_SEPARATOR.charAt(0);
-        char openElement = EditorSetting.INFO_LOCAL_ANY_ELEMENT.charAt(0);
-        char closeElement = EditorSetting.INFO_LOCAL_ANY_ELEMENT.charAt(1);
-        char openKey = EditorSetting.INFO_LOCAL_MAP_KEYS.charAt(0);
-        char closeKey = EditorSetting.INFO_LOCAL_MAP_KEYS.charAt(1);
+        char separator = InfoSetting.INFO_LOCAL_SEPARATOR.charAt(0);
+        char openElement = InfoSetting.INFO_LOCAL_ANY_ELEMENT.charAt(0);
+        char closeElement = InfoSetting.INFO_LOCAL_ANY_ELEMENT.charAt(1);
+        char openKey = InfoSetting.INFO_LOCAL_MAP_KEYS.charAt(0);
+        char closeKey = InfoSetting.INFO_LOCAL_MAP_KEYS.charAt(1);
         int depth = 0;
         int start = 0;
 
@@ -702,106 +718,114 @@ class InfoSchemaBuilder extends BuilderPackage {
 
     private InfoLocalStepStruct parseLocalStep(String segment) {
 
-        if (segment.endsWith(EditorSetting.INFO_LOCAL_SAME_ELEMENT))
+        if (segment.endsWith(InfoSetting.INFO_LOCAL_SAME_ELEMENT))
             return new InfoLocalStepStruct(
-                    segment.substring(0, segment.length() - EditorSetting.INFO_LOCAL_SAME_ELEMENT.length()),
+                    segment.substring(0, segment.length() - InfoSetting.INFO_LOCAL_SAME_ELEMENT.length()),
                     InfoLocalStep.SAME_ELEMENT);
 
-        if (segment.endsWith(EditorSetting.INFO_LOCAL_ANY_ELEMENT))
+        if (segment.endsWith(InfoSetting.INFO_LOCAL_ANY_ELEMENT))
             return new InfoLocalStepStruct(
-                    segment.substring(0, segment.length() - EditorSetting.INFO_LOCAL_ANY_ELEMENT.length()),
+                    segment.substring(0, segment.length() - InfoSetting.INFO_LOCAL_ANY_ELEMENT.length()),
                     InfoLocalStep.ANY_ELEMENT);
 
-        if (segment.endsWith(EditorSetting.INFO_LOCAL_SAME_KEY))
+        if (segment.endsWith(InfoSetting.INFO_LOCAL_SAME_KEY))
             return new InfoLocalStepStruct(
-                    segment.substring(0, segment.length() - EditorSetting.INFO_LOCAL_SAME_KEY.length()),
+                    segment.substring(0, segment.length() - InfoSetting.INFO_LOCAL_SAME_KEY.length()),
                     InfoLocalStep.SAME_KEY);
 
-        if (segment.endsWith(EditorSetting.INFO_LOCAL_MAP_KEYS))
+        if (segment.endsWith(InfoSetting.INFO_LOCAL_MAP_KEYS))
             return new InfoLocalStepStruct(
-                    segment.substring(0, segment.length() - EditorSetting.INFO_LOCAL_MAP_KEYS.length()),
+                    segment.substring(0, segment.length() - InfoSetting.INFO_LOCAL_MAP_KEYS.length()),
                     InfoLocalStep.MAP_KEYS);
 
         return new InfoLocalStepStruct(segment, InfoLocalStep.FIELD);
     }
 
-    // Every local reference's path walked through the schema's own fields, so a path naming nothing fails at boot
-    private void verifyLocalReferences(InfoFieldStruct field, InfoFieldStruct rootField, String schemaName) {
+    private void verifyLocalReferences(
+            InfoFieldStruct infoFieldStruct,
+            InfoFieldStruct rootInfoFieldStruct,
+            String schemaName) {
 
-        if (field.hasReference() && field.getReference().getKind() == InfoReferenceKind.LOCAL)
-            verifyLocalPath(field, rootField, schemaName);
+        if (infoFieldStruct.hasReference() && infoFieldStruct.getReference().getKind() == InfoReferenceKind.LOCAL)
+            verifyLocalPath(infoFieldStruct, rootInfoFieldStruct, schemaName);
 
-        for (int i = 0; i < field.getFields().size(); i++)
-            verifyLocalReferences(field.getFields().get(i), rootField, schemaName);
+        for (int i = 0; i < infoFieldStruct.getFields().size(); i++)
+            verifyLocalReferences(infoFieldStruct.getFields().get(i), rootInfoFieldStruct, schemaName);
 
-        if (field.getElement() != null)
-            verifyLocalReferences(field.getElement(), rootField, schemaName);
+        if (infoFieldStruct.getElement() != null)
+            verifyLocalReferences(infoFieldStruct.getElement(), rootInfoFieldStruct, schemaName);
     }
 
-    private void verifyLocalPath(InfoFieldStruct field, InfoFieldStruct rootField, String schemaName) {
+    private void verifyLocalPath(
+            InfoFieldStruct infoFieldStruct,
+            InfoFieldStruct rootInfoFieldStruct,
+            String schemaName) {
 
-        ObjectArrayList<InfoLocalStepStruct> steps = field.getReference().getLocalSteps();
-        InfoFieldStruct current = rootField;
+        ObjectArrayList<InfoLocalStepStruct> steps = infoFieldStruct.getReference().getLocalSteps();
+        InfoFieldStruct currentInfoFieldStruct = rootInfoFieldStruct;
 
         for (int i = 0; i < steps.size(); i++) {
 
-            InfoLocalStepStruct step = steps.get(i);
-            InfoFieldStruct stepField = current != null && current.getType() == InfoFieldType.OBJECT
-                    ? current.findField(step.getKey())
+            InfoLocalStepStruct infoLocalStepStruct = steps.get(i);
+            InfoFieldStruct stepInfoFieldStruct =
+                    currentInfoFieldStruct != null && currentInfoFieldStruct.getType() == InfoFieldType.OBJECT
+                    ? currentInfoFieldStruct.findField(infoLocalStepStruct.getKey())
                     : null;
-            InfoFieldType expected = switch (step.getStep()) {
+            InfoFieldType expected = switch (infoLocalStepStruct.getStep()) {
                 case FIELD -> i == steps.size() - 1 ? InfoFieldType.STRING : InfoFieldType.OBJECT;
                 case ANY_ELEMENT, SAME_ELEMENT -> InfoFieldType.ARRAY;
                 case SAME_KEY, MAP_KEYS -> InfoFieldType.MAP;
             };
 
-            if (stepField == null || stepField.getType() != expected)
-                throwException("Info schema '" + schemaName + "' field '" + field.getKey()
-                        + "' has a local path whose step '" + step.getKey() + "' is not "
+            if (stepInfoFieldStruct == null || stepInfoFieldStruct.getType() != expected)
+                throwException("Info schema '" + schemaName + "' field '" + infoFieldStruct.getKey()
+                        + "' has a local path whose step '" + infoLocalStepStruct.getKey() + "' is not "
                         + expected.getSchemaName() + " field.");
 
-            current = step.getStep() == InfoLocalStep.ANY_ELEMENT || step.getStep() == InfoLocalStep.SAME_ELEMENT
-                    || step.getStep() == InfoLocalStep.SAME_KEY
-                    ? stepField.getElement()
-                    : stepField;
+            currentInfoFieldStruct =
+                    infoLocalStepStruct.getStep() == InfoLocalStep.ANY_ELEMENT
+                    || infoLocalStepStruct.getStep() == InfoLocalStep.SAME_ELEMENT
+                    || infoLocalStepStruct.getStep() == InfoLocalStep.SAME_KEY
+                    ? stepInfoFieldStruct.getElement()
+                    : stepInfoFieldStruct;
         }
     }
 
     // Entry Rules \\
 
-    // Every index naming a top-level list of its entry, and every acyclic reference naming the schema's own entries,
-    // kept one to a file so a loop is walked file by file as the game loads them
     private void verifyEntryRules(
-            InfoFieldStruct field,
-            InfoFieldStruct rootField,
+            InfoFieldStruct infoFieldStruct,
+            InfoFieldStruct rootInfoFieldStruct,
             boolean oneEntryPerFile,
             String schemaName) {
 
-        InfoRuleStruct rule = field.getRule();
+        InfoRuleStruct infoRuleStruct = infoFieldStruct.getRule();
 
-        if (rule.hasIndexInto() && (rootField.findField(rule.getIndexInto()) == null
-                || rootField.findField(rule.getIndexInto()).getType() != InfoFieldType.ARRAY))
-            throwException("Info schema '" + schemaName + "' field '" + field.getKey() + "' indexes '"
-                    + rule.getIndexInto() + "', which the schema does not declare as a top-level array.");
+        if (infoRuleStruct.hasIndexInto() && (rootInfoFieldStruct.findField(infoRuleStruct.getIndexInto()) == null
+                || rootInfoFieldStruct.findField(infoRuleStruct.getIndexInto()).getType() != InfoFieldType.ARRAY))
+            throwException("Info schema '" + schemaName + "' field '" + infoFieldStruct.getKey() + "' indexes '"
+                    + infoRuleStruct.getIndexInto() + "', which the schema does not declare as a top-level array.");
 
-        if (rule.isAcyclic() && (!oneEntryPerFile || !field.hasReference()
-                || field.getReference().getKind() != InfoReferenceKind.SCHEMA || field.getReference().isKeyed()
-                || !schemaName.equals(field.getReference().getSchemaName())))
-            throwException("Info schema '" + schemaName + "' field '" + field.getKey() + "' is acyclic, but only a "
+        if (infoRuleStruct.isAcyclic() && (!oneEntryPerFile || !infoFieldStruct.hasReference()
+                || infoFieldStruct.getReference().getKind() != InfoReferenceKind.SCHEMA
+                        || infoFieldStruct.getReference().isKeyed()
+                || !schemaName.equals(infoFieldStruct.getReference().getSchemaName())))
+            throwException("Info schema '" + schemaName + "' field '" + infoFieldStruct.getKey()
+                    + "' is acyclic, but only a "
                     + "reference to the schema's own entries, one to a file, can be.");
 
-        for (int i = 0; i < field.getFields().size(); i++)
-            verifyEntryRules(field.getFields().get(i), rootField, oneEntryPerFile, schemaName);
+        for (int i = 0; i < infoFieldStruct.getFields().size(); i++)
+            verifyEntryRules(infoFieldStruct.getFields().get(i), rootInfoFieldStruct, oneEntryPerFile, schemaName);
 
-        if (field.getElement() != null)
-            verifyEntryRules(field.getElement(), rootField, oneEntryPerFile, schemaName);
+        if (infoFieldStruct.getElement() != null)
+            verifyEntryRules(infoFieldStruct.getElement(), rootInfoFieldStruct, oneEntryPerFile, schemaName);
     }
 
     // Utility \\
 
-    private ObjectArrayList<String> collectUniqueKeys(InfoFieldStruct rootField) {
+    private ObjectArrayList<String> collectUniqueKeys(InfoFieldStruct rootInfoFieldStruct) {
 
-        ObjectArrayList<InfoFieldStruct> fields = rootField.getFields();
+        ObjectArrayList<InfoFieldStruct> fields = rootInfoFieldStruct.getFields();
         ObjectArrayList<String> uniqueKeys = new ObjectArrayList<>();
 
         for (int i = 0; i < fields.size(); i++)
@@ -813,38 +837,38 @@ class InfoSchemaBuilder extends BuilderPackage {
     }
 
     private void collectDependencies(
-            InfoFieldStruct field,
+            InfoFieldStruct infoFieldStruct,
             ObjectArrayList<String> referencedSchemaNames,
             ObjectArrayList<String> referencedDirectories) {
 
-        if (field.hasReference())
-            addDependencies(field.getReference(), referencedSchemaNames, referencedDirectories);
+        if (infoFieldStruct.hasReference())
+            addDependencies(infoFieldStruct.getReference(), referencedSchemaNames, referencedDirectories);
 
-        if (field.hasKeyReference())
-            addDependencies(field.getKeyReference(), referencedSchemaNames, referencedDirectories);
+        if (infoFieldStruct.hasKeyReference())
+            addDependencies(infoFieldStruct.getKeyReference(), referencedSchemaNames, referencedDirectories);
 
-        for (int i = 0; i < field.getFields().size(); i++)
-            collectDependencies(field.getFields().get(i), referencedSchemaNames, referencedDirectories);
+        for (int i = 0; i < infoFieldStruct.getFields().size(); i++)
+            collectDependencies(infoFieldStruct.getFields().get(i), referencedSchemaNames, referencedDirectories);
 
-        if (field.getElement() != null)
-            collectDependencies(field.getElement(), referencedSchemaNames, referencedDirectories);
+        if (infoFieldStruct.getElement() != null)
+            collectDependencies(infoFieldStruct.getElement(), referencedSchemaNames, referencedDirectories);
     }
 
     private void addDependencies(
-            InfoReferenceStruct reference,
+            InfoReferenceStruct infoReferenceStruct,
             ObjectArrayList<String> referencedSchemaNames,
             ObjectArrayList<String> referencedDirectories) {
 
-        switch (reference.getKind()) {
+        switch (infoReferenceStruct.getKind()) {
             case SCHEMA -> {
 
-                if (!reference.isKeyed())
-                    addOnce(referencedSchemaNames, reference.getSchemaName());
+                if (!infoReferenceStruct.isKeyed())
+                    addOnce(referencedSchemaNames, infoReferenceStruct.getSchemaName());
                 else
-                    for (String referencedSchemaName : reference.getKeyValue2SchemaName().values())
+                    for (String referencedSchemaName : infoReferenceStruct.getKeyValue2SchemaName().values())
                         addOnce(referencedSchemaNames, referencedSchemaName);
             }
-            case RESOURCE -> addOnce(referencedDirectories, reference.getDirectory());
+            case RESOURCE -> addOnce(referencedDirectories, infoReferenceStruct.getDirectory());
             case LOCAL -> {
             }
         }
@@ -856,7 +880,16 @@ class InfoSchemaBuilder extends BuilderPackage {
             names.add(name);
     }
 
-    private boolean isRequiredString(InfoFieldStruct field) {
-        return field != null && field.isRequired() && field.getType() == InfoFieldType.STRING;
+    private boolean isRequiredString(InfoFieldStruct infoFieldStruct) {
+        return infoFieldStruct != null && infoFieldStruct.isRequired()
+                && infoFieldStruct.getType() == InfoFieldType.STRING;
+    }
+
+    private String describeSchema(String schemaName) {
+        return "Info schema '" + schemaName + "'";
+    }
+
+    private String describeField(String schemaName, String key) {
+        return "Info schema '" + schemaName + "' field '" + key + "'";
     }
 }

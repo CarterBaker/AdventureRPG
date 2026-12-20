@@ -128,8 +128,4 @@ public class CraftingManager extends ManagerPackage {
     public IntArrayList getStationRecipeIDs(String stationName) {
         return recipeManager.getStationRecipeIDs(stationName);
     }
-
-    public RecipeHandle getRecipeHandle(int recipeID) {
-        return recipeManager.getRecipeHandleFromRecipeID(recipeID);
-    }
 }

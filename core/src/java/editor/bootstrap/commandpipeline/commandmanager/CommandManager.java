@@ -5,6 +5,7 @@ import java.util.Arrays;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.CommandHandle;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
 import editor.bootstrap.commandpipeline.command.CommandTarget;
@@ -13,7 +14,6 @@ import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
 import editor.runtime.charactereditor.CharacterToolContext;
 import editor.runtime.dev.DevContext;
-import editor.runtime.EditorSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -47,7 +47,7 @@ public class CommandManager extends ManagerPackage {
     // Scratch
     private ObjectArrayList<String> matchingCommandNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,6 +67,7 @@ public class CommandManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.tabManager = get(TabManager.class);
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.characterEditorManager = get(CharacterEditorManager.class);
@@ -104,33 +105,36 @@ public class CommandManager extends ManagerPackage {
 
     public void executeCommand(String commandLine) {
 
-        CommandStruct command = prepareCommand(commandLine);
+        CommandStruct commandStruct = prepareCommand(commandLine);
 
-        if (command != null && dispatchCommand(command) == 0)
-            log(EditorSetting.COMMAND_MESSAGE_NO_DEV_WINDOWS);
+        if (commandStruct != null && dispatchCommand(commandStruct) == 0)
+            log(CommandSetting.COMMAND_MESSAGE_NO_DEV_WINDOWS);
     }
 
     public void executeCommand(String commandLine, DevContext devContext) {
 
-        CommandStruct command = prepareCommand(commandLine);
+        CommandStruct commandStruct = prepareCommand(commandLine);
 
-        if (command == null)
+        if (commandStruct == null)
             return;
 
         if (devContext.isCrashed()) {
-            errorLog(devContext.getWindow().getTitle() + EditorSetting.COMMAND_MESSAGE_WINDOW_CRASHED
-                    + command.getCommandName());
+            errorLog(devContext.getWindow().getTitle() + CommandSetting.COMMAND_MESSAGE_WINDOW_CRASHED
+                    + commandStruct.getCommandName());
             return;
         }
 
-        devContext.queueCommand(command);
+        devContext.queueCommand(commandStruct);
     }
 
-    public void dragCommand(String commandLine, String label, WindowInstance window, ElementInstance element) {
-        commandDragBranch.dragCommand(commandLine, label, window, element);
+    public void dragCommand(
+            String commandLine,
+            String label,
+            WindowInstance windowInstance,
+            ElementInstance elementInstance) {
+        commandDragBranch.dragCommand(commandLine, label, windowInstance, elementInstance);
     }
 
-    // The longest name every command starting with this prefix shares, followed by a separator once only one does
     public String completeCommandName(String prefix) {
 
         matchingCommandNames.clear();
@@ -143,13 +147,13 @@ public class CommandManager extends ManagerPackage {
             return prefix;
 
         if (matchingCommandNames.size() == 1)
-            return matchingCommandNames.get(0) + EditorSetting.COMMAND_TOKEN_SEPARATOR;
+            return matchingCommandNames.get(0) + CommandSetting.COMMAND_TOKEN_SEPARATOR;
 
         String completion = resolveSharedPrefix(matchingCommandNames);
 
         if (completion.length() == prefix.length())
-            log(EditorSetting.COMMAND_MESSAGE_MATCHES
-                    + String.join(EditorSetting.COMMAND_MESSAGE_LIST_SEPARATOR, matchingCommandNames));
+            log(CommandSetting.COMMAND_MESSAGE_MATCHES
+                    + String.join(CommandSetting.COMMAND_MESSAGE_LIST_SEPARATOR, matchingCommandNames));
 
         return completion;
     }
@@ -172,7 +176,6 @@ public class CommandManager extends ManagerPackage {
         return shared;
     }
 
-    // Echoes the line to the log and checks it against its command, null when it cannot run
     private CommandStruct prepareCommand(String commandLine) {
 
         String trimmedLine = commandLine.trim();
@@ -180,37 +183,37 @@ public class CommandManager extends ManagerPackage {
         if (trimmedLine.isEmpty())
             return null;
 
-        log(EditorSetting.COMMAND_ECHO_PREFIX + trimmedLine);
+        log(CommandSetting.COMMAND_ECHO_PREFIX + trimmedLine);
 
-        CommandStruct command = parseCommand(trimmedLine);
-        CommandHandle commandHandle = commandName2CommandHandle.get(command.getCommandName());
+        CommandStruct commandStruct = parseCommand(trimmedLine);
+        CommandHandle commandHandle = commandName2CommandHandle.get(commandStruct.getCommandName());
 
         if (commandHandle == null) {
-            errorLog(EditorSetting.COMMAND_MESSAGE_UNKNOWN + command.getCommandName());
+            errorLog(CommandSetting.COMMAND_MESSAGE_UNKNOWN + commandStruct.getCommandName());
             return null;
         }
 
-        if (command.getArgumentCount() != commandHandle.getArgumentCount()) {
-            errorLog(EditorSetting.COMMAND_MESSAGE_USAGE + commandHandle.getUsage());
+        if (commandStruct.getArgumentCount() != commandHandle.getArgumentCount()) {
+            errorLog(CommandSetting.COMMAND_MESSAGE_USAGE + commandHandle.getUsage());
             return null;
         }
 
-        return command;
+        return commandStruct;
     }
 
     private CommandStruct parseCommand(String commandLine) {
 
-        String[] tokens = commandLine.split(EditorSetting.COMMAND_TOKEN_SEPARATOR_PATTERN);
+        String[] tokens = commandLine.split(CommandSetting.COMMAND_TOKEN_SEPARATOR_PATTERN);
 
         return new CommandStruct(commandLine, tokens[0], Arrays.copyOfRange(tokens, 1, tokens.length));
     }
 
-    private int dispatchCommand(CommandStruct command) {
+    private int dispatchCommand(CommandStruct commandStruct) {
 
-        CommandHandle commandHandle = commandName2CommandHandle.get(command.getCommandName());
+        CommandHandle commandHandle = commandName2CommandHandle.get(commandStruct.getCommandName());
 
         if (commandHandle.getTarget() == CommandTarget.CHARACTER) {
-            characterEditorManager.executeCommand(command);
+            characterEditorManager.executeCommand(commandStruct);
             return 1;
         }
 
@@ -224,7 +227,7 @@ public class CommandManager extends ManagerPackage {
                     || devContext.isCrashed())
                 continue;
 
-            devContext.queueCommand(command);
+            devContext.queueCommand(commandStruct);
             receivers++;
 
             if (shared)
@@ -236,13 +239,11 @@ public class CommandManager extends ManagerPackage {
 
     // Accessible \\
 
-    // Where the command console's view sends commands: the character tabs while one was worked in after any Dev
-    // window, otherwise the Dev windows
     public CommandTarget resolveViewTarget() {
 
-        WindowInstance window = activeWindowManager.findRecent(CharacterToolContext.class, DevContext.class);
+        WindowInstance windowInstance = activeWindowManager.findRecent(CharacterToolContext.class, DevContext.class);
 
-        return window != null && window.getContext() instanceof CharacterToolContext
+        return windowInstance != null && windowInstance.getContext() instanceof CharacterToolContext
                 ? CommandTarget.CHARACTER
                 : CommandTarget.DEV;
     }

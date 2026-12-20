@@ -1,5 +1,6 @@
 package editor.bootstrap.infopipeline.infomanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
@@ -36,17 +37,17 @@ class InfoDraftBranch extends BranchPackage {
     private InfoValidationBranch infoValidationBranch;
 
     // Draft
-    private InfoSchemaHandle schema;
+    private InfoSchemaHandle infoSchemaHandle;
     private String definitionName;
     private String folderPrefix;
     private String sourceName;
     private ArpgObjectStruct draftArpg;
     private ObjectArrayList<String> keys;
 
-    // Check — the document a draft is validated in, never listed with the schema's files
-    private InfoDocumentInstance checkDocument;
+    // Check
+    private InfoDocumentInstance checkInfoDocumentInstance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -57,6 +58,7 @@ class InfoDraftBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.infoEditBranch = get(InfoEditBranch.class);
         this.infoChoiceBranch = get(InfoChoiceBranch.class);
@@ -66,24 +68,23 @@ class InfoDraftBranch extends BranchPackage {
 
     // Draft \\
 
-    // A draft of the schema's defaults, or of a copy of an entry, made in a file (an array layout's) or a folder
     void begin(
-            InfoSchemaHandle draftSchema,
+            InfoSchemaHandle draftInfoSchemaHandle,
             String draftDefinitionName,
             String draftFolderPrefix,
             ArpgObjectStruct sourceArpg,
             String draftSourceName) {
 
-        this.schema = draftSchema;
+        this.infoSchemaHandle = draftInfoSchemaHandle;
         this.definitionName = draftDefinitionName;
         this.folderPrefix = draftFolderPrefix;
         this.sourceName = draftSourceName;
         this.draftArpg = sourceArpg != null
                 ? sourceArpg.deepCopy()
-                : infoEditBranch.createDefault(draftSchema.getRootField()).getAsObject();
+                : infoEditBranch.createDefault(draftInfoSchemaHandle.getRootField()).getAsObject();
 
-        if (draftSchema.isArrayLayout())
-            draftArpg.remove(draftSchema.getNameField());
+        if (draftInfoSchemaHandle.isArrayLayout())
+            draftArpg.remove(draftInfoSchemaHandle.getNameField());
 
         collectKeys();
         writeUniqueDefaults();
@@ -91,7 +92,7 @@ class InfoDraftBranch extends BranchPackage {
 
     void end() {
 
-        this.schema = null;
+        this.infoSchemaHandle = null;
         this.definitionName = null;
         this.folderPrefix = null;
         this.sourceName = null;
@@ -99,12 +100,11 @@ class InfoDraftBranch extends BranchPackage {
         keys.clear();
     }
 
-    // Every plain field at the top of an entry, in the schema's order: the values the dialog sets
     private void collectKeys() {
 
         keys.clear();
 
-        ObjectArrayList<InfoFieldStruct> fields = schema.getRootField().getFields();
+        ObjectArrayList<InfoFieldStruct> fields = infoSchemaHandle.getRootField().getFields();
 
         for (int i = 0; i < fields.size(); i++)
             if (isPlain(fields.get(i).getType()) && !isNameKey(fields.get(i).getKey()))
@@ -113,7 +113,7 @@ class InfoDraftBranch extends BranchPackage {
 
     private void writeUniqueDefaults() {
 
-        ObjectArrayList<String> uniqueKeys = schema.getUniqueKeys();
+        ObjectArrayList<String> uniqueKeys = infoSchemaHandle.getUniqueKeys();
 
         for (int i = 0; i < uniqueKeys.size(); i++)
             if (keys.contains(uniqueKeys.get(i)))
@@ -126,54 +126,56 @@ class InfoDraftBranch extends BranchPackage {
     }
 
     private boolean isNameKey(String key) {
-        return schema.isArrayLayout() && key.equals(schema.getNameField());
+        return infoSchemaHandle.isArrayLayout() && key.equals(infoSchemaHandle.getNameField());
     }
 
     // Fields \\
 
     InfoFieldType getType(String key) {
-        return schema.getRootField().findField(key).getType();
+        return infoSchemaHandle.getRootField().findField(key).getType();
     }
 
-    // The value as the entry would hold it: the one set, or the field's default
     String getValueText(String key) {
 
-        InfoTargetStruct target = resolve(key);
-        ArpgElementStruct value = target.hasValue() ? target.getValue() : target.getField().getDefaultValue();
+        InfoTargetStruct infoTargetStruct = resolve(key);
+        ArpgElementStruct value =
+                infoTargetStruct.hasValue() ? infoTargetStruct.getValue()
+                : infoTargetStruct.getField().getDefaultValue();
 
-        return infoEditBranch.formatValue(value, target.getField().getType());
+        return infoEditBranch.formatValue(value, infoTargetStruct.getField().getType());
     }
 
     boolean isChoice(String key) {
-        return infoChoiceBranch.isChoice(schema.getRootField().findField(key));
+        return infoChoiceBranch.isChoice(infoSchemaHandle.getRootField().findField(key));
     }
 
     boolean hasRange(String key) {
-        return infoEditBranch.hasRange(schema.getRootField().findField(key));
+        return infoEditBranch.hasRange(infoSchemaHandle.getRootField().findField(key));
     }
 
     float getFraction(String key) {
 
-        InfoTargetStruct target = resolve(key);
-        ArpgElementStruct value = target.hasValue() ? target.getValue() : target.getField().getDefaultValue();
+        InfoTargetStruct infoTargetStruct = resolve(key);
+        ArpgElementStruct value =
+                infoTargetStruct.hasValue() ? infoTargetStruct.getValue()
+                : infoTargetStruct.getField().getDefaultValue();
 
-        return infoEditBranch.toFraction(target.getField(), value);
+        return infoEditBranch.toFraction(infoTargetStruct.getField(), value);
     }
 
     void setFraction(String key, float fraction) {
         infoEditBranch.setFraction(resolveWritten(key), fraction);
     }
 
-    // A number moved a count of its steps, or a choice that many places along its choices
     void step(String key, int steps) {
 
-        InfoTargetStruct target = resolveWritten(key);
-        InfoFieldType type = target.resolveType();
+        InfoTargetStruct infoTargetStruct = resolveWritten(key);
+        InfoFieldType type = infoTargetStruct.resolveType();
 
         if (type == InfoFieldType.INT || type == InfoFieldType.FLOAT)
-            infoEditBranch.step(target, steps);
-        else if (infoChoiceBranch.isChoice(target.getField()))
-            infoChoiceBranch.cycle(target, steps);
+            infoEditBranch.step(infoTargetStruct, steps);
+        else if (infoChoiceBranch.isChoice(infoTargetStruct.getField()))
+            infoChoiceBranch.cycle(infoTargetStruct, steps);
     }
 
     boolean isValueValid(String key, String text) {
@@ -182,43 +184,42 @@ class InfoDraftBranch extends BranchPackage {
 
     void editValue(String key, String text) {
 
-        InfoTargetStruct target = resolveWritten(key);
-        ArpgElementStruct value = infoEditBranch.parse(target, text);
+        InfoTargetStruct infoTargetStruct = resolveWritten(key);
+        ArpgElementStruct value = infoEditBranch.parse(infoTargetStruct, text);
 
         if (value != null)
-            target.write(value);
+            infoTargetStruct.write(value);
     }
 
     private InfoTargetStruct resolve(String key) {
-        return infoEditBranch.resolve(draftArpg, schema.getRootField(), key);
+        return infoEditBranch.resolve(draftArpg, infoSchemaHandle.getRootField(), key);
     }
 
-    // The field's slot, its default written into the draft first when it holds none yet
     private InfoTargetStruct resolveWritten(String key) {
 
-        InfoTargetStruct target = resolve(key);
+        InfoTargetStruct infoTargetStruct = resolve(key);
 
-        if (target.hasValue())
-            return target;
+        if (infoTargetStruct.hasValue())
+            return infoTargetStruct;
 
-        target.write(infoEditBranch.createDefault(target.getField()));
+        infoTargetStruct.write(infoEditBranch.createDefault(infoTargetStruct.getField()));
+
         return resolve(key);
     }
 
     // Check \\
 
-    // Why the draft cannot be made under this name, empty once it can
     String findProblem(String name) {
 
         if (name.isEmpty())
-            return EditorSetting.INFO_DRAFT_PROBLEM_NO_NAME;
+            return InfoSetting.INFO_DRAFT_PROBLEM_NO_NAME;
 
         if (!FileUtility.isValidFileName(name, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                || name.contains(EditorSetting.HIERARCHY_KEY_SEPARATOR))
-            return EditorSetting.INFO_DRAFT_PROBLEM_INVALID_NAME;
+                || name.contains(InfoSetting.HIERARCHY_KEY_SEPARATOR))
+            return InfoSetting.INFO_DRAFT_PROBLEM_INVALID_NAME;
 
         if (isNameTaken(name))
-            return name + EditorSetting.INFO_DRAFT_PROBLEM_TAKEN;
+            return name + InfoSetting.INFO_DRAFT_PROBLEM_TAKEN;
 
         String uniqueProblem = findUniqueProblem();
 
@@ -227,81 +228,83 @@ class InfoDraftBranch extends BranchPackage {
 
     private boolean isNameTaken(String name) {
 
-        if (!schema.isArrayLayout())
-            return infoManager.isDefinitionNameTaken(schema, folderPrefix + name);
+        if (!infoSchemaHandle.isArrayLayout())
+            return infoManager.isDefinitionNameTaken(infoSchemaHandle, folderPrefix + name);
 
-        InfoDocumentInstance document = infoManager.findDocument(schema, definitionName);
-        return document != null && document.findEntryIndex(name) != EngineSetting.INDEX_NOT_FOUND;
+        InfoDocumentInstance infoDocumentInstance = infoManager.findDocument(infoSchemaHandle, definitionName);
+
+        return infoDocumentInstance != null
+                && infoDocumentInstance.findEntryIndex(name) != EngineSetting.INDEX_NOT_FOUND;
     }
 
     private String findUniqueProblem() {
 
-        ObjectArrayList<String> uniqueKeys = schema.getUniqueKeys();
+        ObjectArrayList<String> uniqueKeys = infoSchemaHandle.getUniqueKeys();
 
         for (int i = 0; i < uniqueKeys.size(); i++) {
 
             ArpgElementStruct value = draftArpg.get(uniqueKeys.get(i));
 
             if (value != null && value.isValue()
-                    && infoReferenceBranch.countUniqueValue(schema, uniqueKeys.get(i), value.getAsValue()) > 0)
-                return infoManager.toDisplayPath(uniqueKeys.get(i)) + EditorSetting.INFO_DRAFT_PROBLEM_UNIQUE;
+                    && infoReferenceBranch
+                            .countUniqueValue(infoSchemaHandle, uniqueKeys.get(i), value.getAsValue()) > 0)
+                return infoManager.toDisplayPath(uniqueKeys.get(i)) + InfoSetting.INFO_DRAFT_PROBLEM_UNIQUE;
         }
 
-        return EditorSetting.INFO_REFUSAL_NONE;
+        return InfoSetting.INFO_REFUSAL_NONE;
     }
 
-    // The first problem the game would refuse the entry for, found in a document of its own
     private String findIssue(String name) {
 
-        if (checkDocument == null)
-            this.checkDocument = create(InfoDocumentInstance.class);
+        if (checkInfoDocumentInstance == null)
+            this.checkInfoDocumentInstance = create(InfoDocumentInstance.class);
 
         ArpgObjectStruct entryArpg = draftArpg.deepCopy();
         ArpgObjectStruct root = entryArpg;
         String documentName = folderPrefix + name;
 
-        if (schema.isArrayLayout()) {
+        if (infoSchemaHandle.isArrayLayout()) {
 
             ArpgArrayStruct entries = new ArpgArrayStruct();
 
-            entryArpg.addProperty(schema.getNameField(), name);
+            entryArpg.addProperty(infoSchemaHandle.getNameField(), name);
             entries.add(entryArpg);
             root = new ArpgObjectStruct();
-            root.add(schema.getEntriesKey(), entries);
+            root.add(infoSchemaHandle.getEntriesKey(), entries);
             documentName = definitionName;
         }
 
-        checkDocument.constructor(schema, documentName, root, false);
+        checkInfoDocumentInstance.constructor(infoSchemaHandle, documentName, root, false);
 
-        ObjectArrayList<InfoIssueStruct> issues = infoValidationBranch.validate(checkDocument);
+        ObjectArrayList<InfoIssueStruct> issues = infoValidationBranch.validate(checkInfoDocumentInstance);
 
         for (int i = 0; i < issues.size(); i++)
             if (issues.get(i).isError())
                 return infoManager.describeIssue(issues.get(i));
 
-        return EditorSetting.INFO_REFUSAL_NONE;
+        return InfoSetting.INFO_REFUSAL_NONE;
     }
 
     // Create \\
 
-    // Makes the entry, selected, once nothing stands in its way, and ends the draft
     boolean create(String name) {
 
         if (!findProblem(name).isEmpty())
             return false;
 
-        InfoSchemaHandle madeSchema = schema;
+        InfoSchemaHandle madeInfoSchemaHandle = infoSchemaHandle;
         ArpgObjectStruct madeArpg = draftArpg;
-        String madeDefinitionName = madeSchema.isArrayLayout() ? definitionName : folderPrefix + name;
+        String madeDefinitionName = madeInfoSchemaHandle.isArrayLayout() ? definitionName : folderPrefix + name;
 
         end();
 
-        if (madeSchema.isArrayLayout())
+        if (madeInfoSchemaHandle.isArrayLayout())
             infoManager.createEntry(
-                    madeSchema.getSchemaName(), madeDefinitionName, name, entryArpg -> copyInto(madeArpg, entryArpg));
+                    madeInfoSchemaHandle.getSchemaName(), madeDefinitionName, name, entryArpg ->
+                    copyInto(madeArpg, entryArpg));
         else
             infoManager.createDocument(
-                    madeSchema.getSchemaName(), madeDefinitionName, root -> copyInto(madeArpg, root));
+                    madeInfoSchemaHandle.getSchemaName(), madeDefinitionName, root -> copyInto(madeArpg, root));
 
         return true;
     }
@@ -314,7 +317,7 @@ class InfoDraftBranch extends BranchPackage {
     // Accessible \\
 
     boolean isOpen() {
-        return schema != null;
+        return infoSchemaHandle != null;
     }
 
     ObjectArrayList<String> getKeys() {
@@ -323,7 +326,7 @@ class InfoDraftBranch extends BranchPackage {
 
     String getTitle() {
         return sourceName != null
-                ? EditorSetting.INFO_DRAFT_TITLE_COPY + sourceName
-                : EditorSetting.INFO_DRAFT_TITLE_NEW + infoReferenceBranch.getTabName(schema.getSchemaName());
+                ? InfoSetting.INFO_DRAFT_TITLE_COPY + sourceName
+                : InfoSetting.INFO_DRAFT_TITLE_NEW + infoReferenceBranch.getTabName(infoSchemaHandle.getSchemaName());
     }
 }

@@ -20,6 +20,7 @@ import application.bootstrap.worldpipeline.util.SubBlockUtility;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorLayer;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorPartStruct;
 import editor.bootstrap.constructeditorpipeline.constructeditor.ConstructEditorStepStruct;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -224,10 +225,10 @@ public class ConstructEditorManager extends ManagerPackage {
     @Override
     protected void awake() {
 
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_CONSTRUCTS, this::applySelection);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_CONSTRUCTS, this::applyChange);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_CONSTRUCTS, this::applyDelete);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ARCHITECTURES, this::applyArchitectureChange);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_CONSTRUCTS, this::applySelection);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_CONSTRUCTS, this::applyChange);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_CONSTRUCTS, this::applyDelete);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ARCHITECTURES, this::applyArchitectureChange);
     }
 
     // Selection \\
@@ -235,7 +236,7 @@ public class ConstructEditorManager extends ManagerPackage {
     // A construct picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectConstruct(String selectedName) {
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_CONSTRUCTS, selectedName, selectedName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, selectedName, selectedName);
         chooseConstruct(selectedName);
     }
 
@@ -313,7 +314,7 @@ public class ConstructEditorManager extends ManagerPackage {
             return false;
         }
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
         return true;
     }
 
@@ -436,11 +437,11 @@ public class ConstructEditorManager extends ManagerPackage {
 
         int number = parts.size() + 1;
 
-        while (findPart(EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + EditorSetting.INFO_LABEL_WORD_SEPARATOR
+        while (findPart(EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR
                 + number) != EngineSetting.INDEX_NOT_FOUND)
             number++;
 
-        return EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + EditorSetting.INFO_LABEL_WORD_SEPARATOR + number;
+        return EditorSetting.CONSTRUCT_EDITOR_LAYER_NAME + InfoSetting.INFO_LABEL_WORD_SEPARATOR + number;
     }
 
     private int findPart(String name) {
@@ -467,7 +468,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_CONSTRUCTS));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_CONSTRUCTS,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_CONSTRUCTS,
                 EditorSetting.CONSTRUCT_EDITOR_ROW_CONSTRUCT, constructName, ConstructEditorManager::laysBlocks);
 
         if (constructName == null)
@@ -503,7 +504,7 @@ public class ConstructEditorManager extends ManagerPackage {
                 EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, EditorSetting.CONSTRUCT_EDITOR_LABEL_NONE,
                 chosenLoot.isEmpty()));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_LOOT_TABLES,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_LOOT_TABLES,
                 EditorSetting.CONSTRUCT_EDITOR_ROW_LOOT, chosenLoot);
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.CONSTRUCT_EDITOR_PALETTE_TURN));
@@ -523,7 +524,7 @@ public class ConstructEditorManager extends ManagerPackage {
                 EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE, EditorSetting.CONSTRUCT_EDITOR_LABEL_AS_AUTHORED,
                 architectureName.isEmpty()));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_ARCHITECTURES,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
                 EditorSetting.CONSTRUCT_EDITOR_ROW_ARCHITECTURE, architectureName);
 
         if (!slot2Block.isEmpty()) {
@@ -537,7 +538,7 @@ public class ConstructEditorManager extends ManagerPackage {
                 rows.add(CharacterViewRowStruct.item(
                         EditorSetting.CONSTRUCT_EDITOR_ROW_SLOT + slots.get(i),
                         LabelUtility.toWords(slots.get(i).replace(WorldSetting.ARCHITECTURE_SLOT_SEPARATOR,
-                                EditorSetting.INFO_KEY_WORD_SEPARATOR))
+                                InfoSetting.INFO_KEY_WORD_SEPARATOR))
                                 + EditorSetting.CONSTRUCT_EDITOR_LABEL_SEPARATOR
                                 + toBlockLabel(slot2Block.get(slots.get(i))),
                         chosenEntry != null && slots.get(i).equals(ArpgUtility.getString(chosenEntry, "slot", ""))));
@@ -634,7 +635,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         InfoEntryStruct entry = chosenName.isEmpty()
                 ? null
-                : infoManager.findEntry(EditorSetting.INFO_SCHEMA_ARCHITECTURES, chosenName, chosenName);
+                : infoManager.findEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, chosenName, chosenName);
 
         if (entry != null && ArpgUtility.hasObject(entry.getArpg(), "blocks")) {
 
@@ -1510,7 +1511,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         try {
             infoManager.editEntry(
-                    EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName,
+                    InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName,
                     constructArpg -> {
                         if (!constructDocumentBranch.write(constructArpg, parts, origin))
                             setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_TOO_MANY);
@@ -1531,7 +1532,7 @@ public class ConstructEditorManager extends ManagerPackage {
 
         endStroke();
 
-        String message = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName)
+        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName)
                 ? EditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVED
                 : EditorSetting.CONSTRUCT_EDITOR_MESSAGE_SAVE_FAILED;
 
@@ -1544,16 +1545,16 @@ public class ConstructEditorManager extends ManagerPackage {
             return;
 
         endStroke();
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName);
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName);
         setStatusMessage(EditorSetting.CONSTRUCT_EDITOR_MESSAGE_REVERTED + constructName);
     }
 
     private InfoEntryStruct findEntry() {
 
-        if (constructName == null || !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName))
+        if (constructName == null || !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName))
             return null;
 
-        return infoManager.findEntry(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
+        return infoManager.findEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
     }
 
     // Shown \\

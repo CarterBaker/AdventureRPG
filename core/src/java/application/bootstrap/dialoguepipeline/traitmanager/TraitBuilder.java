@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.traitmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.trait.TraitData;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
@@ -18,25 +19,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class TraitBuilder extends BuilderPackage {
 
     /*
-     * Parses trait ARPG files and builds TraitHandle instances. Each file
-     * lists its traits under a "traits" array, each named by its "name"
-     * field: the "display_name" and "description" it is shown by, the
-     * "opposite" trait it is never held beside, whether it leaves its holder
-     * "wordless", the level each mood under "moods" rests at in its holder,
-     * the "affinity_gain" and "affinity_loss" its holder's regard is scaled
-     * by, and the "sociability" scaling how readily it speaks up unasked. An
-     * opposite is registered by name as it is read, so two
-     * traits may name each other. Bootstrap-only.
+     * Parses trait ARPG files and builds TraitHandle instances. Each file lists its traits under a "traits" array, each
+     * named by its "name" field: the "display_name" and "description" it is shown by, the "opposite" trait it is never
+     * held beside, whether it leaves its holder "wordless", the level each mood under "moods" rests at in its holder,
+     * the "affinity_gain" and "affinity_loss" its holder's regard is scaled by, and the "sociability" scaling how
+     * readily it speaks up unasked. An opposite is registered by name as it is read, so two traits may name each other.
+     * Bootstrap-only.
      */
 
     // Internal
     private TraitManager traitManager;
     private MoodManager moodManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.traitManager = get(TraitManager.class);
         this.moodManager = get(MoodManager.class);
     }
@@ -46,7 +45,7 @@ class TraitBuilder extends BuilderPackage {
     ObjectArrayList<TraitHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct traitArray = ArpgUtility.validateArray(rootArpg, "traits");
+        ArpgArrayStruct traitArray = ArpgUtility.validateArray(rootArpg, DialogueSetting.TRAIT_KEY_TRAITS);
         ObjectArrayList<TraitHandle> traits = new ObjectArrayList<>();
 
         for (int i = 0; i < traitArray.size(); i++)
@@ -59,17 +58,19 @@ class TraitBuilder extends BuilderPackage {
 
     private TraitHandle parseTrait(ArpgObjectStruct traitArpg, File arpgFile) {
 
-        String traitName = ArpgUtility.validateString(traitArpg, "name");
+        String traitName = ArpgUtility.validateString(traitArpg, DialogueSetting.TRAIT_KEY_NAME);
         String owner = "Trait '" + traitName + "' in " + arpgFile.getPath();
-        String oppositeName = ArpgUtility.getString(traitArpg, "opposite", EngineSetting.DIALOGUE_TEXT_NONE);
-        ValueMapStruct moodLeans = ProgressionArpgUtility.parseValueMap(
-                traitArpg, "moods", moodManager::getMoodIDFromMoodName, owner);
+        String oppositeName =
+                ArpgUtility
+                .getString(traitArpg, DialogueSetting.TRAIT_KEY_OPPOSITE, DialogueSetting.DIALOGUE_TEXT_NONE);
+        ValueMapStruct moodLeansValueMapStruct = ProgressionArpgUtility.parseValueMap(
+                traitArpg, DialogueSetting.TRAIT_KEY_MOODS, moodManager::getMoodIDFromMoodName, owner);
         float affinityGain = ArpgUtility.getFloat(
-                traitArpg, "affinity_gain", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
+                traitArpg, DialogueSetting.TRAIT_KEY_AFFINITY_GAIN, DialogueSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
         float affinityLoss = ArpgUtility.getFloat(
-                traitArpg, "affinity_loss", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
+                traitArpg, DialogueSetting.TRAIT_KEY_AFFINITY_LOSS, DialogueSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
         float sociability = ArpgUtility.getFloat(
-                traitArpg, "sociability", EngineSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
+                traitArpg, DialogueSetting.TRAIT_KEY_SOCIABILITY, DialogueSetting.DIALOGUE_TRAIT_SCALE_DEFAULT);
 
         if (oppositeName.equals(traitName))
             throwException(owner + " names itself as its \"opposite\".");
@@ -78,26 +79,28 @@ class TraitBuilder extends BuilderPackage {
             throwException(owner + " needs an \"affinity_gain\", an \"affinity_loss\" and a \"sociability\" of "
                     + "at least 0.");
 
-        for (int i = 0; i < moodLeans.size(); i++)
-            if (moodLeans.getValue(i) < 0f || moodLeans.getValue(i) > 1f)
+        for (int i = 0; i < moodLeansValueMapStruct.size(); i++)
+            if (moodLeansValueMapStruct.getValue(i) < 0f || moodLeansValueMapStruct.getValue(i) > 1f)
                 throwException(owner + " must rest every mood under \"moods\" between 0 and 1.");
 
         TraitData traitData = new TraitData(
                 traitName,
                 traitManager.registerTraitName(traitName),
                 DialogueFeatureUtility.hashName(traitName),
-                ArpgUtility.getString(traitArpg, "display_name", traitName),
-                ArpgUtility.getString(traitArpg, "description", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getString(traitArpg, DialogueSetting.TRAIT_KEY_DISPLAY_NAME, traitName),
+                ArpgUtility
+                .getString(traitArpg, DialogueSetting.TRAIT_KEY_DESCRIPTION, DialogueSetting.DIALOGUE_TEXT_NONE),
                 oppositeName.isEmpty()
                         ? EngineSetting.REGISTRY_RESERVED_ID
                         : traitManager.registerTraitName(oppositeName),
-                ArpgUtility.getBoolean(traitArpg, "wordless", false),
-                moodLeans,
+                ArpgUtility.getBoolean(traitArpg, DialogueSetting.TRAIT_KEY_WORDLESS, false),
+                moodLeansValueMapStruct,
                 affinityGain,
                 affinityLoss,
                 sociability);
 
         TraitHandle traitHandle = create(TraitHandle.class);
+
         traitHandle.constructor(traitData);
 
         return traitHandle;

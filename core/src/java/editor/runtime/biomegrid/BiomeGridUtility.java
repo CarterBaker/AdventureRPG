@@ -1,7 +1,7 @@
 package editor.runtime.biomegrid;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import editor.bootstrap.biomeplannerpipeline.biomeplannermanager.BiomePlannerManager;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
 import editor.runtime.EditorSetting;

@@ -2,7 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcSpeechStruct;
@@ -36,14 +36,13 @@ class NpcSpeechBranch extends BranchPackage {
     private NpcTableStruct npcTableStruct;
     private DialogueManager dialogueManager;
     private IntentManager intentManager;
-    private NpcManager npcManager;
     private NpcPerceptionBranch npcPerceptionBranch;
     private NpcLifeBranch npcLifeBranch;
     private ProgressionManager progressionManager;
 
     // Speech
     private NpcSpeechStruct[] speeches;
-    private DialogueExchangeStruct dialogueExchangeStruct;
+    private DialogueExchangeInstance dialogueExchangeInstance;
     private long checkWindow;
 
     // Internal \\
@@ -65,7 +64,6 @@ class NpcSpeechBranch extends BranchPackage {
         this.npcTableStruct = get(NpcManager.class).getResidents();
         this.dialogueManager = get(DialogueManager.class);
         this.intentManager = get(IntentManager.class);
-        this.npcManager = get(NpcManager.class);
         this.npcPerceptionBranch = get(NpcPerceptionBranch.class);
         this.npcLifeBranch = get(NpcLifeBranch.class);
         this.progressionManager = get(ProgressionManager.class);
@@ -75,7 +73,7 @@ class NpcSpeechBranch extends BranchPackage {
     protected void awake() {
 
         // Speech
-        this.dialogueExchangeStruct = dialogueManager.createExchange();
+        this.dialogueExchangeInstance = dialogueManager.createExchange();
         this.checkWindow = Long.MIN_VALUE;
     }
 
@@ -140,17 +138,17 @@ class NpcSpeechBranch extends BranchPackage {
         bark(resident, entityInstance, intentManager.getStruckIntentID());
     }
 
-    DialogueExchangeStruct bark(int resident, EntityInstance entityInstance, short intentID) {
+    DialogueExchangeInstance bark(int resident, EntityInstance entityInstance, short intentID) {
 
-        dialogueExchangeStruct.begin((npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity()
+        dialogueExchangeInstance.begin((npcTableStruct.getEntityInstance(resident).getConductHandle().getIdentity()
                 ^ entityInstance.getConductHandle().getIdentity() ^ (intentID * EntitySetting.NPC_SPEECH_SALT))
                 + npcLifeBranch.resolveWindow(EntitySetting.NPC_BARK_CHECK_SECONDS) * EntitySetting.NPC_WINDOW_MIX);
         dialogueManager.react(
-                dialogueExchangeStruct, npcTableStruct.getEntityInstance(resident), entityInstance, intentID,
+                dialogueExchangeInstance, npcTableStruct.getEntityInstance(resident), entityInstance, intentID,
                 EngineSetting.REGISTRY_RESERVED_ID);
-        say(npcTableStruct.getEntityInstance(resident), dialogueExchangeStruct.getSaid());
+        say(npcTableStruct.getEntityInstance(resident), dialogueExchangeInstance.getSaid());
 
-        return dialogueExchangeStruct;
+        return dialogueExchangeInstance;
     }
 
     void say(EntityInstance entityInstance, CharSequence line) {

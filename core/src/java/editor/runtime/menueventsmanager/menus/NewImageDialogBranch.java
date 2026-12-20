@@ -5,6 +5,7 @@ import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
@@ -165,8 +166,8 @@ public class NewImageDialogBranch extends BranchPackage {
         ElementInstance track = row.findChildById(EditorSetting.ELEMENT_NEW_IMAGE_SLIDER_TRACK);
 
         SliderUtility.placeKnob(track, EditorSetting.ELEMENT_NEW_IMAGE_SLIDER_KNOB, SliderUtility.resolveStep(
-                (float) (size - EditorSetting.IMAGE_EDITOR_SIZE_MIN)
-                        / (EditorSetting.IMAGE_EDITOR_SIZE_MAX - EditorSetting.IMAGE_EDITOR_SIZE_MIN)));
+                (float) (size - ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN)
+                        / (ImageEditorSetting.IMAGE_EDITOR_SIZE_MAX - ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN)));
         setValue(row, Integer.toString(size));
     }
 
@@ -184,8 +185,8 @@ public class NewImageDialogBranch extends BranchPackage {
         float fraction = SliderUtility.toFraction(SliderUtility.resolveStep(
                 SliderUtility.resolveFraction(inputManager.getHoverMouseX(window), track)));
 
-        setSize(field, Math.round(EditorSetting.IMAGE_EDITOR_SIZE_MIN
-                + fraction * (EditorSetting.IMAGE_EDITOR_SIZE_MAX - EditorSetting.IMAGE_EDITOR_SIZE_MIN)));
+        setSize(field, Math.round(ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN
+                + fraction * (ImageEditorSetting.IMAGE_EDITOR_SIZE_MAX - ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN)));
     }
 
     public void previousOption(String field) {
@@ -237,7 +238,7 @@ public class NewImageDialogBranch extends BranchPackage {
     // The single setter a size's slider, steps and typed value share, held within the limits
     private void setSize(String field, int size) {
 
-        int held = Math.clamp(size, EditorSetting.IMAGE_EDITOR_SIZE_MIN, EditorSetting.IMAGE_EDITOR_SIZE_MAX);
+        int held = Math.clamp(size, ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN, ImageEditorSetting.IMAGE_EDITOR_SIZE_MAX);
 
         if (field.equals(EditorSetting.NEW_IMAGE_FIELD_WIDTH))
             this.width = held;

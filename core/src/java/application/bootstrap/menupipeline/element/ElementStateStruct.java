@@ -1,28 +1,25 @@
 package application.bootstrap.menupipeline.element;
 
 import application.bootstrap.menupipeline.menu.MenuNodeStruct;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ElementStateStruct extends StructPackage {
 
     /*
-     * Defines a visual state override for an element. Used by click_state,
-     * on_hover_enter, on_hover, and on_hover_exit. All four are identical in
-     * capability — sprite, layout, color, text, children, master reference,
-     * and an optional method callback.
+     * Defines a visual state override for an element. Used by click_state, on_hover_enter, on_hover, and on_hover_exit.
+     * All four are identical in capability — sprite, layout, color, text, children, master reference, and an optional
+     * method callback.
      */
 
     // Master
-    private final ElementHandle master;
+    private final ElementHandle masterElementHandle;
 
     // Visuals
     private final String spriteOverride;
     private final String textOverride;
-    private final MenuColorStruct colorOverride;
-    private final LayoutStruct layoutOverride;
+    private final MenuColorStruct overrideMenuColorStruct;
+    private final LayoutStruct overrideLayoutStruct;
 
     // Callback
     private final String actionClass;
@@ -32,33 +29,38 @@ public class ElementStateStruct extends StructPackage {
     // Children
     private final ObjectArrayList<MenuNodeStruct> children;
 
+    // Constructor \\
+
     public ElementStateStruct(
-            ElementHandle master,
+            ElementHandle masterElementHandle,
             String spriteOverride,
             String textOverride,
-            MenuColorStruct colorOverride,
-            LayoutStruct layoutOverride,
+            MenuColorStruct colorOverrideMenuColorStruct,
+            LayoutStruct layoutOverrideLayoutStruct,
             String actionClass,
             String actionMethod,
             String actionArg,
             ObjectArrayList<MenuNodeStruct> children) {
-        this.master = master;
+
+        this.masterElementHandle = masterElementHandle;
         this.spriteOverride = spriteOverride;
         this.textOverride = textOverride;
-        this.colorOverride = colorOverride;
-        this.layoutOverride = layoutOverride;
+        this.overrideMenuColorStruct = colorOverrideMenuColorStruct;
+        this.overrideLayoutStruct = layoutOverrideLayoutStruct;
         this.actionClass = actionClass;
         this.actionMethod = actionMethod;
         this.actionArg = actionArg;
         this.children = children;
     }
 
+    // Accessible \\
+
     public ElementHandle getMaster() {
-        return master;
+        return masterElementHandle;
     }
 
     public boolean hasMaster() {
-        return master != null;
+        return masterElementHandle != null;
     }
 
     public String getSpriteOverride() {
@@ -73,24 +75,20 @@ public class ElementStateStruct extends StructPackage {
         return textOverride;
     }
 
-    public boolean hasTextOverride() {
-        return textOverride != null;
-    }
-
     public MenuColorStruct getColorOverride() {
-        return colorOverride;
+        return overrideMenuColorStruct;
     }
 
     public boolean hasColorOverride() {
-        return colorOverride != null;
+        return overrideMenuColorStruct != null;
     }
 
     public LayoutStruct getLayoutOverride() {
-        return layoutOverride;
+        return overrideLayoutStruct;
     }
 
     public boolean hasLayoutOverride() {
-        return layoutOverride != null;
+        return overrideLayoutStruct != null;
     }
 
     public String getActionClass() {

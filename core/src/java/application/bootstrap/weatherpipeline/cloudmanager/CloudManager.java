@@ -131,10 +131,6 @@ public class CloudManager extends ManagerPackage {
         return getCloudHandleFromCloudID(getCloudIDFromCloudName(cloudName));
     }
 
-    public int getCloudTypeCount() {
-        return nextCloudTypeIndex;
-    }
-
     public int getCloudNoiseTexture() {
         return cloudNoiseTexture;
     }

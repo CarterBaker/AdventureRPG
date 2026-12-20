@@ -6,7 +6,7 @@ import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionUtility;
 import application.bootstrap.worldpipeline.WorldSetting;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.treeimpostorpipeline.TreeImpostorSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.matrices.Matrix4;
@@ -30,14 +30,13 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
 
     // Directions \\
 
-    // The direction a frame stands for, in out as x, y and z
     public static void resolveDirection(int frameX, int frameY, float[] out) {
 
         int frames = WorldSetting.TREE_IMPOSTOR_FRAMES;
-        float u = (frameX + 0.5f) / frames * 2f - 1f;
-        float v = (frameY + 0.5f) / frames * 2f - 1f;
-        float x = (u + v) * 0.5f;
-        float z = (u - v) * 0.5f;
+        float u = (frameX + EngineSetting.CELL_CENTER_OFFSET) / frames * EngineSetting.SIGNED_UNIT_SPAN - 1f;
+        float v = (frameY + EngineSetting.CELL_CENTER_OFFSET) / frames * EngineSetting.SIGNED_UNIT_SPAN - 1f;
+        float x = (u + v) * EngineSetting.HALF;
+        float z = (u - v) * EngineSetting.HALF;
         float y = 1f - Math.abs(x) - Math.abs(z);
         float length = (float) Math.sqrt(x * x + y * y + z * z);
 
@@ -46,7 +45,6 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
         out[EngineSetting.AXIS_Z] = z / length;
     }
 
-    // The orthographic view and projection of a frame, framed on the sphere of a radius about a height on the trunk
     public static void writeViewProjection(float[] direction, float centerY, float radius, Matrix4 out) {
 
         float dx = direction[EngineSetting.AXIS_X];
@@ -56,7 +54,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
         float rightZ = -dx;
         float across = (float) Math.sqrt(rightX * rightX + rightZ * rightZ);
 
-        if (across < EditorSetting.TREE_IMPOSTOR_MIN_ACROSS) {
+        if (across < TreeImpostorSetting.TREE_IMPOSTOR_MIN_ACROSS) {
             rightX = 1f;
             rightZ = 0f;
         } else {
@@ -78,7 +76,6 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
 
     // Frames \\
 
-    // A frame read back as BGRA, rows bottom first, copied into its place in an RGBA atlas
     public static void copyFrame(ByteBuffer bgra, byte[] atlas, int frameX, int frameY) {
 
         int texels = WorldSetting.TREE_IMPOSTOR_FRAME_TEXELS;
@@ -91,25 +88,25 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
                 int from = (row * texels + column) * channels;
                 int to = ((frameY * texels + row) * atlasTexels + frameX * texels + column) * channels;
 
-                atlas[to] = bgra.get(from + 2);
-                atlas[to + 1] = bgra.get(from + 1);
-                atlas[to + 2] = bgra.get(from);
-                atlas[to + 3] = bgra.get(from + 3);
+                atlas[to + EngineSetting.RGBA_RED_OFFSET] = bgra.get(from + EngineSetting.BGRA_RED_OFFSET);
+                atlas[to + EngineSetting.RGBA_GREEN_OFFSET] = bgra.get(from + EngineSetting.BGRA_GREEN_OFFSET);
+                atlas[to + EngineSetting.RGBA_BLUE_OFFSET] = bgra.get(from + EngineSetting.BGRA_BLUE_OFFSET);
+                atlas[to + EngineSetting.RGBA_ALPHA_OFFSET] = bgra.get(from + EngineSetting.BGRA_ALPHA_OFFSET);
             }
     }
 
     // Compression \\
 
-    // Every map's empty texels given a covered neighbour's colour, a few rings out, judged by the albedo's coverage
     public static void dilate(byte[] albedo, byte[] normal, boolean[] covered, boolean[] scratch) {
 
         int size = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
 
         for (int texel = 0; texel < covered.length; texel++)
-            covered[texel] = (albedo[texel * channels + 3] & 0xFF) > 0;
+            covered[texel] =
+                    (albedo[texel * channels + EngineSetting.RGBA_ALPHA_OFFSET] & EngineSetting.UNSIGNED_BYTE_MASK) > 0;
 
-        for (int ring = 0; ring < EditorSetting.TREE_IMPOSTOR_DILATE_RINGS; ring++) {
+        for (int ring = 0; ring < TreeImpostorSetting.TREE_IMPOSTOR_DILATE_RINGS; ring++) {
 
             System.arraycopy(covered, 0, scratch, 0, covered.length);
 
@@ -126,7 +123,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
                     if (source == EngineSetting.INDEX_NOT_FOUND)
                         continue;
 
-                    for (int channel = 0; channel < 3; channel++) {
+                    for (int channel = 0; channel < EngineSetting.COLOR_RGB_CHANNEL_COUNT; channel++) {
                         albedo[texel * channels + channel] = albedo[source * channels + channel];
                         normal[texel * channels + channel] = normal[source * channels + channel];
                     }
@@ -153,13 +150,11 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // A map's whole BC7 chain, each smaller level averaging the four texels beneath it weighed by the albedo's
-    // coverage there, the albedo's own coverage their mean
     public static byte[] compress(
             byte[] map,
             byte[] albedo,
             boolean coverageChannel,
-            TextureCompressionScratchStruct scratch) {
+            TextureCompressionScratchStruct textureCompressionScratchStruct) {
 
         int size = WorldSetting.TREE_IMPOSTOR_ATLAS_TEXELS;
         byte[] out = new byte[TextureCompressionUtility.getChainBytes(size)];
@@ -169,13 +164,15 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
 
         for (int edge = size; edge >= 1; edge >>= 1) {
 
-            TextureCompressionUtility.encodeBC7(level, edge, edge, out, offset, scratch);
+            TextureCompressionUtility.encodeBC7(level, edge, edge, out, offset, textureCompressionScratchStruct);
             offset += TextureCompressionUtility.getLevelBytes(edge, edge);
 
             if (edge == 1)
                 break;
 
-            byte[] smaller = new byte[(edge / 2) * (edge / 2) * EngineSetting.COLOR_CHANNEL_COUNT];
+            byte[] smaller =
+                    new byte[(edge / EngineSetting.HALVES_PER_WHOLE) * (edge / EngineSetting.HALVES_PER_WHOLE)
+                    * EngineSetting.COLOR_CHANNEL_COUNT];
             byte[] smallerCoverage = new byte[smaller.length];
 
             downsample(level, levelCoverage, edge, smaller, smallerCoverage, coverageChannel);
@@ -194,7 +191,7 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
             byte[] smallerCoverage,
             boolean coverageChannel) {
 
-        int half = edge / 2;
+        int half = edge / EngineSetting.HALVES_PER_WHOLE;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
 
         for (int y = 0; y < half; y++)
@@ -208,27 +205,36 @@ public final class TreeImpostorAtlasUtility extends EngineUtility {
 
                 for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
-                    int texel = ((y * 2 + (corner >> 1)) * edge + x * 2 + (corner & 1)) * channels;
-                    float covered = (coverage[texel + 3] & 0xFF) / 255f;
-                    float texelWeight = Math.max(covered, EditorSetting.TREE_IMPOSTOR_EMPTY_WEIGHT);
+                    int texel = ((y * EngineSetting.HALVES_PER_WHOLE + (corner >> 1)) * edge
+                            + x * EngineSetting.HALVES_PER_WHOLE + (corner & 1)) * channels;
+                    float covered =
+                            (coverage[texel + EngineSetting.RGBA_ALPHA_OFFSET] & EngineSetting.UNSIGNED_BYTE_MASK)
+                            / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+                    float texelWeight = Math.max(covered, TreeImpostorSetting.TREE_IMPOSTOR_EMPTY_WEIGHT);
 
-                    red += (level[texel] & 0xFF) * texelWeight;
-                    green += (level[texel + 1] & 0xFF) * texelWeight;
-                    blue += (level[texel + 2] & 0xFF) * texelWeight;
+                    red += (level[texel + EngineSetting.RGBA_RED_OFFSET] & EngineSetting.UNSIGNED_BYTE_MASK)
+                            * texelWeight;
+                    green += (level[texel + EngineSetting.RGBA_GREEN_OFFSET] & EngineSetting.UNSIGNED_BYTE_MASK)
+                            * texelWeight;
+                    blue += (level[texel + EngineSetting.RGBA_BLUE_OFFSET] & EngineSetting.UNSIGNED_BYTE_MASK)
+                            * texelWeight;
 
                     weight += texelWeight;
                     alpha += covered;
                 }
 
                 int to = (y * half + x) * channels;
-                int meanAlpha = Math.round(alpha / RenderSetting.QUAD_VERTEX_COUNT * 255f);
+                int meanAlpha =
+                        Math.round(alpha / RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.COLOR_CHANNEL_BYTE_MAX);
 
-                smaller[to] = (byte) Math.round(red / weight);
-                smaller[to + 1] = (byte) Math.round(green / weight);
-                smaller[to + 2] = (byte) Math.round(blue / weight);
+                smaller[to + EngineSetting.RGBA_RED_OFFSET] = (byte) Math.round(red / weight);
+                smaller[to + EngineSetting.RGBA_GREEN_OFFSET] = (byte) Math.round(green / weight);
+                smaller[to + EngineSetting.RGBA_BLUE_OFFSET] = (byte) Math.round(blue / weight);
 
-                smaller[to + 3] = coverageChannel ? (byte) meanAlpha : (byte) 0xFF;
-                smallerCoverage[to + 3] = (byte) meanAlpha;
+                smaller[to + EngineSetting.RGBA_ALPHA_OFFSET] = coverageChannel
+                        ? (byte) meanAlpha
+                        : (byte) EngineSetting.UNSIGNED_BYTE_MAX;
+                smallerCoverage[to + EngineSetting.RGBA_ALPHA_OFFSET] = (byte) meanAlpha;
             }
     }
 }

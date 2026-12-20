@@ -279,4 +279,9 @@ public class ProgressionSetting {
     public static final float BLEED_PER_WOUND = 2.5f;
     public static final float REGENERATION_DELAY_SECONDS = 5f;
     public static final float VITALITY_FULL = 1f;
+
+    // Progression Sound Branch
+    public static final String SOUND_CUE_LEVEL_UP = "progression/LevelUp";
+    public static final String SOUND_CUE_SKILL = "progression/Skill";
+    public static final String SOUND_CUE_PROFESSION = "progression/Profession";
 }

@@ -3,7 +3,9 @@ package editor.bootstrap.materialspipeline.materialsmanager;
 import java.io.File;
 
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -29,14 +31,70 @@ class MaterialDocumentBranch extends BranchPackage {
     private File workspaceRoot;
     private File materialRoot;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Directory
         this.workspaceRoot = WorkspaceUtility.resolveRoot(internal.path);
-        this.materialRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.MATERIALS_WORKSPACE_DIRECTORY);
+        this.materialRoot =
+                WorkspaceUtility.resolveFolder(internal.path, MaterialsSetting.MATERIALS_WORKSPACE_DIRECTORY);
+    }
+
+    // Load \\
+
+    MaterialDocumentInstance read(String materialName) {
+
+        ArpgObjectStruct materialArpg = ArpgUtility.tryLoadObject(resolveFile(materialName));
+
+        if (materialArpg == null)
+            return null;
+
+        try {
+            return toDocument(materialName, materialArpg);
+        } catch (InternalException e) {
+            return null;
+        }
+    }
+
+    private MaterialDocumentInstance toDocument(String materialName, ArpgObjectStruct materialArpg) {
+
+        MaterialDocumentInstance materialDocumentInstance = create(MaterialDocumentInstance.class);
+
+        materialDocumentInstance.constructor(
+                materialName,
+                materialArpg.get(MaterialsSetting.MATERIALS_FIELD_BASE).getAsString());
+
+        ArpgObjectStruct mapsArpg = materialArpg.has(MaterialsSetting.MATERIALS_FIELD_MAPS)
+                ? materialArpg.getAsObject(MaterialsSetting.MATERIALS_FIELD_MAPS)
+                : new ArpgObjectStruct();
+        ArpgObjectStruct imagesArpg = materialArpg.has(MaterialsSetting.MATERIALS_FIELD_IMAGES)
+                ? materialArpg.getAsObject(MaterialsSetting.MATERIALS_FIELD_IMAGES)
+                : new ArpgObjectStruct();
+        ArpgObjectStruct parametersArpg = materialArpg.has(MaterialsSetting.MATERIALS_FIELD_PARAMETERS)
+                ? materialArpg.getAsObject(MaterialsSetting.MATERIALS_FIELD_PARAMETERS)
+                : new ArpgObjectStruct();
+
+        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
+
+            String alias = EditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
+
+            if (imagesArpg.has(alias))
+                materialDocumentInstance.setMapImage(m, imagesArpg.get(alias).getAsString());
+            else
+                materialDocumentInstance.setMapTexture(m, ArpgUtility.getString(mapsArpg, alias, ""));
+        }
+
+        for (int p = 0; p < MaterialsSetting.MATERIALS_PARAMETER_KEYS.length; p++)
+            materialDocumentInstance.setParameter(p, ArpgUtility.getFloat(
+                    parametersArpg,
+                    MaterialsSetting.MATERIALS_PARAMETER_KEYS[p],
+                    MaterialsSetting.MATERIALS_PARAMETER_DEFAULT[p]));
+
+        materialDocumentInstance.markSaved();
+
+        return materialDocumentInstance;
     }
 
     // Files \\
@@ -45,7 +103,6 @@ class MaterialDocumentBranch extends BranchPackage {
         return materialRoot;
     }
 
-    // The material a file in the Materials folder holds, by name; null for a file outside it
     String toMaterialName(File file) {
         return WorkspaceUtility.toName(materialRoot, file);
     }
@@ -61,7 +118,6 @@ class MaterialDocumentBranch extends BranchPackage {
 
     // Images \\
 
-    // The path a material keeps an image by: below the workspace when it lies inside it, else in full
     String toImagePath(File imageFile) {
 
         String rootPath = workspaceRoot.getAbsoluteFile().toPath().normalize().toString();
@@ -72,7 +128,6 @@ class MaterialDocumentBranch extends BranchPackage {
                 : filePath;
     }
 
-    // The image file a kept path names
     File resolveImageFile(String imagePath) {
 
         File file = new File(imagePath);
@@ -80,75 +135,22 @@ class MaterialDocumentBranch extends BranchPackage {
         return file.isAbsolute() ? file : new File(workspaceRoot, imagePath);
     }
 
-    // The folder the image dialog starts in: the workspace's exported maps
     File getImageFolder() {
-        return WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EXPORT_DIRECTORY);
-    }
-
-    // Load \\
-
-    // The material its file holds; null when the file cannot be read or does not hold a material
-    MaterialDocumentStruct read(String materialName) {
-
-        ArpgObjectStruct materialArpg = ArpgUtility.tryLoadObject(resolveFile(materialName));
-
-        if (materialArpg == null)
-            return null;
-
-        try {
-            return toDocument(materialName, materialArpg);
-        } catch (InternalException e) {
-            return null;
-        }
-    }
-
-    private MaterialDocumentStruct toDocument(String materialName, ArpgObjectStruct materialArpg) {
-
-        MaterialDocumentStruct document = new MaterialDocumentStruct(
-                materialName,
-                materialArpg.get(EditorSetting.MATERIALS_FIELD_BASE).getAsString());
-        ArpgObjectStruct mapsArpg = materialArpg.has(EditorSetting.MATERIALS_FIELD_MAPS)
-                ? materialArpg.getAsObject(EditorSetting.MATERIALS_FIELD_MAPS)
-                : new ArpgObjectStruct();
-        ArpgObjectStruct imagesArpg = materialArpg.has(EditorSetting.MATERIALS_FIELD_IMAGES)
-                ? materialArpg.getAsObject(EditorSetting.MATERIALS_FIELD_IMAGES)
-                : new ArpgObjectStruct();
-        ArpgObjectStruct parametersArpg = materialArpg.has(EditorSetting.MATERIALS_FIELD_PARAMETERS)
-                ? materialArpg.getAsObject(EditorSetting.MATERIALS_FIELD_PARAMETERS)
-                : new ArpgObjectStruct();
-
-        for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++) {
-
-            String alias = EditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
-
-            if (imagesArpg.has(alias))
-                document.setMapImage(m, imagesArpg.get(alias).getAsString());
-            else
-                document.setMapTexture(m, ArpgUtility.getString(mapsArpg, alias, ""));
-        }
-
-        for (int p = 0; p < EditorSetting.MATERIALS_PARAMETER_KEYS.length; p++)
-            document.setParameter(p, ArpgUtility.getFloat(
-                    parametersArpg,
-                    EditorSetting.MATERIALS_PARAMETER_KEYS[p],
-                    EditorSetting.MATERIALS_PARAMETER_DEFAULT[p]));
-
-        document.markSaved();
-        return document;
+        return WorkspaceUtility.resolveFolder(internal.path, ImageEditorSetting.IMAGE_EXPORT_DIRECTORY);
     }
 
     // Save \\
 
-    boolean write(MaterialDocumentStruct document) {
+    boolean write(MaterialDocumentInstance materialDocumentInstance) {
 
-        File file = resolveFile(document.getMaterialName());
+        File file = resolveFile(materialDocumentInstance.getMaterialName());
 
         file.getParentFile().mkdirs();
-        return ArpgUtility.tryWriteObject(file, toArpg(document));
+
+        return ArpgUtility.tryWriteObject(file, toArpg(materialDocumentInstance));
     }
 
-    // The base, then only the maps that take a texture or an image of their own, then every parameter
-    private ArpgObjectStruct toArpg(MaterialDocumentStruct document) {
+    private ArpgObjectStruct toArpg(MaterialDocumentInstance materialDocumentInstance) {
 
         ArpgObjectStruct materialArpg = new ArpgObjectStruct();
         ArpgObjectStruct mapsArpg = new ArpgObjectStruct();
@@ -159,19 +161,21 @@ class MaterialDocumentBranch extends BranchPackage {
 
             String alias = EditorSetting.CHARACTER_PAINT_MAP_ALIASES[m];
 
-            if (document.hasMapImage(m))
-                imagesArpg.addProperty(alias, document.getMapImage(m));
-            else if (!document.getMapTexture(m).isEmpty())
-                mapsArpg.addProperty(alias, document.getMapTexture(m));
+            if (materialDocumentInstance.hasMapImage(m))
+                imagesArpg.addProperty(alias, materialDocumentInstance.getMapImage(m));
+            else if (!materialDocumentInstance.getMapTexture(m).isEmpty())
+                mapsArpg.addProperty(alias, materialDocumentInstance.getMapTexture(m));
         }
 
-        for (int p = 0; p < EditorSetting.MATERIALS_PARAMETER_KEYS.length; p++)
-            parametersArpg.addProperty(EditorSetting.MATERIALS_PARAMETER_KEYS[p], document.getParameter(p));
+        for (int p = 0; p < MaterialsSetting.MATERIALS_PARAMETER_KEYS.length; p++)
+            parametersArpg
+                    .addProperty(MaterialsSetting.MATERIALS_PARAMETER_KEYS[p],
+                            materialDocumentInstance.getParameter(p));
 
-        materialArpg.addProperty(EditorSetting.MATERIALS_FIELD_BASE, document.getBaseTexture());
-        materialArpg.add(EditorSetting.MATERIALS_FIELD_MAPS, mapsArpg);
-        materialArpg.add(EditorSetting.MATERIALS_FIELD_IMAGES, imagesArpg);
-        materialArpg.add(EditorSetting.MATERIALS_FIELD_PARAMETERS, parametersArpg);
+        materialArpg.addProperty(MaterialsSetting.MATERIALS_FIELD_BASE, materialDocumentInstance.getBaseTexture());
+        materialArpg.add(MaterialsSetting.MATERIALS_FIELD_MAPS, mapsArpg);
+        materialArpg.add(MaterialsSetting.MATERIALS_FIELD_IMAGES, imagesArpg);
+        materialArpg.add(MaterialsSetting.MATERIALS_FIELD_PARAMETERS, parametersArpg);
 
         return materialArpg;
     }
@@ -181,6 +185,7 @@ class MaterialDocumentBranch extends BranchPackage {
     boolean delete(String materialName) {
 
         File file = resolveFile(materialName);
+
         return !file.isFile() || file.delete();
     }
 }

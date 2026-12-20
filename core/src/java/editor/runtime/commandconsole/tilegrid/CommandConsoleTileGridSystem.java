@@ -5,16 +5,16 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCategory;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.CommandHandle;
 import editor.bootstrap.commandpipeline.commandmanager.CommandManager;
 import editor.runtime.commandconsole.CommandConsoleSetting;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -279,7 +279,7 @@ public class CommandConsoleTileGridSystem extends SystemPackage {
                 continue;
 
             commandManager.dragCommand(
-                    grid.getCommandHandle().getCommandName() + EditorSetting.COMMAND_TOKEN_SEPARATOR
+                    grid.getCommandHandle().getCommandName() + CommandSetting.COMMAND_TOKEN_SEPARATOR
                             + grid.getEntryArgument(index),
                     grid.getEntryLabel(index),
                     window,

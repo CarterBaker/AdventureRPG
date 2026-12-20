@@ -270,18 +270,6 @@ public class ItemShapeStruct extends StructPackage {
         return reachAfter;
     }
 
-    public int getGridSizeX() {
-        return gridSizeX;
-    }
-
-    public int getGridSizeY() {
-        return gridSizeY;
-    }
-
-    public int getGridSizeZ() {
-        return gridSizeZ;
-    }
-
     public int getCellCount() {
         return cellX.length;
     }

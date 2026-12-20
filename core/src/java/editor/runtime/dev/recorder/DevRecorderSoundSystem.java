@@ -3,6 +3,7 @@ package editor.runtime.dev.recorder;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.musicpipeline.samplermanager.SamplerManager;
 import application.bootstrap.musicpipeline.song.SongPlaybackInstance;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.sound.SoundVoiceStruct;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
@@ -96,11 +97,11 @@ public class DevRecorderSoundSystem extends SystemPackage {
 
         // Playback
         this.playingClips = new ObjectArrayList<>();
-        this.playingPaths = new long[EngineSetting.SOUND_VOICE_COUNT];
-        this.playingEvents = new int[EngineSetting.SOUND_VOICE_COUNT];
-        this.playingVoices = new int[EngineSetting.SOUND_VOICE_COUNT];
-        this.playingFades = new float[EngineSetting.SOUND_VOICE_COUNT];
-        this.playingSeen = new boolean[EngineSetting.SOUND_VOICE_COUNT];
+        this.playingPaths = new long[SoundSetting.SOUND_VOICE_COUNT];
+        this.playingEvents = new int[SoundSetting.SOUND_VOICE_COUNT];
+        this.playingVoices = new int[SoundSetting.SOUND_VOICE_COUNT];
+        this.playingFades = new float[SoundSetting.SOUND_VOICE_COUNT];
+        this.playingSeen = new boolean[SoundSetting.SOUND_VOICE_COUNT];
 
         // Music
         this.musicPlaybacks = new SongPlaybackInstance[EditorSetting.RECORDER_MUSIC_PLAYBACK_COUNT];
@@ -115,10 +116,10 @@ public class DevRecorderSoundSystem extends SystemPackage {
         }
 
         // Capture
-        this.capturedVoices = new int[EngineSetting.SOUND_VOICE_COUNT];
-        this.capturedEvents = new int[EngineSetting.SOUND_VOICE_COUNT];
-        this.capturedLoops = new boolean[EngineSetting.SOUND_VOICE_COUNT];
-        this.capturedStartMillis = new long[EngineSetting.SOUND_VOICE_COUNT];
+        this.capturedVoices = new int[SoundSetting.SOUND_VOICE_COUNT];
+        this.capturedEvents = new int[SoundSetting.SOUND_VOICE_COUNT];
+        this.capturedLoops = new boolean[SoundSetting.SOUND_VOICE_COUNT];
+        this.capturedStartMillis = new long[SoundSetting.SOUND_VOICE_COUNT];
         clearCapture();
     }
 
@@ -485,7 +486,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
     private void beginCapture(RecordingSoundTrackStruct track, int slot, SoundVoiceStruct voice, float takeTime) {
 
         SoundHandle soundHandle = voice.getSoundHandle();
-        float began = takeTime - (internal.getTime() - voice.getStartMillis()) * EngineSetting.SOUND_SECONDS_PER_MILLI;
+        float began = takeTime - (internal.getTime() - voice.getStartMillis()) * SoundSetting.SOUND_SECONDS_PER_MILLI;
 
         if (voice.isLooping())
             began = Math.max(0f, began);
@@ -521,7 +522,7 @@ public class DevRecorderSoundSystem extends SystemPackage {
 
         int event = capturedEvents[slot];
         float ran = Math.max(0f, takeTime - track.getTime(event));
-        float played = (internal.getTime() - capturedStartMillis[slot]) * EngineSetting.SOUND_SECONDS_PER_MILLI;
+        float played = (internal.getTime() - capturedStartMillis[slot]) * SoundSetting.SOUND_SECONDS_PER_MILLI;
 
         if (capturedLoops[slot] || played < track.getDuration(event))
             track.setDuration(event, capturedLoops[slot] ? ran : Math.min(track.getDuration(event), ran));

@@ -85,10 +85,6 @@ public class ConstructRoadStruct extends StructPackage {
 
     // Accessible \\
 
-    public float getWidthBlocks() {
-        return widthBlocks;
-    }
-
     public float getHalfWidthBlocks() {
         return widthBlocks * EngineSetting.HALF;
     }

@@ -1,13 +1,12 @@
 package application.bootstrap.shipwrightpipeline.shipstyle;
 
-import engine.root.EngineSetting;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import engine.root.HandlePackage;
 
 public class ShipStyleHandle extends HandlePackage {
 
     /*
-     * Persistent ship style. Wraps ShipStyleData and delegates all access
-     * through it.
+     * Persistent ship style. Wraps ShipStyleData and delegates all access through it.
      */
 
     // Internal
@@ -20,10 +19,6 @@ public class ShipStyleHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public ShipStyleData getShipStyleData() {
-        return shipStyleData;
-    }
 
     public String getStyleName() {
         return shipStyleData.getStyleName();
@@ -45,8 +40,7 @@ public class ShipStyleHandle extends HandlePackage {
         return shipStyleData.getTexture(slot);
     }
 
-    // True when a slot is painted with a material of its own rather than kept as built
     public boolean isPainted(ShipStyleSlot slot) {
-        return !shipStyleData.getTexture(slot).equals(EngineSetting.SHIP_STYLE_AS_BUILT);
+        return !shipStyleData.getTexture(slot).equals(ShipwrightSetting.SHIP_STYLE_AS_BUILT);
     }
 }

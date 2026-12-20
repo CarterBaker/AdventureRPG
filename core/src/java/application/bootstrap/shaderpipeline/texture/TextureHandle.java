@@ -21,10 +21,6 @@ public class TextureHandle extends HandlePackage {
 
     // Accessible \\
 
-    public TextureData getTextureData() {
-        return textureData;
-    }
-
     public String getTileName() {
         return textureData.getTileName();
     }

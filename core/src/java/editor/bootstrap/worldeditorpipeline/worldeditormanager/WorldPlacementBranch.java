@@ -7,6 +7,7 @@ import application.bootstrap.worldpipeline.world.WorldImagePointStruct;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
 import editor.runtime.EditorSetting;
@@ -53,7 +54,6 @@ class WorldPlacementBranch extends BranchPackage {
         this.worldEditorManager = get(WorldEditorManager.class);
     }
 
-
     // Placement \\
 
     // The placing mode's design stood on the block column under an image position, and edited from then on
@@ -86,7 +86,8 @@ class WorldPlacementBranch extends BranchPackage {
     void clear(WorldHandle worldHandle, double imageX, double imageY) {
 
         WorldPlacementStruct nearest = worldEditorManager.findPlacementNear(
-                imageX, imageY, EditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / WorldImagePointStruct.resolvePixelBlocks());
+                imageX, imageY,
+                EditorSetting.WORLD_EDITOR_CLEAR_RADIUS_BLOCKS / WorldImagePointStruct.resolvePixelBlocks());
 
         if (nearest == null) {
             worldEditorManager.setStatusMessage(EditorSetting.WORLD_EDITOR_MESSAGE_NOTHING_NEAR);
@@ -212,12 +213,12 @@ class WorldPlacementBranch extends BranchPackage {
         WorldPlacementStruct[] placements = worldManager.getPlacements(worldHandle);
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_WORLDS,
+                InfoSetting.INFO_SCHEMA_WORLDS,
                 worldHandle.getWorldName(),
                 worldHandle.getWorldName(),
                 worldArpg -> WorldPlacementArpgUtility.writePlacements(worldArpg, placements));
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
     }
 
     String getSaveRefusal() {
@@ -227,7 +228,7 @@ class WorldPlacementBranch extends BranchPackage {
     // The placements read back from disk, every map tile and preview chunk of the world regenerated
     boolean reload(WorldHandle worldHandle) {
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName());
 
         if (!worldManager.reloadPlacements(worldHandle))
             return false;

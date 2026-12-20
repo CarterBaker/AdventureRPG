@@ -1,8 +1,8 @@
 package editor.runtime.recorder.panel;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderState;
 import editor.runtime.recorder.RecorderSetting;

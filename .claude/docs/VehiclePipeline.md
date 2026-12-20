@@ -24,8 +24,8 @@ where things live, which method owns each operation, and the traps. `.claude/CLA
 | `VehicleClothBranch` | Every sail and flag as Verlet cloth (`settle`, `step`, `toBase`) |
 | `util/VehicleVerletUtility` | The one link constraint every cable and cloth is held to (`holdLink`) |
 | `VehicleMotionBranch`, `VehicleGroundBranch` | Integration, grounding |
-| `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound |
-| `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding |
+| `VehicleDoorBranch`, `VehicleSoundBranch` | Door swing, sound (`attach` makes each vehicle's `VehicleSoundInstance`: its four loops) |
+| `VehicleRiderSystem` | Carrying riders, sweeps, unstick lift, climbing, boarding; one `VehicleRiderInstance` per rider, pooled (`obtainRider`, `releaseRider`) |
 | `VehicleControlSystem` | Finding and working a control, steering input |
 | `VehicleCargoSystem`, `VehicleCastSystem` | Cargo, raycasts |
 | `VehicleRenderSystem`, `VehicleHullMaskSystem` | Drawing (the rig mesh pool: cloth and cables, one draw per vehicle; the painted rig pool: cloth carrying a design, `writeDesignSheet`), the water mask inside a hull |
@@ -126,6 +126,68 @@ first and rails the rim after, so a waist painted wide never rails its own octan
 
 ---
 
+## Settings
+
+`VehicleSetting` beside `VehiclePipeline` and `ShipwrightSetting` beside `ShipwrightPipeline`, both in the shader token
+list, one label per class in creation order, then the runtime and editor readers last (batch 15 moves those that only
+a context reads into its context Setting). `VEHICLE_PATH` stays in `EngineSetting` (file paths are the engine's); the
+quadratic, ellipse and ellipsoid factors, `QUARTER_TURN_RADIANS` and the axis sums are `EngineSetting`'s shared math.
+Values a single other pipeline reads went to it: the vehicle mesher's to `GeometrySetting` (Vehicle Mesh Branch), the
+hull probe to `PhysicsSetting` (Swim Branch), every `DRAFTING_*` to `CraftingSetting` (Draft Session Instance).
+Units: lengths in blocks, octants (half blocks) or sub-voxels as each name says; masses in tonnes, densities in tonnes
+per block.
+
+- **Vehicle.** Drive: throttle and blades of the motors, the envelope's gas and its drag through the air. Anchors:
+  cable paid out and hauled in, in blocks a second, each cable a Verlet rope of `VEHICLE_CABLE_POINTS` points, its
+  taut pull per tonne of the hull's share, and the capstan's turn per block run. Cloth: every sail and flag a Verlet
+  grid of columns along its edge and rows away from it. Form: surge drag runs from a fine wedge bow to a square one,
+  half from how full the entrance is and half from how wide it opens. Float: how finely a draft or heeled waterline
+  is solved for, and the draft of a hull that sinks. Spawn: how far beyond its half-beam a vehicle launched beside an
+  entity lies clear of it. The `VEHICLE_COLUMN_*` and `VEHICLE_MASK_EXTENT_*` constants are slot indices of the
+  packed column and mask records.
+- **Ship sheet and cells.** Octants are the half-block partial blocks a ship is drawn in, every deck on one sheet; a
+  cell packs deck, length, breadth and quarter turn into one int (`SHIP_CELL_*`). Hull and rig in octants unless
+  named sub-voxels; fittings and drives in sub-voxels unless named octants.
+- **Ship float and limits.** Ballast is laid until a ship sinks to its share of its sill, no deeper than its share of
+  its beam; the limits are what a hull must be at its waterline to sail, lengths in blocks.
+- **Ship styles.** The material slots a style paints, the band along the waterline in octants
+  (`SHIP_BAND_BOUND_*` index the band's bounds), the part name suffix of every hull band by `ShipStyleSlot`, and how
+  many materials a style may paint before it is reported.
+- **Ship designs.** The pictures a ship flies on its flag and sets on its sails: size in texels, the blueprint key
+  each is kept under, the pack the game's own are baked in, the pack and folders a player's are kept and baked in,
+  the alias a picture is named with in its pack, and the fixed palette (128 colours packed as RGB: every step of a
+  five-level cube, then three greys between its own). The easel's brush sizes and strength, swatches to a row, layers
+  listed, cursor repeat, and its menus' entry points in list order.
+- **Ship materials.** Every material a ship is built of with what a block of it weighs in tonnes as built into an
+  octant (planking, spars and rope far thinner than the octant they fill); the sheet's views draw each in its own
+  colour, as `SHIP_MATERIAL_TEXTURES`.
+- **Shipwright.** The drafting table the editor and the game share; its furniture is every furnishing. Unlocks are
+  named `shipwright/<tool>/<option>`; a sided tool's two options are mirrored or one side. The furniture list is the
+  helm, capstan, console, the four drives (`ShipDrive`), then every furnishing table. The catalogue draws tiles under
+  section headings, each picture larger than an inventory slot, fittings pictured from a corner, models of options no
+  item stands for this many octants across. Draft textures in texels, ink in texels a side per octant, views at their
+  finest in sub-voxels per texel, the water gauge in octants of the aft margin; ink and view colours RGBA over the
+  paper. Problems keep a ship from being built; refusals say why a change, save or launch was not made. The screen
+  draws between the vitality overlay and the menus.
+- **File keys.** Every blueprint and style key is a `SHIP_BLUEPRINT_KEY_*` or `SHIP_STYLE_KEY_*` setting, read only
+  by `ShipBlueprintArpgUtility` and `ShipStyleArpgUtility`.
+
+## Structs kept
+
+`VehicleRiderStruct` and `VehicleSoundStruct` became `VehicleRiderInstance` (pooled by `VehicleRiderSystem`) and
+`VehicleSoundInstance` (made by `VehicleSoundBranch.attach`). The rest stay Structs because the chain cannot hold them:
+
+- **Records inside `VehicleData`:** `VehicleHullStruct`, `VehicleHandlingStruct`, `VehicleDesignStruct`,
+  `VehicleColumnStruct`, `VehicleLumpStruct`, `VehicleSailStruct`, `VehiclePartStruct`.
+- **Query results and scratch:** `VehicleCastStruct` (a raycast hit), `ShipPickStruct` (what stands at an octant),
+  `ShipOctantGridStruct` (scratch grid and box merge), `ShipSurveyStruct` (one survey), `ShipLayoutStruct` (one
+  compile).
+- **File content:** `ShipBlueprintStruct` (the edit document), `ShipMastStruct`, `ShipFurnitureStruct`.
+- **Candidates:** `ShipPreviewStruct` (the catalogue's meshes, owned by the table) and `ShipDraftStruct` (the Ship
+  Viewer's draft, batch 17) could become Instances when their users are cleaned.
+
+---
+
 ## Rules for changes
 
 - **One path in.** A vehicle type enters the palette only through `VehicleManager.registerVehicle`, from
@@ -165,6 +227,9 @@ first and rails the rim after, so a waist painted wide never rails its own octan
 
 ## Traps
 
+- **Cargo claims its cells in the solid grid.** `ShipwrightFittingBranch.verifyCargo` checks each cargo item
+  against the grid `VehicleManager.buildSolidGrid` returns and then writes its cells into that same grid
+  (`SHIPWRIGHT_CARGO_CLAIM_PART`), so a later item that overlaps fails as if it met the hull; no separate set.
 - **A design is a tile.** Its name is its texture tile's (`designs/<Name>`, `saved/<Name>`); a cloth part carries it
   as `VehiclePartStruct.getDesignName`, set in `dress` before any style check, and `VehicleGeometryBranch`
   resolves it once into `VehicleData.getClothDesignTiles` (0 for plain or a design no longer kept). A tile baked

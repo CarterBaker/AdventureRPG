@@ -5,7 +5,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;

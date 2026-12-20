@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.util;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeometryType;
+import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -24,20 +25,20 @@ public class SubBlockUtility extends EngineUtility {
     // Octant \\
 
     public static int getOctant(int octantX, int octantY, int octantZ) {
-        return octantX | (octantZ << EngineSetting.SUB_BLOCK_AXIS_SHIFT_Z)
-                | (octantY << EngineSetting.SUB_BLOCK_AXIS_SHIFT_Y);
+        return octantX | (octantZ << WorldSetting.SUB_BLOCK_AXIS_SHIFT_Z)
+                | (octantY << WorldSetting.SUB_BLOCK_AXIS_SHIFT_Y);
     }
 
     public static int getOctantX(int octant) {
-        return octant & EngineSetting.SUB_BLOCK_AXIS_BIT_X;
+        return octant & WorldSetting.SUB_BLOCK_AXIS_BIT_X;
     }
 
     public static int getOctantY(int octant) {
-        return (octant & EngineSetting.SUB_BLOCK_AXIS_BIT_Y) >> EngineSetting.SUB_BLOCK_AXIS_SHIFT_Y;
+        return (octant & WorldSetting.SUB_BLOCK_AXIS_BIT_Y) >> WorldSetting.SUB_BLOCK_AXIS_SHIFT_Y;
     }
 
     public static int getOctantZ(int octant) {
-        return (octant & EngineSetting.SUB_BLOCK_AXIS_BIT_Z) >> EngineSetting.SUB_BLOCK_AXIS_SHIFT_Z;
+        return (octant & WorldSetting.SUB_BLOCK_AXIS_BIT_Z) >> WorldSetting.SUB_BLOCK_AXIS_SHIFT_Z;
     }
 
     public static int getOctantBit(int octant) {
@@ -49,12 +50,12 @@ public class SubBlockUtility extends EngineUtility {
     private static int getAxisBit(Direction3Vector direction3Vector) {
 
         if (direction3Vector.x != 0)
-            return EngineSetting.SUB_BLOCK_AXIS_BIT_X;
+            return WorldSetting.SUB_BLOCK_AXIS_BIT_X;
 
         if (direction3Vector.y != 0)
-            return EngineSetting.SUB_BLOCK_AXIS_BIT_Y;
+            return WorldSetting.SUB_BLOCK_AXIS_BIT_Y;
 
-        return EngineSetting.SUB_BLOCK_AXIS_BIT_Z;
+        return WorldSetting.SUB_BLOCK_AXIS_BIT_Z;
     }
 
     public static boolean leavesCell(int octant, Direction3Vector direction3Vector) {

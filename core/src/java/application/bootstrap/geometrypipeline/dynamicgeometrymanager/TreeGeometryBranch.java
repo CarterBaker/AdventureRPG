@@ -1,6 +1,5 @@
 package application.bootstrap.geometrypipeline.dynamicgeometrymanager;
 
-import application.bootstrap.geometrypipeline.dynamicgeometrymanager.TreeGeometryAsyncContainer;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeMeshUtility;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeModelUtility;
 import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRasterUtility;

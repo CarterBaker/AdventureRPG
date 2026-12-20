@@ -35,10 +35,6 @@ public class PassInstance extends InstancePackage {
 
     // Accessible \\
 
-    public PassData getPassData() {
-        return passData;
-    }
-
     public String getPassName() {
         return passData.getPassName();
     }

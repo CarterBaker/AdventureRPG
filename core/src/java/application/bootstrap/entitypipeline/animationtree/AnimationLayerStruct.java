@@ -59,14 +59,6 @@ public class AnimationLayerStruct extends StructPackage {
 
     // Accessible \\
 
-    public String getLayerName() {
-        return layerName;
-    }
-
-    public AnimationBlendMode getBlendMode() {
-        return blendMode;
-    }
-
     public boolean isAdditive() {
         return blendMode == AnimationBlendMode.ADDITIVE;
     }

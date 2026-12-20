@@ -102,10 +102,6 @@ public class ClockInstance extends InstancePackage {
         return localTimeOfDay;
     }
 
-    public double getLocationOffset() {
-        return locationOffset;
-    }
-
     public double getLatitudeFactor() {
         return latitudeFactor;
     }

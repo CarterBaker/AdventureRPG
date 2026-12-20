@@ -11,6 +11,7 @@ import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -105,9 +106,9 @@ public class LayoutPlannerManager extends ManagerPackage {
     protected void awake() {
 
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_LAYOUTS, entry -> applySelection(entry.getEntryName()));
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_LAYOUTS, this::applyChange);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_CONSTRUCTS, this::rebuildLaid);
+                InfoSetting.INFO_SCHEMA_LAYOUTS, entry -> applySelection(entry.getEntryName()));
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_LAYOUTS, this::applyChange);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_CONSTRUCTS, this::rebuildLaid);
     }
 
     // Selection \\
@@ -115,7 +116,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     // A layout picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectLayout(String selectedName) {
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_LAYOUTS, selectedName, selectedName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_LAYOUTS, selectedName, selectedName);
         applySelection(selectedName);
     }
 
@@ -160,7 +161,7 @@ public class LayoutPlannerManager extends ManagerPackage {
             return false;
         }
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName);
         return true;
     }
 
@@ -233,7 +234,7 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     // The schema whose entry a node's fields are edited in: a road construct for the Roads node, the layout otherwise
     private String resolveSchema(LayoutPlannerNode edited) {
-        return edited.editsRoad ? EditorSetting.INFO_SCHEMA_CONSTRUCTS : EditorSetting.INFO_SCHEMA_LAYOUTS;
+        return edited.editsRoad ? InfoSetting.INFO_SCHEMA_CONSTRUCTS : InfoSetting.INFO_SCHEMA_LAYOUTS;
     }
 
     private String resolveEntryName(LayoutPlannerNode edited) {
@@ -317,7 +318,7 @@ public class LayoutPlannerManager extends ManagerPackage {
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.LAYOUT_PLANNER_PALETTE_LAYOUTS));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_LAYOUTS, EditorSetting.LAYOUT_PLANNER_ROW_LAYOUT,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_LAYOUTS, EditorSetting.LAYOUT_PLANNER_ROW_LAYOUT,
                 layoutName);
 
         rows.add(CharacterViewRowStruct.header(EditorSetting.LAYOUT_PLANNER_PALETTE_ARCHITECTURES));
@@ -325,7 +326,7 @@ public class LayoutPlannerManager extends ManagerPackage {
                 EditorSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE, EditorSetting.LAYOUT_PLANNER_LABEL_BY_BIOME,
                 architectureName.isEmpty()));
         PaletteRowUtility.addEntryRows(
-                infoManager, rows, EditorSetting.INFO_SCHEMA_ARCHITECTURES,
+                infoManager, rows, InfoSetting.INFO_SCHEMA_ARCHITECTURES,
                 EditorSetting.LAYOUT_PLANNER_ROW_ARCHITECTURE, architectureName);
     }
 
@@ -514,7 +515,7 @@ public class LayoutPlannerManager extends ManagerPackage {
         }
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName, layoutArpg -> {
+                InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName, layoutArpg -> {
                     if (roleName.isEmpty())
                         resolveGroup(layoutArpg, role.group).remove(role.key);
                     else
@@ -539,7 +540,7 @@ public class LayoutPlannerManager extends ManagerPackage {
     private ObjectArrayList<String> gatherRoles(LayoutPlannerRole role) {
 
         ObjectArrayList<String> roleNames = new ObjectArrayList<>();
-        ObjectArrayList<InfoEntryStruct> constructs = infoManager.getEntries(EditorSetting.INFO_SCHEMA_CONSTRUCTS);
+        ObjectArrayList<InfoEntryStruct> constructs = infoManager.getEntries(InfoSetting.INFO_SCHEMA_CONSTRUCTS);
 
         for (int i = 0; i < constructs.size(); i++) {
 
@@ -569,10 +570,10 @@ public class LayoutPlannerManager extends ManagerPackage {
 
     private InfoEntryStruct findEntry() {
 
-        if (layoutName == null || !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_LAYOUTS, layoutName))
+        if (layoutName == null || !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName))
             return null;
 
-        return infoManager.findEntry(EditorSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName);
+        return infoManager.findEntry(InfoSetting.INFO_SCHEMA_LAYOUTS, layoutName, layoutName);
     }
 
     // Actions \\

@@ -9,10 +9,11 @@ import application.bootstrap.worldpipeline.biome.BiomeHandle;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import application.bootstrap.worldpipeline.blockmanager.BlockManager;
+import editor.bootstrap.infopipeline.InfoSetting;
+import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetKind;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetRowStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetSectionStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
@@ -46,15 +47,14 @@ class SceneAssetsRowBranch extends BranchPackage {
     private TextureManager textureManager;
     private MaterialManager materialManager;
 
-    // Scratch — every texture the seen blocks use with the first block using it and how many do, every material they
-    // use, and how many of those each shader draws
+    // Scratch
     private Int2ObjectOpenHashMap<String> tileID2FirstBlock;
     private Int2IntOpenHashMap tileID2BlockCount;
     private IntOpenHashSet materialIDs;
     private Int2IntOpenHashMap shaderID2MaterialCount;
     private Int2ObjectOpenHashMap<String> shaderID2ShaderName;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -69,6 +69,7 @@ class SceneAssetsRowBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.blockManager = get(BlockManager.class);
         this.biomeManager = get(BiomeManager.class);
         this.textureManager = get(TextureManager.class);
@@ -77,74 +78,86 @@ class SceneAssetsRowBranch extends BranchPackage {
 
     // Pointed \\
 
-    // Everything about the block the ray hit, its biome given
-    void describePointed(SceneAssetSectionStruct section, BlockCastStruct cast, BiomeHandle biome) {
+    void describePointed(
+            SceneAssetSectionStruct sceneAssetSectionStruct,
+            BlockCastStruct blockCastStruct,
+            BiomeHandle biomeHandle) {
 
-        BlockHandle block = cast.getBlock();
-        Direction3Vector face = cast.getHitFace();
+        BlockHandle blockHandle = blockCastStruct.getBlock();
+        Direction3Vector face = blockCastStruct.getHitFace();
 
-        section.clear();
-        section.add(blockRow(EditorSetting.SCENE_ASSETS_ROW_BLOCK, block));
-        section.add(biomeRow(EditorSetting.SCENE_ASSETS_ROW_BIOME, biome));
-        section.add(textRow(EditorSetting.SCENE_ASSETS_ROW_FACE, String.format(
-                EditorSetting.SCENE_ASSETS_FORMAT_FACE, ArpgUtility.toEnumName(face), describeTile(block, face))));
+        sceneAssetSectionStruct.clear();
+        sceneAssetSectionStruct.add(blockRow(SceneAssetsSetting.SCENE_ASSETS_ROW_BLOCK, blockHandle));
+        sceneAssetSectionStruct.add(biomeRow(SceneAssetsSetting.SCENE_ASSETS_ROW_BIOME, biomeHandle));
+        sceneAssetSectionStruct.add(textRow(SceneAssetsSetting.SCENE_ASSETS_ROW_FACE, String.format(
+                SceneAssetsSetting.SCENE_ASSETS_FORMAT_FACE, ArpgUtility.toEnumName(face),
+                describeTile(blockHandle, face))));
 
         for (int i = 0; i < Direction3Vector.VALUES.length; i++) {
 
             Direction3Vector each = Direction3Vector.VALUES[i];
 
-            section.add(textRow(String.format(EditorSetting.SCENE_ASSETS_FORMAT_FACE_TEXTURE,
-                    ArpgUtility.toEnumName(each)), describeTile(block, each)));
+            sceneAssetSectionStruct.add(textRow(String.format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_FACE_TEXTURE,
+                    ArpgUtility.toEnumName(each)), describeTile(blockHandle, each)));
         }
 
-        if (block.getMaterialID() != EngineSetting.INDEX_NOT_FOUND) {
+        if (blockHandle.getMaterialID() != EngineSetting.INDEX_NOT_FOUND) {
 
-            MaterialHandle material = materialManager.getMaterialHandleFromMaterialID(block.getMaterialID());
+            MaterialHandle materialHandle =
+                    materialManager.getMaterialHandleFromMaterialID(blockHandle.getMaterialID());
 
-            section.add(materialRow(EditorSetting.SCENE_ASSETS_ROW_MATERIAL, material));
-            section.add(shaderRow(EditorSetting.SCENE_ASSETS_ROW_SHADER, material.getShaderHandle().getShaderName(),
-                    material.getShaderHandle().getShaderName()));
+            sceneAssetSectionStruct.add(materialRow(SceneAssetsSetting.SCENE_ASSETS_ROW_MATERIAL, materialHandle));
+            sceneAssetSectionStruct
+                    .add(shaderRow(SceneAssetsSetting.SCENE_ASSETS_ROW_SHADER,
+                    materialHandle.getShaderHandle().getShaderName(),
+                    materialHandle.getShaderHandle().getShaderName()));
         }
 
-        section.add(textRow(EditorSetting.SCENE_ASSETS_ROW_CELL, String.format(EditorSetting.SCENE_ASSETS_FORMAT_CELL,
-                Coordinate2Long.unpackX(cast.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE + cast.getBlockX(),
-                cast.getSubChunkY() * EngineSetting.CHUNK_SIZE + cast.getBlockY(),
-                Coordinate2Long.unpackY(cast.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE + cast.getBlockZ())));
+        sceneAssetSectionStruct
+                .add(textRow(SceneAssetsSetting.SCENE_ASSETS_ROW_CELL,
+                String.format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_CELL,
+                Coordinate2Long.unpackX(blockCastStruct.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE
+                + blockCastStruct.getBlockX(),
+                blockCastStruct.getSubChunkY() * EngineSetting.CHUNK_SIZE + blockCastStruct.getBlockY(),
+                Coordinate2Long.unpackY(blockCastStruct.getChunkCoordinate()) * EngineSetting.CHUNK_SIZE
+                + blockCastStruct.getBlockZ())));
     }
 
     // The ray met nothing within reach
-    void describeNothing(SceneAssetSectionStruct section) {
-        section.clear();
-        section.add(textRow(EditorSetting.SCENE_ASSETS_TEXT_NOTHING_POINTED, EditorSetting.SCENE_ASSETS_TEXT_EMPTY));
+    void describeNothing(SceneAssetSectionStruct sceneAssetSectionStruct) {
+
+        sceneAssetSectionStruct.clear();
+        sceneAssetSectionStruct
+                .add(textRow(SceneAssetsSetting.SCENE_ASSETS_TEXT_NOTHING_POINTED,
+                SceneAssetsSetting.SCENE_ASSETS_TEXT_EMPTY));
     }
 
     // Seen \\
 
-    // Every section but the pointed block's filled again from the blocks and biomes the scan saw
     void describeSeen(SceneAssetSectionStruct[] sections, ShortOpenHashSet blockIDs, ShortOpenHashSet biomeIDs) {
 
-        SceneAssetSectionStruct blocks = sections[SceneAssetKind.BLOCKS.ordinal()];
-        SceneAssetSectionStruct biomes = sections[SceneAssetKind.BIOMES.ordinal()];
+        SceneAssetSectionStruct blocksSceneAssetSectionStruct = sections[SceneAssetKind.BLOCKS.ordinal()];
+        SceneAssetSectionStruct biomesSceneAssetSectionStruct = sections[SceneAssetKind.BIOMES.ordinal()];
 
-        blocks.clear();
-        biomes.clear();
+        blocksSceneAssetSectionStruct.clear();
+        biomesSceneAssetSectionStruct.clear();
         tileID2FirstBlock.clear();
         tileID2BlockCount.clear();
         materialIDs.clear();
 
         for (ShortIterator it = blockIDs.iterator(); it.hasNext(); ) {
 
-            BlockHandle block = blockManager.getBlockHandleFromBlockID(it.nextShort());
+            BlockHandle blockHandle = blockManager.getBlockHandleFromBlockID(it.nextShort());
 
-            blocks.add(blockRow(block.getBlockName(), block));
-            gatherBlock(block);
+            blocksSceneAssetSectionStruct.add(blockRow(blockHandle.getBlockName(), blockHandle));
+            gatherBlock(blockHandle);
         }
 
         for (ShortIterator it = biomeIDs.iterator(); it.hasNext(); ) {
 
-            BiomeHandle biome = biomeManager.getBiomeHandleFromBiomeID(it.nextShort());
+            BiomeHandle biomeHandle = biomeManager.getBiomeHandleFromBiomeID(it.nextShort());
 
-            biomes.add(biomeRow(biome.getBiomeName(), biome));
+            biomesSceneAssetSectionStruct.add(biomeRow(biomeHandle.getBiomeName(), biomeHandle));
         }
 
         describeTextures(sections[SceneAssetKind.TEXTURES.ordinal()]);
@@ -155,131 +168,134 @@ class SceneAssetsRowBranch extends BranchPackage {
                 sections[i].sort();
     }
 
-    // The block's textures, each counted once per block, and its material
-    private void gatherBlock(BlockHandle block) {
+    private void gatherBlock(BlockHandle blockHandle) {
 
         for (int i = 0; i < Direction3Vector.VALUES.length; i++) {
 
-            int tileID = block.getTextureForFace(Direction3Vector.VALUES[i]);
+            int tileID = blockHandle.getTextureForFace(Direction3Vector.VALUES[i]);
 
-            if (tileID == EngineSetting.INDEX_NOT_FOUND || isTileOnEarlierFace(block, i, tileID))
+            if (tileID == EngineSetting.INDEX_NOT_FOUND || isTileOnEarlierFace(blockHandle, i, tileID))
                 continue;
 
-            tileID2FirstBlock.putIfAbsent(tileID, block.getBlockName());
+            tileID2FirstBlock.putIfAbsent(tileID, blockHandle.getBlockName());
             tileID2BlockCount.addTo(tileID, 1);
         }
 
-        if (block.getMaterialID() != EngineSetting.INDEX_NOT_FOUND)
-            materialIDs.add(block.getMaterialID());
+        if (blockHandle.getMaterialID() != EngineSetting.INDEX_NOT_FOUND)
+            materialIDs.add(blockHandle.getMaterialID());
     }
 
-    private boolean isTileOnEarlierFace(BlockHandle block, int face, int tileID) {
+    private boolean isTileOnEarlierFace(BlockHandle blockHandle, int face, int tileID) {
 
         for (int i = 0; i < face; i++)
-            if (block.getTextureForFace(Direction3Vector.VALUES[i]) == tileID)
+            if (blockHandle.getTextureForFace(Direction3Vector.VALUES[i]) == tileID)
                 return true;
 
         return false;
     }
 
-    private void describeTextures(SceneAssetSectionStruct textures) {
+    private void describeTextures(SceneAssetSectionStruct texturesSceneAssetSectionStruct) {
 
-        textures.clear();
+        texturesSceneAssetSectionStruct.clear();
 
         for (Int2IntOpenHashMap.Entry entry : tileID2BlockCount.int2IntEntrySet()) {
 
-            TextureHandle texture = textureManager.getTextureHandleFromTileID(entry.getIntKey());
+            TextureHandle textureHandle = textureManager.getTextureHandleFromTileID(entry.getIntKey());
             String firstBlock = tileID2FirstBlock.get(entry.getIntKey());
             int count = entry.getIntValue();
 
-            textures.add(textRow(texture.getTileName(), count > 1
-                    ? String.format(EditorSetting.SCENE_ASSETS_FORMAT_TEXTURE_BLOCKS,
-                            texture.getArrayName(), firstBlock, count - 1)
-                    : String.format(EditorSetting.SCENE_ASSETS_FORMAT_TEXTURE_BLOCK,
-                            texture.getArrayName(), firstBlock)));
+            texturesSceneAssetSectionStruct.add(textRow(textureHandle.getTileName(), count > 1
+                    ? String.format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_TEXTURE_BLOCKS,
+                            textureHandle.getArrayName(), firstBlock, count - 1)
+                    : String.format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_TEXTURE_BLOCK,
+                            textureHandle.getArrayName(), firstBlock)));
         }
     }
 
-    private void describeMaterials(SceneAssetSectionStruct materials, SceneAssetSectionStruct shaders) {
+    private void describeMaterials(
+            SceneAssetSectionStruct materialsSceneAssetSectionStruct,
+            SceneAssetSectionStruct shadersSceneAssetSectionStruct) {
 
-        materials.clear();
-        shaders.clear();
+        materialsSceneAssetSectionStruct.clear();
+        shadersSceneAssetSectionStruct.clear();
         shaderID2MaterialCount.clear();
         shaderID2ShaderName.clear();
 
         for (int materialID : materialIDs) {
 
-            MaterialHandle material = materialManager.getMaterialHandleFromMaterialID(materialID);
-            int shaderID = material.getShaderHandle().getShaderID();
+            MaterialHandle materialHandle = materialManager.getMaterialHandleFromMaterialID(materialID);
+            int shaderID = materialHandle.getShaderHandle().getShaderID();
 
-            materials.add(materialRow(material.getMaterialName(), material));
+            materialsSceneAssetSectionStruct.add(materialRow(materialHandle.getMaterialName(), materialHandle));
             shaderID2MaterialCount.addTo(shaderID, 1);
-            shaderID2ShaderName.put(shaderID, material.getShaderHandle().getShaderName());
+            shaderID2ShaderName.put(shaderID, materialHandle.getShaderHandle().getShaderName());
         }
 
         for (Int2IntOpenHashMap.Entry entry : shaderID2MaterialCount.int2IntEntrySet())
-            shaders.add(shaderRow(shaderID2ShaderName.get(entry.getIntKey()), shaderID2ShaderName.get(
-                    entry.getIntKey()), String.format(EditorSetting.SCENE_ASSETS_FORMAT_SHADER_MATERIALS,
+            shadersSceneAssetSectionStruct
+                    .add(shaderRow(shaderID2ShaderName.get(entry.getIntKey()), shaderID2ShaderName.get(
+                    entry.getIntKey()), String.format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_SHADER_MATERIALS,
                     entry.getIntValue())));
     }
 
     // Rows \\
 
-    // The texture a face is drawn with and the pack it comes from, or none for an untextured face
-    private String describeTile(BlockHandle block, Direction3Vector face) {
+    private String describeTile(BlockHandle blockHandle, Direction3Vector face) {
 
-        int tileID = block.getTextureForFace(face);
+        int tileID = blockHandle.getTextureForFace(face);
 
         if (tileID == EngineSetting.INDEX_NOT_FOUND)
-            return EditorSetting.SCENE_ASSETS_TEXT_NO_TEXTURE;
+            return SceneAssetsSetting.SCENE_ASSETS_TEXT_NO_TEXTURE;
 
-        TextureHandle texture = textureManager.getTextureHandleFromTileID(tileID);
+        TextureHandle textureHandle = textureManager.getTextureHandleFromTileID(tileID);
 
-        return String.format(EditorSetting.SCENE_ASSETS_FORMAT_TILE, texture.getTileName(), texture.getArrayName());
+        return String
+                .format(SceneAssetsSetting.SCENE_ASSETS_FORMAT_TILE, textureHandle.getTileName(),
+                textureHandle.getArrayName());
     }
 
-    // A block's row: its file is its name before its own, its own the entry within that file
-    private SceneAssetRowStruct blockRow(String label, BlockHandle block) {
+    private SceneAssetRowStruct blockRow(String label, BlockHandle blockHandle) {
 
-        String blockName = block.getBlockName();
+        String blockName = blockHandle.getBlockName();
         int separator = blockName.lastIndexOf(EngineSetting.PATH_SEPARATOR);
 
         return new SceneAssetRowStruct(
                 label,
-                label.equals(blockName) ? describeMaterial(block) : blockName,
-                EditorSetting.INFO_SCHEMA_BLOCKS,
+                label.equals(blockName) ? describeMaterial(blockHandle) : blockName,
+                InfoSetting.INFO_SCHEMA_BLOCKS,
                 separator < 0 ? blockName : blockName.substring(0, separator),
-                block.getLocalName());
+                blockHandle.getLocalName());
     }
 
-    private String describeMaterial(BlockHandle block) {
-        return block.getMaterialID() != EngineSetting.INDEX_NOT_FOUND
-                ? materialManager.getMaterialHandleFromMaterialID(block.getMaterialID()).getMaterialName()
-                : EditorSetting.SCENE_ASSETS_TEXT_EMPTY;
+    private String describeMaterial(BlockHandle blockHandle) {
+        return blockHandle.getMaterialID() != EngineSetting.INDEX_NOT_FOUND
+                ? materialManager.getMaterialHandleFromMaterialID(blockHandle.getMaterialID()).getMaterialName()
+                : SceneAssetsSetting.SCENE_ASSETS_TEXT_EMPTY;
     }
 
-    private SceneAssetRowStruct biomeRow(String label, BiomeHandle biome) {
+    private SceneAssetRowStruct biomeRow(String label, BiomeHandle biomeHandle) {
         return new SceneAssetRowStruct(
                 label,
-                label.equals(biome.getBiomeName()) ? EditorSetting.SCENE_ASSETS_TEXT_EMPTY : biome.getBiomeName(),
-                EditorSetting.INFO_SCHEMA_BIOMES,
-                biome.getBiomeName(),
-                biome.getBiomeName());
+                label.equals(biomeHandle.getBiomeName()) ? SceneAssetsSetting.SCENE_ASSETS_TEXT_EMPTY
+                : biomeHandle.getBiomeName(),
+                InfoSetting.INFO_SCHEMA_BIOMES,
+                biomeHandle.getBiomeName(),
+                biomeHandle.getBiomeName());
     }
 
-    private SceneAssetRowStruct materialRow(String label, MaterialHandle material) {
+    private SceneAssetRowStruct materialRow(String label, MaterialHandle materialHandle) {
         return new SceneAssetRowStruct(
                 label,
-                label.equals(material.getMaterialName())
-                        ? material.getShaderHandle().getShaderName()
-                        : material.getMaterialName(),
-                EditorSetting.INFO_SCHEMA_MATERIALS,
-                material.getMaterialName(),
-                material.getMaterialName());
+                label.equals(materialHandle.getMaterialName())
+                        ? materialHandle.getShaderHandle().getShaderName()
+                        : materialHandle.getMaterialName(),
+                InfoSetting.INFO_SCHEMA_MATERIALS,
+                materialHandle.getMaterialName(),
+                materialHandle.getMaterialName());
     }
 
     private SceneAssetRowStruct shaderRow(String label, String shaderName, String value) {
-        return new SceneAssetRowStruct(label, value, EditorSetting.INFO_SCHEMA_SHADERS, shaderName, shaderName);
+        return new SceneAssetRowStruct(label, value, InfoSetting.INFO_SCHEMA_SHADERS, shaderName, shaderName);
     }
 
     private SceneAssetRowStruct textRow(String label, String value) {

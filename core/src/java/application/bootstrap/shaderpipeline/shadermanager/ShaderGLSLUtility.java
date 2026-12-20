@@ -10,6 +10,7 @@ import engine.root.EngineContext;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.memory.BufferUtility;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -19,15 +20,18 @@ class ShaderGLSLUtility extends EngineUtility {
      * GL20/GL30 wrapper for shader program construction, source preprocessing,
      * uniform location queries, UBO block binding, and program deletion.
      * Preprocessing flattens includes and defines every ENGINE_ token the stage
-     * uses from EngineSetting. Stateless — all methods are package-private statics.
+     * uses from the shader token settings index. Stateless; all methods are
+     * package-private statics.
      */
 
     // Shader Program Construction \\
 
-    static int createShaderProgram(ShaderSourceStruct shaderSourceStruct) {
+    static int createShaderProgram(
+            ShaderSourceStruct shaderSourceStruct,
+            Object2ObjectOpenHashMap<String, Object> settingName2SettingValue) {
 
-        String vertSource = preprocessShaderSource(shaderSourceStruct.getVert());
-        String fragSource = preprocessShaderSource(shaderSourceStruct.getFrag());
+        String vertSource = preprocessShaderSource(shaderSourceStruct.getVert(), settingName2SettingValue);
+        String fragSource = preprocessShaderSource(shaderSourceStruct.getFrag(), settingName2SettingValue);
 
         int vertShader = compileShaderFromSource(
                 EngineSetting.GL_VERTEX_SHADER,
@@ -42,7 +46,7 @@ class ShaderGLSLUtility extends EngineUtility {
         int tesShader = 0;
 
         if (shaderSourceStruct.getTCS() != null) {
-            String tcsSource = preprocessShaderSource(shaderSourceStruct.getTCS());
+            String tcsSource = preprocessShaderSource(shaderSourceStruct.getTCS(), settingName2SettingValue);
 
             tcsShader = compileShaderFromSource(
                     EngineSetting.GL_TESS_CONTROL_SHADER,
@@ -51,7 +55,7 @@ class ShaderGLSLUtility extends EngineUtility {
         }
 
         if (shaderSourceStruct.getTES() != null) {
-            String tesSource = preprocessShaderSource(shaderSourceStruct.getTES());
+            String tesSource = preprocessShaderSource(shaderSourceStruct.getTES(), settingName2SettingValue);
 
             tesShader = compileShaderFromSource(
                     EngineSetting.GL_TESS_EVALUATION_SHADER,
@@ -143,21 +147,17 @@ class ShaderGLSLUtility extends EngineUtility {
 
     // Source Preprocessing \\
 
-    static String preprocessShaderSource(ShaderSourceStruct rootShaderSourceStruct) {
+    static String preprocessShaderSource(
+            ShaderSourceStruct rootShaderSourceStruct,
+            Object2ObjectOpenHashMap<String, Object> settingName2SettingValue) {
 
         StringBuilder bodyStringBuilder = new StringBuilder();
         ObjectArrayList<ShaderSourceStruct> includes = rootShaderSourceStruct.getFlattenedIncludes();
 
-        for (int i = 0; i < includes.size(); i++) {
-            ShaderSourceStruct shaderSourceStruct = includes.get(i);
-            String includeSource = stripDirectives(
-                    ShaderParserUtility.convertFileToRawText(shaderSourceStruct.getShaderFile()));
+        for (int i = 0; i < includes.size(); i++)
+            bodyStringBuilder.append(includes.get(i).getBody()).append(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
 
-            bodyStringBuilder.append(includeSource).append(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
-        }
-
-        bodyStringBuilder.append(
-                stripDirectives(ShaderParserUtility.convertFileToRawText(rootShaderSourceStruct.getShaderFile())));
+        bodyStringBuilder.append(rootShaderSourceStruct.getBody());
 
         StringBuilder headerStringBuilder = new StringBuilder();
         String version = rootShaderSourceStruct.getVersion();
@@ -165,12 +165,15 @@ class ShaderGLSLUtility extends EngineUtility {
         if (version != null && !version.isEmpty())
             headerStringBuilder.append(version).append(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR);
 
-        appendSettingDefines(headerStringBuilder, bodyStringBuilder);
+        appendSettingDefines(headerStringBuilder, bodyStringBuilder, settingName2SettingValue);
 
         return headerStringBuilder.append(bodyStringBuilder).toString();
     }
 
-    private static void appendSettingDefines(StringBuilder stringBuilder, CharSequence source) {
+    private static void appendSettingDefines(
+            StringBuilder stringBuilder,
+            CharSequence source,
+            Object2ObjectOpenHashMap<String, Object> settingName2SettingValue) {
 
         Matcher matcher = ShaderSetting.SHADER_GLSL_SETTING_TOKEN_PATTERN.matcher(source);
         ObjectOpenHashSet<String> settingNames = new ObjectOpenHashSet<>();
@@ -184,20 +187,12 @@ class ShaderGLSLUtility extends EngineUtility {
 
             stringBuilder.append(ShaderSetting.SHADER_GLSL_DEFINE_DIRECTIVE)
                     .append(ShaderSetting.SHADER_GLSL_SETTING_PREFIX).append(settingName).append(' ')
-                    .append(ShaderSettingUtility.resolveLiteral(settingName))
+                    .append(ShaderSettingUtility.resolveLiteral(settingName2SettingValue, settingName))
                     .append(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR);
         }
 
         if (!settingNames.isEmpty())
             stringBuilder.append(ShaderSetting.SHADER_GLSL_LINE_SEPARATOR);
-    }
-
-    private static String stripDirectives(String source) {
-
-        String stripped = ShaderSetting.SHADER_GLSL_DIRECTIVE_LINE_PATTERN.matcher(source).replaceAll("");
-
-        return ShaderSetting.SHADER_GLSL_BLANK_RUN_PATTERN.matcher(stripped)
-                .replaceAll(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR).trim();
     }
 
     // Uniform Location \\

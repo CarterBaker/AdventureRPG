@@ -1,48 +1,43 @@
 package application.bootstrap.menupipeline.font;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.uniforms.UniformAttributeStruct;
 import application.bootstrap.shaderpipeline.uniforms.UniformStruct;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.vectors.Vector4;
 
 public class FontInstance extends InstancePackage {
 
     /*
-     * Per-label font state: its color material, a glyph layout rebuilt by
-     * setText() only when the text changes and cut back to a width behind an
-     * ellipsis by fitWidth() only when that width changes, and screen-space
-     * instance data rebuilt by prepareComposite() only when the layout, scale
-     * or position change, so a label drawn unchanged frame after frame lays
-     * nothing out again.
+     * Per-label font state: its color material, a glyph layout rebuilt by setText() only when the text changes and cut
+     * back to a width behind an ellipsis by fitWidth() only when that width changes, and screen-space instance data
+     * rebuilt by prepareComposite() only when the layout, scale or position change, so a label drawn unchanged frame
+     * after frame lays nothing out again.
      */
 
-    static final int FLOATS_PER_GLYPH = 8; // screenX,Y,W,H, u0,v0,uw,vh
-
     // Internal
-    private FontHandle handle;
-    private MaterialInstance material;
-    private UniformAttributeStruct<Vector4> colorAttribute;
+    private FontHandle fontHandle;
+    private MaterialInstance materialInstance;
+    private UniformAttributeStruct<Vector4> colorUniformAttributeStruct;
 
-    // Glyph layout — atlas-pixel space, rebuilt by setText
-    // Per glyph: cursorX, baselineOffsetY, w, h, u0, v0, uw, vh
-    private float[] glyphLayout = new float[0];
+    // Layout
+    private float[] glyphLayout;
     private int glyphCount;
     private String laidText;
-    private float fittedWidth = Float.NaN;
+    private float fittedWidth;
 
-    // Instance data — screen-pixel space, rebuilt by prepareComposite
-    private float[] instanceData = new float[0];
+    // Instances
+    private float[] instanceData;
     private int instanceDataVersion;
 
-    // Transform cache
-    private float lastScreenX = Float.NaN;
-    private float lastScreenY = Float.NaN;
-    private float lastScale = Float.NaN;
-    private boolean textDirty = false;
+    // Transform Cache
+    private float lastScreenX;
+    private float lastScreenY;
+    private float lastScale;
+    private boolean textDirty;
 
     // Metrics
     private float textWidth;
@@ -52,35 +47,52 @@ public class FontInstance extends InstancePackage {
     private float textTop;
 
     // Color
-    private final Vector4 color = new Vector4(1f, 1f, 1f, 1f);
+    private Vector4 colorVector4;
 
-    // Font size
+    // Font Size
     private float fontSize;
 
     // Constructor \\
 
     @SuppressWarnings("unchecked")
-    public void constructor(FontHandle handle, MaterialInstance material) {
+    public void constructor(FontHandle fontHandle, MaterialInstance materialInstance) {
 
-        this.handle = handle;
-        this.material = material;
-        this.fontSize = EngineSetting.FONT_RASTER_SIZE;
+        // Internal
+        this.fontHandle = fontHandle;
+        this.materialInstance = materialInstance;
 
-        UniformStruct<?> colorUniform = material.getUniform(ShaderSetting.SPRITE_COLOR_UNIFORM);
+        // Layout
+        this.glyphLayout = new float[0];
+        this.fittedWidth = Float.NaN;
 
-        if (colorUniform == null)
+        // Instances
+        this.instanceData = new float[0];
+
+        // Transform Cache
+        this.lastScreenX = Float.NaN;
+        this.lastScreenY = Float.NaN;
+        this.lastScale = Float.NaN;
+
+        // Color
+        this.colorVector4 = new Vector4(1f, 1f, 1f, 1f);
+
+        // Font Size
+        this.fontSize = MenuSetting.FONT_RASTER_SIZE;
+
+        UniformStruct<?> colorUniformStruct = materialInstance.getUniform(ShaderSetting.SPRITE_COLOR_UNIFORM);
+
+        if (colorUniformStruct == null)
             throwException("Uniform '" + ShaderSetting.SPRITE_COLOR_UNIFORM + "' not found in material '"
-                    + material.getMaterialName() + "'");
+                    + materialInstance.getMaterialName() + "'");
 
-        this.colorAttribute = (UniformAttributeStruct<Vector4>) colorUniform.attribute();
+        this.colorUniformAttributeStruct = (UniformAttributeStruct<Vector4>) colorUniformStruct.attribute();
 
-        if (colorAttribute.getValue() instanceof Vector4 v)
-            color.set(v.x, v.y, v.z, v.w);
+        if (colorUniformAttributeStruct.getValue() instanceof Vector4 v)
+            colorVector4.set(v.x, v.y, v.z, v.w);
     }
 
     // Text \\
 
-    // Lays the text out whole; the same text again keeps the layout it has
     public void setText(String text) {
 
         if (text == null ? laidText == null : text.equals(laidText))
@@ -105,22 +117,22 @@ public class FontInstance extends InstancePackage {
             return;
         }
 
-        int maxGlyphs = text.length() + EngineSetting.FONT_ELLIPSIS.length();
-        if (glyphLayout.length < maxGlyphs * FLOATS_PER_GLYPH)
-            glyphLayout = new float[maxGlyphs * FLOATS_PER_GLYPH];
+        int maxGlyphs = text.length() + MenuSetting.FONT_ELLIPSIS.length();
+
+        if (glyphLayout.length < maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE)
+            glyphLayout = new float[maxGlyphs * MenuSetting.FONT_FLOATS_PER_INSTANCE];
 
         float cursorX = appendText(text, 0f);
 
         if (cursorX > 0f)
             cursorX -= letterSpacing();
+
         textWidth = cursorX;
         wholeTextWidth = cursorX;
         textDirty = true;
         lastScale = Float.NaN;
     }
 
-    // Cuts the text back to the last glyph that leaves room for the ellipsis within the width, in atlas pixels, and
-    // lays the ellipsis after it; text that fits is laid whole, and the width it was last fitted to changes nothing
     public void fitWidth(float maxWidth) {
 
         if (maxWidth == fittedWidth)
@@ -135,14 +147,17 @@ public class FontInstance extends InstancePackage {
             return;
 
         float letterSpacing = letterSpacing();
-        float ellipsisWidth = measureText(EngineSetting.FONT_ELLIPSIS, letterSpacing);
+        float ellipsisWidth = measureText(MenuSetting.FONT_ELLIPSIS, letterSpacing);
         int kept = glyphCount;
         float cursorX = 0f;
 
         while (kept > 0) {
 
-            int base = (kept - 1) * FLOATS_PER_GLYPH;
-            cursorX = glyphLayout[base] + glyphLayout[base + 2] + letterSpacing;
+            int base = (kept - 1) * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+
+            cursorX =
+                    glyphLayout[base + MenuSetting.FONT_GLYPH_X] + glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH]
+                    + letterSpacing;
 
             if (cursorX + ellipsisWidth <= maxWidth)
                 break;
@@ -158,14 +173,13 @@ public class FontInstance extends InstancePackage {
         for (int i = 0; i < glyphCount; i++)
             spanGlyph(i);
 
-        cursorX = appendText(EngineSetting.FONT_ELLIPSIS, cursorX);
+        cursorX = appendText(MenuSetting.FONT_ELLIPSIS, cursorX);
 
         textWidth = cursorX > 0f ? cursorX - letterSpacing : 0f;
         textDirty = true;
         lastScale = Float.NaN;
     }
 
-    // Lays each glyph of the text out from the cursor and returns the cursor after it, one letter space past the last
     private float appendText(String text, float cursorX) {
 
         float letterSpacing = letterSpacing();
@@ -173,6 +187,7 @@ public class FontInstance extends InstancePackage {
         for (int i = 0; i < text.length();) {
 
             int codepoint = text.codePointAt(i);
+
             i += Character.charCount(codepoint);
 
             if (codepoint == ' ') {
@@ -180,24 +195,26 @@ public class FontInstance extends InstancePackage {
                 continue;
             }
 
-            GlyphMetricStruct metric = handle.getGlyph(codepoint);
-            TextureHandle glyphHandle = handle.getGlyphHandle(codepoint);
+            GlyphMetricStruct glyphMetricStruct = fontHandle.getGlyph(codepoint);
+            TextureHandle glyphTextureHandle = fontHandle.getGlyphHandle(codepoint);
 
-            if (metric == null || glyphHandle == null || metric.width <= 0 || metric.height <= 0)
+            if (glyphMetricStruct == null || glyphTextureHandle == null || glyphMetricStruct.width <= 0
+                    || glyphMetricStruct.height <= 0)
                 continue;
 
-            int base = glyphCount * FLOATS_PER_GLYPH;
-            glyphLayout[base] = cursorX + metric.bearingX;
-            glyphLayout[base + 1] = metric.bearingY - metric.height;
-            glyphLayout[base + 2] = metric.width;
-            glyphLayout[base + 3] = metric.height;
-            glyphLayout[base + 4] = glyphHandle.getU0();
-            glyphLayout[base + 5] = glyphHandle.getV0();
-            glyphLayout[base + 6] = glyphHandle.getU1() - glyphHandle.getU0();
-            glyphLayout[base + 7] = glyphHandle.getV1() - glyphHandle.getV0();
+            int base = glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+
+            glyphLayout[base + MenuSetting.FONT_GLYPH_X] = cursorX + glyphMetricStruct.bearingX;
+            glyphLayout[base + MenuSetting.FONT_GLYPH_Y] = glyphMetricStruct.bearingY - glyphMetricStruct.height;
+            glyphLayout[base + MenuSetting.FONT_GLYPH_WIDTH] = glyphMetricStruct.width;
+            glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT] = glyphMetricStruct.height;
+            glyphLayout[base + MenuSetting.FONT_GLYPH_U] = glyphTextureHandle.getU0();
+            glyphLayout[base + MenuSetting.FONT_GLYPH_V] = glyphTextureHandle.getV0();
+            glyphLayout[base + MenuSetting.FONT_GLYPH_U_SPAN] = glyphTextureHandle.getU1() - glyphTextureHandle.getU0();
+            glyphLayout[base + MenuSetting.FONT_GLYPH_V_SPAN] = glyphTextureHandle.getV1() - glyphTextureHandle.getV0();
 
             spanGlyph(glyphCount);
-            cursorX += metric.advance + letterSpacing;
+            cursorX += glyphMetricStruct.advance + letterSpacing;
             glyphCount++;
         }
 
@@ -206,7 +223,6 @@ public class FontInstance extends InstancePackage {
         return cursorX;
     }
 
-    // The width the text takes laid out, in atlas pixels, one letter space past its last glyph
     private float measureText(String text, float letterSpacing) {
 
         float width = 0f;
@@ -214,41 +230,43 @@ public class FontInstance extends InstancePackage {
         for (int i = 0; i < text.length();) {
 
             int codepoint = text.codePointAt(i);
+
             i += Character.charCount(codepoint);
 
-            GlyphMetricStruct metric = handle.getGlyph(codepoint);
+            GlyphMetricStruct glyphMetricStruct = fontHandle.getGlyph(codepoint);
 
             if (codepoint == ' ')
                 width += spaceAdvance() + letterSpacing;
-            else if (metric != null && handle.getGlyphHandle(codepoint) != null)
-                width += metric.advance + letterSpacing;
+            else if (glyphMetricStruct != null && fontHandle.getGlyphHandle(codepoint) != null)
+                width += glyphMetricStruct.advance + letterSpacing;
         }
 
         return width;
     }
 
-    // The text's vertical span widened to take in one laid-out glyph
     private void spanGlyph(int glyph) {
 
-        int base = glyph * FLOATS_PER_GLYPH;
-        float glyphBottom = glyphLayout[base + 1];
-        float glyphTop = glyphBottom + glyphLayout[base + 3];
+        int base = glyph * MenuSetting.FONT_FLOATS_PER_INSTANCE;
+        float glyphBottom = glyphLayout[base + MenuSetting.FONT_GLYPH_Y];
+        float glyphTop = glyphBottom + glyphLayout[base + MenuSetting.FONT_GLYPH_HEIGHT];
 
         if (glyph == 0 || glyphBottom < textBottom)
             textBottom = glyphBottom;
+
         if (glyph == 0 || glyphTop > textTop)
             textTop = glyphTop;
     }
 
     private float letterSpacing() {
-        return handle.getRasterPixelSize() * EngineSetting.FONT_LETTER_SPACING_RATIO;
+        return fontHandle.getRasterPixelSize() * MenuSetting.FONT_LETTER_SPACING_RATIO;
     }
 
     private float spaceAdvance() {
 
-        GlyphMetricStruct space = handle.getGlyph(' ');
+        GlyphMetricStruct spaceGlyphMetricStruct = fontHandle.getGlyph(' ');
 
-        return space != null ? space.advance : handle.getRasterPixelSize() * EngineSetting.FONT_SPACE_ADVANCE_RATIO;
+        return spaceGlyphMetricStruct != null ? spaceGlyphMetricStruct.advance
+                : fontHandle.getRasterPixelSize() * MenuSetting.FONT_SPACE_ADVANCE_RATIO;
     }
 
     // Composite Preparation \\
@@ -258,21 +276,24 @@ public class FontInstance extends InstancePackage {
         if (!textDirty && screenX == lastScreenX && screenY == lastScreenY && scale == lastScale)
             return;
 
-        if (instanceData.length < glyphCount * FLOATS_PER_GLYPH)
-            instanceData = new float[glyphCount * FLOATS_PER_GLYPH];
+        if (instanceData.length < glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE)
+            instanceData = new float[glyphCount * MenuSetting.FONT_FLOATS_PER_INSTANCE];
 
         for (int i = 0; i < glyphCount; i++) {
 
-            int idx = i * FLOATS_PER_GLYPH;
+            int idx = i * MenuSetting.FONT_FLOATS_PER_INSTANCE;
 
-            instanceData[idx] = screenX + glyphLayout[idx] * scale;
-            instanceData[idx + 1] = screenY + glyphLayout[idx + 1] * scale;
-            instanceData[idx + 2] = glyphLayout[idx + 2] * scale;
-            instanceData[idx + 3] = glyphLayout[idx + 3] * scale;
-            instanceData[idx + 4] = glyphLayout[idx + 4]; // u0
-            instanceData[idx + 5] = glyphLayout[idx + 5]; // v0
-            instanceData[idx + 6] = glyphLayout[idx + 6]; // uw
-            instanceData[idx + 7] = glyphLayout[idx + 7]; // vh
+            instanceData[idx + MenuSetting.FONT_GLYPH_X] =
+                    screenX + glyphLayout[idx + MenuSetting.FONT_GLYPH_X] * scale;
+            instanceData[idx + MenuSetting.FONT_GLYPH_Y] =
+                    screenY + glyphLayout[idx + MenuSetting.FONT_GLYPH_Y] * scale;
+            instanceData[idx + MenuSetting.FONT_GLYPH_WIDTH] = glyphLayout[idx + MenuSetting.FONT_GLYPH_WIDTH] * scale;
+            instanceData[idx + MenuSetting.FONT_GLYPH_HEIGHT] =
+                    glyphLayout[idx + MenuSetting.FONT_GLYPH_HEIGHT] * scale;
+            instanceData[idx + MenuSetting.FONT_GLYPH_U] = glyphLayout[idx + MenuSetting.FONT_GLYPH_U];
+            instanceData[idx + MenuSetting.FONT_GLYPH_V] = glyphLayout[idx + MenuSetting.FONT_GLYPH_V];
+            instanceData[idx + MenuSetting.FONT_GLYPH_U_SPAN] = glyphLayout[idx + MenuSetting.FONT_GLYPH_U_SPAN];
+            instanceData[idx + MenuSetting.FONT_GLYPH_V_SPAN] = glyphLayout[idx + MenuSetting.FONT_GLYPH_V_SPAN];
         }
 
         lastScreenX = screenX;
@@ -286,15 +307,15 @@ public class FontInstance extends InstancePackage {
 
     public void setColor(float r, float g, float b, float a) {
 
-        if (color.x == r && color.y == g && color.z == b && color.w == a)
+        if (colorVector4.x == r && colorVector4.y == g && colorVector4.z == b && colorVector4.w == a)
             return;
 
-        color.set(r, g, b, a);
-        colorAttribute.set(color);
+        colorVector4.set(r, g, b, a);
+        colorUniformAttributeStruct.set(colorVector4);
     }
 
     public Vector4 getColor() {
-        return color;
+        return colorVector4;
     }
 
     // Font Size \\
@@ -310,11 +331,11 @@ public class FontInstance extends InstancePackage {
     // Accessible \\
 
     public FontHandle getHandle() {
-        return handle;
+        return fontHandle;
     }
 
     public MaterialInstance getMaterial() {
-        return material;
+        return materialInstance;
     }
 
     public float[] getInstanceData() {
@@ -323,10 +344,6 @@ public class FontInstance extends InstancePackage {
 
     public int getGlyphCount() {
         return glyphCount;
-    }
-
-    public int getInstanceDataVersion() {
-        return instanceDataVersion;
     }
 
     public float getTextWidth() {

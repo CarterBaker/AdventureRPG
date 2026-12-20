@@ -2,8 +2,8 @@ package application.runtime.menueventsmanager.menus.settings;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;

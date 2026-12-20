@@ -16,27 +16,27 @@ public class ShortcutUtility extends EngineUtility {
 
     // Text \\
 
-    public static void appendChord(StringBuilder textBuilder, int key, int modifiers) {
+    public static void appendChord(StringBuilder textStringBuilder, int key, int modifiers) {
 
-        int start = textBuilder.length();
+        int start = textStringBuilder.length();
 
         for (ShortcutModifier modifier : ShortcutModifier.VALUES) {
 
             if ((modifiers & modifier.getBit()) == 0)
                 continue;
 
-            if (textBuilder.length() > start)
-                textBuilder.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
+            if (textStringBuilder.length() > start)
+                textStringBuilder.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
 
-            textBuilder.append(modifier.getLabel());
+            textStringBuilder.append(modifier.getLabel());
         }
 
         if (key == EngineSetting.INDEX_NOT_FOUND)
             return;
 
-        if (textBuilder.length() > start)
-            textBuilder.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
+        if (textStringBuilder.length() > start)
+            textStringBuilder.append(EngineSetting.INPUT_NAME_COMBO_SEPARATOR);
 
-        textBuilder.append(InputNameUtility.getName(InputCode.key(key)));
+        textStringBuilder.append(InputNameUtility.getName(InputCode.key(key)));
     }
 }

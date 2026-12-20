@@ -1,18 +1,12 @@
 package application.bootstrap.menupipeline.element;
 
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.StackDirection;
-import application.bootstrap.menupipeline.util.TextAlign;
 import engine.root.DataPackage;
 
 public class ElementData extends DataPackage {
 
     /*
-     * Persistent element definition shared by every instance: layout, visuals,
-     * click and drag callbacks, hover and parent hover colors, and an optional
-     * animation timeline sampled against the menu's clock. Masked stacked
+     * Persistent element definition shared by every instance: layout, visuals, click and drag callbacks, hover and
+     * parent hover colors, and an optional animation timeline sampled against the menu's clock. Masked stacked
      * containers scroll along their stack direction.
      */
 
@@ -25,31 +19,29 @@ public class ElementData extends DataPackage {
     private final String text;
     private final String fontName;
     private final String materialName;
-    private final DimensionValueStruct fontSize;
+    private final DimensionValueStruct fontSizeDimensionValueStruct;
     private final boolean explicitFontSize;
-    private final MenuColorStruct color;
-    private final MenuColorStruct hoverColor;
-    private final MenuColorStruct parentHoverColor;
+    private final MenuColorStruct colorMenuColorStruct;
+    private final MenuColorStruct hoverMenuColorStruct;
+    private final MenuColorStruct parentHoverMenuColorStruct;
 
     // Layout
-    private final LayoutStruct layout;
+    private final LayoutStruct layoutLayoutStruct;
     private final boolean mask;
     private final StackDirection stackDirection;
-    private final DimensionValueStruct spacing;
+    private final DimensionValueStruct spacingDimensionValueStruct;
     private final TextAlign textAlign;
 
     // Expansion
     private final boolean startExpanded;
 
     // Animation
-    private final ElementAnimationStruct animation;
+    private final ElementAnimationStruct animationElementAnimationStruct;
 
-    // on_click
+    // Callbacks
     private final String actionClass;
     private final String actionMethod;
     private final String actionArg;
-
-    // on_drag
     private final String onDragClass;
     private final String onDragMethod;
     private final String onDragArg;
@@ -63,18 +55,18 @@ public class ElementData extends DataPackage {
             String text,
             String fontName,
             String materialName,
-            DimensionValueStruct fontSize,
+            DimensionValueStruct fontSizeDimensionValueStruct,
             boolean explicitFontSize,
-            MenuColorStruct color,
-            MenuColorStruct hoverColor,
-            MenuColorStruct parentHoverColor,
-            LayoutStruct layout,
+            MenuColorStruct menuColorStruct,
+            MenuColorStruct hoverMenuColorStruct,
+            MenuColorStruct parentHoverMenuColorStruct,
+            LayoutStruct layoutStruct,
             boolean mask,
             StackDirection stackDirection,
-            DimensionValueStruct spacing,
+            DimensionValueStruct spacingDimensionValueStruct,
             TextAlign textAlign,
             boolean startExpanded,
-            ElementAnimationStruct animation,
+            ElementAnimationStruct elementAnimationStruct,
             String actionClass,
             String actionMethod,
             String actionArg,
@@ -88,18 +80,18 @@ public class ElementData extends DataPackage {
         this.text = text;
         this.fontName = fontName;
         this.materialName = materialName;
-        this.fontSize = fontSize;
+        this.fontSizeDimensionValueStruct = fontSizeDimensionValueStruct;
         this.explicitFontSize = explicitFontSize;
-        this.color = color;
-        this.hoverColor = hoverColor;
-        this.parentHoverColor = parentHoverColor;
-        this.layout = layout;
+        this.colorMenuColorStruct = menuColorStruct;
+        this.hoverMenuColorStruct = hoverMenuColorStruct;
+        this.parentHoverMenuColorStruct = parentHoverMenuColorStruct;
+        this.layoutLayoutStruct = layoutStruct;
         this.mask = mask;
         this.stackDirection = stackDirection;
-        this.spacing = spacing;
+        this.spacingDimensionValueStruct = spacingDimensionValueStruct;
         this.textAlign = textAlign;
         this.startExpanded = startExpanded;
-        this.animation = animation;
+        this.animationElementAnimationStruct = elementAnimationStruct;
         this.actionClass = actionClass;
         this.actionMethod = actionMethod;
         this.actionArg = actionArg;
@@ -135,7 +127,7 @@ public class ElementData extends DataPackage {
     }
 
     public DimensionValueStruct getFontSize() {
-        return fontSize;
+        return fontSizeDimensionValueStruct;
     }
 
     public boolean hasExplicitFontSize() {
@@ -143,19 +135,19 @@ public class ElementData extends DataPackage {
     }
 
     public MenuColorStruct getColor() {
-        return color;
+        return colorMenuColorStruct;
     }
 
     public MenuColorStruct getHoverColor() {
-        return hoverColor;
+        return hoverMenuColorStruct;
     }
 
     public MenuColorStruct getParentHoverColor() {
-        return parentHoverColor;
+        return parentHoverMenuColorStruct;
     }
 
     public LayoutStruct getLayout() {
-        return layout;
+        return layoutLayoutStruct;
     }
 
     public boolean isMask() {
@@ -167,7 +159,7 @@ public class ElementData extends DataPackage {
     }
 
     public DimensionValueStruct getSpacing() {
-        return spacing;
+        return spacingDimensionValueStruct;
     }
 
     public TextAlign getTextAlign() {
@@ -179,7 +171,7 @@ public class ElementData extends DataPackage {
     }
 
     public ElementAnimationStruct getAnimation() {
-        return animation;
+        return animationElementAnimationStruct;
     }
 
     public String getActionClass() {
@@ -218,10 +210,6 @@ public class ElementData extends DataPackage {
         return spriteName != null;
     }
 
-    public boolean hasText() {
-        return text != null;
-    }
-
     public boolean hasFont() {
         return fontName != null;
     }
@@ -230,20 +218,16 @@ public class ElementData extends DataPackage {
         return materialName != null;
     }
 
-    public boolean hasColor() {
-        return color != null;
-    }
-
     public boolean hasHoverColor() {
-        return hoverColor != null;
+        return hoverMenuColorStruct != null;
     }
 
     public boolean hasParentHoverColor() {
-        return parentHoverColor != null;
+        return parentHoverMenuColorStruct != null;
     }
 
     public boolean hasAnimation() {
-        return animation != null;
+        return animationElementAnimationStruct != null;
     }
 
     public boolean isScrollable() {

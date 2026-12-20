@@ -16,21 +16,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class FontRasterizerUtility extends EngineUtility {
 
     /*
-     * Rasterizes a TTF/OTF font file into a list of per-glyph FontTileData
-     * instances using AWT. Each tile holds the rendered glyph image and the
-     * metrics needed to build the GlyphMetricStruct table after atlas packing.
+     * Rasterizes a TTF/OTF font file into a list of per-glyph FontTileData instances using AWT. Each tile holds the
+     * rendered glyph image and the metrics needed to build the GlyphMetricStruct table after atlas packing.
      * Package-private — only FontBuilder may call these.
      */
+
+    // Rasterize \\
 
     static ObjectArrayList<FontTileData> rasterize(
             File fontFile,
             int size,
             String charset,
-            FontBuilder builder) {
+            FontBuilder fontBuilder) {
 
         Font awtFont = loadFont(fontFile, size);
         BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
         Graphics2D scratchG = scratch.createGraphics();
+
         scratchG.setFont(awtFont);
 
         FontMetrics metrics = scratchG.getFontMetrics();
@@ -48,6 +50,7 @@ class FontRasterizerUtility extends EngineUtility {
 
             BufferedImage glyphImage = new BufferedImage(gw, gh, BufferedImage.TYPE_INT_ARGB);
             Graphics2D g = glyphImage.createGraphics();
+
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setFont(awtFont);
@@ -55,9 +58,10 @@ class FontRasterizerUtility extends EngineUtility {
             g.drawString(String.valueOf(c), 0, metrics.getAscent());
             g.dispose();
 
-            FontTileData tile = builder.createFontTile();
-            tile.constructor(cp, glyphImage, 0, bearingY, advance);
-            tiles.add(tile);
+            FontTileData fontTileData = fontBuilder.createFontTile();
+
+            fontTileData.constructor(cp, glyphImage, 0, bearingY, advance);
+            tiles.add(fontTileData);
         }
 
         scratchG.dispose();
@@ -65,8 +69,9 @@ class FontRasterizerUtility extends EngineUtility {
         return tiles;
     }
 
-    private static Font loadFont(File fontFile, int size) {
+    // Utility \\
 
+    private static Font loadFont(File fontFile, int size) {
         try {
             Font base = Font.createFont(Font.TRUETYPE_FONT, fontFile);
             return base.deriveFont(Font.PLAIN, (float) size);

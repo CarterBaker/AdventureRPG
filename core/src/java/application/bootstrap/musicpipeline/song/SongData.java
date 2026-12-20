@@ -1,19 +1,16 @@
 package application.bootstrap.musicpipeline.song;
 
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.MusicSetting;
 import engine.root.DataPackage;
-import engine.root.EngineSetting;
 
 public class SongData extends DataPackage {
 
     /*
-     * Immutable song, built from ARPG or read from a MIDI file — an
-     * arrangement as a DAW lays one out: the name it is shown under, its tempo
-     * map, the beats to a bar and the note value of a beat, the key it is
-     * written in, its lanes and the clips laid on them. Its length is where
-     * its last clip ends. A song from the project's assets holds the ID
-     * SongManager assigned it; a player's song, read from their MIDI files,
-     * holds none and is kept apart from the palette. Owned by SongHandle.
+     * Immutable song, built from ARPG or read from a MIDI file — an arrangement as a DAW lays one out: the name it is
+     * shown under, its tempo map, the beats to a bar and the note value of a beat, the key it is written in, its lanes
+     * and the clips laid on them. Its length is where its last clip ends. A song from the project's assets holds the ID
+     * SongManager assigned it; a player's song, read from their MIDI files, holds none and is kept apart from the
+     * palette. Owned by SongHandle.
      */
 
     // Identity
@@ -22,7 +19,7 @@ public class SongData extends DataPackage {
     private final String displayName;
 
     // Time
-    private final SongTempoStruct tempo;
+    private final SongTempoStruct tempoSongTempoStruct;
     private final int beatsPerBar;
     private final int beatUnit;
 
@@ -42,7 +39,7 @@ public class SongData extends DataPackage {
             String songName,
             short songID,
             String displayName,
-            SongTempoStruct tempo,
+            SongTempoStruct songTempoStruct,
             int beatsPerBar,
             int beatUnit,
             int keyRoot,
@@ -56,7 +53,7 @@ public class SongData extends DataPackage {
         this.displayName = displayName;
 
         // Time
-        this.tempo = tempo;
+        this.tempoSongTempoStruct = songTempoStruct;
         this.beatsPerBar = beatsPerBar;
         this.beatUnit = beatUnit;
 
@@ -92,12 +89,11 @@ public class SongData extends DataPackage {
 
     // Lanes \\
 
-    // Whether what is laid on the lane plays: unmuted, and soloed while any lane is
     public boolean isLaneHeard(int lane) {
 
-        SongLaneStruct laneStruct = lanes[lane];
+        SongLaneStruct songLaneStruct = lanes[lane];
 
-        return !laneStruct.isMuted() && (!soloed || laneStruct.isSolo());
+        return !songLaneStruct.isMuted() && (!soloed || songLaneStruct.isSolo());
     }
 
     // Accessible \\
@@ -110,9 +106,8 @@ public class SongData extends DataPackage {
         return songID;
     }
 
-    // Whether the song is a player's, read from their MIDI files and kept apart from the palette
     public boolean isUserSong() {
-        return songID == EngineSetting.SONG_NONE;
+        return songID == MusicSetting.SONG_NONE;
     }
 
     public String getDisplayName() {
@@ -120,7 +115,7 @@ public class SongData extends DataPackage {
     }
 
     public SongTempoStruct getTempo() {
-        return tempo;
+        return tempoSongTempoStruct;
     }
 
     public int getBeatsPerBar() {
@@ -131,9 +126,8 @@ public class SongData extends DataPackage {
         return beatUnit;
     }
 
-    // The ticks a bar spans: its beats, each the note value of the beat unit
     public int getTicksPerBar() {
-        return beatsPerBar * EngineSetting.SONG_TICKS_PER_BEAT * EngineSetting.SONG_QUARTER_NOTE_UNIT / beatUnit;
+        return beatsPerBar * MusicSetting.SONG_TICKS_PER_BEAT * MusicSetting.SONG_QUARTER_NOTE_UNIT / beatUnit;
     }
 
     public int getKeyRoot() {
@@ -160,7 +154,6 @@ public class SongData extends DataPackage {
         return clips[clip];
     }
 
-    // The tick the song's last clip ends at
     public int getLength() {
         return length;
     }

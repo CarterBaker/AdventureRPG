@@ -1,17 +1,17 @@
 package application.bootstrap.dialoguepipeline.reply;
 
-import application.bootstrap.dialoguepipeline.util.DialogueAction;
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLeanStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueAction;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLeanStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.HandlePackage;
 
 public class ReplyHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded reply definition. Registered and owned by
-     * ReplyManager. Delegates all accessors through ReplyData.
+     * Persistent reference to a loaded reply definition. Registered and owned by ReplyManager. Delegates all accessors
+     * through ReplyData.
      */
 
     // Internal
@@ -26,10 +26,6 @@ public class ReplyHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public ReplyData getReplyData() {
-        return replyData;
-    }
 
     public String getReplyName() {
         return replyData.getReplyName();

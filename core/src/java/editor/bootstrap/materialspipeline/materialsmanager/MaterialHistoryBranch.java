@@ -1,7 +1,7 @@
 package editor.bootstrap.materialspipeline.materialsmanager;
 
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -17,13 +17,13 @@ class MaterialHistoryBranch extends BranchPackage {
      */
 
     // History
-    private ObjectArrayList<MaterialDocumentStruct> undoSteps;
-    private ObjectArrayList<MaterialDocumentStruct> redoSteps;
+    private ObjectArrayList<MaterialDocumentInstance> undoSteps;
+    private ObjectArrayList<MaterialDocumentInstance> redoSteps;
 
-    // Merge — the row the last edit stepped, null when the last edit was no row's step
+    // Merge
     private String mergeKey;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -35,47 +35,46 @@ class MaterialHistoryBranch extends BranchPackage {
 
     // Record \\
 
-    // The material as it stands kept before an edit; a step of the same row as the last edit joins it
-    void record(MaterialDocumentStruct document, String rowKey) {
+    void record(MaterialDocumentInstance materialDocumentInstance, String rowKey) {
 
         if (rowKey != null && rowKey.equals(mergeKey))
             return;
 
-        undoSteps.add(document.copy());
+        undoSteps.add(materialDocumentInstance.copy());
         redoSteps.clear();
         this.mergeKey = rowKey;
 
-        while (undoSteps.size() > EditorSetting.MATERIALS_HISTORY_MAX_STEPS)
+        while (undoSteps.size() > MaterialsSetting.MATERIALS_HISTORY_MAX_STEPS)
             undoSteps.remove(0);
     }
 
     // History \\
 
-    boolean undo(MaterialDocumentStruct document) {
-        return step(document, undoSteps, redoSteps);
+    boolean undo(MaterialDocumentInstance materialDocumentInstance) {
+        return step(materialDocumentInstance, undoSteps, redoSteps);
     }
 
-    boolean redo(MaterialDocumentStruct document) {
-        return step(document, redoSteps, undoSteps);
+    boolean redo(MaterialDocumentInstance materialDocumentInstance) {
+        return step(materialDocumentInstance, redoSteps, undoSteps);
     }
 
-    // The latest step put back, the material as it stood kept on the other side
     private boolean step(
-            MaterialDocumentStruct document,
-            ObjectArrayList<MaterialDocumentStruct> from,
-            ObjectArrayList<MaterialDocumentStruct> to) {
+            MaterialDocumentInstance materialDocumentInstance,
+            ObjectArrayList<MaterialDocumentInstance> from,
+            ObjectArrayList<MaterialDocumentInstance> to) {
 
         if (from.isEmpty())
             return false;
 
-        to.add(document.copy());
-        document.copyFrom(from.pop());
+        to.add(materialDocumentInstance.copy());
+        materialDocumentInstance.copyFrom(from.pop());
         this.mergeKey = null;
 
         return true;
     }
 
     void clear() {
+
         undoSteps.clear();
         redoSteps.clear();
         this.mergeKey = null;

@@ -2,7 +2,7 @@ package application.runtime.menueventsmanager.menus.character;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.ProficiencyHandle;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
 import application.bootstrap.progressionpipeline.skill.SkillHandle;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;

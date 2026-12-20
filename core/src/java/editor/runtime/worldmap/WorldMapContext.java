@@ -2,6 +2,7 @@ package editor.runtime.worldmap;
 
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layers.LayersProvider;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.globespace.GlobeSpaceRenderSystem;
 import editor.runtime.input.EditorInputSystem;
@@ -107,7 +108,7 @@ public class WorldMapContext extends ContextPackage implements ViewCameraProvide
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.TAB_TITLE_WORLD_MAP;
+        return TabSetting.TAB_TITLE_WORLD_MAP;
     }
 
     @Override

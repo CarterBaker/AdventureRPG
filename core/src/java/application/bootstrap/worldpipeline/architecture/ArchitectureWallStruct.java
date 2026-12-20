@@ -61,10 +61,6 @@ public class ArchitectureWallStruct extends StructPackage {
         return heightBlocks;
     }
 
-    public float getThicknessBlocks() {
-        return thicknessBlocks;
-    }
-
     public float getHalfThicknessBlocks() {
         return thicknessBlocks * EngineSetting.HALF;
     }

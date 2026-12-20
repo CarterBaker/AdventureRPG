@@ -10,6 +10,7 @@ import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.chunk.ChunkInstance;
 import application.bootstrap.worldpipeline.util.SubBlockUtility;
@@ -93,8 +94,8 @@ class ItemBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.pickUpCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_PICK_UP);
-        this.setDownCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SET_DOWN);
+        this.pickUpCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_PICK_UP);
+        this.setDownCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_SET_DOWN);
     }
 
     // Place \\

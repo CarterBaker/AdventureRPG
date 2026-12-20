@@ -46,8 +46,4 @@ public class LayoutVisitStruct extends StructPackage {
     public LayoutPlanStruct getPlan() {
         return layoutPlanStruct;
     }
-
-    public LayoutLotStruct getLot() {
-        return layoutLotStruct;
-    }
 }

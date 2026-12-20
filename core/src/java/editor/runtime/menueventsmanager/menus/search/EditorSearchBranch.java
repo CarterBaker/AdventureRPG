@@ -1,15 +1,16 @@
 package editor.runtime.menueventsmanager.menus.search;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementHandle;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menu.MenuNodeStruct;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import editor.runtime.EditorSetting;
 import engine.input.Buttons;
@@ -74,7 +75,7 @@ public class EditorSearchBranch extends BranchPackage implements InputListener {
         this.resultRows = new ObjectArrayList<>();
 
         // Colors
-        this.markedColor = new MenuColorStruct(ThemeColor.CONTROL_HOVER, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.markedColor = new MenuColorStruct(ThemeColor.CONTROL_HOVER, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
     }
 
     @Override

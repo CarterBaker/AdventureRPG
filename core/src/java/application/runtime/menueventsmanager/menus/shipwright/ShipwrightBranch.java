@@ -5,6 +5,7 @@ import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDesignTarget;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightTab;
@@ -14,7 +15,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.shipwright.ShipwrightDialogSystem;
 import application.runtime.shipwright.ShipwrightSystem;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
 import engine.util.arpg.ArpgUtility;
 
@@ -78,7 +78,7 @@ public class ShipwrightBranch extends BranchPackage {
     // Table \\
 
     public void closeTable() {
-        shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+        shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, ShipwrightSetting.SHIP_NAME_NONE);
     }
 
     public void launchShip(WindowInstance window) {
@@ -104,7 +104,7 @@ public class ShipwrightBranch extends BranchPackage {
     }
 
     public void newShip() {
-        shipwrightDialogSystem.requestLeave(DraftLeave.NEW, EngineSetting.SHIP_NAME_NONE);
+        shipwrightDialogSystem.requestLeave(DraftLeave.NEW, ShipwrightSetting.SHIP_NAME_NONE);
     }
 
     public void openShipList() {

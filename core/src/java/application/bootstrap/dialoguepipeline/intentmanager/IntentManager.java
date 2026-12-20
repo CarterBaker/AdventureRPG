@@ -1,5 +1,6 @@
 package application.bootstrap.dialoguepipeline.intentmanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -10,14 +11,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class IntentManager extends ManagerPackage {
 
     /*
-     * Owns the intent palette: everything a speaker can mean. IDs are assigned in
-     * registration order, and a name declared twice is rejected. Every intent is
-     * resolved in awake(), so the understanding model holds one weight per intent
-     * ID, and the intents the engine names itself are cached by ID there: the
-     * one it falls back on when it cannot tell what was meant, and the events
-     * it hands a turn when a being is seen, struck, opens a chat or is
-     * listened in on. Every event intent's ID is also kept, so understanding
-     * never settles on one from words.
+     * Owns the intent palette: everything a speaker can mean. IDs are assigned in registration order, and a name
+     * declared twice is rejected. Every intent is resolved in awake(), so the understanding model holds one weight per
+     * intent ID, and the intents the engine names itself are cached by ID there: the one it falls back on when it
+     * cannot tell what was meant, and the events it hands a turn when a being is seen, struck, opens a chat or is
+     * listened in on. Every event intent's ID is also kept, so understanding never settles on one from words.
      */
 
     // Palette
@@ -35,7 +33,7 @@ public class IntentManager extends ManagerPackage {
     // Events
     private short[] eventIntentIDs;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -52,18 +50,17 @@ public class IntentManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Engine Intents
-        this.confusedIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_CONFUSED);
-        this.noticedIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_NOTICED);
-        this.chatIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_CHAT);
-        this.overheardIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_OVERHEARD);
-        this.overheardPrivateIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_OVERHEARD_PRIVATE);
-        this.struckIntentID = getIntentIDFromIntentName(EngineSetting.DIALOGUE_INTENT_STRUCK);
+        this.confusedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CONFUSED);
+        this.noticedIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_NOTICED);
+        this.chatIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_CHAT);
+        this.overheardIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_OVERHEARD);
+        this.overheardPrivateIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_OVERHEARD_PRIVATE);
+        this.struckIntentID = getIntentIDFromIntentName(DialogueSetting.DIALOGUE_INTENT_STRUCK);
 
         // Events
         this.eventIntentIDs = collectEventIntentIDs();
     }
 
-    // Every event intent's ID, sized exactly once
     private short[] collectEventIntentIDs() {
 
         int count = 0;
@@ -101,6 +98,32 @@ public class IntentManager extends ManagerPackage {
         intentID2IntentHandle.set(intentID, intentHandle);
     }
 
+    // Engine Intents \\
+
+    public short getConfusedIntentID() {
+        return confusedIntentID;
+    }
+
+    public short getNoticedIntentID() {
+        return noticedIntentID;
+    }
+
+    public short getChatIntentID() {
+        return chatIntentID;
+    }
+
+    public short getOverheardIntentID(boolean secret) {
+        return secret ? overheardPrivateIntentID : overheardIntentID;
+    }
+
+    public short getStruckIntentID() {
+        return struckIntentID;
+    }
+
+    public short[] getEventIntentIDs() {
+        return eventIntentIDs;
+    }
+
     // Accessible \\
 
     public boolean hasIntent(String intentName) {
@@ -120,47 +143,19 @@ public class IntentManager extends ManagerPackage {
 
     public IntentHandle getIntentHandleFromIntentID(short intentID) {
 
-        IntentHandle handle = RegistryUtility.getHandle(intentID2IntentHandle, intentID);
+        IntentHandle intentHandle = RegistryUtility.getHandle(intentID2IntentHandle, intentID);
 
-        if (handle == null)
+        if (intentHandle == null)
             throwException("Intent ID not found: " + intentID);
 
-        return handle;
+        return intentHandle;
     }
 
     public IntentHandle getIntentHandleFromIntentName(String intentName) {
         return getIntentHandleFromIntentID(getIntentIDFromIntentName(intentName));
     }
 
-    // Every intent ID lies below this — the length of an array indexed by intent ID
     public int getIntentIDCount() {
         return intentID2IntentHandle.size();
-    }
-
-    // Engine Intents \\
-
-    public short getConfusedIntentID() {
-        return confusedIntentID;
-    }
-
-    public short getNoticedIntentID() {
-        return noticedIntentID;
-    }
-
-    public short getChatIntentID() {
-        return chatIntentID;
-    }
-
-    // The intent a being makes of being listened in on, the harder one while what it spoke of is private
-    public short getOverheardIntentID(boolean secret) {
-        return secret ? overheardPrivateIntentID : overheardIntentID;
-    }
-
-    public short getStruckIntentID() {
-        return struckIntentID;
-    }
-
-    public short[] getEventIntentIDs() {
-        return eventIntentIDs;
     }
 }

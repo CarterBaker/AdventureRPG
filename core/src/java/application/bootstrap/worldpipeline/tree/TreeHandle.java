@@ -24,10 +24,6 @@ public class TreeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public TreeData getTreeData() {
-        return treeData;
-    }
-
     public String getTreeName() {
         return treeData.getTreeName();
     }

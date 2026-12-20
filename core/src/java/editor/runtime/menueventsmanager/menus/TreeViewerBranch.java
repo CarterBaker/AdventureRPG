@@ -1,6 +1,7 @@
 package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -40,11 +41,11 @@ public class TreeViewerBranch extends BranchPackage {
     // Fields \\
 
     public void decreaseRow(String key) {
-        treeViewerManager.stepField(key, EditorSetting.TREE_VIEWER_STEP_DOWN);
+        treeViewerManager.stepField(key, TreeViewerSetting.TREE_VIEWER_STEP_DOWN);
     }
 
     public void increaseRow(String key) {
-        treeViewerManager.stepField(key, EditorSetting.TREE_VIEWER_STEP_UP);
+        treeViewerManager.stepField(key, TreeViewerSetting.TREE_VIEWER_STEP_UP);
     }
 
     public void editRow(String key, WindowInstance window) {
@@ -57,11 +58,11 @@ public class TreeViewerBranch extends BranchPackage {
     }
 
     public void previousRow(String key) {
-        treeViewerManager.stepField(key, EditorSetting.TREE_VIEWER_STEP_DOWN);
+        treeViewerManager.stepField(key, TreeViewerSetting.TREE_VIEWER_STEP_DOWN);
     }
 
     public void nextRow(String key) {
-        treeViewerManager.stepField(key, EditorSetting.TREE_VIEWER_STEP_UP);
+        treeViewerManager.stepField(key, TreeViewerSetting.TREE_VIEWER_STEP_UP);
     }
 
     // File \\

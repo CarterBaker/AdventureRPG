@@ -1,18 +1,17 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
-import engine.root.EngineSetting;
 
 public enum ShipDesignTarget {
 
     /*
-     * The cloth a design is laid on at the drafting table: every sail of the
-     * ship, or the flag over its tallest mast. Each keeps one design in the
-     * blueprint, under its own key, and paints the cloth parts of its role.
+     * The cloth a design is laid on at the drafting table: every sail of the ship, or the flag over its tallest mast.
+     * Each keeps one design in the blueprint, under its own key, and paints the cloth parts of its role.
      */
 
-    SAILS(EngineSetting.SHIPWRIGHT_TEXT_ON_SAILS, EngineSetting.SHIP_DESIGN_KEY_SAILS, VehiclePartRole.SAIL),
-    FLAG(EngineSetting.SHIPWRIGHT_TEXT_ON_FLAG, EngineSetting.SHIP_DESIGN_KEY_FLAG, VehiclePartRole.FLAG);
+    SAILS(ShipwrightSetting.SHIPWRIGHT_TEXT_ON_SAILS, ShipwrightSetting.SHIP_DESIGN_KEY_SAILS, VehiclePartRole.SAIL),
+    FLAG(ShipwrightSetting.SHIPWRIGHT_TEXT_ON_FLAG, ShipwrightSetting.SHIP_DESIGN_KEY_FLAG, VehiclePartRole.FLAG);
 
     // Values
     public static final ShipDesignTarget[] VALUES = values();
@@ -21,7 +20,6 @@ public enum ShipDesignTarget {
     private final String title;
     private final String key;
 
-    // Cloth — the role of the parts it paints
     private final VehiclePartRole role;
 
     // Constructor \\
@@ -38,7 +36,6 @@ public enum ShipDesignTarget {
 
     // Lookup \\
 
-    // The target a part of a role is painted by, null for a role no design paints
     public static ShipDesignTarget ofRole(VehiclePartRole role) {
 
         for (int i = 0; i < VALUES.length; i++)

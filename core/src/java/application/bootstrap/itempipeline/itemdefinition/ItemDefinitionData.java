@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.itempipeline.ItemSetting;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import engine.root.DataPackage;
@@ -279,7 +280,7 @@ public class ItemDefinitionData extends DataPackage {
                 || equipmentType != EquipmentType.NONE
                 || toolTypeID != ItemSetting.TOOL_NONE
                 || weaponID != CombatSetting.WEAPON_NONE
-                || instrumentID != EngineSetting.INSTRUMENT_NONE;
+                || instrumentID != MusicSetting.INSTRUMENT_NONE;
     }
 
     public ItemShapeStruct getShape() {
@@ -347,7 +348,7 @@ public class ItemDefinitionData extends DataPackage {
     }
 
     public boolean hasInstrument() {
-        return instrumentID != EngineSetting.INSTRUMENT_NONE;
+        return instrumentID != MusicSetting.INSTRUMENT_NONE;
     }
 
     public int getStackSize() {

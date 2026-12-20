@@ -1,23 +1,24 @@
 package editor.bootstrap.tabpipeline.tab;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
 import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
-import editor.runtime.EditorSetting;
 import engine.root.ContextPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -54,35 +55,33 @@ public class TabContext extends ContextPackage {
     private ActiveWindowManager activeWindowManager;
 
     // Chrome
-    private MenuInstance chromeMenu;
-    private ElementInstance headerElement;
-    private ElementInstance outlineElement;
-    private ElementInstance canvasElement;
+    private MenuInstance chromeMenuInstance;
+    private ElementInstance headerElementInstance;
+    private ElementInstance outlineElementInstance;
+    private ElementInstance canvasElementInstance;
 
-    // Highlight — the colors the chrome shows, null for its own
-    private MenuColorStruct activeHeaderColor;
-    private MenuColorStruct hoverHeaderColor;
-    private MenuColorStruct activeOutlineColor;
-    private MenuColorStruct shownHeaderColor;
-    private MenuColorStruct shownOutlineColor;
+    // Highlight
+    private MenuColorStruct activeHeaderMenuColorStruct;
+    private MenuColorStruct hoverHeaderMenuColorStruct;
+    private MenuColorStruct activeOutlineMenuColorStruct;
+    private MenuColorStruct shownHeaderMenuColorStruct;
+    private MenuColorStruct shownOutlineMenuColorStruct;
 
-    // Content — owned by this tab, positioned within this tab's canvas
+    // Content
     private ContextPackage contentContext;
 
-    // Identity — the handle that owns this context, wired immediately after
-    // both are constructed. Lets dispose() deregister itself from TabManager
-    // without TabManager needing to know anything about teardown order.
-    private TabHandle ownerHandle;
+    // Identity
+    private TabHandle ownerTabHandle;
 
-    // Strip — the stack it lists, and this tab alone for while it is out of every stack
+    // Strip
     private ObjectArrayList<TabHandle> stripTabs;
     private ObjectArrayList<TabHandle> loneStrip;
     private ObjectArrayList<ElementInstance> stripEntries;
     private FloatArrayList stripWidths;
     private FloatArrayList stripNarrowest;
     private IntArrayList shownRowEnds;
-    private MenuColorStruct activeStripColor;
-    private MenuColorStruct activeStripAccentColor;
+    private MenuColorStruct activeStripMenuColorStruct;
+    private MenuColorStruct activeStripAccentMenuColorStruct;
     private float shownStripWidth;
     private int shownRowCount;
 
@@ -100,17 +99,22 @@ public class TabContext extends ContextPackage {
         this.shownRowEnds = new IntArrayList();
         this.shownStripWidth = EngineSetting.INDEX_NOT_FOUND;
         this.shownRowCount = EngineSetting.INDEX_NOT_FOUND;
-        this.activeStripColor = new MenuColorStruct(ThemeColor.ACCENT, EditorSetting.TAB_STRIP_ACTIVE_ALPHA);
-        this.activeStripAccentColor = new MenuColorStruct(ThemeColor.ACCENT, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.activeStripMenuColorStruct = new MenuColorStruct(ThemeColor.ACCENT, TabSetting.TAB_STRIP_ACTIVE_ALPHA);
+        this.activeStripAccentMenuColorStruct =
+                new MenuColorStruct(ThemeColor.ACCENT, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
 
         // Highlight
-        this.activeHeaderColor = new MenuColorStruct(ThemeColor.WINDOW_ACTIVE, EditorSetting.TAB_HEADER_ACTIVE_ALPHA);
-        this.hoverHeaderColor = new MenuColorStruct(ThemeColor.WINDOW_HOVER, EditorSetting.TAB_HEADER_HOVER_ALPHA);
-        this.activeOutlineColor = new MenuColorStruct(ThemeColor.WINDOW_ACTIVE, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.activeHeaderMenuColorStruct =
+                new MenuColorStruct(ThemeColor.WINDOW_ACTIVE, TabSetting.TAB_HEADER_ACTIVE_ALPHA);
+        this.hoverHeaderMenuColorStruct =
+                new MenuColorStruct(ThemeColor.WINDOW_HOVER, TabSetting.TAB_HEADER_HOVER_ALPHA);
+        this.activeOutlineMenuColorStruct =
+                new MenuColorStruct(ThemeColor.WINDOW_ACTIVE, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
     }
 
     @Override
     protected void get() {
+
         menuManager = get(MenuManager.class);
         fboManager = get(FBOManager.class);
         windowManager = get(WindowManager.class);
@@ -122,11 +126,12 @@ public class TabContext extends ContextPackage {
 
     @Override
     protected void awake() {
+
         menuManager.setMenuTargetFbo(getWindow(), fboManager.cloneFbo(RuntimeSetting.FBO_UI, getWindow()));
-        chromeMenu = menuManager.openMenu(EditorSetting.MENU_TAB_SHELL, getWindow());
-        headerElement = findChromeElement(EditorSetting.ELEMENT_TAB_TOOLBAR);
-        outlineElement = findChromeElement(EditorSetting.ELEMENT_TAB_OUTLINE);
-        canvasElement = findChromeElement(EditorSetting.ELEMENT_TAB_CANVAS);
+        chromeMenuInstance = menuManager.openMenu(TabSetting.MENU_TAB_SHELL, getWindow());
+        headerElementInstance = findChromeElement(TabSetting.ELEMENT_TAB_TOOLBAR);
+        outlineElementInstance = findChromeElement(TabSetting.ELEMENT_TAB_OUTLINE);
+        canvasElementInstance = findChromeElement(TabSetting.ELEMENT_TAB_CANVAS);
     }
 
     @Override
@@ -140,30 +145,31 @@ public class TabContext extends ContextPackage {
         if (contentContext == null)
             return;
 
-        WindowInstance contentWindow = contentContext.getWindow();
-        WindowInstance hovered = windowManager.getHoveredWindow();
-        boolean active = activeWindowManager.isActive(contentWindow);
-        boolean hover = hovered != null && tabManager.resolveContentWindow(hovered) == contentWindow;
+        WindowInstance contentWindowInstance = contentContext.getWindow();
+        WindowInstance hoveredWindowInstance = windowManager.getHoveredWindow();
+        boolean active = activeWindowManager.isActive(contentWindowInstance);
+        boolean hover =
+                hoveredWindowInstance != null
+                && tabManager.resolveContentWindow(hoveredWindowInstance) == contentWindowInstance;
 
         showHighlight(
-                active ? activeHeaderColor : hover ? hoverHeaderColor : null,
-                active ? activeOutlineColor : null);
+                active ? activeHeaderMenuColorStruct : hover ? hoverHeaderMenuColorStruct : null,
+                active ? activeOutlineMenuColorStruct : null);
     }
-
-    // Dispose \\
 
     @Override
     protected void dispose() {
 
-        WindowInstance osWindow = getWindow().getGLWindow();
-        dockLayoutSystem.removeTab(osWindow, ownerHandle);
+        WindowInstance osWindowInstance = getWindow().getGLWindow();
+
+        dockLayoutSystem.removeTab(osWindowInstance, ownerTabHandle);
 
         if (contentContext != null) {
             contentContext.getWindow().getMenuListHandle().setLockReleaseListener(null);
             contentContext.getWindow().dispose();
         }
 
-        tabManager.deregisterTab(ownerHandle);
+        tabManager.deregisterTab(ownerTabHandle);
     }
 
     // Management \\
@@ -176,9 +182,10 @@ public class TabContext extends ContextPackage {
                 () -> inputManager.onInputLockReleased(contentContext.getWindow()));
     }
 
-    public void setOwnerHandle(TabHandle handle) {
-        this.ownerHandle = handle;
-        loneStrip.add(handle);
+    public void setOwnerHandle(TabHandle tabHandle) {
+
+        this.ownerTabHandle = tabHandle;
+        loneStrip.add(tabHandle);
         showStrip(loneStrip);
     }
 
@@ -191,16 +198,16 @@ public class TabContext extends ContextPackage {
         windowManager.bringToFront(contentContext.getWindow());
     }
 
-    // The stack's shown tab fills its leaf; any other tab in it waits withdrawn behind that one
-    public void dockIn(DockNodeStruct leaf) {
+    public void dockIn(DockNodeStruct leafDockNodeStruct) {
 
-        if (leaf.getActiveTab() != ownerHandle) {
+        if (leafDockNodeStruct.getActiveTab() != ownerTabHandle) {
             withdraw();
             return;
         }
 
-        placeAt(leaf.getX(), leaf.getY(), leaf.getW(), leaf.getH());
-        showStrip(leaf.getTabs());
+        placeAt(leafDockNodeStruct.getX(), leafDockNodeStruct.getY(), leafDockNodeStruct.getW(),
+                leafDockNodeStruct.getH());
+        showStrip(leafDockNodeStruct.getTabs());
     }
 
     public void undock() {
@@ -217,57 +224,59 @@ public class TabContext extends ContextPackage {
 
     public void syncContent() {
 
-        if (contentContext == null || chromeMenu == null || chromeMenu.getCanvas() == null)
+        if (contentContext == null || chromeMenuInstance == null || chromeMenuInstance.getCanvas() == null)
             return;
 
-        WindowInstance tabWindow = getWindow();
+        WindowInstance tabWindowInstance = getWindow();
 
-        if (!tabWindow.hasCompositeRect())
+        if (!tabWindowInstance.hasCompositeRect())
             return;
 
-        float cw = chromeMenu.getCanvas().getW();
-        float ch = chromeMenu.getCanvas().getH();
+        float cw = chromeMenuInstance.getCanvas().getW();
+        float ch = chromeMenuInstance.getCanvas().getH();
 
         if (cw <= 0 || ch <= 0)
             return;
 
-        float cx = tabWindow.getCompositeX() + chromeMenu.getCanvas().getX();
-        float cy = tabWindow.getCompositeY() + chromeMenu.getCanvas().getY();
+        float cx = tabWindowInstance.getCompositeX() + chromeMenuInstance.getCanvas().getX();
+        float cy = tabWindowInstance.getCompositeY() + chromeMenuInstance.getCanvas().getY();
 
-        WindowInstance contentWindow = contentContext.getWindow();
+        WindowInstance contentWindowInstance = contentContext.getWindow();
 
-        if (contentWindow.isPlacedAt(cx, cy, cw, ch))
+        if (contentWindowInstance.isPlacedAt(cx, cy, cw, ch))
             return;
 
-        contentWindow.place(cx, cy, cw, ch);
+        contentWindowInstance.place(cx, cy, cw, ch);
     }
 
-    public void moveTo(WindowInstance targetOsWindow) {
-        windowManager.reparentWindow(getWindow(), targetOsWindow);
-        windowManager.reparentWindow(contentContext.getWindow(), targetOsWindow);
+    public void moveTo(WindowInstance targetOsWindowInstance) {
+
+        windowManager.reparentWindow(getWindow(), targetOsWindowInstance);
+        windowManager.reparentWindow(contentContext.getWindow(), targetOsWindowInstance);
     }
 
     // Utility \\
 
-    private void showHighlight(MenuColorStruct headerColor, MenuColorStruct outlineColor) {
+    private void showHighlight(MenuColorStruct headerMenuColorStruct, MenuColorStruct outlineMenuColorStruct) {
 
-        if (headerColor == shownHeaderColor && outlineColor == shownOutlineColor)
+        if (headerMenuColorStruct == shownHeaderMenuColorStruct
+                && outlineMenuColorStruct == shownOutlineMenuColorStruct)
             return;
 
-        this.shownHeaderColor = headerColor;
-        this.shownOutlineColor = outlineColor;
-        headerElement.setColorOverride(headerColor);
-        outlineElement.setColorOverride(outlineColor);
+        this.shownHeaderMenuColorStruct = headerMenuColorStruct;
+        this.shownOutlineMenuColorStruct = outlineMenuColorStruct;
+        headerElementInstance.setColorOverride(headerMenuColorStruct);
+        outlineElementInstance.setColorOverride(outlineMenuColorStruct);
     }
 
     private ElementInstance findChromeElement(String elementID) {
 
-        for (int i = 0; i < chromeMenu.getElements().size(); i++) {
+        for (int i = 0; i < chromeMenuInstance.getElements().size(); i++) {
 
-            ElementInstance element = chromeMenu.getElements().get(i);
+            ElementInstance elementInstance = chromeMenuInstance.getElements().get(i);
 
-            if (element.getElementData().getId().equals(elementID))
-                return element;
+            if (elementInstance.getElementData().getId().equals(elementID))
+                return elementInstance;
         }
 
         return throwException("Tab chrome menu has no element '" + elementID + "'.");
@@ -275,11 +284,11 @@ public class TabContext extends ContextPackage {
 
     private void withdraw() {
 
-        WindowInstance contentWindow = contentContext.getWindow();
+        WindowInstance contentWindowInstance = contentContext.getWindow();
 
         getWindow().withdraw();
-        contentWindow.withdraw();
-        inputManager.releaseWindow(contentWindow);
+        contentWindowInstance.withdraw();
+        inputManager.releaseWindow(contentWindowInstance);
     }
 
     private void showStrip(ObjectArrayList<TabHandle> tabs) {
@@ -292,14 +301,13 @@ public class TabContext extends ContextPackage {
         layoutStrip(resolveStripWidth());
     }
 
-    // The strip refitted to a new width: listed again when its rows break elsewhere, else every entry resized in place
     private void fitStrip(float stripWidth) {
 
         boolean sameRows = StripLayoutUtility.breaksAt(
                 stripNarrowest,
                 shownRowEnds,
                 stripWidth,
-                EditorSetting.TAB_STRIP_SPACING_PIXELS);
+                TabSetting.TAB_STRIP_SPACING_PIXELS);
 
         if (sameRows)
             resizeStrip(stripWidth);
@@ -307,14 +315,12 @@ public class TabContext extends ContextPackage {
             layoutStrip(stripWidth);
     }
 
-    // Every tab in the stack listed again, each measured as it is listed and started on a new row when the row it
-    // joins cannot hold it at its narrowest, the header and canvas sized for the rows
     private void layoutStrip(float stripWidth) {
 
-        ElementInstance row = null;
+        ElementInstance rowElementInstance = null;
         int rowStart = 0;
 
-        menuManager.ejectAll(chromeMenu, EditorSetting.TAB_ENTRY_STRIP);
+        menuManager.ejectAll(chromeMenuInstance, TabSetting.TAB_ENTRY_STRIP);
         stripEntries.clear();
         stripWidths.clear();
         stripNarrowest.clear();
@@ -322,22 +328,27 @@ public class TabContext extends ContextPackage {
 
         for (int i = 0; i < stripTabs.size(); i++) {
 
-            if (row == null)
-                row = menuManager.inject(chromeMenu, EditorSetting.TAB_ENTRY_STRIP, EditorSetting.MENU_TAB_STRIP_ROW);
+            if (rowElementInstance == null)
+                rowElementInstance =
+                        menuManager
+                        .inject(chromeMenuInstance, TabSetting.TAB_ENTRY_STRIP, TabSetting.MENU_TAB_STRIP_ROW);
 
-            ElementInstance entry = injectStripEntry(row, stripTabs.get(i));
-            measureEntry(entry);
+            ElementInstance entryElementInstance = injectStripEntry(rowElementInstance, stripTabs.get(i));
+
+            measureEntry(entryElementInstance);
 
             if (resolveRowEnd(rowStart, stripWidth) <= i) {
 
-                menuManager.eject(row, entry);
+                menuManager.eject(rowElementInstance, entryElementInstance);
                 shownRowEnds.add(i);
                 rowStart = i;
-                row = menuManager.inject(chromeMenu, EditorSetting.TAB_ENTRY_STRIP, EditorSetting.MENU_TAB_STRIP_ROW);
-                entry = injectStripEntry(row, stripTabs.get(i));
+                rowElementInstance =
+                        menuManager
+                        .inject(chromeMenuInstance, TabSetting.TAB_ENTRY_STRIP, TabSetting.MENU_TAB_STRIP_ROW);
+                entryElementInstance = injectStripEntry(rowElementInstance, stripTabs.get(i));
             }
 
-            stripEntries.add(entry);
+            stripEntries.add(entryElementInstance);
         }
 
         shownRowEnds.add(stripTabs.size());
@@ -345,7 +356,6 @@ public class TabContext extends ContextPackage {
         resizeStrip(stripWidth);
     }
 
-    // Each entry its whole title's width, capped by the width its row's widest share
     private void resizeStrip(float stripWidth) {
 
         int rowStart = 0;
@@ -359,7 +369,7 @@ public class TabContext extends ContextPackage {
                     rowStart,
                     rowEnd,
                     stripWidth,
-                    EditorSetting.TAB_STRIP_SPACING_PIXELS);
+                    TabSetting.TAB_STRIP_SPACING_PIXELS);
 
             for (int i = rowStart; i < rowEnd; i++)
                 stripEntries.get(i).setSizeOverride(new DimensionVector2Struct(
@@ -373,7 +383,6 @@ public class TabContext extends ContextPackage {
         this.shownStripWidth = stripWidth;
     }
 
-    // The header grown to hold every row of the strip and the canvas shrunk beneath it, only when the rows change
     private void resizeHeader(int rowCount) {
 
         if (rowCount == shownRowCount)
@@ -381,18 +390,18 @@ public class TabContext extends ContextPackage {
 
         float headerHeight = StripLayoutUtility.resolveStripHeight(
                 rowCount,
-                EditorSetting.TAB_STRIP_ROW_HEIGHT_PIXELS,
-                EditorSetting.TAB_STRIP_SPACING_PIXELS) + EditorSetting.TAB_HEADER_PADDING_PIXELS;
+                TabSetting.TAB_STRIP_ROW_HEIGHT_PIXELS,
+                TabSetting.TAB_STRIP_SPACING_PIXELS) + TabSetting.TAB_HEADER_PADDING_PIXELS;
 
-        headerElement.setSizeOverride(new DimensionVector2Struct(
+        headerElementInstance.setSizeOverride(new DimensionVector2Struct(
                 DimensionValueStruct.ofPercentWithOffset(
-                        EngineSetting.PERCENT_MAX, -EditorSetting.TAB_HEADER_MARGIN_PIXELS),
+                        EngineSetting.PERCENT_MAX, -TabSetting.TAB_HEADER_MARGIN_PIXELS),
                 DimensionValueStruct.ofAbsolute(headerHeight)));
-        canvasElement.setSizeOverride(new DimensionVector2Struct(
+        canvasElementInstance.setSizeOverride(new DimensionVector2Struct(
                 DimensionValueStruct.ofPercentWithOffset(
-                        EngineSetting.PERCENT_MAX, -EditorSetting.TAB_CANVAS_MARGIN_PIXELS),
+                        EngineSetting.PERCENT_MAX, -TabSetting.TAB_CANVAS_MARGIN_PIXELS),
                 DimensionValueStruct.ofPercentWithOffset(
-                        EngineSetting.PERCENT_MAX, -(headerHeight + EditorSetting.TAB_CANVAS_GAP_PIXELS))));
+                        EngineSetting.PERCENT_MAX, -(headerHeight + TabSetting.TAB_CANVAS_GAP_PIXELS))));
         this.shownRowCount = rowCount;
     }
 
@@ -401,48 +410,46 @@ public class TabContext extends ContextPackage {
                 stripNarrowest,
                 rowStart,
                 stripWidth,
-                EditorSetting.TAB_STRIP_SPACING_PIXELS);
+                TabSetting.TAB_STRIP_SPACING_PIXELS);
     }
 
-    // An entry's whole title's width with the accent and close button beside it, at full size and at the smallest
-    // readable size
-    private void measureEntry(ElementInstance entry) {
+    private void measureEntry(ElementInstance entryElementInstance) {
 
-        ElementInstance label = entry.findChildById(EditorSetting.ELEMENT_TAB_STRIP_LABEL);
-        float preferred = label.resolveTextWidth(label.resolveFontSize(EditorSetting.TAB_STRIP_ROW_HEIGHT_PIXELS))
-                + EditorSetting.TAB_STRIP_ENTRY_CHROME_PIXELS;
-        float narrowest = label.resolveTextWidth(settings.minTextSize) + EditorSetting.TAB_STRIP_ENTRY_CHROME_PIXELS;
+        ElementInstance labelElementInstance = entryElementInstance.findChildById(TabSetting.ELEMENT_TAB_STRIP_LABEL);
+        float preferred =
+                labelElementInstance
+                .resolveTextWidth(labelElementInstance.resolveFontSize(TabSetting.TAB_STRIP_ROW_HEIGHT_PIXELS))
+                + TabSetting.TAB_STRIP_ENTRY_CHROME_PIXELS;
+        float narrowest =
+                labelElementInstance.resolveTextWidth(settings.minTextSize) + TabSetting.TAB_STRIP_ENTRY_CHROME_PIXELS;
 
         stripWidths.add(preferred);
         stripNarrowest.add(Math.min(preferred, narrowest));
     }
 
     private float resolveStripWidth() {
-        return getWindow().getWidth() - EditorSetting.TAB_STRIP_MARGIN_PIXELS;
+        return getWindow().getWidth() - TabSetting.TAB_STRIP_MARGIN_PIXELS;
     }
 
-    private ElementInstance injectStripEntry(ElementInstance row, TabHandle tab) {
+    private ElementInstance injectStripEntry(ElementInstance rowElementInstance, TabHandle tabHandle) {
         return menuManager.inject(
-                row, EditorSetting.MENU_TAB_STRIP_ENTRY,
+                rowElementInstance, TabSetting.MENU_TAB_STRIP_ENTRY,
                 entry -> {
-                    entry.setOnDragArgOverride(tab.getTabTitle());
-                    entry.findChildById(EditorSetting.ELEMENT_TAB_STRIP_LABEL).setFontText(tab.getBaseTitle());
-                    entry.findChildById(EditorSetting.ELEMENT_TAB_STRIP_CLOSE).setActionArgOverride(tab.getTabTitle());
+                    entry.setOnDragArgOverride(tabHandle.getTabTitle());
+                    entry.findChildById(TabSetting.ELEMENT_TAB_STRIP_LABEL).setFontText(tabHandle.getBaseTitle());
+                    entry.findChildById(TabSetting.ELEMENT_TAB_STRIP_CLOSE)
+                            .setActionArgOverride(tabHandle.getTabTitle());
 
-                    if (tab != ownerHandle)
+                    if (tabHandle != ownerTabHandle)
                         return;
 
-                    entry.setColorOverride(activeStripColor);
-                    entry.findChildById(EditorSetting.ELEMENT_TAB_STRIP_ACCENT)
-                            .setColorOverride(activeStripAccentColor);
+                    entry.setColorOverride(activeStripMenuColorStruct);
+                    entry.findChildById(TabSetting.ELEMENT_TAB_STRIP_ACCENT)
+                            .setColorOverride(activeStripAccentMenuColorStruct);
                 });
     }
 
     // Accessible \\
-
-    public MenuInstance getChromeMenu() {
-        return chromeMenu;
-    }
 
     public ContextPackage getContentContext() {
         return contentContext;

@@ -1,7 +1,5 @@
 package engine.root;
 
-import java.io.File;
-
 import engine.settings.Settings;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -139,20 +137,6 @@ public abstract class ManagerPackage extends SystemPackage {
             this.internalLoader = loader;
 
         return result;
-    }
-
-    // On-Demand \\
-
-    protected void requestFromLoader(File file) {
-
-        if (this.internalLoader == null)
-            throwException(
-                    "On-demand load requested but loader has already been released.\n" +
-                            "Requested file: " + file.getAbsolutePath() + "\n" +
-                            "Ensure the resource exists in the scan directory or " +
-                            "request it before the loader finishes.");
-
-        this.internalLoader.request(file);
     }
 
     // System Release \\

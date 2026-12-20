@@ -22,10 +22,6 @@ public class ActivityHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ActivityData getActivityData() {
-        return activityData;
-    }
-
     public String getActivityName() {
         return activityData.getActivityName();
     }

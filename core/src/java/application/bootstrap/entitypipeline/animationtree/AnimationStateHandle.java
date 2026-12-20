@@ -344,20 +344,6 @@ public class AnimationStateHandle extends HandlePackage {
         boneShapeRotations[boneIndex].set(0f, 0f, 0f);
     }
 
-    public Vector3 getBoneShapePosition(int boneIndex) {
-
-        holdRig();
-
-        return boneShapePositions[boneIndex];
-    }
-
-    public Vector3 getBoneShapeRotation(int boneIndex) {
-
-        holdRig();
-
-        return boneShapeRotations[boneIndex];
-    }
-
     // Posture \\
 
     public void setBonePosture(int boneIndex, float x, float y, float z) {

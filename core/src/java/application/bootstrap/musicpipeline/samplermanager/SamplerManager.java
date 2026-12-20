@@ -1,5 +1,6 @@
 package application.bootstrap.musicpipeline.samplermanager;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrument.InstrumentHandle;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.noteset.NoteEnvelopeStruct;
@@ -20,19 +21,15 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 public class SamplerManager extends ManagerPackage {
 
     /*
-     * Plays instruments note by note, as a sampler plays an SFZ instrument:
-     * noteOn(instrument, pitch, velocity) finds the region the pitch plays at
-     * that velocity on its note set's next round robin turn, plays its sample
-     * through one of SoundManager's voices pitched from the sample's root and
-     * hands back a note handle, and noteOff lets it go; noteOnAt places it in
-     * the world. A note's gain is its region's volume times its velocity's
-     * share times its instrument's volume times the volume it was played at
-     * times its envelope, worked out each frame. A pitch played again lets the note already sounding it go; an
-     * instrument holding as many notes as its polyphony lets its oldest go;
-     * with every slot sounding, the oldest note let go is cut, else the oldest
-     * of all. An instrument whose samples have not loaded asks for them and
-     * plays nothing until they land. Notes live in a fixed array sized once,
-     * so playing allocates nothing.
+     * Plays instruments note by note, as a sampler plays an SFZ instrument: noteOn(instrument, pitch, velocity) finds
+     * the region the pitch plays at that velocity on its note set's next round robin turn, plays its sample through one
+     * of SoundManager's voices pitched from the sample's root and hands back a note handle, and noteOff lets it go;
+     * noteOnAt places it in the world. A note's gain is its region's volume times its velocity's share times its
+     * instrument's volume times the volume it was played at times its envelope, worked out each frame. A pitch played
+     * again lets the note already sounding it go; an instrument holding as many notes as its polyphony lets its oldest
+     * go; with every slot sounding, the oldest note let go is cut, else the oldest of all. An instrument whose samples
+     * have not loaded asks for them and plays nothing until they land. Notes live in a fixed array sized once, so
+     * playing allocates nothing.
      */
 
     // Internal
@@ -44,16 +41,16 @@ public class SamplerManager extends ManagerPackage {
     private SamplerNoteStruct[] notes;
     private long nextSerial;
 
-    // Round Robin — the next turn of every note set's round robin, by note set ID
+    // Round Robin
     private IntArrayList noteSetID2RoundRobinTurn;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Notes
-        this.notes = new SamplerNoteStruct[EngineSetting.SAMPLER_NOTE_COUNT];
+        this.notes = new SamplerNoteStruct[MusicSetting.SAMPLER_NOTE_COUNT];
 
         for (int i = 0; i < notes.length; i++)
             notes[i] = new SamplerNoteStruct(i);
@@ -64,6 +61,7 @@ public class SamplerManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.instrumentManager = get(InstrumentManager.class);
         this.noteSetManager = get(NoteSetManager.class);
@@ -71,39 +69,36 @@ public class SamplerManager extends ManagerPackage {
 
     // Note On \\
 
-    // Heard as it is, wherever the camera stands; the note's handle, -1 when nothing plays
     public int noteOn(short instrumentID, int pitch, int velocity) {
-        return noteOn(instrumentID, pitch, velocity, EngineSetting.SAMPLER_NOTE_FULL_VOLUME);
+        return noteOn(instrumentID, pitch, velocity, MusicSetting.SAMPLER_NOTE_FULL_VOLUME);
     }
 
-    // Heard as it is, scaled by a volume of 0 to 1, as a song's clips and lanes set it
     public int noteOn(short instrumentID, int pitch, int velocity, float volume) {
         return start(instrumentID, pitch, velocity, volume, null, 0L, 0f, 0f, 0f);
     }
 
-    // Placed in the world, fading with distance and heard from its side
     public int noteOnAt(
             short instrumentID,
             int pitch,
             int velocity,
             WorldHandle worldHandle,
-            WorldPositionStruct place) {
-        return noteOnAt(instrumentID, pitch, velocity, EngineSetting.SAMPLER_NOTE_FULL_VOLUME, worldHandle, place);
+            WorldPositionStruct placeWorldPositionStruct) {
+        return noteOnAt(instrumentID, pitch, velocity, MusicSetting.SAMPLER_NOTE_FULL_VOLUME, worldHandle,
+                placeWorldPositionStruct);
     }
 
-    // Placed in the world and scaled by a volume of 0 to 1, as a song played by someone standing there sets it
     public int noteOnAt(
             short instrumentID,
             int pitch,
             int velocity,
             float volume,
             WorldHandle worldHandle,
-            WorldPositionStruct place) {
+            WorldPositionStruct placeWorldPositionStruct) {
 
-        Vector3 position = place.getPosition();
+        Vector3 position = placeWorldPositionStruct.getPosition();
 
         return start(instrumentID, pitch, velocity, volume, worldHandle,
-                place.getChunkCoordinate(), position.x, position.y, position.z);
+                placeWorldPositionStruct.getChunkCoordinate(), position.x, position.y, position.z);
     }
 
     // The one way a note begins
@@ -118,11 +113,11 @@ public class SamplerManager extends ManagerPackage {
             float y,
             float z) {
 
-        InstrumentHandle instrument = instrumentManager.getInstrumentHandleFromInstrumentID(instrumentID);
-        short noteSetID = instrument.getNoteSetID();
+        InstrumentHandle instrumentHandle = instrumentManager.getInstrumentHandleFromInstrumentID(instrumentID);
+        short noteSetID = instrumentHandle.getNoteSetID();
 
-        if (!instrument.plays(pitch) || velocity < EngineSetting.NOTE_VELOCITY_MIN
-                || velocity > EngineSetting.NOTE_VELOCITY_MAX)
+        if (!instrumentHandle.plays(pitch) || velocity < MusicSetting.NOTE_VELOCITY_MIN
+                || velocity > MusicSetting.NOTE_VELOCITY_MAX)
             return EngineSetting.INDEX_NOT_FOUND;
 
         if (!noteSetManager.isReady(noteSetID)) {
@@ -130,35 +125,37 @@ public class SamplerManager extends ManagerPackage {
             return EngineSetting.INDEX_NOT_FOUND;
         }
 
-        NoteSetHandle noteSet = instrument.getNoteSetHandle();
-        NoteRegionStruct region = noteSet.findRegion(pitch, velocity, nextRoundRobinTurn(noteSetID));
+        NoteSetHandle noteSetHandle = instrumentHandle.getNoteSetHandle();
+        NoteRegionStruct noteRegionStruct = noteSetHandle.findRegion(pitch, velocity, nextRoundRobinTurn(noteSetID));
 
-        if (region == null)
+        if (noteRegionStruct == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        letGoPitch(instrument, pitch);
-        holdPolyphony(instrument);
+        letGoPitch(instrumentHandle, pitch);
+        holdPolyphony(instrumentHandle);
 
-        float baseGain = region.getGain()
-                * NoteUtility.toVelocityGain(velocity, noteSet.getVelocityTracking())
-                * instrument.getVolume()
+        float baseGain = noteRegionStruct.getGain()
+                * NoteUtility.toVelocityGain(velocity, noteSetHandle.getVelocityTracking())
+                * instrumentHandle.getVolume()
                 * volume;
-        float gain = baseGain * NoteEnvelopeUtility.gainAt(noteSet.getEnvelope(), 0f);
-        float ratio = NoteUtility.toPitchRatio(pitch, region.getRoot(), region.getTune());
-        SamplerNoteStruct note = acquire();
+        float gain = baseGain * NoteEnvelopeUtility.gainAt(noteSetHandle.getEnvelope(), 0f);
+        float ratio = NoteUtility.toPitchRatio(pitch, noteRegionStruct.getRoot(), noteRegionStruct.getTune());
+        SamplerNoteStruct samplerNoteStruct = acquire();
         int voice = worldHandle != null
-                ? soundManager.playSoundAt(region.getSoundID(), gain, ratio, 0f, worldHandle, chunkCoordinate, x, y, z)
-                : soundManager.playSound(region.getSoundID(), gain, ratio, 0f);
+                ? soundManager
+                        .playSoundAt(noteRegionStruct.getSoundID(), gain, ratio, 0f, worldHandle, chunkCoordinate, x, y,
+                        z)
+                : soundManager.playSound(noteRegionStruct.getSoundID(), gain, ratio, 0f);
 
         if (voice == EngineSetting.INDEX_NOT_FOUND)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        soundManager.setVoiceLooping(voice, region.getLoopMode().loopsHeld());
+        soundManager.setVoiceLooping(voice, noteRegionStruct.getLoopMode().loopsHeld());
 
-        return note.begin(instrument, noteSet, region, pitch, voice, baseGain, gain, nextSerial++);
+        return samplerNoteStruct
+                .begin(instrumentHandle, noteSetHandle, noteRegionStruct, pitch, voice, baseGain, gain, nextSerial++);
     }
 
-    // The note set's round robin turn this note takes, the next note taking the one after
     private int nextRoundRobinTurn(short noteSetID) {
 
         while (noteSetID2RoundRobinTurn.size() <= noteSetID)
@@ -166,111 +163,110 @@ public class SamplerManager extends ManagerPackage {
 
         int turn = noteSetID2RoundRobinTurn.getInt(noteSetID);
 
-        noteSetID2RoundRobinTurn.set(noteSetID, (turn + 1) & EngineSetting.SAMPLER_ROUND_ROBIN_MASK);
+        noteSetID2RoundRobinTurn.set(noteSetID, (turn + 1) & MusicSetting.SAMPLER_ROUND_ROBIN_MASK);
+
         return turn;
     }
 
-    // A pitch played again lets go the note of the instrument already holding it
-    private void letGoPitch(InstrumentHandle instrument, int pitch) {
-
+    private void letGoPitch(InstrumentHandle instrumentHandle, int pitch) {
         for (int i = 0; i < notes.length; i++) {
 
-            SamplerNoteStruct note = notes[i];
+            SamplerNoteStruct samplerNoteStruct = notes[i];
 
-            if (note.isHeld() && note.getInstrumentHandle() == instrument && note.getPitch() == pitch)
-                letGo(note);
+            if (samplerNoteStruct.isHeld() && samplerNoteStruct.getInstrumentHandle() == instrumentHandle
+                    && samplerNoteStruct.getPitch() == pitch)
+                letGo(samplerNoteStruct);
         }
     }
 
-    // An instrument holding as many notes as its polyphony lets its oldest held note go
-    private void holdPolyphony(InstrumentHandle instrument) {
+    private void holdPolyphony(InstrumentHandle instrumentHandle) {
 
-        SamplerNoteStruct oldest = null;
+        SamplerNoteStruct oldestSamplerNoteStruct = null;
         int held = 0;
 
         for (int i = 0; i < notes.length; i++) {
 
-            SamplerNoteStruct note = notes[i];
+            SamplerNoteStruct samplerNoteStruct = notes[i];
 
-            if (!note.isHeld() || note.getInstrumentHandle() != instrument)
+            if (!samplerNoteStruct.isHeld() || samplerNoteStruct.getInstrumentHandle() != instrumentHandle)
                 continue;
 
             held++;
 
-            if (oldest == null || note.getSerial() < oldest.getSerial())
-                oldest = note;
+            if (oldestSamplerNoteStruct == null || samplerNoteStruct.getSerial() < oldestSamplerNoteStruct.getSerial())
+                oldestSamplerNoteStruct = samplerNoteStruct;
         }
 
-        if (held >= instrument.getPolyphony())
-            letGo(oldest);
+        if (held >= instrumentHandle.getPolyphony())
+            letGo(oldestSamplerNoteStruct);
     }
 
-    // A free slot, else the oldest note let go, else the oldest of all, cut for the note taking it
     private SamplerNoteStruct acquire() {
 
-        SamplerNoteStruct oldestLetGo = null;
-        SamplerNoteStruct oldest = null;
+        SamplerNoteStruct oldestLetGoSamplerNoteStruct = null;
+        SamplerNoteStruct oldestSamplerNoteStruct = null;
 
         for (int i = 0; i < notes.length; i++) {
 
-            SamplerNoteStruct note = notes[i];
+            SamplerNoteStruct samplerNoteStruct = notes[i];
 
-            if (!note.isActive())
-                return note;
+            if (!samplerNoteStruct.isActive())
+                return samplerNoteStruct;
 
-            if (oldest == null || note.getSerial() < oldest.getSerial())
-                oldest = note;
+            if (oldestSamplerNoteStruct == null || samplerNoteStruct.getSerial() < oldestSamplerNoteStruct.getSerial())
+                oldestSamplerNoteStruct = samplerNoteStruct;
 
-            if (!note.isHeld() && (oldestLetGo == null || note.getSerial() < oldestLetGo.getSerial()))
-                oldestLetGo = note;
+            if (!samplerNoteStruct.isHeld()
+                    && (oldestLetGoSamplerNoteStruct == null
+                    || samplerNoteStruct.getSerial() < oldestLetGoSamplerNoteStruct.getSerial()))
+                oldestLetGoSamplerNoteStruct = samplerNoteStruct;
         }
 
-        SamplerNoteStruct taken = oldestLetGo != null ? oldestLetGo : oldest;
+        SamplerNoteStruct takenSamplerNoteStruct =
+                oldestLetGoSamplerNoteStruct != null ? oldestLetGoSamplerNoteStruct : oldestSamplerNoteStruct;
 
-        cut(taken);
-        return taken;
+        cut(takenSamplerNoteStruct);
+
+        return takenSamplerNoteStruct;
     }
 
     // Note Off \\
 
-    // The note let go: it fades over its release, a sustained sample playing on through its tail
     public void noteOff(int noteHandle) {
 
-        SamplerNoteStruct note = resolve(noteHandle);
+        SamplerNoteStruct samplerNoteStruct = resolve(noteHandle);
 
-        if (note != null && note.isHeld())
-            letGo(note);
+        if (samplerNoteStruct != null && samplerNoteStruct.isHeld())
+            letGo(samplerNoteStruct);
     }
 
-    // The one way a note is let go
-    private void letGo(SamplerNoteStruct note) {
+    private void letGo(SamplerNoteStruct samplerNoteStruct) {
 
-        NoteRegionStruct region = note.getRegion();
-        float level = NoteEnvelopeUtility.gainAt(note.getNoteSetHandle().getEnvelope(), note.getSecondsSinceOn());
+        NoteRegionStruct noteRegionStruct = samplerNoteStruct.getRegion();
+        float level =
+                NoteEnvelopeUtility
+                .gainAt(samplerNoteStruct.getNoteSetHandle().getEnvelope(), samplerNoteStruct.getSecondsSinceOn());
 
-        note.letGo(region.getLoopMode().releases(), level);
+        samplerNoteStruct.letGo(noteRegionStruct.getLoopMode().releases(), level);
 
-        if (!region.getLoopMode().loopsReleased())
-            soundManager.setVoiceLooping(note.getVoice(), false);
+        if (!noteRegionStruct.getLoopMode().loopsReleased())
+            soundManager.setVoiceLooping(samplerNoteStruct.getVoice(), false);
     }
 
-    // Every note cut at once, its voice stopped
     public void stopAll() {
-
         for (int i = 0; i < notes.length; i++)
             if (notes[i].isActive())
                 cut(notes[i]);
     }
 
-    private void cut(SamplerNoteStruct note) {
-        soundManager.stopVoice(note.getVoice());
-        note.end();
+    private void cut(SamplerNoteStruct samplerNoteStruct) {
+
+        soundManager.stopVoice(samplerNoteStruct.getVoice());
+        samplerNoteStruct.end();
     }
 
     // Update \\
 
-    // Every note's envelope moved on and its gain set where it changed; a note whose sample ran out, whose voice
-    // was taken or whose release has faded is let go of
     @Override
     protected void update() {
 
@@ -278,52 +274,51 @@ public class SamplerManager extends ManagerPackage {
 
         for (int i = 0; i < notes.length; i++) {
 
-            SamplerNoteStruct note = notes[i];
+            SamplerNoteStruct samplerNoteStruct = notes[i];
 
-            if (!note.isActive())
+            if (!samplerNoteStruct.isActive())
                 continue;
 
-            if (!soundManager.isVoicePlaying(note.getVoice())) {
-                note.end();
-                continue;
-            }
-
-            note.advance(deltaTime);
-
-            NoteEnvelopeStruct envelope = note.getNoteSetHandle().getEnvelope();
-
-            if (note.isFading() && NoteEnvelopeUtility.isReleased(envelope, note.getSecondsSinceRelease())) {
-                cut(note);
+            if (!soundManager.isVoicePlaying(samplerNoteStruct.getVoice())) {
+                samplerNoteStruct.end();
                 continue;
             }
 
-            float gain = note.getBaseGain() * (note.isFading()
-                    ? NoteEnvelopeUtility.releaseGainAt(envelope, note.getLevelAtRelease(),
-                            note.getSecondsSinceRelease())
-                    : NoteEnvelopeUtility.gainAt(envelope, note.getSecondsSinceOn()));
+            samplerNoteStruct.advance(deltaTime);
 
-            if (gain == note.getGain())
+            NoteEnvelopeStruct noteEnvelopeStruct = samplerNoteStruct.getNoteSetHandle().getEnvelope();
+
+            if (samplerNoteStruct.isFading()
+                    && NoteEnvelopeUtility.isReleased(noteEnvelopeStruct, samplerNoteStruct.getSecondsSinceRelease())) {
+                cut(samplerNoteStruct);
+                continue;
+            }
+
+            float gain = samplerNoteStruct.getBaseGain() * (samplerNoteStruct.isFading()
+                    ? NoteEnvelopeUtility.releaseGainAt(noteEnvelopeStruct, samplerNoteStruct.getLevelAtRelease(),
+                            samplerNoteStruct.getSecondsSinceRelease())
+                    : NoteEnvelopeUtility.gainAt(noteEnvelopeStruct, samplerNoteStruct.getSecondsSinceOn()));
+
+            if (gain == samplerNoteStruct.getGain())
                 continue;
 
-            note.setGain(gain);
-            soundManager.setVoiceVolume(note.getVoice(), gain);
+            samplerNoteStruct.setGain(gain);
+            soundManager.setVoiceVolume(samplerNoteStruct.getVoice(), gain);
         }
     }
 
-    // The voice the note sounds through, -1 when the handle answers to no note
     public int getNoteVoice(int noteHandle) {
 
-        SamplerNoteStruct note = resolve(noteHandle);
+        SamplerNoteStruct samplerNoteStruct = resolve(noteHandle);
 
-        return note != null ? note.getVoice() : EngineSetting.INDEX_NOT_FOUND;
+        return samplerNoteStruct != null ? samplerNoteStruct.getVoice() : EngineSetting.INDEX_NOT_FOUND;
     }
 
     // Utility \\
 
-    // The note that answers to the handle, null for none
     private SamplerNoteStruct resolve(int noteHandle) {
 
-        int slot = noteHandle & EngineSetting.SAMPLER_NOTE_SLOT_MASK;
+        int slot = noteHandle & MusicSetting.SAMPLER_NOTE_SLOT_MASK;
 
         if (noteHandle < 0 || slot >= notes.length || !notes[slot].answers(noteHandle))
             return null;

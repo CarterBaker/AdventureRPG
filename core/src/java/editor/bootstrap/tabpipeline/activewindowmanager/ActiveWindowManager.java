@@ -2,9 +2,9 @@ package editor.bootstrap.tabpipeline.activewindowmanager;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
-import editor.runtime.EditorSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -33,14 +33,14 @@ public class ActiveWindowManager extends ManagerPackage {
     private WindowManager windowManager;
     private TabManager tabManager;
 
-    // Windows — most recently active first, then the never-active ones in the order they opened
+    // Windows
     private ObjectArrayList<WindowInstance> recentWindows;
 
     // Active
-    private WindowInstance activeWindow;
+    private WindowInstance activeWindowInstance;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -51,6 +51,7 @@ public class ActiveWindowManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.windowManager = get(WindowManager.class);
         this.tabManager = get(TabManager.class);
         windowManager.setFocusListener(this::activate);
@@ -58,50 +59,47 @@ public class ActiveWindowManager extends ManagerPackage {
 
     // Windows \\
 
-    public void openWindow(WindowInstance window) {
-        if (!recentWindows.contains(window))
-            recentWindows.add(window);
+    public void openWindow(WindowInstance windowInstance) {
+        if (!recentWindows.contains(windowInstance))
+            recentWindows.add(windowInstance);
     }
 
-    public void closeWindow(WindowInstance window) {
+    public void closeWindow(WindowInstance windowInstance) {
 
-        recentWindows.remove(window);
+        recentWindows.remove(windowInstance);
 
-        if (activeWindow != window)
+        if (activeWindowInstance != windowInstance)
             return;
 
-        this.activeWindow = null;
+        this.activeWindowInstance = null;
         revision++;
     }
 
     // Active \\
 
-    // The tab content a focused window belongs to made active; a window no tab holds leaves the active one be
-    private void activate(WindowInstance focused) {
+    private void activate(WindowInstance focusedWindowInstance) {
 
-        WindowInstance window = tabManager.resolveContentWindow(focused);
+        WindowInstance windowInstance = tabManager.resolveContentWindow(focusedWindowInstance);
 
-        if (window == activeWindow || !recentWindows.contains(window))
+        if (windowInstance == activeWindowInstance || !recentWindows.contains(windowInstance))
             return;
 
-        recentWindows.remove(window);
-        recentWindows.add(0, window);
-        this.activeWindow = window;
+        recentWindows.remove(windowInstance);
+        recentWindows.add(0, windowInstance);
+        this.activeWindowInstance = windowInstance;
         revision++;
     }
 
     // Accessible \\
 
-    // The window worked in last, null before any is
     public WindowInstance getActiveWindow() {
-        return activeWindow;
+        return activeWindowInstance;
     }
 
-    public boolean isActive(WindowInstance window) {
-        return window != null && window == activeWindow;
+    public boolean isActive(WindowInstance windowInstance) {
+        return windowInstance != null && windowInstance == activeWindowInstance;
     }
 
-    // The window worked in last among those the map holds, else the first of them opened; null for none
     public WindowInstance findRecent(Object2ObjectOpenHashMap<WindowInstance, ?> windows) {
 
         for (int i = 0; i < recentWindows.size(); i++)
@@ -111,15 +109,14 @@ public class ActiveWindowManager extends ManagerPackage {
         return null;
     }
 
-    // The window worked in last whose content is of either kind, else the first of them opened; null for none
     public WindowInstance findRecent(Class<?> firstKind, Class<?> secondKind) {
 
         for (int i = 0; i < recentWindows.size(); i++) {
 
-            WindowInstance window = recentWindows.get(i);
+            WindowInstance windowInstance = recentWindows.get(i);
 
-            if (firstKind.isInstance(window.getContext()) || secondKind.isInstance(window.getContext()))
-                return window;
+            if (firstKind.isInstance(windowInstance.getContext()) || secondKind.isInstance(windowInstance.getContext()))
+                return windowInstance;
         }
 
         return null;
@@ -129,23 +126,20 @@ public class ActiveWindowManager extends ManagerPackage {
         return revision;
     }
 
-    // The title of the tab a window is the content of, null for a window no tab holds
-    public String getWindowTitle(WindowInstance window) {
+    public String getWindowTitle(WindowInstance windowInstance) {
 
-        TabHandle tab = window != null ? tabManager.getTabHandleForContentWindow(window) : null;
+        TabHandle tabHandle = windowInstance != null ? tabManager.getTabHandleForContentWindow(windowInstance) : null;
 
-        return tab != null ? tab.getBaseTitle() : null;
+        return tabHandle != null ? tabHandle.getBaseTitle() : null;
     }
 
-    // The text followed by the title of the window it acts on in parentheses; the text alone for no window, or when
-    // the text already is the window's title
-    public String nameContext(String text, WindowInstance window) {
+    public String nameContext(String text, WindowInstance windowInstance) {
 
-        String title = getWindowTitle(window);
+        String title = getWindowTitle(windowInstance);
 
         if (title == null || title.equals(text))
             return text;
 
-        return text + EditorSetting.CONTEXT_OPEN + title + EditorSetting.CONTEXT_CLOSE;
+        return text + TabSetting.CONTEXT_OPEN + title + TabSetting.CONTEXT_CLOSE;
     }
 }

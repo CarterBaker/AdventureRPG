@@ -14,31 +14,28 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SoundLoader extends LoaderPackage {
 
     /*
-     * Scans the sound directory for every Ogg Vorbis file and loads each
-     * into SoundManager; a companion ARPG file beside a sound is read by the
-     * builder, never queued itself, and any other file is refused, so every
-     * sound the game holds is in the one format. Instrument samples, under
-     * SOUND_NOTE_PATH, are never queued: they load the first time their note
-     * set plays. The loader persists for that, loading a sound at once when
-     * asked by name, or reading it at once and decoding it on the general
-     * thread when asked while the game runs, uploading it the frame the
-     * decode lands.
+     * Scans the sound directory for every Ogg Vorbis file and maps each name to its file; a companion ARPG file beside
+     * a sound is read by the builder, never mapped itself, and any other file is refused, so every sound the game holds
+     * is in the one format. Nothing loads at bootstrap: a sound loads the first time it is asked for. The loader
+     * persists for that, loading a sound at once when asked by name, or reading it at once and decoding it on the
+     * general thread when asked while the game runs, uploading it the frame the decode lands. A tool that lists every
+     * sound asks for all but the instrument samples, under SOUND_NOTE_PATH, which load when their note set plays.
      */
 
     // Internal
     private File root;
     private SoundManager soundManager;
-    private SoundBuilder internalBuilder;
+    private SoundBuilder internalSoundBuilder;
     private ThreadHandle threadHandle;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> resourceName2File;
 
-    // Pending — sounds decoding on a worker, uploaded once their samples land
+    // Pending
     private ObjectArrayList<SoundBuildStruct> pendingBuilds;
     private Object2ObjectOpenHashMap<String, SoundBuildStruct> soundName2PendingBuild;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -47,11 +44,12 @@ class SoundLoader extends LoaderPackage {
         this.pendingBuilds = new ObjectArrayList<>();
         this.soundName2PendingBuild = new Object2ObjectOpenHashMap<>();
 
-        this.internalBuilder = create(SoundBuilder.class);
+        this.internalSoundBuilder = create(SoundBuilder.class);
     }
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.threadHandle = getThreadHandleFromThreadName(EngineSetting.GENERAL_THREAD_NAME);
     }
@@ -77,13 +75,9 @@ class SoundLoader extends LoaderPackage {
             String soundName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
 
             resourceName2File.put(soundName, file);
-
-            if (!isNoteSample(soundName))
-                queueFile(file);
         }
     }
 
-    // Kept for the engine lifetime, so instrument samples load whenever their note set first plays
     @Override
     protected boolean persists() {
         return true;
@@ -93,32 +87,7 @@ class SoundLoader extends LoaderPackage {
 
     @Override
     protected void load(File file) {
-        soundManager.addSound(internalBuilder.build(file, root));
-    }
-
-    // Update \\
-
-    // Main thread — every sound whose samples have landed uploaded and handed to the palette
-    @Override
-    protected void update() {
-
-        for (int i = pendingBuilds.size() - 1; i >= 0; i--) {
-
-            SoundBuildStruct build = pendingBuilds.get(i);
-
-            if (build.isDecoded())
-                finishPending(i);
-        }
-    }
-
-    private void finishPending(int index) {
-
-        SoundBuildStruct build = pendingBuilds.get(index);
-
-        pendingBuilds.set(index, pendingBuilds.get(pendingBuilds.size() - 1));
-        pendingBuilds.remove(pendingBuilds.size() - 1);
-        soundName2PendingBuild.remove(build.getSoundName());
-        soundManager.addSound(internalBuilder.finish(build));
+        soundManager.addSound(internalSoundBuilder.build(file, root));
     }
 
     // On-Demand \\
@@ -127,14 +96,13 @@ class SoundLoader extends LoaderPackage {
         return resourceName2File.containsKey(soundName);
     }
 
-    // The sound loaded now; one already decoding is waited for rather than read twice
     void request(String soundName) {
 
-        SoundBuildStruct pending = soundName2PendingBuild.get(soundName);
+        SoundBuildStruct pendingSoundBuildStruct = soundName2PendingBuild.get(soundName);
 
-        if (pending != null) {
-            pending.awaitDecoded();
-            finishPending(pendingBuilds.indexOf(pending));
+        if (pendingSoundBuildStruct != null) {
+            pendingSoundBuildStruct.awaitDecoded();
+            finishPending(pendingBuilds.indexOf(pendingSoundBuildStruct));
             return;
         }
 
@@ -146,34 +114,62 @@ class SoundLoader extends LoaderPackage {
         request(file);
     }
 
-    // The sound's ID at once, its companion read now and its samples decoded on the general thread
     int requestAsync(String soundName) {
 
         if (soundManager.hasSound(soundName))
             return soundManager.getSoundIDFromSoundName(soundName);
 
-        SoundBuildStruct pending = soundName2PendingBuild.get(soundName);
+        SoundBuildStruct pendingSoundBuildStruct = soundName2PendingBuild.get(soundName);
 
-        if (pending != null)
-            return pending.getSoundID();
+        if (pendingSoundBuildStruct != null)
+            return pendingSoundBuildStruct.getSoundID();
 
         File file = resourceName2File.get(soundName);
 
         if (file == null)
             return EngineSetting.INDEX_NOT_FOUND;
 
-        SoundBuildStruct build = internalBuilder.read(file, root);
+        SoundBuildStruct soundBuildStruct = internalSoundBuilder.read(file, root);
 
-        pendingBuilds.add(build);
-        soundName2PendingBuild.put(soundName, build);
-        build.setDecodeFuture(executeAsync(threadHandle, () -> internalBuilder.decode(build)));
+        pendingBuilds.add(soundBuildStruct);
+        soundName2PendingBuild.put(soundName, soundBuildStruct);
+        soundBuildStruct
+                .setDecodeFuture(executeAsync(threadHandle, () -> internalSoundBuilder.decode(soundBuildStruct)));
 
-        return build.getSoundID();
+        return soundBuildStruct.getSoundID();
+    }
+
+    void requestEveryAsync() {
+        for (String soundName : resourceName2File.keySet())
+            if (!isNoteSample(soundName))
+                requestAsync(soundName);
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+        for (int i = pendingBuilds.size() - 1; i >= 0; i--) {
+
+            SoundBuildStruct soundBuildStruct = pendingBuilds.get(i);
+
+            if (soundBuildStruct.isDecoded())
+                finishPending(i);
+        }
+    }
+
+    private void finishPending(int index) {
+
+        SoundBuildStruct soundBuildStruct = pendingBuilds.get(index);
+
+        pendingBuilds.set(index, pendingBuilds.get(pendingBuilds.size() - 1));
+        pendingBuilds.remove(pendingBuilds.size() - 1);
+        soundName2PendingBuild.remove(soundBuildStruct.getSoundName());
+        soundManager.addSound(internalSoundBuilder.finish(soundBuildStruct));
     }
 
     // Utility \\
 
-    // A sample below the note folder, loaded with its note set rather than at bootstrap
     private boolean isNoteSample(String soundName) {
         return soundName.startsWith(EngineSetting.SOUND_NOTE_PATH + EngineSetting.PATH_SEPARATOR);
     }

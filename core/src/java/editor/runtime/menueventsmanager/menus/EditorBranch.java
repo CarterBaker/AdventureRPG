@@ -3,11 +3,12 @@ package editor.runtime.menueventsmanager.menus;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.layerspipeline.layersmanager.LayersManager;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.tabpipeline.layoutmanager.LayoutManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
@@ -69,14 +70,14 @@ public class EditorBranch extends BranchPackage {
 
         WindowInstance canvasWindow = toolManager.getCanvasWindow();
 
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_PROPERTIES, EditorSetting.TAB_TITLE_PROPERTIES,
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_PROPERTIES, TabSetting.TAB_TITLE_PROPERTIES,
                 propertiesManager.getProviderWindow());
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_LAYERS, EditorSetting.TAB_TITLE_LAYERS,
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_LAYERS, TabSetting.TAB_TITLE_LAYERS,
                 layersManager.getProviderWindow());
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_TOOLS, EditorSetting.TAB_TITLE_TOOLS, canvasWindow);
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_BRUSHES, EditorSetting.TAB_TITLE_BRUSHES, canvasWindow);
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_STAMPS, EditorSetting.TAB_TITLE_STAMPS, canvasWindow);
-        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_PALETTE, EditorSetting.TAB_TITLE_PALETTE,
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_TOOLS, TabSetting.TAB_TITLE_TOOLS, canvasWindow);
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_BRUSHES, TabSetting.TAB_TITLE_BRUSHES, canvasWindow);
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_STAMPS, TabSetting.TAB_TITLE_STAMPS, canvasWindow);
+        nameEntry(list, EditorSetting.ELEMENT_TOOLS_MENU_PALETTE, TabSetting.TAB_TITLE_PALETTE,
                 propertiesManager.getPaletteWindow());
     }
 

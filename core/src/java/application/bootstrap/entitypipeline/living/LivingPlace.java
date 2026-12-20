@@ -44,8 +44,4 @@ public enum LivingPlace {
     public NpcPlaceKind getKind() {
         return kind;
     }
-
-    public boolean isInTown() {
-        return role != null;
-    }
 }

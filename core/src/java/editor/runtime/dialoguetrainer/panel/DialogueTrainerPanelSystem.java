@@ -1,12 +1,13 @@
 package editor.runtime.dialoguetrainer.panel;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -173,7 +174,8 @@ public class DialogueTrainerPanelSystem extends SystemPackage {
 
             button.setActionArgOverride(questionIndex + EditorSetting.DIALOGUE_TRAINER_KEY_SEPARATOR + option);
             button.findChildById(DialogueTrainerSetting.ELEMENT_OPTION_LABEL).setFontText(
-                    EngineSetting.DIALOGUE_HEARD_TAG_OPEN + tagNames[option] + EngineSetting.DIALOGUE_HEARD_TAG_CLOSE);
+                    DialogueSetting.DIALOGUE_HEARD_TAG_OPEN + tagNames[option]
+                    + DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE);
         }
     }
 

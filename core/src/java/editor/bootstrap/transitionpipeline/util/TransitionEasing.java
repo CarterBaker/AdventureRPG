@@ -1,6 +1,6 @@
 package editor.bootstrap.transitionpipeline.util;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 
 public enum TransitionEasing {
 
@@ -11,25 +11,26 @@ public enum TransitionEasing {
      * gone over, zero to one.
      */
 
-    LINEAR(EditorSetting.TRANSITION_EASING_LINEAR) {
+    LINEAR(TransitionSetting.TRANSITION_EASING_LINEAR) {
+
         @Override
         public float apply(float progress) {
             return progress;
         }
     },
-    EASE_IN(EditorSetting.TRANSITION_EASING_EASE_IN) {
+    EASE_IN(TransitionSetting.TRANSITION_EASING_EASE_IN) {
         @Override
         public float apply(float progress) {
             return progress * progress;
         }
     },
-    EASE_OUT(EditorSetting.TRANSITION_EASING_EASE_OUT) {
+    EASE_OUT(TransitionSetting.TRANSITION_EASING_EASE_OUT) {
         @Override
         public float apply(float progress) {
             return 1f - (1f - progress) * (1f - progress);
         }
     },
-    EASE_IN_OUT(EditorSetting.TRANSITION_EASING_EASE_IN_OUT) {
+    EASE_IN_OUT(TransitionSetting.TRANSITION_EASING_EASE_IN_OUT) {
         @Override
         public float apply(float progress) {
             return progress * progress * (3f - 2f * progress);

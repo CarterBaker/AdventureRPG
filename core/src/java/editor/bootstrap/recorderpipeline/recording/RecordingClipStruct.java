@@ -1,10 +1,10 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.util.NoteUtility;
 import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class RecordingClipStruct extends StructPackage {
@@ -233,8 +233,8 @@ public class RecordingClipStruct extends StructPackage {
         return isNoteClip()
                 ? sourceName + EditorSetting.RECORDER_NOTE_LABEL_SEPARATOR + NoteUtility.toNoteName(Math.clamp(
                         songClip.getNotePitch(0) + songClip.getTranspose(),
-                        EngineSetting.NOTE_PITCH_MIN,
-                        EngineSetting.NOTE_PITCH_MAX))
+                        MusicSetting.NOTE_PITCH_MIN,
+                        MusicSetting.NOTE_PITCH_MAX))
                 : sourceName;
     }
 

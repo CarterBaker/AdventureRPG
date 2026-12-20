@@ -21,10 +21,6 @@ public class ArchitectureHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ArchitectureData getArchitectureData() {
-        return architectureData;
-    }
-
     public String getArchitectureName() {
         return architectureData.getArchitectureName();
     }

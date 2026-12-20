@@ -23,10 +23,6 @@ public class AttributeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public AttributeData getAttributeData() {
-        return attributeData;
-    }
-
     public String getAttributeName() {
         return attributeData.getAttributeName();
     }

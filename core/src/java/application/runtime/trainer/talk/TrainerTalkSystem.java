@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
@@ -12,8 +13,8 @@ import application.bootstrap.dialoguepipeline.scenario.ScenarioHandle;
 import application.bootstrap.dialoguepipeline.scenariomanager.ScenarioManager;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueProfileStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueProfileStruct;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
@@ -54,7 +55,7 @@ public class TrainerTalkSystem extends SystemPackage {
     private BufferedReader input;
 
     // Talk
-    private DialogueExchangeStruct exchange;
+    private DialogueExchangeInstance exchange;
     private short scenarioID;
     private boolean answered;
 
@@ -165,7 +166,7 @@ public class TrainerTalkSystem extends SystemPackage {
         DialogueProfileStruct profile = exchange.getProfile();
 
         exchange.getHeard().setLength(0);
-        exchange.getHeard().append(line, 0, Math.min(line.length(), EngineSetting.DIALOGUE_HEARD_MAX_LENGTH));
+        exchange.getHeard().append(line, 0, Math.min(line.length(), DialogueSetting.DIALOGUE_HEARD_MAX_LENGTH));
         dialogueManager.converse(exchange);
         this.answered = true;
 
@@ -190,7 +191,7 @@ public class TrainerTalkSystem extends SystemPackage {
 
     private String resolveMoodName(short moodID) {
         return moodID == EngineSetting.REGISTRY_RESERVED_ID
-                ? EngineSetting.DIALOGUE_MOOD_CALM
+                ? DialogueSetting.DIALOGUE_MOOD_CALM
                 : moodManager.getMoodHandleFromMoodID(moodID).getMoodName();
     }
 
@@ -200,7 +201,7 @@ public class TrainerTalkSystem extends SystemPackage {
 
         int space = line.indexOf(' ');
         String name = space == EngineSetting.INDEX_NOT_FOUND ? line : line.substring(0, space);
-        String argument = space == EngineSetting.INDEX_NOT_FOUND ? EngineSetting.DIALOGUE_TEXT_NONE
+        String argument = space == EngineSetting.INDEX_NOT_FOUND ? DialogueSetting.DIALOGUE_TEXT_NONE
                 : line.substring(space + 1).trim();
 
         switch (name) {

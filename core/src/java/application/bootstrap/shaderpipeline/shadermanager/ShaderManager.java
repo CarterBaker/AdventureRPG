@@ -3,10 +3,12 @@ package application.bootstrap.shaderpipeline.shadermanager;
 import application.bootstrap.shaderpipeline.shader.ShaderHandle;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
+import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.registry.RegistryUtility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ShaderManager extends ManagerPackage {
@@ -15,7 +17,9 @@ public class ShaderManager extends ManagerPackage {
      * Owns registration and retrieval for all compiled shader programs.
      * Source file parsing lives entirely in bootstrap and never reaches here.
      * Triggers on-demand loading when a requested shader name is not yet
-     * in the palette. Shader IDs are assigned in registration order.
+     * in the palette. Shader IDs are assigned in registration order. Keeps
+     * the index of every shader token setting, built once, that shader
+     * sources and UBO descriptors resolve their ENGINE_ names through.
      */
 
     // Internal
@@ -25,13 +29,20 @@ public class ShaderManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> shaderName2ShaderID;
     private ObjectArrayList<ShaderHandle> shaderID2ShaderHandle;
 
+    // Settings
+    private Object2ObjectOpenHashMap<String, Object> settingName2SettingValue;
+
     // Internal \\
 
     @Override
     protected void create() {
 
+        // Palette
         this.shaderName2ShaderID = RegistryUtility.createNameIndex();
         this.shaderID2ShaderHandle = RegistryUtility.createPalette();
+
+        // Settings
+        this.settingName2SettingValue = ShaderSettingUtility.indexSettings();
 
         create(ShaderLoader.class);
     }
@@ -75,6 +86,10 @@ public class ShaderManager extends ManagerPackage {
     }
 
     // Accessible \\
+
+    public Object2ObjectOpenHashMap<String, Object> getSettingName2SettingValue() {
+        return settingName2SettingValue;
+    }
 
     public void request(String shaderName) {
         ((ShaderLoader) internalLoader).request(shaderName);

@@ -2,6 +2,7 @@ package application.bootstrap.musicpipeline.instrumentmanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrument.InstrumentHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -12,27 +13,25 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class InstrumentLoader extends LoaderPackage {
 
     /*
-     * Scans the instrument ARPG directory and remembers every file by name,
-     * queueing none: an instrument loads only when something names it — an
-     * item while the items load, a song, a tool — so the loader persists for
-     * the engine lifetime. A lookup over every instrument, as a MIDI file's
-     * programs need, loads all of them at once.
+     * Scans the instrument ARPG directory and remembers every file by name, queueing none: an instrument loads only
+     * when something names it — an item while the items load, a song, a tool — so the loader persists for the engine
+     * lifetime. A lookup over every instrument, as a MIDI file's programs need, loads all of them at once.
      */
 
     // Internal
     private File root;
     private InstrumentManager instrumentManager;
-    private InstrumentBuilder internalBuilder;
+    private InstrumentBuilder internalInstrumentBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> instrumentName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EngineSetting.INSTRUMENT_PATH);
+        this.root = new File(MusicSetting.INSTRUMENT_PATH);
         this.instrumentName2File = new Object2ObjectOpenHashMap<>();
 
         FileUtility.verifyDirectory(root, "Instrument ARPG directory not found: " + root.getAbsolutePath());
@@ -43,7 +42,7 @@ class InstrumentLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(InstrumentBuilder.class);
+        this.internalInstrumentBuilder = create(InstrumentBuilder.class);
     }
 
     @Override
@@ -51,7 +50,6 @@ class InstrumentLoader extends LoaderPackage {
         this.instrumentManager = get(InstrumentManager.class);
     }
 
-    // Kept for the engine lifetime, so an instrument loads whenever it is first named
     @Override
     protected boolean persists() {
         return true;
@@ -63,12 +61,12 @@ class InstrumentLoader extends LoaderPackage {
     protected void load(File file) {
 
         String instrumentName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        InstrumentHandle handle = internalBuilder.build(file, instrumentName);
+        InstrumentHandle instrumentHandle = internalInstrumentBuilder.build(file, instrumentName);
 
-        if (handle == null)
+        if (instrumentHandle == null)
             throwException("Failed to build instrument from: " + file.getAbsolutePath());
 
-        instrumentManager.addInstrument(handle);
+        instrumentManager.addInstrument(instrumentHandle);
     }
 
     // On-Demand \\
@@ -84,10 +82,10 @@ class InstrumentLoader extends LoaderPackage {
         request(file);
     }
 
-    // Every instrument not loaded yet, in order of its name
     void requestEvery() {
 
         ObjectArrayList<String> instrumentNames = new ObjectArrayList<>(instrumentName2File.keySet());
+
         instrumentNames.sort(null);
 
         for (int i = 0; i < instrumentNames.size(); i++)
@@ -95,8 +93,8 @@ class InstrumentLoader extends LoaderPackage {
                 request(instrumentName2File.get(instrumentNames.get(i)));
     }
 
-    // Every instrument file by name, sorted by name
     void collectNames(ObjectArrayList<String> instrumentNames) {
+
         instrumentNames.addAll(instrumentName2File.keySet());
         instrumentNames.sort(null);
     }

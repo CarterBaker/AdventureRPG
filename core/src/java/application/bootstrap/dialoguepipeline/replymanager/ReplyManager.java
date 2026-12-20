@@ -10,16 +10,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ReplyManager extends ManagerPackage {
 
     /*
-     * Owns the reply palette: everything a being can answer with. IDs are assigned
-     * in registration order, and a name declared twice is rejected. Every reply is
-     * resolved in awake(), so the response model holds one weight per reply ID.
+     * Owns the reply palette: everything a being can answer with. IDs are assigned in registration order, and a name
+     * declared twice is rejected. Every reply is resolved in awake(), so the response model holds one weight per reply
+     * ID.
      */
 
     // Palette
     private Object2IntOpenHashMap<String> replyName2ReplyID;
     private ObjectArrayList<ReplyHandle> replyID2ReplyHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -32,7 +32,6 @@ public class ReplyManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         internalLoader.requestAll();
     }
 
@@ -74,19 +73,14 @@ public class ReplyManager extends ManagerPackage {
 
     public ReplyHandle getReplyHandleFromReplyID(short replyID) {
 
-        ReplyHandle handle = RegistryUtility.getHandle(replyID2ReplyHandle, replyID);
+        ReplyHandle replyHandle = RegistryUtility.getHandle(replyID2ReplyHandle, replyID);
 
-        if (handle == null)
+        if (replyHandle == null)
             throwException("Reply ID not found: " + replyID);
 
-        return handle;
+        return replyHandle;
     }
 
-    public ReplyHandle getReplyHandleFromReplyName(String replyName) {
-        return getReplyHandleFromReplyID(getReplyIDFromReplyName(replyName));
-    }
-
-    // Every reply ID lies below this — the length of an array indexed by reply ID
     public int getReplyIDCount() {
         return replyID2ReplyHandle.size();
     }

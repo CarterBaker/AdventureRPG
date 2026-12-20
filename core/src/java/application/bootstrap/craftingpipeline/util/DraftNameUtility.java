@@ -1,5 +1,6 @@
 package application.bootstrap.craftingpipeline.util;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 
@@ -26,8 +27,8 @@ public class DraftNameUtility extends EngineUtility {
             char character = displayName.charAt(i);
 
             if (!Character.isLetterOrDigit(character)) {
-                wordStart = character == EngineSetting.DRAFTING_NAME_WORD_SEPARATOR
-                        || character == EngineSetting.DRAFTING_NAME_WORD_JOINER || wordStart;
+                wordStart = character == CraftingSetting.DRAFTING_NAME_WORD_SEPARATOR
+                        || character == CraftingSetting.DRAFTING_NAME_WORD_JOINER || wordStart;
                 continue;
             }
 
@@ -48,7 +49,7 @@ public class DraftNameUtility extends EngineUtility {
             char character = resourceName.charAt(i);
 
             if (i > 0 && Character.isUpperCase(character) && !Character.isUpperCase(resourceName.charAt(i - 1)))
-                stringBuilder.append(EngineSetting.DRAFTING_NAME_WORD_SEPARATOR);
+                stringBuilder.append(CraftingSetting.DRAFTING_NAME_WORD_SEPARATOR);
 
             stringBuilder.append(character);
         }

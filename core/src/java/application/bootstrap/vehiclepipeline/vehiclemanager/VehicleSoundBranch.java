@@ -3,28 +3,25 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 import application.bootstrap.soundpipeline.soundcue.SoundLoopInstance;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleSoundStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleSoundInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 class VehicleSoundBranch extends BranchPackage {
 
     /*
-     * Sounds every vehicle in the world. Each holds four loops from the moment
-     * it is spawned until it leaves: its hull creaking always while it floats
-     * and harder as it moves or turns, its wake rushing with its speed, its
-     * sails luffing by how far they are set and how hard the wind blows, and
-     * its rigging straining in that wind. A vehicle beyond the reach of any
-     * of them holds them silent, giving their voices back. Its sails being
-     * hoisted or set, its anchor, its helm, its doors and its hull striking
-     * the ground each sound once where it floats, the ground no more often
-     * than its cooldown allows.
+     * Sounds every vehicle in the world. Each holds four loops from the moment it is spawned until it leaves: its hull
+     * creaking always while it floats and harder as it moves or turns, its wake rushing with its speed, its sails
+     * luffing by how far they are set and how hard the wind blows, and its rigging straining in that wind. A vehicle
+     * beyond the reach of any of them holds them silent, giving their voices back. Its sails being hoisted or set, its
+     * anchor, its helm, its doors and its hull striking the ground each sound once where it floats, the ground no more
+     * often than its cooldown allows.
      */
 
     // Internal
@@ -45,7 +42,7 @@ class VehicleSoundBranch extends BranchPackage {
     private int groundCueID;
 
     // Vehicles
-    private Object2ObjectOpenHashMap<VehicleInstance, VehicleSoundStruct> vehicle2VehicleSound;
+    private Object2ObjectOpenHashMap<VehicleInstance, VehicleSoundInstance> vehicle2VehicleSound;
 
     // Internal \\
 
@@ -58,6 +55,7 @@ class VehicleSoundBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.soundCueManager = get(SoundCueManager.class);
         this.vehicleRigBranch = get(VehicleRigBranch.class);
@@ -67,93 +65,101 @@ class VehicleSoundBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.hullCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_HULL);
-        this.wakeCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_WAKE);
-        this.sailsCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_SAILS);
-        this.riggingCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_RIGGING);
-        this.sailHoistCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SAIL_HOIST);
-        this.sailSetCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SAIL_SET);
-        this.anchorCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_ANCHOR);
-        this.helmCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_HELM);
-        this.doorCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_DOOR);
-        this.groundCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIP_GROUND);
+        this.hullCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_HULL);
+        this.wakeCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_WAKE);
+        this.sailsCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_SAILS);
+        this.riggingCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_RIGGING);
+        this.sailHoistCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SAIL_HOIST);
+        this.sailSetCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SAIL_SET);
+        this.anchorCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_ANCHOR);
+        this.helmCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_HELM);
+        this.doorCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_DOOR);
+        this.groundCueID = soundCueManager.getCueIDFromCueName(VehicleSetting.SOUND_CUE_SHIP_GROUND);
     }
 
     // Management \\
 
-    void attach(VehicleInstance vehicle) {
-        vehicle2VehicleSound.put(vehicle, new VehicleSoundStruct(
+    void attach(VehicleInstance vehicleInstance) {
+
+        VehicleSoundInstance vehicleSoundInstance = create(VehicleSoundInstance.class);
+
+        vehicleSoundInstance.constructor(
                 createLoop(hullCueID),
                 createLoop(wakeCueID),
                 createLoop(sailsCueID),
-                createLoop(riggingCueID)));
+                createLoop(riggingCueID));
+        vehicle2VehicleSound.put(vehicleInstance, vehicleSoundInstance);
     }
 
-    void detach(VehicleInstance vehicle) {
+    void detach(VehicleInstance vehicleInstance) {
 
-        VehicleSoundStruct sound = vehicle2VehicleSound.remove(vehicle);
+        VehicleSoundInstance vehicleSoundInstance = vehicle2VehicleSound.remove(vehicleInstance);
 
-        if (sound == null)
+        if (vehicleSoundInstance == null)
             return;
 
-        sound.getHullLoop().stop();
-        sound.getWakeLoop().stop();
-        sound.getSailLoop().stop();
-        sound.getRiggingLoop().stop();
+        vehicleSoundInstance.getHullLoop().stop();
+        vehicleSoundInstance.getWakeLoop().stop();
+        vehicleSoundInstance.getSailLoop().stop();
+        vehicleSoundInstance.getRiggingLoop().stop();
     }
 
     private SoundLoopInstance createLoop(int cueID) {
 
-        SoundLoopInstance loop = create(SoundLoopInstance.class);
-        loop.constructor(cueID);
+        SoundLoopInstance soundLoopInstance = create(SoundLoopInstance.class);
 
-        return loop;
+        soundLoopInstance.constructor(cueID);
+
+        return soundLoopInstance;
     }
 
     // Update \\
 
-    // Every loop held at what the vehicle is doing, or silent while the world stands still or it is out of reach
-    void update(VehicleInstance vehicle, boolean moving) {
+    void update(VehicleInstance vehicleInstance, boolean moving) {
 
-        VehicleSoundStruct sound = vehicle2VehicleSound.get(vehicle);
+        VehicleSoundInstance vehicleSoundInstance = vehicle2VehicleSound.get(vehicleInstance);
 
-        if (sound == null)
+        if (vehicleSoundInstance == null)
             return;
 
-        sound.setGroundCooldown(Math.max(0f, sound.getGroundCooldown() - internal.getDeltaTime()));
+        vehicleSoundInstance.setGroundCooldown(Math.max(0f,
+                vehicleSoundInstance.getGroundCooldown() - internal.getDeltaTime()));
 
-        WorldHandle worldHandle = vehicle.getWorldHandle();
-        WorldPositionStruct place = vehicle.getWorldPositionStruct();
+        WorldHandle worldHandle = vehicleInstance.getWorldHandle();
+        WorldPositionStruct placeWorldPositionStruct = vehicleInstance.getWorldPositionStruct();
         boolean heard = moving
-                && soundManager.getListenerDistance(worldHandle, place) <= EngineSetting.SOUND_SHIP_HEARING_DISTANCE;
-        Vector3 velocity = vehicle.getVelocity();
+                && soundManager.getListenerDistance(worldHandle,
+                        placeWorldPositionStruct) <= VehicleSetting.SOUND_SHIP_HEARING_DISTANCE;
+        Vector3 velocity = vehicleInstance.getVelocity();
         float speed = (float) Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-        float wind = Math.min(1f, vehicleRigBranch.resolveWindSpeed(vehicle) / EngineSetting.SOUND_SHIP_WIND_FULL);
+        float wind = Math.min(1f,
+                vehicleRigBranch.resolveWindSpeed(vehicleInstance) / VehicleSetting.SOUND_SHIP_WIND_FULL);
         float motion = Math.min(1f, Math.max(
-                speed / EngineSetting.SOUND_SHIP_SPEED_FULL,
-                vehicle.getAngularVelocity().length() / EngineSetting.SOUND_SHIP_TURN_FULL));
+                speed / VehicleSetting.SOUND_SHIP_SPEED_FULL,
+                vehicleInstance.getAngularVelocity().length() / VehicleSetting.SOUND_SHIP_TURN_FULL));
 
-        hold(sound.getHullLoop(), heard,
-                EngineSetting.SOUND_SHIP_HULL_REST + (1f - EngineSetting.SOUND_SHIP_HULL_REST) * motion,
-                worldHandle, place);
-        hold(sound.getWakeLoop(), heard, Math.min(1f, speed / EngineSetting.SOUND_SHIP_SPEED_FULL), worldHandle, place);
-        hold(sound.getSailLoop(), heard, resolveSetShare(vehicle) * wind, worldHandle, place);
-        hold(sound.getRiggingLoop(), heard, wind, worldHandle, place);
+        hold(vehicleSoundInstance.getHullLoop(), heard,
+                VehicleSetting.SOUND_SHIP_HULL_REST + (1f - VehicleSetting.SOUND_SHIP_HULL_REST) * motion,
+                worldHandle, placeWorldPositionStruct);
+        hold(vehicleSoundInstance.getWakeLoop(), heard, Math.min(1f, speed / VehicleSetting.SOUND_SHIP_SPEED_FULL),
+                worldHandle, placeWorldPositionStruct);
+        hold(vehicleSoundInstance.getSailLoop(), heard, resolveSetShare(vehicleInstance) * wind, worldHandle,
+                placeWorldPositionStruct);
+        hold(vehicleSoundInstance.getRiggingLoop(), heard, wind, worldHandle, placeWorldPositionStruct);
     }
 
     private void hold(
-            SoundLoopInstance loop,
+            SoundLoopInstance soundLoopInstance,
             boolean heard,
             float intensity,
             WorldHandle worldHandle,
-            WorldPositionStruct place) {
-        loop.holdAt(heard ? intensity : 0f, worldHandle, place);
+            WorldPositionStruct placeWorldPositionStruct) {
+        soundLoopInstance.holdAt(heard ? intensity : 0f, worldHandle, placeWorldPositionStruct);
     }
 
-    // How far its sails are hoisted, all of them together
-    private float resolveSetShare(VehicleInstance vehicle) {
+    private float resolveSetShare(VehicleInstance vehicleInstance) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         int sailCount = vehicleHandle.getSailCount();
 
         if (sailCount == 0)
@@ -162,47 +168,47 @@ class VehicleSoundBranch extends BranchPackage {
         float hoisted = 0f;
 
         for (int sailIndex = 0; sailIndex < sailCount; sailIndex++)
-            hoisted += vehicle.getSailHoist(sailIndex);
+            hoisted += vehicleInstance.getSailHoist(sailIndex);
 
         return hoisted / sailCount;
     }
 
     // Moments \\
 
-    void hoist(VehicleInstance vehicle, boolean set) {
+    void hoist(VehicleInstance vehicleInstance, boolean set) {
 
-        play(sailHoistCueID, 1f, vehicle);
+        play(sailHoistCueID, 1f, vehicleInstance);
 
         if (set)
-            play(sailSetCueID, 1f, vehicle);
+            play(sailSetCueID, 1f, vehicleInstance);
     }
 
-    void anchor(VehicleInstance vehicle) {
-        play(anchorCueID, 1f, vehicle);
+    void anchor(VehicleInstance vehicleInstance) {
+        play(anchorCueID, 1f, vehicleInstance);
     }
 
-    void helm(VehicleInstance vehicle) {
-        play(helmCueID, 1f, vehicle);
+    void helm(VehicleInstance vehicleInstance) {
+        play(helmCueID, 1f, vehicleInstance);
     }
 
-    void door(VehicleInstance vehicle) {
-        play(doorCueID, 1f, vehicle);
+    void door(VehicleInstance vehicleInstance) {
+        play(doorCueID, 1f, vehicleInstance);
     }
 
-    // The hull struck against the ground at the speed it met it, no sooner than the last strike has rung out
-    void ground(VehicleInstance vehicle, float impactSpeed) {
+    void ground(VehicleInstance vehicleInstance, float impactSpeed) {
 
-        VehicleSoundStruct sound = vehicle2VehicleSound.get(vehicle);
+        VehicleSoundInstance vehicleSoundInstance = vehicle2VehicleSound.get(vehicleInstance);
 
-        if (sound == null || sound.getGroundCooldown() > 0f
-                || impactSpeed < EngineSetting.SOUND_SHIP_GROUND_SPEED_MIN)
+        if (vehicleSoundInstance == null || vehicleSoundInstance.getGroundCooldown() > 0f
+                || impactSpeed < VehicleSetting.SOUND_SHIP_GROUND_SPEED_MIN)
             return;
 
-        sound.setGroundCooldown(EngineSetting.SOUND_SHIP_GROUND_SECONDS);
-        play(groundCueID, Math.min(1f, impactSpeed / EngineSetting.SOUND_SHIP_GROUND_SPEED_LOUD), vehicle);
+        vehicleSoundInstance.setGroundCooldown(VehicleSetting.SOUND_SHIP_GROUND_SECONDS);
+        play(groundCueID, Math.min(1f, impactSpeed / VehicleSetting.SOUND_SHIP_GROUND_SPEED_LOUD), vehicleInstance);
     }
 
-    private void play(int cueID, float volumeScale, VehicleInstance vehicle) {
-        soundCueManager.playCueAt(cueID, volumeScale, vehicle.getWorldHandle(), vehicle.getWorldPositionStruct());
+    private void play(int cueID, float volumeScale, VehicleInstance vehicleInstance) {
+        soundCueManager.playCueAt(cueID, volumeScale, vehicleInstance.getWorldHandle(),
+                vehicleInstance.getWorldPositionStruct());
     }
 }

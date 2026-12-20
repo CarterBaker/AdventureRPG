@@ -1,6 +1,7 @@
 package editor.runtime.menueventsmanager.menus;
 
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -135,6 +136,6 @@ public class InfoPanelBranch extends BranchPackage {
     // Utility \\
 
     private String toFieldLabel(String path) {
-        return path.substring(path.lastIndexOf(EditorSetting.INFO_PATH_SEPARATOR) + 1);
+        return path.substring(path.lastIndexOf(InfoSetting.INFO_PATH_SEPARATOR) + 1);
     }
 }

@@ -1,5 +1,6 @@
 package editor.runtime.shipwright;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -10,10 +11,10 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.shipwright.ShipwrightDialogSystem;
 import application.runtime.shipwright.ShipwrightSystem;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.shipviewerpipeline.shipviewermanager.ShipViewerManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -108,13 +109,13 @@ public class ShipwrightTabSystem extends SystemPackage {
     // once written
     private String writeShip(String shipName, ArpgObjectStruct shipArpg) {
 
-        if (!infoManager.writeDocument(EditorSetting.INFO_SCHEMA_VEHICLES, shipName, shipArpg))
+        if (!infoManager.writeDocument(InfoSetting.INFO_SCHEMA_VEHICLES, shipName, shipArpg))
             return infoManager.getRefusal();
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_VEHICLES, shipName, shipName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_VEHICLES, shipName, shipName);
         chooseTable();
 
-        return EngineSetting.DRAFTING_STATUS_NONE;
+        return CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
     private void chooseTable() {

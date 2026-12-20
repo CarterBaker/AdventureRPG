@@ -197,10 +197,6 @@ public class AppearanceData extends DataPackage {
 
     // Bodies \\
 
-    public int getBodyCount() {
-        return bodyMeshes.length;
-    }
-
     public MeshHandle getBodyMesh(int bodyIndex) {
         return bodyMeshes[bodyIndex];
     }

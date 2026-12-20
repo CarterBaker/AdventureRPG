@@ -17,9 +17,12 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSelection;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterStrandUtility;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
@@ -132,7 +135,7 @@ class CharacterGroomBranch extends BranchPackage {
         this.groomRoot = WorkspaceUtility.resolveFolder(
                 internal.path, EditorSetting.CHARACTER_HAIR_WORKSPACE_DIRECTORY);
         this.exportRoot = new File(
-                WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EXPORT_DIRECTORY),
+                WorkspaceUtility.resolveFolder(internal.path, ImageEditorSetting.IMAGE_EXPORT_DIRECTORY),
                 EditorSetting.CHARACTER_HAIR_EXPORT_FOLDER);
 
         // History
@@ -332,7 +335,7 @@ class CharacterGroomBranch extends BranchPackage {
                 ArpgUtility.getString(strandArpg, EditorSetting.CHARACTER_HAIR_FIELD_TEXTURE,
                         EditorSetting.CHARACTER_HAIR_DEFAULT_TEXTURE),
                 ArpgUtility.getFloat(strandArpg, EditorSetting.CHARACTER_HAIR_FIELD_WIDTH,
-                        EditorSetting.TOOL_HAIR_WIDTH_DEFAULT * EditorSetting.CHARACTER_HAIR_WIDTH_UNIT),
+                        ToolSetting.TOOL_HAIR_WIDTH_DEFAULT * EditorSetting.CHARACTER_HAIR_WIDTH_UNIT),
                 ArpgUtility.getFloat(strandArpg, EditorSetting.CHARACTER_HAIR_FIELD_TAPER,
                         EditorSetting.CHARACTER_HAIR_TAPER_DEFAULT));
 
@@ -944,7 +947,7 @@ class CharacterGroomBranch extends BranchPackage {
     // Every selected strand's width set, in millimetres within the Width option's range, as one undo step
     void setSelectedWidth(float millimetres) {
 
-        float width = Math.max(EditorSetting.TOOL_HAIR_WIDTH_MIN, Math.min(EditorSetting.TOOL_HAIR_WIDTH_MAX,
+        float width = Math.max(ToolSetting.TOOL_HAIR_WIDTH_MIN, Math.min(ToolSetting.TOOL_HAIR_WIDTH_MAX,
                 millimetres)) * EditorSetting.CHARACTER_HAIR_WIDTH_UNIT;
 
         editSelected(strand -> strand.setWidth(width));
@@ -1046,7 +1049,7 @@ class CharacterGroomBranch extends BranchPackage {
                 face != EngineSetting.INDEX_NOT_FOUND
                         ? mesh.getTextureName(mesh.getFaceTexture(face))
                         : materialsManager.getSelectedMaterial(),
-                Math.max(width, EditorSetting.TOOL_HAIR_WIDTH_MIN * EditorSetting.CHARACTER_HAIR_WIDTH_UNIT),
+                Math.max(width, ToolSetting.TOOL_HAIR_WIDTH_MIN * EditorSetting.CHARACTER_HAIR_WIDTH_UNIT),
                 EditorSetting.CHARACTER_HAIR_TAPER_DEFAULT);
         int segments = Math.max(1, (int) Math.ceil(card.getLength() / EditorSetting.CHARACTER_HAIR_POINT_SPACING));
 
@@ -1149,7 +1152,7 @@ class CharacterGroomBranch extends BranchPackage {
         InfoEntryStruct feature = groom.getSourceFeature().isEmpty()
                 ? null
                 : infoManager.findEntry(
-                        EditorSetting.INFO_SCHEMA_FEATURES, groom.getSourceFeature(), groom.getSourceFeature());
+                        InfoSetting.INFO_SCHEMA_FEATURES, groom.getSourceFeature(), groom.getSourceFeature());
 
         if (feature == null)
             return empty;
@@ -1280,13 +1283,13 @@ class CharacterGroomBranch extends BranchPackage {
         if (featureName.isEmpty())
             return false;
 
-        String[] segments = featureName.split(EditorSetting.INFO_FOLDER_SEPARATOR);
+        String[] segments = featureName.split(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         for (int i = 0; i < segments.length; i++)
             if (!FileUtility.isValidFileName(segments[i], EditorSetting.NAME_INPUT_MAX_LENGTH))
                 return false;
 
-        InfoEntryStruct feature = infoManager.findEntry(EditorSetting.INFO_SCHEMA_FEATURES, featureName, featureName);
+        InfoEntryStruct feature = infoManager.findEntry(InfoSetting.INFO_SCHEMA_FEATURES, featureName, featureName);
 
         return feature == null || EditorSetting.CHARACTER_HAIR_SLOT.equals(
                 ArpgUtility.getString(feature.getArpg(), EditorSetting.CHARACTER_HAIR_FIELD_SLOT, ""));
@@ -1335,14 +1338,14 @@ class CharacterGroomBranch extends BranchPackage {
 
         meshManager.addMeshFile(meshName, meshFile);
 
-        if (infoManager.hasDocument(EditorSetting.INFO_SCHEMA_FEATURES, featureName))
-            infoManager.editEntry(EditorSetting.INFO_SCHEMA_FEATURES, featureName, featureName, feature ->
+        if (infoManager.hasDocument(InfoSetting.INFO_SCHEMA_FEATURES, featureName))
+            infoManager.editEntry(InfoSetting.INFO_SCHEMA_FEATURES, featureName, featureName, feature ->
                     feature.addProperty(EditorSetting.CHARACTER_HAIR_FIELD_MESH, meshName));
         else
-            infoManager.createDocument(EditorSetting.INFO_SCHEMA_FEATURES, featureName, feature ->
+            infoManager.createDocument(InfoSetting.INFO_SCHEMA_FEATURES, featureName, feature ->
                     fillFeature(feature, meshName));
 
-        if (!infoManager.saveDocument(EditorSetting.INFO_SCHEMA_FEATURES, featureName)) {
+        if (!infoManager.saveDocument(InfoSetting.INFO_SCHEMA_FEATURES, featureName)) {
             this.refusal = infoManager.getRefusal();
             return null;
         }

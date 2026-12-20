@@ -1,11 +1,11 @@
 package application.bootstrap.musicpipeline.util;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.song.SongLaneStruct;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
-import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -14,27 +14,20 @@ import engine.util.arpg.ArpgUtility;
 public class SongArpgUtility extends EngineUtility {
 
     /*
-     * The one codec between a song's tempo map, meter, key, lanes and clips
-     * and ARPG, used by SongBuilder and by the editor alike, for songs and
-     * for the recorder's recordings, which keep a tempo map, a meter and
-     * notes clips of their own; the editor writes a whole song through
-     * writeSong, which gives back what SongBuilder reads. A tempo map lists at least one change, the first at tick
-     * 0 and each later one at a later tick, each inside SONG_BPM_MIN to
-     * SONG_BPM_MAX; a bar holds 1 to SONG_BEATS_PER_BAR_MAX beats of a whole,
-     * half, quarter, eighth, sixteenth or thirty-second note. A key's root
-     * is a step from C, 0 to SONG_KEY_ROOT_MAX. A lane plays at a volume of
-     * 0 to 1 and a pan of -1 to 1. A clip is read with every rule the game holds it
-     * to — its kind, a lane the song has, a start, a length of at least one
-     * tick, an offset into its source, a volume of 0 to 1 and a transpose of
-     * up to SONG_CLIP_MAX_TRANSPOSE semitones either way — and what its kind
-     * names: a notes clip's instrument and notes, a song clip's song, a sound
-     * clip's sound. Notes are a flat array of four ints to a note, each note's
-     * pitch and velocity in range and the note inside its clip's length, put
-     * in order of their start. Writing gives back the same tree, so a clip
-     * read and written again is unchanged. Never held — all methods static.
+     * The one codec between a song's tempo map, meter, key, lanes and clips and ARPG, used by SongBuilder and by the
+     * editor alike, for songs and for the recorder's recordings, which keep a tempo map, a meter and notes clips of
+     * their own; the editor writes a whole song through writeSong, which gives back what SongBuilder reads. A tempo map
+     * lists at least one change, the first at tick 0 and each later one at a later tick, each inside SONG_BPM_MIN to
+     * SONG_BPM_MAX; a bar holds 1 to SONG_BEATS_PER_BAR_MAX beats of a whole, half, quarter, eighth, sixteenth or
+     * thirty-second note. A key's root is a step from C, 0 to SONG_KEY_ROOT_MAX. A lane plays at a volume of 0 to 1 and
+     * a pan of -1 to 1. A clip is read with every rule the game holds it to — its kind, a lane the song has, a start, a
+     * length of at least one tick, an offset into its source, a volume of 0 to 1 and a transpose of up to
+     * SONG_CLIP_MAX_TRANSPOSE semitones either way — and what its kind names: a notes clip's instrument and notes, a
+     * song clip's song, a sound clip's sound. Notes are a flat array of four ints to a note, each note's pitch and
+     * velocity in range and the note inside its clip's length, put in order of their start. Writing gives back the same
+     * tree, so a clip read and written again is unchanged. Never held — all methods static.
      */
 
-    // Notes — the notes of a clip that plays none
     public static final int[] NO_NOTES = new int[0];
 
     // Time \\
@@ -51,8 +44,8 @@ public class SongArpgUtility extends EngineUtility {
 
             ArpgObjectStruct tempoArpg = temposArpg.get(i).getAsObject();
 
-            ticks[i] = ArpgUtility.validateInt(tempoArpg, "tick");
-            bpms[i] = ArpgUtility.validateFloat(tempoArpg, "bpm");
+            ticks[i] = ArpgUtility.validateInt(tempoArpg, MusicSetting.SONG_KEY_TICK);
+            bpms[i] = ArpgUtility.validateFloat(tempoArpg, MusicSetting.SONG_KEY_BPM);
 
             if (i == 0 && ticks[i] != 0)
                 throwException(owner + " starts its tempos at tick " + ticks[i] + "; the first plays from tick 0.");
@@ -61,107 +54,107 @@ public class SongArpgUtility extends EngineUtility {
                 throwException(owner + " tempo " + i + " at tick " + ticks[i] + " is not after the one before it, at "
                         + ticks[i - 1] + "; tempos run in order of their tick.");
 
-            if (bpms[i] < EngineSetting.SONG_BPM_MIN || bpms[i] > EngineSetting.SONG_BPM_MAX)
+            if (bpms[i] < MusicSetting.SONG_BPM_MIN || bpms[i] > MusicSetting.SONG_BPM_MAX)
                 throwException(owner + " tempo " + i + " plays at " + bpms[i] + " beats a minute, outside "
-                        + EngineSetting.SONG_BPM_MIN + " to " + EngineSetting.SONG_BPM_MAX + ".");
+                        + MusicSetting.SONG_BPM_MIN + " to " + MusicSetting.SONG_BPM_MAX + ".");
         }
 
         return new SongTempoStruct(ticks, bpms);
     }
 
-    public static ArpgArrayStruct writeTempo(SongTempoStruct tempo) {
+    public static ArpgArrayStruct writeTempo(SongTempoStruct songTempoStruct) {
 
         ArpgArrayStruct temposArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < tempo.getChangeCount(); i++) {
+        for (int i = 0; i < songTempoStruct.getChangeCount(); i++) {
 
             ArpgObjectStruct tempoArpg = new ArpgObjectStruct();
-            tempoArpg.addProperty("tick", tempo.getTick(i));
-            tempoArpg.addProperty("bpm", tempo.getBpm(i));
+
+            tempoArpg.addProperty(MusicSetting.SONG_KEY_TICK, songTempoStruct.getTick(i));
+            tempoArpg.addProperty(MusicSetting.SONG_KEY_BPM, songTempoStruct.getBpm(i));
             temposArpg.add(tempoArpg);
         }
 
         return temposArpg;
     }
 
-    // A tempo map of one tempo throughout
     public static SongTempoStruct createTempo(float bpm) {
         return new SongTempoStruct(new int[] { 0 }, new float[] { bpm });
     }
 
-    // The beats a bar holds and the note value of a beat, refused outside what a bar may be
     public static void validateMeter(int beatsPerBar, int beatUnit, String owner) {
 
-        if (beatsPerBar < 1 || beatsPerBar > EngineSetting.SONG_BEATS_PER_BAR_MAX)
+        if (beatsPerBar < 1 || beatsPerBar > MusicSetting.SONG_BEATS_PER_BAR_MAX)
             throwException(owner + " holds " + beatsPerBar + " \"beats_per_bar\", outside 1 to "
-                    + EngineSetting.SONG_BEATS_PER_BAR_MAX + ".");
+                    + MusicSetting.SONG_BEATS_PER_BAR_MAX + ".");
 
-        if (beatUnit < 1 || beatUnit > EngineSetting.SONG_BEAT_UNIT_MAX || Integer.bitCount(beatUnit) != 1)
+        if (beatUnit < 1 || beatUnit > MusicSetting.SONG_BEAT_UNIT_MAX || Integer.bitCount(beatUnit) != 1)
             throwException(owner + " counts its beats in a \"beat_unit\" of " + beatUnit
                     + "; a beat is a whole, half, quarter, eighth, sixteenth or thirty-second note (1 to "
-                    + EngineSetting.SONG_BEAT_UNIT_MAX + ").");
+                    + MusicSetting.SONG_BEAT_UNIT_MAX + ").");
     }
 
-    // The key's root, a step from C, refused outside the twelve
     public static void validateKeyRoot(int keyRoot, String owner) {
-        if (keyRoot < 0 || keyRoot > EngineSetting.SONG_KEY_ROOT_MAX)
+        if (keyRoot < 0 || keyRoot > MusicSetting.SONG_KEY_ROOT_MAX)
             throwException(owner + " names a \"key_root\" of " + keyRoot + "; a key's root is a step from C, 0 to "
-                    + EngineSetting.SONG_KEY_ROOT_MAX + ".");
+                    + MusicSetting.SONG_KEY_ROOT_MAX + ".");
     }
 
     // Lanes \\
 
     public static SongLaneStruct readLane(ArpgObjectStruct laneArpg, String owner) {
 
-        float volume = ArpgUtility.getFloat(laneArpg, "volume", EngineSetting.DEFAULT_SONG_LANE_VOLUME);
-        float pan = ArpgUtility.getFloat(laneArpg, "pan", EngineSetting.DEFAULT_SONG_LANE_PAN);
+        float volume =
+                ArpgUtility.getFloat(laneArpg, MusicSetting.SONG_KEY_VOLUME, MusicSetting.DEFAULT_SONG_LANE_VOLUME);
+        float pan = ArpgUtility.getFloat(laneArpg, MusicSetting.SONG_KEY_PAN, MusicSetting.DEFAULT_SONG_LANE_PAN);
 
         if (volume < 0f || volume > 1f || pan < -1f || pan > 1f)
             throwException(owner + " plays at a \"volume\" outside 0 to 1 or a \"pan\" outside -1 to 1.");
 
         return new SongLaneStruct(
-                ArpgUtility.getString(laneArpg, "name", EngineSetting.SONG_LANE_NAME_NONE),
+                ArpgUtility.getString(laneArpg, MusicSetting.SONG_KEY_NAME, MusicSetting.SONG_LANE_NAME_NONE),
                 volume,
                 pan,
-                ArpgUtility.getBoolean(laneArpg, "muted", EngineSetting.DEFAULT_SONG_LANE_MUTED),
-                ArpgUtility.getBoolean(laneArpg, "solo", EngineSetting.DEFAULT_SONG_LANE_SOLO));
+                ArpgUtility.getBoolean(laneArpg, MusicSetting.SONG_KEY_MUTED, MusicSetting.DEFAULT_SONG_LANE_MUTED),
+                ArpgUtility.getBoolean(laneArpg, MusicSetting.SONG_KEY_SOLO, MusicSetting.DEFAULT_SONG_LANE_SOLO));
     }
 
-    public static ArpgObjectStruct writeLane(SongLaneStruct lane) {
+    public static ArpgObjectStruct writeLane(SongLaneStruct songLaneStruct) {
 
         ArpgObjectStruct laneArpg = new ArpgObjectStruct();
 
-        laneArpg.addProperty("name", lane.getName());
-        laneArpg.addProperty("volume", lane.getVolume());
-        laneArpg.addProperty("pan", lane.getPan());
-        laneArpg.addProperty("muted", lane.isMuted());
-        laneArpg.addProperty("solo", lane.isSolo());
+        laneArpg.addProperty(MusicSetting.SONG_KEY_NAME, songLaneStruct.getName());
+        laneArpg.addProperty(MusicSetting.SONG_KEY_VOLUME, songLaneStruct.getVolume());
+        laneArpg.addProperty(MusicSetting.SONG_KEY_PAN, songLaneStruct.getPan());
+        laneArpg.addProperty(MusicSetting.SONG_KEY_MUTED, songLaneStruct.isMuted());
+        laneArpg.addProperty(MusicSetting.SONG_KEY_SOLO, songLaneStruct.isSolo());
+
         return laneArpg;
     }
 
     // Song \\
 
-    // The whole song as its file holds it: its name shown, tempo map, meter, key, lanes and clips
-    public static ArpgObjectStruct writeSong(SongData song) {
+    public static ArpgObjectStruct writeSong(SongData songData) {
 
         ArpgObjectStruct songArpg = new ArpgObjectStruct();
         ArpgArrayStruct lanesArpg = new ArpgArrayStruct();
         ArpgArrayStruct clipsArpg = new ArpgArrayStruct();
 
-        for (int i = 0; i < song.getLaneCount(); i++)
-            lanesArpg.add(writeLane(song.getLane(i)));
+        for (int i = 0; i < songData.getLaneCount(); i++)
+            lanesArpg.add(writeLane(songData.getLane(i)));
 
-        for (int i = 0; i < song.getClipCount(); i++)
-            clipsArpg.add(writeClip(song.getClip(i)));
+        for (int i = 0; i < songData.getClipCount(); i++)
+            clipsArpg.add(writeClip(songData.getClip(i)));
 
-        songArpg.addProperty("display_name", song.getDisplayName());
-        songArpg.add("tempos", writeTempo(song.getTempo()));
-        songArpg.addProperty("beats_per_bar", song.getBeatsPerBar());
-        songArpg.addProperty("beat_unit", song.getBeatUnit());
-        songArpg.addProperty("key_root", song.getKeyRoot());
-        songArpg.addProperty("key_scale", ArpgUtility.toEnumName(song.getKeyScale()));
-        songArpg.add("lanes", lanesArpg);
-        songArpg.add("clips", clipsArpg);
+        songArpg.addProperty(MusicSetting.SONG_KEY_DISPLAY_NAME, songData.getDisplayName());
+        songArpg.add(MusicSetting.SONG_KEY_TEMPOS, writeTempo(songData.getTempo()));
+        songArpg.addProperty(MusicSetting.SONG_KEY_BEATS_PER_BAR, songData.getBeatsPerBar());
+        songArpg.addProperty(MusicSetting.SONG_KEY_BEAT_UNIT, songData.getBeatUnit());
+        songArpg.addProperty(MusicSetting.SONG_KEY_KEY_ROOT, songData.getKeyRoot());
+        songArpg.addProperty(MusicSetting.SONG_KEY_KEY_SCALE, ArpgUtility.toEnumName(songData.getKeyScale()));
+        songArpg.add(MusicSetting.SONG_KEY_LANES, lanesArpg);
+        songArpg.add(MusicSetting.SONG_KEY_CLIPS, clipsArpg);
+
         return songArpg;
     }
 
@@ -169,13 +162,17 @@ public class SongArpgUtility extends EngineUtility {
 
     public static SongClipStruct readClip(ArpgObjectStruct clipArpg, int laneCount, String owner) {
 
-        SongClipKind kind = ArpgUtility.toEnum(ArpgUtility.validateString(clipArpg, "kind"), SongClipKind.class);
-        int lane = ArpgUtility.validateInt(clipArpg, "lane");
-        int start = ArpgUtility.validateInt(clipArpg, "start");
-        int length = ArpgUtility.validateInt(clipArpg, "length");
-        int offset = ArpgUtility.getInt(clipArpg, "offset", EngineSetting.DEFAULT_SONG_CLIP_OFFSET);
-        float volume = ArpgUtility.getFloat(clipArpg, "volume", EngineSetting.DEFAULT_SONG_CLIP_VOLUME);
-        int transpose = ArpgUtility.getInt(clipArpg, "transpose", EngineSetting.DEFAULT_SONG_CLIP_TRANSPOSE);
+        SongClipKind kind =
+                ArpgUtility
+                .toEnum(ArpgUtility.validateString(clipArpg, MusicSetting.SONG_KEY_KIND), SongClipKind.class);
+        int lane = ArpgUtility.validateInt(clipArpg, MusicSetting.SONG_KEY_LANE);
+        int start = ArpgUtility.validateInt(clipArpg, MusicSetting.SONG_KEY_START);
+        int length = ArpgUtility.validateInt(clipArpg, MusicSetting.SONG_KEY_LENGTH);
+        int offset = ArpgUtility.getInt(clipArpg, MusicSetting.SONG_KEY_OFFSET, MusicSetting.DEFAULT_SONG_CLIP_OFFSET);
+        float volume =
+                ArpgUtility.getFloat(clipArpg, MusicSetting.SONG_KEY_VOLUME, MusicSetting.DEFAULT_SONG_CLIP_VOLUME);
+        int transpose =
+                ArpgUtility.getInt(clipArpg, MusicSetting.SONG_KEY_TRANSPOSE, MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE);
 
         if (lane < 0 || lane >= laneCount)
             throwException(owner + " lies on lane " + lane + ", but the song has lanes 0 to " + (laneCount - 1)
@@ -191,9 +188,9 @@ public class SongArpgUtility extends EngineUtility {
         if (volume < 0f || volume > 1f)
             throwException(owner + " plays at a \"volume\" outside 0 to 1.");
 
-        if (Math.abs(transpose) > EngineSetting.SONG_CLIP_MAX_TRANSPOSE)
+        if (Math.abs(transpose) > MusicSetting.SONG_CLIP_MAX_TRANSPOSE)
             throwException(owner + " transposes by " + transpose + " semitones, more than "
-                    + EngineSetting.SONG_CLIP_MAX_TRANSPOSE + " either way.");
+                    + MusicSetting.SONG_CLIP_MAX_TRANSPOSE + " either way.");
 
         return new SongClipStruct(
                 kind,
@@ -201,41 +198,42 @@ public class SongArpgUtility extends EngineUtility {
                 start,
                 length,
                 offset,
-                ArpgUtility.getBoolean(clipArpg, "muted", EngineSetting.DEFAULT_SONG_CLIP_MUTED),
+                ArpgUtility.getBoolean(clipArpg, MusicSetting.SONG_KEY_MUTED, MusicSetting.DEFAULT_SONG_CLIP_MUTED),
                 volume,
                 transpose,
                 kind == SongClipKind.NOTES
-                        ? validateName(clipArpg, "instrument", owner)
-                        : EngineSetting.SONG_REFERENCE_NONE,
+                        ? validateName(clipArpg, MusicSetting.SONG_KEY_INSTRUMENT, owner)
+                        : MusicSetting.SONG_REFERENCE_NONE,
                 kind == SongClipKind.NOTES
-                        ? readNotes(ArpgUtility.validateArray(clipArpg, "notes"), length, owner)
+                        ? readNotes(ArpgUtility.validateArray(clipArpg, MusicSetting.SONG_KEY_NOTES), length, owner)
                         : NO_NOTES,
-                kind == SongClipKind.SONG ? validateName(clipArpg, "song", owner) : EngineSetting.SONG_REFERENCE_NONE,
+                kind == SongClipKind.SONG ? validateName(clipArpg, MusicSetting.SONG_KEY_SONG, owner)
+                : MusicSetting.SONG_REFERENCE_NONE,
                 kind == SongClipKind.SOUND
-                        ? validateName(clipArpg, "sound", owner)
-                        : EngineSetting.SONG_REFERENCE_NONE);
+                        ? validateName(clipArpg, MusicSetting.SONG_KEY_SOUND, owner)
+                        : MusicSetting.SONG_REFERENCE_NONE);
     }
 
-    public static ArpgObjectStruct writeClip(SongClipStruct clip) {
+    public static ArpgObjectStruct writeClip(SongClipStruct songClipStruct) {
 
         ArpgObjectStruct clipArpg = new ArpgObjectStruct();
 
-        clipArpg.addProperty("kind", ArpgUtility.toEnumName(clip.getKind()));
-        clipArpg.addProperty("lane", clip.getLane());
-        clipArpg.addProperty("start", clip.getStart());
-        clipArpg.addProperty("length", clip.getLength());
-        clipArpg.addProperty("offset", clip.getOffset());
-        clipArpg.addProperty("muted", clip.isMuted());
-        clipArpg.addProperty("volume", clip.getVolume());
-        clipArpg.addProperty("transpose", clip.getTranspose());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_KIND, ArpgUtility.toEnumName(songClipStruct.getKind()));
+        clipArpg.addProperty(MusicSetting.SONG_KEY_LANE, songClipStruct.getLane());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_START, songClipStruct.getStart());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_LENGTH, songClipStruct.getLength());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_OFFSET, songClipStruct.getOffset());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_MUTED, songClipStruct.isMuted());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_VOLUME, songClipStruct.getVolume());
+        clipArpg.addProperty(MusicSetting.SONG_KEY_TRANSPOSE, songClipStruct.getTranspose());
 
-        switch (clip.getKind()) {
+        switch (songClipStruct.getKind()) {
             case NOTES -> {
-                clipArpg.addProperty("instrument", clip.getInstrumentName());
-                clipArpg.add("notes", writeNotes(clip.getNotes()));
+                clipArpg.addProperty(MusicSetting.SONG_KEY_INSTRUMENT, songClipStruct.getInstrumentName());
+                clipArpg.add(MusicSetting.SONG_KEY_NOTES, writeNotes(songClipStruct.getNotes()));
             }
-            case SONG -> clipArpg.addProperty("song", clip.getSongName());
-            case SOUND -> clipArpg.addProperty("sound", clip.getSoundName());
+            case SONG -> clipArpg.addProperty(MusicSetting.SONG_KEY_SONG, songClipStruct.getSongName());
+            case SOUND -> clipArpg.addProperty(MusicSetting.SONG_KEY_SOUND, songClipStruct.getSoundName());
         }
 
         return clipArpg;
@@ -253,22 +251,22 @@ public class SongArpgUtility extends EngineUtility {
 
     // Notes \\
 
-    // A clip's notes, every one in range and inside the clip's length, in order of their start
     public static int[] readNotes(ArpgArrayStruct notesArpg, int clipLength, String owner) {
 
-        if (notesArpg.size() % EngineSetting.SONG_NOTE_STRIDE != 0)
+        if (notesArpg.size() % MusicSetting.SONG_NOTE_STRIDE != 0)
             throwException(owner + " holds " + notesArpg.size() + " note values; each note is "
-                    + EngineSetting.SONG_NOTE_STRIDE + " (start, length, pitch, velocity).");
+                    + MusicSetting.SONG_NOTE_STRIDE + " (start, length, pitch, velocity).");
 
         int[] notes = new int[notesArpg.size()];
 
         for (int i = 0; i < notes.length; i++)
             notes[i] = notesArpg.get(i).getAsInt();
 
-        for (int at = 0; at < notes.length; at += EngineSetting.SONG_NOTE_STRIDE)
-            validateNote(notes, at, clipLength, owner + " note " + at / EngineSetting.SONG_NOTE_STRIDE);
+        for (int at = 0; at < notes.length; at += MusicSetting.SONG_NOTE_STRIDE)
+            validateNote(notes, at, clipLength, owner + " note " + at / MusicSetting.SONG_NOTE_STRIDE);
 
         sortNotes(notes);
+
         return notes;
     }
 
@@ -284,35 +282,34 @@ public class SongArpgUtility extends EngineUtility {
 
     private static void validateNote(int[] notes, int at, int clipLength, String owner) {
 
-        int start = notes[at + EngineSetting.SONG_NOTE_START];
-        int length = notes[at + EngineSetting.SONG_NOTE_LENGTH];
-        int pitch = notes[at + EngineSetting.SONG_NOTE_PITCH];
-        int velocity = notes[at + EngineSetting.SONG_NOTE_VELOCITY];
+        int start = notes[at + MusicSetting.SONG_NOTE_START];
+        int length = notes[at + MusicSetting.SONG_NOTE_LENGTH];
+        int pitch = notes[at + MusicSetting.SONG_NOTE_PITCH];
+        int velocity = notes[at + MusicSetting.SONG_NOTE_VELOCITY];
 
         if (start < 0 || length < 1 || start + length > clipLength)
             throwException(owner + " runs from tick " + start + " for " + length + " ticks, outside its clip's "
                     + clipLength + " ticks.");
 
-        if (pitch < EngineSetting.NOTE_PITCH_MIN || pitch > EngineSetting.NOTE_PITCH_MAX)
-            throwException(owner + " plays pitch " + pitch + ", outside " + EngineSetting.NOTE_PITCH_MIN + " to "
-                    + EngineSetting.NOTE_PITCH_MAX + ".");
+        if (pitch < MusicSetting.NOTE_PITCH_MIN || pitch > MusicSetting.NOTE_PITCH_MAX)
+            throwException(owner + " plays pitch " + pitch + ", outside " + MusicSetting.NOTE_PITCH_MIN + " to "
+                    + MusicSetting.NOTE_PITCH_MAX + ".");
 
-        if (velocity < EngineSetting.NOTE_VELOCITY_MIN || velocity > EngineSetting.NOTE_VELOCITY_MAX)
-            throwException(owner + " plays at velocity " + velocity + ", outside " + EngineSetting.NOTE_VELOCITY_MIN
-                    + " to " + EngineSetting.NOTE_VELOCITY_MAX + ".");
+        if (velocity < MusicSetting.NOTE_VELOCITY_MIN || velocity > MusicSetting.NOTE_VELOCITY_MAX)
+            throwException(owner + " plays at velocity " + velocity + ", outside " + MusicSetting.NOTE_VELOCITY_MIN
+                    + " to " + MusicSetting.NOTE_VELOCITY_MAX + ".");
     }
 
-    // Packed notes put in order of their start, then of their pitch, notes already in order left where they stand
     public static void sortNotes(int[] notes) {
 
-        int stride = EngineSetting.SONG_NOTE_STRIDE;
+        int stride = MusicSetting.SONG_NOTE_STRIDE;
 
         for (int at = stride; at < notes.length; at += stride) {
 
-            int start = notes[at + EngineSetting.SONG_NOTE_START];
-            int length = notes[at + EngineSetting.SONG_NOTE_LENGTH];
-            int pitch = notes[at + EngineSetting.SONG_NOTE_PITCH];
-            int velocity = notes[at + EngineSetting.SONG_NOTE_VELOCITY];
+            int start = notes[at + MusicSetting.SONG_NOTE_START];
+            int length = notes[at + MusicSetting.SONG_NOTE_LENGTH];
+            int pitch = notes[at + MusicSetting.SONG_NOTE_PITCH];
+            int velocity = notes[at + MusicSetting.SONG_NOTE_VELOCITY];
             int to = at;
 
             while (to > 0 && isAfter(notes, to - stride, start, pitch)) {
@@ -320,17 +317,17 @@ public class SongArpgUtility extends EngineUtility {
                 to -= stride;
             }
 
-            notes[to + EngineSetting.SONG_NOTE_START] = start;
-            notes[to + EngineSetting.SONG_NOTE_LENGTH] = length;
-            notes[to + EngineSetting.SONG_NOTE_PITCH] = pitch;
-            notes[to + EngineSetting.SONG_NOTE_VELOCITY] = velocity;
+            notes[to + MusicSetting.SONG_NOTE_START] = start;
+            notes[to + MusicSetting.SONG_NOTE_LENGTH] = length;
+            notes[to + MusicSetting.SONG_NOTE_PITCH] = pitch;
+            notes[to + MusicSetting.SONG_NOTE_VELOCITY] = velocity;
         }
     }
 
     private static boolean isAfter(int[] notes, int at, int start, int pitch) {
 
-        int otherStart = notes[at + EngineSetting.SONG_NOTE_START];
+        int otherStart = notes[at + MusicSetting.SONG_NOTE_START];
 
-        return otherStart > start || (otherStart == start && notes[at + EngineSetting.SONG_NOTE_PITCH] > pitch);
+        return otherStart > start || (otherStart == start && notes[at + MusicSetting.SONG_NOTE_PITCH] > pitch);
     }
 }

@@ -121,18 +121,17 @@ public class InfoRowStruct extends StructPackage {
         return duplicable;
     }
 
-    // Two rows listing the same thing the same way, so a panel can refresh one in place
-    public boolean isLaidOutAs(InfoRowStruct other) {
-        return path.equals(other.path)
-                && label.equals(other.label)
-                && depth == other.depth
-                && kind == other.kind
-                && expanded == other.expanded
-                && addable == other.addable
-                && removable == other.removable
-                && duplicable == other.duplicable
-                && problem == other.problem
-                && ignored == other.ignored;
+    public boolean isLaidOutAs(InfoRowStruct otherInfoRowStruct) {
+        return path.equals(otherInfoRowStruct.path)
+                && label.equals(otherInfoRowStruct.label)
+                && depth == otherInfoRowStruct.depth
+                && kind == otherInfoRowStruct.kind
+                && expanded == otherInfoRowStruct.expanded
+                && addable == otherInfoRowStruct.addable
+                && removable == otherInfoRowStruct.removable
+                && duplicable == otherInfoRowStruct.duplicable
+                && problem == otherInfoRowStruct.problem
+                && ignored == otherInfoRowStruct.ignored;
     }
 
     public boolean hasProblem() {

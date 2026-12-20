@@ -2,11 +2,11 @@ package editor.bootstrap.filemenupipeline.filemenumanager;
 
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.filemenupipeline.FileMenuSetting;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuProvider;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
-import editor.runtime.EditorSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
@@ -32,7 +32,7 @@ public class FileMenuManager extends ManagerPackage {
     // Windows
     private Object2ObjectOpenHashMap<WindowInstance, FileMenuProvider> window2Provider;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,25 +43,27 @@ public class FileMenuManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.elementHitSystem = get(ElementHitSystem.class);
     }
 
     // Windows \\
 
-    public void openWindow(WindowInstance window, FileMenuProvider provider) {
+    public void openWindow(WindowInstance windowInstance, FileMenuProvider provider) {
 
-        FileMenuTableStruct table = provider.getFileMenuTable();
+        FileMenuTableStruct fileMenuTableStruct = provider.getFileMenuTable();
 
         for (FileMenuAction action : FileMenuAction.VALUES)
-            if (table.takes(action))
-                elementHitSystem.verifyAction(table.getActionClass(), table.getMethod(action));
+            if (fileMenuTableStruct.takes(action))
+                elementHitSystem
+                        .verifyAction(fileMenuTableStruct.getActionClass(), fileMenuTableStruct.getMethod(action));
 
-        window2Provider.put(window, provider);
+        window2Provider.put(windowInstance, provider);
     }
 
-    public void closeWindow(WindowInstance window) {
-        window2Provider.remove(window);
+    public void closeWindow(WindowInstance windowInstance) {
+        window2Provider.remove(windowInstance);
     }
 
     // Actions \\
@@ -71,18 +73,16 @@ public class FileMenuManager extends ManagerPackage {
         if (!takes(action))
             return;
 
-        WindowInstance targetWindow = getTargetWindow();
-        FileMenuTableStruct table = window2Provider.get(targetWindow).getFileMenuTable();
+        WindowInstance targetWindowInstance = getTargetWindow();
+        FileMenuTableStruct fileMenuTableStruct = window2Provider.get(targetWindowInstance).getFileMenuTable();
 
         elementHitSystem.executeAction(
-                table.getActionClass(),
-                table.getMethod(action),
-                table.getArg(action),
-                targetWindow);
+                fileMenuTableStruct.getActionClass(),
+                fileMenuTableStruct.getMethod(action),
+                fileMenuTableStruct.getArg(action),
+                targetWindowInstance);
     }
 
-    // The tool worked in last among those that take file actions, null for none; windows that take none, the shared
-    // tabs among them, never become it, so the menus stay on the last tool that makes, saves and undoes
     public WindowInstance getTargetWindow() {
         return activeWindowManager.findRecent(window2Provider);
     }
@@ -91,23 +91,22 @@ public class FileMenuManager extends ManagerPackage {
 
     public boolean takes(FileMenuAction action) {
 
-        WindowInstance targetWindow = getTargetWindow();
+        WindowInstance targetWindowInstance = getTargetWindow();
 
-        return targetWindow != null && window2Provider.get(targetWindow).getFileMenuTable().takes(action);
+        return targetWindowInstance != null
+                && window2Provider.get(targetWindowInstance).getFileMenuTable().takes(action);
     }
 
-    // The name of the tab the menus act on, shown at their head
     public String getTargetTitle() {
 
         String title = activeWindowManager.getWindowTitle(getTargetWindow());
 
-        return title != null ? title : EditorSetting.FILE_MENU_NO_TARGET;
+        return title != null ? title : FileMenuSetting.FILE_MENU_NO_TARGET;
     }
 
-    // An item's name with the tool it acts on after it in parentheses, the name alone when that tool does not take it
     public String nameItem(FileMenuAction action) {
 
-        String name = EditorSetting.FILE_MENU_NAMES[action.ordinal()];
+        String name = FileMenuSetting.FILE_MENU_NAMES[action.ordinal()];
 
         return takes(action) ? activeWindowManager.nameContext(name, getTargetWindow()) : name;
     }

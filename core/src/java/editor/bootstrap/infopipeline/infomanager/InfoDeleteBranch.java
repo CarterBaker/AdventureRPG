@@ -1,12 +1,11 @@
 package editor.bootstrap.infopipeline.infomanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
-import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
 import editor.bootstrap.infopipeline.infotarget.InfoTargetStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -42,7 +41,7 @@ class InfoDeleteBranch extends BranchPackage {
     private InfoIntegrityBranch infoIntegrityBranch;
 
     // Plan
-    private InfoDocumentInstance document;
+    private InfoDocumentInstance infoDocumentInstance;
     private String entryName;
     private String deleteName;
     private ObjectOpenHashSet<String> names;
@@ -51,11 +50,11 @@ class InfoDeleteBranch extends BranchPackage {
     private BooleanArrayList link2Removable;
     private IntArrayList link2Choice;
 
-    // Scratch — main thread only
+    // Scratch
     private ObjectArrayList<String> choices;
     private ObjectArrayList<InfoDocumentInstance> touched;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -73,6 +72,7 @@ class InfoDeleteBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.infoEditBranch = get(InfoEditBranch.class);
         this.infoChoiceBranch = get(InfoChoiceBranch.class);
@@ -82,18 +82,18 @@ class InfoDeleteBranch extends BranchPackage {
 
     // Plan \\
 
-    // Every link to a whole file, or one entry of it, planned removed where it may be and replaced otherwise
-    void begin(InfoDocumentInstance deletedDocument, String deletedEntryName, String deletedName) {
+    void begin(InfoDocumentInstance deletedInfoDocumentInstance, String deletedEntryName, String deletedName) {
 
         end();
 
-        this.document = deletedDocument;
+        this.infoDocumentInstance = deletedInfoDocumentInstance;
         this.entryName = deletedEntryName;
         this.deleteName = deletedName;
-        this.names = infoIntegrityBranch.collectDeletedNames(deletedDocument, deletedEntryName);
+        this.names = infoIntegrityBranch.collectDeletedNames(deletedInfoDocumentInstance, deletedEntryName);
 
         infoIntegrityBranch.collectReferrerLinks(
-                deletedDocument.getSchema().getSchemaName(), names, deletedDocument, deletedEntryName, links);
+                deletedInfoDocumentInstance.getSchema().getSchemaName(), names, deletedInfoDocumentInstance,
+                deletedEntryName, links);
 
         for (int i = 0; i < links.size(); i++)
             planLink(links.get(i));
@@ -101,7 +101,7 @@ class InfoDeleteBranch extends BranchPackage {
 
     void end() {
 
-        this.document = null;
+        this.infoDocumentInstance = null;
         this.entryName = null;
         this.deleteName = null;
         this.names = null;
@@ -111,46 +111,45 @@ class InfoDeleteBranch extends BranchPackage {
         link2Choice.clear();
     }
 
-    private void planLink(InfoLinkStruct link) {
+    private void planLink(InfoLinkStruct infoLinkStruct) {
 
         ObjectArrayList<String> replacements = new ObjectArrayList<>();
-        ArpgObjectStruct entryArpg = resolveEntry(link);
-        InfoTargetStruct target = entryArpg != null ? resolve(entryArpg, link) : null;
-        boolean removable = target != null && !infoManager.hasReplaceListener(link.getSourceSchemaName());
+        ArpgObjectStruct entryArpg = resolveEntry(infoLinkStruct);
+        InfoTargetStruct infoTargetStruct = entryArpg != null ? resolve(entryArpg, infoLinkStruct) : null;
+        boolean removable =
+                infoTargetStruct != null && !infoManager.hasReplaceListener(infoLinkStruct.getSourceSchemaName());
 
-        if (target != null && isKeyLink(target, link)) {
-            collectKeyReplacements(target, link, replacements);
-        } else if (target != null) {
-            collectValueReplacements(target, replacements);
-            removable &= findElementPath(entryArpg, link) != null;
+        if (infoTargetStruct != null && isKeyLink(infoTargetStruct, infoLinkStruct)) {
+            collectKeyReplacements(infoTargetStruct, infoLinkStruct, replacements);
+        } else if (infoTargetStruct != null) {
+            collectValueReplacements(infoTargetStruct, replacements);
+            removable &= findElementPath(entryArpg, infoLinkStruct) != null;
         }
 
         link2Replacements.add(replacements);
         link2Removable.add(removable);
-        link2Choice.add(removable ? EditorSetting.INFO_DELETE_CHOICE_REMOVE : 0);
+        link2Choice.add(removable ? InfoSetting.INFO_DELETE_CHOICE_REMOVE : 0);
     }
 
-    // Every name the field may take but those deleted
-    private void collectValueReplacements(InfoTargetStruct target, ObjectArrayList<String> outReplacements) {
+    private void collectValueReplacements(InfoTargetStruct infoTargetStruct, ObjectArrayList<String> outReplacements) {
 
         choices.clear();
-        infoChoiceBranch.collectChoices(target, choices);
+        infoChoiceBranch.collectChoices(infoTargetStruct, choices);
 
         for (int i = 0; i < choices.size(); i++)
             if (!names.contains(choices.get(i)))
                 outReplacements.add(choices.get(i));
     }
 
-    // Every name the map's keys may take but those deleted and those the map already holds
     private void collectKeyReplacements(
-            InfoTargetStruct target,
-            InfoLinkStruct link,
+            InfoTargetStruct infoTargetStruct,
+            InfoLinkStruct infoLinkStruct,
             ObjectArrayList<String> outReplacements) {
 
-        ArpgObjectStruct map = target.getContainer().getAsObject();
+        ArpgObjectStruct map = infoTargetStruct.getContainer().getAsObject();
 
         choices.clear();
-        infoReferenceBranch.collectNames(link.getTargetName(), choices);
+        infoReferenceBranch.collectNames(infoLinkStruct.getTargetName(), choices);
         choices.sort(String.CASE_INSENSITIVE_ORDER);
 
         for (int i = 0; i < choices.size(); i++)
@@ -160,7 +159,6 @@ class InfoDeleteBranch extends BranchPackage {
 
     // Choices \\
 
-    // A link's choice moved a number of places along Remove (where it may be removed) and every replacement
     void step(int index, int steps) {
 
         boolean removable = link2Removable.getBoolean(index);
@@ -180,40 +178,38 @@ class InfoDeleteBranch extends BranchPackage {
         int choice = link2Choice.getInt(index);
         ObjectArrayList<String> replacements = link2Replacements.get(index);
 
-        if (choice == EditorSetting.INFO_DELETE_CHOICE_REMOVE)
-            return EditorSetting.INFO_DELETE_REMOVE;
+        if (choice == InfoSetting.INFO_DELETE_CHOICE_REMOVE)
+            return InfoSetting.INFO_DELETE_REMOVE;
 
         if (replacements.isEmpty())
-            return EditorSetting.INFO_DELETE_NO_REPLACEMENT;
+            return InfoSetting.INFO_DELETE_NO_REPLACEMENT;
 
         String replacement = replacements.get(choice);
 
-        return EditorSetting.INFO_DELETE_REPLACE + (replacement.isEmpty() ? EditorSetting.INFO_VALUE_NONE : replacement);
+        return InfoSetting.INFO_DELETE_REPLACE + (replacement.isEmpty() ? InfoSetting.INFO_VALUE_NONE : replacement);
     }
 
     String describeLink(int index) {
         return infoIntegrityBranch.describeLink(links.get(index));
     }
 
-    // Why the plan cannot be carried out, empty once it can
     String findProblem() {
 
-        String requiredRefusal = infoIntegrityBranch.findRequiredRefusal(document.getSchema(), names);
+        String requiredRefusal = infoIntegrityBranch.findRequiredRefusal(infoDocumentInstance.getSchema(), names);
 
         if (!requiredRefusal.isEmpty())
             return requiredRefusal;
 
         for (int i = 0; i < links.size(); i++)
-            if (link2Choice.getInt(i) != EditorSetting.INFO_DELETE_CHOICE_REMOVE
+            if (link2Choice.getInt(i) != InfoSetting.INFO_DELETE_CHOICE_REMOVE
                     && link2Replacements.get(i).isEmpty())
-                return EditorSetting.INFO_DELETE_PROBLEM_NO_REPLACEMENT + describeLink(i);
+                return InfoSetting.INFO_DELETE_PROBLEM_NO_REPLACEMENT + describeLink(i);
 
-        return EditorSetting.INFO_REFUSAL_NONE;
+        return InfoSetting.INFO_REFUSAL_NONE;
     }
 
     // Apply \\
 
-    // Every link removed or replaced, every file reached saved, then the delete; false, with the reason, when refused
     boolean apply() {
 
         String problem = findProblem();
@@ -231,71 +227,70 @@ class InfoDeleteBranch extends BranchPackage {
             return infoManager.refuse(infoManager.getRefusal());
         }
 
-        InfoDocumentInstance deletedDocument = document;
+        InfoDocumentInstance deletedInfoDocumentInstance = infoDocumentInstance;
         String deletedEntryName = entryName;
-        String schemaName = deletedDocument.getSchema().getSchemaName();
+        String schemaName = deletedInfoDocumentInstance.getSchema().getSchemaName();
 
         end();
 
         return deletedEntryName != null
-                ? infoManager.deleteEntry(schemaName, deletedDocument.getDefinitionName(), deletedEntryName)
-                : infoManager.deleteDocument(schemaName, deletedDocument.getDefinitionName());
+                ? infoManager.deleteEntry(schemaName, deletedInfoDocumentInstance.getDefinitionName(), deletedEntryName)
+                : infoManager.deleteDocument(schemaName, deletedInfoDocumentInstance.getDefinitionName());
     }
 
     private void applyLink(int index) {
 
-        InfoLinkStruct link = links.get(index);
-        ArpgObjectStruct entryArpg = resolveEntry(link);
-        InfoTargetStruct target = entryArpg != null ? resolve(entryArpg, link) : null;
+        InfoLinkStruct infoLinkStruct = links.get(index);
+        ArpgObjectStruct entryArpg = resolveEntry(infoLinkStruct);
+        InfoTargetStruct infoTargetStruct = entryArpg != null ? resolve(entryArpg, infoLinkStruct) : null;
 
-        if (target == null)
+        if (infoTargetStruct == null)
             return;
 
         int choice = link2Choice.getInt(index);
-        String replacement = choice != EditorSetting.INFO_DELETE_CHOICE_REMOVE
+        String replacement = choice != InfoSetting.INFO_DELETE_CHOICE_REMOVE
                 ? link2Replacements.get(index).get(choice)
                 : null;
 
-        if (isKeyLink(target, link))
-            replaceKey(target, replacement);
+        if (isKeyLink(infoTargetStruct, infoLinkStruct))
+            replaceKey(infoTargetStruct, replacement);
         else if (replacement == null)
-            resolve(entryArpg, link.getSourceSchemaName(), findElementPath(entryArpg, link)).remove();
+            resolve(entryArpg, infoLinkStruct.getSourceSchemaName(), findElementPath(entryArpg, infoLinkStruct))
+                    .remove();
         else
-            replaceValue(target, replacement);
+            replaceValue(infoTargetStruct, replacement);
 
         if (replacement != null)
-            infoManager.notifyReplaced(link, replacement);
+            infoManager.notifyReplaced(infoLinkStruct, replacement);
 
-        InfoDocumentInstance referrer = findReferrer(link);
+        InfoDocumentInstance referrerInfoDocumentInstance = findReferrer(infoLinkStruct);
 
-        infoManager.commitEntry(referrer, link.getEntryName());
+        infoManager.commitEntry(referrerInfoDocumentInstance, infoLinkStruct.getEntryName());
 
-        if (!touched.contains(referrer))
-            touched.add(referrer);
+        if (!touched.contains(referrerInfoDocumentInstance))
+            touched.add(referrerInfoDocumentInstance);
     }
 
-    // A map's key renamed with its value kept, or removed when the map already holds the new one
-    private void replaceKey(InfoTargetStruct target, String replacement) {
+    private void replaceKey(InfoTargetStruct infoTargetStruct, String replacement) {
 
-        ArpgObjectStruct map = target.getContainer().getAsObject();
-        ArpgElementStruct value = map.remove(target.getKey());
+        ArpgObjectStruct map = infoTargetStruct.getContainer().getAsObject();
+        ArpgElementStruct value = map.remove(infoTargetStruct.getKey());
 
         if (replacement != null && !map.has(replacement))
             map.add(replacement, value);
     }
 
-    // A name written over, or dropped from a list that already holds the new one
-    private void replaceValue(InfoTargetStruct target, String replacement) {
+    private void replaceValue(InfoTargetStruct infoTargetStruct, String replacement) {
 
-        if (target.isInArray() && holds(target.getContainer().getAsArray(), replacement)) {
-            target.remove();
+        if (infoTargetStruct.isInArray() && holds(infoTargetStruct.getContainer().getAsArray(), replacement)) {
+            infoTargetStruct.remove();
             return;
         }
 
-        ArpgElementStruct value = infoEditBranch.parse(target, replacement);
+        ArpgElementStruct value = infoEditBranch.parse(infoTargetStruct, replacement);
 
         if (value != null)
-            target.write(value);
+            infoTargetStruct.write(value);
     }
 
     private boolean holds(ArpgArrayStruct array, String text) {
@@ -310,50 +305,53 @@ class InfoDeleteBranch extends BranchPackage {
 
     // Utility \\
 
-    private InfoDocumentInstance findReferrer(InfoLinkStruct link) {
-        return infoManager.findDocument(infoManager.getSchema(link.getSourceSchemaName()), link.getDefinitionName());
+    private InfoDocumentInstance findReferrer(InfoLinkStruct infoLinkStruct) {
+        return infoManager
+                .findDocument(infoManager.getSchema(infoLinkStruct.getSourceSchemaName()),
+                infoLinkStruct.getDefinitionName());
     }
 
-    private ArpgObjectStruct resolveEntry(InfoLinkStruct link) {
+    private ArpgObjectStruct resolveEntry(InfoLinkStruct infoLinkStruct) {
 
-        InfoDocumentInstance referrer = findReferrer(link);
+        InfoDocumentInstance referrerInfoDocumentInstance = findReferrer(infoLinkStruct);
 
-        if (referrer == null)
+        if (referrerInfoDocumentInstance == null)
             return null;
 
-        return referrer.getSchema().isArrayLayout() ? referrer.findEntry(link.getEntryName()) : referrer.getRoot();
+        return referrerInfoDocumentInstance.getSchema().isArrayLayout()
+                ? referrerInfoDocumentInstance.findEntry(infoLinkStruct.getEntryName())
+                : referrerInfoDocumentInstance.getRoot();
     }
 
-    private InfoTargetStruct resolve(ArpgObjectStruct entryArpg, InfoLinkStruct link) {
-        return resolve(entryArpg, link.getSourceSchemaName(), link.getPath());
+    private InfoTargetStruct resolve(ArpgObjectStruct entryArpg, InfoLinkStruct infoLinkStruct) {
+        return resolve(entryArpg, infoLinkStruct.getSourceSchemaName(), infoLinkStruct.getPath());
     }
 
     private InfoTargetStruct resolve(ArpgObjectStruct entryArpg, String schemaName, String path) {
         return infoEditBranch.resolve(entryArpg, infoManager.getSchema(schemaName).getRootField(), path);
     }
 
-    // A link naming one of a map's keys rather than a value
-    private boolean isKeyLink(InfoTargetStruct target, InfoLinkStruct link) {
+    private boolean isKeyLink(InfoTargetStruct infoTargetStruct, InfoLinkStruct infoLinkStruct) {
 
-        InfoFieldStruct containerField = target.getContainerField();
+        InfoFieldStruct containerInfoFieldStruct = infoTargetStruct.getContainerField();
 
-        return containerField != null && containerField.getType() == InfoFieldType.MAP
-                && containerField.hasKeyReference() && link.getName().equals(target.getKey());
+        return containerInfoFieldStruct != null && containerInfoFieldStruct.getType() == InfoFieldType.MAP
+                && containerInfoFieldStruct.hasKeyReference()
+                        && infoLinkStruct.getName().equals(infoTargetStruct.getKey());
     }
 
-    // The path of the list element the link stands in, the link's own or one holding it; null when it stands in none
-    private String findElementPath(ArpgObjectStruct entryArpg, InfoLinkStruct link) {
+    private String findElementPath(ArpgObjectStruct entryArpg, InfoLinkStruct infoLinkStruct) {
 
-        String path = link.getPath();
+        String path = infoLinkStruct.getPath();
 
         while (!path.isEmpty()) {
 
-            InfoTargetStruct target = resolve(entryArpg, link.getSourceSchemaName(), path);
+            InfoTargetStruct infoTargetStruct = resolve(entryArpg, infoLinkStruct.getSourceSchemaName(), path);
 
-            if (target != null && target.isInArray())
+            if (infoTargetStruct != null && infoTargetStruct.isInArray())
                 return path;
 
-            int cut = path.lastIndexOf(EditorSetting.INFO_PATH_SEPARATOR);
+            int cut = path.lastIndexOf(InfoSetting.INFO_PATH_SEPARATOR);
 
             if (cut == EngineSetting.INDEX_NOT_FOUND)
                 return null;
@@ -367,7 +365,7 @@ class InfoDeleteBranch extends BranchPackage {
     // Accessible \\
 
     boolean isOpen() {
-        return document != null;
+        return infoDocumentInstance != null;
     }
 
     int getLinkCount() {
@@ -375,6 +373,6 @@ class InfoDeleteBranch extends BranchPackage {
     }
 
     String getTitle() {
-        return EditorSetting.INFO_DELETE_TITLE + deleteName;
+        return InfoSetting.INFO_DELETE_TITLE + deleteName;
     }
 }

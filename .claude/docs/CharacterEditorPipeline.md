@@ -37,7 +37,7 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
 | Properties | `PropertiesContext` | the value rows of the character or animation tab worked in last |
 
 - **One tab per tool.** Every tool tab extends `CharacterToolContext` and names its `CharacterEditorMode` (`getMode`)
-  and title (`getTabTitle`, `EditorSetting.TAB_TITLE_CHARACTER_*`: the tool's own name, Mesh or Sculpt, never
+  and title (`getTabTitle`, `TabSetting.TAB_TITLE_CHARACTER_*`: the tool's own name, Mesh or Sculpt, never
   "Character Mesh"); each opens from its own menu button
   (`EditorBranch.openCharacter<Tool>`, `TabManager.openCharacter<Tool>`). Add a tool as a mode with its flags, a
   context naming it and a menu button, never as a mode switch inside a tab. `CharacterEditorModeSystem` holds the
@@ -45,7 +45,7 @@ Entity, never Character (the Animation Editor's row, the command console's Entit
 - **Layers.** A tab lists layers only where its mode `listsLayers`, and creates its `LayersSourceSystem` only then:
   a mode that `takesRegions` (Mesh, Sculpt, Weights, Rig, UV) lists the Body (`CharacterRegionStruct.WHOLE`) and every
   region nested under it by `getParent`, keyed by region key; Paint lists the paint layers of the map painted, top
-  first, keyed by number, each above the base with an eye (`CharacterPaintCanvasStruct.isLayerVisible`; a hidden layer
+  first, keyed by number, each above the base with an eye (`CharacterPaintCanvasInstance.isLayerVisible`; a hidden layer
   stays out of the composite, so Save writes only what is shown), as Substance Painter and Krita list theirs. The look
   tabs list none. Add a region as a rig part, never in code.
 - **Shared choices.** The region picked is one choice for every tab that takes regions
@@ -441,7 +441,7 @@ mesh view skins the part in any pose and the sculpt system stays out of it.
   covered face again on its twin with the twin's corners placed where their own twins show on the window
   (`addMirroredFaces`), so the same coverage lands on the twin's texels; the stroke stays one undo step. Islands shared
   across the centre line (head, torso) mirror within the island. Fill and Pick do not mirror.
-- **Canvases** (`CharacterPaintCanvasStruct`): one per texture and map (albedo, normal, height, AO, metallic,
+- **Canvases** (`CharacterPaintCanvasInstance`): one per texture and map (albedo, normal, height, AO, metallic,
   roughness, tint; `CHARACTER_PAINT_MAP_*`), opened on first use from `<Name>_<suffix>.png` beside the texture or the
   alias's default colour. Its layers are image documents of `ImageManager` (`beginPaint` / `paintPixel` /
   `flushPaint`), the first the image itself, each above laid over by alpha and opacity; every stroke is one undo step
@@ -467,7 +467,7 @@ mesh view skins the part in any pose and the sculpt system stays out of it.
   (`CharacterPaintBranch.writeMap`), so Save writes and bakes it and Undo takes it back. Keys:
   `CHARACTER_PAINT_KEY_MAP_SETTING`, `_GENERATE`, `_CLEAR` in `CharacterPaintPropertyBranch`; rows through
   `MapRowUtility`, shared with the Image Editor.
-- **One layered model.** `CharacterPaintCanvasStruct` extends `ImageLayerStackStruct`, the Image Editor's layered
+- **One layered model.** `CharacterPaintCanvasInstance` extends `ImageLayerStackInstance`, the Image Editor's layered
   image, and both are laid flat by `ImageManager.compositeLayers` (a canvas keeps its base's alpha, an image does not).
 - **Not industry standard:** layers above the base last the editor session and are flattened into the image on save;
   a painting tool keeps them in a layered project file (Substance, Krita) beside the exported maps.
@@ -668,7 +668,7 @@ modelled in, plus worn feature meshes (`FeatureSlot`: hair). Nothing is a textur
   `blink` (`EntitySetting.FACE_EXPRESSION_BLINK`) plays by itself: `AppearanceHandle.updateFace(deltaTime)`, called
   from `EntityInstance.updateAnimation` before the tree updates, places it once at a pseudo-random moment in every
   interval of a length each character draws (`FACE_BLINK_INTERVAL_MIN` to `MAX`, `BiomeFieldUtility.hash01`); every
-  other expression fades toward the level asked of it (`setExpression`, over `FACE_EXPRESSION_FADE`), a looping clip
+  other expression fades toward the level asked of it (over `FACE_EXPRESSION_FADE`), a looping clip
   playing on, any other held at its end. The morphs the expressions weigh are written as the levels times their curves;
   their bones are the pose's face layer (`AnimationStateHandle.setExpressionLayer`, handed over again on every reset,
   laid additively over the tree, a struck clip and the rest pose, beneath the posture). An editor strikes one with
@@ -933,7 +933,7 @@ skinned mesh (the compact rigged layout, with UVs, seams, masks and morphs), rig
 
 - **Format** (`StampBuilder`): `bones` are rig bone entries; one naming no `parent` hangs from the host bone it joins.
   They are built into a detached rig of their own (`StampRigUtility.toRigArpg`, `RigManager.buildDetachedRig`) with
-  the placeholder `EditorSetting.STAMP_HOST_BONE` first at the origin, and `mesh` is read against it
+  the placeholder `StampSetting.STAMP_HOST_BONE` first at the origin, and `mesh` is read against it
   (`MeshManager.parseRiggedMesh(arpg, rig, name)`); weights left to the host rest on the placeholder. `plug` (position,
   `normal` facing out of the part toward its host, `radius`) is the loop it joins by, absent for a root part, which
   starts the body over; `sockets` are the loops other parts join it at, each named and riding one of its

@@ -11,17 +11,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class RelationManager extends ManagerPackage {
 
     /*
-     * Owns the relation palette: everything one being can be to another. IDs are
-     * assigned in registration order, and a name declared twice is rejected. Every
-     * relation is resolved in awake(), where a relation naming an inverse no file
-     * declares is caught; the reserved ID stands for a stranger.
+     * Owns the relation palette: everything one being can be to another. IDs are assigned in registration order, and a
+     * name declared twice is rejected. Every relation is resolved in awake(), where a relation naming an inverse no
+     * file declares is caught; the reserved ID stands for a stranger.
      */
 
     // Palette
     private Object2IntOpenHashMap<String> relationName2RelationID;
     private ObjectArrayList<RelationHandle> relationID2RelationHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -80,20 +79,11 @@ public class RelationManager extends ManagerPackage {
 
     public RelationHandle getRelationHandleFromRelationID(short relationID) {
 
-        RelationHandle handle = RegistryUtility.getHandle(relationID2RelationHandle, relationID);
+        RelationHandle relationHandle = RegistryUtility.getHandle(relationID2RelationHandle, relationID);
 
-        if (handle == null)
+        if (relationHandle == null)
             throwException("Relation ID not found: " + relationID);
 
-        return handle;
-    }
-
-    public RelationHandle getRelationHandleFromRelationName(String relationName) {
-        return getRelationHandleFromRelationID(getRelationIDFromRelationName(relationName));
-    }
-
-    // Every relation ID lies below this — the length of an array indexed by relation ID
-    public int getRelationIDCount() {
-        return relationID2RelationHandle.size();
+        return relationHandle;
     }
 }

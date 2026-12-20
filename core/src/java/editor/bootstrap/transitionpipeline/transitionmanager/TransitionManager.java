@@ -1,10 +1,11 @@
 package editor.bootstrap.transitionpipeline.transitionmanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 import editor.bootstrap.transitionpipeline.transition.TransitionData;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
@@ -40,13 +41,13 @@ public class TransitionManager extends ManagerPackage {
     private ObjectArrayList<TransitionHandle> transitions;
 
     // Selection
-    private TransitionHandle defaultTransition;
-    private TransitionHandle selectedTransition;
+    private TransitionHandle defaultTransitionHandle;
+    private TransitionHandle selectedTransitionHandle;
 
     // Status
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,13 +68,13 @@ public class TransitionManager extends ManagerPackage {
     protected void awake() {
 
         internalLoader.requestAll();
-        this.defaultTransition = getTransitionHandleFromTransitionName(EditorSetting.TRANSITION_DEFAULT);
-        this.selectedTransition = defaultTransition;
+        this.defaultTransitionHandle = getTransitionHandleFromTransitionName(TransitionSetting.TRANSITION_DEFAULT);
+        this.selectedTransitionHandle = defaultTransitionHandle;
 
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_TRANSITIONS, this::rebuildTransition);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_TRANSITIONS, this::retireTransition);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_TRANSITIONS, this::rebuildTransition);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_TRANSITIONS, this::retireTransition);
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_TRANSITIONS,
+                InfoSetting.INFO_SCHEMA_TRANSITIONS,
                 entry -> selectTransition(entry.getEntryName()));
     }
 
@@ -87,7 +88,6 @@ public class TransitionManager extends ManagerPackage {
                 EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
-    // A transition built for the first time is listed; one built again takes its new data in place
     void addTransitionData(TransitionData transitionData) {
 
         TransitionHandle transitionHandle = RegistryUtility.getHandle(
@@ -109,26 +109,24 @@ public class TransitionManager extends ManagerPackage {
 
     // Live Edit \\
 
-    private void rebuildTransition(InfoEntryStruct entry) {
-
+    private void rebuildTransition(InfoEntryStruct infoEntryStruct) {
         try {
-            ((TransitionLoader) internalLoader).build(entry.getEntryName(), entry.getArpg());
+            ((TransitionLoader) internalLoader).build(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
         } catch (InternalException e) {
-            errorLog(EditorSetting.TRANSITION_MESSAGE_REFUSED + e.getMessage());
+            errorLog(TransitionSetting.TRANSITION_MESSAGE_REFUSED + e.getMessage());
         }
     }
 
-    // A deleted transition leaves the list; the selection moves to the default
-    private void retireTransition(InfoEntryStruct entry) {
+    private void retireTransition(InfoEntryStruct infoEntryStruct) {
 
         TransitionHandle transitionHandle = RegistryUtility.getHandle(
-                transitionName2TransitionID, transitionID2TransitionHandle, entry.getEntryName());
+                transitionName2TransitionID, transitionID2TransitionHandle, infoEntryStruct.getEntryName());
 
         if (transitionHandle == null || !transitions.remove(transitionHandle))
             return;
 
-        if (transitionHandle == selectedTransition)
-            this.selectedTransition = defaultTransition;
+        if (transitionHandle == selectedTransitionHandle)
+            this.selectedTransitionHandle = defaultTransitionHandle;
 
         notifyChanged();
     }
@@ -142,11 +140,11 @@ public class TransitionManager extends ManagerPackage {
 
         TransitionHandle transitionHandle = getTransitionHandleFromTransitionName(transitionName);
 
-        if (transitionHandle == selectedTransition)
+        if (transitionHandle == selectedTransitionHandle)
             return;
 
-        this.selectedTransition = transitionHandle;
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_TRANSITIONS, transitionName, transitionName);
+        this.selectedTransitionHandle = transitionHandle;
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_TRANSITIONS, transitionName, transitionName);
         notifyChanged();
     }
 
@@ -179,7 +177,6 @@ public class TransitionManager extends ManagerPackage {
         return transitionHandle;
     }
 
-    // True for a transition listed under a name, false for none or one deleted
     public boolean hasTransition(String transitionName) {
 
         TransitionHandle transitionHandle = RegistryUtility.getHandle(
@@ -188,11 +185,10 @@ public class TransitionManager extends ManagerPackage {
         return transitionHandle != null && transitions.contains(transitionHandle);
     }
 
-    // The transition a clip names, or the default when none answers to the name any longer
     public TransitionHandle resolveTransition(String transitionName) {
         return hasTransition(transitionName)
                 ? getTransitionHandleFromTransitionName(transitionName)
-                : defaultTransition;
+                : defaultTransitionHandle;
     }
 
     public ObjectArrayList<TransitionHandle> getTransitions() {
@@ -200,7 +196,7 @@ public class TransitionManager extends ManagerPackage {
     }
 
     public TransitionHandle getSelectedTransition() {
-        return selectedTransition;
+        return selectedTransitionHandle;
     }
 
     public int getRevision() {

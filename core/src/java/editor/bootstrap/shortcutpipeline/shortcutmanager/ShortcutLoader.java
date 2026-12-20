@@ -2,8 +2,8 @@ package editor.bootstrap.shortcutpipeline.shortcutmanager;
 
 import java.io.File;
 
+import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutHandle;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.io.FileUtility;
@@ -22,14 +22,14 @@ class ShortcutLoader extends LoaderPackage {
     // Internal
     private File root;
     private ShortcutManager shortcutManager;
-    private ShortcutBuilder internalBuilder;
+    private ShortcutBuilder shortcutBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EditorSetting.SHORTCUT_PATH);
+        this.root = new File(ShortcutSetting.SHORTCUT_PATH);
 
         FileUtility.verifyDirectory(root, "Shortcut directory not found: " + root.getAbsolutePath());
 
@@ -41,7 +41,7 @@ class ShortcutLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ShortcutBuilder.class);
+        this.shortcutBuilder = create(ShortcutBuilder.class);
     }
 
     @Override
@@ -55,7 +55,7 @@ class ShortcutLoader extends LoaderPackage {
     protected void load(File file) {
 
         String setName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ObjectArrayList<ShortcutHandle> shortcutHandles = internalBuilder.build(file, setName);
+        ObjectArrayList<ShortcutHandle> shortcutHandles = shortcutBuilder.build(file, setName);
 
         for (int i = 0; i < shortcutHandles.size(); i++)
             shortcutManager.addShortcutHandle(shortcutHandles.get(i));

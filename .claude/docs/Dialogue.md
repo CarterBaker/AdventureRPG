@@ -2,8 +2,8 @@
 
 How a being is talked to: what the player types, how it is understood, how a reply is chosen and worded, how the
 models learn, and where the data lives. The code guide is `.claude/docs/DialoguePipeline.md`. Every constant is in
-`EngineSetting` (the `// Dialogue` and `// Dialogue Models` groups), the talk menu's in `RuntimeSetting` and the
-trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
+`DialogueSetting`, the talk menu's in `RuntimeSetting` and the trainer's in `TrainerSetting`. `.claude/CLAUDE.md`
+still applies in full.
 
 ---
 
@@ -34,7 +34,7 @@ trainer's in `TrainerSetting`. `.claude/CLAUDE.md` still applies in full.
 
 ## 2. A turn
 
-`DialogueManager.converse(exchange)` takes one `DialogueExchangeStruct` through three steps.
+`DialogueManager.converse(exchange)` takes one `DialogueExchangeInstance` through three steps.
 
 1. **Understand** (`DialogueUnderstandBranch`). The sentence is cut into words. Each is looked up in the dictionary by
    any of its forms, or by a form one letter away (a letter dropped, added, mistyped or swapped; forms of five letters

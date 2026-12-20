@@ -1,7 +1,7 @@
 package editor.runtime.treeviewer.frame;
 
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
-import editor.runtime.treeviewer.TreeViewerSetting;
 import editor.runtime.treeviewer.layer.TreeViewerLayerSystem;
 import editor.runtime.viewcamera.ViewCameraSubject;
 import engine.root.EngineSetting;

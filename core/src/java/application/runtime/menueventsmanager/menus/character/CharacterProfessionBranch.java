@@ -3,7 +3,7 @@ package application.runtime.menueventsmanager.menus.character;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.CareerHandle;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.progressionpipeline.profession.ProfessionHandle;
 import application.bootstrap.progressionpipeline.profession.RequirementGroupStruct;
 import application.bootstrap.progressionpipeline.profession.RequirementStruct;

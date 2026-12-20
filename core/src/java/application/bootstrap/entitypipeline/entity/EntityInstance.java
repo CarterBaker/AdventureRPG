@@ -344,10 +344,6 @@ public class EntityInstance extends InstancePackage {
         return behaviorHandle;
     }
 
-    public void setBehaviorHandle(BehaviorHandle behaviorHandle) {
-        this.behaviorHandle = behaviorHandle;
-    }
-
     public EntityStateHandle getEntityStateHandle() {
         return entityStateHandle;
     }

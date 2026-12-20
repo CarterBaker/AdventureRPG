@@ -7,20 +7,20 @@ import engine.root.HandlePackage;
 public class SoundHandle extends HandlePackage {
 
     /*
-     * Persistent reference to one loaded sound. Every accessor delegates to
-     * the wrapped SoundData. Its length is the time its samples take at their
-     * own rate; it plays for that long divided by its pitch.
+     * Persistent reference to one loaded sound. Every accessor delegates to the wrapped SoundData. Its length is the
+     * time its samples take at their own rate; it plays for that long divided by its pitch.
      */
 
+    // Internal
     private SoundData soundData;
+
+    // Constructor \\
 
     public void constructor(SoundData soundData) {
         this.soundData = soundData;
     }
 
-    public SoundData getSoundData() {
-        return soundData;
-    }
+    // Accessible \\
 
     public String getSoundName() {
         return soundData.getSoundName();
@@ -102,14 +102,10 @@ public class SoundHandle extends HandlePackage {
         return soundData.getRolloff();
     }
 
-    // Length \\
-
-    // Seconds of samples at their own rate
     public float getLength() {
         return (float) soundData.getFrameCount() / soundData.getSampleRate();
     }
 
-    // Seconds it plays for at its own pitch
     public float getPlayedLength() {
         return getLength() / soundData.getPitch();
     }

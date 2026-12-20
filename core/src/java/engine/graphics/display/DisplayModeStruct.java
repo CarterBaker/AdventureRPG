@@ -31,7 +31,4 @@ public class DisplayModeStruct extends StructPackage {
         return height;
     }
 
-    public int getRefreshRate() {
-        return refreshRate;
-    }
 }

@@ -90,10 +90,6 @@ public class ProbableBiomeStruct extends StructPackage {
         return nameSeed;
     }
 
-    public ProbableBiomePlacement getPlacement() {
-        return placement;
-    }
-
     public boolean isCentered() {
         return placement == ProbableBiomePlacement.CENTER;
     }

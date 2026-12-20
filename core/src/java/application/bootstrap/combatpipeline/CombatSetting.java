@@ -99,4 +99,20 @@ public class CombatSetting {
     public static final float PROJECTILE_SNAP_EPSILON = 0.001f;
     public static final float PROJECTILE_STRIKE_REBOUND = 0.2f;
     public static final float PROJECTILE_SURFACE_OFFSET = 0.001f;
+
+    // Attack Branch
+    public static final String SOUND_CUE_SWING = "combat/Swing";
+
+    // Throw Branch
+    public static final String SOUND_CUE_THROW = "combat/Throw";
+
+    // Damage Branch
+    public static final String SOUND_CUE_HIT = "combat/Hit";
+    public static final String SOUND_CUE_GUARD = "combat/Guard";
+    public static final String SOUND_CUE_DEFEAT = "combat/Defeat";
+    public static final float SOUND_HIT_VOLUME_MIN = 0.6f;
+
+    // Projectile Flight Branch
+    public static final String SOUND_CUE_PROJECTILE_BOUNCE = "combat/ProjectileBounce";
+    public static final float SOUND_PROJECTILE_SPEED_LOUD = 20f;
 }

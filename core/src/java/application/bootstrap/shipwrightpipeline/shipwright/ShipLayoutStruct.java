@@ -1,6 +1,7 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -11,47 +12,35 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ShipLayoutStruct extends StructPackage {
 
     /*
-     * A ship blueprint compiled into what it is built of. Its sections are the
-     * hull's half-beam on each side at every layer and octant along the
-     * sheet, every layer between two decks blended from the one below to the
-     * one above; its
-     * octant grid holds every piece laid out in model octants, the sheet
-     * standing originX octants in from the grid's aft edge so a rudder fits
-     * behind it; its vehicle parts are those pieces merged into
-     * boxes and every spar, sail, rope and fitting, in the order they fill the
-     * model grid; its cargo is every door and piece of furniture, each with
-     * the sub-voxel box it stands in. Every hatch, grate, glass floor, ladder,
-     * boarding ladder, gun-port lid and window pane is
-     * kept as the octant box it fills and the quarter turn it faces, laid by
-     * the hull and the openings before the grid is merged and built as a
-     * part of its own after. It knows how far its anchors drop, how tall each
-     * mast rises, how many sails it carries and whether it has a crow's nest,
-     * and where its bowsprit's tip reaches; what the ship weighs, the
-     * ballast it is trimmed with, the height of its centre of mass and the
-     * draft it floats at; how high the sea may rise before it comes aboard;
-     * and how long, how broad and how sharp it is at its waterline. A problem
-     * in what was built — a stair or a piece of furniture with no room — is
-     * kept apart from one in the hull's shape, so a change can be refused for
-     * the first and the second only shown. Owned by whoever compiled it and
-     * refilled in place each time.
+     * A ship blueprint compiled into what it is built of. Its sections are the hull's half-beam on each side at every
+     * layer and octant along the sheet, every layer between two decks blended from the one below to the one above; its
+     * octant grid holds every piece laid out in model octants, the sheet standing originX octants in from the grid's
+     * aft edge so a rudder fits behind it; its vehicle parts are those pieces merged into boxes and every spar, sail,
+     * rope and fitting, in the order they fill the model grid; its cargo is every door and piece of furniture, each
+     * with the sub-voxel box it stands in. Every hatch, grate, glass floor, ladder, boarding ladder, gun-port lid and
+     * window pane is kept as the octant box it fills and the quarter turn it faces, laid by the hull and the openings
+     * before the grid is merged and built as a part of its own after. It knows how far its anchors drop, how tall each
+     * mast rises, how many sails it carries and whether it has a crow's nest, and where its bowsprit's tip reaches;
+     * what the ship weighs, the ballast it is trimmed with, the height of its centre of mass and the draft it floats
+     * at; how high the sea may rise before it comes aboard; and how long, how broad and how sharp it is at its
+     * waterline. A problem in what was built — a stair or a piece of furniture with no room — is kept apart from one in
+     * the hull's shape, so a change can be refused for the first and the second only shown. Owned by whoever compiled
+     * it and refilled in place each time.
      */
 
-    // Sections — half-beams in octants, a layer of SHIP_SHEET_LENGTH after another, starboard then port
     private final byte[] sections;
     private int sectionLayers;
 
     // Grid
-    private final ShipOctantGridStruct grid;
+    private final ShipOctantGridStruct shipOctantGridStruct;
     private int originX;
 
     // Parts
     private final ObjectArrayList<VehiclePartStruct> parts;
 
-    // Cargo — one sub-voxel box of six ints per slot
     private final ObjectArrayList<FurnishingSlotStruct> cargoSlots;
     private final IntArrayList cargoBoxes;
 
-    // Fittings — an octant box of six ints and a quarter turn for each, in model octants
     private final IntArrayList hatchBoxes;
     private final IntArrayList grateBoxes;
     private final IntArrayList glassFloorBoxes;
@@ -62,29 +51,23 @@ public class ShipLayoutStruct extends StructPackage {
     private final IntArrayList portBoxes;
     private final IntArrayList paneBoxes;
 
-    // Roofs — every roofed octant as its model octant along the grid, the layer of the floor it roofs and across
     private final IntArrayList roofCells;
 
-    // Rig — every mast's height in octants, its sails and its crow's nest, from the stern forward
     private final IntArrayList mastHeights;
     private final IntArrayList mastSailCounts;
     private final BooleanArrayList mastNests;
 
-    // Bowsprit — its tip in model sub-voxels, SHIP_LEVEL_NONE while there is none
     private int bowspritTipX;
     private int bowspritTipY;
 
-    // Weight — tonnes, the centre of mass height in model blocks
     private float structureMass;
     private float ballastMass;
     private float centerOfMassHeight;
 
-    // Water — model blocks
     private float draft;
     private float sillHeight;
     private float openingSill;
 
-    // Waterline — blocks, the entry angle in degrees
     private float waterlineLength;
     private float waterlineBeam;
     private float entryDegrees;
@@ -95,14 +78,14 @@ public class ShipLayoutStruct extends StructPackage {
 
     // Constructor \\
 
-    public ShipLayoutStruct(ShipOctantGridStruct grid) {
+    public ShipLayoutStruct(ShipOctantGridStruct shipOctantGridStruct) {
 
         // Sections
-        this.sections = new byte[EngineSetting.SHIP_SIDE_COUNT * EngineSetting.SHIP_MAX_DECKS
-                * EngineSetting.SHIP_DECK_HEIGHT * EngineSetting.SHIP_SHEET_LENGTH];
+        this.sections = new byte[ShipwrightSetting.SHIP_SIDE_COUNT * ShipwrightSetting.SHIP_MAX_DECKS
+                * ShipwrightSetting.SHIP_DECK_HEIGHT * ShipwrightSetting.SHIP_SHEET_LENGTH];
 
         // Grid
-        this.grid = grid;
+        this.shipOctantGridStruct = shipOctantGridStruct;
 
         // Parts
         this.parts = new ObjectArrayList<>();
@@ -131,8 +114,8 @@ public class ShipLayoutStruct extends StructPackage {
         this.mastNests = new BooleanArrayList();
 
         // Problems
-        this.buildProblem = EngineSetting.SHIP_PROBLEM_NONE;
-        this.shapeProblem = EngineSetting.SHIP_PROBLEM_NONE;
+        this.buildProblem = ShipwrightSetting.SHIP_PROBLEM_NONE;
+        this.shapeProblem = ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
     // Management \\
@@ -157,8 +140,8 @@ public class ShipLayoutStruct extends StructPackage {
         mastHeights.clear();
         mastSailCounts.clear();
         mastNests.clear();
-        this.bowspritTipX = EngineSetting.SHIP_LEVEL_NONE;
-        this.bowspritTipY = EngineSetting.SHIP_LEVEL_NONE;
+        this.bowspritTipX = ShipwrightSetting.SHIP_LEVEL_NONE;
+        this.bowspritTipY = ShipwrightSetting.SHIP_LEVEL_NONE;
         this.structureMass = 0f;
         this.ballastMass = 0f;
         this.centerOfMassHeight = 0f;
@@ -168,8 +151,8 @@ public class ShipLayoutStruct extends StructPackage {
         this.waterlineLength = 0f;
         this.waterlineBeam = 0f;
         this.entryDegrees = 0f;
-        this.buildProblem = EngineSetting.SHIP_PROBLEM_NONE;
-        this.shapeProblem = EngineSetting.SHIP_PROBLEM_NONE;
+        this.buildProblem = ShipwrightSetting.SHIP_PROBLEM_NONE;
+        this.shapeProblem = ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
     // Sections \\
@@ -182,63 +165,65 @@ public class ShipLayoutStruct extends StructPackage {
         sections[toSectionIndex(x, y, side)] = (byte) halfBeam;
     }
 
-    // How many octants the hull reaches out from the centre line at a layer and an octant along the sheet, on its
-    // wider side
     public int getSection(int x, int y) {
-        return Math.max(getSection(x, y, EngineSetting.SHIP_SIDE_STARBOARD),
-                getSection(x, y, EngineSetting.SHIP_SIDE_PORT));
+        return Math.max(getSection(x, y, ShipwrightSetting.SHIP_SIDE_STARBOARD),
+                getSection(x, y, ShipwrightSetting.SHIP_SIDE_PORT));
     }
 
-    // How many octants the hull reaches out from the centre line on one side at a layer and an octant along the sheet
     public int getSection(int x, int y, int side) {
 
-        if (x < 0 || y < 0 || x >= EngineSetting.SHIP_SHEET_LENGTH || y >= sectionLayers)
+        if (x < 0 || y < 0 || x >= ShipwrightSetting.SHIP_SHEET_LENGTH || y >= sectionLayers)
             return 0;
 
         return sections[toSectionIndex(x, y, side)];
     }
 
     private static int toSectionIndex(int x, int y, int side) {
-        return (side * EngineSetting.SHIP_MAX_DECKS * EngineSetting.SHIP_DECK_HEIGHT + y)
-                * EngineSetting.SHIP_SHEET_LENGTH + x;
+        return (side * ShipwrightSetting.SHIP_MAX_DECKS * ShipwrightSetting.SHIP_DECK_HEIGHT + y)
+                * ShipwrightSetting.SHIP_SHEET_LENGTH + x;
     }
 
-    // The hull's half-beam where the water meets it at a layer: the section there, or inside the bulwarks of an open
-    // deck just below it
     public int getWaterlineSection(int x, int y) {
 
-        for (int depth = 0; depth <= EngineSetting.SHIP_BULWARK_HEIGHT; depth++) {
+        for (int depth = 0; depth <= ShipwrightSetting.SHIP_BULWARK_HEIGHT; depth++) {
 
             int section = getSection(x, y - depth);
 
-            if (section > 0 && (depth == 0 || (y - depth) % EngineSetting.SHIP_DECK_HEIGHT == 0))
+            if (section > 0 && (depth == 0 || (y - depth) % ShipwrightSetting.SHIP_DECK_HEIGHT == 0))
                 return section;
         }
 
         return 0;
     }
 
-    // True when an octant across the sheet's full breadth lies inside the hull, the octant along the sheet given
     public boolean isVolume(int x, int y, int z) {
 
-        int halfBreadth = EngineSetting.SHIP_SHEET_HALF_BREADTH;
+        int halfBreadth = ShipwrightSetting.SHIP_SHEET_HALF_BREADTH;
 
-        if (z < 0 || z >= halfBreadth * 2)
+        if (z < 0 || z >= halfBreadth * ShipwrightSetting.SHIP_SIDES)
             return false;
 
         return (z >= halfBreadth ? z - halfBreadth : halfBreadth - 1 - z)
-                < getSection(x, y, z >= halfBreadth ? EngineSetting.SHIP_SIDE_STARBOARD : EngineSetting.SHIP_SIDE_PORT);
+                < getSection(x, y,
+                        z >= halfBreadth ? ShipwrightSetting.SHIP_SIDE_STARBOARD : ShipwrightSetting.SHIP_SIDE_PORT);
     }
 
     // Parts \\
 
-    public void addPart(VehiclePartStruct part) {
-        parts.add(part);
+    public void addPart(VehiclePartStruct vehiclePartStruct) {
+        parts.add(vehiclePartStruct);
     }
 
-    public void addCargo(FurnishingSlotStruct slot, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    public void addCargo(
+            FurnishingSlotStruct furnishingSlotStruct,
+            int minX,
+            int minY,
+            int minZ,
+            int maxX,
+            int maxY,
+            int maxZ) {
 
-        cargoSlots.add(slot);
+        cargoSlots.add(furnishingSlotStruct);
         cargoBoxes.add(minX);
         cargoBoxes.add(minY);
         cargoBoxes.add(minZ);
@@ -247,49 +232,40 @@ public class ShipLayoutStruct extends StructPackage {
         cargoBoxes.add(maxZ);
     }
 
-    // A hatch lid lying in a floor, the octants it closes
     public void addHatch(int minX, int y, int minZ, int maxX, int maxZ, int spin) {
         addFittingBox(hatchBoxes, minX, y, minZ, maxX, y + 1, maxZ, spin);
     }
 
-    // A fixed grate or glass floor lying in a floor, the octants of the opening it covers
     public void addCover(ShipOpening opening, int minX, int y, int minZ, int maxX, int maxZ, int spin) {
         addFittingBox(getFloorBoxes(opening), minX, y, minZ, maxX, y + 1, maxZ, spin);
     }
 
-    // A ladder's octants from the floor it stands on up past the floor it climbs to
     public void addLadder(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int spin) {
         addFittingBox(ladderBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
     }
 
-    // A boarding ladder's octants from the deck's edge out to the widest of the side below it, from the keel up past
-    // the deck it comes aboard at, facing outboard
     public void addBoardingLadder(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int spin) {
         addFittingBox(boardingLadderBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
     }
 
-    // One octant of the side's planking a ladder is let into, facing outboard
     public void addHullLadder(int x, int y, int z, int spin) {
         addFittingBox(hullLadderBoxes, x, y, z, x + 1, y + 1, z + 1, spin);
     }
 
-    // The octant over a deck's edge a ladder let into the side comes aboard at, facing outboard
     public void addHullLanding(int x, int y, int z, int spin) {
         addFittingBox(hullLandingBoxes, x, y, z, x + 1, y + 1, z + 1, spin);
     }
 
-    // A gun port cut through the planking, its lid filling the octants cut
     public void addPort(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int spin) {
         addFittingBox(portBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
     }
 
-    // A window cut through a wall or the side, glazed across the octants cut
     public void addPane(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int spin) {
         addFittingBox(paneBoxes, minX, minY, minZ, maxX, maxY, maxZ, spin);
     }
 
-    // An octant of a deck's open floor roofed over, at the octant along the grid, the floor's layer and across
     public void addRoof(int gridX, int floor, int z) {
+
         roofCells.add(gridX);
         roofCells.add(floor);
         roofCells.add(z);
@@ -314,14 +290,15 @@ public class ShipLayoutStruct extends StructPackage {
         boxes.add(spin);
     }
 
-    // The rig worked out for the next mast from the stern forward
     public void addMast(int height, int sailCount, boolean crowsNest) {
+
         mastHeights.add(height);
         mastSailCounts.add(sailCount);
         mastNests.add(crowsNest);
     }
 
     public void setBowspritTip(int bowspritTipX, int bowspritTipY) {
+
         this.bowspritTipX = bowspritTipX;
         this.bowspritTipY = bowspritTipY;
     }
@@ -329,6 +306,7 @@ public class ShipLayoutStruct extends StructPackage {
     // Weight & Water \\
 
     public void setWeight(float structureMass, float ballastMass, float centerOfMassHeight) {
+
         this.structureMass = structureMass;
         this.ballastMass = ballastMass;
         this.centerOfMassHeight = centerOfMassHeight;
@@ -342,12 +320,12 @@ public class ShipLayoutStruct extends StructPackage {
         this.sillHeight = sillHeight;
     }
 
-    // Lowers the sill to the bottom of an opening cut through the hull's side, in model blocks
     public void lowerOpeningSill(float height) {
         this.openingSill = Math.min(openingSill, height);
     }
 
     public void setWaterline(float waterlineLength, float waterlineBeam, float entryDegrees) {
+
         this.waterlineLength = waterlineLength;
         this.waterlineBeam = waterlineBeam;
         this.entryDegrees = entryDegrees;
@@ -355,16 +333,12 @@ public class ShipLayoutStruct extends StructPackage {
 
     // Problems \\
 
-    // Keeps the first problem met in what was built; later ones follow from it
     public void reportBuildProblem(String problem) {
-
         if (buildProblem.isEmpty())
             this.buildProblem = problem;
     }
 
-    // Keeps the first problem met in the hull's shape
     public void reportShapeProblem(String problem) {
-
         if (shapeProblem.isEmpty())
             this.shapeProblem = problem;
     }
@@ -372,7 +346,7 @@ public class ShipLayoutStruct extends StructPackage {
     // Accessible \\
 
     public ShipOctantGridStruct getGrid() {
-        return grid;
+        return shipOctantGridStruct;
     }
 
     public int getOriginX() {
@@ -395,7 +369,6 @@ public class ShipLayoutStruct extends StructPackage {
         return cargoSlots.size();
     }
 
-    // One bound of a cargo slot's box: 0 to 2 its minimum on x, y and z, 3 to 5 its maximum
     public int getCargoBound(int slotIndex, int bound) {
         return cargoBoxes.getInt(slotIndex * EngineSetting.BOX_INT_STRIDE + bound);
     }
@@ -412,7 +385,6 @@ public class ShipLayoutStruct extends StructPackage {
         return glassFloorBoxes;
     }
 
-    // The boxes a floor opening was built with
     public IntArrayList getFloorBoxes(ShipOpening opening) {
         return switch (opening) {
             case GRATE -> grateBoxes;
@@ -445,19 +417,16 @@ public class ShipLayoutStruct extends StructPackage {
         return paneBoxes;
     }
 
-    // Every roofed octant, three ints each: the octant along the grid, the floor's layer and the octant across
     public IntArrayList getRoofCells() {
         return roofCells;
     }
 
-    // How many fittings a list of fitting boxes holds
     public static int countFittings(IntArrayList boxes) {
-        return boxes.size() / EngineSetting.SHIP_FITTING_BOX_STRIDE;
+        return boxes.size() / ShipwrightSetting.SHIP_FITTING_BOX_STRIDE;
     }
 
-    // One bound of a fitting's octant box, 0 to 5 as a box's bounds run, 6 the quarter turn it faces
     public static int getFittingBound(IntArrayList boxes, int fittingIndex, int bound) {
-        return boxes.getInt(fittingIndex * EngineSetting.SHIP_FITTING_BOX_STRIDE + bound);
+        return boxes.getInt(fittingIndex * ShipwrightSetting.SHIP_FITTING_BOX_STRIDE + bound);
     }
 
     public int getMastCount() {
@@ -487,7 +456,7 @@ public class ShipLayoutStruct extends StructPackage {
     }
 
     public boolean hasBowsprit() {
-        return bowspritTipX != EngineSetting.SHIP_LEVEL_NONE;
+        return bowspritTipX != ShipwrightSetting.SHIP_LEVEL_NONE;
     }
 
     public int getBowspritTipX() {
@@ -496,10 +465,6 @@ public class ShipLayoutStruct extends StructPackage {
 
     public int getBowspritTipY() {
         return bowspritTipY;
-    }
-
-    public float getStructureMass() {
-        return structureMass;
     }
 
     public float getBallastMass() {
@@ -518,31 +483,16 @@ public class ShipLayoutStruct extends StructPackage {
         return draft;
     }
 
-    // True once the hull has been floated, so its draft and everything worked from it can be shown
     public boolean isAfloat() {
         return draft > 0f;
     }
 
-    // How high the sea may rise, in model blocks, before it comes over the lowest bulwark aboard
     public float getSillHeight() {
         return sillHeight;
     }
 
-    // How high the sea may rise, in model blocks, before it comes in through a door or window in the side
     public float getOpeningSill() {
         return openingSill;
-    }
-
-    public float getWaterlineLength() {
-        return waterlineLength;
-    }
-
-    public float getWaterlineBeam() {
-        return waterlineBeam;
-    }
-
-    public float getEntryDegrees() {
-        return entryDegrees;
     }
 
     public boolean hasProblem() {
@@ -557,7 +507,6 @@ public class ShipLayoutStruct extends StructPackage {
         return buildProblem;
     }
 
-    // The problem to show first: one in what was built, then one in the hull's shape
     public String getProblem() {
         return buildProblem.isEmpty() ? shapeProblem : buildProblem;
     }

@@ -1,6 +1,6 @@
 package editor.bootstrap.transitionpipeline.util;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 
 public enum TransitionKind {
 
@@ -12,11 +12,11 @@ public enum TransitionKind {
      * transition shader draws, so the order is fixed.
      */
 
-    DISSOLVE(EditorSetting.TRANSITION_KIND_DISSOLVE),
-    DIP(EditorSetting.TRANSITION_KIND_DIP),
-    WIPE(EditorSetting.TRANSITION_KIND_WIPE),
-    PUSH(EditorSetting.TRANSITION_KIND_PUSH),
-    IRIS(EditorSetting.TRANSITION_KIND_IRIS);
+    DISSOLVE(TransitionSetting.TRANSITION_KIND_DISSOLVE),
+    DIP(TransitionSetting.TRANSITION_KIND_DIP),
+    WIPE(TransitionSetting.TRANSITION_KIND_WIPE),
+    PUSH(TransitionSetting.TRANSITION_KIND_PUSH),
+    IRIS(TransitionSetting.TRANSITION_KIND_IRIS);
 
     // Values
     public static final TransitionKind[] VALUES = values();

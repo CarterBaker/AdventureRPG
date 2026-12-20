@@ -91,14 +91,4 @@ public class CaveBiomeManager extends ManagerPackage {
 
         return caveBiomeHandle;
     }
-
-    public CaveBiomeHandle getCaveBiomeHandleFromCaveBiomeID(short caveBiomeID) {
-
-        CaveBiomeHandle caveBiomeHandle = RegistryUtility.getHandle(caveBiomeID2CaveBiomeHandle, caveBiomeID);
-
-        if (caveBiomeHandle == null)
-            throwException("No handle registered for cave biome ID: " + caveBiomeID);
-
-        return caveBiomeHandle;
-    }
 }

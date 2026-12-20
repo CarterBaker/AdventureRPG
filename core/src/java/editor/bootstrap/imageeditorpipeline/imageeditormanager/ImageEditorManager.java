@@ -6,7 +6,7 @@ import application.bootstrap.brushpipeline.brushmanager.BrushManager;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
 import application.bootstrap.imagepipeline.util.ImageMap;
@@ -15,7 +15,9 @@ import application.bootstrap.imagepipeline.util.MapGenerateUtility;
 import application.bootstrap.imagepipeline.util.MapPaintRule;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
@@ -61,21 +63,20 @@ public class ImageEditorManager extends ManagerPackage {
     private CharacterEditorManager characterEditorManager;
     private ImageProjectBranch imageProjectBranch;
     private ImageEditorLayerBranch imageEditorLayerBranch;
-    private ImageEditorMapBranch imageEditorMapBranch;
     private ImageEditorRowBranch imageEditorRowBranch;
     private ImageExchangeBranch imageExchangeBranch;
 
-    // Images — open by name, and the one worked
+    // Images
     private Object2ObjectOpenHashMap<String, ImageProjectInstance> imageName2Project;
-    private ImageProjectInstance activeProject;
+    private ImageProjectInstance activeImageProjectInstance;
 
-    // Stroke — the brush, what each tool strokes, and the document a stroke paints with its revision at the start
-    private ImageBrushStruct brush;
+    // Stroke
+    private ImageBrushStruct imageBrushStruct;
     private ImageStroke[] tool2Stroke;
-    private ImageDocumentInstance strokeDocument;
+    private ImageDocumentInstance strokeImageDocumentInstance;
     private int strokeRevision;
 
-    // Import — the pack the last import went to
+    // Import
     private String importPack;
 
     // State
@@ -86,7 +87,7 @@ public class ImageEditorManager extends ManagerPackage {
     private Color colorScratch;
     private ObjectArrayList<String> nameScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -94,7 +95,7 @@ public class ImageEditorManager extends ManagerPackage {
         // Internal
         this.imageProjectBranch = create(ImageProjectBranch.class);
         this.imageEditorLayerBranch = create(ImageEditorLayerBranch.class);
-        this.imageEditorMapBranch = create(ImageEditorMapBranch.class);
+        create(ImageEditorMapBranch.class);
         this.imageEditorRowBranch = create(ImageEditorRowBranch.class);
         this.imageExchangeBranch = create(ImageExchangeBranch.class);
 
@@ -102,7 +103,7 @@ public class ImageEditorManager extends ManagerPackage {
         this.imageName2Project = new Object2ObjectOpenHashMap<>();
 
         // Stroke
-        this.brush = new ImageBrushStruct();
+        this.imageBrushStruct = new ImageBrushStruct();
         this.tool2Stroke = new ImageStroke[EditorTool.values().length];
         this.tool2Stroke[EditorTool.BRUSH.ordinal()] = ImageStroke.PAINT;
         this.tool2Stroke[EditorTool.ERASE.ordinal()] = ImageStroke.ERASE;
@@ -111,10 +112,10 @@ public class ImageEditorManager extends ManagerPackage {
         this.tool2Stroke[EditorTool.SCATTER.ordinal()] = ImageStroke.SCATTER;
 
         // Import
-        this.importPack = EditorSetting.IMAGE_IMPORT_DEFAULT_PACK;
+        this.importPack = ImageEditorSetting.IMAGE_IMPORT_DEFAULT_PACK;
 
         // State
-        this.statusMessage = EditorSetting.IMAGE_EDITOR_MESSAGE_NONE;
+        this.statusMessage = ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NONE;
 
         // Scratch
         this.colorScratch = new Color();
@@ -123,6 +124,7 @@ public class ImageEditorManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.imageManager = get(ImageManager.class);
         this.brushManager = get(BrushManager.class);
         this.toolManager = get(ToolManager.class);
@@ -132,28 +134,26 @@ public class ImageEditorManager extends ManagerPackage {
 
     // Images \\
 
-    // A new image of the size asked, its one layer filled with the background, opened and worked
     public void newImage(String imageName, int width, int height, int background) {
 
         if (!isImageNameAvailable(imageName))
             return;
 
-        ImageProjectInstance project = createProject(imageName, width, height);
+        ImageProjectInstance imageProjectInstance = createProject(imageName, width, height);
         Pixmap pixmap = new Pixmap(width, height, Pixmap.Format.RGBA8888);
 
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
                 pixmap.drawPixel(x, y, background);
 
-        imageEditorLayerBranch.openLayer(project, pixmap, ImageSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
-        imageEditorLayerBranch.recompositeAll(project);
-        project.getStack().markLayersChanged(true);
-        activate(project);
-        save(project);
-        setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_CREATED + imageName);
+        imageEditorLayerBranch.openLayer(imageProjectInstance, pixmap, ImageSetting.IMAGE_LAYER_BACKGROUND, 1f, true);
+        imageEditorLayerBranch.recompositeAll(imageProjectInstance);
+        imageProjectInstance.getStack().markLayersChanged(true);
+        activate(imageProjectInstance);
+        save(imageProjectInstance);
+        setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_CREATED + imageName);
     }
 
-    // The image a file chosen in the open dialog holds, when it lies in the workspace's Images folder
     public void openImageFile(File file) {
 
         String imageName = WorkspaceUtility.toName(imageProjectBranch.getFolder(), file);
@@ -166,32 +166,31 @@ public class ImageEditorManager extends ManagerPackage {
         openImage(imageName);
     }
 
-    // Every map of the image worked written as a PNG in the workspace's Exports folder
     public void exportImage() {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
         endStroke();
 
-        int written = imageExchangeBranch.export(activeProject);
+        int written = imageExchangeBranch.export(activeImageProjectInstance);
 
         setStatusMessage(written == EngineSetting.INDEX_NOT_FOUND
-                ? EditorSetting.IMAGE_EXPORT_MESSAGE_NOT_WRITTEN + activeProject.getImageName()
-                : EditorSetting.IMAGE_EXPORT_MESSAGE_WRITTEN + written + EditorSetting.IMAGE_EXPORT_MESSAGE_TO
-                        + imageExchangeBranch.getExportFolder(activeProject.getImageName()).getPath());
+                ? ImageEditorSetting.IMAGE_EXPORT_MESSAGE_NOT_WRITTEN + activeImageProjectInstance.getImageName()
+                : ImageEditorSetting.IMAGE_EXPORT_MESSAGE_WRITTEN + written + ImageEditorSetting.IMAGE_EXPORT_MESSAGE_TO
+                        + imageExchangeBranch.getExportFolder(activeImageProjectInstance.getImageName()).getPath());
     }
 
-    // Whether the image worked has exported maps to import; the status says so when it has none
     public boolean canImport() {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return false;
 
-        if (imageExchangeBranch.hasExports(activeProject.getImageName()))
+        if (imageExchangeBranch.hasExports(activeImageProjectInstance.getImageName()))
             return true;
 
-        setStatusMessage(EditorSetting.IMAGE_IMPORT_MESSAGE_EXPORT_FIRST);
+        setStatusMessage(ImageEditorSetting.IMAGE_IMPORT_MESSAGE_EXPORT_FIRST);
+
         return false;
     }
 
@@ -203,40 +202,34 @@ public class ImageEditorManager extends ManagerPackage {
         return imageExchangeBranch.isTileName(tileName);
     }
 
-    // The image worked's own name without its folder, the texture name an import offers first
     public String getActiveImageStem() {
-        return activeProject != null ? FileUtility.getFileName(activeProject.getImageName()) : "";
+        return activeImageProjectInstance != null ? FileUtility.getFileName(activeImageProjectInstance.getImageName())
+                : "";
     }
 
-    // The pack the last import went to, the one the next is offered
     public String getImportPack() {
         return importPack;
     }
 
-    // The image worked's exported maps imported into the game as a tile of the pack, baked, and cleared from the
-    // workspace
     public void importImage(String packName, String tileName) {
 
-        if (activeProject == null || !isImportPack(packName) || !isImportTileName(tileName))
+        if (activeImageProjectInstance == null || !isImportPack(packName) || !isImportTileName(tileName))
             return;
 
         setStatusMessage(importMaps(
-                imageExchangeBranch.getExportFolder(activeProject.getImageName()),
+                imageExchangeBranch.getExportFolder(activeImageProjectInstance.getImageName()),
                 packName,
                 tileName));
     }
 
-    // Whether a folder of the workspace holds exported maps to import
     public boolean hasMaps(File folder) {
         return imageExchangeBranch.hasMaps(folder);
     }
 
-    // A folder's exported maps imported into the game as a tile of the pack, baked, and cleared from the workspace,
-    // the pack kept as the one the next import is offered; what it did, or why it could not
     public String importMaps(File folder, String packName, String tileName) {
 
         if (!isImportPack(packName) || !isImportTileName(tileName))
-            return EditorSetting.IMAGE_IMPORT_MESSAGE_REFUSED;
+            return ImageEditorSetting.IMAGE_IMPORT_MESSAGE_REFUSED;
 
         this.importPack = packName;
 
@@ -244,32 +237,29 @@ public class ImageEditorManager extends ManagerPackage {
 
         return refusal != null
                 ? refusal
-                : EditorSetting.IMAGE_IMPORT_MESSAGE_IMPORTED + packName + EditorSetting.INFO_FOLDER_SEPARATOR
+                : ImageEditorSetting.IMAGE_IMPORT_MESSAGE_IMPORTED + packName + InfoSetting.INFO_FOLDER_SEPARATOR
                         + tileName;
     }
 
-    // The workspace folder every image is kept in, where the open dialog starts
     public File getImageFolder() {
         return imageProjectBranch.getFolder();
     }
 
-    // An image by name, the open one or its file read; the status says why when it cannot be
     public void openImage(String imageName) {
 
-        ImageProjectInstance project = imageName2Project.get(imageName);
+        ImageProjectInstance imageProjectInstance = imageName2Project.get(imageName);
 
-        if (project == null)
-            project = readProject(imageName);
+        if (imageProjectInstance == null)
+            imageProjectInstance = readProject(imageName);
 
-        if (project == null) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NOT_READ + imageName);
+        if (imageProjectInstance == null) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NOT_READ + imageName);
             return;
         }
 
-        activate(project);
+        activate(imageProjectInstance);
     }
 
-    // The next or previous image among those saved and those open, in name order; the first or last with none worked
     public void cycleImage(int direction) {
 
         collectImageNames(nameScratch);
@@ -277,112 +267,108 @@ public class ImageEditorManager extends ManagerPackage {
         if (nameScratch.isEmpty())
             return;
 
-        int index = activeProject != null
-                ? nameScratch.indexOf(activeProject.getImageName())
+        int index = activeImageProjectInstance != null
+                ? nameScratch.indexOf(activeImageProjectInstance.getImageName())
                 : direction > 0 ? EngineSetting.INDEX_NOT_FOUND : nameScratch.size();
 
         openImage(nameScratch.get(Math.floorMod(index + direction, nameScratch.size())));
     }
 
     public void saveImage() {
-        if (activeProject != null)
-            save(activeProject);
+        if (activeImageProjectInstance != null)
+            save(activeImageProjectInstance);
     }
 
     public void saveAllImages() {
-        for (ImageProjectInstance project : imageName2Project.values())
-            if (project.isDirty())
-                save(project);
+        for (ImageProjectInstance imageProjectInstance : imageName2Project.values())
+            if (imageProjectInstance.isDirty())
+                save(imageProjectInstance);
     }
 
-    // The image put back as its file holds it, or closed when it was never saved
     public void revertImage() {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
         endStroke();
 
-        String imageName = activeProject.getImageName();
+        String imageName = activeImageProjectInstance.getImageName();
 
-        closeProject(activeProject);
+        closeProject(activeImageProjectInstance);
 
         if (imageProjectBranch.hasFile(imageName))
             openImage(imageName);
 
-        setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_REVERTED + imageName);
+        setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_REVERTED + imageName);
     }
 
-    // The image's file removed and the image closed
     public void deleteImage() {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
-        String imageName = activeProject.getImageName();
+        String imageName = activeImageProjectInstance.getImageName();
 
-        if (!imageProjectBranch.delete(activeProject)) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NOT_DELETED + imageName);
+        if (!imageProjectBranch.delete(activeImageProjectInstance)) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NOT_DELETED + imageName);
             return;
         }
 
-        closeProject(activeProject);
-        setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_DELETED + imageName);
+        closeProject(activeImageProjectInstance);
+        setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_DELETED + imageName);
     }
 
-    // The image as it stands saved under a new name, then that copy opened
     public void copyImage(String imageName) {
 
-        if (activeProject == null || !isImageNameAvailable(imageName))
+        if (activeImageProjectInstance == null || !isImageNameAvailable(imageName))
             return;
 
         endStroke();
 
-        ImageProjectInstance project = activeProject;
+        ImageProjectInstance imageProjectInstance = activeImageProjectInstance;
         File file = imageProjectBranch.resolveFile(imageName);
 
-        if (!imageProjectBranch.write(project, file)) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NOT_SAVED + imageName);
+        if (!imageProjectBranch.write(imageProjectInstance, file)) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NOT_SAVED + imageName);
             return;
         }
 
         openImage(imageName);
     }
 
-    private void save(ImageProjectInstance project) {
+    private void save(ImageProjectInstance imageProjectInstance) {
 
         endStroke();
 
-        if (!imageProjectBranch.write(project, project.getFile())) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NOT_SAVED + project.getImageName());
+        if (!imageProjectBranch.write(imageProjectInstance, imageProjectInstance.getFile())) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NOT_SAVED + imageProjectInstance.getImageName());
             return;
         }
 
-        markSaved(project);
-        setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_SAVED + project.getImageName());
+        markSaved(imageProjectInstance);
+        setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_SAVED + imageProjectInstance.getImageName());
     }
 
-    private void markSaved(ImageProjectInstance project) {
+    private void markSaved(ImageProjectInstance imageProjectInstance) {
 
-        imageManager.markLayeredSaved(project);
+        imageManager.markLayeredSaved(imageProjectInstance);
 
         for (ImageMap map : ImageMap.VALUES)
-            if (project.getMap(map) != null)
-                project.getMap(map).markSaved();
+            if (imageProjectInstance.getMap(map) != null)
+                imageProjectInstance.getMap(map).markSaved();
 
-        project.markMapsChanged(false);
+        imageProjectInstance.markMapsChanged(false);
     }
 
-    // The single call sites that open and close an image
     private ImageProjectInstance createProject(String imageName, int width, int height) {
 
-        ImageProjectInstance project = create(ImageProjectInstance.class);
+        ImageProjectInstance imageProjectInstance = create(ImageProjectInstance.class);
 
-        project.constructor(imageName, imageProjectBranch.resolveFile(imageName), width, height);
-        imageEditorLayerBranch.openComposite(project);
-        imageName2Project.put(imageName, project);
+        imageProjectInstance.constructor(imageName, imageProjectBranch.resolveFile(imageName), width, height);
+        imageEditorLayerBranch.openComposite(imageProjectInstance);
+        imageName2Project.put(imageName, imageProjectInstance);
 
-        return project;
+        return imageProjectInstance;
     }
 
     private ImageProjectInstance readProject(String imageName) {
@@ -398,37 +384,38 @@ public class ImageEditorManager extends ManagerPackage {
         if (!isSizeValid(width) || !isSizeValid(height))
             return null;
 
-        ImageProjectInstance project = createProject(imageName, width, height);
+        ImageProjectInstance imageProjectInstance = createProject(imageName, width, height);
 
-        if (!imageProjectBranch.load(project, arpg) || project.getStack().getLayerCount() == 0) {
-            closeProject(project);
+        if (!imageProjectBranch.load(imageProjectInstance, arpg)
+                || imageProjectInstance.getStack().getLayerCount() == 0) {
+            closeProject(imageProjectInstance);
             return null;
         }
 
-        imageEditorLayerBranch.recompositeAll(project);
-        markSaved(project);
+        imageEditorLayerBranch.recompositeAll(imageProjectInstance);
+        markSaved(imageProjectInstance);
 
-        return project;
+        return imageProjectInstance;
     }
 
-    private void closeProject(ImageProjectInstance project) {
+    private void closeProject(ImageProjectInstance imageProjectInstance) {
 
-        imageEditorLayerBranch.closeProject(project);
-        imageName2Project.remove(project.getImageName());
+        imageEditorLayerBranch.closeProject(imageProjectInstance);
+        imageName2Project.remove(imageProjectInstance.getImageName());
 
-        if (activeProject == project)
-            this.activeProject = null;
+        if (activeImageProjectInstance == imageProjectInstance)
+            this.activeImageProjectInstance = null;
 
         notifyChanged();
     }
 
-    private void activate(ImageProjectInstance project) {
+    private void activate(ImageProjectInstance imageProjectInstance) {
+
         endStroke();
-        this.activeProject = project;
+        this.activeImageProjectInstance = imageProjectInstance;
         notifyChanged();
     }
 
-    // Every image saved in the folder and every one open, once each, in name order
     private void collectImageNames(ObjectArrayList<String> out) {
 
         out.clear();
@@ -443,48 +430,45 @@ public class ImageEditorManager extends ManagerPackage {
 
     // Strokes \\
 
-    // The tool's work begun at an image pixel, rows top first: a stroke, a fill or a pick
     public void beginStroke(int pixelX, int pixelY) {
 
-        ImageDocumentInstance target = resolveTarget();
+        ImageDocumentInstance targetImageDocumentInstance = resolveTarget();
 
-        if (target == null)
+        if (targetImageDocumentInstance == null)
             return;
 
         EditorTool tool = toolManager.getTool(ToolCanvas.IMAGE_EDITOR);
 
         if (armsStamp()) {
-            pressStamp(target, pixelX, pixelY);
+            pressStamp(targetImageDocumentInstance, pixelX, pixelY);
             return;
         }
 
         switch (tool) {
 
             case FILL -> {
-                int before = target.getRevision();
-                imageManager.fill(target, pixelX, pixelY, resolvePaintColor());
-                recordStep(activeProject, target, before);
+                int before = targetImageDocumentInstance.getRevision();
+
+                imageManager.fill(targetImageDocumentInstance, pixelX, pixelY, resolvePaintColor());
+                recordStep(activeImageProjectInstance, targetImageDocumentInstance, before);
             }
 
             case PICK -> pickColor(pixelX, pixelY);
 
-            default -> beginBrush(target, tool, pixelX, pixelY);
+            default -> beginBrush(targetImageDocumentInstance, tool, pixelX, pixelY);
         }
     }
 
-    // True while the Brush presses the picture chosen in the Stamps tab rather than stroking
     public boolean armsStamp() {
         return toolManager.getTool(ToolCanvas.IMAGE_EDITOR) == EditorTool.BRUSH
                 && stampManager.getActiveImageStamp() != null;
     }
 
-    // The picture put down unpressed, so the Brush paints again
     public void disarmStamp() {
         stampManager.clearActiveImageStamp();
     }
 
-    // The picture in use pressed at the point, at the Brush's Scale and Turn, as one undo step, then put down
-    private void pressStamp(ImageDocumentInstance target, int pixelX, int pixelY) {
+    private void pressStamp(ImageDocumentInstance targetImageDocumentInstance, int pixelX, int pixelY) {
 
         String stampName = stampManager.getActiveImageStamp();
         Pixmap picture = stampManager.getImagePixmap(stampName);
@@ -492,41 +476,43 @@ public class ImageEditorManager extends ManagerPackage {
         disarmStamp();
 
         if (picture == null) {
-            setStatusMessage(EditorSetting.IMAGE_STAMP_MESSAGE_NOT_READ + stampName);
+            setStatusMessage(ImageEditorSetting.IMAGE_STAMP_MESSAGE_NOT_READ + stampName);
             return;
         }
 
-        int before = target.getRevision();
+        int before = targetImageDocumentInstance.getRevision();
 
         imageManager.press(
-                target,
+                targetImageDocumentInstance,
                 picture,
                 pixelX,
                 pixelY,
                 toolManager.getOption(ToolCanvas.IMAGE_EDITOR, ToolOption.SCALE),
                 toolManager.getOption(ToolCanvas.IMAGE_EDITOR, ToolOption.TURN));
-        recordStep(activeProject, target, before);
-        setStatusMessage(EditorSetting.IMAGE_STAMP_MESSAGE_PRESSED + stampName);
+        recordStep(activeImageProjectInstance, targetImageDocumentInstance, before);
+        setStatusMessage(ImageEditorSetting.IMAGE_STAMP_MESSAGE_PRESSED + stampName);
     }
 
     public void continueStroke(int pixelX, int pixelY) {
-        if (strokeDocument != null)
-            imageManager.continueStroke(strokeDocument, pixelX, pixelY, brush);
+        if (strokeImageDocumentInstance != null)
+            imageManager.continueStroke(strokeImageDocumentInstance, pixelX, pixelY, imageBrushStruct);
     }
 
     public void endStroke() {
 
-        if (strokeDocument == null)
+        if (strokeImageDocumentInstance == null)
             return;
 
-        imageManager.endStroke(strokeDocument);
-        recordStep(activeProject, strokeDocument, strokeRevision);
-        this.strokeDocument = null;
+        imageManager.endStroke(strokeImageDocumentInstance);
+        recordStep(activeImageProjectInstance, strokeImageDocumentInstance, strokeRevision);
+        this.strokeImageDocumentInstance = null;
     }
 
-    // A stroke of the tool's kind; painting a map takes the map's own rule (MapPaintRule) by the paint colour's
-    // brightness, so a level map is raised or lowered and a normal map bent, each kept within its range
-    private void beginBrush(ImageDocumentInstance target, EditorTool tool, int pixelX, int pixelY) {
+    private void beginBrush(
+            ImageDocumentInstance targetImageDocumentInstance,
+            EditorTool tool,
+            int pixelX,
+            int pixelY) {
 
         ImageStroke stroke = tool2Stroke[tool.ordinal()];
 
@@ -534,31 +520,30 @@ public class ImageEditorManager extends ManagerPackage {
             return;
 
         ToolCanvas canvas = ToolCanvas.IMAGE_EDITOR;
-        ImageMap shownMap = activeProject.getShownMap();
+        ImageMap shownMap = activeImageProjectInstance.getShownMap();
         boolean layer = shownMap == ImageMap.ALBEDO;
         MapPaintRule rule = shownMap.getPaintRule();
-        float brightness = characterEditorManager.getPaintHSB(EditorSetting.IMAGE_PAINT_HSB_BRIGHTNESS);
+        float brightness = characterEditorManager.getPaintHSB(ImageEditorSetting.IMAGE_PAINT_HSB_BRIGHTNESS);
         boolean ruled = stroke == ImageStroke.PAINT && !layer;
 
-        brush.set(
+        imageBrushStruct.set(
                 brushManager.getActiveBrush(),
                 ruled ? rule.resolveStroke(brightness) : stroke,
                 Math.round(toolManager.getOption(canvas, ToolOption.SIZE)),
                 toolManager.getOption(canvas, ToolOption.STRENGTH) * (ruled ? rule.resolveAmount(brightness) : 1f),
                 toolManager.getOption(canvas, ToolOption.TWIST),
                 canvas.isBlending());
-        brush.setRelief(rule.resolveRelief(brightness), rule.getGreen());
-        brush.setTransparent(layer);
-        brush.setColor(stroke == ImageStroke.ERASE && !layer
-                ? activeProject.getShownMap().getNeutralColor()
+        imageBrushStruct.setRelief(rule.resolveRelief(brightness), rule.getGreen());
+        imageBrushStruct.setTransparent(layer);
+        imageBrushStruct.setColor(stroke == ImageStroke.ERASE && !layer
+                ? activeImageProjectInstance.getShownMap().getNeutralColor()
                 : resolvePaintColor());
 
-        this.strokeDocument = target;
-        this.strokeRevision = target.getRevision();
-        imageManager.beginStroke(target, pixelX, pixelY, brush);
+        this.strokeImageDocumentInstance = targetImageDocumentInstance;
+        this.strokeRevision = targetImageDocumentInstance.getRevision();
+        imageManager.beginStroke(targetImageDocumentInstance, pixelX, pixelY, imageBrushStruct);
     }
 
-    // The colour shown at a pixel, laid flat or the map's, made the paint colour every painting window shares
     private void pickColor(int pixelX, int pixelY) {
 
         Pixmap shown = resolveShownPixmap();
@@ -567,9 +552,12 @@ public class ImageEditorManager extends ManagerPackage {
                 Math.clamp(pixelY, 0, shown.getHeight() - 1));
 
         colorScratch.set(
-                ImageColorUtility.toChannel(picked, 0) / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
-                ImageColorUtility.toChannel(picked, 1) / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
-                ImageColorUtility.toChannel(picked, 2) / EngineSetting.COLOR_CHANNEL_BYTE_MAX);
+                ImageColorUtility.toChannel(picked, EngineSetting.RGBA_RED_OFFSET)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
+                ImageColorUtility.toChannel(picked, EngineSetting.RGBA_GREEN_OFFSET)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
+                ImageColorUtility.toChannel(picked, EngineSetting.RGBA_BLUE_OFFSET)
+                / EngineSetting.COLOR_CHANNEL_BYTE_MAX);
         characterEditorManager.setPaintHSB(
                 colorScratch.getSaturation() > 0f ? colorScratch.getHue() : characterEditorManager.getPaintHSB(0),
                 colorScratch.getSaturation(),
@@ -577,41 +565,42 @@ public class ImageEditorManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The document the tools paint: the layer picked while the albedo is shown, otherwise the map shown once made
     private ImageDocumentInstance resolveTarget() {
 
-        if (activeProject == null) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
+        if (activeImageProjectInstance == null) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
             return null;
         }
 
-        ImageMap shownMap = activeProject.getShownMap();
+        ImageMap shownMap = activeImageProjectInstance.getShownMap();
 
         if (shownMap == ImageMap.ALBEDO) {
-            ImageLayerStackStruct stack = activeProject.getStack();
-            return stack.getLayer(stack.getActiveLayer());
+            ImageLayerStackInstance imageLayerStackInstance = activeImageProjectInstance.getStack();
+            return imageLayerStackInstance.getLayer(imageLayerStackInstance.getActiveLayer());
         }
 
-        ImageDocumentInstance map = activeProject.getMap(shownMap);
+        ImageDocumentInstance mapImageDocumentInstance = activeImageProjectInstance.getMap(shownMap);
 
-        if (map == null)
-            setStatusMessage(EditorSetting.MAPS_MESSAGE_NOT_GENERATED);
+        if (mapImageDocumentInstance == null)
+            setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_NOT_GENERATED);
 
-        return map;
+        return mapImageDocumentInstance;
     }
 
     private int resolvePaintColor() {
         return MapGenerateUtility.toColor(
-                characterEditorManager.getPaintColor(0),
-                characterEditorManager.getPaintColor(1),
-                characterEditorManager.getPaintColor(2));
+                characterEditorManager.getPaintColor(EngineSetting.RGBA_RED_OFFSET),
+                characterEditorManager.getPaintColor(EngineSetting.RGBA_GREEN_OFFSET),
+                characterEditorManager.getPaintColor(EngineSetting.RGBA_BLUE_OFFSET));
     }
 
     // History \\
 
-    // A document painted since its revision stood at the one given becomes the image's newest undo step
-    void recordStep(ImageProjectInstance project, ImageDocumentInstance document, int revisionBefore) {
-        if (imageManager.recordStep(project, document, revisionBefore))
+    void recordStep(
+            ImageProjectInstance imageProjectInstance,
+            ImageDocumentInstance imageDocumentInstance,
+            int revisionBefore) {
+        if (imageManager.recordStep(imageProjectInstance, imageDocumentInstance, revisionBefore))
             notifyChanged();
     }
 
@@ -625,115 +614,118 @@ public class ImageEditorManager extends ManagerPackage {
 
     private void stepHistory(boolean back) {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
         endStroke();
 
-        if (imageManager.stepHistory(activeProject, back))
+        if (imageManager.stepHistory(activeImageProjectInstance, back))
             notifyChanged();
     }
 
     // Layers \\
 
-    // The image's layers top first, the one painted active and each with its eye; nothing with no image open
     public void buildLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
-        ImageLayerStackStruct stack = activeProject.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = activeImageProjectInstance.getStack();
 
-        for (int i = stack.getLayerCount() - 1; i >= 0; i--)
+        for (int i = imageLayerStackInstance.getLayerCount() - 1; i >= 0; i--)
             roots.add(new LayerNodeStruct(
-                    stack.getLayer(i).getImageName(),
-                    stack.getLayerName(i),
-                    i == stack.getActiveLayer() && activeProject.getShownMap() == ImageMap.ALBEDO,
+                    imageLayerStackInstance.getLayer(i).getImageName(),
+                    imageLayerStackInstance.getLayerName(i),
+                    i == imageLayerStackInstance.getActiveLayer()
+                    && activeImageProjectInstance.getShownMap() == ImageMap.ALBEDO,
                     true,
-                    stack.isLayerVisible(i)));
+                    imageLayerStackInstance.isLayerVisible(i)));
     }
 
-    // A layer picked is painted, and the albedo shown so it is
     public void selectLayer(String layerKey) {
 
-        if (activeProject == null)
+        if (activeImageProjectInstance == null)
             return;
 
         endStroke();
-        activeProject.setShownMap(ImageMap.ALBEDO);
-        imageEditorLayerBranch.selectLayer(activeProject, imageEditorLayerBranch.findLayer(activeProject, layerKey));
+        activeImageProjectInstance.setShownMap(ImageMap.ALBEDO);
+        imageEditorLayerBranch
+                .selectLayer(activeImageProjectInstance,
+                imageEditorLayerBranch.findLayer(activeImageProjectInstance, layerKey));
     }
 
     public void toggleLayerVisible(String layerKey) {
-        if (activeProject != null)
+        if (activeImageProjectInstance != null)
             imageEditorLayerBranch.toggleLayerVisible(
-                    activeProject,
-                    imageEditorLayerBranch.findLayer(activeProject, layerKey));
+                    activeImageProjectInstance,
+                    imageEditorLayerBranch.findLayer(activeImageProjectInstance, layerKey));
     }
 
     // Rows \\
 
     public void buildPropertyRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-        imageEditorRowBranch.buildPropertyRows(activeProject, rows);
+        imageEditorRowBranch.buildPropertyRows(activeImageProjectInstance, rows);
     }
 
     public void buildMapRows(ObjectArrayList<CharacterViewRowStruct> rows) {
-        imageEditorRowBranch.buildMapRows(activeProject, rows);
+        imageEditorRowBranch.buildMapRows(activeImageProjectInstance, rows);
     }
 
     public void select(String key) {
+
         endStroke();
-        imageEditorRowBranch.select(activeProject, key);
+        imageEditorRowBranch.select(activeImageProjectInstance, key);
     }
 
     public void step(String key, int steps) {
-        imageEditorRowBranch.step(activeProject, key, steps);
+        imageEditorRowBranch.step(activeImageProjectInstance, key, steps);
     }
 
     public void cycle(String key, int direction) {
-        imageEditorRowBranch.cycle(activeProject, key, direction);
+        imageEditorRowBranch.cycle(activeImageProjectInstance, key, direction);
     }
 
     public void act(String key) {
+
         endStroke();
-        imageEditorRowBranch.act(activeProject, key);
+        imageEditorRowBranch.act(activeImageProjectInstance, key);
     }
 
-    // A New, Delete, Move Up or Move Down run from the Layers tab on the image open; its stack lists bottom first
     public void editLayers(LayerEdit edit) {
 
         endStroke();
 
-        if (activeProject == null) {
-            setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
+        if (activeImageProjectInstance == null) {
+            setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
             return;
         }
 
         switch (edit) {
-            case ADD -> imageEditorLayerBranch.addLayer(activeProject);
-            case REMOVE -> imageEditorLayerBranch.removeLayer(activeProject);
-            case MOVE_UP -> imageEditorLayerBranch.moveLayer(activeProject, 1);
-            case MOVE_DOWN -> imageEditorLayerBranch.moveLayer(activeProject, -1);
+            case ADD -> imageEditorLayerBranch.addLayer(activeImageProjectInstance);
+            case REMOVE -> imageEditorLayerBranch.removeLayer(activeImageProjectInstance);
+            case MOVE_UP -> imageEditorLayerBranch.moveLayer(activeImageProjectInstance, 1);
+            case MOVE_DOWN -> imageEditorLayerBranch.moveLayer(activeImageProjectInstance, -1);
             default -> {
             }
         }
     }
 
     public String getValueText(String key) {
-        return imageEditorRowBranch.getValueText(activeProject, key);
+        return imageEditorRowBranch.getValueText(activeImageProjectInstance, key);
     }
 
     public boolean isValueValid(String key, String text) {
-        return imageEditorRowBranch.isValueValid(activeProject, key, text);
+        return imageEditorRowBranch.isValueValid(activeImageProjectInstance, key, text);
     }
 
     public void setValue(String key, String text) {
-        imageEditorRowBranch.setValue(activeProject, key, text);
+        imageEditorRowBranch.setValue(activeImageProjectInstance, key, text);
     }
 
     // State \\
 
     public void setStatusMessage(String statusMessage) {
+
         this.statusMessage = statusMessage;
         notifyChanged();
     }
@@ -744,57 +736,54 @@ public class ImageEditorManager extends ManagerPackage {
 
     // Utility \\
 
-    // A name a new image can take: a plain file name no image saved or open has
     public boolean isImageNameAvailable(String imageName) {
         return FileUtility.isValidFileName(imageName, EditorSetting.NAME_INPUT_MAX_LENGTH)
                 && !imageName2Project.containsKey(imageName) && !imageProjectBranch.hasFile(imageName);
     }
 
     public boolean isActiveImageName(String imageName) {
-        return activeProject != null && activeProject.getImageName().equals(imageName);
+        return activeImageProjectInstance != null && activeImageProjectInstance.getImageName().equals(imageName);
     }
 
     public boolean isSizeValid(int size) {
-        return size >= EditorSetting.IMAGE_EDITOR_SIZE_MIN && size <= EditorSetting.IMAGE_EDITOR_SIZE_MAX;
+        return size >= ImageEditorSetting.IMAGE_EDITOR_SIZE_MIN && size <= ImageEditorSetting.IMAGE_EDITOR_SIZE_MAX;
     }
 
-    // The colour a new image's background takes, by its place among the background choices
     public int resolveBackground(int background) {
-        return background == EditorSetting.IMAGE_EDITOR_BACKGROUND_PAINT
+        return background == ImageEditorSetting.IMAGE_EDITOR_BACKGROUND_PAINT
                 ? resolvePaintColor()
-                : EditorSetting.IMAGE_EDITOR_BACKGROUND_COLORS[background];
+                : ImageEditorSetting.IMAGE_EDITOR_BACKGROUND_COLORS[background];
     }
 
     // Accessible \\
 
     public boolean hasActiveImage() {
-        return activeProject != null;
+        return activeImageProjectInstance != null;
     }
 
     public ImageProjectInstance getActiveProject() {
-        return activeProject;
+        return activeImageProjectInstance;
     }
 
-    // The pixels shown: the layers laid flat while the albedo is, otherwise the map's once made
     public Pixmap resolveShownPixmap() {
 
-        ImageDocumentInstance map = activeProject.getMap(activeProject.getShownMap());
+        ImageDocumentInstance mapImageDocumentInstance =
+                activeImageProjectInstance.getMap(activeImageProjectInstance.getShownMap());
 
-        return map != null ? map.getPixmap() : activeProject.getStack().getComposite();
+        return mapImageDocumentInstance != null ? mapImageDocumentInstance.getPixmap()
+                : activeImageProjectInstance.getStack().getComposite();
     }
 
-    // The texture of what is shown, made and kept current once asked for; zero for a map not made, and until the
-    // first upload
     public int useShownTexture() {
 
-        ImageMap shownMap = activeProject.getShownMap();
+        ImageMap shownMap = activeImageProjectInstance.getShownMap();
 
         if (shownMap == ImageMap.ALBEDO)
-            return imageManager.useTexture(activeProject.getComposite());
+            return imageManager.useTexture(activeImageProjectInstance.getComposite());
 
-        ImageDocumentInstance map = activeProject.getMap(shownMap);
+        ImageDocumentInstance mapImageDocumentInstance = activeImageProjectInstance.getMap(shownMap);
 
-        return map != null ? imageManager.useTexture(map) : 0;
+        return mapImageDocumentInstance != null ? imageManager.useTexture(mapImageDocumentInstance) : 0;
     }
 
     public String getStatusMessage() {

@@ -1,5 +1,6 @@
 package editor.bootstrap.constructeditorpipeline.constructeditor;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.runtime.EditorSetting;
 
 public enum ConstructEditorLayer {
@@ -15,10 +16,10 @@ public enum ConstructEditorLayer {
      */
 
     BLOCKS(EditorSetting.CONSTRUCT_EDITOR_LAYER_BLOCKS, "", ""),
-    COVERAGE(EditorSetting.CONSTRUCT_EDITOR_LAYER_COVERAGE, "covering", EditorSetting.INFO_SCHEMA_COVERINGS),
-    CONTENTS(EditorSetting.CONSTRUCT_EDITOR_LAYER_CONTENTS, "content", EditorSetting.INFO_SCHEMA_CONTENTS),
-    FURNITURE(EditorSetting.CONSTRUCT_EDITOR_LAYER_FURNITURE, "furnishing", EditorSetting.INFO_SCHEMA_FURNISHINGS),
-    ENTITIES(EditorSetting.CONSTRUCT_EDITOR_LAYER_ENTITIES, "npc", EditorSetting.INFO_SCHEMA_NPCS);
+    COVERAGE(EditorSetting.CONSTRUCT_EDITOR_LAYER_COVERAGE, "covering", InfoSetting.INFO_SCHEMA_COVERINGS),
+    CONTENTS(EditorSetting.CONSTRUCT_EDITOR_LAYER_CONTENTS, "content", InfoSetting.INFO_SCHEMA_CONTENTS),
+    FURNITURE(EditorSetting.CONSTRUCT_EDITOR_LAYER_FURNITURE, "furnishing", InfoSetting.INFO_SCHEMA_FURNISHINGS),
+    ENTITIES(EditorSetting.CONSTRUCT_EDITOR_LAYER_ENTITIES, "npc", InfoSetting.INFO_SCHEMA_NPCS);
 
     // Identity
     public final String label;

@@ -364,16 +364,6 @@ public class TreeManager extends ManagerPackage {
         return treeID2TreeHandle.size();
     }
 
-    public TreeHandle getTreeHandleFromTreeID(short treeID) {
-
-        TreeHandle treeHandle = RegistryUtility.getHandle(treeID2TreeHandle, treeID);
-
-        if (treeHandle == null)
-            throwException("No handle registered for tree ID: " + treeID);
-
-        return treeHandle;
-    }
-
     public float getMaxReachBlocks() {
         return maxReachBlocks;
     }

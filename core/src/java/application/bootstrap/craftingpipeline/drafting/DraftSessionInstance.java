@@ -1,5 +1,6 @@
 package application.bootstrap.craftingpipeline.drafting;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -74,10 +75,10 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         this.redoStack = new ObjectArrayList<>();
 
         // Inspect
-        this.placementProblem = EngineSetting.DRAFTING_PROBLEM_NONE;
+        this.placementProblem = CraftingSetting.DRAFTING_PROBLEM_NONE;
 
         // Status
-        this.status = EngineSetting.DRAFTING_STATUS_NONE;
+        this.status = CraftingSetting.DRAFTING_STATUS_NONE;
 
         // Naming
         this.stringBuilder = new StringBuilder();
@@ -128,7 +129,7 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
         undoStack.add(snapshot);
         redoStack.clear();
 
-        if (undoStack.size() > EngineSetting.DRAFTING_UNDO_DEPTH)
+        if (undoStack.size() > CraftingSetting.DRAFTING_UNDO_DEPTH)
             undoStack.remove(0);
     }
 
@@ -305,14 +306,6 @@ public abstract class DraftSessionInstance<B extends DraftBlueprintStruct<B>> ex
 
     public int getRevision() {
         return revision;
-    }
-
-    public boolean canUndo() {
-        return !undoStack.isEmpty();
-    }
-
-    public boolean canRedo() {
-        return !redoStack.isEmpty();
     }
 
     public int getCursorU() {

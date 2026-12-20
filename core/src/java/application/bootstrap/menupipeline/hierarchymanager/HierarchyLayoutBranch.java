@@ -1,16 +1,17 @@
 package application.bootstrap.menupipeline.hierarchymanager;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.hierarchy.HierarchyInstance;
 import application.bootstrap.menupipeline.hierarchy.HierarchyNodeStruct;
 import application.bootstrap.menupipeline.hierarchy.HierarchyTabProvider;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
@@ -20,29 +21,26 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class HierarchyLayoutBranch extends BranchPackage {
 
     /*
-     * Lays a hierarchy panel out into its menu: ejects the old tabs and rows,
-     * then injects one tab per provider and one indented row per visible node,
-     * each carrying its node key as the click argument. Each tab is as wide as
-     * its whole name, the widest shrinking first as the panel narrows, then
-     * the tabs wrap onto as many rows as its width needs (StripLayoutUtility),
-     * so every tab stays visible; the tab bar
-     * grows to hold them and the node list shrinks beneath it. A tab or node
-     * holding a problem has its label drawn in the danger color.
+     * Lays a hierarchy panel out into its menu: ejects the old tabs and rows, then injects one tab per provider and one
+     * indented row per visible node, each carrying its node key as the click argument. Each tab is as wide as its whole
+     * name, the widest shrinking first as the panel narrows, then the tabs wrap onto as many rows as its width needs
+     * (StripLayoutUtility), so every tab stays visible; the tab bar grows to hold them and the node list shrinks
+     * beneath it. A tab or node holding a problem has its label drawn in the danger color.
      */
 
     // Internal
     private MenuManager menuManager;
 
     // Colors
-    private MenuColorStruct problemColor;
+    private MenuColorStruct problemMenuColorStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Colors
-        this.problemColor = new MenuColorStruct(ThemeColor.DANGER, EngineSetting.COLOR_CHANNEL_MAX);
+        this.problemMenuColorStruct = new MenuColorStruct(ThemeColor.DANGER, EngineSetting.COLOR_CHANNEL_MAX);
     }
 
     @Override
@@ -53,57 +51,57 @@ class HierarchyLayoutBranch extends BranchPackage {
     // Layout \\
 
     void layout(
-            HierarchyInstance hierarchy,
+            HierarchyInstance hierarchyInstance,
             ObjectArrayList<HierarchyTabProvider> providers,
             HierarchyTabProvider activeProvider,
             float barWidth) {
 
-        MenuInstance menu = hierarchy.getMenu();
+        MenuInstance menuInstance = hierarchyInstance.getMenu();
 
-        ejectAll(menu, EngineSetting.HIERARCHY_ENTRY_TABS, hierarchy.getTabElements());
-        ejectAll(menu, EngineSetting.HIERARCHY_ENTRY_ROWS, hierarchy.getRowElements());
+        ejectAll(menuInstance, MenuSetting.HIERARCHY_ENTRY_TABS, hierarchyInstance.getTabElements());
+        ejectAll(menuInstance, MenuSetting.HIERARCHY_ENTRY_ROWS, hierarchyInstance.getRowElements());
 
-        injectTabs(hierarchy, providers, barWidth);
-        resizeTabBar(menu, Math.max(1, hierarchy.getTabElements().size()));
+        injectTabs(hierarchyInstance, providers, barWidth);
+        resizeTabBar(menuInstance, Math.max(1, hierarchyInstance.getTabElements().size()));
 
         if (activeProvider == null)
             return;
 
         ObjectArrayList<HierarchyNodeStruct> roots = new ObjectArrayList<>();
+
         activeProvider.buildNodes(roots);
-        injectRows(hierarchy, roots, 0);
+        injectRows(hierarchyInstance, roots, 0);
     }
 
-    private void ejectAll(MenuInstance menu, int entryPoint, ObjectArrayList<ElementInstance> elements) {
+    private void ejectAll(MenuInstance menuInstance, int entryPoint, ObjectArrayList<ElementInstance> elements) {
 
         for (int i = 0; i < elements.size(); i++)
-            menuManager.eject(menu, entryPoint, elements.get(i));
+            menuManager.eject(menuInstance, entryPoint, elements.get(i));
 
         elements.clear();
     }
 
     // Tabs \\
 
-    float resolveTabBarWidth(HierarchyInstance hierarchy) {
-        return hierarchy.getMenu().getWindow().getWidth() - 2f * EngineSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS;
+    float resolveTabBarWidth(HierarchyInstance hierarchyInstance) {
+        return hierarchyInstance.getMenu().getWindow().getWidth()
+                - MenuSetting.HIERARCHY_TAB_BAR_PADDED_SIDES * MenuSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS;
     }
 
-    // Whether the tab rows laid out break the same way at the width given
-    boolean tabsBreakAt(HierarchyInstance hierarchy, float barWidth) {
+    boolean tabsBreakAt(HierarchyInstance hierarchyInstance, float barWidth) {
         return StripLayoutUtility.breaksAt(
-                hierarchy.getTabNarrowest(),
-                hierarchy.getTabRowEnds(),
+                hierarchyInstance.getTabNarrowest(),
+                hierarchyInstance.getTabRowEnds(),
                 barWidth,
-                EngineSetting.HIERARCHY_TAB_SPACING_PIXELS);
+                MenuSetting.HIERARCHY_TAB_SPACING_PIXELS);
     }
 
-    // Every tab its whole name's width, capped by the width its row's widest share, in place
-    void resizeTabs(HierarchyInstance hierarchy, float barWidth) {
+    void resizeTabs(HierarchyInstance hierarchyInstance, float barWidth) {
 
-        FloatArrayList tabWidths = hierarchy.getTabWidths();
-        FloatArrayList tabNarrowest = hierarchy.getTabNarrowest();
-        IntArrayList rowEnds = hierarchy.getTabRowEnds();
-        ObjectArrayList<ElementInstance> tabRows = hierarchy.getTabElements();
+        FloatArrayList tabWidths = hierarchyInstance.getTabWidths();
+        FloatArrayList tabNarrowest = hierarchyInstance.getTabNarrowest();
+        IntArrayList rowEnds = hierarchyInstance.getTabRowEnds();
+        ObjectArrayList<ElementInstance> tabRows = hierarchyInstance.getTabElements();
         int rowStart = 0;
 
         for (int r = 0; r < tabRows.size(); r++) {
@@ -116,203 +114,215 @@ class HierarchyLayoutBranch extends BranchPackage {
                     rowStart,
                     rowEnd,
                     barWidth,
-                    EngineSetting.HIERARCHY_TAB_SPACING_PIXELS);
+                    MenuSetting.HIERARCHY_TAB_SPACING_PIXELS);
 
             for (int j = 0; j < tabs.size(); j++)
                 tabs.get(j).setSizeOverride(new DimensionVector2Struct(
                         DimensionValueStruct.ofAbsolute(StripLayoutUtility.capWidth(
                                 tabWidths.getFloat(rowStart + j), tabNarrowest.getFloat(rowStart + j), cap)),
-                        DimensionValueStruct.ofAbsolute(EngineSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS)));
+                        DimensionValueStruct.ofAbsolute(MenuSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS)));
 
             rowStart = rowEnd;
         }
     }
 
-    // Each tab measured as it is injected and started on a new row when the row it joins cannot hold it at its
-    // narrowest
     private void injectTabs(
-            HierarchyInstance hierarchy,
+            HierarchyInstance hierarchyInstance,
             ObjectArrayList<HierarchyTabProvider> providers,
             float barWidth) {
 
-        FloatArrayList tabNarrowest = hierarchy.getTabNarrowest();
-        IntArrayList rowEnds = hierarchy.getTabRowEnds();
-        ElementInstance tabRow = null;
+        FloatArrayList tabNarrowest = hierarchyInstance.getTabNarrowest();
+        IntArrayList rowEnds = hierarchyInstance.getTabRowEnds();
+        ElementInstance tabRowElementInstance = null;
         int rowStart = 0;
 
-        hierarchy.getTabWidths().clear();
+        hierarchyInstance.getTabWidths().clear();
         tabNarrowest.clear();
         rowEnds.clear();
 
         for (int i = 0; i < providers.size(); i++) {
 
-            if (tabRow == null)
-                tabRow = injectTabRow(hierarchy);
+            if (tabRowElementInstance == null)
+                tabRowElementInstance = injectTabRow(hierarchyInstance);
 
-            ElementInstance tab = injectTab(hierarchy, tabRow, providers.get(i));
-            measureTab(hierarchy, tab);
+            ElementInstance tabElementInstance = injectTab(hierarchyInstance, tabRowElementInstance, providers.get(i));
+
+            measureTab(hierarchyInstance, tabElementInstance);
 
             int rowEnd = StripLayoutUtility.resolveRowEnd(
                     tabNarrowest,
                     rowStart,
                     barWidth,
-                    EngineSetting.HIERARCHY_TAB_SPACING_PIXELS);
+                    MenuSetting.HIERARCHY_TAB_SPACING_PIXELS);
 
             if (rowEnd > i)
                 continue;
 
-            menuManager.eject(tabRow, tab);
+            menuManager.eject(tabRowElementInstance, tabElementInstance);
             rowEnds.add(i);
             rowStart = i;
-            tabRow = injectTabRow(hierarchy);
-            injectTab(hierarchy, tabRow, providers.get(i));
+            tabRowElementInstance = injectTabRow(hierarchyInstance);
+            injectTab(hierarchyInstance, tabRowElementInstance, providers.get(i));
         }
 
         rowEnds.add(providers.size());
     }
 
-    // A tab's whole name's width at full size and at the smallest readable size
-    private void measureTab(HierarchyInstance hierarchy, ElementInstance tab) {
+    private void measureTab(HierarchyInstance hierarchyInstance, ElementInstance tabElementInstance) {
 
-        ElementInstance label = tab.findChildById(EngineSetting.HIERARCHY_ELEMENT_TAB_LABEL);
-        float preferred = label.resolveTextWidth(label.resolveFontSize(EngineSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS));
+        ElementInstance labelElementInstance =
+                tabElementInstance.findChildById(MenuSetting.HIERARCHY_ELEMENT_TAB_LABEL);
+        float preferred =
+                labelElementInstance
+                .resolveTextWidth(labelElementInstance.resolveFontSize(MenuSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS));
 
-        hierarchy.getTabWidths().add(preferred);
-        hierarchy.getTabNarrowest().add(Math.min(preferred, label.resolveTextWidth(settings.minTextSize)));
+        hierarchyInstance.getTabWidths().add(preferred);
+        hierarchyInstance.getTabNarrowest()
+                .add(Math.min(preferred, labelElementInstance.resolveTextWidth(settings.minTextSize)));
     }
 
-    private ElementInstance injectTabRow(HierarchyInstance hierarchy) {
+    private ElementInstance injectTabRow(HierarchyInstance hierarchyInstance) {
 
-        ElementInstance tabRow = menuManager.inject(
-                hierarchy.getMenu(), EngineSetting.HIERARCHY_ENTRY_TABS,
-                EngineSetting.HIERARCHY_TAB_ROW_TEMPLATE);
-        hierarchy.getTabElements().add(tabRow);
+        ElementInstance tabRowElementInstance = menuManager.inject(
+                hierarchyInstance.getMenu(), MenuSetting.HIERARCHY_ENTRY_TABS,
+                MenuSetting.HIERARCHY_TAB_ROW_TEMPLATE);
 
-        return tabRow;
+        hierarchyInstance.getTabElements().add(tabRowElementInstance);
+
+        return tabRowElementInstance;
     }
 
     private ElementInstance injectTab(
-            HierarchyInstance hierarchy,
-            ElementInstance tabRow,
+            HierarchyInstance hierarchyInstance,
+            ElementInstance tabRowElementInstance,
             HierarchyTabProvider provider) {
 
         String tabName = provider.getTabName();
-        String template = tabName.equals(hierarchy.getActiveTabName())
-                ? EngineSetting.HIERARCHY_TAB_ACTIVE_TEMPLATE
-                : EngineSetting.HIERARCHY_TAB_TEMPLATE;
+        String template = tabName.equals(hierarchyInstance.getActiveTabName())
+                ? MenuSetting.HIERARCHY_TAB_ACTIVE_TEMPLATE
+                : MenuSetting.HIERARCHY_TAB_TEMPLATE;
 
         return menuManager.inject(
-                tabRow, template,
+                tabRowElementInstance, template,
                 element -> {
                     element.setActionArgOverride(tabName);
-                    setChildText(element, EngineSetting.HIERARCHY_ELEMENT_TAB_LABEL, tabName);
+                    setChildText(element, MenuSetting.HIERARCHY_ELEMENT_TAB_LABEL, tabName);
 
-                    ElementInstance label = element.findChildById(EngineSetting.HIERARCHY_ELEMENT_TAB_LABEL);
+                    ElementInstance labelElementInstance =
+                            element.findChildById(MenuSetting.HIERARCHY_ELEMENT_TAB_LABEL);
 
-                    if (label != null && provider.hasProblem())
-                        label.setColorOverride(problemColor);
+                    if (labelElementInstance != null && provider.hasProblem())
+                        labelElementInstance.setColorOverride(problemMenuColorStruct);
                 });
     }
 
-    private void resizeTabBar(MenuInstance menu, int rowCount) {
+    private void resizeTabBar(MenuInstance menuInstance, int rowCount) {
 
         float stripHeight = StripLayoutUtility.resolveStripHeight(
                 rowCount,
-                EngineSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS,
-                EngineSetting.HIERARCHY_TAB_SPACING_PIXELS);
-        float barHeight = stripHeight + EngineSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS;
+                MenuSetting.HIERARCHY_TAB_ROW_HEIGHT_PIXELS,
+                MenuSetting.HIERARCHY_TAB_SPACING_PIXELS);
+        float barHeight = stripHeight + MenuSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS;
 
-        resizeEntry(menu, EngineSetting.HIERARCHY_ENTRY_TAB_BAR, new DimensionVector2Struct(
+        resizeEntry(menuInstance, MenuSetting.HIERARCHY_ENTRY_TAB_BAR, new DimensionVector2Struct(
                 DimensionValueStruct.ofPercent(EngineSetting.PERCENT_MAX),
                 DimensionValueStruct.ofAbsolute(barHeight)));
-        resizeEntry(menu, EngineSetting.HIERARCHY_ENTRY_TABS, new DimensionVector2Struct(
+        resizeEntry(menuInstance, MenuSetting.HIERARCHY_ENTRY_TABS, new DimensionVector2Struct(
                 DimensionValueStruct.ofPercentWithOffset(
                         EngineSetting.PERCENT_MAX,
-                        -2f * EngineSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS),
+                        -MenuSetting.HIERARCHY_TAB_BAR_PADDED_SIDES * MenuSetting.HIERARCHY_TAB_BAR_PADDING_PIXELS),
                 DimensionValueStruct.ofAbsolute(stripHeight)));
-        resizeEntry(menu, EngineSetting.HIERARCHY_ENTRY_ROWS, new DimensionVector2Struct(
+        resizeEntry(menuInstance, MenuSetting.HIERARCHY_ENTRY_ROWS, new DimensionVector2Struct(
                 DimensionValueStruct.ofPercentWithOffset(
                         EngineSetting.PERCENT_MAX,
-                        -EngineSetting.HIERARCHY_ROWS_MARGIN_PIXELS),
+                        -MenuSetting.HIERARCHY_ROWS_MARGIN_PIXELS),
                 DimensionValueStruct.ofPercentWithOffset(
                         EngineSetting.PERCENT_MAX,
-                        -(barHeight + EngineSetting.HIERARCHY_ROWS_MARGIN_PIXELS))));
+                        -(barHeight + MenuSetting.HIERARCHY_ROWS_MARGIN_PIXELS))));
     }
 
     // Rows \\
 
-    private void injectRows(HierarchyInstance hierarchy, ObjectArrayList<HierarchyNodeStruct> nodes, int depth) {
-
+    private void injectRows(
+            HierarchyInstance hierarchyInstance,
+            ObjectArrayList<HierarchyNodeStruct> nodes,
+            int depth) {
         for (int i = 0; i < nodes.size(); i++) {
 
-            HierarchyNodeStruct node = nodes.get(i);
-            injectRow(hierarchy, node, depth);
+            HierarchyNodeStruct hierarchyNodeStruct = nodes.get(i);
 
-            if (node.hasChildren() && hierarchy.isExpanded(node))
-                injectRows(hierarchy, node.getChildren(), depth + 1);
+            injectRow(hierarchyInstance, hierarchyNodeStruct, depth);
+
+            if (hierarchyNodeStruct.hasChildren() && hierarchyInstance.isExpanded(hierarchyNodeStruct))
+                injectRows(hierarchyInstance, hierarchyNodeStruct.getChildren(), depth + 1);
         }
     }
 
-    private void injectRow(HierarchyInstance hierarchy, HierarchyNodeStruct node, int depth) {
+    private void injectRow(HierarchyInstance hierarchyInstance, HierarchyNodeStruct hierarchyNodeStruct, int depth) {
 
-        String template = node.isSelected()
-                ? EngineSetting.HIERARCHY_ROW_SELECTED_TEMPLATE
-                : EngineSetting.HIERARCHY_ROW_TEMPLATE;
-        float indent = depth * EngineSetting.HIERARCHY_INDENT_PIXELS;
+        String template = hierarchyNodeStruct.isSelected()
+                ? MenuSetting.HIERARCHY_ROW_SELECTED_TEMPLATE
+                : MenuSetting.HIERARCHY_ROW_TEMPLATE;
+        float indent = depth * MenuSetting.HIERARCHY_INDENT_PIXELS;
 
-        ElementInstance row = menuManager.inject(
-                hierarchy.getMenu(), EngineSetting.HIERARCHY_ENTRY_ROWS, template,
+        ElementInstance rowElementInstance = menuManager.inject(
+                hierarchyInstance.getMenu(), MenuSetting.HIERARCHY_ENTRY_ROWS, template,
                 element -> {
-                    element.setActionArgOverride(node.getNodeKey());
+                    element.setActionArgOverride(hierarchyNodeStruct.getNodeKey());
 
-                    ElementInstance toggle = element.findChildById(EngineSetting.HIERARCHY_ELEMENT_TOGGLE);
+                    ElementInstance toggleElementInstance = element.findChildById(MenuSetting.HIERARCHY_ELEMENT_TOGGLE);
 
-                    if (toggle != null) {
-                        toggle.setActionArgOverride(node.getNodeKey());
-                        toggle.setPositionOverride(toOffset(indent));
+                    if (toggleElementInstance != null) {
+                        toggleElementInstance.setActionArgOverride(hierarchyNodeStruct.getNodeKey());
+                        toggleElementInstance.setPositionOverride(toOffset(indent));
                     }
 
-                    ElementInstance label = element.findChildById(EngineSetting.HIERARCHY_ELEMENT_LABEL);
+                    ElementInstance labelElementInstance = element.findChildById(MenuSetting.HIERARCHY_ELEMENT_LABEL);
 
-                    if (label != null)
-                        label.setPositionOverride(toOffset(indent + EngineSetting.HIERARCHY_TOGGLE_WIDTH_PIXELS));
+                    if (labelElementInstance != null)
+                        labelElementInstance
+                                .setPositionOverride(toOffset(indent + MenuSetting.HIERARCHY_TOGGLE_WIDTH_PIXELS));
 
-                    if (label != null && node.hasProblem())
-                        label.setColorOverride(problemColor);
+                    if (labelElementInstance != null && hierarchyNodeStruct.hasProblem())
+                        labelElementInstance.setColorOverride(problemMenuColorStruct);
 
-                    setChildText(element, EngineSetting.HIERARCHY_ELEMENT_TOGGLE_LABEL, resolveMarker(hierarchy, node));
-                    setChildText(element, EngineSetting.HIERARCHY_ELEMENT_LABEL, node.getLabel());
+                    setChildText(element, MenuSetting.HIERARCHY_ELEMENT_TOGGLE_LABEL,
+                            resolveMarker(hierarchyInstance, hierarchyNodeStruct));
+                    setChildText(element, MenuSetting.HIERARCHY_ELEMENT_LABEL, hierarchyNodeStruct.getLabel());
                 });
 
-        hierarchy.getRowElements().add(row);
+        hierarchyInstance.getRowElements().add(rowElementInstance);
     }
 
-    private String resolveMarker(HierarchyInstance hierarchy, HierarchyNodeStruct node) {
+    private String resolveMarker(HierarchyInstance hierarchyInstance, HierarchyNodeStruct hierarchyNodeStruct) {
 
-        if (!node.hasChildren())
-            return EngineSetting.HIERARCHY_LEAF_MARKER;
+        if (!hierarchyNodeStruct.hasChildren())
+            return MenuSetting.HIERARCHY_LEAF_MARKER;
 
-        return hierarchy.isExpanded(node)
-                ? EngineSetting.HIERARCHY_EXPANDED_MARKER
-                : EngineSetting.HIERARCHY_COLLAPSED_MARKER;
+        return hierarchyInstance.isExpanded(hierarchyNodeStruct)
+                ? MenuSetting.HIERARCHY_EXPANDED_MARKER
+                : MenuSetting.HIERARCHY_COLLAPSED_MARKER;
     }
 
     // Utility \\
 
-    private void resizeEntry(MenuInstance menu, int entryPoint, DimensionVector2Struct size) {
+    private void resizeEntry(
+            MenuInstance menuInstance,
+            int entryPoint,
+            DimensionVector2Struct sizeDimensionVector2Struct) {
 
-        ElementInstance entry = menu.getEntryPoint(entryPoint);
+        ElementInstance entryElementInstance = menuInstance.getEntryPoint(entryPoint);
 
-        if (entry != null)
-            entry.setSizeOverride(size);
+        if (entryElementInstance != null)
+            entryElementInstance.setSizeOverride(sizeDimensionVector2Struct);
     }
 
-    private void setChildText(ElementInstance element, String childId, String text) {
+    private void setChildText(ElementInstance elementInstance, String childId, String text) {
 
-        ElementInstance child = element.findChildById(childId);
+        ElementInstance childElementInstance = elementInstance.findChildById(childId);
 
-        if (child != null)
-            child.setFontText(text);
+        if (childElementInstance != null)
+            childElementInstance.setFontText(text);
     }
 
     private DimensionVector2Struct toOffset(float x) {

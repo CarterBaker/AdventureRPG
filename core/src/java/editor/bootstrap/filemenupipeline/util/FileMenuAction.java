@@ -9,7 +9,7 @@ public enum FileMenuAction {
      * actions, the Edit menu Undo and Redo. New is the one way to make
      * something, Open picks a workspace file in the system's own dialog. The
      * ordinal indexes each tool's table and the menu's labels, so the order
-     * here and in EditorSetting.FILE_MENU_LABELS is one.
+     * here and in FileMenuSetting.FILE_MENU_LABELS is one.
      */
 
     NEW,

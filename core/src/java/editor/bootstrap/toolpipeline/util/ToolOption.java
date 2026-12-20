@@ -1,6 +1,6 @@
 package editor.bootstrap.toolpipeline.util;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.toolpipeline.ToolSetting;
 
 public enum ToolOption {
 
@@ -26,23 +26,23 @@ public enum ToolOption {
      * listed under the tool's own.
      */
 
-    SIZE(EditorSetting.TOOL_OPTION_SIZE),
-    STRENGTH(EditorSetting.TOOL_OPTION_STRENGTH),
-    TWIST(EditorSetting.TOOL_OPTION_TWIST),
-    SCALE(EditorSetting.TOOL_OPTION_SCALE),
-    COMB(EditorSetting.TOOL_OPTION_COMB),
-    TURN(EditorSetting.TOOL_OPTION_TURN),
-    DETAIL(EditorSetting.TOOL_OPTION_DETAIL),
-    LENGTH(EditorSetting.TOOL_OPTION_LENGTH),
-    WIDTH(EditorSetting.TOOL_OPTION_WIDTH),
-    MIRROR(EditorSetting.TOOL_OPTION_MIRROR, true),
-    XRAY(EditorSetting.TOOL_OPTION_XRAY, true),
-    WIREFRAME(EditorSetting.TOOL_OPTION_WIREFRAME, true),
-    GIZMO(EditorSetting.TOOL_OPTION_GIZMO, true),
-    SHAPE(EditorSetting.TOOL_OPTION_SHAPE, true),
-    DEPTH(EditorSetting.TOOL_OPTION_DEPTH),
-    SPACING(EditorSetting.TOOL_OPTION_SPACING),
-    PIECE(EditorSetting.TOOL_OPTION_PIECE, true);
+    SIZE(ToolSetting.TOOL_OPTION_SIZE),
+    STRENGTH(ToolSetting.TOOL_OPTION_STRENGTH),
+    TWIST(ToolSetting.TOOL_OPTION_TWIST),
+    SCALE(ToolSetting.TOOL_OPTION_SCALE),
+    COMB(ToolSetting.TOOL_OPTION_COMB),
+    TURN(ToolSetting.TOOL_OPTION_TURN),
+    DETAIL(ToolSetting.TOOL_OPTION_DETAIL),
+    LENGTH(ToolSetting.TOOL_OPTION_LENGTH),
+    WIDTH(ToolSetting.TOOL_OPTION_WIDTH),
+    MIRROR(ToolSetting.TOOL_OPTION_MIRROR, true),
+    XRAY(ToolSetting.TOOL_OPTION_XRAY, true),
+    WIREFRAME(ToolSetting.TOOL_OPTION_WIREFRAME, true),
+    GIZMO(ToolSetting.TOOL_OPTION_GIZMO, true),
+    SHAPE(ToolSetting.TOOL_OPTION_SHAPE, true),
+    DEPTH(ToolSetting.TOOL_OPTION_DEPTH),
+    SPACING(ToolSetting.TOOL_OPTION_SPACING),
+    PIECE(ToolSetting.TOOL_OPTION_PIECE, true);
 
     // Values
     public static final ToolOption[] VALUES = values();
@@ -58,6 +58,7 @@ public enum ToolOption {
     }
 
     ToolOption(String label, boolean canvasWide) {
+
         this.label = label;
         this.canvasWide = canvasWide;
     }
@@ -68,7 +69,6 @@ public enum ToolOption {
         return label;
     }
 
-    // Whether every tool on a canvas that honours the option takes it, rather than only the tools that carry it
     public boolean isCanvasWide() {
         return canvasWide;
     }

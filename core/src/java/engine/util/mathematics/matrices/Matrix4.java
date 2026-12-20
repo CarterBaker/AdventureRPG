@@ -515,15 +515,6 @@ public class Matrix4 extends EngineUtility {
 
     // Utility \\
 
-    public boolean hasValues() {
-
-        for (float v : val)
-            if (v != 0)
-                return true;
-
-        return false;
-    }
-
     public void writeAffineRows(float[] out, int offset) {
         for (int row = 0; row < 3; row++)
             for (int column = 0; column < 4; column++)

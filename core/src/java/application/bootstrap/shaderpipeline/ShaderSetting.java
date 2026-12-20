@@ -8,6 +8,7 @@ import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.combatpipeline.CombatSetting;
 import application.bootstrap.contentpipeline.ContentSetting;
 import application.bootstrap.craftingpipeline.CraftingSetting;
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.furnishingpipeline.FurnishingSetting;
 import application.bootstrap.geometrypipeline.GeometrySetting;
@@ -16,10 +17,16 @@ import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.lightingpipeline.LightingSetting;
 import application.bootstrap.lootpipeline.LootSetting;
 import application.bootstrap.mappipeline.MapSetting;
+import application.bootstrap.menupipeline.MenuSetting;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.oceanpipeline.OceanSetting;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.savepipeline.SaveSetting;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
+import application.bootstrap.soundpipeline.SoundSetting;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.weatherpipeline.WeatherSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import engine.root.EngineSetting;
@@ -54,7 +61,14 @@ public class ShaderSetting {
             CombatSetting.class,
             CalendarSetting.class,
             WeatherSetting.class,
-            BrushSetting.class
+            BrushSetting.class,
+            VehicleSetting.class,
+            ShipwrightSetting.class,
+            SoundSetting.class,
+            MusicSetting.class,
+            DialogueSetting.class,
+            SaveSetting.class,
+            MenuSetting.class
     };
 
     // Shader Builder

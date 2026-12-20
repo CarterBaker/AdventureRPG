@@ -51,10 +51,6 @@ public class AnimationTreeManager extends ManagerPackage {
 
     // Accessible \\
 
-    public boolean hasAnimationTree(String treeName) {
-        return treeName2AnimationTreeHandle.containsKey(treeName);
-    }
-
     public AnimationTreeHandle getAnimationTreeHandleFromTreeName(String treeName) {
 
         AnimationTreeHandle animationTreeHandle = treeName2AnimationTreeHandle.get(treeName);

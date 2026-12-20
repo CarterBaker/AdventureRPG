@@ -12,15 +12,14 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 public class HierarchyInstance extends InstancePackage {
 
     /*
-     * One open hierarchy panel: its menu, active tab, toggled node keys, and the
-     * tab rows and node rows it has injected, with each tab's whole width at
-     * full and at the smallest readable size and where its rows end. Needs layout when marked dirty, when its provider's
-     * revision moves, or when its width breaks the tab rows elsewhere; a width
-     * that only shrinks or widens its tabs resizes them in place.
+     * One open hierarchy panel: its menu, active tab, toggled node keys, and the tab rows and node rows it has
+     * injected, with each tab's whole width at full and at the smallest readable size and where its rows end. Needs
+     * layout when marked dirty, when its provider's revision moves, or when its width breaks the tab rows elsewhere; a
+     * width that only shrinks or widens its tabs resizes them in place.
      */
 
     // Menu
-    private MenuInstance menu;
+    private MenuInstance menuMenuInstance;
 
     // Tabs
     private String activeTabName;
@@ -40,10 +39,10 @@ public class HierarchyInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(MenuInstance menu) {
+    public void constructor(MenuInstance menuInstance) {
 
         // Menu
-        this.menu = menu;
+        this.menuMenuInstance = menuInstance;
 
         // Expansion
         this.toggledNodeKeys = new ObjectOpenHashSet<>();
@@ -73,8 +72,8 @@ public class HierarchyInstance extends InstancePackage {
 
     // Expansion \\
 
-    public boolean isExpanded(HierarchyNodeStruct node) {
-        return toggledNodeKeys.contains(node.getNodeKey());
+    public boolean isExpanded(HierarchyNodeStruct hierarchyNodeStruct) {
+        return toggledNodeKeys.contains(hierarchyNodeStruct.getNodeKey());
     }
 
     public void toggleExpanded(String nodeKey) {
@@ -128,6 +127,6 @@ public class HierarchyInstance extends InstancePackage {
     // Accessible \\
 
     public MenuInstance getMenu() {
-        return menu;
+        return menuMenuInstance;
     }
 }

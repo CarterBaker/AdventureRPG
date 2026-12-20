@@ -27,10 +27,6 @@ public class WorldHandle extends HandlePackage {
 
     // Accessible \\
 
-    public WorldData getWorldData() {
-        return worldData;
-    }
-
     public String getWorldName() {
         return worldData.getWorldName();
     }

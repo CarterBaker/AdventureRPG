@@ -10,9 +10,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleHandle extends HandlePackage {
 
     /*
-     * Persistent reference to one loaded vehicle type. Registered and owned by
-     * VehicleManager. Delegates all accessors through VehicleData; every
-     * vehicle spawned of the type shares it.
+     * Persistent reference to one loaded vehicle type. Registered and owned by VehicleManager. Delegates all accessors
+     * through VehicleData; every vehicle spawned of the type shares it.
      */
 
     // Internal
@@ -27,10 +26,6 @@ public class VehicleHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public VehicleData getVehicleData() {
-        return vehicleData;
-    }
 
     public String getVehicleName() {
         return vehicleData.getVehicleName();
@@ -84,10 +79,6 @@ public class VehicleHandle extends HandlePackage {
         return getPart(vehicleData.getRudderPart());
     }
 
-    public boolean hasCapstan() {
-        return vehicleData.getCapstanPart() != EngineSetting.INDEX_NOT_FOUND;
-    }
-
     public int getDoorCount() {
         return vehicleData.getDoorParts().size();
     }
@@ -120,12 +111,10 @@ public class VehicleHandle extends HandlePackage {
         return getPart(vehicleData.getClothParts().getInt(clothIndex));
     }
 
-    // The tile a piece of cloth is drawn with
     public int getClothTile(int clothIndex) {
         return vehicleData.getClothTiles()[clothIndex];
     }
 
-    // The tile of the design laid once across a piece of cloth, 0 for plain cloth
     public int getClothDesignTile(int clothIndex) {
         return vehicleData.getClothDesignTiles()[clothIndex];
     }
@@ -138,11 +127,6 @@ public class VehicleHandle extends HandlePackage {
         return getPart(vehicleData.getEnvelopePart());
     }
 
-    // True when the vehicle is steered from a powered console rather than a wheel
-    public boolean hasConsole() {
-        return hasHelm() && getHelm().getRole() == VehiclePartRole.CONSOLE;
-    }
-
     public SubVoxelGridStruct getSolidGrid() {
         return vehicleData.getSolidGrid();
     }
@@ -151,7 +135,6 @@ public class VehicleHandle extends HandlePackage {
         return vehicleData.getClimbZones().size() / EngineSetting.BOX_INT_STRIDE;
     }
 
-    // One bound of a climb zone: 0 to 2 its minimum on x, y and z in model sub-voxels, 3 to 5 its maximum
     public int getClimbZoneBound(int zoneIndex, int bound) {
         return vehicleData.getClimbZones().getInt(zoneIndex * EngineSetting.BOX_INT_STRIDE + bound);
     }

@@ -2,19 +2,21 @@ package application.runtime.menueventsmanager.menus.dialogue;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
 import application.bootstrap.entitypipeline.npc.NpcTableStruct;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -73,7 +75,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private DialogueManager dialogueManager;
 
     // Talk
-    private DialogueExchangeStruct exchange;
+    private DialogueExchangeInstance exchange;
     private int partner;
     private EntityInstance partnerEntity;
     private MenuInstance talkMenu;
@@ -235,7 +237,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         refreshOffer();
 
         if (listened == null) {
-            showSaid(resident, EngineSetting.DIALOGUE_TEXT_NONE);
+            showSaid(resident, DialogueSetting.DIALOGUE_TEXT_NONE);
             refreshHeard();
             return;
         }
@@ -339,7 +341,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         for (int i = 0; i < text.length(); i++)
             if (typed.length() < RuntimeSetting.DIALOGUE_TYPED_MAX_LENGTH
-                    && EngineSetting.FONT_DEFAULT_CHARSET.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
+                    && MenuSetting.FONT_DEFAULT_CHARSET.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
                 typed.append(text.charAt(i));
 
         this.listing = false;
@@ -362,7 +364,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
         return answerRevision;
     }
 
-    public DialogueExchangeStruct getExchange() {
+    public DialogueExchangeInstance getExchange() {
         return exchange;
     }
 
@@ -442,7 +444,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
 
         if (talkMenu == null || ended || !closeArmed || linePending
                 || typed.length() >= RuntimeSetting.DIALOGUE_TYPED_MAX_LENGTH
-                || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
+                || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         this.listing = false;
@@ -720,7 +722,7 @@ public class DialogueBranch extends BranchPackage implements InputListener {
     private String resolveName(int speaker) {
         return speaker != EntitySetting.NPC_TABLE_SLOT_NONE
                 ? residents.getEntityInstance(speaker).getDispositionHandle().getName()
-                : EngineSetting.DIALOGUE_TEXT_NONE;
+                : DialogueSetting.DIALOGUE_TEXT_NONE;
     }
 
     private void setText(int entryPoint, String text) {

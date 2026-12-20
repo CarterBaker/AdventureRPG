@@ -194,10 +194,6 @@ public class ProgressionManager extends ManagerPackage {
         return experienceBranch.toWindow(level);
     }
 
-    public int getWieldLevel(int level) {
-        return experienceBranch.toWieldLevel(level);
-    }
-
     public int getRequiredLevel(int itemLevel) {
         return experienceBranch.toRequiredLevel(itemLevel);
     }
@@ -211,10 +207,6 @@ public class ProgressionManager extends ManagerPackage {
         ProgressionHandle progressionHandle = entityInstance.getProgressionHandle();
 
         return progressionHandle.getProgress() * experienceBranch.toLevelExperience(progressionHandle.getLevel());
-    }
-
-    public void awardExperience(EntityInstance entityInstance, double experience) {
-        experienceBranch.award(entityInstance, experience);
     }
 
     public void recordKill(EntityInstance killerEntityInstance, EntityInstance victimEntityInstance) {
@@ -249,19 +241,11 @@ public class ProgressionManager extends ManagerPackage {
         proficiencyBranch.practiceSkill(entityInstance, proficiencyBranch.resolveHeldSkillID(entityInstance), amount);
     }
 
-    public void practiceTrade(EntityInstance entityInstance, short tradeID, float amount) {
-        proficiencyBranch.learnTrade(entityInstance, tradeID, amount, true);
-    }
-
     public float getEffectiveSkill(EntityInstance entityInstance, short skillID) {
         return proficiencyBranch.resolveEffectiveSkill(entityInstance, skillID);
     }
 
     // Conduct \\
-
-    public void performDeed(EntityInstance entityInstance, short deedID, float magnitude) {
-        conductBranch.perform(entityInstance, deedID, magnitude, entityInstance.getLevel());
-    }
 
     public void shiftAffinity(EntityInstance entityInstance, EntityInstance otherEntityInstance, float amount) {
         conductBranch.shiftAffinity(entityInstance, otherEntityInstance, amount);
@@ -287,10 +271,6 @@ public class ProgressionManager extends ManagerPackage {
 
     public boolean switchProfession(EntityInstance entityInstance, short professionID) {
         return careerBranch.switchTo(entityInstance, professionID);
-    }
-
-    public void grantProfession(EntityInstance entityInstance, short professionID) {
-        careerBranch.grant(entityInstance, professionID);
     }
 
     public boolean isRequirementMet(
@@ -363,10 +343,6 @@ public class ProgressionManager extends ManagerPackage {
 
     public float getItemStat(ItemInstance itemInstance, short statID, int level) {
         return gearBranch.resolveItemStat(itemInstance, statID, level);
-    }
-
-    public float getConditionFactor(ItemInstance itemInstance) {
-        return gearBranch.resolveConditionFactor(itemInstance);
     }
 
     public boolean canWield(EntityInstance entityInstance, ItemInstance itemInstance) {

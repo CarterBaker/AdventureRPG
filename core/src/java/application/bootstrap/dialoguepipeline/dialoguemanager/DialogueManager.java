@@ -2,14 +2,15 @@ package application.bootstrap.dialoguepipeline.dialoguemanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueOfferStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueWeightStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueOfferStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueWeightStruct;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.progression.DispositionHandle;
 import engine.root.EngineSetting;
@@ -22,36 +23,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class DialogueManager extends ManagerPackage {
 
     /*
-     * The one way a being is talked to. converse() takes one exchange through
-     * a turn: DialogueUnderstandBranch works out what its heard sentence
-     * meant, DialogueRespondBranch lets that land on the being and chooses
-     * what it answers with, and DialogueWordingBranch puts the answer into
-     * words. Each is led by a small learned model, a table of weights over
-     * hashed features, held here. Nothing of a model is ever stored: every
-     * boot DialogueLearnBranch builds all three from the content and the
-     * lessons, the judged turns kept under the lesson directory, so the
-     * models always match the dictionary and the replies as they stand.
-     * judge() records a verdict on the turn an exchange just held as a
-     * lesson and teaches it at once, saveLessons() writes the lessons the
-     * trainer recorded back to its file, and retrain() rebuilds the models
-     * from everything. A talk with a living being goes through the
-     * converse() that names it and whoever speaks: DialogueBeingBranch copies
-     * the being into the exchange, and what the turn moved in it is written
-     * back. answerAgain() puts the being back as it stood before the last
-     * turn and answers what it heard once more, the replies turned down on
-     * that turn barred, for the trainer to judge each answer until one
-     * stands. react() holds a turn on an event intent rather than on words —
-     * a being seen, struck or listened in on, or one opening a chat on a topic
-     * drawTopic() chose from those it knows — so barks and chatter between
-     * beings are answered and worded exactly as talk is. offer() lists the
-     * quick replies a speaker may say next instead of typing.
-     * drawTraits() draws the traits a being of an identity is made with, a
-     * child keeping some of its parent's, disposeBeing() gives a being those
-     * traits, its name and resting moods as it enters the world,
-     * relateBeings() binds two of them, and callBeing() has one call another
-     * by the name it gave. Turns are
-     * answered on the main thread; a turn costs microseconds and allocates
-     * only the words it reads.
+     * The one way a being is talked to. converse() takes one exchange through a turn: DialogueUnderstandBranch works
+     * out what its heard sentence meant, DialogueRespondBranch lets that land on the being and chooses what it answers
+     * with, and DialogueWordingBranch puts the answer into words. Each is led by a small learned model, a table of
+     * weights over hashed features, held here. Nothing of a model is ever stored: every boot DialogueLearnBranch builds
+     * all three from the content and the lessons, the judged turns kept under the lesson directory, so the models
+     * always match the dictionary and the replies as they stand. judge() records a verdict on the turn an exchange just
+     * held as a lesson and teaches it at once, saveLessons() writes the lessons the trainer recorded back to its file,
+     * and retrain() rebuilds the models from everything. A talk with a living being goes through the converse() that
+     * names it and whoever speaks: DialogueBeingBranch copies the being into the exchange, and what the turn moved in
+     * it is written back. answerAgain() puts the being back as it stood before the last turn and answers what it heard
+     * once more, the replies turned down on that turn barred, for the trainer to judge each answer until one stands.
+     * react() holds a turn on an event intent rather than on words — a being seen, struck or listened in on, or one
+     * opening a chat on a topic drawTopic() chose from those it knows — so barks and chatter between beings are
+     * answered and worded exactly as talk is. offer() lists the quick replies a speaker may say next instead of typing.
+     * drawTraits() draws the traits a being of an identity is made with, a child keeping some of its parent's,
+     * disposeBeing() gives a being those traits, its name and resting moods as it enters the world, relateBeings()
+     * binds two of them, and callBeing() has one call another by the name it gave. Turns are answered on the main
+     * thread; a turn costs microseconds and allocates only the words it reads.
      */
 
     // Internal
@@ -69,14 +58,14 @@ public class DialogueManager extends ManagerPackage {
     private DialogueOfferBranch dialogueOfferBranch;
 
     // Models
-    private DialogueWeightStruct understandingWeights;
-    private DialogueWeightStruct responseWeights;
-    private DialogueWeightStruct wordingWeights;
+    private DialogueWeightStruct understandingWeightsDialogueWeightStruct;
+    private DialogueWeightStruct responseWeightsDialogueWeightStruct;
+    private DialogueWeightStruct wordingWeightsDialogueWeightStruct;
 
     // Lessons
     private ObjectArrayList<LessonStruct> lessons;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -110,107 +99,109 @@ public class DialogueManager extends ManagerPackage {
         internalLoader.requestAll();
 
         // Models
-        this.understandingWeights = new DialogueWeightStruct(
-                EngineSetting.DIALOGUE_UNDERSTANDING_BUCKETS, intentManager.getIntentIDCount());
-        this.responseWeights = new DialogueWeightStruct(
-                EngineSetting.DIALOGUE_RESPONSE_BUCKETS, replyManager.getReplyIDCount());
-        this.wordingWeights = new DialogueWeightStruct(EngineSetting.DIALOGUE_WORDING_BUCKETS, 1);
+        this.understandingWeightsDialogueWeightStruct = new DialogueWeightStruct(
+                DialogueSetting.DIALOGUE_UNDERSTANDING_BUCKETS, intentManager.getIntentIDCount());
+        this.responseWeightsDialogueWeightStruct = new DialogueWeightStruct(
+                DialogueSetting.DIALOGUE_RESPONSE_BUCKETS, replyManager.getReplyIDCount());
+        this.wordingWeightsDialogueWeightStruct = new DialogueWeightStruct(DialogueSetting.DIALOGUE_WORDING_BUCKETS, 1);
     }
 
     // Management \\
 
-    void addLesson(LessonStruct lesson) {
-        lessons.add(lesson);
+    void addLesson(LessonStruct lessonStruct) {
+        lessons.add(lessonStruct);
     }
 
     // Talk \\
 
-    // An exchange sized for the content as it loaded, for whoever holds a talk to keep
-    public DialogueExchangeStruct createExchange() {
-        return new DialogueExchangeStruct(moodManager.getMoodIDCount(), replyManager.getReplyIDCount());
+    public DialogueExchangeInstance createExchange() {
+
+        DialogueExchangeInstance dialogueExchangeInstance = create(DialogueExchangeInstance.class);
+
+        dialogueExchangeInstance.constructor(moodManager.getMoodIDCount(), replyManager.getReplyIDCount());
+
+        return dialogueExchangeInstance;
     }
 
-    // One turn: what the exchange heard is understood, answered and worded, and its profile is left as the turn
-    // moved it
-    public void converse(DialogueExchangeStruct exchange) {
-        exchange.countTurn();
-        answer(exchange);
+    public void converse(DialogueExchangeInstance dialogueExchangeInstance) {
+
+        dialogueExchangeInstance.countTurn();
+        answer(dialogueExchangeInstance);
     }
 
-    // One turn with a living being: the listener is read as it stands toward the speaker, the turn is held, and
-    // the regard and moods it moved are written back to the listener
-    public void converse(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
-        dialogueBeingBranch.read(exchange, listener, speaker);
-        dialogueBeingBranch.keep(exchange, listener, speaker);
-        converse(exchange);
-        dialogueBeingBranch.write(exchange, listener, speaker);
+    public void converse(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance) {
+
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueBeingBranch.keep(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        converse(dialogueExchangeInstance);
+        dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
     }
 
-    // The last turn with a living being held again: the listener is put back as it stood before it and answers the
-    // same words once more, never with a reply barred on that turn — false when the talk has held no such turn
-    public boolean answerAgain(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
+    public boolean answerAgain(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance) {
 
-        if (!exchange.isKept())
+        if (!dialogueExchangeInstance.isKept())
             return false;
 
-        dialogueBeingBranch.restore(exchange, listener, speaker);
-        dialogueBeingBranch.read(exchange, listener, speaker);
-        answer(exchange);
-        dialogueBeingBranch.write(exchange, listener, speaker);
+        dialogueBeingBranch.restore(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        answer(dialogueExchangeInstance);
+        dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
 
         return true;
     }
 
-    // One turn on an event: the listener takes the event intent as surely meant, on the topic when one is given, and
-    // answers it as it would anything said, the regard and moods it moved written back
     public void react(
-            DialogueExchangeStruct exchange,
-            EntityInstance listener,
-            EntityInstance speaker,
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance,
             short intentID,
             short topicID) {
 
-        dialogueBeingBranch.read(exchange, listener, speaker);
-        exchange.countTurn();
-        exchange.beginTurn();
-        dialogueUnderstandBranch.sense(exchange, intentID, topicID);
-        dialogueRespondBranch.respond(exchange);
-        dialogueWordingBranch.word(exchange);
-        dialogueBeingBranch.write(exchange, listener, speaker);
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueExchangeInstance.countTurn();
+        dialogueExchangeInstance.beginTurn();
+        dialogueUnderstandBranch.sense(dialogueExchangeInstance, intentID, topicID);
+        dialogueRespondBranch.respond(dialogueExchangeInstance);
+        dialogueWordingBranch.word(dialogueExchangeInstance);
+        dialogueBeingBranch.write(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
     }
 
-    // A topic the listener knows enough to speak of to the speaker, drawn evenly by the exchange's rolls, none when
-    // it knows none
-    public short drawTopic(DialogueExchangeStruct exchange, EntityInstance listener, EntityInstance speaker) {
-        dialogueBeingBranch.read(exchange, listener, speaker);
-        return dialogueRespondBranch.drawTopic(exchange);
+    public short drawTopic(
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance) {
+
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+
+        return dialogueRespondBranch.drawTopic(dialogueExchangeInstance);
     }
 
-    // The quick replies the speaker may say to the listener next, as the talk now stands, the best first: the
-    // listener is read as it stands toward the speaker and every line the settings leave on is weighed
     public void offer(
-            DialogueExchangeStruct exchange,
-            EntityInstance listener,
-            EntityInstance speaker,
-            DialogueOfferStruct offer) {
-        dialogueBeingBranch.read(exchange, listener, speaker);
-        dialogueOfferBranch.offer(exchange, offer);
+            DialogueExchangeInstance dialogueExchangeInstance,
+            EntityInstance listenerEntityInstance,
+            EntityInstance speakerEntityInstance,
+            DialogueOfferStruct dialogueOfferStruct) {
+
+        dialogueBeingBranch.read(dialogueExchangeInstance, listenerEntityInstance, speakerEntityInstance);
+        dialogueOfferBranch.offer(dialogueExchangeInstance, dialogueOfferStruct);
     }
 
-    // What the exchange heard understood, answered and worded, the turn's working begun afresh
-    private void answer(DialogueExchangeStruct exchange) {
+    private void answer(DialogueExchangeInstance dialogueExchangeInstance) {
 
-        exchange.beginTurn();
-        dialogueUnderstandBranch.hear(exchange);
-        dialogueRespondBranch.respond(exchange);
-        dialogueWordingBranch.word(exchange);
+        dialogueExchangeInstance.beginTurn();
+        dialogueUnderstandBranch.hear(dialogueExchangeInstance);
+        dialogueRespondBranch.respond(dialogueExchangeInstance);
+        dialogueWordingBranch.word(dialogueExchangeInstance);
     }
 
     // Beings \\
 
-    // The traits a being of an identity is made with written into the drawn array, answering how many: those it
-    // always has, each of its parent's its pool holds that it keeps by a draw, and as many more drawn from the pool
-    // as it draws — the parent's count 0 for a being that takes after none
     public int drawTraits(
             short[] traitIDs,
             short[] traitPoolIDs,
@@ -223,51 +214,41 @@ public class DialogueManager extends ManagerPackage {
                 traitIDs, traitPoolIDs, traitDraws, identity, parentTraitIDs, parentTraitCount, drawn);
     }
 
-    // A being given its nature as it enters the world: the traits drawn for it, a name drawn by its identity and its
-    // moods at rest
-    public void disposeBeing(EntityInstance entity, short[] traitIDs, int traitCount, long identity) {
-        dialogueBeingBranch.dispose(entity, traitIDs, traitCount, identity);
+    public void disposeBeing(EntityInstance entityInstance, short[] traitIDs, int traitCount, long identity) {
+        dialogueBeingBranch.dispose(entityInstance, traitIDs, traitCount, identity);
     }
 
-    // The name a being goes by in talk, a player's being its character's
-    public void nameBeing(EntityInstance entity, String name) {
-        entity.getDispositionHandle().setName(name);
+    public void nameBeing(EntityInstance entityInstance, String name) {
+        entityInstance.getDispositionHandle().setName(name);
     }
 
-    // The other becomes the relation to the being, and the being the relation's inverse to the other
-    public void relateBeings(EntityInstance entity, EntityInstance other, short relationID) {
-        dialogueBeingBranch.relate(entity, other, relationID);
+    public void relateBeings(EntityInstance entityInstance, EntityInstance otherEntityInstance, short relationID) {
+        dialogueBeingBranch.relate(entityInstance, otherEntityInstance, relationID);
     }
 
-    // The being calls the other by the name it gave from now on, whatever its regard or bond would call it
-    public void callBeing(EntityInstance entity, EntityInstance other, CharSequence name) {
-        dialogueBeingBranch.call(entity, other, name);
+    public void callBeing(EntityInstance entityInstance, EntityInstance otherEntityInstance, CharSequence name) {
+        dialogueBeingBranch.call(entityInstance, otherEntityInstance, name);
     }
 
-    // How readily a being speaks up unasked, a greeting or a chat: every trait it holds scaling it in turn
-    public float resolveSociability(EntityInstance entity) {
+    public float resolveSociability(EntityInstance entityInstance) {
 
-        DispositionHandle disposition = entity.getDispositionHandle();
+        DispositionHandle dispositionHandle = entityInstance.getDispositionHandle();
         float sociability = 1f;
 
-        for (int i = 0; i < disposition.getTraitCount(); i++)
-            sociability *= traitManager.getTraitHandleFromTraitID(disposition.getTraitID(i)).getSociability();
+        for (int i = 0; i < dispositionHandle.getTraitCount(); i++)
+            sociability *= traitManager.getTraitHandleFromTraitID(dispositionHandle.getTraitID(i)).getSociability();
 
         return sociability;
     }
 
-    // A being calls another, by identity, by the name it asked for, as play last left it
-    public void recallCalledName(EntityInstance entity, long otherIdentity, String name) {
-        entity.getDispositionHandle().call(otherIdentity, name);
+    public void recallCalledName(EntityInstance entityInstance, long otherIdentity, String name) {
+        entityInstance.getDispositionHandle().call(otherIdentity, name);
     }
 
     // Lessons \\
 
-    // A verdict on the turn the exchange just held, worth what it says to each model, kept as a lesson and taught
-    // at once. The intent is what the sentence truly meant, the better reply the one that should have been given,
-    // the reserved ID when none is named
     public LessonStruct judge(
-            DialogueExchangeStruct exchange,
+            DialogueExchangeInstance dialogueExchangeInstance,
             String verdictName,
             float understanding,
             float response,
@@ -275,16 +256,15 @@ public class DialogueManager extends ManagerPackage {
             short intentID,
             short betterReplyID) {
 
-        LessonStruct lesson = dialogueLearnBranch.record(
-                exchange, verdictName, understanding, response, wording, intentID, betterReplyID);
+        LessonStruct lessonStruct = dialogueLearnBranch.record(
+                dialogueExchangeInstance, verdictName, understanding, response, wording, intentID, betterReplyID);
 
-        lessons.add(lesson);
-        dialogueLearnBranch.learn(lesson);
+        lessons.add(lessonStruct);
+        dialogueLearnBranch.learn(lessonStruct);
 
-        return lesson;
+        return lessonStruct;
     }
 
-    // The newest lesson taken back, the models rebuilt without it — false when no recorded lesson is left
     public boolean forgetLesson() {
 
         if (lessons.isEmpty() || !lessons.get(lessons.size() - 1).isRecorded())
@@ -296,7 +276,6 @@ public class DialogueManager extends ManagerPackage {
         return true;
     }
 
-    // Every lesson the trainer recorded written to its file, true when the file was written
     public boolean saveLessons() {
 
         ArpgObjectStruct rootArpg = new ArpgObjectStruct();
@@ -306,10 +285,10 @@ public class DialogueManager extends ManagerPackage {
             if (lessons.get(i).isRecorded())
                 lessonArray.add(lessons.get(i).toArpg());
 
-        rootArpg.add("lessons", lessonArray);
+        rootArpg.add(DialogueSetting.DIALOGUE_KEY_LESSONS, lessonArray);
 
         return ArpgUtility.tryWriteObject(
-                ArpgUtility.resolveFile(new File(EngineSetting.LESSON_PATH), EngineSetting.DIALOGUE_LESSON_FILE),
+                ArpgUtility.resolveFile(new File(EngineSetting.LESSON_PATH), DialogueSetting.DIALOGUE_LESSON_FILE),
                 rootArpg);
     }
 
@@ -320,18 +299,17 @@ public class DialogueManager extends ManagerPackage {
     // Models \\
 
     DialogueWeightStruct getUnderstandingWeights() {
-        return understandingWeights;
+        return understandingWeightsDialogueWeightStruct;
     }
 
     DialogueWeightStruct getResponseWeights() {
-        return responseWeights;
+        return responseWeightsDialogueWeightStruct;
     }
 
     DialogueWeightStruct getWordingWeights() {
-        return wordingWeights;
+        return wordingWeightsDialogueWeightStruct;
     }
 
-    // The stable number the models weigh a mood by, 0 for the reserved ID — calm
     int resolveMoodSeed(short moodID) {
         return moodID == EngineSetting.REGISTRY_RESERVED_ID
                 ? 0

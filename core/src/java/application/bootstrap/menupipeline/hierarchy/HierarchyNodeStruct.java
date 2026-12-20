@@ -6,11 +6,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class HierarchyNodeStruct extends StructPackage {
 
     /*
-     * One entry in a hierarchy tree. The node key is the provider's identity for
-     * the entry, handed back on click and used to remember expansion, so it must
-     * stay stable across rebuilds. Every node starts collapsed; panels only
-     * remember the nodes a user has expanded. A node a
-     * provider marks as holding a problem is drawn in the danger color.
+     * One entry in a hierarchy tree. The node key is the provider's identity for the entry, handed back on click and
+     * used to remember expansion, so it must stay stable across rebuilds. Every node starts collapsed; panels only
+     * remember the nodes a user has expanded. A node a provider marks as holding a problem is drawn in the danger
+     * color.
      */
 
     // Identity
@@ -41,11 +40,9 @@ public class HierarchyNodeStruct extends StructPackage {
 
     // Tree \\
 
-    public void addChild(HierarchyNodeStruct child) {
-        children.add(child);
+    public void addChild(HierarchyNodeStruct childHierarchyNodeStruct) {
+        children.add(childHierarchyNodeStruct);
     }
-
-    // State \
 
     public void markProblem() {
         this.problem = true;

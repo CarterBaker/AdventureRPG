@@ -2,7 +2,7 @@ package editor.bootstrap.stamppipeline.stampmanager;
 
 import java.io.File;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.stamppipeline.StampSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -22,14 +22,14 @@ class StampLoader extends LoaderPackage {
     // Internal
     private File root;
     private StampManager stampManager;
-    private StampBuilder internalBuilder;
+    private StampBuilder stampBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EditorSetting.STAMP_PATH);
+        this.root = new File(StampSetting.STAMP_PATH);
 
         FileUtility.verifyDirectory(root, "Stamp directory not found: " + root.getAbsolutePath());
 
@@ -41,7 +41,7 @@ class StampLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(StampBuilder.class);
+        this.stampBuilder = create(StampBuilder.class);
     }
 
     @Override
@@ -57,6 +57,6 @@ class StampLoader extends LoaderPackage {
     }
 
     void build(String stampName, ArpgObjectStruct stampArpg) {
-        stampManager.addStampData(internalBuilder.build(stampName, stampArpg));
+        stampManager.addStampData(stampBuilder.build(stampName, stampArpg));
     }
 }

@@ -78,10 +78,6 @@ public class ToolTypeManager extends ManagerPackage {
         return toolTypeHandle;
     }
 
-    public ToolTypeHandle getToolTypeHandleFromToolTypeName(String toolTypeName) {
-        return getToolTypeHandleFromToolTypeID(getToolTypeIDFromToolTypeName(toolTypeName));
-    }
-
     public void request(String toolTypeName) {
         ((ToolTypeLoader) internalLoader).request(toolTypeName);
     }

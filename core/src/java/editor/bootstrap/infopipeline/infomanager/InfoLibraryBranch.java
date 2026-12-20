@@ -20,11 +20,26 @@ class InfoLibraryBranch extends BranchPackage {
      * reported and left out rather than opened.
      */
 
+    // Load \\
+
+    ArpgObjectStruct load(InfoSchemaHandle infoSchemaHandle, String definitionName) {
+
+        File file = getFile(infoSchemaHandle, definitionName);
+        ArpgObjectStruct root = ArpgUtility.tryLoadObject(file);
+
+        if (root == null)
+            errorLog("Info schema '" + infoSchemaHandle.getSchemaName()
+                    + "' skipped a file that is not an ARPG object: "
+                    + file.getAbsolutePath());
+
+        return root;
+    }
+
     // Scan \\
 
-    ObjectArrayList<String> scanDefinitionNames(InfoSchemaHandle schema) {
+    ObjectArrayList<String> scanDefinitionNames(InfoSchemaHandle infoSchemaHandle) {
 
-        File root = new File(schema.getDirectory());
+        File root = new File(infoSchemaHandle.getDirectory());
         ObjectArrayList<String> definitionNames = new ObjectArrayList<>();
 
         if (!root.isDirectory())
@@ -36,36 +51,23 @@ class InfoLibraryBranch extends BranchPackage {
             definitionNames.add(FileUtility.getPathWithFileNameWithoutExtension(root, files.get(i)));
 
         definitionNames.sort(String.CASE_INSENSITIVE_ORDER);
+
         return definitionNames;
-    }
-
-    // Load \\
-
-    ArpgObjectStruct load(InfoSchemaHandle schema, String definitionName) {
-
-        File file = getFile(schema, definitionName);
-        ArpgObjectStruct root = ArpgUtility.tryLoadObject(file);
-
-        if (root == null)
-            errorLog("Info schema '" + schema.getSchemaName() + "' skipped a file that is not an ARPG object: "
-                    + file.getAbsolutePath());
-
-        return root;
     }
 
     // Save \\
 
-    void save(InfoDocumentInstance document) {
+    void save(InfoDocumentInstance infoDocumentInstance) {
         ArpgUtility.writeObject(
-                getFile(document.getSchema(), document.getDefinitionName()),
-                document.getRoot());
+                getFile(infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName()),
+                infoDocumentInstance.getRoot());
     }
 
     // Delete \\
 
-    void delete(InfoDocumentInstance document) {
+    void delete(InfoDocumentInstance infoDocumentInstance) {
 
-        File file = getFile(document.getSchema(), document.getDefinitionName());
+        File file = getFile(infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName());
 
         if (file.isFile() && !file.delete())
             throwException("Failed to delete info file: " + file.getAbsolutePath());
@@ -73,11 +75,11 @@ class InfoLibraryBranch extends BranchPackage {
 
     // Utility \\
 
-    boolean exists(InfoSchemaHandle schema, String definitionName) {
-        return getFile(schema, definitionName).exists();
+    boolean exists(InfoSchemaHandle infoSchemaHandle, String definitionName) {
+        return getFile(infoSchemaHandle, definitionName).exists();
     }
 
-    File getFile(InfoSchemaHandle schema, String definitionName) {
-        return ArpgUtility.resolveFile(new File(schema.getDirectory()), definitionName);
+    File getFile(InfoSchemaHandle infoSchemaHandle, String definitionName) {
+        return ArpgUtility.resolveFile(new File(infoSchemaHandle.getDirectory()), definitionName);
     }
 }

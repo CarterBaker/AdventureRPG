@@ -5,13 +5,14 @@ import java.util.Objects;
 import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.propertiespipeline.util.PlannerFieldUtility;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerNode;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePlannerParameter;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -48,14 +49,14 @@ public class TreeViewerManager extends ManagerPackage {
     private long seed;
     private float age;
     private int sharedLevel;
-    private TreeImpostorStruct shownImpostor;
+    private TreeImpostorStruct shownTreeImpostorStruct;
     private boolean previewStale;
 
     // Status
     private String statusMessage;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -71,12 +72,13 @@ public class TreeViewerManager extends ManagerPackage {
         this.shownInfoRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Preview
-        this.seed = EditorSetting.TREE_VIEWER_FIRST_SEED;
-        this.age = EditorSetting.TREE_VIEWER_AGE_DEFAULT;
+        this.seed = TreeViewerSetting.TREE_VIEWER_FIRST_SEED;
+        this.age = TreeViewerSetting.TREE_VIEWER_AGE_DEFAULT;
     }
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.treeManager = get(TreeManager.class);
     }
@@ -87,9 +89,9 @@ public class TreeViewerManager extends ManagerPackage {
         this.sharedLevel = internal.settings.treeSharedLevel;
 
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_TREES, entry -> applySelection(entry.getEntryName()));
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_TREES, entry -> applyChange(entry.getEntryName()));
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_TREES, entry -> applyDelete(entry.getEntryName()));
+                InfoSetting.INFO_SCHEMA_TREES, entry -> applySelection(entry.getEntryName()));
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_TREES, entry -> applyChange(entry.getEntryName()));
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_TREES, entry -> applyDelete(entry.getEntryName()));
     }
 
     // Update \\
@@ -103,10 +105,10 @@ public class TreeViewerManager extends ManagerPackage {
         }
 
         TreeHandle treeHandle = treeName != null ? treeManager.findTreeHandle(treeName) : null;
-        TreeImpostorStruct impostor = treeHandle != null ? treeHandle.getImpostor() : null;
+        TreeImpostorStruct treeImpostorStruct = treeHandle != null ? treeHandle.getImpostor() : null;
 
-        if (impostor != shownImpostor) {
-            shownImpostor = impostor;
+        if (treeImpostorStruct != shownTreeImpostorStruct) {
+            shownTreeImpostorStruct = treeImpostorStruct;
             previewStale = true;
             notifyChanged();
         }
@@ -127,10 +129,9 @@ public class TreeViewerManager extends ManagerPackage {
 
     // Catalogue \\
 
-    // Every tree species the Info files hold, by name, the revision moving only when the names do
     private void refreshCatalogue() {
 
-        ObjectArrayList<InfoEntryStruct> entries = infoManager.getEntries(EditorSetting.INFO_SCHEMA_TREES);
+        ObjectArrayList<InfoEntryStruct> entries = infoManager.getEntries(InfoSetting.INFO_SCHEMA_TREES);
         ObjectArrayList<String> names = new ObjectArrayList<>(entries.size());
 
         for (int i = 0; i < entries.size(); i++)
@@ -145,10 +146,9 @@ public class TreeViewerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // Every species to pick, the one picked selected
     public void buildTreeRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.TREE_PLANNER_PALETTE_HEADER));
+        rows.add(CharacterViewRowStruct.header(TreeViewerSetting.TREE_PLANNER_PALETTE_HEADER));
 
         for (int i = 0; i < treeNames.size(); i++) {
 
@@ -160,10 +160,9 @@ public class TreeViewerManager extends ManagerPackage {
 
     // Selection \\
 
-    // A species picked in the Palette tab, opened in the Hierarchy and the Info Panel alike
     public void selectTree(String selectedName) {
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_TREES, selectedName, selectedName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_TREES, selectedName, selectedName);
         applySelection(selectedName);
     }
 
@@ -202,24 +201,23 @@ public class TreeViewerManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // The selected species opened in the Hierarchy and Info Panel, so their tree tools work on it; false with none
     public boolean focusTree() {
 
         if (treeName == null) {
-            setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_NO_TREE);
+            setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return false;
         }
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_TREES, treeName, treeName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_TREES, treeName, treeName);
+
         return true;
     }
 
     // Fields \\
 
-    // The picked node's fields, a choice stepped round its names and a number slid across its bounds
     public void buildFieldRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        rows.add(CharacterViewRowStruct.header(node.displayName + EditorSetting.TREE_PLANNER_FIELDS_SUFFIX));
+        rows.add(CharacterViewRowStruct.header(node.displayName + TreeViewerSetting.TREE_PLANNER_FIELDS_SUFFIX));
 
         if (treeName == null)
             return;
@@ -233,21 +231,20 @@ public class TreeViewerManager extends ManagerPackage {
             if (parameter.node != node)
                 continue;
 
-            rows.add(PlannerFieldUtility.toRow(infoManager, EditorSetting.INFO_SCHEMA_TREES, treeName, parameter));
+            rows.add(PlannerFieldUtility.toRow(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter));
         }
     }
 
-    // A field moved a whole number of its steps, a choice round its names
     public void stepField(String key, int steps) {
 
         TreePlannerParameter parameter = TreePlannerParameter.valueOf(key);
 
-        if (!PlannerFieldUtility.step(infoManager, EditorSetting.INFO_SCHEMA_TREES, treeName, parameter, steps)) {
-            setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_NO_TREE);
+        if (!PlannerFieldUtility.step(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter, steps)) {
+            setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
 
-        setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
+        setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
     }
 
     public String getFieldText(String key) {
@@ -258,7 +255,6 @@ public class TreeViewerManager extends ManagerPackage {
         return TreePlannerParameter.valueOf(key).choices == null && PlannerFieldUtility.parse(text) != null;
     }
 
-    // A field set to a value typed, held within its bounds
     public void setField(String key, String text) {
 
         TreePlannerParameter parameter = TreePlannerParameter.valueOf(key);
@@ -267,27 +263,25 @@ public class TreeViewerManager extends ManagerPackage {
         if (value == null)
             return;
 
-        if (!PlannerFieldUtility.set(infoManager, EditorSetting.INFO_SCHEMA_TREES, treeName, parameter, value)) {
-            setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_NO_TREE);
+        if (!PlannerFieldUtility.set(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter, value)) {
+            setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
 
-        setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
+        setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_SET + parameter.label + " " + formatValue(parameter));
     }
 
-    // A field's value as the tree tabs show it
     public String formatValue(TreePlannerParameter parameter) {
-        return PlannerFieldUtility.format(infoManager, EditorSetting.INFO_SCHEMA_TREES, treeName, parameter);
+        return PlannerFieldUtility.format(infoManager, InfoSetting.INFO_SCHEMA_TREES, treeName, parameter);
     }
 
     // Actions \\
 
-    // A Tools tab action of the Tree Viewer run by its key
     public void act(String actionKey) {
         switch (actionKey) {
-            case EditorSetting.TREE_VIEWER_KEY_RESEED -> reseed();
-            case EditorSetting.TREE_VIEWER_KEY_YOUNGER -> stepAge(EditorSetting.TREE_VIEWER_STEP_DOWN);
-            case EditorSetting.TREE_VIEWER_KEY_OLDER -> stepAge(EditorSetting.TREE_VIEWER_STEP_UP);
+            case TreeViewerSetting.TREE_VIEWER_KEY_RESEED -> reseed();
+            case TreeViewerSetting.TREE_VIEWER_KEY_YOUNGER -> stepAge(TreeViewerSetting.TREE_VIEWER_STEP_DOWN);
+            case TreeViewerSetting.TREE_VIEWER_KEY_OLDER -> stepAge(TreeViewerSetting.TREE_VIEWER_STEP_UP);
             default -> {
             }
         }
@@ -297,18 +291,17 @@ public class TreeViewerManager extends ManagerPackage {
 
         seed++;
         previewStale = true;
-        setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_RESEEDED);
+        setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_RESEEDED);
     }
 
-    // The preview's tree grown one step younger or older, never past full grown nor down to a seed
     private void stepAge(int direction) {
 
         age = Math.clamp(
-                age + EditorSetting.TREE_VIEWER_AGE_STEP * direction,
-                EditorSetting.TREE_VIEWER_AGE_MIN,
-                EditorSetting.TREE_VIEWER_AGE_DEFAULT);
+                age + TreeViewerSetting.TREE_VIEWER_AGE_STEP * direction,
+                TreeViewerSetting.TREE_VIEWER_AGE_MIN,
+                TreeViewerSetting.TREE_VIEWER_AGE_DEFAULT);
         previewStale = true;
-        setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_AGED);
+        setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_AGED);
     }
 
     // File \\
@@ -316,13 +309,13 @@ public class TreeViewerManager extends ManagerPackage {
     public void save() {
 
         if (!hasTree()) {
-            setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_NO_TREE);
+            setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
 
-        String message = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_TREES, treeName)
-                ? EditorSetting.TREE_VIEWER_MESSAGE_SAVED
-                : EditorSetting.TREE_VIEWER_MESSAGE_SAVE_FAILED;
+        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_TREES, treeName)
+                ? TreeViewerSetting.TREE_VIEWER_MESSAGE_SAVED
+                : TreeViewerSetting.TREE_VIEWER_MESSAGE_SAVE_FAILED;
 
         setStatusMessage(message + treeName);
     }
@@ -330,17 +323,17 @@ public class TreeViewerManager extends ManagerPackage {
     public void revert() {
 
         if (!hasTree()) {
-            setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_NO_TREE);
+            setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_NO_TREE);
             return;
         }
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_TREES, treeName);
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_TREES, treeName);
         previewStale = true;
-        setStatusMessage(EditorSetting.TREE_VIEWER_MESSAGE_REVERTED + treeName);
+        setStatusMessage(TreeViewerSetting.TREE_VIEWER_MESSAGE_REVERTED + treeName);
     }
 
     private boolean hasTree() {
-        return treeName != null && infoManager.hasDocument(EditorSetting.INFO_SCHEMA_TREES, treeName);
+        return treeName != null && infoManager.hasDocument(InfoSetting.INFO_SCHEMA_TREES, treeName);
     }
 
     // Status \\
@@ -353,6 +346,28 @@ public class TreeViewerManager extends ManagerPackage {
 
         this.statusMessage = statusMessage;
         notifyChanged();
+    }
+
+    // Preview \\
+
+    public TreePreviewLayerStruct getPreviewLayer(int layer) {
+        return treePreviewBranch.getLayer(layer);
+    }
+
+    public boolean isPreviewImpostorLayer(int layer) {
+        return treePreviewBranch.isImpostorLayer(layer);
+    }
+
+    public float[] getPreviewImpostorInstance(int layer) {
+        return treePreviewBranch.getImpostorInstance(layer);
+    }
+
+    public float getPreviewHeight() {
+        return treePreviewBranch.getHeight();
+    }
+
+    public int getPreviewRevision() {
+        return treePreviewBranch.getRevision();
     }
 
     // Accessible \\
@@ -383,27 +398,5 @@ public class TreeViewerManager extends ManagerPackage {
 
     public int getRevision() {
         return revision;
-    }
-
-    // Preview \\
-
-    public TreePreviewLayerStruct getPreviewLayer(int layer) {
-        return treePreviewBranch.getLayer(layer);
-    }
-
-    public boolean isPreviewImpostorLayer(int layer) {
-        return treePreviewBranch.isImpostorLayer(layer);
-    }
-
-    public float[] getPreviewImpostorInstance(int layer) {
-        return treePreviewBranch.getImpostorInstance(layer);
-    }
-
-    public float getPreviewHeight() {
-        return treePreviewBranch.getHeight();
-    }
-
-    public int getPreviewRevision() {
-        return treePreviewBranch.getRevision();
     }
 }

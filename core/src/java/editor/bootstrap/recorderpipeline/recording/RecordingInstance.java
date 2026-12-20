@@ -1,7 +1,8 @@
 package editor.bootstrap.recorderpipeline.recording;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
@@ -88,7 +89,7 @@ public class RecordingInstance extends InstancePackage {
 
         // Identity
         this.recordingName = recordingName;
-        this.displayName = EngineSetting.SONG_DISPLAY_NAME_NONE;
+        this.displayName = MusicSetting.SONG_DISPLAY_NAME_NONE;
         this.worldName = worldName;
 
         // Time
@@ -101,7 +102,7 @@ public class RecordingInstance extends InstancePackage {
         this.keyScale = keyScale;
 
         // Lanes
-        this.lanes = new RecordingLaneStruct[EngineSetting.SONG_LANE_COUNT];
+        this.lanes = new RecordingLaneStruct[MusicSetting.SONG_LANE_COUNT];
 
         for (int i = 0; i < lanes.length; i++)
             lanes[i] = new RecordingLaneStruct();
@@ -333,7 +334,7 @@ public class RecordingInstance extends InstancePackage {
 
     // The ticks of a beat: a whole note's ticks shared by the beat unit
     public int getBeatTicks() {
-        return EngineSetting.SONG_TICKS_PER_BEAT * EditorSetting.RECORDER_QUARTERS_PER_WHOLE / beatUnit;
+        return MusicSetting.SONG_TICKS_PER_BEAT * EditorSetting.RECORDER_QUARTERS_PER_WHOLE / beatUnit;
     }
 
     public int getBarTicks() {

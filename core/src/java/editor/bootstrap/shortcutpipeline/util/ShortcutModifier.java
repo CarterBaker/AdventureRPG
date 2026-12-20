@@ -1,6 +1,6 @@
 package editor.bootstrap.shortcutpipeline.util;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import engine.input.Input;
 import engine.input.Keys;
 
@@ -14,9 +14,9 @@ public enum ShortcutModifier {
      * wherever a shortcut's keys are shown.
      */
 
-    CONTROL(Keys.CONTROL_LEFT, Keys.CONTROL_RIGHT, EditorSetting.SHORTCUT_MODIFIER_CONTROL),
-    SHIFT(Keys.SHIFT_LEFT, Keys.SHIFT_RIGHT, EditorSetting.SHORTCUT_MODIFIER_SHIFT),
-    ALT(Keys.ALT_LEFT, Keys.ALT_RIGHT, EditorSetting.SHORTCUT_MODIFIER_ALT);
+    CONTROL(Keys.CONTROL_LEFT, Keys.CONTROL_RIGHT, ShortcutSetting.SHORTCUT_MODIFIER_CONTROL),
+    SHIFT(Keys.SHIFT_LEFT, Keys.SHIFT_RIGHT, ShortcutSetting.SHORTCUT_MODIFIER_SHIFT),
+    ALT(Keys.ALT_LEFT, Keys.ALT_RIGHT, ShortcutSetting.SHORTCUT_MODIFIER_ALT);
 
     // Values
     public static final ShortcutModifier[] VALUES = values();
@@ -30,6 +30,7 @@ public enum ShortcutModifier {
     // Constructor \\
 
     ShortcutModifier(int leftKey, int rightKey, String label) {
+
         this.leftKey = leftKey;
         this.rightKey = rightKey;
         this.label = label;
@@ -53,7 +54,6 @@ public enum ShortcutModifier {
         return key == leftKey || key == rightKey;
     }
 
-    // The mask of every modifier held on the input
     public static int resolveHeld(Input input) {
 
         int held = NONE;
@@ -65,7 +65,6 @@ public enum ShortcutModifier {
         return held;
     }
 
-    // True when the key holds a modifier, so it never names a shortcut's key itself
     public static boolean isModifierKey(int key) {
 
         for (int i = 0; i < VALUES.length; i++)

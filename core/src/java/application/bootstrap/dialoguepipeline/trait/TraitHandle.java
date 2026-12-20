@@ -6,8 +6,8 @@ import engine.root.HandlePackage;
 public class TraitHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded trait definition. Registered and owned by
-     * TraitManager. Delegates all accessors through TraitData.
+     * Persistent reference to a loaded trait definition. Registered and owned by TraitManager. Delegates all accessors
+     * through TraitData.
      */
 
     // Internal
@@ -22,10 +22,6 @@ public class TraitHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public TraitData getTraitData() {
-        return traitData;
-    }
 
     public String getTraitName() {
         return traitData.getTraitName();

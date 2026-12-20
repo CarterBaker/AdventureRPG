@@ -369,11 +369,4 @@ public class Matrix3 extends EngineUtility {
                 ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return val[0] != 0 || val[1] != 0 || val[2] != 0 ||
-                val[3] != 0 || val[4] != 0 || val[5] != 0 ||
-                val[6] != 0 || val[7] != 0 || val[8] != 0;
-    }
 }

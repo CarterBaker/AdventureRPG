@@ -69,10 +69,6 @@ public class ScheduleManager extends ManagerPackage {
         return RegistryUtility.getHandle(scheduleName2ScheduleID, scheduleID2ScheduleHandle, scheduleName) != null;
     }
 
-    public int getScheduleIDCount() {
-        return scheduleID2ScheduleHandle.size();
-    }
-
     public ScheduleHandle getScheduleHandleFromScheduleID(short scheduleID) {
         return scheduleID2ScheduleHandle.get(scheduleID);
     }

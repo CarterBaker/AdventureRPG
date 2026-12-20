@@ -126,7 +126,7 @@ class ProjectileFlightBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.bounceCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_PROJECTILE_BOUNCE);
+        this.bounceCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_PROJECTILE_BOUNCE);
 
         // Skills
         this.thrownSkillID = skillManager.getSkillIDFromSkillName(ProgressionSetting.SKILL_THROWN);
@@ -277,7 +277,7 @@ class ProjectileFlightBranch extends BranchPackage {
 
         soundCueManager.playCueAt(
                 bounceCueID,
-                Math.min(1f, Math.abs(normalSpeed) / EngineSetting.SOUND_PROJECTILE_SPEED_LOUD),
+                Math.min(1f, Math.abs(normalSpeed) / CombatSetting.SOUND_PROJECTILE_SPEED_LOUD),
                 projectileInstance.getWorldHandle(),
                 projectileInstance.getWorldPositionStruct());
         reflect(projectileInstance, face);

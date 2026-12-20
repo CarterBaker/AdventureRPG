@@ -1,5 +1,6 @@
 package editor.runtime.structuretable;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -9,10 +10,9 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.structuretable.StructureTableDialogSystem;
 import application.runtime.structuretable.StructureTableSystem;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.tabpipeline.tabmanager.TabManager;
-import editor.runtime.EditorSetting;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.arpg.ArpgObjectStruct;
 
@@ -80,11 +80,11 @@ public class StructureTableTabSystem extends SystemPackage {
     // A structure written into the game's constructs through InfoManager and shown in the Info Panel once written
     private String writeStructure(String constructName, ArpgObjectStruct constructArpg) {
 
-        if (!infoManager.writeDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructArpg))
+        if (!infoManager.writeDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructArpg))
             return infoManager.getRefusal();
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName);
 
-        return EngineSetting.DRAFTING_STATUS_NONE;
+        return CraftingSetting.DRAFTING_STATUS_NONE;
     }
 }

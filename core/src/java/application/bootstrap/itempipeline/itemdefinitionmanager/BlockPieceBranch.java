@@ -15,12 +15,12 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinition.ItemShapeStruct;
 import application.bootstrap.itempipeline.itemdefinition.ItemStation;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.worldpipeline.block.BlockHandle;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 class BlockPieceBranch extends BranchPackage {
@@ -115,7 +115,7 @@ class BlockPieceBranch extends BranchPackage {
                 ItemSetting.TOOL_NONE,
                 ItemSetting.DEFAULT_TOOL_TIER,
                 CombatSetting.WEAPON_NONE,
-                EngineSetting.INSTRUMENT_NONE,
+                MusicSetting.INSTRUMENT_NONE,
                 ProgressionSetting.SKILL_NONE,
                 ItemSetting.BLOCK_PIECE_STACK_SIZE,
                 blockID,

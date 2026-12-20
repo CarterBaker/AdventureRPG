@@ -3,18 +3,18 @@ package editor.runtime.materials.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.menupipeline.util.StripLayoutUtility;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.materials.MaterialsSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -22,16 +22,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class MaterialsPanelSystem extends SystemPackage {
 
     /*
-     * Binds this window to a UI render target and shows the materials as a
-     * material library's grid. When the materials' revision moves, or the
-     * tab's width changes how many tiles fit a row, it refills the list — the
-     * workspace material open, then a header for every pack and under it a
-     * grid of its materials, each a tile showing what the material looks like
-     * (its albedo) over its name, as many to a row as the width holds
-     * (StripLayoutUtility), the previews made a few a frame until every tile
-     * has its own, the chosen one marked, each picked up to drag it onto an
-     * item's part — and the chosen material's details and how it is laid. The status line says what the last file action did, else names
-     * the material chosen, or what letting go will do while one is carried.
+     * Binds this window to a UI render target and shows the materials as a material library's grid. When the materials'
+     * revision moves, or the tab's width changes how many tiles fit a row, it refills the list — the workspace material
+     * open, then a header for every pack and under it a grid of its materials, each a tile showing what the material
+     * looks like (its albedo) over its name, as many to a row as the width holds (StripLayoutUtility), the previews
+     * made a few a frame until every tile has its own, the chosen one marked, each picked up to drag it onto an item's
+     * part — and the chosen material's details and how it is laid. The status line says what the last file action did,
+     * else names the material chosen, or what letting go will do while one is carried.
      */
 
     // Internal
@@ -160,7 +157,7 @@ public class MaterialsPanelSystem extends SystemPackage {
         sizeGrid(resolvePerRow());
 
         ObjectArrayList<String> packNames = materialsManager.getPackNames();
-        MaterialDocumentStruct document = materialsManager.getDocument();
+        MaterialDocumentInstance document = materialsManager.getDocument();
         boolean documentChosen = materialsManager.getChosenDocument() != null;
         String selected = documentChosen ? "" : materialsManager.getSelectedMaterial();
         int count = 0;
@@ -260,7 +257,7 @@ public class MaterialsPanelSystem extends SystemPackage {
     }
 
     // The open material of the workspace, chosen by a press
-    private void injectDocument(MaterialDocumentStruct document, boolean chosen) {
+    private void injectDocument(MaterialDocumentInstance document, boolean chosen) {
 
         ElementInstance row = menuManager.inject(
                 materialsMenu,
@@ -279,7 +276,7 @@ public class MaterialsPanelSystem extends SystemPackage {
 
         menuManager.ejectAll(materialsMenu, MaterialsSetting.ENTRY_DETAILS);
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance document = materialsManager.getChosenDocument();
         String materialName = materialsManager.getSelectedMaterial();
         int separator = materialName.lastIndexOf(ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR);
 

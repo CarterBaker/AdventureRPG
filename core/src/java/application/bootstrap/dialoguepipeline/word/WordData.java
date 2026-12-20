@@ -1,17 +1,15 @@
 package application.bootstrap.dialoguepipeline.word;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import engine.root.DataPackage;
 
 public class WordData extends DataPackage {
 
     /*
-     * Immutable dictionary word loaded from ARPG: its name is the word as it is
-     * said, its forms every other spelling, inflection or synonym heard as it, its
-     * tags the parts of speech and meanings it is drawn by and understood through,
-     * its tone how kindly or harshly it lands from -1 to 1, and its condition who
-     * may say it. The seed is the stable number of its name the dialogue models
-     * weigh it by. Owned by WordHandle for the engine lifetime.
+     * Immutable dictionary word loaded from ARPG: its name is the word as it is said, its forms every other spelling,
+     * inflection or synonym heard as it, its tags the parts of speech and meanings it is drawn by and understood
+     * through, its tone how kindly or harshly it lands from -1 to 1, and its condition who may say it. The seed is the
+     * stable number of its name the dialogue models weigh it by. Owned by WordHandle for the engine lifetime.
      */
 
     // Identity
@@ -23,7 +21,7 @@ public class WordData extends DataPackage {
     private final String[] forms;
     private final int[] tagIDs;
     private final float tone;
-    private final DialogueConditionStruct condition;
+    private final DialogueConditionStruct conditionDialogueConditionStruct;
 
     // Constructor \\
 
@@ -34,7 +32,7 @@ public class WordData extends DataPackage {
             String[] forms,
             int[] tagIDs,
             float tone,
-            DialogueConditionStruct condition) {
+            DialogueConditionStruct dialogueConditionStruct) {
 
         // Identity
         this.wordName = wordName;
@@ -45,7 +43,7 @@ public class WordData extends DataPackage {
         this.forms = forms;
         this.tagIDs = tagIDs;
         this.tone = tone;
-        this.condition = condition;
+        this.conditionDialogueConditionStruct = dialogueConditionStruct;
     }
 
     // Accessible \\
@@ -75,6 +73,6 @@ public class WordData extends DataPackage {
     }
 
     public DialogueConditionStruct getCondition() {
-        return condition;
+        return conditionDialogueConditionStruct;
     }
 }

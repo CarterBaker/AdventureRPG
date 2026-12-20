@@ -11,6 +11,7 @@ import editor.bootstrap.layerspipeline.layers.LayersProvider;
 import editor.bootstrap.materialspipeline.materials.MaterialDropProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -130,7 +131,7 @@ public class ItemEditorContext extends ContextPackage
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.TAB_TITLE_ITEM_EDITOR;
+        return TabSetting.TAB_TITLE_ITEM_EDITOR;
     }
 
     @Override

@@ -1,6 +1,6 @@
 package editor.bootstrap.sceneassetspipeline.sceneassets;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 
 public enum SceneAssetKind {
 
@@ -12,12 +12,12 @@ public enum SceneAssetKind {
      * draw them.
      */
 
-    POINTED(EditorSetting.SCENE_ASSETS_LABEL_POINTED),
-    BLOCKS(EditorSetting.SCENE_ASSETS_LABEL_BLOCKS),
-    BIOMES(EditorSetting.SCENE_ASSETS_LABEL_BIOMES),
-    TEXTURES(EditorSetting.SCENE_ASSETS_LABEL_TEXTURES),
-    MATERIALS(EditorSetting.SCENE_ASSETS_LABEL_MATERIALS),
-    SHADERS(EditorSetting.SCENE_ASSETS_LABEL_SHADERS);
+    POINTED(SceneAssetsSetting.SCENE_ASSETS_LABEL_POINTED),
+    BLOCKS(SceneAssetsSetting.SCENE_ASSETS_LABEL_BLOCKS),
+    BIOMES(SceneAssetsSetting.SCENE_ASSETS_LABEL_BIOMES),
+    TEXTURES(SceneAssetsSetting.SCENE_ASSETS_LABEL_TEXTURES),
+    MATERIALS(SceneAssetsSetting.SCENE_ASSETS_LABEL_MATERIALS),
+    SHADERS(SceneAssetsSetting.SCENE_ASSETS_LABEL_SHADERS);
 
     // Values
     public static final SceneAssetKind[] VALUES = values();

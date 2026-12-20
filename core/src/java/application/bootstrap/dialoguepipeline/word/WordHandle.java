@@ -1,13 +1,13 @@
 package application.bootstrap.dialoguepipeline.word;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import engine.root.HandlePackage;
 
 public class WordHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded word definition. Registered and owned by
-     * WordManager. Delegates all accessors through WordData.
+     * Persistent reference to a loaded word definition. Registered and owned by WordManager. Delegates all accessors
+     * through WordData.
      */
 
     // Internal
@@ -22,10 +22,6 @@ public class WordHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public WordData getWordData() {
-        return wordData;
-    }
 
     public String getWordName() {
         return wordData.getWordName();

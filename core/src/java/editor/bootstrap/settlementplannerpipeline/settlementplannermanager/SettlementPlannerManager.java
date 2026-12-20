@@ -8,6 +8,7 @@ import application.bootstrap.worldpipeline.world.WorldPlacementKind;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerArchitectureStruct;
 import editor.bootstrap.settlementplannerpipeline.settlementplanner.SettlementPlannerEntryStruct;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorMode;
@@ -277,7 +278,7 @@ public class SettlementPlannerManager extends ManagerPackage {
             return;
 
         settlementLiveBranch.selectInHierarchy(
-                entry.isSettlement() ? EditorSetting.INFO_SCHEMA_LAYOUTS : EditorSetting.INFO_SCHEMA_CONSTRUCTS,
+                entry.isSettlement() ? InfoSetting.INFO_SCHEMA_LAYOUTS : InfoSetting.INFO_SCHEMA_CONSTRUCTS,
                 entry.getName());
     }
 

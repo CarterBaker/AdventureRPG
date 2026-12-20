@@ -4,9 +4,9 @@ import java.util.function.Consumer;
 
 import application.bootstrap.worldpipeline.WorldSetting;
 import editor.bootstrap.architecturebuilderpipeline.architecturebuilder.ArchitectureSlotKind;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgElementStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -105,7 +105,7 @@ class ArchitectureSlotBranch extends BranchPackage {
             return false;
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName,
+                InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName,
                 architectureArpg -> resolveHolder(architectureArpg, kind, slotName)
                         .addProperty(toKey(kind, slotName), value));
 
@@ -119,7 +119,7 @@ class ArchitectureSlotBranch extends BranchPackage {
             return false;
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName,
+                InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName,
                 architectureArpg -> remove(architectureArpg, kind, slotName));
 
         return true;
@@ -163,10 +163,10 @@ class ArchitectureSlotBranch extends BranchPackage {
     private InfoEntryStruct findEntry(String architectureName) {
 
         if (architectureName == null
-                || !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName))
+                || !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName))
             return null;
 
-        return infoManager.findEntry(EditorSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
+        return infoManager.findEntry(InfoSetting.INFO_SCHEMA_ARCHITECTURES, architectureName, architectureName);
     }
 
     // The key a slot is kept under in its map: its place within its group, or its full table name

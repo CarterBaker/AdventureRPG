@@ -12,22 +12,15 @@ public class NoiseUtility extends EngineUtility {
     private static final long PRIME_X = 0x5205402B9270C86FL;
     private static final long PRIME_Y = 0x598CD327003817B5L;
     private static final long PRIME_Z = 0x5BCC226E9FA0BACBL;
-    private static final long PRIME_W = 0x56CC5227E58F554BL;
     private static final long HASH_MULTIPLIER = 0x53A3F72DEEC546F5L;
     private static final long SEED_FLIP_3D = -0x52D547B2E96ED629L;
-    private static final long SEED_OFFSET_4D = 0xE83DC3E0DA7164DL;
 
-    private static final double ROOT2OVER2 = 0.7071067811865476;
     private static final double SKEW_2D = 0.366025403784439;
     private static final double UNSKEW_2D = -0.21132486540518713;
 
     private static final double ROOT3OVER3 = 0.577350269189626;
     private static final double FALLBACK_ROTATE_3D = 2.0 / 3.0;
     private static final double ROTATE_3D_ORTHOGONALIZER = UNSKEW_2D;
-
-    private static final float SKEW_4D = -0.138196601125011f;
-    private static final float UNSKEW_4D = 0.309016994374947f;
-    private static final float LATTICE_STEP_4D = 0.2f;
 
     private static final int N_GRADS_2D_EXPONENT = 7;
     private static final int N_GRADS_3D_EXPONENT = 8;
@@ -42,7 +35,6 @@ public class NoiseUtility extends EngineUtility {
 
     private static final float RSQUARED_2D = 0.5f;
     private static final float RSQUARED_3D = 0.6f;
-    private static final float RSQUARED_4D = 0.6f;
 
     public static float noise2(long seed, double x, double y) {
 
@@ -50,14 +42,6 @@ public class NoiseUtility extends EngineUtility {
         double xs = x + s, ys = y + s;
 
         return noise2_UnskewedBase(seed, xs, ys);
-    }
-
-    public static float noise2_ImproveX(long seed, double x, double y) {
-
-        double xx = x * ROOT2OVER2;
-        double yy = y * (ROOT2OVER2 * (1 + 2 * SKEW_2D));
-
-        return noise2_UnskewedBase(seed, yy + xx, yy - xx);
     }
 
     private static float noise2_UnskewedBase(long seed, double xs, double ys) {
@@ -208,137 +192,6 @@ public class NoiseUtility extends EngineUtility {
             zNSign = -zNSign;
 
             seed ^= SEED_FLIP_3D;
-        }
-
-        return value;
-    }
-
-    public static float noise4_ImproveXYZ_ImproveXY(long seed, double x, double y, double z, double w) {
-
-        double xy = x + y;
-        double s2 = xy * -0.21132486540518699998;
-        double zz = z * 0.28867513459481294226;
-        double ww = w * 0.2236067977499788;
-        double xr = x + (zz + ww + s2), yr = y + (zz + ww + s2);
-        double zr = xy * -0.57735026918962599998 + (zz + ww);
-        double wr = z * -0.866025403784439 + ww;
-
-        return noise4_UnskewedBase(seed, xr, yr, zr, wr);
-    }
-
-    public static float noise4_ImproveXYZ_ImproveXZ(long seed, double x, double y, double z, double w) {
-
-        double xz = x + z;
-        double s2 = xz * -0.21132486540518699998;
-        double yy = y * 0.28867513459481294226;
-        double ww = w * 0.2236067977499788;
-        double xr = x + (yy + ww + s2), zr = z + (yy + ww + s2);
-        double yr = xz * -0.57735026918962599998 + (yy + ww);
-        double wr = y * -0.866025403784439 + ww;
-
-        return noise4_UnskewedBase(seed, xr, yr, zr, wr);
-    }
-
-    public static float noise4_ImproveXYZ(long seed, double x, double y, double z, double w) {
-
-        double xyz = x + y + z;
-        double ww = w * 0.2236067977499788;
-        double s2 = xyz * -0.16666666666666666 + ww;
-        double xs = x + s2, ys = y + s2, zs = z + s2, ws = -0.5 * xyz + ww;
-
-        return noise4_UnskewedBase(seed, xs, ys, zs, ws);
-    }
-
-    public static float noise4_ImproveXY_ImproveZW(long seed, double x, double y, double z, double w) {
-
-        double s2 = (x + y) * -0.178275657951399372 + (z + w) * 0.215623393288842828;
-        double t2 = (z + w) * -0.403949762580207112 + (x + y) * -0.375199083010075342;
-        double xs = x + s2, ys = y + s2, zs = z + t2, ws = w + t2;
-
-        return noise4_UnskewedBase(seed, xs, ys, zs, ws);
-    }
-
-    public static float noise4_Fallback(long seed, double x, double y, double z, double w) {
-
-        // Get points for A4 lattice
-        double s = SKEW_4D * (x + y + z + w);
-        double xs = x + s, ys = y + s, zs = z + s, ws = w + s;
-
-        return noise4_UnskewedBase(seed, xs, ys, zs, ws);
-    }
-
-    private static float noise4_UnskewedBase(long seed, double xs, double ys, double zs, double ws) {
-
-        // Get base points and offsets
-        int xsb = fastFloor(xs), ysb = fastFloor(ys), zsb = fastFloor(zs), wsb = fastFloor(ws);
-        float xsi = (float) (xs - xsb), ysi = (float) (ys - ysb), zsi = (float) (zs - zsb), wsi = (float) (ws - wsb);
-
-        float siSum = (xsi + ysi) + (zsi + wsi);
-        int startingLattice = (int) (siSum * 1.25);
-
-        seed += startingLattice * SEED_OFFSET_4D;
-
-        float startingLatticeOffset = startingLattice * -LATTICE_STEP_4D;
-
-        xsi += startingLatticeOffset;
-        ysi += startingLatticeOffset;
-        zsi += startingLatticeOffset;
-        wsi += startingLatticeOffset;
-
-        float ssi = (siSum + startingLatticeOffset * 4) * UNSKEW_4D;
-
-        long xsvp = xsb * PRIME_X, ysvp = ysb * PRIME_Y, zsvp = zsb * PRIME_Z, wsvp = wsb * PRIME_W;
-
-        float value = 0;
-
-        for (int i = 0;; i++) {
-
-            double score0 = 1.0 + ssi * (-1.0 / UNSKEW_4D);
-
-            if (xsi >= ysi && xsi >= zsi && xsi >= wsi && xsi >= score0) {
-                xsvp += PRIME_X;
-                xsi -= 1;
-                ssi -= UNSKEW_4D;
-            } else if (ysi > xsi && ysi >= zsi && ysi >= wsi && ysi >= score0) {
-                ysvp += PRIME_Y;
-                ysi -= 1;
-                ssi -= UNSKEW_4D;
-            } else if (zsi > xsi && zsi > ysi && zsi >= wsi && zsi >= score0) {
-                zsvp += PRIME_Z;
-                zsi -= 1;
-                ssi -= UNSKEW_4D;
-            } else if (wsi > xsi && wsi > ysi && wsi > zsi && wsi >= score0) {
-                wsvp += PRIME_W;
-                wsi -= 1;
-                ssi -= UNSKEW_4D;
-            }
-
-            float dx = xsi + ssi, dy = ysi + ssi, dz = zsi + ssi, dw = wsi + ssi;
-            float a = (dx * dx + dy * dy) + (dz * dz + dw * dw);
-
-            if (a < RSQUARED_4D) {
-                a -= RSQUARED_4D;
-                a *= a;
-                value += a * a * grad(seed, xsvp, ysvp, zsvp, wsvp, dx, dy, dz, dw);
-            }
-
-            if (i == 4)
-                break;
-
-            xsi += LATTICE_STEP_4D;
-            ysi += LATTICE_STEP_4D;
-            zsi += LATTICE_STEP_4D;
-            wsi += LATTICE_STEP_4D;
-            ssi += LATTICE_STEP_4D * 4 * UNSKEW_4D;
-            seed -= SEED_OFFSET_4D;
-
-            if (i == startingLattice) {
-                xsvp -= PRIME_X;
-                ysvp -= PRIME_Y;
-                zsvp -= PRIME_Z;
-                wsvp -= PRIME_W;
-                seed += SEED_OFFSET_4D * 5;
-            }
         }
 
         return value;

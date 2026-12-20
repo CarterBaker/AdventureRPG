@@ -270,13 +270,11 @@ class TreeSiteBranch extends BranchPackage {
         if (anchorBiomeHandle == null || anchorBiomeHandle.getBiomeID() != biomeHandle.getBiomeID())
             return;
 
-        if (settlementManager.isClaimed(
+        if (settlementManager.isClaimedOrFelled(
                 worldHandle,
                 surfacePointStruct.getCanonicalX(),
                 surfacePointStruct.getCanonicalZ(),
-                WorldSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS)
-                || settlementManager.isFelled(worldHandle, surfacePointStruct.getCanonicalX(),
-                surfacePointStruct.getCanonicalZ()))
+                WorldSetting.SETTLEMENT_TREE_CLEARANCE_BLOCKS))
             return;
 
         TreeSiteStruct treeSiteStruct = scratch.nextSite();

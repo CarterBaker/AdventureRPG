@@ -257,14 +257,6 @@ public class SubChunkInstance extends WorldRenderInstance {
                 containedBlockTypes.add(type);
     }
 
-    public boolean hasBlockType(DynamicGeometryType dynamicGeometryType) {
-        return blockTypeCounts[dynamicGeometryType.ordinal()] > 0;
-    }
-
-    public ReferenceOpenHashSet<DynamicGeometryType> getContainedBlockTypes() {
-        return containedBlockTypes;
-    }
-
     public ShortOpenHashSet getContainedLiquidBlockIDs() {
         return containedLiquidBlockIDs;
     }
@@ -520,10 +512,6 @@ public class SubChunkInstance extends WorldRenderInstance {
             return ContentSetting.CONTENT_NONE;
 
         return contentBlockPaletteHandle.getBlock(packedXYZ);
-    }
-
-    public boolean hasContent() {
-        return contained;
     }
 
     // Liquid Activity \\

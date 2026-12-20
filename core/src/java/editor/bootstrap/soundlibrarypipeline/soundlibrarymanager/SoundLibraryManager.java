@@ -1,10 +1,12 @@
 package editor.bootstrap.soundlibrarypipeline.soundlibrarymanager;
 
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.soundlibrarypipeline.SoundLibrarySetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -51,7 +53,7 @@ public class SoundLibraryManager extends ManagerPackage {
     private int revision;
     private String statusText;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -69,11 +71,12 @@ public class SoundLibraryManager extends ManagerPackage {
         this.previewSoundID = EngineSetting.INDEX_NOT_FOUND;
 
         // Status
-        this.statusText = EditorSetting.SOUND_LIBRARY_STATUS_READY;
+        this.statusText = SoundLibrarySetting.SOUND_LIBRARY_STATUS_READY;
     }
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.recorderManager = get(RecorderManager.class);
         this.infoManager = get(InfoManager.class);
@@ -81,18 +84,20 @@ public class SoundLibraryManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_SOUNDS, entry -> selectSound(entry.getEntryName()));
+
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_SOUNDS, entry -> selectSound(entry.getEntryName()));
+        soundManager.requestEverySoundAsync();
     }
 
     // Update \\
 
     @Override
     protected void update() {
+
         gatherSounds();
         releaseEndedPreview();
     }
 
-    // Every loaded sound folder by folder in name order, gathered again whenever another has loaded since
     private void gatherSounds() {
 
         if (soundManager.getSoundCount() == gatheredSoundCount)
@@ -105,15 +110,14 @@ public class SoundLibraryManager extends ManagerPackage {
         revision++;
     }
 
-    // By folder first, so each folder's sounds lie together, then by name
-    private int compareSounds(SoundHandle first, SoundHandle second) {
+    private int compareSounds(SoundHandle firstSoundHandle, SoundHandle secondSoundHandle) {
 
-        int byFolder = resolveFolder(first).compareToIgnoreCase(resolveFolder(second));
+        int byFolder = resolveFolder(firstSoundHandle).compareToIgnoreCase(resolveFolder(secondSoundHandle));
 
-        return byFolder != 0 ? byFolder : first.getSoundName().compareToIgnoreCase(second.getSoundName());
+        return byFolder != 0 ? byFolder
+                : firstSoundHandle.getSoundName().compareToIgnoreCase(secondSoundHandle.getSoundName());
     }
 
-    // A preview that ran out lets go of its voice, its cue back at the start
     private void releaseEndedPreview() {
 
         if (previewVoice == EngineSetting.INDEX_NOT_FOUND
@@ -122,7 +126,7 @@ public class SoundLibraryManager extends ManagerPackage {
 
         this.previewVoice = EngineSetting.INDEX_NOT_FOUND;
         this.cue = 0f;
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_ENDED);
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_ENDED);
     }
 
     // Selection \\
@@ -139,11 +143,10 @@ public class SoundLibraryManager extends ManagerPackage {
 
         stop();
         this.selectedSoundID = soundID;
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_SOUNDS, soundName, soundName);
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_SELECTED + soundName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_SOUNDS, soundName, soundName);
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_SELECTED + soundName);
     }
 
-    // The sound selected and sampled from its start
     public void previewSound(String soundName) {
 
         selectSound(soundName);
@@ -165,7 +168,6 @@ public class SoundLibraryManager extends ManagerPackage {
         return openedFolders.contains(folderName);
     }
 
-    // The folder a sound lies in below the sound directory, empty for one at its root
     public String resolveFolder(SoundHandle soundHandle) {
 
         String soundName = soundHandle.getSoundName();
@@ -176,17 +178,16 @@ public class SoundLibraryManager extends ManagerPackage {
 
     // Transport \\
 
-    // Plays the selected sound from the cue, or carries a paused preview on
     public void play() {
 
         if (!hasSelection()) {
-            setStatus(EditorSetting.SOUND_LIBRARY_STATUS_NO_SOUND);
+            setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_NO_SOUND);
             return;
         }
 
         if (soundManager.isVoicePaused(previewVoice)) {
             soundManager.resumeVoice(previewVoice);
-            setStatus(EditorSetting.SOUND_LIBRARY_STATUS_PLAYING + getSelectedSound().getSoundName());
+            setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_PLAYING + getSelectedSound().getSoundName());
             return;
         }
 
@@ -194,18 +195,17 @@ public class SoundLibraryManager extends ManagerPackage {
             return;
 
         if (!soundManager.isAudible()) {
-            setStatus(EditorSetting.SOUND_LIBRARY_STATUS_SILENT);
+            setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_SILENT);
             return;
         }
 
         this.previewSoundID = selectedSoundID;
         this.previewVoice = soundManager.playSound(
-                selectedSoundID, EngineSetting.DEFAULT_SOUND_VOLUME, EngineSetting.DEFAULT_SOUND_PITCH, cue);
+                selectedSoundID, SoundSetting.DEFAULT_SOUND_VOLUME, SoundSetting.DEFAULT_SOUND_PITCH, cue);
         soundManager.setVoiceLooping(previewVoice, looping);
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_PLAYING + getSelectedSound().getSoundName());
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_PLAYING + getSelectedSound().getSoundName());
     }
 
-    // Pauses the preview where it stands, or carries a paused one on
     public void pause() {
 
         if (soundManager.isVoicePaused(previewVoice)) {
@@ -218,18 +218,16 @@ public class SoundLibraryManager extends ManagerPackage {
 
         this.cue = soundManager.getVoiceOffset(previewVoice);
         soundManager.pauseVoice(previewVoice);
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_PAUSED);
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_PAUSED);
     }
 
     public void togglePlayback() {
-
         if (soundManager.isVoicePlaying(previewVoice))
             pause();
         else
             play();
     }
 
-    // The one way a preview ends early; its cue goes back to the start
     public void stop() {
 
         this.cue = 0f;
@@ -239,10 +237,9 @@ public class SoundLibraryManager extends ManagerPackage {
 
         soundManager.stopVoice(previewVoice);
         this.previewVoice = EngineSetting.INDEX_NOT_FOUND;
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_STOPPED);
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_STOPPED);
     }
 
-    // Back to the start, a playing preview carrying on from there
     public void rewind() {
         seek(0f);
     }
@@ -254,7 +251,6 @@ public class SoundLibraryManager extends ManagerPackage {
         revision++;
     }
 
-    // The cue set a share of the way along the selected sound, a preview of it jumping there
     public void scrub(float fraction) {
         if (hasSelection())
             seek(fraction * getSelectedSound().getLength());
@@ -268,21 +264,21 @@ public class SoundLibraryManager extends ManagerPackage {
 
     // Recorder \\
 
-    // The selected sound laid on the recorder's timeline at its playhead
     public void addToRecorder() {
 
         if (!hasSelection()) {
-            setStatus(EditorSetting.SOUND_LIBRARY_STATUS_NO_SOUND);
+            setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_NO_SOUND);
             return;
         }
 
         recorderManager.placeSoundAtPlayhead(selectedSoundID);
-        setStatus(EditorSetting.SOUND_LIBRARY_STATUS_ADDED + getSelectedSound().getSoundName());
+        setStatus(SoundLibrarySetting.SOUND_LIBRARY_STATUS_ADDED + getSelectedSound().getSoundName());
     }
 
     // Utility \\
 
     private void setStatus(String statusText) {
+
         this.statusText = statusText;
         revision++;
     }
@@ -305,19 +301,10 @@ public class SoundLibraryManager extends ManagerPackage {
         return soundManager.getSoundHandleFromSoundID(selectedSoundID);
     }
 
-    public boolean isPlaying() {
-        return soundManager.isVoicePlaying(previewVoice);
-    }
-
-    public boolean isPaused() {
-        return soundManager.isVoicePaused(previewVoice);
-    }
-
     public boolean isLooping() {
         return looping;
     }
 
-    // Seconds into the selected sound the preview stands, or the cue while none plays
     public float getPlayhead() {
         return previewVoice != EngineSetting.INDEX_NOT_FOUND && previewSoundID == selectedSoundID
                 ? soundManager.getVoiceOffset(previewVoice)

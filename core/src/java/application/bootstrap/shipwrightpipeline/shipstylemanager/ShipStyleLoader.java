@@ -2,6 +2,7 @@ package application.bootstrap.shipwrightpipeline.shipstylemanager;
 
 import java.io.File;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.io.FileUtility;
@@ -9,23 +10,21 @@ import engine.util.io.FileUtility;
 class ShipStyleLoader extends LoaderPackage {
 
     /*
-     * Scans the ship style ARPG directory and loads every style into
-     * ShipStyleManager, one style per file, named by its path below the
-     * directory. ShipStyleManager requests every one in its awake(), before
-     * any ship is compiled. The directory is optional, so a game may keep no
-     * style of its own.
+     * Scans the ship style ARPG directory and loads every style into ShipStyleManager, one style per file, named by its
+     * path below the directory. ShipStyleManager requests every one in its awake(), before any ship is compiled. The
+     * directory is optional, so a game may keep no style of its own.
      */
 
     // Internal
     private File root;
     private ShipStyleManager shipStyleManager;
-    private ShipStyleBuilder internalBuilder;
+    private ShipStyleBuilder internalShipStyleBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ShipStyleBuilder.class);
+        this.internalShipStyleBuilder = create(ShipStyleBuilder.class);
     }
 
     @Override
@@ -36,7 +35,7 @@ class ShipStyleLoader extends LoaderPackage {
     @Override
     protected void scan() {
 
-        this.root = new File(EngineSetting.SHIP_STYLE_PATH);
+        this.root = new File(ShipwrightSetting.SHIP_STYLE_PATH);
 
         if (!root.isDirectory())
             return;
@@ -52,6 +51,6 @@ class ShipStyleLoader extends LoaderPackage {
 
         String styleName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
 
-        shipStyleManager.addStyleHandle(internalBuilder.build(file, styleName));
+        shipStyleManager.addStyleHandle(internalShipStyleBuilder.build(file, styleName));
     }
 }

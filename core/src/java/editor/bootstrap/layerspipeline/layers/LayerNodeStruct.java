@@ -67,18 +67,16 @@ public class LayerNodeStruct extends StructPackage {
         this.children = new ObjectArrayList<>();
     }
 
-    // A layer picked up and carried out of the tab by a press, never a group
     public static LayerNodeStruct draggable(String layerKey, String label, boolean active) {
         return new LayerNodeStruct(layerKey, label, active, false, true, true);
     }
 
     // Tree \\
 
-    public void addChild(LayerNodeStruct child) {
-        children.add(child);
+    public void addChild(LayerNodeStruct childLayerNodeStruct) {
+        children.add(childLayerNodeStruct);
     }
 
-    // A group that is itself the layer picked, not only holding it
     public void markChosen() {
         this.chosen = true;
     }
@@ -93,12 +91,10 @@ public class LayerNodeStruct extends StructPackage {
         return label;
     }
 
-    // The layer the window's tools work on, or a group holding it
     public boolean isActive() {
         return active;
     }
 
-    // The layer picked itself: an active layer, or a group marked chosen
     public boolean isChosen() {
         return chosen || active && children.isEmpty();
     }

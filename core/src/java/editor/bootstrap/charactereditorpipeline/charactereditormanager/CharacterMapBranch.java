@@ -2,10 +2,11 @@ package editor.bootstrap.charactereditorpipeline.charactereditormanager;
 
 import java.util.Arrays;
 
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
@@ -84,7 +85,7 @@ class CharacterMapBranch extends BranchPackage {
         ImageMap map = getPaintedMap();
 
         if (!map.isGenerated()) {
-            characterEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_ALBEDO);
+            characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_ALBEDO);
             return;
         }
 
@@ -93,7 +94,7 @@ class CharacterMapBranch extends BranchPackage {
 
         imageManager.generateMap(map, albedo, getSettings(textureName), pixels);
         characterPaintBranch.writeMap(textureName, characterPaintBranch.getMapIndex(), pixels);
-        characterEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_GENERATED + map.getLabel());
+        characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_GENERATED + map.getLabel());
     }
 
     // The map painted laid back to its default everywhere, as one undo step
@@ -102,17 +103,17 @@ class CharacterMapBranch extends BranchPackage {
         ImageMap map = getPaintedMap();
 
         if (!map.isGenerated()) {
-            characterEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_ALBEDO);
+            characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_ALBEDO);
             return;
         }
 
-        CharacterPaintCanvasStruct canvas = characterPaintBranch.resolveCanvas(
+        CharacterPaintCanvasInstance canvas = characterPaintBranch.resolveCanvas(
                 textureName,
                 characterPaintBranch.getMapIndex());
         int[] pixels = new int[canvas.getWidth() * canvas.getHeight()];
 
         Arrays.fill(pixels, canvas.getDefaultColor());
         characterPaintBranch.writeMap(textureName, characterPaintBranch.getMapIndex(), pixels);
-        characterEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_CLEARED + map.getLabel());
+        characterEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_CLEARED + map.getLabel());
     }
 }

@@ -1,0 +1,311 @@
+package application.bootstrap.dialoguepipeline;
+
+public class DialogueSetting {
+
+    /*
+     * Every constant the dialogue pipeline owns: lines, moods, traits, quick replies and the dialogue models.
+     */
+
+    // Mood Builder
+    public static final float DIALOGUE_MOOD_HALF_LIFE_SECONDS = 600f;
+    public static final String DIALOGUE_MOOD_CALM = "calm";
+    public static final String DIALOGUE_TEXT_NONE = "";
+    public static final String MOOD_KEY_MOODS = "moods";
+    public static final String MOOD_KEY_NAME = "name";
+    public static final String MOOD_KEY_HALF_LIFE_SECONDS = "half_life_seconds";
+    public static final String MOOD_KEY_DISPLAY_NAME = "display_name";
+    public static final String MOOD_KEY_DESCRIPTION = "description";
+
+    // Dialogue Feature Utility
+    public static final int DIALOGUE_HASH_MULTIPLIER = 0x9E3779B1;
+    public static final int DIALOGUE_HASH_MIX_FIRST = 0x85EBCA6B;
+    public static final int DIALOGUE_HASH_MIX_SECOND = 0xC2B2AE35;
+    public static final int DIALOGUE_HASH_SHIFT_OUTER = 16;
+    public static final int DIALOGUE_HASH_SHIFT_INNER = 13;
+
+    // Trait Builder
+    public static final float DIALOGUE_TRAIT_SCALE_DEFAULT = 1f;
+    public static final String TRAIT_KEY_TRAITS = "traits";
+    public static final String TRAIT_KEY_NAME = "name";
+    public static final String TRAIT_KEY_OPPOSITE = "opposite";
+    public static final String TRAIT_KEY_MOODS = "moods";
+    public static final String TRAIT_KEY_AFFINITY_GAIN = "affinity_gain";
+    public static final String TRAIT_KEY_AFFINITY_LOSS = "affinity_loss";
+    public static final String TRAIT_KEY_SOCIABILITY = "sociability";
+    public static final String TRAIT_KEY_DISPLAY_NAME = "display_name";
+    public static final String TRAIT_KEY_DESCRIPTION = "description";
+    public static final String TRAIT_KEY_WORDLESS = "wordless";
+
+    // Relation Builder
+    public static final String DIALOGUE_RELATION_STRANGER = "stranger";
+    public static final String RELATION_KEY_RELATIONS = "relations";
+    public static final String RELATION_KEY_NAME = "name";
+    public static final String RELATION_KEY_BOND = "bond";
+    public static final String RELATION_KEY_DISPLAY_NAME = "display_name";
+    public static final String RELATION_KEY_DESCRIPTION = "description";
+    public static final String RELATION_KEY_INVERSE = "inverse";
+
+    // Word Manager
+    public static final int DIALOGUE_FUZZY_FORM_MIN_LENGTH = 5;
+    public static final int DIALOGUE_FUZZY_MIN_LENGTH = 4;
+
+    // Dialogue Arpg Utility
+    public static final float DIALOGUE_LINE_WEIGHT_DEFAULT = 1f;
+    public static final char DIALOGUE_LINE_PHRASE_OPEN = '{';
+    public static final String DIALOGUE_PHRASE_TOPIC = "topic";
+    public static final char DIALOGUE_LINE_WORD_OPEN = '[';
+    public static final String DIALOGUE_LINE_OPENINGS = "{[<";
+    public static final String DIALOGUE_LINE_CLOSINGS = "}]>";
+    public static final String DIALOGUE_TAG_SEPARATOR = " +";
+    public static final String DIALOGUE_WORD_JOINERS = "'-";
+    public static final String DIALOGUE_KEY_WHEN = "when";
+    public static final String DIALOGUE_KEY_TRAITS = "traits";
+    public static final String DIALOGUE_KEY_AFFINITY_MIN = "affinity_min";
+    public static final String DIALOGUE_KEY_AFFINITY_MAX = "affinity_max";
+    public static final String DIALOGUE_KEY_NOT_TRAITS = "not_traits";
+    public static final String DIALOGUE_KEY_MOODS = "moods";
+    public static final String DIALOGUE_KEY_PROFESSIONS = "professions";
+    public static final String DIALOGUE_KEY_RELATIONS = "relations";
+    public static final String DIALOGUE_KEY_TOPIC = "topic";
+    public static final String DIALOGUE_KEY_LINES = "lines";
+    public static final String DIALOGUE_KEY_WEIGHT = "weight";
+    public static final String DIALOGUE_KEY_TEXT = "text";
+    public static final String DIALOGUE_KEY_LESSONS = "lessons";
+    public static final String DIALOGUE_KEY_TALK = "talk";
+    public static final String DIALOGUE_KEY_TURN = "turn";
+    public static final String DIALOGUE_KEY_BEING = "being";
+    public static final String DIALOGUE_KEY_HEARD = "heard";
+    public static final String DIALOGUE_KEY_INTENT = "intent";
+    public static final String DIALOGUE_KEY_AFFINITY = "affinity";
+    public static final String DIALOGUE_KEY_MORALITY = "morality";
+    public static final String DIALOGUE_KEY_RELATION = "relation";
+    public static final String DIALOGUE_KEY_PROFESSION = "profession";
+    public static final String DIALOGUE_KEY_REPLY = "reply";
+    public static final String DIALOGUE_KEY_SAID = "said";
+    public static final String DIALOGUE_KEY_WORDS = "words";
+    public static final String DIALOGUE_KEY_VERDICT = "verdict";
+    public static final String DIALOGUE_KEY_UNDERSTANDING = "understanding";
+    public static final String DIALOGUE_KEY_RESPONSE = "response";
+    public static final String DIALOGUE_KEY_WORDING = "wording";
+    public static final String DIALOGUE_KEY_BETTER = "better";
+
+    // Intent Manager
+    public static final String DIALOGUE_INTENT_CONFUSED = "confused";
+    public static final String DIALOGUE_INTENT_NOTICED = "noticed";
+    public static final String DIALOGUE_INTENT_CHAT = "chat";
+    public static final String DIALOGUE_INTENT_OVERHEARD = "overheard";
+    public static final String DIALOGUE_INTENT_OVERHEARD_PRIVATE = "overheard_private";
+    public static final String DIALOGUE_INTENT_STRUCK = "struck";
+
+    // Quick Reply Manager
+    public static final String QUICK_REPLY_OCCASION_OPENING = "opening";
+    public static final String QUICK_REPLY_OCCASION_ANY = "any";
+    public static final String QUICK_REPLY_OWN_PREFIX = "own_";
+    public static final int QUICK_REPLY_LENGTH_MAX = 32;
+
+    // Quick Reply Builder
+    public static final char DIALOGUE_LINE_VALUE_OPEN = '<';
+    public static final String QUICK_REPLY_KEY_QUICK_REPLIES = "quick_replies";
+    public static final String QUICK_REPLY_KEY_NAME = "name";
+    public static final String QUICK_REPLY_KEY_TEXT = "text";
+    public static final String QUICK_REPLY_KEY_AFTER = "after";
+    public static final String QUICK_REPLY_KEY_WEIGHT = "weight";
+    public static final String QUICK_REPLY_KEY_TOPICS = "topics";
+
+    // Dialogue Text Utility
+    public static final char DIALOGUE_SENTENCE_CLOSE = '.';
+    public static final String DIALOGUE_VOWELS = "aeiou";
+    public static final char DIALOGUE_LINE_VALUE_CLOSE = '>';
+    public static final String DIALOGUE_MARKS = ",.!?;:";
+    public static final String DIALOGUE_SENTENCE_ENDS = ".!?";
+    public static final int DIALOGUE_ARTICLE_LONG_LETTERS = 2;
+
+    // Dialogue Manager
+    public static final int DIALOGUE_UNDERSTANDING_BUCKETS = 1 << 14;
+    public static final int DIALOGUE_RESPONSE_BUCKETS = 1 << 11;
+    public static final int DIALOGUE_WORDING_BUCKETS = 1 << 15;
+    public static final String DIALOGUE_LESSON_FILE = "Lessons";
+
+    // Dialogue Exchange Instance
+    public static final long DIALOGUE_ROLL_SEED = 0x9E3779B97F4A7C15L;
+    public static final int DIALOGUE_HEARD_FEATURE_CAPACITY = 512;
+    public static final int DIALOGUE_RESPONSE_FEATURE_CAPACITY = 64;
+    public static final long DIALOGUE_ROLL_MULTIPLIER = 0x2545F4914F6CDD1DL;
+    public static final float DIALOGUE_ROLL_SCALE = 1f / (1 << 24);
+    public static final float DIALOGUE_TONE_BAND = 0.2f;
+    public static final int DIALOGUE_ROLL_SHIFT_FIRST = 12;
+    public static final int DIALOGUE_ROLL_SHIFT_SECOND = 25;
+    public static final int DIALOGUE_ROLL_SHIFT_THIRD = 27;
+    public static final int DIALOGUE_ROLL_OUTPUT_SHIFT = 40;
+
+    // Dialogue Offer Struct
+    public static final int QUICK_REPLY_OFFERED = 6;
+
+    // Dialogue Weight Struct
+    public static final float DIALOGUE_WEIGHT_MAX = 8f;
+
+    // Dialogue Understand Branch
+    public static final float DIALOGUE_CONFIDENCE_MIN = 0.3f;
+    public static final String DIALOGUE_TAG_NAME = "name";
+    public static final String DIALOGUE_TAG_NOUN = "noun";
+    public static final String DIALOGUE_TAG_FUNCTION = "function";
+    public static final int DIALOGUE_SALT_BIAS = 0x27D4EB2F;
+    public static final int DIALOGUE_SALT_UNKNOWN = 0x0FC19DC6;
+    public static final int DIALOGUE_SALT_FIRST = 0x297A2D39;
+    public static final int DIALOGUE_SALT_PAIR = 0x71374491;
+    public static final int DIALOGUE_SALT_TONE = 0x243185BE;
+    public static final char DIALOGUE_HEARD_TAG_OPEN = '{';
+    public static final char DIALOGUE_HEARD_TAG_CLOSE = '}';
+    public static final int DIALOGUE_SALT_TAG = 0x12835B01;
+    public static final int DIALOGUE_SALT_WORD = 0x240CA1CC;
+    public static final String DIALOGUE_SENTENCE_MARKS = "?!";
+    public static final int DIALOGUE_SALT_MARK = 0x1F83D9AB;
+
+    // Dialogue Respond Branch
+    public static final float DIALOGUE_TONE_AFFINITY = 1f;
+    public static final int DIALOGUE_SALT_TRAIT = 0x72BE5D74;
+    public static final int DIALOGUE_SALT_MOOD = 0x5BE0CD19;
+    public static final int DIALOGUE_SALT_AFFINITY = 0x1B873593;
+    public static final int DIALOGUE_SALT_MORALITY = 0x428A2F98;
+    public static final int DIALOGUE_SALT_RELATION = 0x59F111F1;
+    public static final int DIALOGUE_SALT_PROFESSION = 0x3956C25B;
+    public static final int DIALOGUE_SALT_TOPIC = 0x550C7DC3;
+    public static final int DIALOGUE_SALT_INTENT = 0x3C6EF372;
+    public static final float DIALOGUE_RESPONSE_TEMPERATURE = 0.7f;
+
+    // Dialogue Profile Struct
+    public static final int DIALOGUE_TRAIT_MAX = 8;
+    public static final float DIALOGUE_MOOD_THRESHOLD = 0.25f;
+    public static final float[] DIALOGUE_AFFINITY_BANDS = { -50f, -15f, 15f, 50f };
+    public static final float DIALOGUE_MORALITY_BAND = 0.3f;
+
+    // Dialogue Wording Branch
+    public static final int DIALOGUE_WORDING_CANDIDATES = 4;
+    public static final int DIALOGUE_WORDING_FEATURE_CAPACITY = 256;
+    public static final float DIALOGUE_WORDING_TEMPERATURE = 0.5f;
+    public static final float DIALOGUE_REPEAT_PENALTY = 4f;
+    public static final int DIALOGUE_EXPANSION_DEPTH_MAX = 8;
+    public static final int DIALOGUE_SALT_LINE = 0x510E527F;
+    public static final int DIALOGUE_SALT_DRAW = 0x2C1B3C6D;
+    public static final String DIALOGUE_PHRASE_NICKNAME = "nickname";
+    public static final int DIALOGUE_SALT_BIGRAM = 0x165667B1;
+    public static final int DIALOGUE_WORDING_LINE_FEATURES = 3;
+    public static final int DIALOGUE_WORDING_DRAW_FEATURES = 2;
+
+    // Dialogue Learn Branch
+    public static final int DIALOGUE_UNDERSTANDING_PASSES = 30;
+    public static final int DIALOGUE_UNDERSTANDING_STEPS = 4;
+    public static final float DIALOGUE_UNDERSTANDING_RATE = 2f;
+    public static final float DIALOGUE_RESPONSE_RATE = 0.5f;
+    public static final float DIALOGUE_WORDING_RATE = 0.5f;
+
+    // Dialogue Being Branch
+    public static final long DIALOGUE_TRAIT_INHERIT_SALT = 0x550C7DC3D5FFB4E2L;
+    public static final float DIALOGUE_TRAIT_INHERIT_CHANCE = 0.5f;
+    public static final int DIALOGUE_TRAIT_DRAW_TRIES = 4;
+    public static final long DIALOGUE_TRAIT_SALT = 0x6A09E667F3BCC908L;
+    public static final long DIALOGUE_NAME_SALT = 0xBB67AE8584CAA73BL;
+    public static final String DIALOGUE_SPEAKER_NAME_DEFAULT = "traveller";
+    public static final long DIALOGUE_NICKNAME_SALT = 0x243185BE4EE4B28CL;
+
+    // Dialogue Offer Branch
+    public static final int QUICK_REPLY_SALT = 0x6C44198C;
+    public static final float QUICK_REPLY_OCCASION_FIT = 2f;
+    public static final float QUICK_REPLY_TOPIC_FIT = 2f;
+    public static final float QUICK_REPLY_SHUFFLE = 0.6f;
+    public static final int QUICK_REPLY_SHUFFLE_SHIFT = 8;
+
+    // Trainer Talk System
+    public static final int DIALOGUE_HEARD_MAX_LENGTH = 160;
+
+    // Verdict Builder
+    public static final String VERDICT_KEY_VERDICTS = "verdicts";
+    public static final String VERDICT_KEY_NAME = "name";
+    public static final String VERDICT_KEY_UNDERSTANDING = "understanding";
+    public static final String VERDICT_KEY_RESPONSE = "response";
+    public static final String VERDICT_KEY_WORDING = "wording";
+    public static final String VERDICT_KEY_DISPLAY_NAME = "display_name";
+    public static final String VERDICT_KEY_DESCRIPTION = "description";
+    public static final String VERDICT_KEY_ICON = "icon";
+    public static final String VERDICT_KEY_REJECTS = "rejects";
+
+    // Intent Builder
+    public static final String INTENT_KEY_INTENTS = "intents";
+    public static final String INTENT_KEY_NAME = "name";
+    public static final String INTENT_KEY_EXAMPLES = "examples";
+    public static final String INTENT_KEY_REPLIES = "replies";
+    public static final String INTENT_KEY_AFFINITY = "affinity";
+    public static final String INTENT_KEY_EVENT = "event";
+    public static final String INTENT_KEY_NAMING = "naming";
+    public static final String INTENT_KEY_DESCRIPTION = "description";
+    public static final String INTENT_KEY_MOODS = "moods";
+
+    // Scenario Builder
+    public static final String SCENARIO_KEY_SCENARIOS = "scenarios";
+    public static final String SCENARIO_KEY_NAME = "name";
+    public static final String SCENARIO_KEY_PROFESSION = "profession";
+    public static final String SCENARIO_KEY_RELATION = "relation";
+    public static final String SCENARIO_KEY_TRAITS = "traits";
+    public static final String SCENARIO_KEY_DISPLAY_NAME = "display_name";
+    public static final String SCENARIO_KEY_DESCRIPTION = "description";
+    public static final String SCENARIO_KEY_LISTENER = "listener";
+    public static final String SCENARIO_KEY_MOODS = "moods";
+    public static final String SCENARIO_KEY_AFFINITY = "affinity";
+    public static final String SCENARIO_KEY_MORALITY = "morality";
+    public static final String SCENARIO_KEY_SPEAKER = "speaker";
+
+    // Reply Builder
+    public static final String REPLY_KEY_REPLIES = "replies";
+    public static final String REPLY_KEY_NAME = "name";
+    public static final String REPLY_KEY_AFFINITY = "affinity";
+    public static final String REPLY_KEY_DESCRIPTION = "description";
+    public static final String REPLY_KEY_MOODS = "moods";
+    public static final String REPLY_KEY_ACTION = "action";
+    public static final String REPLY_KEY_LEANS = "leans";
+    public static final String REPLY_KEY_WEIGHT = "weight";
+    public static final String REPLY_KEY_TRAITS = "traits";
+    public static final String REPLY_KEY_RELATIONS = "relations";
+    public static final String REPLY_KEY_MORALITY = "morality";
+    public static final String REPLY_KEY_TONE = "tone";
+
+    // Topic Builder
+    public static final String TOPIC_KEY_TOPICS = "topics";
+    public static final String TOPIC_KEY_NAME = "name";
+    public static final String TOPIC_KEY_WORDS = "words";
+    public static final String TOPIC_KEY_DISPLAY_NAME = "display_name";
+    public static final String TOPIC_KEY_PRIVATE = "private";
+
+    // Lesson Struct
+    public static final String LESSON_KEY_TALK = "talk";
+    public static final String LESSON_KEY_TURN = "turn";
+    public static final String LESSON_KEY_TOPIC = "topic";
+    public static final String LESSON_KEY_BEING = "being";
+    public static final String LESSON_KEY_HEARD = "heard";
+    public static final String LESSON_KEY_INTENT = "intent";
+    public static final String LESSON_KEY_TRAITS = "traits";
+    public static final String LESSON_KEY_MOODS = "moods";
+    public static final String LESSON_KEY_AFFINITY = "affinity";
+    public static final String LESSON_KEY_MORALITY = "morality";
+    public static final String LESSON_KEY_RELATION = "relation";
+    public static final String LESSON_KEY_PROFESSION = "profession";
+    public static final String LESSON_KEY_REPLY = "reply";
+    public static final String LESSON_KEY_SAID = "said";
+    public static final String LESSON_KEY_LINES = "lines";
+    public static final String LESSON_KEY_WORDS = "words";
+    public static final String LESSON_KEY_VERDICT = "verdict";
+    public static final String LESSON_KEY_UNDERSTANDING = "understanding";
+    public static final String LESSON_KEY_RESPONSE = "response";
+    public static final String LESSON_KEY_WORDING = "wording";
+    public static final String LESSON_KEY_BETTER = "better";
+
+    // Phrase Builder
+    public static final String PHRASE_KEY_PHRASES = "phrases";
+    public static final String PHRASE_KEY_NAME = "name";
+
+    // Word Builder
+    public static final String WORD_KEY_WORDS = "words";
+    public static final String WORD_KEY_NAME = "name";
+    public static final String WORD_KEY_FORMS = "forms";
+    public static final String WORD_KEY_TAGS = "tags";
+    public static final String WORD_KEY_TONE = "tone";
+}

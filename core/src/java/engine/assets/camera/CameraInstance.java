@@ -56,10 +56,6 @@ public class CameraInstance extends InstancePackage {
 
     // Accessible \\
 
-    public CameraData getCameraData() {
-        return cameraData;
-    }
-
     public Matrix4 getProjection() {
         return cameraData.getProjection();
     }

@@ -2,7 +2,7 @@ package editor.bootstrap.propertiespipeline.util;
 
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.propertiespipeline.PropertiesSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
@@ -28,7 +28,6 @@ public final class PlannerFieldUtility extends EngineUtility {
 
     // Rows \\
 
-    // A field's row: a choice stepped round its names, or a number slid across its bounds
     public static CharacterViewRowStruct toRow(
             InfoManager infoManager,
             String schemaName,
@@ -46,7 +45,6 @@ public final class PlannerFieldUtility extends EngineUtility {
                 parameter.getMin(), parameter.getMax(), parameter.getStep());
     }
 
-    // A field's value as the planners show it: a choice by its name, a whole number as one, a decimal to two places
     public static String format(
             InfoManager infoManager,
             String schemaName,
@@ -61,12 +59,10 @@ public final class PlannerFieldUtility extends EngineUtility {
         if (parameter.isWhole())
             return Integer.toString(Math.round(value));
 
-        return String.format(EditorSetting.PLANNER_VALUE_FORMAT, value);
+        return String.format(PropertiesSetting.PLANNER_VALUE_FORMAT, value);
     }
 
-    // A value typed, null when it is not a finite number
     public static Float parse(String text) {
-
         try {
             float value = Float.parseFloat(text.trim());
             return Float.isFinite(value) ? value : null;
@@ -77,17 +73,15 @@ public final class PlannerFieldUtility extends EngineUtility {
 
     // Read \\
 
-    // A field's value in an entry, its fallback while the entry or the field is missing; a choice reads as the
-    // index of its name
     public static float read(
             InfoManager infoManager,
             String schemaName,
             String entryName,
             PlannerParameter parameter) {
 
-        InfoEntryStruct entry = findEntry(infoManager, schemaName, entryName);
+        InfoEntryStruct infoEntryStruct = findEntry(infoManager, schemaName, entryName);
 
-        return entry != null ? read(entry.getArpg(), parameter) : parameter.getFallback();
+        return infoEntryStruct != null ? read(infoEntryStruct.getArpg(), parameter) : parameter.getFallback();
     }
 
     private static float read(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
@@ -131,7 +125,6 @@ public final class PlannerFieldUtility extends EngineUtility {
                 : null;
     }
 
-    // The index of a choice's name, its fallback when it names none
     private static float findChoice(PlannerParameter parameter, String name) {
 
         Enum<?>[] constants = parameter.getChoices().getEnumConstants();
@@ -145,7 +138,6 @@ public final class PlannerFieldUtility extends EngineUtility {
 
     // Step \\
 
-    // A field moved a whole number of its steps up or down in an entry — false when there is no entry to edit
     public static boolean step(
             InfoManager infoManager,
             String schemaName,
@@ -164,7 +156,6 @@ public final class PlannerFieldUtility extends EngineUtility {
         return true;
     }
 
-    // A field set to a value typed — false when there is no entry to edit
     public static boolean set(
             InfoManager infoManager,
             String schemaName,
@@ -182,7 +173,6 @@ public final class PlannerFieldUtility extends EngineUtility {
         return true;
     }
 
-    // Where a value lands: round a choice's names, else within its bounds and short of its range's other end
     private static float resolveValue(ArpgObjectStruct entryArpg, PlannerParameter parameter, float value) {
 
         if (parameter.getChoices() != null)
@@ -226,7 +216,6 @@ public final class PlannerFieldUtility extends EngineUtility {
         resolveRange(entryArpg, group, parameter).set(parameter.getEnd(), toElement(parameter, value));
     }
 
-    // The field's group, written into the entry when it has none
     private static ArpgObjectStruct resolveGroup(ArpgObjectStruct entryArpg, PlannerParameter parameter) {
 
         ArpgObjectStruct group = findGroup(entryArpg, parameter);
@@ -240,7 +229,6 @@ public final class PlannerFieldUtility extends EngineUtility {
         return group;
     }
 
-    // The range a field is one end of, written whole with both ends as they read when it is missing or short
     private static ArpgArrayStruct resolveRange(
             ArpgObjectStruct entryArpg,
             ArpgObjectStruct group,
@@ -263,8 +251,6 @@ public final class PlannerFieldUtility extends EngineUtility {
         return range;
     }
 
-    // A value as the entry's file holds it: a choice's name in lower case, a whole number, or a decimal
-    // kept to the planner's precision so a step never leaves a long tail of digits
     private static ArpgElementStruct toElement(PlannerParameter parameter, float value) {
 
         if (parameter.getChoices() != null)
@@ -274,11 +260,10 @@ public final class PlannerFieldUtility extends EngineUtility {
             return new ArpgValueStruct((long) Math.round(value));
 
         return new ArpgValueStruct(
-                Math.round(value * EditorSetting.PLANNER_VALUE_PRECISION)
-                        / (double) EditorSetting.PLANNER_VALUE_PRECISION);
+                Math.round(value * PropertiesSetting.PLANNER_VALUE_PRECISION)
+                        / (double) PropertiesSetting.PLANNER_VALUE_PRECISION);
     }
 
-    // A choice's name as the entry's file holds it
     @SuppressWarnings({ "unchecked", "rawtypes" })
     private static String toChoiceName(PlannerParameter parameter, int index) {
         return ArpgUtility.toEnumName((Enum) parameter.getChoices().getEnumConstants()[index]);

@@ -1,5 +1,6 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
@@ -17,111 +18,116 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 class ShipwrightInspectBranch extends BranchPackage {
 
     /*
-     * Says what stands where on the deck picked at a drafting table, the one
-     * answer the cursor's description, picking things up, taking them away
-     * and the sheet's highlight all share. Everything set down is found over
-     * its whole footprint, not only the octant it was set at: furniture, the
-     * helm and the capstan first, then doors and windows, ladders, boarding
-     * ladders, stairs, hatches, grates, glass floors, gun platforms and last
-     * the masts, so a cannon is found before the platform it stands on. The
-     * footprint any tool's option covers when set at a cell is worked out
-     * here too, so the ghost of the thing in hand and the thing once set down
-     * cover the same octants: a stair its whole run, a hatch or a cover what
-     * it was built over, a gun platform the cannon it carries.
+     * Says what stands where on the deck picked at a drafting table, the one answer the cursor's description, picking
+     * things up, taking them away and the sheet's highlight all share. Everything set down is found over its whole
+     * footprint, not only the octant it was set at: furniture, the helm and the capstan first, then doors and windows,
+     * ladders, boarding ladders, stairs, hatches, grates, glass floors, gun platforms and last the masts, so a cannon
+     * is found before the platform it stands on. The footprint any tool's option covers when set at a cell is worked
+     * out here too, so the ghost of the thing in hand and the thing once set down cover the same octants: a stair its
+     * whole run, a hatch or a cover what it was built over, a gun platform the cannon it carries.
      */
 
     // Internal
     private ShipwrightManager shipwrightManager;
     private ShipwrightFittingBranch shipwrightFittingBranch;
 
-    // Scratch — main thread only
-    private ShipPickStruct footprint;
+    private ShipPickStruct footprintShipPickStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.footprint = new ShipPickStruct();
+        this.footprintShipPickStruct = new ShipPickStruct();
     }
 
     @Override
     protected void get() {
+
         this.shipwrightManager = get(ShipwrightManager.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
     }
 
     // Pick \\
 
-    // Whatever stands at an octant of the deck picked, written to the pick; an empty pick when nothing does
-    void pick(ShipwrightSessionInstance session, int x, int z, ShipPickStruct pick) {
+    void pick(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, ShipPickStruct shipPickStruct) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int deck = session.getDeck();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int deck = shipwrightSessionInstance.getDeck();
 
-        pick.clear();
+        shipPickStruct.clear();
 
-        if (pickFurniture(session, blueprint, deck, x, z, pick))
+        if (pickFurniture(shipwrightSessionInstance, shipBlueprintStruct, deck, x, z, shipPickStruct))
             return;
 
-        if (pickFitting(session, blueprint.getHelm(), EngineSetting.SHIPWRIGHT_ITEM_HELM, deck, x, z, pick)
-                || pickFitting(session, blueprint.getConsole(), EngineSetting.SHIPWRIGHT_ITEM_CONSOLE, deck, x, z,
-                        pick)
-                || pickFitting(session, blueprint.getCapstan(), EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN, deck, x, z,
-                        pick))
+        if (pickFitting(shipwrightSessionInstance, shipBlueprintStruct.getHelm(),
+                ShipwrightSetting.SHIPWRIGHT_ITEM_HELM, deck, x, z, shipPickStruct)
+                || pickFitting(shipwrightSessionInstance, shipBlueprintStruct.getConsole(),
+                        ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE, deck, x, z,
+                        shipPickStruct)
+                || pickFitting(shipwrightSessionInstance, shipBlueprintStruct.getCapstan(),
+                        ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN, deck, x, z,
+                        shipPickStruct))
             return;
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++)
-            if (pickCells(session, ShipwrightTool.FURNITURE, ShipDrive.VALUES[i].toItem(),
-                    blueprint.getDrives(ShipDrive.VALUES[i]), deck, x, z, pick))
+            if (pickCells(shipwrightSessionInstance, ShipwrightTool.FURNITURE, ShipDrive.VALUES[i].toItem(),
+                    shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]), deck, x, z, shipPickStruct))
                 return;
 
-        if (pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(), blueprint.getDoors(), deck, x, z,
-                pick)
-                || pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.WINDOW.ordinal(), blueprint.getWindows(),
-                        deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.STAIRS, ShipClimb.LADDER.ordinal(), blueprint.getLadders(),
-                        deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.STAIRS, ShipClimb.BOARDING.ordinal(),
-                        blueprint.getBoardingLadders(), deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.STAIRS, ShipClimb.STAIR.ordinal(), blueprint.getStairs(), deck,
-                        x, z, pick)
-                || pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.HATCH.ordinal(), blueprint.getHatches(),
-                        deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.GRATE.ordinal(), blueprint.getGrates(),
-                        deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.GLASS.ordinal(),
-                        blueprint.getGlassFloors(), deck, x, z, pick)
-                || pickCells(session, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(),
-                        blueprint.getGunPlatforms(), deck, x, z, pick))
+        if (pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(),
+                shipBlueprintStruct.getDoors(), deck, x, z,
+                shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.WINDOW.ordinal(),
+                        shipBlueprintStruct.getWindows(),
+                        deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.LADDER.ordinal(),
+                        shipBlueprintStruct.getLadders(),
+                        deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.BOARDING.ordinal(),
+                        shipBlueprintStruct.getBoardingLadders(), deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.STAIR.ordinal(),
+                        shipBlueprintStruct.getStairs(), deck,
+                        x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.HATCH.ordinal(),
+                        shipBlueprintStruct.getHatches(),
+                        deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.GRATE.ordinal(),
+                        shipBlueprintStruct.getGrates(),
+                        deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.GLASS.ordinal(),
+                        shipBlueprintStruct.getGlassFloors(), deck, x, z, shipPickStruct)
+                || pickCells(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(),
+                        shipBlueprintStruct.getGunPlatforms(), deck, x, z, shipPickStruct))
             return;
 
-        pickMast(session, blueprint, x, z, pick);
+        pickMast(shipwrightSessionInstance, shipBlueprintStruct, x, z, shipPickStruct);
     }
 
     private boolean pickFurniture(
-            ShipwrightSessionInstance session,
-            ShipBlueprintStruct blueprint,
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipBlueprintStruct shipBlueprintStruct,
             int deck,
             int x,
             int z,
-            ShipPickStruct pick) {
+            ShipPickStruct shipPickStruct) {
 
-        for (int i = 0; i < blueprint.getFurniture().size(); i++) {
+        for (int i = 0; i < shipBlueprintStruct.getFurniture().size(); i++) {
 
-            ShipFurnitureStruct piece = blueprint.getFurniture().get(i);
+            ShipFurnitureStruct pieceShipFurnitureStruct = shipBlueprintStruct.getFurniture().get(i);
 
-            if (ShipCellUtility.unpackLevel(piece.getCell()) != deck)
+            if (ShipCellUtility.unpackLevel(pieceShipFurnitureStruct.getCell()) != deck)
                 continue;
 
-            int item = shipwrightManager.findItemIndex(piece.getFurnishingName());
+            int item = shipwrightManager.findItemIndex(pieceShipFurnitureStruct.getFurnishingName());
 
-            resolveFootprint(session, ShipwrightTool.FURNITURE, item, piece.getCell(), footprint);
+            resolveFootprint(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item,
+                    pieceShipFurnitureStruct.getCell(), footprintShipPickStruct);
 
-            if (footprint.covers(x, z)) {
-                pick.set(footprint);
-                pick.set(ShipwrightTool.FURNITURE, item, piece.getCell(), i);
+            if (footprintShipPickStruct.covers(x, z)) {
+                shipPickStruct.set(footprintShipPickStruct);
+                shipPickStruct.set(ShipwrightTool.FURNITURE, item, pieceShipFurnitureStruct.getCell(), i);
                 return true;
             }
         }
@@ -130,37 +136,37 @@ class ShipwrightInspectBranch extends BranchPackage {
     }
 
     private boolean pickFitting(
-            ShipwrightSessionInstance session,
+            ShipwrightSessionInstance shipwrightSessionInstance,
             int cell,
             int item,
             int deck,
             int x,
             int z,
-            ShipPickStruct pick) {
+            ShipPickStruct shipPickStruct) {
 
-        if (cell == EngineSetting.SHIP_CELL_NONE || ShipCellUtility.unpackLevel(cell) != deck)
+        if (cell == ShipwrightSetting.SHIP_CELL_NONE || ShipCellUtility.unpackLevel(cell) != deck)
             return false;
 
-        resolveFootprint(session, ShipwrightTool.FURNITURE, item, cell, footprint);
+        resolveFootprint(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item, cell, footprintShipPickStruct);
 
-        if (!footprint.covers(x, z))
+        if (!footprintShipPickStruct.covers(x, z))
             return false;
 
-        pick.set(footprint);
-        pick.set(ShipwrightTool.FURNITURE, item, cell, EngineSetting.INDEX_NOT_FOUND);
+        shipPickStruct.set(footprintShipPickStruct);
+        shipPickStruct.set(ShipwrightTool.FURNITURE, item, cell, EngineSetting.INDEX_NOT_FOUND);
 
         return true;
     }
 
     private boolean pickCells(
-            ShipwrightSessionInstance session,
+            ShipwrightSessionInstance shipwrightSessionInstance,
             ShipwrightTool tool,
             int option,
             IntArrayList cells,
             int deck,
             int x,
             int z,
-            ShipPickStruct pick) {
+            ShipPickStruct shipPickStruct) {
 
         for (int i = 0; i < cells.size(); i++) {
 
@@ -169,11 +175,11 @@ class ShipwrightInspectBranch extends BranchPackage {
             if (ShipCellUtility.unpackLevel(cell) != deck)
                 continue;
 
-            resolveFootprint(session, tool, option, cell, footprint);
+            resolveFootprint(shipwrightSessionInstance, tool, option, cell, footprintShipPickStruct);
 
-            if (footprint.covers(x, z)) {
-                pick.set(footprint);
-                pick.set(tool, option, cell, i);
+            if (footprintShipPickStruct.covers(x, z)) {
+                shipPickStruct.set(footprintShipPickStruct);
+                shipPickStruct.set(tool, option, cell, i);
                 return true;
             }
         }
@@ -181,71 +187,70 @@ class ShipwrightInspectBranch extends BranchPackage {
         return false;
     }
 
-    private void pickMast(ShipwrightSessionInstance session, ShipBlueprintStruct blueprint, int x, int z,
-            ShipPickStruct pick) {
+    private void pickMast(ShipwrightSessionInstance shipwrightSessionInstance, ShipBlueprintStruct shipBlueprintStruct,
+            int x, int z,
+            ShipPickStruct shipPickStruct) {
+        for (int i = 0; i < shipBlueprintStruct.getMasts().size(); i++) {
 
-        for (int i = 0; i < blueprint.getMasts().size(); i++) {
+            int cell = toMastCell(shipBlueprintStruct.getMasts().get(i).getX());
 
-            int cell = toMastCell(blueprint.getMasts().get(i).getX());
+            resolveFootprint(shipwrightSessionInstance, ShipwrightTool.MASTS, i, cell, footprintShipPickStruct);
 
-            resolveFootprint(session, ShipwrightTool.MASTS, i, cell, footprint);
-
-            if (footprint.covers(x, z)) {
-                pick.set(footprint);
-                pick.set(ShipwrightTool.MASTS, i, cell, i);
+            if (footprintShipPickStruct.covers(x, z)) {
+                shipPickStruct.set(footprintShipPickStruct);
+                shipPickStruct.set(ShipwrightTool.MASTS, i, cell, i);
                 return;
             }
         }
     }
 
-    // The cell a mast is kept at for a pick: its foot along the length, on the centre line
     private static int toMastCell(int footX) {
-        return ShipCellUtility.pack(0, footX, EngineSetting.SHIP_SHEET_HALF_BREADTH, 0);
+        return ShipCellUtility.pack(0, footX, ShipwrightSetting.SHIP_SHEET_HALF_BREADTH, 0);
     }
 
     // Footprint \\
 
-    // The octants of the sheet a tool's option covers once set down at a cell, written to the pick's footprint
     void resolveFootprint(
-            ShipwrightSessionInstance session,
+            ShipwrightSessionInstance shipwrightSessionInstance,
             ShipwrightTool tool,
             int option,
             int cell,
-            ShipPickStruct out) {
+            ShipPickStruct outShipPickStruct) {
 
         int x = ShipCellUtility.unpackX(cell);
         int z = ShipCellUtility.unpackZ(cell);
         int spin = ShipCellUtility.unpackSpin(cell);
 
-        out.setFootprint(x, z, x + 1, z + 1);
+        outShipPickStruct.setFootprint(x, z, x + 1, z + 1);
 
         switch (tool) {
-            case FURNITURE -> resolveItemFootprint(option, x, z, spin, out);
-            case OPENINGS -> resolveOpeningFootprint(session.getLayout(), option, cell, out);
-            case STAIRS -> resolveClimbFootprint(option, x, z, spin, out);
-            case MASTS -> out.setFootprint(x, z - 1, x + EngineSetting.SHIP_MAST_OCTANTS, z + 1);
+            case FURNITURE -> resolveItemFootprint(option, x, z, spin, outShipPickStruct);
+            case OPENINGS -> resolveOpeningFootprint(shipwrightSessionInstance.getLayout(), option, cell,
+                    outShipPickStruct);
+            case STAIRS -> resolveClimbFootprint(option, x, z, spin, outShipPickStruct);
+            case MASTS -> outShipPickStruct.setFootprint(x, z - 1, x + ShipwrightSetting.SHIP_MAST_OCTANTS, z + 1);
             default -> {
             }
         }
     }
 
-    private void resolveItemFootprint(int item, int x, int z, int spin, ShipPickStruct out) {
+    private void resolveItemFootprint(int item, int x, int z, int spin, ShipPickStruct outShipPickStruct) {
 
-        int fittings = EngineSetting.SHIP_FITTING_OCTANTS;
+        int fittings = ShipwrightSetting.SHIP_FITTING_OCTANTS;
         ShipDrive drive = ShipDrive.ofItem(item);
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM || item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE) {
-            out.setFootprint(x, z, x + 1, z + fittings);
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM || item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE) {
+            outShipPickStruct.setFootprint(x, z, x + 1, z + fittings);
             return;
         }
 
         if (drive != null) {
-            out.setFootprint(x, z, x + drive.getSize(), z + drive.getSize());
+            outShipPickStruct.setFootprint(x, z, x + drive.getSize(), z + drive.getSize());
             return;
         }
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN) {
-            out.setFootprint(x, z, x + fittings, z + fittings);
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN) {
+            outShipPickStruct.setFootprint(x, z, x + fittings, z + fittings);
             return;
         }
 
@@ -253,22 +258,24 @@ class ShipwrightInspectBranch extends BranchPackage {
             return;
 
         shipwrightFittingBranch.resolveFootprint(shipwrightManager.getItemFurnishingName(item), spin);
-        out.setFootprint(x, z, x + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_X),
+        outShipPickStruct.setFootprint(x, z, x + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_X),
                 z + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_Z));
     }
 
-    // A door its door's footprint, a gun platform its cannon's, a window its octant, a hatch or cover what it was built
-    // over or the square it cuts
-    private void resolveOpeningFootprint(ShipLayoutStruct layout, int option, int cell, ShipPickStruct out) {
+    private void resolveOpeningFootprint(
+            ShipLayoutStruct shipLayoutStruct,
+            int option,
+            int cell,
+            ShipPickStruct outShipPickStruct) {
 
         int x = ShipCellUtility.unpackX(cell);
         int z = ShipCellUtility.unpackZ(cell);
 
         if (option == ShipOpening.DOOR.ordinal() || option == ShipOpening.PLATFORM.ordinal()) {
             shipwrightFittingBranch.resolveFootprint(option == ShipOpening.DOOR.ordinal()
-                    ? EngineSetting.SHIP_DOOR_FURNISHING
-                    : EngineSetting.SHIP_CANNON_FURNISHING, ShipCellUtility.unpackSpin(cell));
-            out.setFootprint(x, z, x + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_X),
+                    ? ShipwrightSetting.SHIP_DOOR_FURNISHING
+                    : ShipwrightSetting.SHIP_CANNON_FURNISHING, ShipCellUtility.unpackSpin(cell));
+            outShipPickStruct.setFootprint(x, z, x + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_X),
                     z + shipwrightFittingBranch.getFootprint(EngineSetting.AXIS_Z));
             return;
         }
@@ -276,12 +283,12 @@ class ShipwrightInspectBranch extends BranchPackage {
         if (!ShipOpening.VALUES[option].isFloor())
             return;
 
-        int size = EngineSetting.SHIP_HATCH_OCTANTS;
-        IntArrayList boxes = layout.getFloorBoxes(ShipOpening.VALUES[option]);
-        int floor = ShipCellUtility.unpackLevel(cell) * EngineSetting.SHIP_DECK_HEIGHT;
-        int gridX = layout.getOriginX() + x;
+        int size = ShipwrightSetting.SHIP_HATCH_OCTANTS;
+        IntArrayList boxes = shipLayoutStruct.getFloorBoxes(ShipOpening.VALUES[option]);
+        int floor = ShipCellUtility.unpackLevel(cell) * ShipwrightSetting.SHIP_DECK_HEIGHT;
+        int gridX = shipLayoutStruct.getOriginX() + x;
 
-        out.setFootprint(x, z, x + size, z + size);
+        outShipPickStruct.setFootprint(x, z, x + size, z + size);
 
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++)
             if (ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Y) == floor
@@ -289,36 +296,39 @@ class ShipwrightInspectBranch extends BranchPackage {
                     && gridX < ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_X)
                     && z >= ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Z)
                     && z < ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_Z)) {
-                out.setFootprint(
-                        ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_X) - layout.getOriginX(),
+                outShipPickStruct.setFootprint(
+                        ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_X)
+                        - shipLayoutStruct.getOriginX(),
                         ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Z),
-                        ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_X) - layout.getOriginX(),
+                        ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_X)
+                        - shipLayoutStruct.getOriginX(),
                         ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_Z));
                 return;
             }
     }
 
-    // A stair its whole run from its foot, a ladder its square, a boarding ladder its width along the deck's edge
-    private void resolveClimbFootprint(int option, int x, int z, int spin, ShipPickStruct out) {
+    private void resolveClimbFootprint(int option, int x, int z, int spin, ShipPickStruct outShipPickStruct) {
 
-        int width = EngineSetting.SHIP_STAIR_WIDTH;
+        int width = ShipwrightSetting.SHIP_STAIR_WIDTH;
 
         if (option == ShipClimb.LADDER.ordinal()) {
-            out.setFootprint(x, z, x + EngineSetting.SHIP_HATCH_OCTANTS, z + EngineSetting.SHIP_HATCH_OCTANTS);
+            outShipPickStruct.setFootprint(x, z, x + ShipwrightSetting.SHIP_HATCH_OCTANTS,
+                    z + ShipwrightSetting.SHIP_HATCH_OCTANTS);
             return;
         }
 
         if (option == ShipClimb.BOARDING.ordinal()) {
-            out.setFootprint(x, z, x + width, z + 1);
+            outShipPickStruct.setFootprint(x, z, x + width, z + 1);
             return;
         }
 
-        int run = EngineSetting.SHIP_DECK_HEIGHT - 1;
+        int run = ShipwrightSetting.SHIP_DECK_HEIGHT - 1;
         int stepX = ShipCellUtility.stepX(spin);
         int stepZ = ShipCellUtility.stepZ(spin);
         int endX = x + stepX * run + (stepX == 0 ? width - 1 : 0);
         int endZ = z + stepZ * run + (stepZ == 0 ? width - 1 : 0);
 
-        out.setFootprint(Math.min(x, endX), Math.min(z, endZ), Math.max(x, endX) + 1, Math.max(z, endZ) + 1);
+        outShipPickStruct.setFootprint(Math.min(x, endX), Math.min(z, endZ), Math.max(x, endX) + 1,
+                Math.max(z, endZ) + 1);
     }
 }

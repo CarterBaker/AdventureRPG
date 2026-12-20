@@ -95,10 +95,6 @@ public class CareerHandle extends HandlePackage {
         return granted[professionID];
     }
 
-    public void setGranted(short professionID, boolean value) {
-        granted[professionID] = value;
-    }
-
     public int getProfessionCount() {
         return unlocked.length;
     }

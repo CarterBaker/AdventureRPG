@@ -7,10 +7,9 @@ import engine.assets.atlas.AtlasTileData;
 public class FontTileData extends AtlasTileData {
 
     /*
-     * Bootstrap-only container for a single rasterized glyph tile. Holds the
-     * glyph's rendered image and the metrics needed to build GlyphMetricStruct
-     * after atlas packing. Image reference is cleared after upload to free
-     * heap memory. Must not be held after bootstrap completes.
+     * Bootstrap-only container for a single rasterized glyph tile. Holds the glyph's rendered image and the metrics
+     * needed to build GlyphMetricStruct after atlas packing. Image reference is cleared after upload to free heap
+     * memory. Must not be held after bootstrap completes.
      */
 
     // Internal

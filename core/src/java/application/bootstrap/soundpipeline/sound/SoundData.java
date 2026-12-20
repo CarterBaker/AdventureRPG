@@ -7,19 +7,14 @@ import engine.root.DataPackage;
 public class SoundData extends DataPackage {
 
     /*
-     * Immutable settings of one loaded sound: its name and ID, the file it was
-     * decoded from, the audio buffer its samples were uploaded to, and how it
-     * plays — its category, volume, pitch, whether it loops, and whether it is
-     * placed in the world, with the distance it is heard at full volume, the
-     * distance past which it grows no quieter and how quickly it fades between.
-     * The samples themselves live only in the buffer; how many there are, at
-     * what rate and over how many channels is kept here, with how much of the
-     * file was kept and across how long its tail was faded into its head, so
-     * a tool decoding it again hears the same samples. Loop points mark the
-     * stretch a held note repeats — set on its buffer, so a voice looping it
-     * repeats that stretch and, let go, plays on through the rest — both 0
-     * for a sound without them. SoundHandle wraps
-     * this class and delegates every accessor to it.
+     * Immutable settings of one loaded sound: its name and ID, the file it was decoded from, the audio buffer its
+     * samples were uploaded to, and how it plays — its category, volume, pitch, whether it loops, and whether it is
+     * placed in the world, with the distance it is heard at full volume, the distance past which it grows no quieter
+     * and how quickly it fades between. The samples themselves live only in the buffer; how many there are, at what
+     * rate and over how many channels is kept here, with how much of the file was kept and across how long its tail was
+     * faded into its head, so a tool decoding it again hears the same samples. Loop points mark the stretch a held note
+     * repeats — set on its buffer, so a voice looping it repeats that stretch and, let go, plays on through the rest —
+     * both 0 for a sound without them. SoundHandle wraps this class and delegates every accessor to it.
      */
 
     // Identity
@@ -35,7 +30,7 @@ public class SoundData extends DataPackage {
     private final float keepSeconds;
     private final float loopCrossfadeSeconds;
 
-    // Loop Points — seconds into the kept samples, both 0 for none
+    // Loop Points
     private final float loopStartSeconds;
     private final float loopEndSeconds;
 

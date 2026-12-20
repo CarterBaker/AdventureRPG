@@ -1,7 +1,7 @@
 package editor.runtime.menueventsmanager.menus;
 
+import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassetsmanager.SceneAssetsManager;
-import editor.runtime.sceneassets.SceneAssetsSetting;
 import engine.root.BranchPackage;
 
 public class SceneAssetsBranch extends BranchPackage {

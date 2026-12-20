@@ -2,7 +2,7 @@ package editor.bootstrap.transitionpipeline.transitionmanager;
 
 import java.io.File;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -22,14 +22,14 @@ class TransitionLoader extends LoaderPackage {
     // Internal
     private File root;
     private TransitionManager transitionManager;
-    private TransitionBuilder internalBuilder;
+    private TransitionBuilder transitionBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EditorSetting.TRANSITION_PATH);
+        this.root = new File(TransitionSetting.TRANSITION_PATH);
 
         FileUtility.verifyDirectory(root, "Transition directory not found: " + root.getAbsolutePath());
 
@@ -41,7 +41,7 @@ class TransitionLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TransitionBuilder.class);
+        this.transitionBuilder = create(TransitionBuilder.class);
     }
 
     @Override
@@ -57,6 +57,6 @@ class TransitionLoader extends LoaderPackage {
     }
 
     void build(String transitionName, ArpgObjectStruct transitionArpg) {
-        transitionManager.addTransitionData(internalBuilder.build(transitionName, transitionArpg));
+        transitionManager.addTransitionData(transitionBuilder.build(transitionName, transitionArpg));
     }
 }

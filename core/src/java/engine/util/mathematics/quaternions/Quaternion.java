@@ -64,16 +64,8 @@ public class Quaternion extends EngineUtility {
         return val[3];
     }
 
-    public void setW(float value) {
-        val[0] = value;
-    }
-
     public void setX(float value) {
         val[1] = value;
-    }
-
-    public void setY(float value) {
-        val[2] = value;
     }
 
     public void setZ(float value) {
@@ -339,11 +331,4 @@ public class Quaternion extends EngineUtility {
         return (float) Math.sqrt(val[0] * val[0] + val[1] * val[1] + val[2] * val[2] + val[3] * val[3]);
     }
 
-    public float normSquared() {
-        return val[0] * val[0] + val[1] * val[1] + val[2] * val[2] + val[3] * val[3];
-    }
-
-    public boolean hasValues() {
-        return val[0] != 0 || val[1] != 0 || val[2] != 0 || val[3] != 0;
-    }
 }

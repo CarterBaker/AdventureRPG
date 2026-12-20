@@ -39,24 +39,8 @@ public class ModelInstance extends InstancePackage {
         return materialInstance;
     }
 
-    public int getVAO() {
-        return meshData.getAttributeHandle();
-    }
-
     public int getVertStride() {
         return meshData.getVertStride();
-    }
-
-    public int getVBO() {
-        return meshData.getVertexHandle();
-    }
-
-    public int getVertCount() {
-        return meshData.getVertexCount();
-    }
-
-    public int getIBO() {
-        return meshData.getIndexHandle();
     }
 
     public int getIndexCount() {

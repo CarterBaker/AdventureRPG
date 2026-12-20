@@ -3,6 +3,7 @@ package editor.runtime.menueventsmanager.menus;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
@@ -178,7 +179,7 @@ public class NameDialogBranch extends BranchPackage implements InputListener {
     @Override
     public void onChar(char character) {
 
-        if (textInput == null || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
+        if (textInput == null || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         if (freeText || FileUtility.isFileNameCharacter(character))

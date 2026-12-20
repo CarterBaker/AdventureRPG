@@ -225,12 +225,6 @@ class CareerBranch extends BranchPackage {
         return true;
     }
 
-    void grant(EntityInstance entityInstance, short professionID) {
-
-        entityInstance.getCareerHandle().setGranted(professionID, true);
-        markPending(entityInstance);
-    }
-
     private void activate(CareerHandle careerHandle, short professionID) {
 
         if (careerHandle.getActiveProfessionID() == professionID)

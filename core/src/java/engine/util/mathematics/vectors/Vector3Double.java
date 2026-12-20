@@ -137,10 +137,6 @@ public class Vector3Double extends EngineUtility {
         return Math.sqrt(x * x + y * y + z * z);
     }
 
-    public double lengthSquared() {
-        return x * x + y * y + z * z;
-    }
-
     public Vector3Double normalize() {
 
         double len = length();
@@ -239,9 +235,4 @@ public class Vector3Double extends EngineUtility {
         return "Vector3Double(" + x + ", " + y + ", " + z + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0;
-    }
 }

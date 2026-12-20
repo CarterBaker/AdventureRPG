@@ -24,20 +24,16 @@ public class WorkspaceUtility extends EngineUtility {
 
     // Folders \\
 
-    // The workspace itself, under the player's game folder
     public static File resolveRoot(File userRoot) {
         return new File(userRoot, EngineSetting.USER_ASSETS_DIRECTORY);
     }
 
-    // A kind's folder in the workspace under the player's game folder
     public static File resolveFolder(File userRoot, String folderName) {
         return new File(resolveRoot(userRoot), folderName);
     }
 
     // Picker \\
 
-    // The file chosen in the system's open dialog, which starts in the folder and lists only the files the patterns
-    // take; null when the dialog is cancelled
     public static File chooseFile(String title, File folder, String[] filePatterns, String description) {
 
         folder.mkdirs();
@@ -64,8 +60,6 @@ public class WorkspaceUtility extends EngineUtility {
 
     // Names \\
 
-    // The name a file in the folder goes by, its path below the folder without the extension; null for a file that is
-    // not an .arpg file inside the folder
     public static String toName(File folder, File file) {
 
         if (!ArpgUtility.isArpgFile(file))

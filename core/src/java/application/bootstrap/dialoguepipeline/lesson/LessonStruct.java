@@ -1,5 +1,6 @@
 package application.bootstrap.dialoguepipeline.lesson;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import engine.root.StructPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -7,18 +8,14 @@ import engine.util.arpg.ArpgObjectStruct;
 public class LessonStruct extends StructPackage {
 
     /*
-     * One judged turn of a talk, kept so the dialogue models can be taught it
-     * again from nothing: what was heard and what it truly meant, the being
-     * that heard it as it stood when it chose its reply, the reply it gave
-     * and how it worded it, the verdict passed on the turn and what that
-     * verdict is worth to each model, and the reply that should have been
-     * given when the trainer named one, and where it stands among the talks:
-     * the talk it was judged in, which turn of it, the topic raised and the
-     * name of the being. Everything is held by name or by a
-     * line's stable key, never by ID, so a lesson outlives any change to the
-     * content; a name the content no longer holds is simply not learned from.
-     * A lesson the trainer recorded is saved to the trainer's file; one
-     * loaded from any other file is only ever read.
+     * One judged turn of a talk, kept so the dialogue models can be taught it again from nothing: what was heard and
+     * what it truly meant, the being that heard it as it stood when it chose its reply, the reply it gave and how it
+     * worded it, the verdict passed on the turn and what that verdict is worth to each model, and the reply that should
+     * have been given when the trainer named one, and where it stands among the talks: the talk it was judged in, which
+     * turn of it, the topic raised and the name of the being. Everything is held by name or by a line's stable key,
+     * never by ID, so a lesson outlives any change to the content; a name the content no longer holds is simply not
+     * learned from. A lesson the trainer recorded is saved to the trainer's file; one loaded from any other file is
+     * only ever read.
      */
 
     // Talk
@@ -121,7 +118,6 @@ public class LessonStruct extends StructPackage {
 
     // Write \\
 
-    // The lesson as it is kept in a lesson file, read back by DialogueBuilder
     public ArpgObjectStruct toArpg() {
 
         ArpgObjectStruct lessonArpg = new ArpgObjectStruct();
@@ -130,27 +126,27 @@ public class LessonStruct extends StructPackage {
         for (int i = 0; i < moodNames.length; i++)
             moodsArpg.addProperty(moodNames[i], moodLevels[i]);
 
-        lessonArpg.addProperty("talk", talkName);
-        lessonArpg.addProperty("turn", (long) turn);
-        lessonArpg.addProperty("topic", topicName);
-        lessonArpg.addProperty("being", beingName);
-        lessonArpg.addProperty("heard", heard);
-        lessonArpg.addProperty("intent", intentName);
-        lessonArpg.add("traits", toArray(traitNames));
-        lessonArpg.add("moods", moodsArpg);
-        lessonArpg.addProperty("affinity", affinity);
-        lessonArpg.addProperty("morality", morality);
-        lessonArpg.addProperty("relation", relationName);
-        lessonArpg.addProperty("profession", professionName);
-        lessonArpg.addProperty("reply", replyName);
-        lessonArpg.addProperty("said", said);
-        lessonArpg.add("lines", toArray(lineKeys));
-        lessonArpg.add("words", toArray(wordNames));
-        lessonArpg.addProperty("verdict", verdictName);
-        lessonArpg.addProperty("understanding", understanding);
-        lessonArpg.addProperty("response", response);
-        lessonArpg.addProperty("wording", wording);
-        lessonArpg.addProperty("better", betterReplyName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_TALK, talkName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_TURN, (long) turn);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_TOPIC, topicName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_BEING, beingName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_HEARD, heard);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_INTENT, intentName);
+        lessonArpg.add(DialogueSetting.LESSON_KEY_TRAITS, toArray(traitNames));
+        lessonArpg.add(DialogueSetting.LESSON_KEY_MOODS, moodsArpg);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_AFFINITY, affinity);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_MORALITY, morality);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_RELATION, relationName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_PROFESSION, professionName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_REPLY, replyName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_SAID, said);
+        lessonArpg.add(DialogueSetting.LESSON_KEY_LINES, toArray(lineKeys));
+        lessonArpg.add(DialogueSetting.LESSON_KEY_WORDS, toArray(wordNames));
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_VERDICT, verdictName);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_UNDERSTANDING, understanding);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_RESPONSE, response);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_WORDING, wording);
+        lessonArpg.addProperty(DialogueSetting.LESSON_KEY_BETTER, betterReplyName);
 
         return lessonArpg;
     }

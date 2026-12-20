@@ -7,12 +7,12 @@ import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.CommandHandle;
 import editor.bootstrap.commandpipeline.commandmanager.CommandManager;
 import editor.runtime.commandconsole.CommandConsoleSetting;
 import editor.runtime.dev.time.DevTimeUnit;
 import editor.runtime.dev.time.DevTimeUtility;
-import editor.runtime.EditorSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -70,7 +70,7 @@ public class CommandConsoleDialSystem extends SystemPackage {
     protected void update() {
 
         if (draggedDial != null
-                && !inputManager.getRawInput(context.getWindow()).isMouseDown(EditorSetting.COMMAND_DRAG_BUTTON))
+                && !inputManager.getRawInput(context.getWindow()).isMouseDown(CommandSetting.COMMAND_DRAG_BUTTON))
             this.draggedDial = null;
 
         for (int i = 0; i < dials.size(); i++)
@@ -192,8 +192,8 @@ public class CommandConsoleDialSystem extends SystemPackage {
 
     private void sendSteps(CommandConsoleDialStruct dial, int steps) {
         commandManager.executeCommand(dial.getCommandHandle().getCommandName()
-                + EditorSetting.COMMAND_TOKEN_SEPARATOR + dial.getUnit().getUnitName()
-                + EditorSetting.COMMAND_TOKEN_SEPARATOR + steps);
+                + CommandSetting.COMMAND_TOKEN_SEPARATOR + dial.getUnit().getUnitName()
+                + CommandSetting.COMMAND_TOKEN_SEPARATOR + steps);
     }
 
     // Utility \\

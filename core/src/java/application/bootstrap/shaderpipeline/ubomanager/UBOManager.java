@@ -251,17 +251,4 @@ public class UBOManager extends ManagerPackage {
         return getUBOHandleFromUBOID(getUBOIDFromUBOName(uboName));
     }
 
-    public UBOHandle findUBOHandle(String blockName) {
-
-        if (hasUBO(blockName))
-            return RegistryUtility.getHandle(uboName2UBOID, uboID2UBOHandle, blockName);
-
-        try {
-            request(blockName);
-        } catch (Exception e) {
-            return null;
-        }
-
-        return RegistryUtility.getHandle(uboName2UBOID, uboID2UBOHandle, blockName);
-    }
 }

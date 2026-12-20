@@ -27,11 +27,11 @@ class InfoChoiceBranch extends BranchPackage {
     private InfoEditBranch infoEditBranch;
     private InfoReferenceBranch infoReferenceBranch;
 
-    // Choices — main thread only
+    // Choices
     private ObjectArrayList<String> choices;
     private ObjectArrayList<String> names;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -43,79 +43,81 @@ class InfoChoiceBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoEditBranch = get(InfoEditBranch.class);
         this.infoReferenceBranch = get(InfoReferenceBranch.class);
     }
 
     // Choices \\
 
-    boolean isChoice(InfoFieldStruct field) {
+    boolean isChoice(InfoFieldStruct infoFieldStruct) {
 
-        if (field == null)
+        if (infoFieldStruct == null)
             return false;
 
-        return switch (field.getType()) {
+        return switch (infoFieldStruct.getType()) {
             case BOOLEAN, ENUM -> true;
-            case STRING -> field.hasReference() && field.getReference().getKind() != InfoReferenceKind.LOCAL;
+            case STRING ->
+                    infoFieldStruct.hasReference()
+                    && infoFieldStruct.getReference().getKind() != InfoReferenceKind.LOCAL;
             default -> false;
         };
     }
 
-    // Writes the choice a number of places along from the value's own, wrapping at either end
-    void cycle(InfoTargetStruct target, int direction) {
+    void cycle(InfoTargetStruct infoTargetStruct, int direction) {
 
-        collectChoices(target);
+        collectChoices(infoTargetStruct);
 
         if (choices.isEmpty())
             return;
 
-        int current = findChoice(infoEditBranch.formatValue(target.getValue(), target.resolveType()));
+        int current =
+                findChoice(infoEditBranch.formatValue(infoTargetStruct.getValue(), infoTargetStruct.resolveType()));
         int next = current != EngineSetting.INDEX_NOT_FOUND
                 ? Math.floorMod(current + direction, choices.size())
                 : direction > 0 ? 0 : choices.size() - 1;
-        ArpgElementStruct value = infoEditBranch.parse(target, choices.get(next));
+        ArpgElementStruct value = infoEditBranch.parse(infoTargetStruct, choices.get(next));
 
         if (value != null)
-            target.write(value);
+            infoTargetStruct.write(value);
     }
 
-    // Every value the field may take, in the order it steps through them
-    void collectChoices(InfoTargetStruct target, ObjectArrayList<String> outChoices) {
+    void collectChoices(InfoTargetStruct infoTargetStruct, ObjectArrayList<String> outChoices) {
 
-        collectChoices(target);
+        collectChoices(infoTargetStruct);
         outChoices.addAll(choices);
     }
 
-    private void collectChoices(InfoTargetStruct target) {
+    private void collectChoices(InfoTargetStruct infoTargetStruct) {
 
         choices.clear();
 
-        InfoFieldStruct field = target.getField();
+        InfoFieldStruct infoFieldStruct = infoTargetStruct.getField();
 
-        switch (target.resolveType()) {
+        switch (infoTargetStruct.resolveType()) {
             case BOOLEAN -> {
                 choices.add(Boolean.FALSE.toString());
                 choices.add(Boolean.TRUE.toString());
             }
-            case ENUM -> choices.addAll(field.getValues());
-            case STRING -> collectReferenceChoices(field.getReference(), target.getContainer());
+            case ENUM -> choices.addAll(infoFieldStruct.getValues());
+            case STRING -> collectReferenceChoices(infoFieldStruct.getReference(), infoTargetStruct.getContainer());
             default -> {
             }
         }
     }
 
-    private void collectReferenceChoices(InfoReferenceStruct reference, ArpgElementStruct container) {
+    private void collectReferenceChoices(InfoReferenceStruct infoReferenceStruct, ArpgElementStruct container) {
 
-        if (reference == null)
+        if (infoReferenceStruct == null)
             return;
 
-        choices.addAll(reference.getAllowedValues());
+        choices.addAll(infoReferenceStruct.getAllowedValues());
         names.clear();
 
-        switch (reference.getKind()) {
-            case SCHEMA -> collectSchemaNames(reference, container);
+        switch (infoReferenceStruct.getKind()) {
+            case SCHEMA -> collectSchemaNames(infoReferenceStruct, container);
             case RESOURCE -> infoReferenceBranch.collectResources(
-                    reference.getDirectory(), reference.getNaming(), names);
+                    infoReferenceStruct.getDirectory(), infoReferenceStruct.getNaming(), names);
             case LOCAL -> {
             }
         }
@@ -127,27 +129,26 @@ class InfoChoiceBranch extends BranchPackage {
                 choices.add(names.get(i));
     }
 
-    private void collectSchemaNames(InfoReferenceStruct reference, ArpgElementStruct container) {
+    private void collectSchemaNames(InfoReferenceStruct infoReferenceStruct, ArpgElementStruct container) {
 
-        String schemaName = resolveSchemaName(reference, container);
+        String schemaName = resolveSchemaName(infoReferenceStruct, container);
 
         if (schemaName != null)
             infoReferenceBranch.collectNames(schemaName, names);
     }
 
-    // The schema a reference names, a keyed one through its sibling's value, null while the sibling picks none
-    private String resolveSchemaName(InfoReferenceStruct reference, ArpgElementStruct container) {
+    private String resolveSchemaName(InfoReferenceStruct infoReferenceStruct, ArpgElementStruct container) {
 
-        if (!reference.isKeyed())
-            return reference.getSchemaName();
+        if (!infoReferenceStruct.isKeyed())
+            return infoReferenceStruct.getSchemaName();
 
         if (container == null || !container.isObject())
             return null;
 
         ArpgObjectStruct sibling = container.getAsObject();
 
-        return ArpgUtility.hasString(sibling, reference.getKeyField())
-                ? reference.resolveSchemaName(sibling.get(reference.getKeyField()).getAsString())
+        return ArpgUtility.hasString(sibling, infoReferenceStruct.getKeyField())
+                ? infoReferenceStruct.resolveSchemaName(sibling.get(infoReferenceStruct.getKeyField()).getAsString())
                 : null;
     }
 

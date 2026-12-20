@@ -5,12 +5,10 @@ import engine.root.DataPackage;
 public class RelationData extends DataPackage {
 
     /*
-     * Immutable relation definition loaded from ARPG: what one being can be to
-     * another, such as its child, its mate or a fellow at work. The bond is the
-     * regard the holder has for a being that is this to it before anything else is
-     * weighed, and the inverse is what the holder is to that being in turn. The
-     * seed is the stable number of its name the dialogue models weigh it by. Owned
-     * by RelationHandle for the engine lifetime.
+     * Immutable relation definition loaded from ARPG: what one being can be to another, such as its child, its mate or
+     * a fellow at work. The bond is the regard the holder has for a being that is this to it before anything else is
+     * weighed, and the inverse is what the holder is to that being in turn. The seed is the stable number of its name
+     * the dialogue models weigh it by. Owned by RelationHandle for the engine lifetime.
      */
 
     // Identity

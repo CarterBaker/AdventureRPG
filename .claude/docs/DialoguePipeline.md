@@ -21,22 +21,28 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   - `QuickReplyManager` also owns the lines as the settings leave them (`getLines`, `QuickReplyLineStruct` in
     `quickreply/`, rebuilt by `applySettings`), the occasions in page order (`getOccasions`) and the only edits
     (`turnLine`, `rewordLine`, `addLine`, `restoreLines`).
-- **`util/`:**
+- **`dialogue/`** (the records a talk is made of; `util/` holds utilities only):
 
 | Class | Owns |
 |---|---|
 | `DialogueProfileStruct` | The being a turn is held on: name, title, profession, traits, mood levels, affinity, morality, relation |
-| `DialogueExchangeStruct` | One talk: profile, heard, said, and everything the last turn worked out; its own roll stream |
+| `DialogueExchangeInstance` | One talk: profile, heard, said, and everything the last turn worked out; its own roll stream. Made by `DialogueManager.createExchange` |
 | `DialogueConditionStruct` | A `when`: `matches()` for words and lines, `permits()` (adds the wordless rule) for replies and topics |
 | `DialogueLineStruct` | One line cut into segments, its key, weight and condition |
 | `DialogueLeanStruct` | A reply's authored leans, `resolve(profile, tone)` |
 | `DialogueWeightStruct` | One model: a flat table, `score` and `shift` |
-| `DialogueArpgUtility` | `parseCondition`, `parseLines` (the one place a line is cut), `parseStrings` |
 | `DialogueResolverStruct` | The managers names resolve against, for the parsers |
+| `DialogueOfferStruct` | The quick replies offered, best first, their words filled in; `consider` keeps the best |
+| `DialogueAction`, `DialogueSegment`, `DialogueTopicState`, `DialogueValue` | The enums a reply's action, a line's pieces, a topic's standing and a value in angle brackets are read as |
+
+- **`util/`:**
+
+| Class | Owns |
+|---|---|
+| `DialogueArpgUtility` | `parseCondition`, `parseLines` (the one place a line is cut), `parseStrings` |
 | `DialogueFeatureUtility` | `hashName`, `mix` (the one way a feature is named) |
 | `DialogueMathUtility` | `softmax`, `pick`, `findHighest` |
 | `DialogueTextUtility` | `polish`, word walking and hashing, `readValue` / `namesValue` (a value in angle brackets) |
-| `DialogueOfferStruct` | The quick replies offered, best first, their words filled in; `consider` keeps the best |
 
 - **`dialoguemanager/`:** `DialogueManager` is the only public entry point; its branches are package-private.
 
@@ -151,6 +157,41 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 
 ---
 
+## Settings
+
+`DialogueSetting` beside `DialoguePipeline`, in the shader token list, one label per class in creation order, the
+builders the trainer and the content loaders run last. Every key of the mood, trait, relation, word, phrase, topic,
+intent, reply, scenario, verdict, lesson and quick reply files is a `<CLASS>_KEY_*` setting. The talk menu's constants
+are `RuntimeSetting`'s and the trainer's `TrainerSetting`'s.
+
+- **Talk.** How a talk is read, answered and worded: the affinity a being's regard is banded at and how far its morality
+  and a sentence's tone must lean to count, how sure an intent must be before it is acted on, how deep phrases expand,
+  how short a word may be and still be matched one letter off, how long a sentence may be and how many features it and
+  a turn may raise, the names the engine reserves (`DIALOGUE_INTENT_*`), the brackets and marks of a line, what a mood
+  and a trait default to, how hard kind or harsh words land, how much a repeated wording is marked down, how many
+  wordings a reply is tried in, the salts and tries a being's name and traits are drawn from its identity with and the
+  chance a child keeps each trait of its parent's, the phrase whose lines are the names a being calls another by and
+  the salt one is drawn with, and the tag of the words a name given in talk is taken from when it gives no name the
+  dictionary keeps or does not know, once a word that only joins others (the tag of such words) has come before it.
+- **Quick replies.** The lines a talk offers its speaker to say instead of typing: how many are offered at once and the
+  longest one may run, what a line suited to the occasion and to the topic is worth beside its weight, how far the
+  offer is shuffled from one turn to the next, the occasions a line may name besides the intents it follows, the prefix
+  of the keys a player's own lines are given, and the salt and shift the shuffle is drawn with.
+- **Models.** The three weight tables built at every boot from the content and the lessons: how many feature buckets
+  each holds, how fast each learns and how sharply it chooses, how many times the examples are passed over and how many
+  steps one new lesson is given at once, the bound no weight passes, the numbers features are hashed with
+  (`DIALOGUE_HASH_SHIFT_*`) and the salt of each kind of feature, and the numbers an exchange's rolls are drawn with
+  (`DIALOGUE_ROLL_SHIFT_*`, `DIALOGUE_ROLL_OUTPUT_SHIFT`, the xorshift-star stream).
+
+## Structs kept
+
+`DialogueExchangeStruct` became `DialogueExchangeInstance`, made through `DialogueManager.createExchange` (an exchange
+is state a talk keeps and changes every turn). The rest stay Structs because the chain cannot hold them: the parse
+records inside a reply, topic or line (`DialogueLineStruct`, `DialogueConditionStruct`, `DialogueLeanStruct`), the
+model tables the learn branch owns (`DialogueWeightStruct`), the profile a turn is held on and written back from
+(`DialogueProfileStruct`), the resolver handed to parsers (`DialogueResolverStruct`), the offer scratch
+(`DialogueOfferStruct`), and `LessonStruct` and `QuickReplyLineStruct` (file records).
+
 ## Traps
 
 - **Nothing about a resident is drawn at random.** Its gear and loot (`NpcManager.dress`, `fall`), its bonds
@@ -185,7 +226,7 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
   table, an activity's `uses` and `use`), never a branch of code keyed to it. Things stand in ledger order, so where
   each stands depends only on what came before it; stand a home only once every chunk its footprint reaches has its
   items (`WorldItemSpaceSystem.isRegionLoaded`), or a thing would be pushed to another spot by a chunk not yet there.
-  Only a player's taking is kept (`WorldMemoryStruct.take`), and it is forgotten once the replacement has come.
+  Only a player's taking is kept (`WorldMemoryInstance.take`), and it is forgotten once the replacement has come.
 - **Whatever a resident holds of its household's is set down through `putDown`** before it leaves, falls (or its
   carried items would be dropped as loot), changes activity or does anything else; a ledger let go releases its
   holders first (`clearStanding`).
@@ -256,12 +297,12 @@ things live, which method owns each operation, and the traps. `.claude/CLAUDE.md
 - **New condition key.** `DialogueConditionStruct`, `DialogueArpgUtility.parseCondition`, the `when` object in
   every schema that carries it.
 - **New context the response model should weigh** (a crime witnessed, the hour). A value on `DialogueProfileStruct`
-  (and on `LessonStruct`, by name), a salt in `EngineSetting`, one `raise` in `DialogueRespondBranch.raiseFeatures`,
+  (and on `LessonStruct`, by name), a salt in `DialogueSetting`, one `raise` in `DialogueRespondBranch.raiseFeatures`,
   filled in `DialogueBeingBranch.read`.
 - **New action.** `DialogueAction`, the `action` enum of the Replies schema, a case in `NpcManager.act`, and the
   one `NpcManager` (or other manager) method that performs it.
 - **New event** (something a being reacts to aloud). An intent with `event: true` and its replies, its name in
-  `EngineSetting`, the Intents schema's `required_names`, an ID cached in `IntentManager`, and one
+  `DialogueSetting`, the Intents schema's `required_names`, an ID cached in `IntentManager`, and one
   `DialogueManager.react` call where it happens (through `NpcSpeechBranch.bark` for a line over the head).
 - **New quick reply.** An entry in `quickreplies/` (or in the editor): at most `QUICK_REPLY_LENGTH_MAX` characters,
   only values in angle brackets, `after` naming `opening` or intents (never an event). Its `name` is the key players'

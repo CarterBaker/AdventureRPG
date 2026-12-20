@@ -17,36 +17,36 @@ public class InfoTargetStruct extends StructPackage {
 
     // Container
     private final ArpgElementStruct container;
-    private final InfoFieldStruct containerField;
+    private final InfoFieldStruct containerInfoFieldStruct;
 
     // Slot
     private final String key;
     private final int index;
 
     // Value
-    private final InfoFieldStruct field;
+    private final InfoFieldStruct infoFieldStruct;
     private final ArpgElementStruct value;
 
     // Constructor \\
 
     public InfoTargetStruct(
             ArpgElementStruct container,
-            InfoFieldStruct containerField,
+            InfoFieldStruct containerInfoFieldStruct,
             String key,
             int index,
-            InfoFieldStruct field,
+            InfoFieldStruct infoFieldStruct,
             ArpgElementStruct value) {
 
         // Container
         this.container = container;
-        this.containerField = containerField;
+        this.containerInfoFieldStruct = containerInfoFieldStruct;
 
         // Slot
         this.key = key;
         this.index = index;
 
         // Value
-        this.field = field;
+        this.infoFieldStruct = infoFieldStruct;
         this.value = value;
     }
 
@@ -54,17 +54,16 @@ public class InfoTargetStruct extends StructPackage {
 
     public InfoFieldType resolveType() {
 
-        if (field == null)
+        if (infoFieldStruct == null)
             return InfoFieldType.RAW;
 
-        if (value != null && !field.getType().accepts(value))
+        if (value != null && !infoFieldStruct.getType().accepts(value))
             return InfoFieldType.RAW;
 
-        return field.getType();
+        return infoFieldStruct.getType();
     }
 
     public void write(ArpgElementStruct newValue) {
-
         if (container.isArray())
             container.getAsArray().set(index, newValue);
         else
@@ -72,7 +71,6 @@ public class InfoTargetStruct extends StructPackage {
     }
 
     public void remove() {
-
         if (container.isArray())
             container.getAsArray().remove(index);
         else
@@ -90,7 +88,7 @@ public class InfoTargetStruct extends StructPackage {
     }
 
     public InfoFieldStruct getContainerField() {
-        return containerField;
+        return containerInfoFieldStruct;
     }
 
     public String getKey() {
@@ -102,7 +100,7 @@ public class InfoTargetStruct extends StructPackage {
     }
 
     public InfoFieldStruct getField() {
-        return field;
+        return infoFieldStruct;
     }
 
     public ArpgElementStruct getValue() {

@@ -22,10 +22,6 @@ public class OrthographicCameraInstance extends InstancePackage {
 
     // Accessible \\
 
-    public OrthographicCameraData getOrthographicCameraData() {
-        return orthographicCameraData;
-    }
-
     public void updateViewport(float width, float height) {
         orthographicCameraData.updateViewport(width, height);
     }

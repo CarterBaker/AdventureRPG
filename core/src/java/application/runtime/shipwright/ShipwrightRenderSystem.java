@@ -19,9 +19,11 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPreviewStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import application.runtime.inventory.InventoryViewUtility;
@@ -156,28 +158,28 @@ public class ShipwrightRenderSystem extends SystemPackage {
             return;
 
         WindowInstance window = context.getWindow();
-        MeshHandle quad = meshManager.getMeshHandleFromMeshName(EngineSetting.SHIPWRIGHT_MESH_QUAD);
+        MeshHandle quad = meshManager.getMeshHandleFromMeshName(ShipwrightSetting.SHIPWRIGHT_MESH_QUAD);
 
-        this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, window);
+        this.fbo = fboManager.cloneFbo(ShipwrightSetting.SHIPWRIGHT_FBO, window);
         this.iconFbo = fboManager.cloneFbo(RuntimeSetting.FBO_INVENTORY, window);
         this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.INVENTORY_ITEM_MATERIAL);
-        this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.VEHICLE_MATERIAL_ICON);
-        this.sheetTexture = createTexture(EngineSetting.SHIPWRIGHT_SHEET_TEXELS_X,
-                EngineSetting.SHIPWRIGHT_SHEET_TEXELS_Y);
-        this.sideTexture = createTexture(EngineSetting.SHIPWRIGHT_SIDE_TEXELS_X,
-                EngineSetting.SHIPWRIGHT_SIDE_TEXELS_Y);
-        this.topTexture = createTexture(EngineSetting.SHIPWRIGHT_TOP_TEXELS_X,
-                EngineSetting.SHIPWRIGHT_TOP_TEXELS_Y);
+        this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(VehicleSetting.VEHICLE_MATERIAL_ICON);
+        this.sheetTexture = createTexture(ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_X,
+                ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_Y);
+        this.sideTexture = createTexture(ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_X,
+                ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_Y);
+        this.topTexture = createTexture(ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_X,
+                ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_Y);
         this.uploadBuffer = BufferUtility.newByteBuffer(Math.max(
-                EngineSetting.SHIPWRIGHT_SHEET_TEXELS_X * EngineSetting.SHIPWRIGHT_SHEET_TEXELS_Y,
-                Math.max(EngineSetting.SHIPWRIGHT_SIDE_TEXELS_X * EngineSetting.SHIPWRIGHT_SIDE_TEXELS_Y,
-                        EngineSetting.SHIPWRIGHT_TOP_TEXELS_X * EngineSetting.SHIPWRIGHT_TOP_TEXELS_Y))
+                ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_X * ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_Y,
+                Math.max(ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_X * ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_Y,
+                        ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_X * ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_Y))
                 * EngineSetting.COLOR_CHANNEL_COUNT);
 
-        this.tableModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_TABLE, sheetTexture);
-        this.sheetModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_SHEET, sheetTexture);
-        this.sideModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_CARD, sideTexture);
-        this.topModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_CARD, topTexture);
+        this.tableModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_TABLE, sheetTexture);
+        this.sheetModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_SHEET, sheetTexture);
+        this.sideModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_CARD, sideTexture);
+        this.topModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_CARD, topTexture);
     }
 
     private int createTexture(int width, int height) {
@@ -187,11 +189,11 @@ public class ShipwrightRenderSystem extends SystemPackage {
     private ModelInstance createModel(MeshHandle quad, float mode, int texture) {
 
         ModelInstance model = modelManager.createModel(
-                quad, materialManager.cloneMaterial(EngineSetting.SHIPWRIGHT_MATERIAL_PAPER));
+                quad, materialManager.cloneMaterial(ShipwrightSetting.SHIPWRIGHT_MATERIAL_PAPER));
         MaterialInstance material = model.getMaterial();
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, texture);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, texture);
 
         return model;
     }
@@ -219,12 +221,12 @@ public class ShipwrightRenderSystem extends SystemPackage {
 
         pushTable(window);
         pushSheet(session, window);
-        pushCard(sideModel, EngineSetting.SHIPWRIGHT_ENTRY_SIDE, session.getSideWidth(), session.getSideHeight(),
-                EngineSetting.SHIPWRIGHT_SIDE_TEXELS_X, EngineSetting.SHIPWRIGHT_SIDE_TEXELS_Y, window);
-        pushCard(topModel, EngineSetting.SHIPWRIGHT_ENTRY_TOP, session.getTopWidth(), session.getTopHeight(),
-                EngineSetting.SHIPWRIGHT_TOP_TEXELS_X, EngineSetting.SHIPWRIGHT_TOP_TEXELS_Y, window);
+        pushCard(sideModel, ShipwrightSetting.SHIPWRIGHT_ENTRY_SIDE, session.getSideWidth(), session.getSideHeight(),
+                ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_X, ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_Y, window);
+        pushCard(topModel, ShipwrightSetting.SHIPWRIGHT_ENTRY_TOP, session.getTopWidth(), session.getTopHeight(),
+                ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_X, ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_Y, window);
 
-        fboRenderSystem.pushFbo(fbo, EngineSetting.SHIPWRIGHT_LAYER, window);
+        fboRenderSystem.pushFbo(fbo, ShipwrightSetting.SHIPWRIGHT_LAYER, window);
 
         if (!shipwrightDialogSystem.isOpen())
             pushIcons(window);
@@ -241,8 +243,8 @@ public class ShipwrightRenderSystem extends SystemPackage {
         this.drawnRevision = session.getRevision();
 
         shipwrightManager.drawSheet(session);
-        upload(sheetTexture, session.getSheetPixels(), session.getSheetWidth() * EngineSetting.SHIPWRIGHT_INK_SCALE,
-                session.getSheetHeight() * EngineSetting.SHIPWRIGHT_INK_SCALE);
+        upload(sheetTexture, session.getSheetPixels(), session.getSheetWidth() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE,
+                session.getSheetHeight() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE);
     }
 
     private void uploadViews(ShipwrightSessionInstance session) {
@@ -272,14 +274,14 @@ public class ShipwrightRenderSystem extends SystemPackage {
     private void pushTable(WindowInstance window) {
 
         viewRect.set(-1f, -1f, 1f, 1f);
-        tableModel.getMaterial().setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        renderManager.pushRenderCall(tableModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_TABLE, window);
+        tableModel.getMaterial().setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        renderManager.pushRenderCall(tableModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_TABLE, window);
     }
 
     // The sheet's paper across its area, its octants ruled and inked in the fitted grid, the cursor over them
     private void pushSheet(ShipwrightSessionInstance session, WindowInstance window) {
 
-        ElementInstance area = shipwrightSystem.getTableMenu().getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_SHEET);
+        ElementInstance area = shipwrightSystem.getTableMenu().getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_SHEET);
         float areaWidth = Math.max(1f, area.getComputedW());
         float areaHeight = Math.max(1f, area.getComputedH());
         MaterialInstance material = sheetModel.getMaterial();
@@ -294,23 +296,23 @@ public class ShipwrightRenderSystem extends SystemPackage {
                 (shipwrightSystem.getSheetBottom() + shipwrightSystem.getSheetHeight() - area.getComputedTop())
                         / areaHeight);
         inkRect.set(0f, 0f,
-                (float) session.getSheetWidth() * EngineSetting.SHIPWRIGHT_INK_SCALE
-                        / EngineSetting.SHIPWRIGHT_SHEET_TEXELS_X,
-                (float) session.getSheetHeight() * EngineSetting.SHIPWRIGHT_INK_SCALE
-                        / EngineSetting.SHIPWRIGHT_SHEET_TEXELS_Y);
+                (float) session.getSheetWidth() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE
+                        / ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_X,
+                (float) session.getSheetHeight() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE
+                        / ShipwrightSetting.SHIPWRIGHT_SHEET_TEXELS_Y);
         cells.set(session.getSheetWidth(), session.getSheetHeight());
 
         cursorRect.set(session.getCursorU(), session.getCursorV(),
                 session.getCursorU() + 1f, session.getCursorV() + 1f);
         mirror.set(session.isMirroring() ? 1f : 0f, session.getSheetHeight() * 0.5f);
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_MIRROR, mirror);
-        renderManager.pushRenderCall(sheetModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_PAPER, window);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_MIRROR, mirror);
+        renderManager.pushRenderCall(sheetModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_PAPER, window);
     }
 
     // A view on a card across its area, fitted inside the card's margin at its own proportions
@@ -326,7 +328,7 @@ public class ShipwrightRenderSystem extends SystemPackage {
         ElementInstance area = shipwrightSystem.getTableMenu().getEntryPoint(entryPoint);
         float areaWidth = Math.max(1f, area.getComputedW());
         float areaHeight = Math.max(1f, area.getComputedH());
-        float margin = EngineSetting.SHIPWRIGHT_CARD_MARGIN;
+        float margin = ShipwrightSetting.SHIPWRIGHT_CARD_MARGIN;
         float room = 1f - margin * 2f;
         float scale = Math.min(room * areaWidth / Math.max(1, width), room * areaHeight / Math.max(1, height));
         float contentWidth = width * scale / areaWidth;
@@ -342,10 +344,10 @@ public class ShipwrightRenderSystem extends SystemPackage {
                 (1f + contentHeight) * 0.5f);
         inkRect.set(0f, 0f, (float) width / texelsX, (float) height / texelsY);
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
-        renderManager.pushRenderCall(model, fbo, EngineSetting.SHIPWRIGHT_DEPTH_PAPER, window);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
+        renderManager.pushRenderCall(model, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_PAPER, window);
     }
 
     // Icons \\
@@ -417,7 +419,7 @@ public class ShipwrightRenderSystem extends SystemPackage {
         InventoryViewUtility.composeIconMatrix(
                 icon.getComputedLeft() + icon.getComputedW() * 0.5f,
                 icon.getComputedTop() + icon.getComputedH() * 0.5f,
-                Math.min(icon.getComputedW(), icon.getComputedH()) * EngineSetting.SHIPWRIGHT_ICON_ZOOM,
+                Math.min(icon.getComputedW(), icon.getComputedH()) * ShipwrightSetting.SHIPWRIGHT_ICON_ZOOM,
                 minX, minY, minZ, sizeX, sizeY, sizeZ,
                 iconTransform);
     }
@@ -430,7 +432,7 @@ public class ShipwrightRenderSystem extends SystemPackage {
         material.setUniform(RuntimeSetting.UNIFORM_INVENTORY_PROJECTION, iconProjection);
         material.setUniform(RuntimeSetting.UNIFORM_INVENTORY_MODEL, iconTransform);
         material.setUniform(RuntimeSetting.UNIFORM_INVENTORY_TINT, RuntimeSetting.INVENTORY_TINT_NONE);
-        renderManager.pushRenderCall(model, iconFbo, EngineSetting.SHIPWRIGHT_DEPTH_ICON, iconMask, window);
+        renderManager.pushRenderCall(model, iconFbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_ICON, iconMask, window);
     }
 
     // Whether any of an icon area lies inside the list it scrolls in

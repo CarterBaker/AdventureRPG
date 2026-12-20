@@ -19,10 +19,6 @@ public class SeasonHandle extends HandlePackage {
         this.seasonData = seasonData;
     }
 
-    public SeasonData getSeasonData() {
-        return seasonData;
-    }
-
     public String getSeasonName() {
         return seasonData.getSeasonName();
     }

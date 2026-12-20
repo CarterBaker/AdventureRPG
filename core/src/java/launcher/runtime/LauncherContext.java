@@ -16,22 +16,16 @@ public class LauncherContext extends ContextPackage {
      * never pin the cursor.
      */
 
-    // Runtime
-    private MenuSystem menuSystem;
-    private LauncherMenuEventsManager launcherMenuEventsManager;
-    private LauncherMenuSystem launcherMenuSystem;
-    private LauncherWindowSystem launcherWindowSystem;
-
     // Internal \\
 
     @Override
     protected void create() {
 
         // Runtime
-        this.menuSystem = create(MenuSystem.class);
-        this.launcherMenuEventsManager = create(LauncherMenuEventsManager.class);
-        this.launcherMenuSystem = create(LauncherMenuSystem.class);
-        this.launcherWindowSystem = create(LauncherWindowSystem.class);
+        create(MenuSystem.class);
+        create(LauncherMenuEventsManager.class);
+        create(LauncherMenuSystem.class);
+        create(LauncherWindowSystem.class);
     }
 
     @Override

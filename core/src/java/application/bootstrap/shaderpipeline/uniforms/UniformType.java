@@ -272,10 +272,6 @@ public enum UniformType {
             LOOKUP.put(type.glslName, type);
     }
 
-    public String getGLSLName() {
-        return glslName;
-    }
-
     public int getStd140Alignment() {
         return std140Alignment;
     }

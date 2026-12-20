@@ -11,9 +11,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class TopicManager extends ManagerPackage {
 
     /*
-     * Owns the topic palette and the index of the dictionary words that raise each
-     * topic. IDs are assigned in registration order; a name declared twice, or a
-     * word raising two topics, is rejected. Every topic is resolved in awake().
+     * Owns the topic palette and the index of the dictionary words that raise each topic. IDs are assigned in
+     * registration order; a name declared twice, or a word raising two topics, is rejected. Every topic is resolved in
+     * awake().
      */
 
     // Palette
@@ -23,7 +23,7 @@ public class TopicManager extends ManagerPackage {
     // Words
     private Int2ShortOpenHashMap wordID2TopicID;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -40,7 +40,6 @@ public class TopicManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         internalLoader.requestAll();
     }
 
@@ -72,6 +71,12 @@ public class TopicManager extends ManagerPackage {
                         + "' — a word raises one topic");
     }
 
+    // Words \\
+
+    public short getTopicIDFromWordID(int wordID) {
+        return wordID2TopicID.get(wordID);
+    }
+
     // Accessible \\
 
     public boolean hasTopic(String topicName) {
@@ -91,27 +96,19 @@ public class TopicManager extends ManagerPackage {
 
     public TopicHandle getTopicHandleFromTopicID(short topicID) {
 
-        TopicHandle handle = RegistryUtility.getHandle(topicID2TopicHandle, topicID);
+        TopicHandle topicHandle = RegistryUtility.getHandle(topicID2TopicHandle, topicID);
 
-        if (handle == null)
+        if (topicHandle == null)
             throwException("Topic ID not found: " + topicID);
 
-        return handle;
+        return topicHandle;
     }
 
     public TopicHandle getTopicHandleFromTopicName(String topicName) {
         return getTopicHandleFromTopicID(getTopicIDFromTopicName(topicName));
     }
 
-    // Every topic ID lies below this — the length of an array indexed by topic ID
     public int getTopicIDCount() {
         return topicID2TopicHandle.size();
-    }
-
-    // Words \\
-
-    // The topic a dictionary word raises, the reserved ID when it raises none
-    public short getTopicIDFromWordID(int wordID) {
-        return wordID2TopicID.get(wordID);
     }
 }

@@ -23,6 +23,7 @@ import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.IdentityUtility;
+import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.architecture.ArchitectureHandle;
@@ -731,7 +732,7 @@ class NpcPossessionBranch extends BranchPackage {
         long identity = npcLedgerStruct.getIdentity(entry);
         double replacedDay = saveManager.getReplacedDay(worldHandle, identity);
 
-        if (replacedDay == EngineSetting.WORLD_MEMORY_NEVER_TAKEN)
+        if (replacedDay == SaveSetting.WORLD_MEMORY_NEVER_TAKEN)
             return true;
 
         if (day >= replacedDay) {

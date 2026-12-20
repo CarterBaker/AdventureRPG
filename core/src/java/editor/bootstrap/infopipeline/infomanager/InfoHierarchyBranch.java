@@ -1,9 +1,9 @@
 package editor.bootstrap.infopipeline.infomanager;
 
 import application.bootstrap.menupipeline.hierarchy.HierarchyNodeStruct;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -22,7 +22,7 @@ class InfoHierarchyBranch extends BranchPackage {
     // Internal
     private InfoManager infoManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -31,50 +31,50 @@ class InfoHierarchyBranch extends BranchPackage {
 
     // Nodes \\
 
-    void buildNodes(InfoSchemaHandle schema, ObjectArrayList<HierarchyNodeStruct> roots) {
+    void buildNodes(InfoSchemaHandle infoSchemaHandle, ObjectArrayList<HierarchyNodeStruct> roots) {
 
-        ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(schema);
+        ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(infoSchemaHandle);
         Object2ObjectOpenHashMap<String, HierarchyNodeStruct> folderName2FolderNode = new Object2ObjectOpenHashMap<>();
 
         for (int i = 0; i < documents.size(); i++) {
 
-            InfoDocumentInstance document = documents.get(i);
-            HierarchyNodeStruct fileNode = createFileNode(document);
-            HierarchyNodeStruct folderNode = resolveFolderNode(
-                    schema, document.getFolderName(), roots, folderName2FolderNode);
+            InfoDocumentInstance infoDocumentInstance = documents.get(i);
+            HierarchyNodeStruct fileHierarchyNodeStruct = createFileNode(infoDocumentInstance);
+            HierarchyNodeStruct folderHierarchyNodeStruct = resolveFolderNode(
+                    infoSchemaHandle, infoDocumentInstance.getFolderName(), roots, folderName2FolderNode);
 
-            if (folderNode != null)
-                folderNode.addChild(fileNode);
+            if (folderHierarchyNodeStruct != null)
+                folderHierarchyNodeStruct.addChild(fileHierarchyNodeStruct);
             else
-                roots.add(fileNode);
+                roots.add(fileHierarchyNodeStruct);
 
-            if (schema.isArrayLayout())
-                addEntryNodes(fileNode, document);
+            if (infoSchemaHandle.isArrayLayout())
+                addEntryNodes(fileHierarchyNodeStruct, infoDocumentInstance);
 
-            if (infoManager.hasErrors(document))
-                markProblem(fileNode, document.getFolderName(), folderName2FolderNode);
+            if (infoManager.hasErrors(infoDocumentInstance))
+                markProblem(fileHierarchyNodeStruct, infoDocumentInstance.getFolderName(), folderName2FolderNode);
         }
     }
 
-    // A file node and every folder above it marked as holding a problem
     private void markProblem(
-            HierarchyNodeStruct fileNode,
+            HierarchyNodeStruct fileHierarchyNodeStruct,
             String folderName,
             Object2ObjectOpenHashMap<String, HierarchyNodeStruct> folderName2FolderNode) {
 
-        fileNode.markProblem();
+        fileHierarchyNodeStruct.markProblem();
 
         while (!folderName.isEmpty()) {
 
             folderName2FolderNode.get(folderName).markProblem();
 
-            int separator = folderName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+            int separator = folderName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
+
             folderName = separator != EngineSetting.INDEX_NOT_FOUND ? folderName.substring(0, separator) : "";
         }
     }
 
     private HierarchyNodeStruct resolveFolderNode(
-            InfoSchemaHandle schema,
+            InfoSchemaHandle infoSchemaHandle,
             String folderName,
             ObjectArrayList<HierarchyNodeStruct> roots,
             Object2ObjectOpenHashMap<String, HierarchyNodeStruct> folderName2FolderNode) {
@@ -82,58 +82,60 @@ class InfoHierarchyBranch extends BranchPackage {
         if (folderName.isEmpty())
             return null;
 
-        HierarchyNodeStruct folderNode = folderName2FolderNode.get(folderName);
+        HierarchyNodeStruct folderHierarchyNodeStruct = folderName2FolderNode.get(folderName);
 
-        if (folderNode != null)
-            return folderNode;
+        if (folderHierarchyNodeStruct != null)
+            return folderHierarchyNodeStruct;
 
-        int separator = folderName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = folderName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
         String parentName = separator != EngineSetting.INDEX_NOT_FOUND ? folderName.substring(0, separator) : "";
         String label = separator != EngineSetting.INDEX_NOT_FOUND ? folderName.substring(separator + 1) : folderName;
-        HierarchyNodeStruct parentNode = resolveFolderNode(schema, parentName, roots, folderName2FolderNode);
+        HierarchyNodeStruct parentHierarchyNodeStruct =
+                resolveFolderNode(infoSchemaHandle, parentName, roots, folderName2FolderNode);
 
-        folderNode = new HierarchyNodeStruct(
-                EditorSetting.HIERARCHY_FOLDER_KEY_PREFIX + folderName,
+        folderHierarchyNodeStruct = new HierarchyNodeStruct(
+                InfoSetting.HIERARCHY_FOLDER_KEY_PREFIX + folderName,
                 label,
-                infoManager.isFolderSelected(schema, folderName));
+                infoManager.isFolderSelected(infoSchemaHandle, folderName));
 
-        if (parentNode != null)
-            parentNode.addChild(folderNode);
+        if (parentHierarchyNodeStruct != null)
+            parentHierarchyNodeStruct.addChild(folderHierarchyNodeStruct);
         else
-            roots.add(folderNode);
+            roots.add(folderHierarchyNodeStruct);
 
-        folderName2FolderNode.put(folderName, folderNode);
-        return folderNode;
+        folderName2FolderNode.put(folderName, folderHierarchyNodeStruct);
+
+        return folderHierarchyNodeStruct;
     }
 
-    private HierarchyNodeStruct createFileNode(InfoDocumentInstance document) {
+    private HierarchyNodeStruct createFileNode(InfoDocumentInstance infoDocumentInstance) {
 
-        String label = document.isDirty()
-                ? document.getFileName() + EditorSetting.INFO_DIRTY_MARKER
-                : document.getFileName();
+        String label = infoDocumentInstance.isDirty()
+                ? infoDocumentInstance.getFileName() + InfoSetting.INFO_DIRTY_MARKER
+                : infoDocumentInstance.getFileName();
 
         return new HierarchyNodeStruct(
-                EditorSetting.HIERARCHY_FILE_KEY_PREFIX + document.getDefinitionName(),
+                InfoSetting.HIERARCHY_FILE_KEY_PREFIX + infoDocumentInstance.getDefinitionName(),
                 label,
-                infoManager.isFileSelected(document));
+                infoManager.isFileSelected(infoDocumentInstance));
     }
 
-    private void addEntryNodes(HierarchyNodeStruct fileNode, InfoDocumentInstance document) {
+    private void addEntryNodes(HierarchyNodeStruct fileHierarchyNodeStruct, InfoDocumentInstance infoDocumentInstance) {
 
-        ObjectArrayList<String> entryNames = document.getEntryNames();
+        ObjectArrayList<String> entryNames = infoDocumentInstance.getEntryNames();
 
         for (int i = 0; i < entryNames.size(); i++) {
 
-            HierarchyNodeStruct entryNode = new HierarchyNodeStruct(
-                    EditorSetting.HIERARCHY_ENTRY_KEY_PREFIX + document.getDefinitionName()
-                            + EditorSetting.HIERARCHY_KEY_SEPARATOR + entryNames.get(i),
+            HierarchyNodeStruct entryHierarchyNodeStruct = new HierarchyNodeStruct(
+                    InfoSetting.HIERARCHY_ENTRY_KEY_PREFIX + infoDocumentInstance.getDefinitionName()
+                            + InfoSetting.HIERARCHY_KEY_SEPARATOR + entryNames.get(i),
                     entryNames.get(i),
-                    infoManager.isEntrySelected(document, entryNames.get(i)));
+                    infoManager.isEntrySelected(infoDocumentInstance, entryNames.get(i)));
 
-            if (infoManager.hasEntryErrors(document, entryNames.get(i)))
-                entryNode.markProblem();
+            if (infoManager.hasEntryErrors(infoDocumentInstance, entryNames.get(i)))
+                entryHierarchyNodeStruct.markProblem();
 
-            fileNode.addChild(entryNode);
+            fileHierarchyNodeStruct.addChild(entryHierarchyNodeStruct);
         }
     }
 }

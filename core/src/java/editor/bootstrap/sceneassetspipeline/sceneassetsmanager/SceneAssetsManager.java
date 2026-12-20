@@ -5,10 +5,10 @@ import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldstreammanager.WorldStreamManager;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetKind;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetRowStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetSectionStruct;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.extras.Direction3Vector;
@@ -39,13 +39,12 @@ public class SceneAssetsManager extends ManagerPackage {
     private InfoManager infoManager;
     private SceneAssetsRowBranch sceneAssetsRowBranch;
 
-    // Watch — how long the scene stays watched without a tab asking again, the Dev window that claimed it, and how
-    // long since it last fed the scene
+    // Watch
     private float watchSeconds;
     private int ownerWindowID;
     private float ownerIdleSeconds;
 
-    // Pointed — the cell and face last pointed at, so a ray landing on the same face describes nothing again
+    // Pointed
     private boolean pointedHit;
     private short pointedBlockID;
     private long pointedChunkCoordinate;
@@ -55,8 +54,8 @@ public class SceneAssetsManager extends ManagerPackage {
     private int pointedZ;
     private Direction3Vector pointedFace;
 
-    // Scan — the world scanned, the blocks, biomes and chunks it has seen, and the blocks and biomes last shown
-    private WorldHandle scanWorld;
+    // Scan
+    private WorldHandle scanWorldHandle;
     private ShortOpenHashSet seenBlockIDs;
     private ShortOpenHashSet seenBiomeIDs;
     private LongOpenHashSet seenChunks;
@@ -70,7 +69,7 @@ public class SceneAssetsManager extends ManagerPackage {
     private int revision;
     private String statusText;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -95,11 +94,12 @@ public class SceneAssetsManager extends ManagerPackage {
             sections[i] = new SceneAssetSectionStruct(SceneAssetKind.VALUES[i]);
 
         // Status
-        this.statusText = EditorSetting.SCENE_ASSETS_STATUS_NO_DEV;
+        this.statusText = SceneAssetsSetting.SCENE_ASSETS_STATUS_NO_DEV;
     }
 
     @Override
     protected void get() {
+
         this.biomeManager = get(BiomeManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.infoManager = get(InfoManager.class);
@@ -119,25 +119,22 @@ public class SceneAssetsManager extends ManagerPackage {
 
         this.ownerIdleSeconds += deltaTime;
 
-        if (ownerIdleSeconds >= EditorSetting.SCENE_ASSETS_OWNER_SECONDS)
+        if (ownerIdleSeconds >= SceneAssetsSetting.SCENE_ASSETS_OWNER_SECONDS)
             releaseOwner();
     }
 
-    // A lapsed claim leaves the scene to the next Dev window that watches it
     private void releaseOwner() {
+
         this.ownerWindowID = EngineSetting.INDEX_NOT_FOUND;
-        setStatus(EditorSetting.SCENE_ASSETS_STATUS_NO_DEV);
+        setStatus(SceneAssetsSetting.SCENE_ASSETS_STATUS_NO_DEV);
     }
 
     // Watch \\
 
-    // A Scene Assets tab is open, so the scene stays watched a little longer
     public void watch() {
-        this.watchSeconds = EditorSetting.SCENE_ASSETS_WATCH_SECONDS;
+        this.watchSeconds = SceneAssetsSetting.SCENE_ASSETS_WATCH_SECONDS;
     }
 
-    // True when the Dev window should feed the scene this frame: it is watched, and the window holds the claim or
-    // takes it while none does
     public boolean claim(int windowID) {
 
         if (watchSeconds <= 0f
@@ -146,88 +143,87 @@ public class SceneAssetsManager extends ManagerPackage {
 
         this.ownerWindowID = windowID;
         this.ownerIdleSeconds = 0f;
+
         return true;
     }
 
     // Pointed \\
 
-    // The block under the crosshair, described again only when the ray lands on another face of another cell
-    public void showPointed(WorldHandle worldHandle, BlockCastStruct cast) {
+    public void showPointed(WorldHandle worldHandle, BlockCastStruct blockCastStruct) {
 
-        if (!isPointedChange(cast))
+        if (!isPointedChange(blockCastStruct))
             return;
 
-        rememberPointed(cast);
+        rememberPointed(blockCastStruct);
 
-        SceneAssetSectionStruct section = sections[SceneAssetKind.POINTED.ordinal()];
+        SceneAssetSectionStruct sceneAssetSectionStruct = sections[SceneAssetKind.POINTED.ordinal()];
 
-        if (cast.isHit())
-            sceneAssetsRowBranch.describePointed(section, cast,
+        if (blockCastStruct.isHit())
+            sceneAssetsRowBranch.describePointed(sceneAssetSectionStruct, blockCastStruct,
                     biomeManager.getBiome(
-                            worldHandle, worldStreamManager.toCanonicalChunk(cast.getChunkCoordinate())));
+                            worldHandle, worldStreamManager.toCanonicalChunk(blockCastStruct.getChunkCoordinate())));
         else
-            sceneAssetsRowBranch.describeNothing(section);
+            sceneAssetsRowBranch.describeNothing(sceneAssetSectionStruct);
 
         revision++;
     }
 
-    private boolean isPointedChange(BlockCastStruct cast) {
+    private boolean isPointedChange(BlockCastStruct blockCastStruct) {
 
-        if (cast.isHit() != pointedHit)
+        if (blockCastStruct.isHit() != pointedHit)
             return true;
 
-        return cast.isHit() && (cast.getBlock().getBlockID() != pointedBlockID
-                || cast.getChunkCoordinate() != pointedChunkCoordinate
-                || cast.getSubChunkY() != pointedSubChunkY
-                || cast.getBlockX() != pointedX
-                || cast.getBlockY() != pointedY
-                || cast.getBlockZ() != pointedZ
-                || cast.getHitFace() != pointedFace);
+        return blockCastStruct.isHit() && (blockCastStruct.getBlock().getBlockID() != pointedBlockID
+                || blockCastStruct.getChunkCoordinate() != pointedChunkCoordinate
+                || blockCastStruct.getSubChunkY() != pointedSubChunkY
+                || blockCastStruct.getBlockX() != pointedX
+                || blockCastStruct.getBlockY() != pointedY
+                || blockCastStruct.getBlockZ() != pointedZ
+                || blockCastStruct.getHitFace() != pointedFace);
     }
 
-    private void rememberPointed(BlockCastStruct cast) {
+    private void rememberPointed(BlockCastStruct blockCastStruct) {
 
-        this.pointedHit = cast.isHit();
+        this.pointedHit = blockCastStruct.isHit();
 
         if (!pointedHit)
             return;
 
-        this.pointedBlockID = cast.getBlock().getBlockID();
-        this.pointedChunkCoordinate = cast.getChunkCoordinate();
-        this.pointedSubChunkY = cast.getSubChunkY();
-        this.pointedX = cast.getBlockX();
-        this.pointedY = cast.getBlockY();
-        this.pointedZ = cast.getBlockZ();
-        this.pointedFace = cast.getHitFace();
+        this.pointedBlockID = blockCastStruct.getBlock().getBlockID();
+        this.pointedChunkCoordinate = blockCastStruct.getChunkCoordinate();
+        this.pointedSubChunkY = blockCastStruct.getSubChunkY();
+        this.pointedX = blockCastStruct.getBlockX();
+        this.pointedY = blockCastStruct.getBlockY();
+        this.pointedZ = blockCastStruct.getBlockZ();
+        this.pointedFace = blockCastStruct.getHitFace();
     }
 
     // Scan \\
 
-    // A scan of the view begins in the world given, nothing seen yet
     public void beginScan(WorldHandle worldHandle) {
-        this.scanWorld = worldHandle;
+
+        this.scanWorldHandle = worldHandle;
         seenBlockIDs.clear();
         seenBiomeIDs.clear();
         seenChunks.clear();
     }
 
-    // A ray of the scan landed: its block is seen, and the biome of its chunk the first time the chunk is
-    public void addSeen(BlockCastStruct cast) {
+    public void addSeen(BlockCastStruct blockCastStruct) {
 
-        if (!cast.isHit())
+        if (!blockCastStruct.isHit())
             return;
 
-        seenBlockIDs.add(cast.getBlock().getBlockID());
+        seenBlockIDs.add(blockCastStruct.getBlock().getBlockID());
 
-        if (seenChunks.add(cast.getChunkCoordinate()))
+        if (seenChunks.add(blockCastStruct.getChunkCoordinate()))
             seenBiomeIDs.add(biomeManager.getBiome(
-                    scanWorld, worldStreamManager.toCanonicalChunk(cast.getChunkCoordinate())).getBiomeID());
+                    scanWorldHandle, worldStreamManager.toCanonicalChunk(blockCastStruct.getChunkCoordinate()))
+                    .getBiomeID());
     }
 
-    // The scan done: what it saw described again when it differs from what is shown
     public void endScan() {
 
-        setStatus(EditorSetting.SCENE_ASSETS_STATUS_WATCHING + scanWorld.getWorldName());
+        setStatus(SceneAssetsSetting.SCENE_ASSETS_STATUS_WATCHING + scanWorldHandle.getWorldName());
 
         if (seenBlockIDs.equals(shownBlockIDs) && seenBiomeIDs.equals(shownBiomeIDs))
             return;
@@ -251,17 +247,18 @@ public class SceneAssetsManager extends ManagerPackage {
         revision++;
     }
 
-    // The content a row names opened in the Info Panel; a row naming none does nothing
     public void selectRow(int sectionIndex, int rowIndex) {
 
         if (sectionIndex < 0 || sectionIndex >= sections.length
                 || rowIndex < 0 || rowIndex >= sections[sectionIndex].size())
             return;
 
-        SceneAssetRowStruct row = sections[sectionIndex].get(rowIndex);
+        SceneAssetRowStruct sceneAssetRowStruct = sections[sectionIndex].get(rowIndex);
 
-        if (row.isContent())
-            infoManager.selectEntry(row.getSchemaName(), row.getDefinitionName(), row.getEntryName());
+        if (sceneAssetRowStruct.isContent())
+            infoManager
+                    .selectEntry(sceneAssetRowStruct.getSchemaName(), sceneAssetRowStruct.getDefinitionName(),
+                    sceneAssetRowStruct.getEntryName());
     }
 
     // Utility \\

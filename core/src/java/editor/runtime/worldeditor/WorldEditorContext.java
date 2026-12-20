@@ -9,6 +9,7 @@ import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.worldeditorpipeline.util.WorldEditorLayer;
@@ -138,7 +139,7 @@ public class WorldEditorContext extends ContextPackage
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.TAB_TITLE_WORLD_EDITOR;
+        return TabSetting.TAB_TITLE_WORLD_EDITOR;
     }
 
     @Override

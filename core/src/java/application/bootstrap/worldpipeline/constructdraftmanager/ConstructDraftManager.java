@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
@@ -14,7 +15,6 @@ import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.world.WorldPlacementStruct;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
 import engine.util.arpg.ArpgObjectStruct;
@@ -125,7 +125,7 @@ public class ConstructDraftManager extends ManagerPackage {
 
     public void newStructure(ConstructDraftSessionInstance constructDraftSessionInstance) {
 
-        constructDraftSessionInstance.load(new ConstructBlueprintStruct(), EngineSetting.DRAFTING_NAME_NONE);
+        constructDraftSessionInstance.load(new ConstructBlueprintStruct(), CraftingSetting.DRAFTING_NAME_NONE);
         constructDraftSheetBranch.refresh(constructDraftSessionInstance);
         constructDraftSessionInstance.setStatus(WorldSetting.CONSTRUCT_DRAFT_STATUS_NEW);
     }
@@ -206,7 +206,7 @@ public class ConstructDraftManager extends ManagerPackage {
         if (constructDraftSessionInstance.getBlueprint().isEmpty())
             return WorldSetting.CONSTRUCT_DRAFT_REFUSAL_EMPTY;
 
-        return EngineSetting.DRAFTING_STATUS_NONE;
+        return CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
     // Edit \\

@@ -157,6 +157,12 @@ planner's or query's scratch (`LayoutDraftStruct`, `RoadQueryStruct`, `LayoutSur
 
 ## Traps
 
+- **Generation is exact; speed never changes a world.** The benchmark checksums prove it. Exact reuse only:
+  `SurfacePointStruct` keeps the face tangent of the last U and V it resolved (reset on every new home);
+  `resolveCellContent` finds the vein lattice point once per block for every vein it tries; settlement gathering
+  folds each cell once per row (`SettlementCollectAsyncContainer.neighbourCells`) and keeps the layouts it finds in
+  two sorted parallel lists (`putOrdered` binary-searches, an equal key replaces); a tree site asks
+  `SettlementManager.isClaimedOrFelled` once, which gathers the layouts once for both checks at the larger margin.
 - `WorldStreamManager` must update before `WorldRenderManager`, and `WorldTickManager` after the stream.
 - `MegaStreamManager.resolveMegaForChunk` touches a shared, unlocked registry: main thread only.
 - Never save a block or covering ID; IDs differ between runs.

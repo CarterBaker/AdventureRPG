@@ -24,10 +24,6 @@ public class BoneControlHandle extends HandlePackage {
 
     // Accessible \\
 
-    public BoneControlData getBoneControlData() {
-        return boneControlData;
-    }
-
     public String getRigName() {
         return boneControlData.getRigName();
     }

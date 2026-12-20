@@ -1,13 +1,13 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -29,10 +29,11 @@ class ImageEditorRowBranch extends BranchPackage {
     private ImageEditorLayerBranch imageEditorLayerBranch;
     private ImageEditorMapBranch imageEditorMapBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.imageEditorManager = get(ImageEditorManager.class);
         this.imageEditorLayerBranch = get(ImageEditorLayerBranch.class);
         this.imageEditorMapBranch = get(ImageEditorMapBranch.class);
@@ -40,64 +41,69 @@ class ImageEditorRowBranch extends BranchPackage {
 
     // Rows \\
 
-    void buildPropertyRows(ImageProjectInstance project, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildPropertyRows(ImageProjectInstance imageProjectInstance, ObjectArrayList<CharacterViewRowStruct> rows) {
 
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.IMAGE_EDITOR_KEY_IMAGE,
-                EditorSetting.IMAGE_EDITOR_LABEL_IMAGE,
-                project != null ? project.getImageName() : EditorSetting.IMAGE_EDITOR_VALUE_NO_IMAGE));
+                ImageEditorSetting.IMAGE_EDITOR_KEY_IMAGE,
+                ImageEditorSetting.IMAGE_EDITOR_LABEL_IMAGE,
+                imageProjectInstance != null ? imageProjectInstance.getImageName()
+                : ImageEditorSetting.IMAGE_EDITOR_VALUE_NO_IMAGE));
 
-        if (project == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.IMAGE_EDITOR_HEADER_NO_IMAGE));
+        if (imageProjectInstance == null) {
+            rows.add(CharacterViewRowStruct.header(ImageEditorSetting.IMAGE_EDITOR_HEADER_NO_IMAGE));
             addStatus(rows);
             return;
         }
 
-        ImageLayerStackStruct stack = project.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageProjectInstance.getStack();
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.IMAGE_EDITOR_HEADER_SIZE + project.getWidth()
-                + EditorSetting.IMAGE_EDITOR_SIZE_SEPARATOR + project.getHeight()
-                + (project.isDirty() ? EditorSetting.IMAGE_EDITOR_UNSAVED_SUFFIX : "")));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.IMAGE_EDITOR_HEADER_LAYER));
+        rows
+                .add(CharacterViewRowStruct
+                .header(ImageEditorSetting.IMAGE_EDITOR_HEADER_SIZE + imageProjectInstance.getWidth()
+                + ImageEditorSetting.IMAGE_EDITOR_SIZE_SEPARATOR + imageProjectInstance.getHeight()
+                + (imageProjectInstance.isDirty() ? ImageEditorSetting.IMAGE_EDITOR_UNSAVED_SUFFIX : "")));
+        rows.add(CharacterViewRowStruct.header(ImageEditorSetting.IMAGE_EDITOR_HEADER_LAYER));
         rows.add(CharacterViewRowStruct.text(
-                EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME,
-                EditorSetting.IMAGE_EDITOR_LABEL_LAYER_NAME,
-                stack.getLayerName(stack.getActiveLayer())));
+                ImageEditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME,
+                ImageEditorSetting.IMAGE_EDITOR_LABEL_LAYER_NAME,
+                imageLayerStackInstance.getLayerName(imageLayerStackInstance.getActiveLayer())));
 
-        float opacity = stack.getOpacity(stack.getActiveLayer());
+        float opacity = imageLayerStackInstance.getOpacity(imageLayerStackInstance.getActiveLayer());
 
         rows.add(CharacterViewRowStruct.ranged(
-                EditorSetting.IMAGE_EDITOR_KEY_OPACITY,
-                EditorSetting.IMAGE_EDITOR_LABEL_OPACITY,
+                ImageEditorSetting.IMAGE_EDITOR_KEY_OPACITY,
+                ImageEditorSetting.IMAGE_EDITOR_LABEL_OPACITY,
                 CharacterViewUtility.formatNumber(opacity),
                 opacity,
-                EditorSetting.IMAGE_EDITOR_OPACITY_MIN,
-                EditorSetting.IMAGE_EDITOR_OPACITY_MAX,
-                EditorSetting.IMAGE_EDITOR_OPACITY_STEP));
+                ImageEditorSetting.IMAGE_EDITOR_OPACITY_MIN,
+                ImageEditorSetting.IMAGE_EDITOR_OPACITY_MAX,
+                ImageEditorSetting.IMAGE_EDITOR_OPACITY_STEP));
         addStatus(rows);
     }
 
-    void buildMapRows(ImageProjectInstance project, ObjectArrayList<CharacterViewRowStruct> rows) {
+    void buildMapRows(ImageProjectInstance imageProjectInstance, ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        if (project == null) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.IMAGE_EDITOR_HEADER_NO_IMAGE));
+        if (imageProjectInstance == null) {
+            rows.add(CharacterViewRowStruct.header(ImageEditorSetting.IMAGE_EDITOR_HEADER_NO_IMAGE));
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.IMAGE_EDITOR_HEADER_MAPS + project.getImageName()));
+        rows
+                .add(CharacterViewRowStruct
+                .header(ImageEditorSetting.IMAGE_EDITOR_HEADER_MAPS + imageProjectInstance.getImageName()));
         MapRowUtility.addMapItems(
                 rows,
-                EditorSetting.IMAGE_EDITOR_KEY_MAP_ITEM,
+                ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_ITEM,
                 ImageMap.VALUES,
-                project.getShownMap(),
-                imageEditorMapBranch.getGeneratedMask(project));
+                imageProjectInstance.getShownMap(),
+                imageEditorMapBranch.getGeneratedMask(imageProjectInstance));
         MapRowUtility.addSettingRows(
                 rows,
-                project.getShownMap(),
-                project.getMapSettings(project.getShownMap()),
-                EditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING,
-                EditorSetting.IMAGE_EDITOR_KEY_MAP_GENERATE,
-                EditorSetting.IMAGE_EDITOR_KEY_MAP_CLEAR);
+                imageProjectInstance.getShownMap(),
+                imageProjectInstance.getMapSettings(imageProjectInstance.getShownMap()),
+                ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING,
+                ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_GENERATE,
+                ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_CLEAR);
         addStatus(rows);
     }
 
@@ -107,42 +113,44 @@ class ImageEditorRowBranch extends BranchPackage {
 
     // Keys \\
 
-    // A map picked from the Maps tab becomes the one shown and painted
-    void select(ImageProjectInstance project, String key) {
-        if (project != null && CharacterViewUtility.getKeyName(key).equals(EditorSetting.IMAGE_EDITOR_KEY_MAP_ITEM))
-            imageEditorMapBranch.showMap(project, ImageMap.VALUES[CharacterViewUtility.getKeyIndex(key)]);
+    void select(ImageProjectInstance imageProjectInstance, String key) {
+        if (imageProjectInstance != null
+                && CharacterViewUtility.getKeyName(key).equals(ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_ITEM))
+            imageEditorMapBranch.showMap(imageProjectInstance, ImageMap.VALUES[CharacterViewUtility.getKeyIndex(key)]);
     }
 
-    void cycle(ImageProjectInstance project, String key, int direction) {
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.IMAGE_EDITOR_KEY_IMAGE))
+    void cycle(ImageProjectInstance imageProjectInstance, String key, int direction) {
+        if (CharacterViewUtility.getKeyName(key).equals(ImageEditorSetting.IMAGE_EDITOR_KEY_IMAGE))
             imageEditorManager.cycleImage(direction);
     }
 
-    void step(ImageProjectInstance project, String key, int steps) {
+    void step(ImageProjectInstance imageProjectInstance, String key, int steps) {
 
-        if (project == null)
+        if (imageProjectInstance == null)
             return;
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
-        if (keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_OPACITY))
-            write(project, key, getNumber(project, key) + steps * EditorSetting.IMAGE_EDITOR_OPACITY_STEP);
-        else if (keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING))
-            write(project, key, getNumber(project, key) + steps * toOption(key).getStep());
-        else if (keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_IMAGE))
+        if (keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_OPACITY))
+            write(imageProjectInstance, key,
+                    getNumber(imageProjectInstance, key) + steps * ImageEditorSetting.IMAGE_EDITOR_OPACITY_STEP);
+        else if (keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING))
+            write(imageProjectInstance, key, getNumber(imageProjectInstance, key) + steps * toOption(key).getStep());
+        else if (keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_IMAGE))
             imageEditorManager.cycleImage(steps);
     }
 
-    void act(ImageProjectInstance project, String key) {
+    void act(ImageProjectInstance imageProjectInstance, String key) {
 
-        if (project == null) {
-            imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
+        if (imageProjectInstance == null) {
+            imageEditorManager.setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_NO_IMAGE);
             return;
         }
 
         switch (CharacterViewUtility.getKeyName(key)) {
-            case EditorSetting.IMAGE_EDITOR_KEY_MAP_GENERATE -> imageEditorMapBranch.generate(project);
-            case EditorSetting.IMAGE_EDITOR_KEY_MAP_CLEAR -> imageEditorMapBranch.clear(project);
+            case ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_GENERATE ->
+                    imageEditorMapBranch.generate(imageProjectInstance);
+            case ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_CLEAR -> imageEditorMapBranch.clear(imageProjectInstance);
             default -> {
             }
         }
@@ -150,70 +158,68 @@ class ImageEditorRowBranch extends BranchPackage {
 
     // Values \\
 
-    String getValueText(ImageProjectInstance project, String key) {
+    String getValueText(ImageProjectInstance imageProjectInstance, String key) {
 
-        if (project == null)
+        if (imageProjectInstance == null)
             return "";
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
-        if (keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME))
-            return project.getStack().getLayerName(project.getStack().getActiveLayer());
+        if (keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME))
+            return imageProjectInstance.getStack().getLayerName(imageProjectInstance.getStack().getActiveLayer());
 
         if (isNumberKey(keyName))
-            return CharacterViewUtility.formatNumber(getNumber(project, key));
+            return CharacterViewUtility.formatNumber(getNumber(imageProjectInstance, key));
 
         return "";
     }
 
-    boolean isValueValid(ImageProjectInstance project, String key, String text) {
+    boolean isValueValid(ImageProjectInstance imageProjectInstance, String key, String text) {
 
-        if (project == null || text == null)
+        if (imageProjectInstance == null || text == null)
             return false;
 
         String keyName = CharacterViewUtility.getKeyName(key);
 
-        if (keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME))
+        if (keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME))
             return !text.isBlank();
 
         return isNumberKey(keyName) && CharacterViewUtility.isNumber(text);
     }
 
-    void setValue(ImageProjectInstance project, String key, String text) {
+    void setValue(ImageProjectInstance imageProjectInstance, String key, String text) {
 
-        if (!isValueValid(project, key, text))
+        if (!isValueValid(imageProjectInstance, key, text))
             return;
 
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME)) {
-            imageEditorLayerBranch.renameLayer(project, text);
+        if (CharacterViewUtility.getKeyName(key).equals(ImageEditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME)) {
+            imageEditorLayerBranch.renameLayer(imageProjectInstance, text);
             return;
         }
 
-        write(project, key, CharacterViewUtility.parseNumber(text));
+        write(imageProjectInstance, key, CharacterViewUtility.parseNumber(text));
     }
 
-    // The opacity or a map's setting through the one setter its slider, steps and typed value share
-    private void write(ImageProjectInstance project, String key, float value) {
-
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.IMAGE_EDITOR_KEY_OPACITY))
-            imageEditorLayerBranch.setOpacity(project, value);
+    private void write(ImageProjectInstance imageProjectInstance, String key, float value) {
+        if (CharacterViewUtility.getKeyName(key).equals(ImageEditorSetting.IMAGE_EDITOR_KEY_OPACITY))
+            imageEditorLayerBranch.setOpacity(imageProjectInstance, value);
         else
-            imageEditorMapBranch.setValue(project, toOption(key), value);
+            imageEditorMapBranch.setValue(imageProjectInstance, toOption(key), value);
     }
 
-    private float getNumber(ImageProjectInstance project, String key) {
+    private float getNumber(ImageProjectInstance imageProjectInstance, String key) {
 
-        if (CharacterViewUtility.getKeyName(key).equals(EditorSetting.IMAGE_EDITOR_KEY_OPACITY))
-            return project.getStack().getOpacity(project.getStack().getActiveLayer());
+        if (CharacterViewUtility.getKeyName(key).equals(ImageEditorSetting.IMAGE_EDITOR_KEY_OPACITY))
+            return imageProjectInstance.getStack().getOpacity(imageProjectInstance.getStack().getActiveLayer());
 
-        return toOption(key).get(project.getMapSettings(project.getShownMap()));
+        return toOption(key).get(imageProjectInstance.getMapSettings(imageProjectInstance.getShownMap()));
     }
 
     // Utility \\
 
     private boolean isNumberKey(String keyName) {
-        return keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_OPACITY)
-                || keyName.equals(EditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING);
+        return keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_OPACITY)
+                || keyName.equals(ImageEditorSetting.IMAGE_EDITOR_KEY_MAP_SETTING);
     }
 
     private MapGenerateOption toOption(String key) {

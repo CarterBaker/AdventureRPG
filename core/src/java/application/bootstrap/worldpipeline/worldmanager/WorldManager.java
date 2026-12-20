@@ -331,8 +331,4 @@ public class WorldManager extends ManagerPackage {
 
         return activeWorldHandle;
     }
-
-    public void setActiveWorld(String worldName) {
-        this.activeWorldHandle = getWorldHandleFromWorldName(worldName);
-    }
 }

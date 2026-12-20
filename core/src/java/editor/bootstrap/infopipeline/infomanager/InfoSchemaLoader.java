@@ -2,8 +2,8 @@ package editor.bootstrap.infopipeline.infomanager;
 
 import java.io.File;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
 import engine.util.io.FileUtility;
@@ -20,14 +20,14 @@ class InfoSchemaLoader extends LoaderPackage {
     // Internal
     private File root;
     private InfoManager infoManager;
-    private InfoSchemaBuilder internalBuilder;
+    private InfoSchemaBuilder infoSchemaBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
 
-        this.root = new File(EditorSetting.INFO_SCHEMA_PATH);
+        this.root = new File(InfoSetting.INFO_SCHEMA_PATH);
 
         FileUtility.verifyDirectory(root, "Info schema directory not found: " + root.getAbsolutePath());
 
@@ -39,7 +39,7 @@ class InfoSchemaLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(InfoSchemaBuilder.class);
+        this.infoSchemaBuilder = create(InfoSchemaBuilder.class);
     }
 
     @Override
@@ -53,10 +53,8 @@ class InfoSchemaLoader extends LoaderPackage {
     protected void load(File file) {
 
         String schemaName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        InfoSchemaHandle schemaHandle = internalBuilder.build(file, schemaName);
+        InfoSchemaHandle infoSchemaHandle = infoSchemaBuilder.build(file, schemaName);
 
-        infoManager.addSchema(schemaHandle);
+        infoManager.addSchema(infoSchemaHandle);
     }
-
-    // On-Demand \\
 }

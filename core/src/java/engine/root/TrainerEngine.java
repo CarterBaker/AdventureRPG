@@ -22,12 +22,6 @@ public class TrainerEngine extends EnginePackage {
     private final PrintStream console;
     private final BufferedReader input;
 
-    // Kernel
-    private ApplicationKernelAssembly applicationKernelAssembly;
-
-    // Bootstrap
-    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
-
     // Runtime
     private TrainerContext trainerContext;
 
@@ -47,14 +41,14 @@ public class TrainerEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
+        create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        create(ApplicationBootstrapAssembly.class);
     }
 
     // Get \\

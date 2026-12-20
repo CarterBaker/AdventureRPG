@@ -32,10 +32,6 @@ public class BoneTrackStruct extends StructPackage {
         return curves[slot];
     }
 
-    public boolean hasCurve(int slot) {
-        return curves[slot] != null;
-    }
-
     // The latest key across every curve
     public float getEndTime() {
         return endTime;

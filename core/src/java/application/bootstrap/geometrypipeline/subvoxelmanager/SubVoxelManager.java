@@ -44,6 +44,7 @@ public class SubVoxelManager extends ManagerPackage {
     private SubVoxelQuadListStruct modelSubVoxelQuadListStruct;
     private float[] minScratch;
     private float[] maxScratch;
+    private int[] positionScratch;
 
     // Internal \\
 
@@ -59,6 +60,7 @@ public class SubVoxelManager extends ManagerPackage {
         this.modelSubVoxelQuadListStruct = new SubVoxelQuadListStruct();
         this.minScratch = new float[EngineSetting.AXIS_COUNT];
         this.maxScratch = new float[EngineSetting.AXIS_COUNT];
+        this.positionScratch = new int[EngineSetting.AXIS_COUNT];
     }
 
     @Override
@@ -170,7 +172,7 @@ public class SubVoxelManager extends ManagerPackage {
 
     public void meshModel(SubVoxelModelStruct subVoxelModelStruct, SubVoxelQuadListStruct subVoxelQuadListStruct) {
 
-        SubVoxelMeshUtility.writeGrid(subVoxelModelStruct, modelSubVoxelGridStruct);
+        SubVoxelMeshUtility.writeGrid(subVoxelModelStruct, modelSubVoxelGridStruct, positionScratch);
         meshGrid(modelSubVoxelGridStruct, null, subVoxelQuadListStruct);
     }
 
@@ -220,7 +222,8 @@ public class SubVoxelManager extends ManagerPackage {
         FloatArrayList vertices = new FloatArrayList();
         ShortArrayList indices = new ShortArrayList();
 
-        SubVoxelMeshUtility.buildPocket(size.x, size.y, size.z, resolveTile(textureName), vertices, indices);
+        SubVoxelMeshUtility.buildPocket(
+                size.x, size.y, size.z, resolveTile(textureName), minScratch, maxScratch, vertices, indices);
 
         return createMesh(vertices, indices);
     }

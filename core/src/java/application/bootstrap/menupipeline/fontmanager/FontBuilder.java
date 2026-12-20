@@ -4,9 +4,11 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.font.FontHandle;
 import application.bootstrap.menupipeline.font.FontTileData;
 import application.bootstrap.menupipeline.font.GlyphMetricStruct;
+import application.bootstrap.shaderpipeline.ShaderSetting;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texture.TextureArrayStruct;
 import application.bootstrap.shaderpipeline.texture.TextureAtlasStruct;
@@ -22,17 +24,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class FontBuilder extends BuilderPackage {
 
     /*
-     * Builds FontHandles straight from TTF and OTF files using EngineSetting
-     * defaults: rasterizes glyphs, packs them into an atlas, uploads it as a
-     * single-layer texture array registered with TextureManager, and builds the
-     * glyph metric table.
+     * Builds FontHandles straight from TTF and OTF files using MenuSetting defaults: rasterizes glyphs, packs them
+     * into an atlas, uploads it as a single-layer texture array registered with TextureManager, and builds the glyph
+     * metric table.
      */
 
     // Internal
     private MaterialManager materialManager;
     private TextureManager textureManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -45,8 +46,8 @@ class FontBuilder extends BuilderPackage {
 
     FontHandle build(String name, File fontFile) {
 
-        int size = EngineSetting.FONT_RASTER_SIZE;
-        String charset = EngineSetting.FONT_DEFAULT_CHARSET;
+        int size = MenuSetting.FONT_RASTER_SIZE;
+        String charset = MenuSetting.FONT_DEFAULT_CHARSET;
 
         ObjectArrayList<FontTileData> tiles = FontRasterizerUtility.rasterize(
                 fontFile, size, charset, this);
@@ -57,47 +58,51 @@ class FontBuilder extends BuilderPackage {
         ObjectArrayList<TextureTileStruct> tileStructs = buildTileStructs(tiles, name);
 
         int atlasPixelSize = AtlasUtility.pack(tileStructs);
-        TextureArrayStruct arrayStruct = buildArrayStruct(name, atlasPixelSize, tileStructs, tiles);
+        TextureArrayStruct textureArrayStruct = buildArrayStruct(name, atlasPixelSize, tileStructs, tiles);
 
-        int gpuHandle = FontGLSLUtility.pushTextureArray(arrayStruct.getRawImageArray());
-        textureManager.register(arrayStruct, gpuHandle);
+        int gpuHandle = FontGLSLUtility.pushTextureArray(textureArrayStruct.getRawImageArray());
 
-        arrayStruct.clearAtlases();
+        textureManager.register(textureArrayStruct, gpuHandle);
+
+        textureArrayStruct.clearAtlases();
+
         for (int i = 0; i < tileStructs.size(); i++)
             tileStructs.get(i).clearImages();
 
-        // Material requested AFTER atlas is registered so the resolver finds it
         int materialID = materialManager.getMaterialIDFromMaterialName(
-                EngineSetting.FONT_DEFAULT_MATERIAL);
+                MenuSetting.FONT_DEFAULT_MATERIAL);
 
         Int2ObjectOpenHashMap<GlyphMetricStruct> glyphs = new Int2ObjectOpenHashMap<>(tiles.size());
         Int2ObjectOpenHashMap<TextureHandle> glyphHandles = new Int2ObjectOpenHashMap<>(tiles.size());
 
         for (int i = 0; i < tiles.size(); i++) {
 
-            FontTileData tile = tiles.get(i);
-            String tileName = name + "/" + new String(Character.toChars(tile.getCodepoint()));
-            TextureHandle glyphHandle = textureManager.getTextureHandleFromTextureName(tileName);
+            FontTileData fontTileData = tiles.get(i);
+            String tileName =
+                    name + ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR
+                    + new String(Character.toChars(fontTileData.getCodepoint()));
+            TextureHandle glyphTextureHandle = textureManager.getTextureHandleFromTextureName(tileName);
 
-            glyphs.put(tile.getCodepoint(), new GlyphMetricStruct(
-                    tile.getTileWidth(), tile.getTileHeight(),
-                    tile.getBearingX(), tile.getBearingY(),
-                    tile.getAdvance()));
+            glyphs.put(fontTileData.getCodepoint(), new GlyphMetricStruct(
+                    fontTileData.getTileWidth(), fontTileData.getTileHeight(),
+                    fontTileData.getBearingX(), fontTileData.getBearingY(),
+                    fontTileData.getAdvance()));
 
-            glyphHandles.put(tile.getCodepoint(), glyphHandle);
+            glyphHandles.put(fontTileData.getCodepoint(), glyphTextureHandle);
 
-            tile.clearImage();
+            fontTileData.clearImage();
         }
 
-        TextureHandle atlasHandle = textureManager.getTextureHandleFromArrayName(name);
+        TextureHandle atlasTextureHandle = textureManager.getTextureHandleFromArrayName(name);
 
-        FontHandle handle = create(FontHandle.class);
-        handle.constructor(name, atlasHandle, materialID, atlasPixelSize, size, glyphs, glyphHandles);
+        FontHandle fontHandle = create(FontHandle.class);
 
-        return handle;
+        fontHandle.constructor(name, atlasTextureHandle, materialID, atlasPixelSize, size, glyphs, glyphHandles);
+
+        return fontHandle;
     }
 
-    // Tile Structs \\
+    // Tiles \\
 
     private ObjectArrayList<TextureTileStruct> buildTileStructs(
             ObjectArrayList<FontTileData> tiles,
@@ -107,22 +112,24 @@ class FontBuilder extends BuilderPackage {
 
         for (int i = 0; i < tiles.size(); i++) {
 
-            FontTileData tile = tiles.get(i);
-            String tileName = fontName + "/" + new String(Character.toChars(tile.getCodepoint()));
+            FontTileData fontTileData = tiles.get(i);
+            String tileName =
+                    fontName + ShaderSetting.TEXTURE_TILE_NAME_SEPARATOR
+                    + new String(Character.toChars(fontTileData.getCodepoint()));
 
-            TextureTileStruct struct = new TextureTileStruct(
+            TextureTileStruct textureTileStruct = new TextureTileStruct(
                     tileName,
                     fontName,
                     1);
 
-            struct.setImage(tile.getImage(), 0);
-            structs.add(struct);
+            textureTileStruct.setImage(fontTileData.getImage(), 0);
+            structs.add(textureTileStruct);
         }
 
         return structs;
     }
 
-    // Array Struct \\
+    // Arrays \\
 
     private TextureArrayStruct buildArrayStruct(
             String name,
@@ -136,33 +143,33 @@ class FontBuilder extends BuilderPackage {
 
         for (int i = 0; i < tileStructs.size(); i++) {
 
-            TextureTileStruct struct = tileStructs.get(i);
-            BufferedImage img = struct.getImage(0);
+            TextureTileStruct textureTileStruct = tileStructs.get(i);
+            BufferedImage img = textureTileStruct.getImage(0);
 
             g.drawImage(
                     img,
-                    struct.getAtlasX(), struct.getAtlasY(),
-                    struct.getAtlasX() + struct.getTileWidth(),
-                    struct.getAtlasY() + struct.getTileHeight(),
+                    textureTileStruct.getAtlasX(), textureTileStruct.getAtlasY(),
+                    textureTileStruct.getAtlasX() + textureTileStruct.getTileWidth(),
+                    textureTileStruct.getAtlasY() + textureTileStruct.getTileHeight(),
                     0, 0, img.getWidth(), img.getHeight(),
                     null);
         }
 
         g.dispose();
 
-        TextureAtlasStruct atlasLayer = new TextureAtlasStruct(atlasPixelSize, canvas);
-        TextureArrayStruct arrayStruct = new TextureArrayStruct(
+        TextureAtlasStruct atlasLayerTextureAtlasStruct = new TextureAtlasStruct(atlasPixelSize, canvas);
+        TextureArrayStruct textureArrayStruct = new TextureArrayStruct(
                 name,
                 atlasPixelSize,
-                new TextureAtlasStruct[] { atlasLayer });
+                new TextureAtlasStruct[] { atlasLayerTextureAtlasStruct });
 
         for (int i = 0; i < tileStructs.size(); i++)
-            arrayStruct.registerTile(tileStructs.get(i));
+            textureArrayStruct.registerTile(tileStructs.get(i));
 
-        return arrayStruct;
+        return textureArrayStruct;
     }
 
-    // Helpers \\
+    // Utility \\
 
     FontTileData createFontTile() {
         return new FontTileData();

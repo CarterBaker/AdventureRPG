@@ -4,7 +4,6 @@ import application.bootstrap.geometrypipeline.mesh.MeshData;
 import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.progressionpipeline.util.ValueMapStruct;
-import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -29,10 +28,6 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ItemDefinitionData getItemDefinitionData() {
-        return itemDefinitionData;
-    }
-
     public String getItemName() {
         return itemDefinitionData.getItemName();
     }
@@ -43,15 +38,6 @@ public class ItemDefinitionHandle extends HandlePackage {
 
     public int getItemID() {
         return itemDefinitionData.getItemID();
-    }
-
-    public short getNameShort() {
-        return (short) ((itemDefinitionData.getItemID() >> EngineSetting.REGISTRY_ITEM_ID_SHIFT)
-                & EngineSetting.UNSIGNED_SHORT_MASK);
-    }
-
-    public short getEnchantShort() {
-        return (short) (itemDefinitionData.getItemID() & EngineSetting.UNSIGNED_SHORT_MASK);
     }
 
     public String getDisplayName() {

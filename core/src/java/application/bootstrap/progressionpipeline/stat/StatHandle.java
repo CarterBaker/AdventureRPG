@@ -23,10 +23,6 @@ public class StatHandle extends HandlePackage {
 
     // Accessible \\
 
-    public StatData getStatData() {
-        return statData;
-    }
-
     public String getStatName() {
         return statData.getStatName();
     }

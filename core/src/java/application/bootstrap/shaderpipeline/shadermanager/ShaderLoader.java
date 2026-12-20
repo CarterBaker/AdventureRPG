@@ -138,7 +138,8 @@ class ShaderLoader extends LoaderPackage {
     private ShaderHandle assembleShader(ShaderSourceStruct shaderSourceStruct) {
 
         int shaderID = shaderManager.registerShaderName(shaderSourceStruct.getShaderName());
-        int gpuHandle = ShaderGLSLUtility.createShaderProgram(shaderSourceStruct);
+        int gpuHandle = ShaderGLSLUtility.createShaderProgram(
+                shaderSourceStruct, shaderManager.getSettingName2SettingValue());
 
         boolean usesTessellation = shaderSourceStruct.getTCS() != null && shaderSourceStruct.getTES() != null;
         int patchVertexCount = usesTessellation ? shaderSourceStruct.getPatchVertexCount() : 0;

@@ -5,6 +5,7 @@ import application.bootstrap.geometrypipeline.mesh.MeshHandle;
 import application.bootstrap.geometrypipeline.model.ModelInstance;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedAppearanceStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffermanager.SkinnedBufferManager;
+import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.cameramanager.CameraManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
@@ -15,7 +16,6 @@ import application.bootstrap.shaderpipeline.ubomanager.UBOManager;
 import application.kernel.profilerpipeline.profilermanager.ProfilerManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
-import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.mathematics.matrices.Matrix4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -215,20 +215,20 @@ public class RenderManager extends ManagerPackage {
     // Screen Calls \\
 
     public void pushScreenCall(ModelInstance modelInstance) {
-        renderSystem.pushScreenCall(modelInstance, null, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);
+        renderSystem.pushScreenCall(modelInstance, null, resolveDefaultWindow(), RenderSetting.SCREEN_ORDER_BACKGROUND);
     }
 
     public void pushScreenCall(ModelInstance modelInstance, WindowInstance windowInstance) {
-        renderSystem.pushScreenCall(modelInstance, null, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
+        renderSystem.pushScreenCall(modelInstance, null, windowInstance, RenderSetting.SCREEN_ORDER_BACKGROUND);
     }
 
     public void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct) {
         renderSystem.pushScreenCall(
-                modelInstance, maskStruct, resolveDefaultWindow(), EngineSetting.SCREEN_ORDER_BACKGROUND);
+                modelInstance, maskStruct, resolveDefaultWindow(), RenderSetting.SCREEN_ORDER_BACKGROUND);
     }
 
     public void pushScreenCall(ModelInstance modelInstance, MaskStruct maskStruct, WindowInstance windowInstance) {
-        renderSystem.pushScreenCall(modelInstance, maskStruct, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
+        renderSystem.pushScreenCall(modelInstance, maskStruct, windowInstance, RenderSetting.SCREEN_ORDER_BACKGROUND);
     }
 
     public void pushScreenCall(ModelInstance modelInstance, int order) {

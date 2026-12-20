@@ -19,6 +19,7 @@ import application.bootstrap.entitypipeline.player.UseTargetStruct;
 import application.bootstrap.physicspipeline.movementmanager.MovementManager;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
+import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleCargoSystem;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleControlSystem;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -110,6 +111,7 @@ public class PlayerManager extends ManagerPackage {
     private VehicleRiderSystem vehicleRiderSystem;
     private VehicleManager vehicleManager;
     private VehicleCargoSystem vehicleCargoSystem;
+    private TextureManager textureManager;
 
     // Per-window
     private Int2ObjectOpenHashMap<EntityInstance> windowID2Player;
@@ -222,6 +224,7 @@ public class PlayerManager extends ManagerPackage {
         this.vehicleRiderSystem = get(VehicleRiderSystem.class);
         this.vehicleManager = get(VehicleManager.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
+        this.textureManager = get(TextureManager.class);
     }
 
     @Override
@@ -235,6 +238,7 @@ public class PlayerManager extends ManagerPackage {
         if (windowID2Player.isEmpty())
             return;
 
+        pushStreamViewer();
         updateMenuViews();
 
         WindowInstance windowInstance = windowManager.getHoveredWindow();
@@ -252,6 +256,39 @@ public class PlayerManager extends ManagerPackage {
             return;
 
         calculatePlayerPosition(windowID, entityInstance, cameraInstance, rawInputHandle);
+    }
+
+    // Streaming \\
+
+    private void pushStreamViewer() {
+
+        WindowInstance windowInstance = windowManager.getMainWindow();
+
+        if (windowInstance == null)
+            return;
+
+        int windowID = windowInstance.getWindowID();
+        EntityInstance entityInstance = windowID2Player.get(windowID);
+        CameraInstance cameraInstance = windowID2Camera.get(windowID);
+
+        if (entityInstance == null || cameraInstance == null)
+            return;
+
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
+        Vector2 velocity = entityInstance.getEntityStateHandle().getHorizontalVelocity();
+        float viewerX = Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().x;
+        float viewerZ = Coordinate2Long.unpackY(chunkCoordinate) * EngineSetting.CHUNK_SIZE
+                + worldPositionStruct.getPosition().z;
+
+        textureManager.pushTextureStreamViewer(
+                viewerX,
+                viewerZ,
+                velocity.x,
+                velocity.y,
+                cameraInstance.getFOV(),
+                windowInstance.getHeight());
     }
 
     // Spawn \\
@@ -429,10 +466,6 @@ public class PlayerManager extends ManagerPackage {
 
     public void setHeldForWindow(int windowID, boolean held) {
         windowID2Held.put(windowID, held);
-    }
-
-    public boolean isHeldForWindow(int windowID) {
-        return windowID2Held.get(windowID);
     }
 
     // Perform \\
@@ -897,32 +930,6 @@ public class PlayerManager extends ManagerPackage {
     }
 
     // Placement \\
-
-    public boolean placeBlockForWindow(int windowID, short blockID) {
-
-        EntityInstance entityInstance = windowID2Player.get(windowID);
-        CameraInstance cameraInstance = windowID2Camera.get(windowID);
-
-        if (entityInstance == null || cameraInstance == null)
-            return false;
-
-        resolveEyePosition(entityInstance);
-
-        return placementManager.placeBlock(entityInstance, eyePosition, cameraInstance.getDirection(), blockID);
-    }
-
-    public boolean placeSubBlockForWindow(int windowID, short blockID) {
-
-        EntityInstance entityInstance = windowID2Player.get(windowID);
-        CameraInstance cameraInstance = windowID2Camera.get(windowID);
-
-        if (entityInstance == null || cameraInstance == null)
-            return false;
-
-        resolveEyePosition(entityInstance);
-
-        return placementManager.placeSubBlock(entityInstance, eyePosition, cameraInstance.getDirection(), blockID);
-    }
 
     public void previewPlacementForWindow(int windowID, PlacementPreviewStruct placementPreviewStruct) {
 

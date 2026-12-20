@@ -5,6 +5,7 @@ import application.bootstrap.itempipeline.container.ContainerSlotStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
+import application.bootstrap.savepipeline.SaveSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -13,39 +14,37 @@ import engine.util.arpg.ArpgUtility;
 class ItemArpgBranch extends BranchPackage {
 
     /*
-     * The one way a real item is kept in a save and made again from it, for
-     * SaveManager's branches: a character's equipment and the items the
-     * world's saves keep alike. An item is kept by name, with how many its
-     * stack holds and, for a container, everything packed inside it and
-     * where it lies, so nothing is kept by ID.
+     * The one way a real item is kept in a save and made again from it, for SaveManager's branches: a character's
+     * equipment and the items the world's saves keep alike. An item is kept by name, with how many its stack holds and,
+     * for a container, everything packed inside it and where it lies, so nothing is kept by ID.
      */
 
     // Internal
     private ItemDefinitionManager itemDefinitionManager;
     private ItemManager itemManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
         this.itemManager = get(ItemManager.class);
     }
 
     // Build \\
 
-    // A real item as a save keeps it: its name, how many a stack holds and, for a container, everything packed inside
-    // it with where it lies
     ArpgObjectStruct buildItem(ItemInstance itemInstance) {
 
         ArpgObjectStruct itemArpg = new ArpgObjectStruct();
-        itemArpg.addProperty("item", itemInstance.getItemDefinitionHandle().getItemName());
+
+        itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_ITEM, itemInstance.getItemDefinitionHandle().getItemName());
 
         if (itemInstance.getStackCount() > 1)
-            itemArpg.addProperty("count", itemInstance.getStackCount());
+            itemArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_COUNT, itemInstance.getStackCount());
 
         if (itemInstance.hasContainer())
-            itemArpg.add("contents", buildContents(itemInstance.getContainerInstance()));
+            itemArpg.add(SaveSetting.ITEM_ARPG_KEY_CONTENTS, buildContents(itemInstance.getContainerInstance()));
 
         return itemArpg;
     }
@@ -56,12 +55,13 @@ class ItemArpgBranch extends BranchPackage {
 
         for (int i = 0; i < containerInstance.getSlots().size(); i++) {
 
-            ContainerSlotStruct slot = containerInstance.getSlots().get(i);
-            ArpgObjectStruct slotArpg = buildItem(slot.getItemInstance());
-            slotArpg.addProperty("x", slot.getX());
-            slotArpg.addProperty("y", slot.getY());
-            slotArpg.addProperty("z", slot.getZ());
-            slotArpg.addProperty("rotation", slot.getRotation());
+            ContainerSlotStruct containerSlotStruct = containerInstance.getSlots().get(i);
+            ArpgObjectStruct slotArpg = buildItem(containerSlotStruct.getItemInstance());
+
+            slotArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_X, containerSlotStruct.getX());
+            slotArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_Y, containerSlotStruct.getY());
+            slotArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_Z, containerSlotStruct.getZ());
+            slotArpg.addProperty(SaveSetting.ITEM_ARPG_KEY_ROTATION, containerSlotStruct.getRotation());
             contentsArpg.add(slotArpg);
         }
 
@@ -70,14 +70,12 @@ class ItemArpgBranch extends BranchPackage {
 
     // Restore \\
 
-    // A real item made again as a save kept it, none when it no longer exists; anything packed inside that no longer
-    // fits where it lay is packed where it fits, or left out
     ItemInstance restoreItem(ArpgObjectStruct itemArpg) {
 
-        if (!ArpgUtility.hasString(itemArpg, "item"))
+        if (!ArpgUtility.hasString(itemArpg, SaveSetting.ITEM_ARPG_KEY_ITEM))
             return null;
 
-        String itemName = itemArpg.get("item").getAsString();
+        String itemName = itemArpg.get(SaveSetting.ITEM_ARPG_KEY_ITEM).getAsString();
 
         if (!itemDefinitionManager.hasItem(itemName)) {
             errorLog("Saved item '" + itemName + "' no longer exists and was left out.");
@@ -86,18 +84,19 @@ class ItemArpgBranch extends BranchPackage {
 
         ItemInstance itemInstance = itemManager.createItem(itemName);
 
-        if (ArpgUtility.hasNumber(itemArpg, "count"))
+        if (ArpgUtility.hasNumber(itemArpg, SaveSetting.ITEM_ARPG_KEY_COUNT))
             itemInstance.setStackCount(Math.clamp(
-                    itemArpg.get("count").getAsInt(), 1, itemInstance.getItemDefinitionHandle().getStackSize()));
+                    itemArpg.get(SaveSetting.ITEM_ARPG_KEY_COUNT).getAsInt(), 1,
+                    itemInstance.getItemDefinitionHandle().getStackSize()));
 
-        if (itemInstance.hasContainer() && ArpgUtility.hasArray(itemArpg, "contents"))
-            restoreContents(itemArpg.getAsArray("contents"), itemInstance.getContainerInstance());
+        if (itemInstance.hasContainer() && ArpgUtility.hasArray(itemArpg, SaveSetting.ITEM_ARPG_KEY_CONTENTS))
+            restoreContents(itemArpg.getAsArray(SaveSetting.ITEM_ARPG_KEY_CONTENTS),
+                    itemInstance.getContainerInstance());
 
         return itemInstance;
     }
 
     private void restoreContents(ArpgArrayStruct contentsArpg, ContainerInstance containerInstance) {
-
         for (int i = 0; i < contentsArpg.size(); i++) {
 
             if (!contentsArpg.get(i).isObject())
@@ -112,10 +111,10 @@ class ItemArpgBranch extends BranchPackage {
             if (isPlacementValid(slotArpg, itemInstance, containerInstance)) {
                 containerInstance.place(
                         itemInstance,
-                        slotArpg.get("x").getAsInt(),
-                        slotArpg.get("y").getAsInt(),
-                        slotArpg.get("z").getAsInt(),
-                        slotArpg.get("rotation").getAsInt());
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_X).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_Y).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_Z).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_ROTATION).getAsInt());
                 continue;
             }
 
@@ -129,16 +128,16 @@ class ItemArpgBranch extends BranchPackage {
             ArpgObjectStruct slotArpg,
             ItemInstance itemInstance,
             ContainerInstance containerInstance) {
-        return ArpgUtility.hasNumber(slotArpg, "x")
-                && ArpgUtility.hasNumber(slotArpg, "y")
-                && ArpgUtility.hasNumber(slotArpg, "z")
-                && ArpgUtility.hasNumber(slotArpg, "rotation")
+        return ArpgUtility.hasNumber(slotArpg, SaveSetting.ITEM_ARPG_KEY_X)
+                && ArpgUtility.hasNumber(slotArpg, SaveSetting.ITEM_ARPG_KEY_Y)
+                && ArpgUtility.hasNumber(slotArpg, SaveSetting.ITEM_ARPG_KEY_Z)
+                && ArpgUtility.hasNumber(slotArpg, SaveSetting.ITEM_ARPG_KEY_ROTATION)
                 && containerInstance.accepts(itemInstance)
                 && containerInstance.fits(
                         itemInstance,
-                        slotArpg.get("x").getAsInt(),
-                        slotArpg.get("y").getAsInt(),
-                        slotArpg.get("z").getAsInt(),
-                        slotArpg.get("rotation").getAsInt());
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_X).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_Y).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_Z).getAsInt(),
+                        slotArpg.get(SaveSetting.ITEM_ARPG_KEY_ROTATION).getAsInt());
     }
 }

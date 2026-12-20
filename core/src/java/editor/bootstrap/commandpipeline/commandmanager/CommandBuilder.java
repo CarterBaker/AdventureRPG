@@ -2,10 +2,10 @@ package editor.bootstrap.commandpipeline.commandmanager;
 
 import java.io.File;
 
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.CommandData;
 import editor.bootstrap.commandpipeline.command.CommandHandle;
 import editor.bootstrap.commandpipeline.command.CommandTarget;
-import editor.runtime.EditorSetting;
 import engine.root.BuilderPackage;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -31,7 +31,7 @@ class CommandBuilder extends BuilderPackage {
     ObjectArrayList<CommandHandle> build(File file, String groupName) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        ArpgArrayStruct commandsArpg = ArpgUtility.validateArray(arpg, "commands");
+        ArpgArrayStruct commandsArpg = ArpgUtility.validateArray(arpg, CommandSetting.COMMAND_KEY_COMMANDS);
         ObjectArrayList<CommandHandle> commandHandles = new ObjectArrayList<>(commandsArpg.size());
 
         for (int i = 0; i < commandsArpg.size(); i++)
@@ -42,13 +42,13 @@ class CommandBuilder extends BuilderPackage {
 
     private CommandHandle buildCommand(ArpgObjectStruct commandArpg, String groupName) {
 
-        String commandName = ArpgUtility.validateString(commandArpg, "name");
+        String commandName = ArpgUtility.validateString(commandArpg, CommandSetting.COMMAND_KEY_NAME);
 
         if (!isSingleWord(commandName))
             throwException("Command group '" + groupName + "' declares command '" + commandName
                     + "', but a command name must be a single word.");
 
-        String label = ArpgUtility.getString(commandArpg, "label", commandName);
+        String label = ArpgUtility.getString(commandArpg, CommandSetting.COMMAND_KEY_LABEL, commandName);
         String[] argumentNames = parseArgumentNames(commandArpg, commandName, groupName);
 
         CommandData commandData = new CommandData(
@@ -57,10 +57,12 @@ class CommandBuilder extends BuilderPackage {
                 groupName,
                 argumentNames,
                 buildUsage(commandName, argumentNames),
-                ArpgUtility.getBoolean(commandArpg, "shared", false),
-                ArpgUtility.getEnum(commandArpg, "target", CommandTarget.class, CommandTarget.DEV));
+                ArpgUtility.getBoolean(commandArpg, CommandSetting.COMMAND_KEY_SHARED, false),
+                ArpgUtility
+                .getEnum(commandArpg, CommandSetting.COMMAND_KEY_TARGET, CommandTarget.class, CommandTarget.DEV));
 
         CommandHandle commandHandle = create(CommandHandle.class);
+
         commandHandle.constructor(commandData);
 
         return commandHandle;
@@ -70,10 +72,10 @@ class CommandBuilder extends BuilderPackage {
 
     private String[] parseArgumentNames(ArpgObjectStruct commandArpg, String commandName, String groupName) {
 
-        if (!ArpgUtility.hasArray(commandArpg, "arguments"))
+        if (!ArpgUtility.hasArray(commandArpg, CommandSetting.COMMAND_KEY_ARGUMENTS))
             return new String[0];
 
-        ArpgArrayStruct argumentsArpg = ArpgUtility.validateArray(commandArpg, "arguments");
+        ArpgArrayStruct argumentsArpg = ArpgUtility.validateArray(commandArpg, CommandSetting.COMMAND_KEY_ARGUMENTS);
         String[] argumentNames = new String[argumentsArpg.size()];
 
         for (int i = 0; i < argumentNames.length; i++) {
@@ -90,19 +92,19 @@ class CommandBuilder extends BuilderPackage {
 
     private String buildUsage(String commandName, String[] argumentNames) {
 
-        StringBuilder usage = new StringBuilder(commandName);
+        StringBuilder usageStringBuilder = new StringBuilder(commandName);
 
         for (int i = 0; i < argumentNames.length; i++)
-            usage.append(EditorSetting.COMMAND_ARGUMENT_OPEN)
+            usageStringBuilder.append(CommandSetting.COMMAND_ARGUMENT_OPEN)
                     .append(argumentNames[i])
-                    .append(EditorSetting.COMMAND_ARGUMENT_CLOSE);
+                    .append(CommandSetting.COMMAND_ARGUMENT_CLOSE);
 
-        return usage.toString();
+        return usageStringBuilder.toString();
     }
 
     // Utility \\
 
     private boolean isSingleWord(String text) {
-        return !text.isEmpty() && text.split(EditorSetting.COMMAND_TOKEN_SEPARATOR_PATTERN)[0].equals(text);
+        return !text.isEmpty() && text.split(CommandSetting.COMMAND_TOKEN_SEPARATOR_PATTERN)[0].equals(text);
     }
 }

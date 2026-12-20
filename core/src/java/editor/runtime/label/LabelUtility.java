@@ -1,6 +1,6 @@
 package editor.runtime.label;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.infopipeline.InfoSetting;
 import engine.root.EngineUtility;
 
 public class LabelUtility extends EngineUtility {
@@ -24,8 +24,8 @@ public class LabelUtility extends EngineUtility {
 
             char character = key.charAt(i);
 
-            if (character == EditorSetting.INFO_KEY_WORD_SEPARATOR) {
-                label.append(EditorSetting.INFO_LABEL_WORD_SEPARATOR);
+            if (character == InfoSetting.INFO_KEY_WORD_SEPARATOR) {
+                label.append(InfoSetting.INFO_LABEL_WORD_SEPARATOR);
                 wordStart = true;
                 continue;
             }

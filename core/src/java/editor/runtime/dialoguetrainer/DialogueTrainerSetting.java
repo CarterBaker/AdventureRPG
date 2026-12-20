@@ -1,6 +1,6 @@
 package editor.runtime.dialoguetrainer;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.characterview.panel.CharacterViewTemplateStruct;
 
 public class DialogueTrainerSetting {
@@ -72,7 +72,7 @@ public class DialogueTrainerSetting {
             null);
 
     // Layers — the title the Layers tab gives the talk picked
-    public static final String LAYER_TITLE = EditorSetting.TAB_TITLE_DIALOGUE_TRAINER;
+    public static final String LAYER_TITLE = TabSetting.TAB_TITLE_DIALOGUE_TRAINER;
 
     // Text
     public static final String TEXT_SECTION_ACCEPT = "Accept the answer";

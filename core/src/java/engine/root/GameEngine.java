@@ -14,15 +14,6 @@ public class GameEngine extends EnginePackage {
      * flushes the main window.
      */
 
-    // Kernel
-    private ApplicationKernelAssembly applicationKernelAssembly;
-
-    // Bootstrap
-    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
-
-    // Runtime
-    private RuntimeContext runtimeContext;
-
     // Render
     private WindowManager windowManager;
     private RenderManager renderManager;
@@ -31,14 +22,14 @@ public class GameEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
+        create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
+        create(ApplicationBootstrapAssembly.class);
     }
 
     // Get \\
@@ -55,7 +46,7 @@ public class GameEngine extends EnginePackage {
 
     @Override
     protected void awake() {
-        this.runtimeContext = createContext(RuntimeContext.class, windowManager.getMainWindow());
+        createContext(RuntimeContext.class, windowManager.getMainWindow());
     }
 
     // Draw \\

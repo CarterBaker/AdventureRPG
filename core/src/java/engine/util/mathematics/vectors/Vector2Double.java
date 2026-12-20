@@ -131,10 +131,6 @@ public class Vector2Double extends EngineUtility {
         return Math.sqrt(x * x + y * y);
     }
 
-    public double lengthSquared() {
-        return x * x + y * y;
-    }
-
     public Vector2Double normalize() {
 
         double len = length();
@@ -203,9 +199,4 @@ public class Vector2Double extends EngineUtility {
         return "Vector2Double(" + x + ", " + y + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0;
-    }
 }

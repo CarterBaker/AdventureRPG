@@ -8,14 +8,11 @@ import engine.root.DataPackage;
 public class InstrumentData extends DataPackage {
 
     /*
-     * Immutable instrument definition loaded from ARPG — a thing that plays
-     * notes. Holds the name it is shown under, the note set it plays from and
-     * the lowest and highest pitch it plays, both inside what that note set
-     * covers; how many notes it holds at once and how loud it plays; the
-     * General MIDI program a MIDI file names it by, -1 for none, and whether
-     * it plays MIDI channel 10's drums; and the animation for every rig that
-     * can play it — a body whose rig it does not list cannot. Owned by
-     * InstrumentHandle for the engine lifetime.
+     * Immutable instrument definition loaded from ARPG — a thing that plays notes. Holds the name it is shown under,
+     * the note set it plays from and the lowest and highest pitch it plays, both inside what that note set covers; how
+     * many notes it holds at once and how loud it plays; the General MIDI program a MIDI file names it by, -1 for none,
+     * and whether it plays MIDI channel 10's drums; and the animation for every rig that can play it — a body whose rig
+     * it does not list cannot. Owned by InstrumentHandle for the engine lifetime.
      */
 
     // Identity
@@ -72,6 +69,35 @@ public class InstrumentData extends DataPackage {
         this.rigs = rigs;
     }
 
+    // Rigs \\
+
+    public InstrumentRigStruct getRig(RigHandle rigHandle) {
+
+        for (int i = 0; i < rigs.length; i++)
+            if (rigs[i].getRigHandle() == rigHandle)
+                return rigs[i];
+
+        return null;
+    }
+
+    public boolean hasRig(RigHandle rigHandle) {
+        return getRig(rigHandle) != null;
+    }
+
+    public AnimationClipHandle getHoldClip(RigHandle rigHandle) {
+
+        InstrumentRigStruct instrumentRigStruct = getRig(rigHandle);
+
+        return instrumentRigStruct != null ? instrumentRigStruct.getHoldClip() : null;
+    }
+
+    public AnimationClipHandle getPlayClip(RigHandle rigHandle) {
+
+        InstrumentRigStruct instrumentRigStruct = getRig(rigHandle);
+
+        return instrumentRigStruct != null ? instrumentRigStruct.getPlayClip() : null;
+    }
+
     // Accessible \\
 
     public String getInstrumentName() {
@@ -121,37 +147,5 @@ public class InstrumentData extends DataPackage {
 
     public boolean isPercussion() {
         return percussion;
-    }
-
-    // Rigs \\
-
-    // The instrument's animation for a rig, null when it is not made for that rig
-    public InstrumentRigStruct getRig(RigHandle rigHandle) {
-
-        for (int i = 0; i < rigs.length; i++)
-            if (rigs[i].getRigHandle() == rigHandle)
-                return rigs[i];
-
-        return null;
-    }
-
-    public boolean hasRig(RigHandle rigHandle) {
-        return getRig(rigHandle) != null;
-    }
-
-    // The clip a body holds the instrument with on a rig, null when it has no animation for it
-    public AnimationClipHandle getHoldClip(RigHandle rigHandle) {
-
-        InstrumentRigStruct rig = getRig(rigHandle);
-
-        return rig != null ? rig.getHoldClip() : null;
-    }
-
-    // The clip a body plays the instrument with on a rig, null when it has no animation for it
-    public AnimationClipHandle getPlayClip(RigHandle rigHandle) {
-
-        InstrumentRigStruct rig = getRig(rigHandle);
-
-        return rig != null ? rig.getPlayClip() : null;
     }
 }

@@ -6,8 +6,8 @@ import engine.root.HandlePackage;
 public class ScenarioHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded scenario definition. Registered and owned
-     * by ScenarioManager. Delegates all accessors through ScenarioData.
+     * Persistent reference to a loaded scenario definition. Registered and owned by ScenarioManager. Delegates all
+     * accessors through ScenarioData.
      */
 
     // Internal
@@ -22,10 +22,6 @@ public class ScenarioHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public ScenarioData getScenarioData() {
-        return scenarioData;
-    }
 
     public String getScenarioName() {
         return scenarioData.getScenarioName();

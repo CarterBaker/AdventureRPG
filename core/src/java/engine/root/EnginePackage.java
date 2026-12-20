@@ -776,14 +776,6 @@ public class EnginePackage extends ManagerPackage {
 
     // Accessible \\
 
-    public final EngineState getState() {
-        return this.engineState;
-    }
-
-    public final long getFrameCount() {
-        return this.frameCount;
-    }
-
     public final float getDeltaTime() {
         return this.deltaTime;
     }

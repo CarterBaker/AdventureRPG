@@ -3,6 +3,7 @@ package editor.bootstrap.imageeditorpipeline.util;
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -29,7 +30,6 @@ public class MapRowUtility extends EngineUtility {
             ImageMap[] maps,
             ImageMap selected,
             long generatedMask) {
-
         for (int i = 0; i < maps.length; i++) {
 
             ImageMap map = maps[i];
@@ -37,7 +37,7 @@ public class MapRowUtility extends EngineUtility {
 
             rows.add(CharacterViewRowStruct.item(
                     CharacterViewUtility.toKey(itemKeyName, i),
-                    generated ? map.getLabel() + EditorSetting.MAPS_GENERATED_SUFFIX : map.getLabel(),
+                    generated ? map.getLabel() + ImageEditorSetting.MAPS_GENERATED_SUFFIX : map.getLabel(),
                     map == selected));
         }
     }
@@ -50,10 +50,10 @@ public class MapRowUtility extends EngineUtility {
             String generateKey,
             String clearKey) {
 
-        rows.add(CharacterViewRowStruct.header(map.getLabel() + EditorSetting.MAPS_HEADER_SETTINGS_SUFFIX));
+        rows.add(CharacterViewRowStruct.header(map.getLabel() + ImageEditorSetting.MAPS_HEADER_SETTINGS_SUFFIX));
 
         if (!map.isGenerated()) {
-            rows.add(CharacterViewRowStruct.header(EditorSetting.MAPS_HEADER_ALBEDO));
+            rows.add(CharacterViewRowStruct.header(ImageEditorSetting.MAPS_HEADER_ALBEDO));
             return;
         }
 
@@ -71,24 +71,22 @@ public class MapRowUtility extends EngineUtility {
                     option.getStep()));
         }
 
-        rows.add(CharacterViewRowStruct.action(generateKey, EditorSetting.MAPS_LABEL_GENERATE));
-        rows.add(CharacterViewRowStruct.action(clearKey, EditorSetting.MAPS_LABEL_CLEAR));
+        rows.add(CharacterViewRowStruct.action(generateKey, ImageEditorSetting.MAPS_LABEL_GENERATE));
+        rows.add(CharacterViewRowStruct.action(clearKey, ImageEditorSetting.MAPS_LABEL_CLEAR));
     }
 
     // Utility \\
 
-    // A setting's value as its row shows it: a number, or a switch's yes or no
     private static String formatValue(MapGenerateOption option, float value) {
 
         if (!option.isToggle())
-            return String.format(EditorSetting.MAP_GENERATE_VALUE_FORMAT, value);
+            return String.format(ImageEditorSetting.MAP_GENERATE_VALUE_FORMAT, value);
 
         return value >= ImageSetting.MAP_GENERATE_TOGGLE_ON
                 ? EditorSetting.CHARACTER_VIEW_YES
                 : EditorSetting.CHARACTER_VIEW_NO;
     }
 
-    // A map's bit in a mask of the maps generated, by its ordinal
     public static long toBit(ImageMap map) {
         return 1L << map.ordinal();
     }

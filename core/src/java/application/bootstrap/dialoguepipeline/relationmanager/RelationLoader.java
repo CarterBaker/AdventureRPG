@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.relationmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.relation.RelationHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,21 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class RelationLoader extends LoaderPackage {
 
     /*
-     * Scans the relation ARPG directory and loads every relation into
-     * RelationManager. Each relation's name is mapped to its file during scan, so
-     * a name asked for before the bootstrap batch reaches it loads its file on
-     * demand.
+     * Scans the relation ARPG directory and loads every relation into RelationManager. Each relation's name is mapped
+     * to its file during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private RelationManager relationManager;
-    private RelationBuilder internalBuilder;
+    private RelationBuilder internalRelationBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> relationName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -47,7 +46,7 @@ class RelationLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(RelationBuilder.class);
+        this.internalRelationBuilder = create(RelationBuilder.class);
     }
 
     @Override
@@ -55,24 +54,12 @@ class RelationLoader extends LoaderPackage {
         this.relationManager = get(RelationManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct relationArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "relations");
-
-        for (int i = 0; i < relationArray.size(); i++) {
-            ArpgObjectStruct relationArpg = relationArray.get(i).getAsObject();
-            relationName2File.put(ArpgUtility.validateString(relationArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<RelationHandle> relations = internalBuilder.build(file);
+        ObjectArrayList<RelationHandle> relations = internalRelationBuilder.build(file);
 
         for (int i = 0; i < relations.size(); i++)
             relationManager.addRelationHandle(relations.get(i));
@@ -88,5 +75,19 @@ class RelationLoader extends LoaderPackage {
             throwException("On-demand relation load failed — no file found for: \"" + relationName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct relationArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.RELATION_KEY_RELATIONS);
+
+        for (int i = 0; i < relationArray.size(); i++) {
+            ArpgObjectStruct relationArpg = relationArray.get(i).getAsObject();
+
+            relationName2File.put(ArpgUtility.validateString(relationArpg, DialogueSetting.RELATION_KEY_NAME), file);
+        }
     }
 }

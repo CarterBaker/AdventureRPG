@@ -8,9 +8,8 @@ import engine.root.HandlePackage;
 public class InstrumentHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded instrument. Registered and owned by
-     * InstrumentManager and shared by every item, song and player that names
-     * it. Delegates all accessors through InstrumentData.
+     * Persistent reference to a loaded instrument. Registered and owned by InstrumentManager and shared by every item,
+     * song and player that names it. Delegates all accessors through InstrumentData.
      */
 
     // Internal
@@ -25,10 +24,6 @@ public class InstrumentHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public InstrumentData getInstrumentData() {
-        return instrumentData;
-    }
 
     public String getInstrumentName() {
         return instrumentData.getInstrumentName();

@@ -23,8 +23,6 @@ public class NpcLedgerStruct extends StructPackage {
      * tenure and made again for the next; the rest is let go with the home.
      */
 
-    // Sentinel
-
     // Built
     private int tenure;
     private boolean stood;
@@ -180,24 +178,12 @@ public class NpcLedgerStruct extends StructPackage {
         return possessionIDs[entry];
     }
 
-    public int getUnit(int entry) {
-        return units[entry];
-    }
-
     public int getSerial(int entry) {
         return serials[entry];
     }
 
     public long getIdentity(int entry) {
         return identities[entry];
-    }
-
-    public double getFromDay(int entry) {
-        return fromDays[entry];
-    }
-
-    public double getToDay(int entry) {
-        return toDays[entry];
     }
 
     public boolean isKeptOn(int entry, double day) {

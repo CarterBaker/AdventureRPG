@@ -25,6 +25,7 @@ import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itemmodelmanager.ItemModelManager;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.itempipeline.util.ItemRegistryUtility;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.skillmanager.SkillManager;
@@ -362,10 +363,10 @@ class ItemDefinitionBuilder extends BuilderPackage {
     private short parseInstrument(ArpgObjectStruct itemArpg) {
 
         String instrumentName = ArpgUtility.getString(itemArpg, ItemSetting.ITEM_DEFINITION_KEY_INSTRUMENT,
-                EngineSetting.ITEM_INSTRUMENT_NONE);
+                ItemSetting.ITEM_INSTRUMENT_NONE);
 
         if (instrumentName.isEmpty())
-            return EngineSetting.INSTRUMENT_NONE;
+            return MusicSetting.INSTRUMENT_NONE;
 
         return instrumentManager.getInstrumentIDFromInstrumentName(instrumentName);
     }

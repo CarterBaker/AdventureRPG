@@ -43,12 +43,13 @@ public final class PaletteRowUtility extends EngineUtility {
 
         for (int i = 0; i < entries.size(); i++) {
 
-            InfoEntryStruct entry = entries.get(i);
+            InfoEntryStruct infoEntryStruct = entries.get(i);
 
-            if (!filter.test(entry))
+            if (!filter.test(infoEntryStruct))
                 continue;
 
-            String name = entry.getEntryName();
+            String name = infoEntryStruct.getEntryName();
+
             rows.add(CharacterViewRowStruct.item(prefix + name, name, name.equals(chosen)));
         }
     }

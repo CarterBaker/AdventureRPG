@@ -165,9 +165,4 @@ public class Vector4Int extends EngineUtility {
         return "Vector4Int(" + x + ", " + y + ", " + z + ", " + w + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0 || w != 0;
-    }
 }

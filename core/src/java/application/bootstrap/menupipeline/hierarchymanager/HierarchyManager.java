@@ -1,5 +1,6 @@
 package application.bootstrap.menupipeline.hierarchymanager;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.hierarchy.HierarchyInstance;
 import application.bootstrap.menupipeline.hierarchy.HierarchyTabProvider;
 import application.bootstrap.menupipeline.menu.MenuInstance;
@@ -13,10 +14,9 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class HierarchyManager extends ManagerPackage {
 
     /*
-     * Owns the hierarchy UI. Providers register once and become a tab on every
-     * panel, and hear when a panel switches to them. openHierarchy() and
-     * closeHierarchy() are the one pair for panels, and each frame any panel
-     * whose tab, expansion, revision, or tabs per row moved is laid out again.
+     * Owns the hierarchy UI. Providers register once and become a tab on every panel, and hear when a panel switches to
+     * them. openHierarchy() and closeHierarchy() are the one pair for panels, and each frame any panel whose tab,
+     * expansion, revision, or tabs per row moved is laid out again.
      */
 
     // Internal
@@ -29,7 +29,7 @@ public class HierarchyManager extends ManagerPackage {
     // Active
     private ObjectArrayList<HierarchyInstance> openHierarchies;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -50,38 +50,6 @@ public class HierarchyManager extends ManagerPackage {
         this.menuManager = get(MenuManager.class);
     }
 
-    // Update \\
-
-    @Override
-    protected void update() {
-
-        for (int i = 0; i < openHierarchies.size(); i++)
-            layoutIfNeeded(openHierarchies.get(i));
-    }
-
-    private void layoutIfNeeded(HierarchyInstance hierarchy) {
-
-        HierarchyTabProvider activeProvider = resolveActiveProvider(hierarchy);
-        int revision = activeProvider != null ? activeProvider.getRevision() : EngineSetting.INDEX_NOT_FOUND;
-        float barWidth = hierarchyLayoutBranch.resolveTabBarWidth(hierarchy);
-
-        if (hierarchy.needsLayout(revision) || !hierarchyLayoutBranch.tabsBreakAt(hierarchy, barWidth)) {
-            hierarchyLayoutBranch.layout(
-                    hierarchy,
-                    new ObjectArrayList<>(tabName2HierarchyTabProvider.values()),
-                    activeProvider,
-                    barWidth);
-            hierarchy.markLaidOut(revision);
-            hierarchy.markTabsResized(EngineSetting.INDEX_NOT_FOUND);
-        }
-
-        if (!hierarchy.needsTabResize(barWidth))
-            return;
-
-        hierarchyLayoutBranch.resizeTabs(hierarchy, barWidth);
-        hierarchy.markTabsResized(barWidth);
-    }
-
     // Management \\
 
     public void registerTabProvider(HierarchyTabProvider provider) {
@@ -94,7 +62,6 @@ public class HierarchyManager extends ManagerPackage {
         tabName2HierarchyTabProvider.put(tabName, provider);
     }
 
-    // Turns every open panel to a provider's tab, as when a tool selects something inside it
     public void showTab(String tabName) {
 
         if (!tabName2HierarchyTabProvider.containsKey(tabName))
@@ -105,82 +72,116 @@ public class HierarchyManager extends ManagerPackage {
                 openHierarchies.get(i).setActiveTabName(tabName);
     }
 
-    public HierarchyInstance openHierarchy(WindowInstance window) {
+    public HierarchyInstance openHierarchy(WindowInstance windowInstance) {
 
-        MenuInstance menu = menuManager.openMenu(EngineSetting.MENU_HIERARCHY, window);
+        MenuInstance menuInstance = menuManager.openMenu(MenuSetting.MENU_HIERARCHY, windowInstance);
 
-        HierarchyInstance hierarchy = create(HierarchyInstance.class);
-        hierarchy.constructor(menu);
-        openHierarchies.add(hierarchy);
+        HierarchyInstance hierarchyInstance = create(HierarchyInstance.class);
 
-        return hierarchy;
+        hierarchyInstance.constructor(menuInstance);
+        openHierarchies.add(hierarchyInstance);
+
+        return hierarchyInstance;
     }
 
-    public void closeHierarchy(HierarchyInstance hierarchy) {
+    public void closeHierarchy(HierarchyInstance hierarchyInstance) {
 
-        if (hierarchy == null || !openHierarchies.remove(hierarchy))
+        if (hierarchyInstance == null || !openHierarchies.remove(hierarchyInstance))
             return;
 
-        menuManager.closeMenu(hierarchy.getMenu());
+        menuManager.closeMenu(hierarchyInstance.getMenu());
+    }
+
+    // Update \\
+
+    @Override
+    protected void update() {
+        for (int i = 0; i < openHierarchies.size(); i++)
+            layoutIfNeeded(openHierarchies.get(i));
+    }
+
+    private void layoutIfNeeded(HierarchyInstance hierarchyInstance) {
+
+        HierarchyTabProvider activeProvider = resolveActiveProvider(hierarchyInstance);
+        int revision = activeProvider != null ? activeProvider.getRevision() : EngineSetting.INDEX_NOT_FOUND;
+        float barWidth = hierarchyLayoutBranch.resolveTabBarWidth(hierarchyInstance);
+
+        if (hierarchyInstance.needsLayout(revision)
+                || !hierarchyLayoutBranch.tabsBreakAt(hierarchyInstance, barWidth)) {
+            hierarchyLayoutBranch.layout(
+                    hierarchyInstance,
+                    new ObjectArrayList<>(tabName2HierarchyTabProvider.values()),
+                    activeProvider,
+                    barWidth);
+            hierarchyInstance.markLaidOut(revision);
+            hierarchyInstance.markTabsResized(EngineSetting.INDEX_NOT_FOUND);
+        }
+
+        if (!hierarchyInstance.needsTabResize(barWidth))
+            return;
+
+        hierarchyLayoutBranch.resizeTabs(hierarchyInstance, barWidth);
+        hierarchyInstance.markTabsResized(barWidth);
     }
 
     // Events \\
 
-    void selectTab(MenuInstance menu, String tabName) {
+    void selectTab(MenuInstance menuInstance, String tabName) {
 
-        HierarchyInstance hierarchy = getHierarchyForMenu(menu);
+        HierarchyInstance hierarchyInstance = getHierarchyForMenu(menuInstance);
         HierarchyTabProvider provider = tabName2HierarchyTabProvider.get(tabName);
 
-        if (hierarchy == null || provider == null)
+        if (hierarchyInstance == null || provider == null)
             return;
 
-        hierarchy.setActiveTabName(tabName);
+        hierarchyInstance.setActiveTabName(tabName);
         provider.selectTab();
     }
 
-    void selectNode(MenuInstance menu, String nodeKey) {
+    void selectNode(MenuInstance menuInstance, String nodeKey) {
 
-        HierarchyInstance hierarchy = getHierarchyForMenu(menu);
+        HierarchyInstance hierarchyInstance = getHierarchyForMenu(menuInstance);
 
-        if (hierarchy == null)
+        if (hierarchyInstance == null)
             return;
 
-        HierarchyTabProvider activeProvider = resolveActiveProvider(hierarchy);
+        HierarchyTabProvider activeProvider = resolveActiveProvider(hierarchyInstance);
 
         if (activeProvider != null)
             activeProvider.selectNode(nodeKey);
     }
 
-    void toggleNode(MenuInstance menu, String nodeKey) {
+    void toggleNode(MenuInstance menuInstance, String nodeKey) {
 
-        HierarchyInstance hierarchy = getHierarchyForMenu(menu);
+        HierarchyInstance hierarchyInstance = getHierarchyForMenu(menuInstance);
 
-        if (hierarchy != null)
-            hierarchy.toggleExpanded(nodeKey);
+        if (hierarchyInstance != null)
+            hierarchyInstance.toggleExpanded(nodeKey);
     }
 
     // Utility \\
 
-    private HierarchyInstance getHierarchyForMenu(MenuInstance menu) {
+    private HierarchyInstance getHierarchyForMenu(MenuInstance menuInstance) {
 
         for (int i = 0; i < openHierarchies.size(); i++)
-            if (openHierarchies.get(i).getMenu() == menu)
+            if (openHierarchies.get(i).getMenu() == menuInstance)
                 return openHierarchies.get(i);
 
         return null;
     }
 
-    private HierarchyTabProvider resolveActiveProvider(HierarchyInstance hierarchy) {
+    private HierarchyTabProvider resolveActiveProvider(HierarchyInstance hierarchyInstance) {
 
-        HierarchyTabProvider provider = hierarchy.getActiveTabName() != null
-                ? tabName2HierarchyTabProvider.get(hierarchy.getActiveTabName())
+        HierarchyTabProvider provider = hierarchyInstance.getActiveTabName() != null
+                ? tabName2HierarchyTabProvider.get(hierarchyInstance.getActiveTabName())
                 : null;
 
         if (provider != null || tabName2HierarchyTabProvider.isEmpty())
             return provider;
 
         provider = tabName2HierarchyTabProvider.values().iterator().next();
-        hierarchy.setActiveTabName(provider.getTabName());
+        hierarchyInstance.setActiveTabName(provider.getTabName());
+
         return provider;
     }
 }

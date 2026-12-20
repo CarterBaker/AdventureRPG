@@ -57,10 +57,6 @@ public class LayoutSurfaceStruct extends StructPackage {
         return kind != LayoutSurfaceKind.NONE;
     }
 
-    public boolean isRaised() {
-        return kind == LayoutSurfaceKind.RAISED;
-    }
-
     public float getHeightBlocks() {
         return heightBlocks;
     }

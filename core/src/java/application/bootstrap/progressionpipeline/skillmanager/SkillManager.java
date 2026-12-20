@@ -83,10 +83,6 @@ public class SkillManager extends ManagerPackage {
         return skillHandle;
     }
 
-    public SkillHandle getSkillHandleFromSkillName(String skillName) {
-        return getSkillHandleFromSkillID(getSkillIDFromSkillName(skillName));
-    }
-
     public int getSkillIDCount() {
         return skillID2SkillHandle.size();
     }

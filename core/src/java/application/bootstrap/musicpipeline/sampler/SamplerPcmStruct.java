@@ -7,15 +7,13 @@ import engine.root.StructPackage;
 public class SamplerPcmStruct extends StructPackage {
 
     /*
-     * One sample decoded for offline mixing, as SamplerMixUtility reads it:
-     * its frames at the rate of the mix, the stretch its sustain loop repeats
-     * in frames of that rate — none when its end is not past its start — how
-     * fast its companion pitches it, and whether the sound itself loops whole,
-     * as a sound clip's sound may.
+     * One sample decoded for offline mixing, as SamplerMixUtility reads it: its frames at the rate of the mix, the
+     * stretch its sustain loop repeats in frames of that rate — none when its end is not past its start — how fast its
+     * companion pitches it, and whether the sound itself loops whole, as a sound clip's sound may.
      */
 
     // Samples
-    private final SoundPcmStruct pcm;
+    private final SoundPcmStruct pcmSoundPcmStruct;
 
     // Loop
     private final int loopStartFrame;
@@ -27,14 +25,14 @@ public class SamplerPcmStruct extends StructPackage {
 
     // Constructor \\
 
-    public SamplerPcmStruct(SoundHandle soundHandle, SoundPcmStruct pcm) {
+    public SamplerPcmStruct(SoundHandle soundHandle, SoundPcmStruct soundPcmStruct) {
 
         // Samples
-        this.pcm = pcm;
+        this.pcmSoundPcmStruct = soundPcmStruct;
 
         // Loop
-        this.loopStartFrame = (int) (soundHandle.getLoopStartSeconds() * pcm.getSampleRate());
-        this.loopEndFrame = (int) (soundHandle.getLoopEndSeconds() * pcm.getSampleRate());
+        this.loopStartFrame = (int) (soundHandle.getLoopStartSeconds() * soundPcmStruct.getSampleRate());
+        this.loopEndFrame = (int) (soundHandle.getLoopEndSeconds() * soundPcmStruct.getSampleRate());
         this.looping = soundHandle.isLoop();
 
         // Playback
@@ -44,10 +42,9 @@ public class SamplerPcmStruct extends StructPackage {
     // Accessible \\
 
     public SoundPcmStruct getPcm() {
-        return pcm;
+        return pcmSoundPcmStruct;
     }
 
-    // True when the sample has a sustain loop to repeat
     public boolean hasLoop() {
         return loopEndFrame > loopStartFrame;
     }

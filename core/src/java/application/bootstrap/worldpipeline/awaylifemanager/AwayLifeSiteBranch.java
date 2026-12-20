@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.awaylifemanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructHandle;
 import application.bootstrap.worldpipeline.constructmanager.ConstructManager;
@@ -219,7 +220,7 @@ class AwayLifeSiteBranch extends BranchPackage {
         return new WorldPlacementStruct(
                 WorldPlacementKind.CONSTRUCT,
                 constructHandle.getConstructName(),
-                EngineSetting.DRAFTING_NAME_NONE,
+                CraftingSetting.DRAFTING_NAME_NONE,
                 WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 worldX,
                 worldZ,

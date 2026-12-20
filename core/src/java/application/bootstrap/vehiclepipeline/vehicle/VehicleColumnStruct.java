@@ -5,10 +5,9 @@ import engine.root.StructPackage;
 public class VehicleColumnStruct extends StructPackage {
 
     /*
-     * One upright column of a hull's dry volume, the unit the sea lifts it by.
-     * Its centre in model blocks, the heights of its floor and its top, the
-     * volume of dry hull it holds between them, and whether it lies on the
-     * hull's edge, where a deck edge that goes under lets the sea in.
+     * One upright column of a hull's dry volume, the unit the sea lifts it by. Its centre in model blocks, the heights
+     * of its floor and its top, the volume of dry hull it holds between them, and whether it lies on the hull's edge,
+     * where a deck edge that goes under lets the sea in.
      */
 
     // Position

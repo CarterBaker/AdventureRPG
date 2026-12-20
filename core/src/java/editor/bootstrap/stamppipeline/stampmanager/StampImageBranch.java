@@ -8,7 +8,8 @@ import java.nio.file.Files;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.stamppipeline.StampSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -38,7 +39,7 @@ class StampImageBranch extends BranchPackage {
     // Directory
     private File stampRoot;
 
-    // Library — the pictures listed, each one's pixels and emblem once made
+    // Library
     private ObjectArrayList<String> names;
     private Object2ObjectOpenHashMap<String, Pixmap> name2Pixmap;
     private Object2IntOpenHashMap<String> name2Texture;
@@ -47,15 +48,15 @@ class StampImageBranch extends BranchPackage {
     private ByteBuffer texels;
     private ObjectArrayList<String> nameScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int texelCount = EditorSetting.STAMP_THUMBNAIL_SIZE * EditorSetting.STAMP_THUMBNAIL_SIZE;
+        int texelCount = StampSetting.STAMP_THUMBNAIL_SIZE * StampSetting.STAMP_THUMBNAIL_SIZE;
 
         // Directory
-        this.stampRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_STAMP_DIRECTORY);
+        this.stampRoot = WorkspaceUtility.resolveFolder(internal.path, StampSetting.IMAGE_STAMP_DIRECTORY);
 
         // Library
         this.names = new ObjectArrayList<>();
@@ -69,6 +70,7 @@ class StampImageBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.textureManager = get(TextureManager.class);
         this.imageManager = get(ImageManager.class);
     }
@@ -84,7 +86,6 @@ class StampImageBranch extends BranchPackage {
 
     // Library \\
 
-    // The folder read again; true when the pictures listed changed
     boolean scan() {
 
         nameScratch.clear();
@@ -125,7 +126,6 @@ class StampImageBranch extends BranchPackage {
 
     // Pixels \\
 
-    // The picture's pixels, read the first time they are asked for; null when the file is gone or not an image
     Pixmap getPixmap(String name) {
 
         Pixmap pixmap = name2Pixmap.get(name);
@@ -133,12 +133,12 @@ class StampImageBranch extends BranchPackage {
         if (pixmap != null || !names.contains(name))
             return pixmap;
 
-        File file = new File(stampRoot, name + EditorSetting.IMAGE_EXPORT_EXTENSION);
+        File file = new File(stampRoot, name + ImageEditorSetting.IMAGE_EXPORT_EXTENSION);
 
         try {
             pixmap = imageManager.decodeImage(Files.readAllBytes(file.toPath()));
         } catch (IOException e) {
-            errorLog(EditorSetting.IMAGE_STAMP_MESSAGE_NOT_READ + file.getPath());
+            errorLog(ImageEditorSetting.IMAGE_STAMP_MESSAGE_NOT_READ + file.getPath());
             return null;
         }
 
@@ -150,7 +150,6 @@ class StampImageBranch extends BranchPackage {
 
     // Emblem \\
 
-    // The picture's emblem, drawn the first time a tile shows it; 0 when the picture cannot be read
     int getThumbnail(String name) {
 
         if (name2Texture.containsKey(name))
@@ -161,7 +160,7 @@ class StampImageBranch extends BranchPackage {
         if (pixmap == null)
             return 0;
 
-        int size = EditorSetting.STAMP_THUMBNAIL_SIZE;
+        int size = StampSetting.STAMP_THUMBNAIL_SIZE;
         int texture = textureManager.createTexture2D(
                 size,
                 size,
@@ -175,12 +174,11 @@ class StampImageBranch extends BranchPackage {
         return texture;
     }
 
-    // The picture fitted inside the square by its longer side, nearest pixel, the rest left clear
     private void draw(Pixmap pixmap, int size) {
 
         float scale = (float) Math.max(pixmap.getWidth(), pixmap.getHeight()) / size;
-        float offsetX = (size - pixmap.getWidth() / scale) * 0.5f;
-        float offsetY = (size - pixmap.getHeight() / scale) * 0.5f;
+        float offsetX = (size - pixmap.getWidth() / scale) * EngineSetting.HALF;
+        float offsetY = (size - pixmap.getHeight() / scale) * EngineSetting.HALF;
 
         texels.clear();
 

@@ -1,7 +1,7 @@
 package editor.runtime.charactereditor;
 
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 
 public class CharacterMeshContext extends CharacterToolContext {
 
@@ -19,6 +19,6 @@ public class CharacterMeshContext extends CharacterToolContext {
 
     @Override
     protected String getTabTitle() {
-        return EditorSetting.TAB_TITLE_CHARACTER_MESH;
+        return TabSetting.TAB_TITLE_CHARACTER_MESH;
     }
 }

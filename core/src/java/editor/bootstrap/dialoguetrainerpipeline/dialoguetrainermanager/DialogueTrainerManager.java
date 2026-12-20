@@ -1,12 +1,13 @@
 package editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.replymanager.ReplyManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.dialoguepipeline.verdict.VerdictHandle;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
@@ -114,8 +115,8 @@ public class DialogueTrainerManager extends ManagerPackage {
 
         // Session
         this.sessionWindowID = EngineSetting.INDEX_NOT_FOUND;
-        this.sessionTalkName = EngineSetting.DIALOGUE_TEXT_NONE;
-        this.sessionBeingName = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.sessionTalkName = DialogueSetting.DIALOGUE_TEXT_NONE;
+        this.sessionBeingName = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         // Line
         this.detecting = true;
@@ -129,8 +130,8 @@ public class DialogueTrainerManager extends ManagerPackage {
         // Talks
         this.conversations = new ObjectArrayList<>();
         this.gatheredLessonCount = EngineSetting.INDEX_NOT_FOUND;
-        this.pickedTalkName = EngineSetting.DIALOGUE_TEXT_NONE;
-        this.pickedAnswerKey = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.pickedTalkName = DialogueSetting.DIALOGUE_TEXT_NONE;
+        this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         // Scratch
         this.topicScratch = new ObjectArrayList<>();
@@ -212,7 +213,7 @@ public class DialogueTrainerManager extends ManagerPackage {
                 awaitingSaid,
                 awaitingReplyName,
                 intentManager.getIntentHandleFromIntentID(understoodIntentID).getIntentName(),
-                EngineSetting.DIALOGUE_TEXT_NONE,
+                DialogueSetting.DIALOGUE_TEXT_NONE,
                 false,
                 null));
     }
@@ -264,7 +265,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         this.sessionTalkName = talkName;
         this.sessionBeingName = beingName;
         this.pickedTalkName = talkName;
-        this.pickedAnswerKey = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         clearLine();
         clearAnswer();
@@ -417,7 +418,7 @@ public class DialogueTrainerManager extends ManagerPackage {
     // Answer \\
 
     // The being answered: the answer waits for its verdict, what the line meant taken as understood
-    public void receiveAnswer(DialogueExchangeStruct exchange) {
+    public void receiveAnswer(DialogueExchangeInstance exchange) {
 
         this.awaiting = true;
         this.awaitingTurn = exchange.getTurnCount();
@@ -425,9 +426,9 @@ public class DialogueTrainerManager extends ManagerPackage {
         this.awaitingSaid = exchange.getSaid().toString();
         this.awaitingReplyName = exchange.hasReply()
                 ? replyManager.getReplyHandleFromReplyID(exchange.getReplyID()).getReplyName()
-                : EngineSetting.DIALOGUE_TEXT_NONE;
+                : DialogueSetting.DIALOGUE_TEXT_NONE;
         this.awaitingTopicName = exchange.getTopicID() == EngineSetting.REGISTRY_RESERVED_ID
-                ? EngineSetting.DIALOGUE_TEXT_NONE
+                ? DialogueSetting.DIALOGUE_TEXT_NONE
                 : topicManager.getTopicHandleFromTopicID(exchange.getTopicID()).getTopicName();
         this.understoodIntentID = exchange.getIntentID();
         this.understoodConfidence = exchange.getConfidence();
@@ -435,7 +436,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         this.betterReplyID = EngineSetting.REGISTRY_RESERVED_ID;
         this.talksDirty = true;
         this.pickedTalkName = sessionTalkName;
-        this.pickedAnswerKey = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
 
         setStatus(EditorSetting.DIALOGUE_TRAINER_STATUS_AWAITING);
     }
@@ -469,7 +470,7 @@ public class DialogueTrainerManager extends ManagerPackage {
 
     // The verdict kept as a lesson and taught at once: a sentence meant otherwise than understood teaches that in
     // full, and a verdict that rejects and is worth less to the choice of reply bars the reply from the next answer
-    public void judge(DialogueExchangeStruct exchange, VerdictHandle verdict) {
+    public void judge(DialogueExchangeInstance exchange, VerdictHandle verdict) {
 
         boolean corrected = meantIntentID != understoodIntentID;
 
@@ -581,7 +582,7 @@ public class DialogueTrainerManager extends ManagerPackage {
             return;
 
         this.pickedTalkName = key.substring(EditorSetting.DIALOGUE_TRAINER_KEY_TALK.length());
-        this.pickedAnswerKey = EngineSetting.DIALOGUE_TEXT_NONE;
+        this.pickedAnswerKey = DialogueSetting.DIALOGUE_TEXT_NONE;
         revision++;
     }
 
@@ -740,7 +741,7 @@ public class DialogueTrainerManager extends ManagerPackage {
         rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_REGARD,
                 String.format(EditorSetting.DIALOGUE_TRAINER_FORMAT_NUMBER, lesson.getAffinity())));
         rows.add(text(EditorSetting.DIALOGUE_TRAINER_ROW_RELATION, lesson.getRelationName().isEmpty()
-                ? EngineSetting.DIALOGUE_RELATION_STRANGER
+                ? DialogueSetting.DIALOGUE_RELATION_STRANGER
                 : lesson.getRelationName()));
     }
 

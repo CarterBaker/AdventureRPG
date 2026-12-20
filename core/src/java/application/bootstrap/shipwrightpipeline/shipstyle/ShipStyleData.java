@@ -5,11 +5,9 @@ import engine.root.DataPackage;
 public class ShipStyleData extends DataPackage {
 
     /*
-     * Immutable ship style read from its file: its name and the name it is
-     * shown by, how many octants high the band along the waterline is
-     * painted, and the material every slot is painted with, by slot,
-     * SHIP_STYLE_AS_BUILT where a slot keeps the material the ship is built
-     * with. Owned by ShipStyleHandle.
+     * Immutable ship style read from its file: its name and the name it is shown by, how many octants high the band
+     * along the waterline is painted, and the material every slot is painted with, by slot, SHIP_STYLE_AS_BUILT where a
+     * slot keeps the material the ship is built with. Owned by ShipStyleHandle.
      */
 
     // Identity
@@ -20,7 +18,6 @@ public class ShipStyleData extends DataPackage {
     // Hull
     private final int bandHeight;
 
-    // Slots — a texture name by ShipStyleSlot
     private final String[] textures;
 
     // Constructor \\

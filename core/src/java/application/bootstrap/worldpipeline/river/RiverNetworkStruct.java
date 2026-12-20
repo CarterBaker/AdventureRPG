@@ -257,14 +257,6 @@ public class RiverNetworkStruct extends StructPackage {
         return biomeRevision;
     }
 
-    public int getCellCountX() {
-        return cellCountX;
-    }
-
-    public int getCellCountZ() {
-        return cellCountZ;
-    }
-
     public int getCellCount() {
         return cellCountX * cellCountZ;
     }

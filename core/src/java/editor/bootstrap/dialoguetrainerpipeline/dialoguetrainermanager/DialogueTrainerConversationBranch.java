@@ -1,5 +1,6 @@
 package editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.lesson.LessonStruct;
 import application.bootstrap.dialoguepipeline.verdictmanager.VerdictManager;
@@ -8,7 +9,6 @@ import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerC
 import editor.bootstrap.dialoguetrainerpipeline.dialoguetrainer.DialogueTrainerTurnStruct;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -69,7 +69,7 @@ class DialogueTrainerConversationBranch extends BranchPackage {
         if (conversation == null) {
 
             conversation = new DialogueTrainerConversationStruct(
-                    lesson.getTalkName(), EngineSetting.DIALOGUE_TEXT_NONE, EngineSetting.DIALOGUE_TEXT_NONE);
+                    lesson.getTalkName(), DialogueSetting.DIALOGUE_TEXT_NONE, DialogueSetting.DIALOGUE_TEXT_NONE);
             talkName2Conversation.put(lesson.getTalkName(), conversation);
             conversations.add(conversation);
         }

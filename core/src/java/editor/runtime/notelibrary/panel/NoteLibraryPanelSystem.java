@@ -8,9 +8,9 @@ import application.bootstrap.musicpipeline.util.NoteUtility;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.notelibrarypipeline.NoteLibrarySetting;
 import editor.bootstrap.notelibrarypipeline.notelibrarymanager.NoteLibraryManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.notelibrary.NoteLibrarySetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 

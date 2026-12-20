@@ -1,7 +1,7 @@
 package editor.runtime.charactereditor;
 
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.tabpipeline.TabSetting;
 
 public class CharacterPaintContext extends CharacterToolContext {
 
@@ -19,6 +19,6 @@ public class CharacterPaintContext extends CharacterToolContext {
 
     @Override
     protected String getTabTitle() {
-        return EditorSetting.TAB_TITLE_CHARACTER_PAINT;
+        return TabSetting.TAB_TITLE_CHARACTER_PAINT;
     }
 }

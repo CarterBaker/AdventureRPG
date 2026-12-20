@@ -20,7 +20,7 @@ import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionMa
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterGroomStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterStampStruct;
@@ -37,11 +37,13 @@ import editor.bootstrap.charactereditorpipeline.util.CharacterEditorSide;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.commandpipeline.command.CommandStruct;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.bootstrap.stamppipeline.stampmanager.StampManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -322,13 +324,13 @@ public class CharacterEditorManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_RACES, this::openEntry);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_RACES, this::refreshEntry);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_RACES, this::closeEntry);
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_RIGS, characterRigBranch::refreshEntry);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, characterControlBranch::refreshEntry);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_RACES, this::openEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_RACES, this::refreshEntry);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_RACES, this::closeEntry);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ENTITIES, this::openEntityRace);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_RIGS, characterRigBranch::refreshEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, characterControlBranch::refreshEntry);
     }
 
     // Races \\
@@ -345,7 +347,7 @@ public class CharacterEditorManager extends ManagerPackage {
     // Opens a race by name in every character tab, without changing what the Hierarchy has selected
     public void openRace(String raceName) {
 
-        InfoEntryStruct raceEntry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_RACES, raceName, raceName);
+        InfoEntryStruct raceEntry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_RACES, raceName, raceName);
 
         if (raceEntry != null)
             openEntry(raceEntry);
@@ -393,7 +395,7 @@ public class CharacterEditorManager extends ManagerPackage {
         }
 
         InfoEntryStruct raceEntry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RACES,
+                InfoSetting.INFO_SCHEMA_RACES,
                 activeDocument.getRaceName(),
                 activeDocument.getRaceName());
 
@@ -661,7 +663,7 @@ public class CharacterEditorManager extends ManagerPackage {
     // The item an item model's import offers first: the one whose sub-voxels go by the model's own name
     public String getImportItemName() {
         return characterWorkspaceBranch.findItemByMesh(EditorSetting.ITEM_EDITOR_MESH_DIRECTORY
-                + EditorSetting.INFO_FOLDER_SEPARATOR + getActiveModelStem());
+                + InfoSetting.INFO_FOLDER_SEPARATOR + getActiveModelStem());
     }
 
     public boolean isImportItem(String itemName) {
@@ -703,7 +705,7 @@ public class CharacterEditorManager extends ManagerPackage {
         }
 
         String meshName = part.getMeshName();
-        int folderEnd = meshName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int folderEnd = meshName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
         String folder = folderEnd > 0 ? FileUtility.getFileName(meshName.substring(0, folderEnd)) : "";
         String stem = FileUtility.getFileName(meshName);
 
@@ -712,7 +714,7 @@ public class CharacterEditorManager extends ManagerPackage {
 
         String rigName = characterWorkspaceBranch.resolveNewRigName(folder.isEmpty()
                 ? stem
-                : folder + EditorSetting.INFO_FOLDER_SEPARATOR + stem);
+                : folder + InfoSetting.INFO_FOLDER_SEPARATOR + stem);
         String refusal = characterWorkspaceBranch.writeFollowerRig(rigName, characterRig);
 
         if (refusal != null) {
@@ -831,7 +833,7 @@ public class CharacterEditorManager extends ManagerPackage {
             return;
         }
 
-        setStatusMessage(infoManager.saveDocument(EditorSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName())
+        setStatusMessage(infoManager.saveDocument(InfoSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName())
                 ? EditorSetting.CHARACTER_EDITOR_MESSAGE_SAVED + activeDocument.getRaceName()
                 : infoManager.getRefusal());
     }
@@ -842,7 +844,7 @@ public class CharacterEditorManager extends ManagerPackage {
             return;
 
         if (!activeDocument.isModel())
-            infoManager.revertDocument(EditorSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName());
+            infoManager.revertDocument(InfoSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName());
 
         revertDirtyMeshes();
         revertRigFile();
@@ -870,7 +872,7 @@ public class CharacterEditorManager extends ManagerPackage {
     public void copyRace(String sourceRaceName, String raceName) {
 
         InfoEntryStruct sourceEntry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RACES,
+                InfoSetting.INFO_SCHEMA_RACES,
                 sourceRaceName,
                 sourceRaceName);
 
@@ -890,7 +892,7 @@ public class CharacterEditorManager extends ManagerPackage {
 
         String raceName = activeDocument.getRaceName();
 
-        setStatusMessage(infoManager.deleteDocument(EditorSetting.INFO_SCHEMA_RACES, raceName)
+        setStatusMessage(infoManager.deleteDocument(InfoSetting.INFO_SCHEMA_RACES, raceName)
                 ? EditorSetting.CHARACTER_EDITOR_MESSAGE_DELETED + raceName
                 : infoManager.getRefusal());
     }
@@ -898,7 +900,7 @@ public class CharacterEditorManager extends ManagerPackage {
     public boolean isTemplateNameAvailable(String localName) {
         return activeDocument != null
                 && FileUtility.isValidFileName(localName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_RACES, toSiblingName(localName));
+                && !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_RACES, toSiblingName(localName));
     }
 
     public boolean isActiveTemplateName(String localName) {
@@ -913,15 +915,15 @@ public class CharacterEditorManager extends ManagerPackage {
     private String toSiblingName(String localName) {
 
         String raceName = activeDocument.getRaceName();
-        int separator = raceName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = raceName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator == EngineSetting.INDEX_NOT_FOUND
                 ? localName
-                : raceName.substring(0, separator + EditorSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
+                : raceName.substring(0, separator + InfoSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
     }
 
     private String toLocalName(String raceName) {
-        return raceName.substring(raceName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1);
+        return raceName.substring(raceName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1);
     }
 
     // Modes \\
@@ -1220,7 +1222,6 @@ public class CharacterEditorManager extends ManagerPackage {
     public ObjectArrayList<CharacterRegionStruct> getRegions() {
         return characterRegionBranch.resolveRegions(resolveRegionRig());
     }
-
 
     // A region of the active race's rig by its layer key, the Body for one the rig no longer names
     public CharacterRegionStruct findRegion(String key) {
@@ -1693,7 +1694,7 @@ public class CharacterEditorManager extends ManagerPackage {
     }
 
     // The canvas of the active part's texture under the map painted, its layers the Paint tab's; null with none open
-    public CharacterPaintCanvasStruct getPaintCanvas() {
+    public CharacterPaintCanvasInstance getPaintCanvas() {
         return characterPaintPropertyBranch.getCanvas();
     }
 
@@ -2733,7 +2734,7 @@ public class CharacterEditorManager extends ManagerPackage {
             return activeDocument.getTemplateArpg();
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RACES,
+                InfoSetting.INFO_SCHEMA_RACES,
                 activeDocument.getRaceName(),
                 activeDocument.getRaceName());
 
@@ -3026,7 +3027,7 @@ public class CharacterEditorManager extends ManagerPackage {
         ToolCanvas canvas = mode.getToolCanvas();
 
         return canvas != null && canvas.findOption(option) != null
-                && Math.round(toolManager.getOption(canvas, option)) == EditorSetting.TOOL_OPTION_SWITCH_ON;
+                && Math.round(toolManager.getOption(canvas, option)) == ToolSetting.TOOL_OPTION_SWITCH_ON;
     }
 
     public boolean isProportional() {
@@ -3246,7 +3247,7 @@ public class CharacterEditorManager extends ManagerPackage {
                     .append(EditorSetting.CHARACTER_MODEL_MESSAGE_RACE_TABS);
 
         if (!activeDocument.isModel()
-                && infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName())
+                && infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_RACES, activeDocument.getRaceName())
                 || hasDirtyWornMesh()
                 || syncRig() && characterRigBranch.isDirty()
                 || characterControlBranch.isDirty()

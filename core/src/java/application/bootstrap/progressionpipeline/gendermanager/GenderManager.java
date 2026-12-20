@@ -82,12 +82,4 @@ public class GenderManager extends ManagerPackage {
 
         return genderHandle;
     }
-
-    public GenderHandle getGenderHandleFromGenderName(String genderName) {
-        return getGenderHandleFromGenderID(getGenderIDFromGenderName(genderName));
-    }
-
-    public int getGenderIDCount() {
-        return genderID2GenderHandle.size();
-    }
 }

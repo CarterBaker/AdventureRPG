@@ -1,20 +1,17 @@
 package application.bootstrap.dialoguepipeline.quickreply;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
-import application.bootstrap.dialoguepipeline.util.DialogueValue;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import engine.root.StructPackage;
 
 public class QuickReplyLineStruct extends StructPackage {
 
     /*
-     * One line as a player's settings leave it, the one a talk offers: a
-     * quick reply of the content, turned off or reworded, or a line the
-     * player wrote, offered on the occasion it was written for. The key is
-     * the content's name or the player's own key, the seed its stable number,
-     * and the default text what the content says, none for a player's own.
-     * Rebuilt by QuickReplyManager whenever the settings change, never in
-     * play.
+     * One line as a player's settings leave it, the one a talk offers: a quick reply of the content, turned off or
+     * reworded, or a line the player wrote, offered on the occasion it was written for. The key is the content's name
+     * or the player's own key, the seed its stable number, and the default text what the content says, none for a
+     * player's own. Rebuilt by QuickReplyManager whenever the settings change, never in play.
      */
 
     // Identity
@@ -35,7 +32,7 @@ public class QuickReplyLineStruct extends StructPackage {
 
     // Choice
     private final float weight;
-    private final DialogueConditionStruct condition;
+    private final DialogueConditionStruct conditionDialogueConditionStruct;
     private final boolean on;
 
     // Constructor \\
@@ -51,7 +48,7 @@ public class QuickReplyLineStruct extends StructPackage {
             short[] afterIntentIDs,
             short[] topicIDs,
             float weight,
-            DialogueConditionStruct condition,
+            DialogueConditionStruct dialogueConditionStruct,
             boolean on) {
 
         // Identity
@@ -72,7 +69,7 @@ public class QuickReplyLineStruct extends StructPackage {
 
         // Choice
         this.weight = weight;
-        this.condition = condition;
+        this.conditionDialogueConditionStruct = dialogueConditionStruct;
         this.on = on;
     }
 
@@ -96,10 +93,6 @@ public class QuickReplyLineStruct extends StructPackage {
 
     public String getDefaultText() {
         return defaultText;
-    }
-
-    public boolean isReworded() {
-        return !own && !text.equals(defaultText);
     }
 
     public boolean isSubjectNamed() {
@@ -127,7 +120,7 @@ public class QuickReplyLineStruct extends StructPackage {
     }
 
     public DialogueConditionStruct getCondition() {
-        return condition;
+        return conditionDialogueConditionStruct;
     }
 
     public boolean isOn() {

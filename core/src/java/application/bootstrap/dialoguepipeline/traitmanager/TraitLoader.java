@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.traitmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.trait.TraitHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,20 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class TraitLoader extends LoaderPackage {
 
     /*
-     * Scans the trait ARPG directory and loads every trait into TraitManager. Each
-     * trait's name is mapped to its file during scan, so a name asked for before
-     * the bootstrap batch reaches it loads its file on demand.
+     * Scans the trait ARPG directory and loads every trait into TraitManager. Each trait's name is mapped to its file
+     * during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private TraitManager traitManager;
-    private TraitBuilder internalBuilder;
+    private TraitBuilder internalTraitBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> traitName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +46,7 @@ class TraitLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(TraitBuilder.class);
+        this.internalTraitBuilder = create(TraitBuilder.class);
     }
 
     @Override
@@ -54,24 +54,12 @@ class TraitLoader extends LoaderPackage {
         this.traitManager = get(TraitManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct traitArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "traits");
-
-        for (int i = 0; i < traitArray.size(); i++) {
-            ArpgObjectStruct traitArpg = traitArray.get(i).getAsObject();
-            traitName2File.put(ArpgUtility.validateString(traitArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<TraitHandle> traits = internalBuilder.build(file);
+        ObjectArrayList<TraitHandle> traits = internalTraitBuilder.build(file);
 
         for (int i = 0; i < traits.size(); i++)
             traitManager.addTraitHandle(traits.get(i));
@@ -87,5 +75,19 @@ class TraitLoader extends LoaderPackage {
             throwException("On-demand trait load failed — no file found for: \"" + traitName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct traitArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.TRAIT_KEY_TRAITS);
+
+        for (int i = 0; i < traitArray.size(); i++) {
+            ArpgObjectStruct traitArpg = traitArray.get(i).getAsObject();
+
+            traitName2File.put(ArpgUtility.validateString(traitArpg, DialogueSetting.TRAIT_KEY_NAME), file);
+        }
     }
 }

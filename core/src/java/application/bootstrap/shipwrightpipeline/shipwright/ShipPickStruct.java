@@ -1,20 +1,18 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class ShipPickStruct extends StructPackage {
 
     /*
-     * Whatever stands at one octant of a deck at the drafting table, found
-     * over its whole footprint: the tool and the option of that tool that set
-     * it down, the packed cell it was set at, its index in the blueprint list
-     * that keeps it where it has one, and the octants it covers on the sheet
-     * from its first to past its last. A pick of nothing has no tool. Refilled
-     * in place each time it is asked for.
+     * Whatever stands at one octant of a deck at the drafting table, found over its whole footprint: the tool and the
+     * option of that tool that set it down, the packed cell it was set at, its index in the blueprint list that keeps
+     * it where it has one, and the octants it covers on the sheet from its first to past its last. A pick of nothing
+     * has no tool. Refilled in place each time it is asked for.
      */
 
-    // Kind — the tool that sets it down and the option of that tool it is
     private ShipwrightTool tool;
     private int option;
 
@@ -22,7 +20,6 @@ public class ShipPickStruct extends StructPackage {
     private int cell;
     private int index;
 
-    // Footprint — sheet octants, the maximum exclusive
     private int minX;
     private int minZ;
     private int maxX;
@@ -37,13 +34,15 @@ public class ShipPickStruct extends StructPackage {
     // Management \\
 
     public void clear() {
+
         this.tool = null;
         this.option = EngineSetting.INDEX_NOT_FOUND;
-        this.cell = EngineSetting.SHIP_CELL_NONE;
+        this.cell = ShipwrightSetting.SHIP_CELL_NONE;
         this.index = EngineSetting.INDEX_NOT_FOUND;
     }
 
     public void set(ShipwrightTool tool, int option, int cell, int index) {
+
         this.tool = tool;
         this.option = option;
         this.cell = cell;
@@ -51,6 +50,7 @@ public class ShipPickStruct extends StructPackage {
     }
 
     public void setFootprint(int minX, int minZ, int maxX, int maxZ) {
+
         this.minX = minX;
         this.minZ = minZ;
         this.maxX = maxX;
@@ -58,9 +58,11 @@ public class ShipPickStruct extends StructPackage {
     }
 
     // Takes on everything another pick holds
-    public void set(ShipPickStruct other) {
-        set(other.tool, other.option, other.cell, other.index);
-        setFootprint(other.minX, other.minZ, other.maxX, other.maxZ);
+    public void set(ShipPickStruct otherShipPickStruct) {
+
+        set(otherShipPickStruct.tool, otherShipPickStruct.option, otherShipPickStruct.cell, otherShipPickStruct.index);
+        setFootprint(otherShipPickStruct.minX, otherShipPickStruct.minZ, otherShipPickStruct.maxX,
+                otherShipPickStruct.maxZ);
     }
 
     // Accessible \\
@@ -69,12 +71,10 @@ public class ShipPickStruct extends StructPackage {
         return tool == null;
     }
 
-    // True when the footprint covers an octant of the sheet
     public boolean covers(int x, int z) {
         return x >= minX && x < maxX && z >= minZ && z < maxZ;
     }
 
-    // True when the footprint shares an octant with a rectangle of the sheet
     public boolean overlaps(int otherMinX, int otherMinZ, int otherMaxX, int otherMaxZ) {
         return minX < otherMaxX && otherMinX < maxX && minZ < otherMaxZ && otherMinZ < maxZ;
     }

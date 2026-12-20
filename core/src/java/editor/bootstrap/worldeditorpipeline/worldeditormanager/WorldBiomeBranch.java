@@ -4,6 +4,7 @@ import application.bootstrap.worldpipeline.biome.BiomeBlendStruct;
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
@@ -54,13 +55,13 @@ class WorldBiomeBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_BIOMES, this::rebuildBiome);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_BIOMES, this::retireBiome);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_BIOMES, this::rebuildBiome);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_BIOMES, this::retireBiome);
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_BIOMES,
+                InfoSetting.INFO_SCHEMA_BIOMES,
                 entry -> worldEditorManager.applyBiomeSelection(entry.getEntryName()));
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_WORLDS, entry -> worldEditorManager.invalidatePalette());
-        infoManager.addReplaceListener(EditorSetting.INFO_SCHEMA_WORLDS, this::replaceWorldBiome);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_WORLDS, entry -> worldEditorManager.invalidatePalette());
+        infoManager.addReplaceListener(InfoSetting.INFO_SCHEMA_WORLDS, this::replaceWorldBiome);
     }
 
     // Delete \\
@@ -69,7 +70,7 @@ class WorldBiomeBranch extends BranchPackage {
     // painted in the replacement's, and the image saved with the world
     private void replaceWorldBiome(InfoLinkStruct link, String replacementName) {
 
-        if (!link.getTargetName().equals(EditorSetting.INFO_SCHEMA_BIOMES)
+        if (!link.getTargetName().equals(InfoSetting.INFO_SCHEMA_BIOMES)
                 || !biomeManager.hasBiome(link.getName()) || !biomeManager.hasBiome(replacementName))
             return;
 
@@ -90,7 +91,7 @@ class WorldBiomeBranch extends BranchPackage {
             return;
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
+                InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
 
         if (entry == null || !ArpgUtility.hasArray(entry.getArpg(), EditorSetting.WORLD_EDITOR_KEY_BIOMES))
             return;
@@ -103,14 +104,14 @@ class WorldBiomeBranch extends BranchPackage {
 
     // The chosen biome's entry shown in the Properties tab's Info rows, unless it already is
     void showInHierarchy(String biomeName) {
-        if (!infoManager.isSelected(EditorSetting.INFO_SCHEMA_BIOMES, biomeName))
+        if (!infoManager.isSelected(InfoSetting.INFO_SCHEMA_BIOMES, biomeName))
             selectInHierarchy(biomeName);
     }
 
     // Selection \\
 
     void selectInHierarchy(String biomeName) {
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
     }
 
     // The biome that dominates the field at a world position, as generation resolves it

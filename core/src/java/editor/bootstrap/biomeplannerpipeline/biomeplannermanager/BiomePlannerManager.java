@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import application.bootstrap.worldpipeline.biomemanager.BiomeManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.worldeditorpipeline.worldbiome.WorldBiomeEntryStruct;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
@@ -87,7 +88,7 @@ public class BiomePlannerManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_BIOMES, entry -> applyChoice(entry.getEntryName()));
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_BIOMES, entry -> applyChoice(entry.getEntryName()));
     }
 
     // Update \\
@@ -155,13 +156,13 @@ public class BiomePlannerManager extends ManagerPackage {
     // A biome chosen from the palette, selected in the Hierarchy, whose selection makes it the choice
     public void chooseBiome(String biomeName) {
         if (findEntry(biomeName) != null)
-            infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
+            infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, biomeName, biomeName);
     }
 
     // The biome chosen shown in the Properties tab, as when the palette is first shown
     public void showChosenBiome() {
-        if (chosenBiomeName != null && !infoManager.isSelected(EditorSetting.INFO_SCHEMA_BIOMES, chosenBiomeName))
-            infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
+        if (chosenBiomeName != null && !infoManager.isSelected(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName))
+            infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
     }
 
     // A biome selected anywhere becomes the choice, when a map can paint it
@@ -229,7 +230,7 @@ public class BiomePlannerManager extends ManagerPackage {
         if (chosenBiomeName == null)
             return false;
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BIOMES, chosenBiomeName, chosenBiomeName);
         return true;
     }
 

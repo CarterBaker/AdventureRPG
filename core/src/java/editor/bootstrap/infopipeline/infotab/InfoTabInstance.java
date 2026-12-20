@@ -16,15 +16,15 @@ public class InfoTabInstance extends InstancePackage implements HierarchyTabProv
      */
 
     // Internal
-    private InfoSchemaHandle schema;
+    private InfoSchemaHandle infoSchemaHandle;
     private InfoManager infoManager;
 
     // Constructor \\
 
-    public void constructor(InfoSchemaHandle schema, InfoManager infoManager) {
+    public void constructor(InfoSchemaHandle infoSchemaHandle, InfoManager infoManager) {
 
         // Internal
-        this.schema = schema;
+        this.infoSchemaHandle = infoSchemaHandle;
         this.infoManager = infoManager;
     }
 
@@ -32,7 +32,7 @@ public class InfoTabInstance extends InstancePackage implements HierarchyTabProv
 
     @Override
     public String getTabName() {
-        return schema.getTabName();
+        return infoSchemaHandle.getTabName();
     }
 
     @Override
@@ -42,21 +42,21 @@ public class InfoTabInstance extends InstancePackage implements HierarchyTabProv
 
     @Override
     public void buildNodes(ObjectArrayList<HierarchyNodeStruct> roots) {
-        infoManager.buildNodes(schema, roots);
+        infoManager.buildNodes(infoSchemaHandle, roots);
     }
 
     @Override
     public void selectTab() {
-        infoManager.selectTab(schema);
+        infoManager.selectTab(infoSchemaHandle);
     }
 
     @Override
     public void selectNode(String nodeKey) {
-        infoManager.selectNode(schema, nodeKey);
+        infoManager.selectNode(infoSchemaHandle, nodeKey);
     }
 
     @Override
     public boolean hasProblem() {
-        return infoManager.hasProblem(schema);
+        return infoManager.hasProblem(infoSchemaHandle);
     }
 }

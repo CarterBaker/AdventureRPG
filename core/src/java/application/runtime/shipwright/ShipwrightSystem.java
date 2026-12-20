@@ -1,5 +1,6 @@
 package application.runtime.shipwright;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -8,7 +9,8 @@ import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
@@ -114,7 +116,7 @@ public class ShipwrightSystem extends SystemPackage {
         this.text = new StringBuilder();
 
         // Colors
-        this.pickedTabColor = new MenuColorStruct(EngineSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
+        this.pickedTabColor = new MenuColorStruct(ShipwrightSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
     }
 
     @Override
@@ -143,10 +145,10 @@ public class ShipwrightSystem extends SystemPackage {
 
         session.setCrafter(crafter);
 
-        this.tableMenu = menuManager.openMenu(EngineSetting.SHIPWRIGHT_MENU_TABLE, window);
+        this.tableMenu = menuManager.openMenu(ShipwrightSetting.SHIPWRIGHT_MENU_TABLE, window);
 
         if (storage == DraftStorage.SAVES)
-            this.leaveMenu = menuManager.openMenu(EngineSetting.SHIPWRIGHT_MENU_LEAVE, window);
+            this.leaveMenu = menuManager.openMenu(ShipwrightSetting.SHIPWRIGHT_MENU_LEAVE, window);
 
         this.shownRevision = EngineSetting.INDEX_NOT_FOUND;
         this.opening = true;
@@ -230,7 +232,7 @@ public class ShipwrightSystem extends SystemPackage {
     private boolean updateBindings(WindowInstance window) {
 
         if (isClosable() && inputManager.bindingClicked(KeyBindings.PAUSE, window)) {
-            shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+            shipwrightDialogSystem.requestLeave(DraftLeave.CLOSE, ShipwrightSetting.SHIP_NAME_NONE);
             return true;
         }
 
@@ -290,7 +292,7 @@ public class ShipwrightSystem extends SystemPackage {
             return;
         }
 
-        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), EngineSetting.SHIP_NAME_MAX_LENGTH))
+        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), ShipwrightSetting.SHIP_NAME_MAX_LENGTH))
             session.markChanged();
     }
 
@@ -299,7 +301,7 @@ public class ShipwrightSystem extends SystemPackage {
     // The sheet's octants fitted into its area at the largest whole square that fits, centred
     private void fitSheet() {
 
-        ElementInstance area = tableMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_SHEET);
+        ElementInstance area = tableMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_SHEET);
         int columns = Math.max(1, session.getSheetWidth());
         int rows = Math.max(1, session.getSheetHeight());
 
@@ -382,10 +384,10 @@ public class ShipwrightSystem extends SystemPackage {
             if (repeatCountdown > 0f)
                 return;
 
-            repeatCountdown += EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
+            repeatCountdown += ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
         } else {
             this.stepping = true;
-            this.repeatCountdown = EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
+            this.repeatCountdown = ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
         }
 
         session.moveCursor(
@@ -414,12 +416,12 @@ public class ShipwrightSystem extends SystemPackage {
         this.shownRevision = session.getRevision();
 
         shipwrightManager.inspect(session);
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_NAME, resolveName());
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_STATUS, session.getStatus());
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_TOOL, resolveToolHint());
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_DECK, resolveDeck());
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_INSPECT, resolveInspection());
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_CATALOGUE_TITLE, resolveCatalogueTitle());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_NAME, resolveName());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_STATUS, session.getStatus());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_TOOL, resolveToolHint());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_DECK, resolveDeck());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_INSPECT, resolveInspection());
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_CATALOGUE_TITLE, resolveCatalogueTitle());
         refreshTabs();
         writeSurvey();
     }
@@ -429,14 +431,14 @@ public class ShipwrightSystem extends SystemPackage {
         text.setLength(0);
 
         if (session.isNaming())
-            return text.append(session.getNameBuffer()).append(EngineSetting.SHIPWRIGHT_NAME_CARET).toString();
+            return text.append(session.getNameBuffer()).append(ShipwrightSetting.SHIPWRIGHT_NAME_CARET).toString();
 
         String displayName = session.getBlueprint().getDisplayName();
 
-        text.append(displayName.isEmpty() ? EngineSetting.SHIPWRIGHT_NAME_UNNAMED : displayName);
+        text.append(displayName.isEmpty() ? ShipwrightSetting.SHIPWRIGHT_NAME_UNNAMED : displayName);
 
         if (session.isDirty())
-            text.append(EngineSetting.SHIPWRIGHT_NAME_DIRTY);
+            text.append(ShipwrightSetting.SHIPWRIGHT_NAME_DIRTY);
 
         return text.toString();
     }
@@ -445,8 +447,8 @@ public class ShipwrightSystem extends SystemPackage {
 
         text.setLength(0);
 
-        return text.append(session.getTab().getTitle()).append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
-                .append(EngineSetting.SHIPWRIGHT_HINTS[session.getTab().ordinal()]).toString();
+        return text.append(session.getTab().getTitle()).append(ShipwrightSetting.SHIPWRIGHT_TEXT_SEPARATOR)
+                .append(ShipwrightSetting.SHIPWRIGHT_HINTS[session.getTab().ordinal()]).toString();
     }
 
     // The deck picked, of how many, and whether its floor lies above or below the water
@@ -456,18 +458,18 @@ public class ShipwrightSystem extends SystemPackage {
         ShipLayoutStruct layout = session.getLayout();
         int deck = session.getDeck();
 
-        text.append(EngineSetting.SHIPWRIGHT_TEXT_DECK).append(deck + 1)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_OF).append(session.getBlueprint().getDeckCount());
+        text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DECK).append(deck + 1)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_OF).append(session.getBlueprint().getDeckCount());
 
         if (!layout.isAfloat())
             return text.toString();
 
-        boolean under = (deck * EngineSetting.SHIP_DECK_HEIGHT + 1) * GeometrySetting.SUB_BLOCK_SIZE
+        boolean under = (deck * ShipwrightSetting.SHIP_DECK_HEIGHT + 1) * GeometrySetting.SUB_BLOCK_SIZE
                 <= layout.getDraft();
 
         return text.append(under
-                ? EngineSetting.SHIPWRIGHT_TEXT_UNDER_WATER
-                : EngineSetting.SHIPWRIGHT_TEXT_ABOVE_WATER).toString();
+                ? ShipwrightSetting.SHIPWRIGHT_TEXT_UNDER_WATER
+                : ShipwrightSetting.SHIPWRIGHT_TEXT_ABOVE_WATER).toString();
     }
 
     // What stands under the cursor and what draw and erase do to it; with nothing there, the thing in hand and
@@ -486,21 +488,21 @@ public class ShipwrightSystem extends SystemPackage {
             if (painted)
                 return text.toString();
 
-            appendKeys(text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH), KeyBindings.JUMP,
-                    EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK).append(EngineSetting.SHIPWRIGHT_TEXT_PICKS_UP)
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA);
+            appendKeys(text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH), KeyBindings.JUMP,
+                    ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK).append(ShipwrightSetting.SHIPWRIGHT_TEXT_PICKS_UP)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA);
 
-            return appendKeys(text, KeyBindings.SPRINT, EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_TAKES_AWAY).toString();
+            return appendKeys(text, KeyBindings.SPRINT, ShipwrightSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_TAKES_AWAY).toString();
         }
 
         if (painted) {
 
-            appendKeys(text, KeyBindings.JUMP, EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_PAINTS).append(EngineSetting.SHIPWRIGHT_TEXT_COMMA);
+            appendKeys(text, KeyBindings.JUMP, ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_PAINTS).append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA);
 
-            return appendKeys(text, KeyBindings.SPRINT, EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_ERASES).toString();
+            return appendKeys(text, KeyBindings.SPRINT, ShipwrightSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_ERASES).toString();
         }
 
         int option = shipwrightManager.getHeldOption(session);
@@ -508,23 +510,24 @@ public class ShipwrightSystem extends SystemPackage {
         if (tool == ShipwrightTool.STYLES)
             return text.append(shipwrightManager.getStyleName(option))
                     .append(shipwrightManager.isDesignOption(option)
-                            ? EngineSetting.SHIPWRIGHT_TEXT_GOES_ON_CLOTH
-                            : EngineSetting.SHIPWRIGHT_TEXT_DRESSES)
+                            ? ShipwrightSetting.SHIPWRIGHT_TEXT_GOES_ON_CLOTH
+                            : ShipwrightSetting.SHIPWRIGHT_TEXT_DRESSES)
                     .toString();
 
         if (option == EngineSetting.INDEX_NOT_FOUND && tool != ShipwrightTool.MASTS)
-            return text.append(EngineSetting.SHIPWRIGHT_TEXT_NOTHING_IN_HAND).toString();
+            return text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_NOTHING_IN_HAND).toString();
 
         if (tool == ShipwrightTool.MASTS)
-            text.append(EngineSetting.SHIPWRIGHT_TEXT_NEW_MAST);
+            text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_NEW_MAST);
         else
             appendThing(text, tool, option, session.getSpin());
 
         if (!session.getPlacementProblem().isEmpty())
-            return text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH).append(session.getPlacementProblem()).toString();
+            return text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH).append(session.getPlacementProblem()).toString();
 
-        return appendKeys(text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH), KeyBindings.JUMP,
-                EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK).append(EngineSetting.SHIPWRIGHT_TEXT_SETS_DOWN).toString();
+        return appendKeys(text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH), KeyBindings.JUMP,
+                ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK).append(ShipwrightSetting.SHIPWRIGHT_TEXT_SETS_DOWN)
+                .toString();
     }
 
     // A thing's name and, for one that is turned as it is set down, the way it faces
@@ -537,10 +540,10 @@ public class ShipwrightSystem extends SystemPackage {
                 || tool == ShipwrightTool.OPENINGS && ShipOpening.VALUES[option].isTurned();
 
         if (turned)
-            out.append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(EngineSetting.SHIPWRIGHT_FACINGS[spin]);
+            out.append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(ShipwrightSetting.SHIPWRIGHT_FACINGS[spin]);
 
         if (tool == ShipwrightTool.MASTS)
-            appendMast(out.append(EngineSetting.SHIPWRIGHT_TEXT_COMMA), option);
+            appendMast(out.append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA), option);
 
         return out;
     }
@@ -554,13 +557,13 @@ public class ShipwrightSystem extends SystemPackage {
             return out;
 
         out.append(layout.getMastHeight(mastIndex) * GeometrySetting.SUB_BLOCK_SIZE)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_BLOCKS)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_BLOCKS)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                 .append(layout.getMastSailCount(mastIndex))
-                .append(EngineSetting.SHIPWRIGHT_TEXT_SAILS);
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_SAILS);
 
         if (layout.hasCrowsNest(mastIndex))
-            out.append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(EngineSetting.SHIPWRIGHT_TEXT_NEST);
+            out.append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(ShipwrightSetting.SHIPWRIGHT_TEXT_NEST);
 
         return out;
     }
@@ -579,19 +582,23 @@ public class ShipwrightSystem extends SystemPackage {
         text.append(session.getTab().getTitle());
 
         if (count == 0)
-            return text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH)
+            return text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH)
                     .append(session.getTab() == ShipwrightTab.MASTS
-                            ? EngineSetting.SHIPWRIGHT_TEXT_NO_MASTS
-                            : EngineSetting.SHIPWRIGHT_TEXT_NO_CATALOGUE).toString();
+                            ? ShipwrightSetting.SHIPWRIGHT_TEXT_NO_MASTS
+                            : ShipwrightSetting.SHIPWRIGHT_TEXT_NO_CATALOGUE).toString();
 
-        text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH).append(count).append(EngineSetting.SHIPWRIGHT_TEXT_TO_CHOOSE);
+        text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH).append(count)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_TO_CHOOSE);
 
-        return text.append(EngineSetting.SHIPWRIGHT_TEXT_DASH)
-                .append(InputNameUtility.getName(KeyBindings.CYCLE_PREVIOUS)).append(EngineSetting.SHIPWRIGHT_TEXT_SLASH)
-                .append(InputNameUtility.getName(KeyBindings.CYCLE_NEXT)).append(EngineSetting.SHIPWRIGHT_TEXT_CHOOSES)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
-                .append(InputNameUtility.getName(KeyBindings.TURN_LEFT)).append(EngineSetting.SHIPWRIGHT_TEXT_SLASH)
-                .append(InputNameUtility.getName(KeyBindings.TURN_RIGHT)).append(EngineSetting.SHIPWRIGHT_TEXT_TURNS)
+        return text.append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH)
+                .append(InputNameUtility.getName(KeyBindings.CYCLE_PREVIOUS))
+                        .append(ShipwrightSetting.SHIPWRIGHT_TEXT_SLASH)
+                .append(InputNameUtility.getName(KeyBindings.CYCLE_NEXT))
+                        .append(ShipwrightSetting.SHIPWRIGHT_TEXT_CHOOSES)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
+                .append(InputNameUtility.getName(KeyBindings.TURN_LEFT)).append(ShipwrightSetting.SHIPWRIGHT_TEXT_SLASH)
+                .append(InputNameUtility.getName(KeyBindings.TURN_RIGHT))
+                        .append(ShipwrightSetting.SHIPWRIGHT_TEXT_TURNS)
                 .toString();
     }
 
@@ -600,7 +607,7 @@ public class ShipwrightSystem extends SystemPackage {
 
         for (int i = 0; i < ShipwrightTab.VALUES.length; i++) {
 
-            ElementInstance button = tableMenu.getEntryPoint(EngineSetting.SHIPWRIGHT_ENTRY_TABS + i);
+            ElementInstance button = tableMenu.getEntryPoint(ShipwrightSetting.SHIPWRIGHT_ENTRY_TABS + i);
 
             if (button != null)
                 button.setColorOverride(ShipwrightTab.VALUES[i] == session.getTab() ? pickedTabColor : null);
@@ -615,25 +622,28 @@ public class ShipwrightSystem extends SystemPackage {
         ShipBlueprintStruct blueprint = session.getBlueprint();
 
         if (survey.getDraft() <= 0f) {
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_WATER, EngineSetting.SHIPWRIGHT_TEXT_NOT_AFLOAT);
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_BUOYANCY, String.format(EngineSetting.SHIPWRIGHT_FORMAT_WEIGHT,
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_WATER, ShipwrightSetting.SHIPWRIGHT_TEXT_NOT_AFLOAT);
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_BUOYANCY,
+                    String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_WEIGHT,
                     survey.getMass()));
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_STABILITY, EngineSetting.DRAFTING_STATUS_NONE);
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_SPEED, EngineSetting.DRAFTING_STATUS_NONE);
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_STABILITY, CraftingSetting.DRAFTING_STATUS_NONE);
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_SPEED, CraftingSetting.DRAFTING_STATUS_NONE);
         } else {
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_WATER, String.format(EngineSetting.SHIPWRIGHT_FORMAT_WATER,
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_WATER, String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_WATER,
                     survey.getDraft(), survey.getFreeboard()));
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_BUOYANCY, String.format(EngineSetting.SHIPWRIGHT_FORMAT_BUOYANCY,
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_BUOYANCY,
+                    String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_BUOYANCY,
                     survey.getMass(), survey.getBallast(), survey.getReserve() * 100f));
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_STABILITY, resolveStability(survey));
-            setLabel(EngineSetting.SHIPWRIGHT_ENTRY_SPEED, String.format(EngineSetting.SHIPWRIGHT_FORMAT_SPEED,
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_STABILITY, resolveStability(survey));
+            setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_SPEED, String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_SPEED,
                     survey.getBreezeSpeed(), survey.getGaleSpeed()));
         }
 
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_SIZE, String.format(EngineSetting.SHIPWRIGHT_FORMAT_SIZE,
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_SIZE, String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_SIZE,
                 survey.getLength(), survey.getBeam(), blueprint.getDeckCount(), survey.getSailCount()));
-        setLabel(EngineSetting.SHIPWRIGHT_ENTRY_TRIANGLES, String.format(EngineSetting.SHIPWRIGHT_FORMAT_TRIANGLES,
-                survey.getTriangles(), EngineSetting.SHIP_TRIANGLE_LIMIT));
+        setLabel(ShipwrightSetting.SHIPWRIGHT_ENTRY_TRIANGLES,
+                String.format(ShipwrightSetting.SHIPWRIGHT_FORMAT_TRIANGLES,
+                survey.getTriangles(), ShipwrightSetting.SHIP_TRIANGLE_LIMIT));
     }
 
     // Whether the ship rolls over as launched, may be laid over by its canvas, or stands up well, and to how far
@@ -642,11 +652,11 @@ public class ShipwrightSystem extends SystemPackage {
         float stable = survey.getStableDegrees();
 
         if (stable <= 0f)
-            return EngineSetting.SHIPWRIGHT_TEXT_CAPSIZES;
+            return ShipwrightSetting.SHIPWRIGHT_TEXT_CAPSIZES;
 
-        String format = stable < EngineSetting.SHIPWRIGHT_TENDER_DEGREES
-                ? EngineSetting.SHIPWRIGHT_FORMAT_TENDER
-                : EngineSetting.SHIPWRIGHT_FORMAT_STABLE;
+        String format = stable < ShipwrightSetting.SHIPWRIGHT_TENDER_DEGREES
+                ? ShipwrightSetting.SHIPWRIGHT_FORMAT_TENDER
+                : ShipwrightSetting.SHIPWRIGHT_FORMAT_STABLE;
 
         return String.format(format, stable);
     }

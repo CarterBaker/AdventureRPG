@@ -5,12 +5,10 @@ import engine.root.DataPackage;
 public class SoundCueData extends DataPackage {
 
     /*
-     * Immutable settings of one sound cue — what the game plays for one kind
-     * of moment: the sounds it chooses among by name, how loud and at what
-     * pitch, how far each play strays from both at random so a repeated
-     * moment never sounds the same twice, and how quickly a cue held as a
-     * loop fades in and out. SoundCueHandle wraps this class and delegates
-     * every accessor to it.
+     * Immutable settings of one sound cue — what the game plays for one kind of moment: the sounds it chooses among by
+     * name, how loud and at what pitch, how far each play strays from both at random so a repeated moment never sounds
+     * the same twice, and how quickly a cue held as a loop fades in and out. SoundCueHandle wraps this class and
+     * delegates every accessor to it.
      */
 
     // Identity

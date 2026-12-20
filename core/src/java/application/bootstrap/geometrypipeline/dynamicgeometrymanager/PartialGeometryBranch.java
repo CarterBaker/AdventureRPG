@@ -208,7 +208,7 @@ class PartialGeometryBranch extends BranchPackage {
                 subX, subY, subZ,
                 sizeA,
                 sizeB,
-                EngineSetting.PARTIAL_CELLS_PER_EDGE_ENTRY,
+                GeometrySetting.PARTIAL_CELLS_PER_EDGE_ENTRY,
                 direction3Vector,
                 biomeHandle,
                 blockHandle);

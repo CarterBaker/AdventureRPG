@@ -122,10 +122,6 @@ public class EntityData extends DataPackage {
         return weaponID;
     }
 
-    public RaceHandle getRaceHandle() {
-        return raceHandle;
-    }
-
     public RaceData getRaceData() {
         return raceHandle.getRaceData();
     }

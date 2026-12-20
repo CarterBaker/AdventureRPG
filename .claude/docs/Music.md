@@ -23,7 +23,7 @@ The owner is not a musician, so code, labels and hints use these plain meanings:
 - **Sustain loop**: a stretch inside a sample that repeats while the note is held; on release the sample plays on
   through its recorded tail.
 - **Envelope**: how a note fades in (attack), settles (decay to sustain) and fades out after release (release).
-- **Tick**: the unit of musical time, `EngineSetting.SONG_TICKS_PER_BEAT` (480, the MIDI standard) to a quarter-note
+- **Tick**: the unit of musical time, `MusicSetting.SONG_TICKS_PER_BEAT` (480, the MIDI standard) to a quarter-note
   beat, as MIDI counts it. **Tempo**: quarter-note beats per minute. **Bar**: `beats_per_bar` beats of the note value
   `beat_unit` names (4 a quarter, 8 an eighth), so a bar spans `beats_per_bar × 480 × 4 / beat_unit` ticks.
 - **Scale**: the pitches that sound right together in a key (C major, A minor, ...). **Scale Lock** keeps drawn and
@@ -150,7 +150,7 @@ is the per-race animation, exactly as weapons name their attack clips per rig.
   so the owner drags them into the project when they are ready. Nothing the editor makes is written into `assets/`. A
   nested media file and a take of the world have no place in a song and are left out of it. Export MIDI writes
   `Documents/My Games/AdventureRPG/bin/Assets/Media/<Name>.mid`, where player songs live.
-- Constants: `EngineSetting` (`// Music ...` groups) for anything the game uses; `EditorSetting` for the editor.
+- Constants: `MusicSetting` for anything the game uses; `EditorSetting` for the editor.
 
 ## Playing in the game
 
@@ -177,7 +177,7 @@ is the per-race animation, exactly as weapons name their attack clips per rig.
   instrument's samples live in `assets/sounds/notes/<Instrument>/` and load with its note set, decoded on a worker.
 - Instrument samples are `mono` and trimmed with `length` to their loop end plus release tail. Each stage that
   touches loading states the decoded bytes of every converted note set.
-- `SamplerManager` keeps a fixed array of live notes sized once from `EngineSetting`. Note-on, note-off, envelope and
+- `SamplerManager` keeps a fixed array of live notes sized once from `MusicSetting`. Note-on, note-off, envelope and
   voice stealing allocate nothing. Notes take voices from `SoundManager`'s pool through its API, with each
   instrument's `polyphony` as its limit.
 - Song scheduling walks the packed note arrays between the last and the current tick, with no iterators or boxing.

@@ -116,10 +116,6 @@ public class DeedManager extends ManagerPackage {
         return deedHandle;
     }
 
-    public DeedHandle getDeedHandleFromDeedName(String deedName) {
-        return getDeedHandleFromDeedID(getDeedIDFromDeedName(deedName));
-    }
-
     public int getDeedIDCount() {
         return deedID2DeedHandle.size();
     }

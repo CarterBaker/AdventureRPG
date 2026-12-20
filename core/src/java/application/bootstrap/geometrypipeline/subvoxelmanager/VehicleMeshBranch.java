@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelQuadListStruct;
 import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
@@ -41,6 +42,9 @@ public class VehicleMeshBranch extends BranchPackage {
     private ShortArrayList quadIndices;
     private float[] corners;
 
+    // Mesh
+    private SubVoxelGridStruct meshSubVoxelGridStruct;
+
     // Count
     private SubVoxelGridStruct countSubVoxelGridStruct;
     private SubVoxelQuadListStruct countSubVoxelQuadListStruct;
@@ -57,6 +61,9 @@ public class VehicleMeshBranch extends BranchPackage {
         this.quadVertices = new FloatArrayList();
         this.quadIndices = new ShortArrayList();
         this.corners = new float[RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.AXIS_COUNT];
+
+        // Mesh
+        this.meshSubVoxelGridStruct = new SubVoxelGridStruct();
 
         // Count
         this.countSubVoxelGridStruct = new SubVoxelGridStruct();
@@ -101,14 +108,16 @@ public class VehicleMeshBranch extends BranchPackage {
 
     public ObjectArrayList<MeshInstance> buildHullMeshes(ObjectArrayList<VehiclePartStruct> vehiclePartStructs) {
 
-        SubVoxelGridStruct subVoxelGridStruct = new SubVoxelGridStruct();
         int[] partTiles = resolvePartTiles(vehiclePartStructs);
+
+        meshSubVoxelGridStruct.clear();
 
         for (int partIndex = 0; partIndex < vehiclePartStructs.size(); partIndex++)
             if (vehiclePartStructs.get(partIndex).getRole().isStatic())
-                rasterize(subVoxelGridStruct, vehiclePartStructs.get(partIndex), partIndex);
+                rasterize(meshSubVoxelGridStruct, vehiclePartStructs.get(partIndex), partIndex);
 
-        ObjectArrayList<MeshInstance> meshInstances = subVoxelManager.createGridMeshes(subVoxelGridStruct, partTiles);
+        ObjectArrayList<MeshInstance> meshInstances = subVoxelManager.createGridMeshes(
+                meshSubVoxelGridStruct, partTiles);
 
         quadVertices.clear();
         quadIndices.clear();
@@ -125,7 +134,6 @@ public class VehicleMeshBranch extends BranchPackage {
     public void buildPartMeshes(ObjectArrayList<VehiclePartStruct> vehiclePartStructs) {
 
         int[] partTiles = resolvePartTiles(vehiclePartStructs);
-        SubVoxelGridStruct subVoxelGridStruct = new SubVoxelGridStruct();
 
         for (int partIndex = 0; partIndex < vehiclePartStructs.size(); partIndex++) {
 
@@ -134,11 +142,11 @@ public class VehicleMeshBranch extends BranchPackage {
             if (vehiclePartStruct.getRole().isStatic())
                 continue;
 
-            subVoxelGridStruct.clear();
-            rasterize(subVoxelGridStruct, vehiclePartStruct, partIndex);
+            meshSubVoxelGridStruct.clear();
+            rasterize(meshSubVoxelGridStruct, vehiclePartStruct, partIndex);
 
             ObjectArrayList<MeshInstance> meshInstances = subVoxelManager.createGridMeshes(
-                    subVoxelGridStruct, partTiles);
+                    meshSubVoxelGridStruct, partTiles);
 
             quadVertices.clear();
             quadIndices.clear();
@@ -155,7 +163,7 @@ public class VehicleMeshBranch extends BranchPackage {
             int tile,
             ObjectArrayList<MeshInstance> meshInstances) {
 
-        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.VEHICLE_QUAD_SIDES;
 
         for (int quad = 0; quad < vehiclePartStruct.getQuadCount(); quad++) {
 
@@ -230,8 +238,8 @@ public class VehicleMeshBranch extends BranchPackage {
             boolean sail = vehiclePartStruct.getRole() == VehiclePartRole.SAIL;
             int axis = sail ? EngineSetting.AXIS_X : EngineSetting.AXIS_Z;
 
-            for (int row = 0; row + 1 < EngineSetting.VEHICLE_CLOTH_ROWS; row++)
-                for (int column = 0; column + 1 < EngineSetting.VEHICLE_CLOTH_COLUMNS; column++) {
+            for (int row = 0; row + 1 < VehicleSetting.VEHICLE_CLOTH_ROWS; row++)
+                for (int column = 0; column + 1 < VehicleSetting.VEHICLE_CLOTH_COLUMNS; column++) {
 
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row), 0);
                     copyCorner(points, VehicleClothBranch.toBase(clothIndex, column, row + 1), 1);
@@ -255,16 +263,16 @@ public class VehicleMeshBranch extends BranchPackage {
             ShortArrayList rigIndices) {
 
         float[] points = vehicleInstance.getCablePoints();
-        float half = EngineSetting.VEHICLE_CABLE_HALF_WIDTH;
+        float half = GeometrySetting.VEHICLE_CABLE_HALF_WIDTH;
 
         for (int anchorIndex = 0; anchorIndex < vehicleInstance.getVehicleHandle().getAnchorCount(); anchorIndex++) {
 
             if (vehicleInstance.getAnchorPayout(anchorIndex) <= 0f)
                 continue;
 
-            for (int link = 0; link + 1 < EngineSetting.VEHICLE_CABLE_POINTS; link++) {
+            for (int link = 0; link + 1 < VehicleSetting.VEHICLE_CABLE_POINTS; link++) {
 
-                int from = (anchorIndex * EngineSetting.VEHICLE_CABLE_POINTS + link) * EngineSetting.AXIS_COUNT;
+                int from = (anchorIndex * VehicleSetting.VEHICLE_CABLE_POINTS + link) * EngineSetting.AXIS_COUNT;
                 int to = from + EngineSetting.AXIS_COUNT;
 
                 writeRibbon(points, from, to, half, 0f, EngineSetting.AXIS_Z, cableTile, rigVertices, rigIndices);
@@ -298,7 +306,7 @@ public class VehicleMeshBranch extends BranchPackage {
 
     private void writeSheet(int axis, int tile, FloatArrayList rigVertices, ShortArrayList rigIndices) {
 
-        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.VEHICLE_QUAD_SIDES;
 
         if (rigVertices.size() / GeometrySetting.SUB_VOXEL_VERTEX_STRIDE
                 + sideVertices > GeometrySetting.MESH_VERT_LIMIT)
@@ -317,7 +325,7 @@ public class VehicleMeshBranch extends BranchPackage {
             FloatArrayList paintedVertices,
             ShortArrayList paintedIndices) {
 
-        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * EngineSetting.VEHICLE_QUAD_SIDES;
+        int sideVertices = RenderSetting.QUAD_VERTEX_COUNT * GeometrySetting.VEHICLE_QUAD_SIDES;
 
         if (paintedVertices.size() / ItemSetting.PAINTED_ITEM_VERTEX_STRIDE + sideVertices
                 > GeometrySetting.MESH_VERT_LIMIT)
@@ -325,7 +333,7 @@ public class VehicleMeshBranch extends BranchPackage {
 
         NormalUtility.resolveQuadNormal(corners, sheetNormal);
 
-        for (int side = 0; side < EngineSetting.VEHICLE_QUAD_SIDES; side++) {
+        for (int side = 0; side < GeometrySetting.VEHICLE_QUAD_SIDES; side++) {
 
             boolean front = side == 0;
             float facing = front ? 1f : -1f;
@@ -355,8 +363,8 @@ public class VehicleMeshBranch extends BranchPackage {
             FloatArrayList paintedVertices) {
 
         int base = corner * EngineSetting.AXIS_COUNT;
-        float across = (float) column / (EngineSetting.VEHICLE_CLOTH_COLUMNS - 1);
-        float down = (float) row / (EngineSetting.VEHICLE_CLOTH_ROWS - 1);
+        float across = (float) column / (VehicleSetting.VEHICLE_CLOTH_COLUMNS - 1);
+        float down = (float) row / (VehicleSetting.VEHICLE_CLOTH_ROWS - 1);
 
         paintedVertices.add(corners[base]);
         paintedVertices.add(corners[base + EngineSetting.AXIS_Y]);
@@ -424,9 +432,9 @@ public class VehicleMeshBranch extends BranchPackage {
         countSubVoxelGridStruct.clear();
 
         for (int partIndex = 0; partIndex < vehiclePartStructs.size(); partIndex++)
-            quads += vehiclePartStructs.get(partIndex).getQuadCount() * EngineSetting.VEHICLE_QUAD_SIDES;
+            quads += vehiclePartStructs.get(partIndex).getQuadCount() * GeometrySetting.VEHICLE_QUAD_SIDES;
 
-        return quads * EngineSetting.QUAD_TRIANGLE_COUNT;
+        return quads * GeometrySetting.QUAD_TRIANGLE_COUNT;
     }
 
     // Utility \\

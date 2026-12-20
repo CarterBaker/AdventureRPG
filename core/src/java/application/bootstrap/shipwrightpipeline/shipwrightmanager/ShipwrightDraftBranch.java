@@ -4,6 +4,7 @@ import java.util.Arrays;
 
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.renderpipeline.RenderSetting;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipClimb;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDrive;
@@ -28,33 +29,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ShipwrightDraftBranch extends BranchPackage {
 
     /*
-     * Draws a drafting table's sheet and its top and side views into the
-     * session's own pixels, SHIPWRIGHT_INK_SCALE texels a side to every
-     * octant on the sheet, the paper and its ruling left to the sheet's
-     * shader. The sheet is always the plan of the deck picked, the sea never
-     * drawn on it. While a deck is drawn its outline is inked as floor inside
-     * planking, the decks under and over it faint; with any other tool it is
-     * the deck as it was built — floor, planking, bulwarks, rails, lips, gun
-     * platforms and the wells and bays left open in it; either way the waist
-     * cut through it and every wall, half wall, railing and lip, and over it
-     * everything set down drawn whole as what it is: a stair's run in treads
-     * climbing darker, a ladder's rails and rungs, a hatch's, grate's or glass
-     * floor's grating with its hinge, a window's panes, a door, a gun
-     * platform, a cannon, the helm, the capstan and every piece of furniture
-     * over its footprint, its front edge marked the way it faces. In the
-     * sheet's aft margin a gauge shows where the water sits in the deck
-     * picked: full when the whole deck lies under it, empty when the deck
-     * stands clear of it, and filled as far up the deck as the waterline
-     * crosses it. Whatever stands under the cursor is outlined; with
-     * nothing there, the thing in hand is drawn whole at the cursor as it
-     * would be set down, red where it could not stand. Every mast is marked,
-     * the picked one brighter. Plans run bow to the right and starboard down. The
-     * views are every part's boxes seen from starboard and from above,
-     * nearest drawn over farthest, shaded by depth and coloured by what they
-     * are made of, with the cargo in its places and the sea below the
-     * waterline the ship floats at; the side view lays every sail out fore and
-     * aft behind the spars as a sail plan does; both are drawn at one scale,
-     * as fine as fits.
+     * Draws a drafting table's sheet and its top and side views into the session's own pixels, SHIPWRIGHT_INK_SCALE
+     * texels a side to every octant on the sheet, the paper and its ruling left to the sheet's shader. The sheet is
+     * always the plan of the deck picked, the sea never drawn on it. While a deck is drawn its outline is inked as
+     * floor inside planking, the decks under and over it faint; with any other tool it is the deck as it was built —
+     * floor, planking, bulwarks, rails, lips, gun platforms and the wells and bays left open in it; either way the
+     * waist cut through it and every wall, half wall, railing and lip, and over it everything set down drawn whole as
+     * what it is: a stair's run in treads climbing darker, a ladder's rails and rungs, a hatch's, grate's or glass
+     * floor's grating with its hinge, a window's panes, a door, a gun platform, a cannon, the helm, the capstan and
+     * every piece of furniture over its footprint, its front edge marked the way it faces. In the sheet's aft margin a
+     * gauge shows where the water sits in the deck picked: full when the whole deck lies under it, empty when the deck
+     * stands clear of it, and filled as far up the deck as the waterline crosses it. Whatever stands under the cursor
+     * is outlined; with nothing there, the thing in hand is drawn whole at the cursor as it would be set down, red
+     * where it could not stand. Every mast is marked, the picked one brighter. Plans run bow to the right and starboard
+     * down. The views are every part's boxes seen from starboard and from above, nearest drawn over farthest, shaded by
+     * depth and coloured by what they are made of, with the cargo in its places and the sea below the waterline the
+     * ship floats at; the side view lays every sail out fore and aft behind the spars as a sail plan does; both are
+     * drawn at one scale, as fine as fits.
      */
 
     // Internal
@@ -63,24 +54,24 @@ class ShipwrightDraftBranch extends BranchPackage {
     private ShipwrightInspectBranch shipwrightInspectBranch;
     private ShipwrightEditBranch shipwrightEditBranch;
 
-    // Scratch — main thread only
     private int[] depthScratch;
-    private ShipPickStruct footprint;
+    private ShipPickStruct footprintShipPickStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
         this.depthScratch = new int[Math.max(
-                EngineSetting.SHIPWRIGHT_SIDE_TEXELS_X * EngineSetting.SHIPWRIGHT_SIDE_TEXELS_Y,
-                EngineSetting.SHIPWRIGHT_TOP_TEXELS_X * EngineSetting.SHIPWRIGHT_TOP_TEXELS_Y)];
-        this.footprint = new ShipPickStruct();
+                ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_X * ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_Y,
+                ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_X * ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_Y)];
+        this.footprintShipPickStruct = new ShipPickStruct();
     }
 
     @Override
     protected void get() {
+
         this.shipwrightManager = get(ShipwrightManager.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
         this.shipwrightInspectBranch = get(ShipwrightInspectBranch.class);
@@ -89,193 +80,210 @@ class ShipwrightDraftBranch extends BranchPackage {
 
     // Sheet \\
 
-    // The octants the sheet spans across and up, written to the session
-    void resolveSheetSize(ShipwrightSessionInstance session) {
-        session.setSheetSize(EngineSetting.SHIP_AFT_MARGIN + EngineSetting.SHIP_SHEET_LENGTH,
-                EngineSetting.SHIP_SHEET_BREADTH);
+    void resolveSheetSize(ShipwrightSessionInstance shipwrightSessionInstance) {
+        shipwrightSessionInstance.setSheetSize(ShipwrightSetting.SHIP_AFT_MARGIN + ShipwrightSetting.SHIP_SHEET_LENGTH,
+                ShipwrightSetting.SHIP_SHEET_BREADTH);
     }
 
-    void drawSheet(ShipwrightSessionInstance session) {
+    void drawSheet(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
 
-        resolveSheetSize(session);
-        Arrays.fill(session.getSheetPixels(), 0, session.getSheetWidth() * scale * session.getSheetHeight() * scale
+        resolveSheetSize(shipwrightSessionInstance);
+        Arrays.fill(shipwrightSessionInstance.getSheetPixels(), 0,
+                shipwrightSessionInstance.getSheetWidth() * scale * shipwrightSessionInstance.getSheetHeight() * scale
                 * EngineSetting.COLOR_CHANNEL_COUNT, (byte) 0);
 
-        if (session.getTool() == ShipwrightTool.DECK)
-            drawOutlines(session);
+        if (shipwrightSessionInstance.getTool() == ShipwrightTool.DECK)
+            drawOutlines(shipwrightSessionInstance);
         else
-            drawDeck(session);
+            drawDeck(shipwrightSessionInstance);
 
-        drawStanding(session);
-        drawMasts(session);
-        drawGauge(session);
+        drawStanding(shipwrightSessionInstance);
+        drawMasts(shipwrightSessionInstance);
+        drawGauge(shipwrightSessionInstance);
 
-        if (!session.getTool().isPainted())
-            drawHand(session);
+        if (!shipwrightSessionInstance.getTool().isPainted())
+            drawHand(shipwrightSessionInstance);
     }
 
-    // The deck picked inked as floor inside its planking, the decks under and over it faint
-    private void drawOutlines(ShipwrightSessionInstance session) {
+    private void drawOutlines(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int deck = session.getDeck();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int deck = shipwrightSessionInstance.getDeck();
 
-        for (int z = 0; z < EngineSetting.SHIP_SHEET_BREADTH; z++)
-            for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++) {
+        for (int z = 0; z < ShipwrightSetting.SHIP_SHEET_BREADTH; z++)
+            for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++) {
 
                 int color;
 
-                if (blueprint.isOnDeck(deck, x, z))
-                    color = isOutlineRim(blueprint, deck, x, z)
-                            ? EngineSetting.SHIPWRIGHT_INK_SHELL
-                            : EngineSetting.SHIPWRIGHT_INK_FLOOR;
-                else if (blueprint.isOnDeck(deck - 1, x, z))
-                    color = EngineSetting.SHIPWRIGHT_INK_BELOW;
-                else if (blueprint.isOnDeck(deck + 1, x, z))
-                    color = EngineSetting.SHIPWRIGHT_INK_ABOVE;
+                if (shipBlueprintStruct.isOnDeck(deck, x, z))
+                    color = isOutlineRim(shipBlueprintStruct, deck, x, z)
+                            ? ShipwrightSetting.SHIPWRIGHT_INK_SHELL
+                            : ShipwrightSetting.SHIPWRIGHT_INK_FLOOR;
+                else if (shipBlueprintStruct.isOnDeck(deck - 1, x, z))
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_BELOW;
+                else if (shipBlueprintStruct.isOnDeck(deck + 1, x, z))
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_ABOVE;
                 else
                     continue;
 
-                fillOctant(session, EngineSetting.SHIP_AFT_MARGIN + x, z, color);
+                fillOctant(shipwrightSessionInstance, ShipwrightSetting.SHIP_AFT_MARGIN + x, z, color);
             }
     }
 
-    // True when an octant of a deck's outline lies at its edge, some octant beside it off the deck
-    private boolean isOutlineRim(ShipBlueprintStruct blueprint, int deck, int x, int z) {
+    private boolean isOutlineRim(ShipBlueprintStruct shipBlueprintStruct, int deck, int x, int z) {
 
         for (int spin = 0; spin < WorldSetting.ENCODED_FACE_SPIN_COUNT; spin++)
-            if (!blueprint.isOnDeck(deck, x + ShipCellUtility.stepX(spin), z + ShipCellUtility.stepZ(spin)))
+            if (!shipBlueprintStruct.isOnDeck(deck, x + ShipCellUtility.stepX(spin), z + ShipCellUtility.stepZ(spin)))
                 return true;
 
         return false;
     }
 
-    // The deck picked as it was built
-    private void drawDeck(ShipwrightSessionInstance session) {
+    private void drawDeck(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipLayoutStruct layout = session.getLayout();
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
 
-        if (layout.getSectionLayers() > 0)
-            drawFloor(session, layout, session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT);
+        if (shipLayoutStruct.getSectionLayers() > 0)
+            drawFloor(shipwrightSessionInstance, shipLayoutStruct,
+                    shipwrightSessionInstance.getDeck() * ShipwrightSetting.SHIP_DECK_HEIGHT);
     }
 
-    // Everything set down on the deck picked drawn as what it is
-    private void drawStanding(ShipwrightSessionInstance session) {
+    private void drawStanding(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        ShipLayoutStruct layout = session.getLayout();
-        int deck = session.getDeck();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        int deck = shipwrightSessionInstance.getDeck();
 
-        drawCells(session, blueprint.getWaists(), deck, EngineSetting.SHIPWRIGHT_INK_WAIST);
-        drawCells(session, blueprint.getRoofs(), deck, EngineSetting.SHIPWRIGHT_INK_ROOF);
-        drawCells(session, blueprint.getWalls(), deck, EngineSetting.SHIPWRIGHT_INK_WALL);
-        drawCells(session, blueprint.getHalfWalls(), deck, EngineSetting.SHIPWRIGHT_INK_HALF_WALL);
-        drawCells(session, blueprint.getRailings(), deck, EngineSetting.SHIPWRIGHT_INK_RAILING);
-        drawCells(session, blueprint.getLips(), deck, EngineSetting.SHIPWRIGHT_INK_LIP);
-        drawHatches(session, layout.getHatchBoxes(), layout, deck * EngineSetting.SHIP_DECK_HEIGHT,
-                EngineSetting.SHIPWRIGHT_INK_HATCH);
-        drawHatches(session, layout.getGrateBoxes(), layout, deck * EngineSetting.SHIP_DECK_HEIGHT,
-                EngineSetting.SHIPWRIGHT_INK_GRATE);
-        drawHatches(session, layout.getGlassFloorBoxes(), layout, deck * EngineSetting.SHIP_DECK_HEIGHT,
-                EngineSetting.SHIPWRIGHT_INK_GLASS_FLOOR);
-        drawPlacements(session, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(), blueprint.getGunPlatforms(),
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getWaists(), deck,
+                ShipwrightSetting.SHIPWRIGHT_INK_WAIST);
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getRoofs(), deck,
+                ShipwrightSetting.SHIPWRIGHT_INK_ROOF);
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getWalls(), deck,
+                ShipwrightSetting.SHIPWRIGHT_INK_WALL);
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getHalfWalls(), deck,
+                ShipwrightSetting.SHIPWRIGHT_INK_HALF_WALL);
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getRailings(), deck,
+                ShipwrightSetting.SHIPWRIGHT_INK_RAILING);
+        drawCells(shipwrightSessionInstance, shipBlueprintStruct.getLips(), deck, ShipwrightSetting.SHIPWRIGHT_INK_LIP);
+        drawHatches(shipwrightSessionInstance, shipLayoutStruct.getHatchBoxes(), shipLayoutStruct,
+                deck * ShipwrightSetting.SHIP_DECK_HEIGHT,
+                ShipwrightSetting.SHIPWRIGHT_INK_HATCH);
+        drawHatches(shipwrightSessionInstance, shipLayoutStruct.getGrateBoxes(), shipLayoutStruct,
+                deck * ShipwrightSetting.SHIP_DECK_HEIGHT,
+                ShipwrightSetting.SHIPWRIGHT_INK_GRATE);
+        drawHatches(shipwrightSessionInstance, shipLayoutStruct.getGlassFloorBoxes(), shipLayoutStruct,
+                deck * ShipwrightSetting.SHIP_DECK_HEIGHT,
+                ShipwrightSetting.SHIPWRIGHT_INK_GLASS_FLOOR);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(),
+                shipBlueprintStruct.getGunPlatforms(),
                 deck);
-        drawPlacements(session, ShipwrightTool.STAIRS, ShipClimb.STAIR.ordinal(), blueprint.getStairs(), deck);
-        drawPlacements(session, ShipwrightTool.STAIRS, ShipClimb.LADDER.ordinal(), blueprint.getLadders(), deck);
-        drawPlacements(session, ShipwrightTool.STAIRS, ShipClimb.BOARDING.ordinal(), blueprint.getBoardingLadders(),
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.STAIR.ordinal(),
+                shipBlueprintStruct.getStairs(), deck);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.LADDER.ordinal(),
+                shipBlueprintStruct.getLadders(), deck);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.STAIRS, ShipClimb.BOARDING.ordinal(),
+                shipBlueprintStruct.getBoardingLadders(),
                 deck);
-        drawPlacements(session, ShipwrightTool.OPENINGS, ShipOpening.WINDOW.ordinal(), blueprint.getWindows(), deck);
-        drawPlacements(session, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(), blueprint.getDoors(), deck);
-        drawFurniture(session, blueprint, deck);
-        drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_HELM, blueprint.getHelm(), deck);
-        drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_CONSOLE, blueprint.getConsole(), deck);
-        drawItem(session, EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN, blueprint.getCapstan(), deck);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.WINDOW.ordinal(),
+                shipBlueprintStruct.getWindows(), deck);
+        drawPlacements(shipwrightSessionInstance, ShipwrightTool.OPENINGS, ShipOpening.DOOR.ordinal(),
+                shipBlueprintStruct.getDoors(), deck);
+        drawFurniture(shipwrightSessionInstance, shipBlueprintStruct, deck);
+        drawItem(shipwrightSessionInstance, ShipwrightSetting.SHIPWRIGHT_ITEM_HELM, shipBlueprintStruct.getHelm(),
+                deck);
+        drawItem(shipwrightSessionInstance, ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE, shipBlueprintStruct.getConsole(),
+                deck);
+        drawItem(shipwrightSessionInstance, ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN, shipBlueprintStruct.getCapstan(),
+                deck);
 
         for (int i = 0; i < ShipDrive.VALUES.length; i++) {
 
-            IntArrayList drives = blueprint.getDrives(ShipDrive.VALUES[i]);
+            IntArrayList drives = shipBlueprintStruct.getDrives(ShipDrive.VALUES[i]);
 
             for (int index = 0; index < drives.size(); index++)
-                drawItem(session, ShipDrive.VALUES[i].toItem(), drives.getInt(index), deck);
+                drawItem(shipwrightSessionInstance, ShipDrive.VALUES[i].toItem(), drives.getInt(index), deck);
         }
     }
 
-    private void drawFloor(ShipwrightSessionInstance session, ShipLayoutStruct layout, int floor) {
+    private void drawFloor(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipLayoutStruct shipLayoutStruct,
+            int floor) {
 
-        ShipOctantGridStruct grid = layout.getGrid();
+        ShipOctantGridStruct shipOctantGridStruct = shipLayoutStruct.getGrid();
 
-        for (int z = 0; z < grid.getSizeZ(); z++)
-            for (int x = 0; x < grid.getSizeX(); x++) {
+        for (int z = 0; z < shipOctantGridStruct.getSizeZ(); z++)
+            for (int x = 0; x < shipOctantGridStruct.getSizeX(); x++) {
 
-                ShipPiece piece = grid.get(x, floor, z);
-                ShipPiece standing = grid.get(x, floor + 1, z);
+                ShipPiece piece = shipOctantGridStruct.get(x, floor, z);
+                ShipPiece standing = shipOctantGridStruct.get(x, floor + 1, z);
                 int color;
 
                 if (standing == ShipPiece.STAIRS)
-                    color = EngineSetting.SHIPWRIGHT_INK_STAIRS;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_STAIRS;
                 else if (standing == ShipPiece.BULWARK || standing == ShipPiece.RAILS)
-                    color = EngineSetting.SHIPWRIGHT_INK_RAIL;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_RAIL;
                 else if (standing == ShipPiece.WALLS)
-                    color = EngineSetting.SHIPWRIGHT_INK_WALL;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_WALL;
                 else if (standing == ShipPiece.LIPS)
-                    color = EngineSetting.SHIPWRIGHT_INK_LIP;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_LIP;
                 else if (standing == ShipPiece.PLATFORMS)
-                    color = EngineSetting.SHIPWRIGHT_INK_PLATFORM;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_PLATFORM;
                 else if (standing != null)
-                    color = EngineSetting.SHIPWRIGHT_INK_SHELL;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_SHELL;
                 else if (piece != null && piece.isFloor())
-                    color = EngineSetting.SHIPWRIGHT_INK_FLOOR;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_FLOOR;
                 else if (piece != null)
-                    color = EngineSetting.SHIPWRIGHT_INK_SHELL;
-                else if (layout.isVolume(x - layout.getOriginX(), floor, z))
-                    color = EngineSetting.SHIPWRIGHT_INK_WELL;
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_SHELL;
+                else if (shipLayoutStruct.isVolume(x - shipLayoutStruct.getOriginX(), floor, z))
+                    color = ShipwrightSetting.SHIPWRIGHT_INK_WELL;
                 else
                     continue;
 
-                fillOctant(session, x, z, color);
+                fillOctant(shipwrightSessionInstance, x, z, color);
             }
     }
 
-    private void drawCells(ShipwrightSessionInstance session, IntArrayList cells, int deck, int color) {
-
+    private void drawCells(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            IntArrayList cells,
+            int deck,
+            int color) {
         for (int i = 0; i < cells.size(); i++) {
 
             int cell = cells.getInt(i);
 
             if (ShipCellUtility.unpackLevel(cell) == deck)
-                fillOctant(session, EngineSetting.SHIP_AFT_MARGIN + ShipCellUtility.unpackX(cell),
+                fillOctant(shipwrightSessionInstance, ShipwrightSetting.SHIP_AFT_MARGIN + ShipCellUtility.unpackX(cell),
                         ShipCellUtility.unpackZ(cell), color);
         }
     }
 
-    // Every hatch lid or grate lying in a floor, where it was built: a grating, its hinge drawn heavy
     private void drawHatches(
-            ShipwrightSessionInstance session,
+            ShipwrightSessionInstance shipwrightSessionInstance,
             IntArrayList boxes,
-            ShipLayoutStruct layout,
+            ShipLayoutStruct shipLayoutStruct,
             int floor,
             int color) {
-
         for (int i = 0; i < ShipLayoutStruct.countFittings(boxes); i++) {
 
             if (ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Y) != floor)
                 continue;
 
-            footprint.setFootprint(
-                    ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_X) - layout.getOriginX(),
+            footprintShipPickStruct.setFootprint(
+                    ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_X) - shipLayoutStruct.getOriginX(),
                     ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MIN_Z),
-                    ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_X) - layout.getOriginX(),
+                    ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_X) - shipLayoutStruct.getOriginX(),
                     ShipLayoutStruct.getFittingBound(boxes, i, EngineSetting.BOX_MAX_Z));
-            drawGrating(session, footprint, shipwrightFittingBranch.resolveHingeSpin(boxes, i), color);
+            drawGrating(shipwrightSessionInstance, footprintShipPickStruct,
+                    shipwrightFittingBranch.resolveHingeSpin(boxes, i), color);
         }
     }
 
-    // Every placement of one tool's option on a deck, each over its whole footprint
-    private void drawPlacements(ShipwrightSessionInstance session, ShipwrightTool tool, int option,
+    private void drawPlacements(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTool tool, int option,
             IntArrayList cells, int deck) {
-
         for (int i = 0; i < cells.size(); i++) {
 
             int cell = cells.getInt(i);
@@ -283,155 +291,169 @@ class ShipwrightDraftBranch extends BranchPackage {
             if (ShipCellUtility.unpackLevel(cell) != deck)
                 continue;
 
-            shipwrightInspectBranch.resolveFootprint(session, tool, option, cell, footprint);
-            drawGlyph(session, tool, option, ShipCellUtility.unpackSpin(cell), footprint, false);
+            shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, tool, option, cell,
+                    footprintShipPickStruct);
+            drawGlyph(shipwrightSessionInstance, tool, option, ShipCellUtility.unpackSpin(cell),
+                    footprintShipPickStruct, false);
         }
     }
 
-    private void drawFurniture(ShipwrightSessionInstance session, ShipBlueprintStruct blueprint, int deck) {
+    private void drawFurniture(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipBlueprintStruct shipBlueprintStruct,
+            int deck) {
 
-        ObjectArrayList<ShipFurnitureStruct> furniture = blueprint.getFurniture();
+        ObjectArrayList<ShipFurnitureStruct> furniture = shipBlueprintStruct.getFurniture();
 
         for (int i = 0; i < furniture.size(); i++) {
 
-            ShipFurnitureStruct piece = furniture.get(i);
+            ShipFurnitureStruct pieceShipFurnitureStruct = furniture.get(i);
 
-            if (ShipCellUtility.unpackLevel(piece.getCell()) == deck)
-                drawItem(session, shipwrightManager.findItemIndex(piece.getFurnishingName()), piece.getCell(), deck);
+            if (ShipCellUtility.unpackLevel(pieceShipFurnitureStruct.getCell()) == deck)
+                drawItem(shipwrightSessionInstance,
+                        shipwrightManager.findItemIndex(pieceShipFurnitureStruct.getFurnishingName()),
+                        pieceShipFurnitureStruct.getCell(), deck);
         }
     }
 
-    private void drawItem(ShipwrightSessionInstance session, int item, int cell, int deck) {
+    private void drawItem(ShipwrightSessionInstance shipwrightSessionInstance, int item, int cell, int deck) {
 
-        if (cell == EngineSetting.SHIP_CELL_NONE || ShipCellUtility.unpackLevel(cell) != deck)
+        if (cell == ShipwrightSetting.SHIP_CELL_NONE || ShipCellUtility.unpackLevel(cell) != deck)
             return;
 
-        shipwrightInspectBranch.resolveFootprint(session, ShipwrightTool.FURNITURE, item, cell, footprint);
-        drawGlyph(session, ShipwrightTool.FURNITURE, item, ShipCellUtility.unpackSpin(cell), footprint, false);
+        shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item, cell,
+                footprintShipPickStruct);
+        drawGlyph(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item, ShipCellUtility.unpackSpin(cell),
+                footprintShipPickStruct, false);
     }
 
-    // Every mast on the centre line, the one picked brighter while masts are being stepped
-    private void drawMasts(ShipwrightSessionInstance session) {
+    private void drawMasts(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        boolean picking = session.getTool() == ShipwrightTool.MASTS;
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        boolean picking = shipwrightSessionInstance.getTool() == ShipwrightTool.MASTS;
 
-        for (int i = 0; i < blueprint.getMasts().size(); i++) {
+        for (int i = 0; i < shipBlueprintStruct.getMasts().size(); i++) {
 
-            ShipMastStruct mast = blueprint.getMasts().get(i);
+            ShipMastStruct shipMastStruct = shipBlueprintStruct.getMasts().get(i);
 
-            footprint.setFootprint(mast.getX(), EngineSetting.SHIP_SHEET_HALF_BREADTH - 1,
-                    mast.getX() + EngineSetting.SHIP_MAST_OCTANTS, EngineSetting.SHIP_SHEET_HALF_BREADTH + 1);
-            fillFootprint(session, footprint, picking && i == session.getMastIndex()
-                    ? EngineSetting.SHIPWRIGHT_INK_PICKED_MAST
-                    : EngineSetting.SHIPWRIGHT_INK_MAST);
+            footprintShipPickStruct.setFootprint(shipMastStruct.getX(), ShipwrightSetting.SHIP_SHEET_HALF_BREADTH - 1,
+                    shipMastStruct.getX() + ShipwrightSetting.SHIP_MAST_OCTANTS,
+                    ShipwrightSetting.SHIP_SHEET_HALF_BREADTH + 1);
+            fillFootprint(shipwrightSessionInstance, footprintShipPickStruct,
+                    picking && i == shipwrightSessionInstance.getMastIndex()
+                    ? ShipwrightSetting.SHIPWRIGHT_INK_PICKED_MAST
+                    : ShipwrightSetting.SHIPWRIGHT_INK_MAST);
         }
     }
 
     // Gauge \\
 
-    // The water gauge in the sheet's aft margin, the deck picked from its floor at the bottom to the floor above at the
-    // top, filled from the bottom as far up as the waterline the ship floats at crosses it; the sheet's rows run top
-    // down on screen, so the gauge's bottom is its highest row
-    private void drawGauge(ShipwrightSessionInstance session) {
+    private void drawGauge(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        ShipLayoutStruct layout = session.getLayout();
-        int minX = EngineSetting.SHIPWRIGHT_GAUGE_X * scale;
-        int maxX = minX + EngineSetting.SHIPWRIGHT_GAUGE_WIDTH * scale;
-        int minZ = EngineSetting.SHIPWRIGHT_GAUGE_MARGIN * scale;
-        int maxZ = (EngineSetting.SHIP_SHEET_BREADTH - EngineSetting.SHIPWRIGHT_GAUGE_MARGIN) * scale;
-        float deckBottom = session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE;
-        float deckHeight = EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE;
-        float share = layout.isAfloat()
-                ? Math.max(0f, Math.min(1f, (layout.getDraft() - deckBottom) / deckHeight))
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        int minX = ShipwrightSetting.SHIPWRIGHT_GAUGE_X * scale;
+        int maxX = minX + ShipwrightSetting.SHIPWRIGHT_GAUGE_WIDTH * scale;
+        int minZ = ShipwrightSetting.SHIPWRIGHT_GAUGE_MARGIN * scale;
+        int maxZ = (ShipwrightSetting.SHIP_SHEET_BREADTH - ShipwrightSetting.SHIPWRIGHT_GAUGE_MARGIN) * scale;
+        float deckBottom = shipwrightSessionInstance.getDeck() * ShipwrightSetting.SHIP_DECK_HEIGHT
+                * GeometrySetting.SUB_BLOCK_SIZE;
+        float deckHeight = ShipwrightSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE;
+        float share = shipLayoutStruct.isAfloat()
+                ? Math.max(0f, Math.min(1f, (shipLayoutStruct.getDraft() - deckBottom) / deckHeight))
                 : 0f;
-        int waterZ = maxZ - 1 - Math.round((maxZ - minZ - 2) * share);
+        int waterZ = maxZ - 1 - Math.round((maxZ - minZ - ShipwrightSetting.SHIPWRIGHT_GAUGE_FRAME_TEXELS) * share);
 
-        fillPlan(session, minX, minZ, maxX, maxZ, EngineSetting.SHIPWRIGHT_INK_GAUGE_FRAME);
-        fillPlan(session, minX + 1, minZ + 1, maxX - 1, maxZ - 1, EngineSetting.SHIPWRIGHT_INK_GAUGE_EMPTY);
-        fillPlan(session, minX + 1, waterZ, maxX - 1, maxZ - 1, EngineSetting.SHIPWRIGHT_INK_GAUGE_WATER);
+        fillPlan(shipwrightSessionInstance, minX, minZ, maxX, maxZ, ShipwrightSetting.SHIPWRIGHT_INK_GAUGE_FRAME);
+        fillPlan(shipwrightSessionInstance, minX + 1, minZ + 1, maxX - 1, maxZ - 1,
+                ShipwrightSetting.SHIPWRIGHT_INK_GAUGE_EMPTY);
+        fillPlan(shipwrightSessionInstance, minX + 1, waterZ, maxX - 1, maxZ - 1,
+                ShipwrightSetting.SHIPWRIGHT_INK_GAUGE_WATER);
     }
 
     // Hand \\
 
-    // Whatever stands under the cursor outlined, to be picked up or taken away; with nothing there, the thing in
-    // hand drawn whole at the cursor as it would be set down, red where it could not stand
-    private void drawHand(ShipwrightSessionInstance session) {
+    private void drawHand(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipPickStruct hover = session.getHover();
+        ShipPickStruct hoverShipPickStruct = shipwrightSessionInstance.getHover();
 
-        if (!hover.isEmpty()) {
-            outlineFootprint(session, hover, EngineSetting.SHIPWRIGHT_INK_HIGHLIGHT);
+        if (!hoverShipPickStruct.isEmpty()) {
+            outlineFootprint(shipwrightSessionInstance, hoverShipPickStruct,
+                    ShipwrightSetting.SHIPWRIGHT_INK_HIGHLIGHT);
             return;
         }
 
-        int x = ShipwrightEditBranch.toSheetX(session.getCursorU());
-        int z = ShipwrightEditBranch.toSheetZ(session.getCursorV());
-        int option = shipwrightEditBranch.getHeldOption(session);
+        int x = ShipwrightEditBranch.toSheetX(shipwrightSessionInstance.getCursorU());
+        int z = ShipwrightEditBranch.toSheetZ(shipwrightSessionInstance.getCursorV());
+        int option = shipwrightEditBranch.getHeldOption(shipwrightSessionInstance);
 
-        if (x < 0 || x >= EngineSetting.SHIP_SHEET_LENGTH || z < 0 || z >= EngineSetting.SHIP_SHEET_BREADTH
-                || option == EngineSetting.INDEX_NOT_FOUND && session.getTool() != ShipwrightTool.MASTS
-                || session.getTool() == ShipwrightTool.STYLES)
+        if (x < 0 || x >= ShipwrightSetting.SHIP_SHEET_LENGTH || z < 0 || z >= ShipwrightSetting.SHIP_SHEET_BREADTH
+                || option == EngineSetting.INDEX_NOT_FOUND
+                        && shipwrightSessionInstance.getTool() != ShipwrightTool.MASTS
+                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
             return;
 
-        int cell = shipwrightEditBranch.resolvePlacementCell(session, x, z);
+        int cell = shipwrightEditBranch.resolvePlacementCell(shipwrightSessionInstance, x, z);
 
-        shipwrightInspectBranch.resolveFootprint(session, session.getTool(), option, cell, footprint);
-        drawGlyph(session, session.getTool(), option, ShipCellUtility.unpackSpin(cell), footprint, true);
+        shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, shipwrightSessionInstance.getTool(), option,
+                cell, footprintShipPickStruct);
+        drawGlyph(shipwrightSessionInstance, shipwrightSessionInstance.getTool(), option,
+                ShipCellUtility.unpackSpin(cell), footprintShipPickStruct, true);
     }
 
     // Glyphs \\
 
-    // One thing set down drawn over its footprint as what it is — a stair its treads climbing darker, a ladder its
-    // rails and rungs, a window its panes, anything that faces a way its front edge — or, as the ghost of the thing
-    // in hand, in the ghost's ink with its front edge and treads
     private void drawGlyph(
-            ShipwrightSessionInstance session,
+            ShipwrightSessionInstance shipwrightSessionInstance,
             ShipwrightTool tool,
             int option,
             int spin,
-            ShipPickStruct footprint,
+            ShipPickStruct footprintShipPickStruct,
             boolean ghost) {
 
-        int ghostColor = session.getPlacementProblem().isEmpty()
-                ? EngineSetting.SHIPWRIGHT_INK_GHOST
-                : EngineSetting.SHIPWRIGHT_INK_GHOST_BLOCKED;
+        int ghostColor = shipwrightSessionInstance.getPlacementProblem().isEmpty()
+                ? ShipwrightSetting.SHIPWRIGHT_INK_GHOST
+                : ShipwrightSetting.SHIPWRIGHT_INK_GHOST_BLOCKED;
 
         if (tool == ShipwrightTool.STAIRS && option == ShipClimb.STAIR.ordinal()) {
-            drawStair(session, footprint, spin, ghost, ghostColor);
+            drawStair(shipwrightSessionInstance, footprintShipPickStruct, spin, ghost, ghostColor);
             return;
         }
 
         if (tool == ShipwrightTool.STAIRS) {
-            drawLadder(session, footprint, spin, ghost ? ghostColor : option == ShipClimb.BOARDING.ordinal()
-                    ? EngineSetting.SHIPWRIGHT_INK_BOARDING : EngineSetting.SHIPWRIGHT_INK_LADDER);
+            drawLadder(shipwrightSessionInstance, footprintShipPickStruct, spin,
+                    ghost ? ghostColor : option == ShipClimb.BOARDING.ordinal()
+                    ? ShipwrightSetting.SHIPWRIGHT_INK_BOARDING : ShipwrightSetting.SHIPWRIGHT_INK_LADDER);
             return;
         }
 
         if (tool == ShipwrightTool.OPENINGS && ShipOpening.VALUES[option].isFloor()) {
-            drawGrating(session, footprint, spin, ghost ? ghostColor : resolveFloorInk(ShipOpening.VALUES[option]));
+            drawGrating(shipwrightSessionInstance, footprintShipPickStruct, spin,
+                    ghost ? ghostColor : resolveFloorInk(ShipOpening.VALUES[option]));
             return;
         }
 
         if (tool == ShipwrightTool.OPENINGS && option == ShipOpening.WINDOW.ordinal()) {
-            fillFootprint(session, footprint, ghost ? ghostColor : EngineSetting.SHIPWRIGHT_INK_WINDOW);
-            crossFootprint(session, footprint, EngineSetting.SHIPWRIGHT_INK_PANE);
+            fillFootprint(shipwrightSessionInstance, footprintShipPickStruct,
+                    ghost ? ghostColor : ShipwrightSetting.SHIPWRIGHT_INK_WINDOW);
+            crossFootprint(shipwrightSessionInstance, footprintShipPickStruct, ShipwrightSetting.SHIPWRIGHT_INK_PANE);
             return;
         }
 
-        fillFootprint(session, footprint, ghost ? ghostColor : resolveItemInk(tool, option));
-        outlineFootprint(session, footprint, EngineSetting.SHIPWRIGHT_INK_OUTLINE);
+        fillFootprint(shipwrightSessionInstance, footprintShipPickStruct,
+                ghost ? ghostColor : resolveItemInk(tool, option));
+        outlineFootprint(shipwrightSessionInstance, footprintShipPickStruct, ShipwrightSetting.SHIPWRIGHT_INK_OUTLINE);
 
         if (tool != ShipwrightTool.MASTS)
-            edgeFootprint(session, footprint, spin, EngineSetting.SHIPWRIGHT_INK_FACING);
+            edgeFootprint(shipwrightSessionInstance, footprintShipPickStruct, spin,
+                    ShipwrightSetting.SHIPWRIGHT_INK_FACING);
     }
 
     private static int resolveFloorInk(ShipOpening opening) {
         return switch (opening) {
-            case GRATE -> EngineSetting.SHIPWRIGHT_INK_GRATE;
-            case GLASS -> EngineSetting.SHIPWRIGHT_INK_GLASS_FLOOR;
-            default -> EngineSetting.SHIPWRIGHT_INK_HATCH;
+            case GRATE -> ShipwrightSetting.SHIPWRIGHT_INK_GRATE;
+            case GLASS -> ShipwrightSetting.SHIPWRIGHT_INK_GLASS_FLOOR;
+            default -> ShipwrightSetting.SHIPWRIGHT_INK_HATCH;
         };
     }
 
@@ -439,177 +461,197 @@ class ShipwrightDraftBranch extends BranchPackage {
 
         if (tool == ShipwrightTool.OPENINGS)
             return option == ShipOpening.PLATFORM.ordinal()
-                    ? EngineSetting.SHIPWRIGHT_INK_PLATFORM
-                    : EngineSetting.SHIPWRIGHT_INK_DOOR;
+                    ? ShipwrightSetting.SHIPWRIGHT_INK_PLATFORM
+                    : ShipwrightSetting.SHIPWRIGHT_INK_DOOR;
 
         if (tool == ShipwrightTool.MASTS)
-            return EngineSetting.SHIPWRIGHT_INK_MAST;
+            return ShipwrightSetting.SHIPWRIGHT_INK_MAST;
 
-        if (option == EngineSetting.SHIPWRIGHT_ITEM_HELM || option == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN
-                || option == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE)
-            return EngineSetting.SHIPWRIGHT_INK_FITTING;
+        if (option == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM || option == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN
+                || option == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
+            return ShipwrightSetting.SHIPWRIGHT_INK_FITTING;
 
         if (option == ShipDrive.ENVELOPE.toItem())
-            return EngineSetting.SHIPWRIGHT_INK_ENVELOPE;
+            return ShipwrightSetting.SHIPWRIGHT_INK_ENVELOPE;
 
         if (ShipDrive.ofItem(option) != null)
-            return EngineSetting.SHIPWRIGHT_INK_DRIVE;
+            return ShipwrightSetting.SHIPWRIGHT_INK_DRIVE;
 
-        if (option == shipwrightManager.findItemIndex(EngineSetting.SHIP_CANNON_FURNISHING))
-            return EngineSetting.SHIPWRIGHT_INK_CANNON;
+        if (option == shipwrightManager.findItemIndex(ShipwrightSetting.SHIP_CANNON_FURNISHING))
+            return ShipwrightSetting.SHIPWRIGHT_INK_CANNON;
 
-        return EngineSetting.SHIPWRIGHT_INK_FURNITURE;
+        return ShipwrightSetting.SHIPWRIGHT_INK_FURNITURE;
     }
 
-    // A stair's run, every step a shade darker as it climbs and a tread line at its foot end, its head edge marked
-    private void drawStair(ShipwrightSessionInstance session, ShipPickStruct footprint, int spin, boolean ghost,
+    private void drawStair(ShipwrightSessionInstance shipwrightSessionInstance, ShipPickStruct footprintShipPickStruct,
+            int spin, boolean ghost,
             int ghostColor) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
         int stepX = ShipCellUtility.stepX(spin);
         int stepZ = ShipCellUtility.stepZ(spin);
-        int run = Math.max(1, EngineSetting.SHIP_DECK_HEIGHT - 1);
+        int run = Math.max(1, ShipwrightSetting.SHIP_DECK_HEIGHT - 1);
 
-        for (int z = footprint.getMinZ(); z < footprint.getMaxZ(); z++)
-            for (int x = footprint.getMinX(); x < footprint.getMaxX(); x++) {
+        for (int z = footprintShipPickStruct.getMinZ(); z < footprintShipPickStruct.getMaxZ(); z++)
+            for (int x = footprintShipPickStruct.getMinX(); x < footprintShipPickStruct.getMaxX(); x++) {
 
-                int step = stepX > 0 ? x - footprint.getMinX()
-                        : stepX < 0 ? footprint.getMaxX() - 1 - x
-                                : stepZ > 0 ? z - footprint.getMinZ() : footprint.getMaxZ() - 1 - z;
-                int color = ghost ? ghostColor : blendInk(EngineSetting.SHIPWRIGHT_INK_STAIR_LOW,
-                        EngineSetting.SHIPWRIGHT_INK_STAIR_HIGH, (float) step / run);
-                int texelX = (EngineSetting.SHIP_AFT_MARGIN + x) * scale;
+                int step = stepX > 0 ? x - footprintShipPickStruct.getMinX()
+                        : stepX < 0 ? footprintShipPickStruct.getMaxX() - 1 - x
+                                : stepZ > 0 ? z - footprintShipPickStruct.getMinZ()
+                                        : footprintShipPickStruct.getMaxZ() - 1 - z;
+                int color = ghost ? ghostColor : blendInk(ShipwrightSetting.SHIPWRIGHT_INK_STAIR_LOW,
+                        ShipwrightSetting.SHIPWRIGHT_INK_STAIR_HIGH, (float) step / run);
+                int texelX = (ShipwrightSetting.SHIP_AFT_MARGIN + x) * scale;
                 int texelZ = z * scale;
 
-                fillPlan(session, texelX, texelZ, texelX + scale, texelZ + scale, color);
+                fillPlan(shipwrightSessionInstance, texelX, texelZ, texelX + scale, texelZ + scale, color);
 
                 int treadX = stepX > 0 ? texelX : stepX < 0 ? texelX + scale - 1 : texelX;
                 int treadZ = stepZ > 0 ? texelZ : stepZ < 0 ? texelZ + scale - 1 : texelZ;
 
-                fillPlan(session, treadX, treadZ, stepX != 0 ? treadX + 1 : texelX + scale,
-                        stepZ != 0 ? treadZ + 1 : texelZ + scale, EngineSetting.SHIPWRIGHT_INK_TREAD);
+                fillPlan(shipwrightSessionInstance, treadX, treadZ, stepX != 0 ? treadX + 1 : texelX + scale,
+                        stepZ != 0 ? treadZ + 1 : texelZ + scale, ShipwrightSetting.SHIPWRIGHT_INK_TREAD);
             }
 
-        edgeFootprint(session, footprint, spin, EngineSetting.SHIPWRIGHT_INK_FACING);
+        edgeFootprint(shipwrightSessionInstance, footprintShipPickStruct, spin,
+                ShipwrightSetting.SHIPWRIGHT_INK_FACING);
     }
 
-    // A ladder's two rails along the way it climbs, and a rung across them every other texel
-    private void drawLadder(ShipwrightSessionInstance session, ShipPickStruct footprint, int spin, int color) {
+    private void drawLadder(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int spin,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int minX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale;
-        int minZ = footprint.getMinZ() * scale;
-        int maxX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale;
-        int maxZ = footprint.getMaxZ() * scale;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int minX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale;
+        int minZ = footprintShipPickStruct.getMinZ() * scale;
+        int maxX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale;
+        int maxZ = footprintShipPickStruct.getMaxZ() * scale;
         boolean alongX = ShipCellUtility.stepX(spin) != 0;
-        int rung = EngineSetting.SHIPWRIGHT_INK_RUNG;
+        int rung = ShipwrightSetting.SHIPWRIGHT_INK_RUNG;
 
-        fillPlan(session, minX, minZ, maxX, maxZ, color);
+        fillPlan(shipwrightSessionInstance, minX, minZ, maxX, maxZ, color);
 
         if (alongX) {
 
-            fillPlan(session, minX, minZ, maxX, minZ + 1, rung);
-            fillPlan(session, minX, maxZ - 1, maxX, maxZ, rung);
+            fillPlan(shipwrightSessionInstance, minX, minZ, maxX, minZ + 1, rung);
+            fillPlan(shipwrightSessionInstance, minX, maxZ - 1, maxX, maxZ, rung);
 
-            for (int x = minX + 1; x < maxX; x += 2)
-                fillPlan(session, x, minZ, x + 1, maxZ, rung);
+            for (int x = minX + 1; x < maxX; x += ShipwrightSetting.SHIPWRIGHT_INK_RUNG_PITCH)
+                fillPlan(shipwrightSessionInstance, x, minZ, x + 1, maxZ, rung);
 
             return;
         }
 
-        fillPlan(session, minX, minZ, minX + 1, maxZ, rung);
-        fillPlan(session, maxX - 1, minZ, maxX, maxZ, rung);
+        fillPlan(shipwrightSessionInstance, minX, minZ, minX + 1, maxZ, rung);
+        fillPlan(shipwrightSessionInstance, maxX - 1, minZ, maxX, maxZ, rung);
 
-        for (int z = minZ + 1; z < maxZ; z += 2)
-            fillPlan(session, minX, z, maxX, z + 1, rung);
+        for (int z = minZ + 1; z < maxZ; z += ShipwrightSetting.SHIPWRIGHT_INK_RUNG_PITCH)
+            fillPlan(shipwrightSessionInstance, minX, z, maxX, z + 1, rung);
     }
 
-    // A grating of bars every other texel, its hinge edge drawn heavy
-    private void drawGrating(ShipwrightSessionInstance session, ShipPickStruct footprint, int hinge, int color) {
+    private void drawGrating(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int hinge,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int minX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale;
-        int minZ = footprint.getMinZ() * scale;
-        int maxX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale;
-        int maxZ = footprint.getMaxZ() * scale;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int minX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale;
+        int minZ = footprintShipPickStruct.getMinZ() * scale;
+        int maxX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale;
+        int maxZ = footprintShipPickStruct.getMaxZ() * scale;
 
-        fillPlan(session, minX, minZ, maxX, maxZ, color);
+        fillPlan(shipwrightSessionInstance, minX, minZ, maxX, maxZ, color);
 
-        for (int x = minX; x < maxX; x += 2)
-            fillPlan(session, x, minZ, x + 1, maxZ, EngineSetting.SHIPWRIGHT_INK_GRATING);
+        for (int x = minX; x < maxX; x += ShipwrightSetting.SHIPWRIGHT_INK_GRATING_PITCH)
+            fillPlan(shipwrightSessionInstance, x, minZ, x + 1, maxZ, ShipwrightSetting.SHIPWRIGHT_INK_GRATING);
 
-        for (int z = minZ; z < maxZ; z += 2)
-            fillPlan(session, minX, z, maxX, z + 1, EngineSetting.SHIPWRIGHT_INK_GRATING);
+        for (int z = minZ; z < maxZ; z += ShipwrightSetting.SHIPWRIGHT_INK_GRATING_PITCH)
+            fillPlan(shipwrightSessionInstance, minX, z, maxX, z + 1, ShipwrightSetting.SHIPWRIGHT_INK_GRATING);
 
-        edgeFootprint(session, footprint, hinge, EngineSetting.SHIPWRIGHT_INK_HINGE);
+        edgeFootprint(shipwrightSessionInstance, footprintShipPickStruct, hinge,
+                ShipwrightSetting.SHIPWRIGHT_INK_HINGE);
     }
 
     // Footprints \\
 
-    private void fillFootprint(ShipwrightSessionInstance session, ShipPickStruct footprint, int color) {
+    private void fillFootprint(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
 
-        fillPlan(session,
-                (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale, footprint.getMinZ() * scale,
-                (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale, footprint.getMaxZ() * scale, color);
+        fillPlan(shipwrightSessionInstance,
+                (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale,
+                footprintShipPickStruct.getMinZ() * scale,
+                (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale,
+                footprintShipPickStruct.getMaxZ() * scale, color);
     }
 
-    // The texels just inside a footprint's rim
-    private void outlineFootprint(ShipwrightSessionInstance session, ShipPickStruct footprint, int color) {
+    private void outlineFootprint(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int minX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale;
-        int minZ = footprint.getMinZ() * scale;
-        int maxX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale;
-        int maxZ = footprint.getMaxZ() * scale;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int minX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale;
+        int minZ = footprintShipPickStruct.getMinZ() * scale;
+        int maxX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale;
+        int maxZ = footprintShipPickStruct.getMaxZ() * scale;
 
-        fillPlan(session, minX, minZ, maxX, minZ + 1, color);
-        fillPlan(session, minX, maxZ - 1, maxX, maxZ, color);
-        fillPlan(session, minX, minZ, minX + 1, maxZ, color);
-        fillPlan(session, maxX - 1, minZ, maxX, maxZ, color);
+        fillPlan(shipwrightSessionInstance, minX, minZ, maxX, minZ + 1, color);
+        fillPlan(shipwrightSessionInstance, minX, maxZ - 1, maxX, maxZ, color);
+        fillPlan(shipwrightSessionInstance, minX, minZ, minX + 1, maxZ, color);
+        fillPlan(shipwrightSessionInstance, maxX - 1, minZ, maxX, maxZ, color);
     }
 
-    // The rim of a footprint on the side a quarter turn faces, a texel deep
-    private void edgeFootprint(ShipwrightSessionInstance session, ShipPickStruct footprint, int spin, int color) {
+    private void edgeFootprint(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int spin,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int minX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale;
-        int minZ = footprint.getMinZ() * scale;
-        int maxX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale;
-        int maxZ = footprint.getMaxZ() * scale;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int minX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale;
+        int minZ = footprintShipPickStruct.getMinZ() * scale;
+        int maxX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale;
+        int maxZ = footprintShipPickStruct.getMaxZ() * scale;
         int stepX = ShipCellUtility.stepX(spin);
         int stepZ = ShipCellUtility.stepZ(spin);
 
-        fillPlan(session,
+        fillPlan(shipwrightSessionInstance,
                 stepX > 0 ? maxX - 1 : minX, stepZ > 0 ? maxZ - 1 : minZ,
                 stepX < 0 ? minX + 1 : maxX, stepZ < 0 ? minZ + 1 : maxZ, color);
     }
 
-    // A cross through the middle of a footprint, a texel wide
-    private void crossFootprint(ShipwrightSessionInstance session, ShipPickStruct footprint, int color) {
+    private void crossFootprint(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipPickStruct footprintShipPickStruct,
+            int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int minX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMinX()) * scale;
-        int minZ = footprint.getMinZ() * scale;
-        int maxX = (EngineSetting.SHIP_AFT_MARGIN + footprint.getMaxX()) * scale;
-        int maxZ = footprint.getMaxZ() * scale;
-        int middleX = (minX + maxX) / 2;
-        int middleZ = (minZ + maxZ) / 2;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int minX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMinX()) * scale;
+        int minZ = footprintShipPickStruct.getMinZ() * scale;
+        int maxX = (ShipwrightSetting.SHIP_AFT_MARGIN + footprintShipPickStruct.getMaxX()) * scale;
+        int maxZ = footprintShipPickStruct.getMaxZ() * scale;
+        int middleX = (minX + maxX) / EngineSetting.HALVES_PER_WHOLE;
+        int middleZ = (minZ + maxZ) / EngineSetting.HALVES_PER_WHOLE;
 
-        fillPlan(session, middleX, minZ, middleX + 1, maxZ, color);
-        fillPlan(session, minX, middleZ, maxX, middleZ + 1, color);
+        fillPlan(shipwrightSessionInstance, middleX, minZ, middleX + 1, maxZ, color);
+        fillPlan(shipwrightSessionInstance, minX, middleZ, maxX, middleZ + 1, color);
     }
 
-    // A colour between two, a share of the way from the first to the second
     private static int blendInk(int from, int to, float share) {
 
         int blended = 0;
 
         for (int shift = 0; shift < Integer.SIZE; shift += Byte.SIZE) {
 
-            int a = (from >>> shift) & 0xFF;
-            int b = (to >>> shift) & 0xFF;
+            int a = (from >>> shift) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+            int b = (to >>> shift) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
 
             blended |= Math.round(a + (b - a) * share) << shift;
         }
@@ -619,14 +661,13 @@ class ShipwrightDraftBranch extends BranchPackage {
 
     // Views \\
 
-    // Every part and the cargo from starboard and from above, at the finest scale both fit
-    void drawViews(ShipwrightSessionInstance session) {
+    void drawViews(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipLayoutStruct layout = session.getLayout();
-        ObjectArrayList<VehiclePartStruct> parts = layout.getParts();
-        int maxX = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
-        int maxY = EngineSetting.SHIP_OCTANT_SUB_VOXELS;
-        int maxZ = EngineSetting.SHIP_SHEET_BREADTH * EngineSetting.SHIP_OCTANT_SUB_VOXELS;
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
+        int maxX = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int maxY = ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
+        int maxZ = ShipwrightSetting.SHIP_SHEET_BREADTH * ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
 
         for (int i = 0; i < parts.size(); i++) {
             maxX = Math.max(maxX, parts.get(i).getMaxX());
@@ -634,35 +675,36 @@ class ShipwrightDraftBranch extends BranchPackage {
             maxZ = Math.max(maxZ, parts.get(i).getMaxZ());
         }
 
-        int scale = Math.max(EngineSetting.SHIPWRIGHT_VIEW_SUB_VOXELS, Math.max(
-                ceilDivide(maxX, EngineSetting.SHIPWRIGHT_SIDE_TEXELS_X),
-                Math.max(ceilDivide(maxY, EngineSetting.SHIPWRIGHT_SIDE_TEXELS_Y),
-                        ceilDivide(maxZ, EngineSetting.SHIPWRIGHT_TOP_TEXELS_Y))));
+        int scale = Math.max(ShipwrightSetting.SHIPWRIGHT_VIEW_SUB_VOXELS, Math.max(
+                ceilDivide(maxX, ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_X),
+                Math.max(ceilDivide(maxY, ShipwrightSetting.SHIPWRIGHT_SIDE_TEXELS_Y),
+                        ceilDivide(maxZ, ShipwrightSetting.SHIPWRIGHT_TOP_TEXELS_Y))));
         int width = ceilDivide(maxX, scale);
         int sideHeight = ceilDivide(maxY, scale);
         int topHeight = ceilDivide(maxZ, scale);
 
-        session.setViewSizes(width, sideHeight, width, topHeight);
+        shipwrightSessionInstance.setViewSizes(width, sideHeight, width, topHeight);
 
-        drawSide(session, layout, scale, width, sideHeight, maxZ);
-        drawTop(session, layout, scale, width, topHeight, maxY, maxZ);
+        drawSide(shipwrightSessionInstance, shipLayoutStruct, scale, width, sideHeight, maxZ);
+        drawTop(shipwrightSessionInstance, shipLayoutStruct, scale, width, topHeight, maxY, maxZ);
     }
 
-    private void drawSide(ShipwrightSessionInstance session, ShipLayoutStruct layout, int scale, int width,
+    private void drawSide(ShipwrightSessionInstance shipwrightSessionInstance, ShipLayoutStruct shipLayoutStruct,
+            int scale, int width,
             int height, int maxZ) {
 
-        byte[] pixels = session.getSidePixels();
-        int waterline = layout.isAfloat()
-                ? Math.round(layout.getDraft() * EngineSetting.SUB_VOXEL_RESOLUTION / scale) : 0;
+        byte[] pixels = shipwrightSessionInstance.getSidePixels();
+        int waterline = shipLayoutStruct.isAfloat()
+                ? Math.round(shipLayoutStruct.getDraft() * EngineSetting.SUB_VOXEL_RESOLUTION / scale) : 0;
 
         Arrays.fill(pixels, 0, width * height * EngineSetting.COLOR_CHANNEL_COUNT, (byte) 0);
         Arrays.fill(depthScratch, 0, width * height, Integer.MIN_VALUE);
 
         for (int v = 0; v < Math.min(waterline, height); v++)
             for (int u = 0; u < width; u++)
-                writePixel(pixels, width, u, v, EngineSetting.SHIPWRIGHT_COLOR_SEA);
+                writePixel(pixels, width, u, v, ShipwrightSetting.SHIPWRIGHT_COLOR_SEA);
 
-        ObjectArrayList<VehiclePartStruct> parts = layout.getParts();
+        ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
 
         for (int i = 0; i < parts.size(); i++)
             if (parts.get(i).getRole() == VehiclePartRole.SAIL)
@@ -670,116 +712,123 @@ class ShipwrightDraftBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
-            int color = resolveMaterialColor(part.getTextureName());
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
+            int color = resolveMaterialColor(vehiclePartStruct.getTextureName());
 
-            for (int box = 0; box < part.getBoxCount(); box++)
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Z),
-                        shadeColor(color, part.getBoxBound(box, EngineSetting.BOX_MAX_Z), maxZ));
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z),
+                        shadeColor(color, vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z), maxZ));
 
-            drawQuads(pixels, width, height, scale, part, false, maxZ, shadeColor(color, part.getMaxZ(), maxZ));
+            drawQuads(pixels, width, height, scale, vehiclePartStruct, false, maxZ,
+                    shadeColor(color, vehiclePartStruct.getMaxZ(), maxZ));
         }
 
-        for (int slot = 0; slot < layout.getCargoCount(); slot++)
+        for (int slot = 0; slot < shipLayoutStruct.getCargoCount(); slot++)
             fillBox(pixels, width, height, scale,
-                    layout.getCargoBound(slot, EngineSetting.BOX_MIN_X),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MIN_Y),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MAX_X),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MAX_Y),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MAX_Z),
-                    shadeColor(EngineSetting.SHIPWRIGHT_COLOR_CARGO,
-                            layout.getCargoBound(slot, EngineSetting.BOX_MAX_Z), maxZ));
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MIN_X),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MIN_Y),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_X),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Y),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Z),
+                    shadeColor(ShipwrightSetting.SHIPWRIGHT_COLOR_CARGO,
+                            shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Z), maxZ));
 
         if (waterline > 0 && waterline < height)
             for (int u = 0; u < width; u++)
-                writePixel(pixels, width, u, waterline, EngineSetting.SHIPWRIGHT_COLOR_WATERLINE);
+                writePixel(pixels, width, u, waterline, ShipwrightSetting.SHIPWRIGHT_COLOR_WATERLINE);
     }
 
-    private void drawTop(ShipwrightSessionInstance session, ShipLayoutStruct layout, int scale, int width,
+    private void drawTop(ShipwrightSessionInstance shipwrightSessionInstance, ShipLayoutStruct shipLayoutStruct,
+            int scale, int width,
             int height, int maxY, int maxZ) {
 
-        byte[] pixels = session.getTopPixels();
+        byte[] pixels = shipwrightSessionInstance.getTopPixels();
 
         Arrays.fill(pixels, 0, width * height * EngineSetting.COLOR_CHANNEL_COUNT, (byte) 0);
         Arrays.fill(depthScratch, 0, width * height, Integer.MIN_VALUE);
 
-        ObjectArrayList<VehiclePartStruct> parts = layout.getParts();
+        ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
-            int color = resolveMaterialColor(part.getTextureName());
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
+            int color = resolveMaterialColor(vehiclePartStruct.getTextureName());
 
-            for (int box = 0; box < part.getBoxCount(); box++)
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 fillBox(pixels, width, height, scale,
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_X),
-                        maxZ - part.getBoxBound(box, EngineSetting.BOX_MAX_Z),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_X),
-                        maxZ - part.getBoxBound(box, EngineSetting.BOX_MIN_Z),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Y),
-                        shadeColor(color, part.getBoxBound(box, EngineSetting.BOX_MAX_Y), maxY));
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X),
+                        maxZ - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X),
+                        maxZ - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y),
+                        shadeColor(color, vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y), maxY));
 
-            drawQuads(pixels, width, height, scale, part, true, maxZ, shadeColor(color, part.getMaxY(), maxY));
+            drawQuads(pixels, width, height, scale, vehiclePartStruct, true, maxZ,
+                    shadeColor(color, vehiclePartStruct.getMaxY(), maxY));
         }
 
-        for (int slot = 0; slot < layout.getCargoCount(); slot++)
+        for (int slot = 0; slot < shipLayoutStruct.getCargoCount(); slot++)
             fillBox(pixels, width, height, scale,
-                    layout.getCargoBound(slot, EngineSetting.BOX_MIN_X),
-                    maxZ - layout.getCargoBound(slot, EngineSetting.BOX_MAX_Z),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MAX_X),
-                    maxZ - layout.getCargoBound(slot, EngineSetting.BOX_MIN_Z),
-                    layout.getCargoBound(slot, EngineSetting.BOX_MAX_Y),
-                    shadeColor(EngineSetting.SHIPWRIGHT_COLOR_CARGO,
-                            layout.getCargoBound(slot, EngineSetting.BOX_MAX_Y), maxY));
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MIN_X),
+                    maxZ - shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Z),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_X),
+                    maxZ - shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MIN_Z),
+                    shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Y),
+                    shadeColor(ShipwrightSetting.SHIPWRIGHT_COLOR_CARGO,
+                            shipLayoutStruct.getCargoBound(slot, EngineSetting.BOX_MAX_Y), maxY));
     }
 
-    // A sail's canvas laid out fore and aft about its mast at a share of its breadth, behind every spar, so the
-    // side view shows the sail plan
-    private void drawSailPlan(byte[] pixels, int width, int height, int scale, VehiclePartStruct sail) {
+    private void drawSailPlan(
+            byte[] pixels,
+            int width,
+            int height,
+            int scale,
+            VehiclePartStruct sailVehiclePartStruct) {
 
-        int middle = (sail.getMinX() + sail.getMaxX()) / 2;
-        int half = Math.round((sail.getMaxZ() - sail.getMinZ()) * 0.5f * EngineSetting.SHIPWRIGHT_SAIL_PLAN_SHARE);
+        int middle = (sailVehiclePartStruct.getMinX() + sailVehiclePartStruct.getMaxX())
+                / EngineSetting.HALVES_PER_WHOLE;
+        int half = Math.round((sailVehiclePartStruct.getMaxZ() - sailVehiclePartStruct.getMinZ()) * EngineSetting.HALF
+                * ShipwrightSetting.SHIPWRIGHT_SAIL_PLAN_SHARE);
 
-        fillBox(pixels, width, height, scale, middle - half, sail.getMinY(), middle + half, sail.getMaxY(),
-                Integer.MIN_VALUE + 1, EngineSetting.SHIPWRIGHT_COLOR_SAIL_PLAN);
+        fillBox(pixels, width, height, scale, middle - half, sailVehiclePartStruct.getMinY(), middle + half,
+                sailVehiclePartStruct.getMaxY(),
+                Integer.MIN_VALUE + 1, ShipwrightSetting.SHIPWRIGHT_COLOR_SAIL_PLAN);
     }
 
-    // Every rope quad of a part as the four edges it is drawn between, seen from starboard or from above
     private void drawQuads(
             byte[] pixels,
             int width,
             int height,
             int scale,
-            VehiclePartStruct part,
+            VehiclePartStruct vehiclePartStruct,
             boolean fromAbove,
             int maxZ,
             int color) {
 
-        int depth = fromAbove ? part.getMaxY() : part.getMaxZ();
+        int depth = fromAbove ? vehiclePartStruct.getMaxY() : vehiclePartStruct.getMaxZ();
 
-        for (int quad = 0; quad < part.getQuadCount(); quad++)
+        for (int quad = 0; quad < vehiclePartStruct.getQuadCount(); quad++)
             for (int corner = 0; corner < RenderSetting.QUAD_VERTEX_COUNT; corner++) {
 
                 int next = (corner + 1) % RenderSetting.QUAD_VERTEX_COUNT;
 
                 drawLine(pixels, width, height, depth, color,
-                        part.getQuadCorner(quad, corner, EngineSetting.AXIS_X) / scale,
-                        resolveViewV(part, quad, corner, fromAbove, maxZ) / scale,
-                        part.getQuadCorner(quad, next, EngineSetting.AXIS_X) / scale,
-                        resolveViewV(part, quad, next, fromAbove, maxZ) / scale);
+                        vehiclePartStruct.getQuadCorner(quad, corner, EngineSetting.AXIS_X) / scale,
+                        resolveViewV(vehiclePartStruct, quad, corner, fromAbove, maxZ) / scale,
+                        vehiclePartStruct.getQuadCorner(quad, next, EngineSetting.AXIS_X) / scale,
+                        resolveViewV(vehiclePartStruct, quad, next, fromAbove, maxZ) / scale);
             }
     }
 
-    // A quad corner's height in the side view, or its breadth from the far side in the top view, in sub-voxels
-    private int resolveViewV(VehiclePartStruct part, int quad, int corner, boolean fromAbove, int maxZ) {
+    private int resolveViewV(VehiclePartStruct vehiclePartStruct, int quad, int corner, boolean fromAbove, int maxZ) {
         return fromAbove
-                ? maxZ - part.getQuadCorner(quad, corner, EngineSetting.AXIS_Z)
-                : part.getQuadCorner(quad, corner, EngineSetting.AXIS_Y);
+                ? maxZ - vehiclePartStruct.getQuadCorner(quad, corner, EngineSetting.AXIS_Z)
+                : vehiclePartStruct.getQuadCorner(quad, corner, EngineSetting.AXIS_Y);
     }
 
     private void drawLine(byte[] pixels, int width, int height, int depth, int color, int u0, int v0, int u1,
@@ -800,7 +849,6 @@ class ShipwrightDraftBranch extends BranchPackage {
         }
     }
 
-    // A box's face toward the viewer, kept wherever it lies nearer than what is drawn
     private void fillBox(
             byte[] pixels,
             int width,
@@ -833,55 +881,62 @@ class ShipwrightDraftBranch extends BranchPackage {
 
     private int resolveMaterialColor(String textureName) {
 
-        for (int i = 0; i < EngineSetting.SHIP_MATERIAL_TEXTURES.length; i++)
-            if (EngineSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
-                return EngineSetting.SHIPWRIGHT_VIEW_COLORS[i];
+        for (int i = 0; i < ShipwrightSetting.SHIP_MATERIAL_TEXTURES.length; i++)
+            if (ShipwrightSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
+                return ShipwrightSetting.SHIPWRIGHT_VIEW_COLORS[i];
 
-        return EngineSetting.SHIPWRIGHT_COLOR_DEFAULT;
+        return ShipwrightSetting.SHIPWRIGHT_COLOR_DEFAULT;
     }
 
-    // A colour darkened toward the far side the farther its face lies from the viewer
     private int shadeColor(int color, int depth, int maxDepth) {
 
-        float shade = Math.max(EngineSetting.SHIPWRIGHT_VIEW_SHADE_FAR, Math.min(1f,
-                EngineSetting.SHIPWRIGHT_VIEW_SHADE_FAR
-                        + (1f - EngineSetting.SHIPWRIGHT_VIEW_SHADE_FAR) * depth / Math.max(1, maxDepth)));
-        int red = Math.round(((color >>> 24) & 0xFF) * shade);
-        int green = Math.round(((color >>> 16) & 0xFF) * shade);
-        int blue = Math.round(((color >>> 8) & 0xFF) * shade);
+        float shade = Math.max(ShipwrightSetting.SHIPWRIGHT_VIEW_SHADE_FAR, Math.min(1f,
+                ShipwrightSetting.SHIPWRIGHT_VIEW_SHADE_FAR
+                        + (1f - ShipwrightSetting.SHIPWRIGHT_VIEW_SHADE_FAR) * depth / Math.max(1, maxDepth)));
+        int red = Math.round(((color >>> EngineSetting.RGBA_RED_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                * shade);
+        int green = Math.round(((color >>> EngineSetting.RGBA_GREEN_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                * shade);
+        int blue = Math.round(((color >>> EngineSetting.RGBA_BLUE_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
+                * shade);
 
-        return (red << 24) | (green << 16) | (blue << 8) | (color & 0xFF);
+        return (red << EngineSetting.RGBA_RED_SHIFT) | (green << EngineSetting.RGBA_GREEN_SHIFT)
+                | (blue << EngineSetting.RGBA_BLUE_SHIFT) | (color & EngineSetting.PACKED_COLOR_CHANNEL_MASK);
     }
 
     // Texels \\
 
-    // Every texel of one octant of the plan, at an octant along the grid and across the full breadth
-    private void fillOctant(ShipwrightSessionInstance session, int x, int z, int color) {
+    private void fillOctant(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, int color) {
 
-        int scale = EngineSetting.SHIPWRIGHT_INK_SCALE;
+        int scale = ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
 
-        fillPlan(session, x * scale, z * scale, (x + 1) * scale, (z + 1) * scale, color);
+        fillPlan(shipwrightSessionInstance, x * scale, z * scale, (x + 1) * scale, (z + 1) * scale, color);
     }
 
-    // Every plan texel of a rectangle, in texels along the grid and across the full breadth, starboard drawn down
-    private void fillPlan(ShipwrightSessionInstance session, int minX, int minZ, int maxX, int maxZ, int color) {
+    private void fillPlan(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            int minX,
+            int minZ,
+            int maxX,
+            int maxZ,
+            int color) {
 
-        int width = session.getSheetWidth() * EngineSetting.SHIPWRIGHT_INK_SCALE;
-        int height = session.getSheetHeight() * EngineSetting.SHIPWRIGHT_INK_SCALE;
+        int width = shipwrightSessionInstance.getSheetWidth() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
+        int height = shipwrightSessionInstance.getSheetHeight() * ShipwrightSetting.SHIPWRIGHT_INK_SCALE;
 
         for (int z = Math.max(0, minZ); z < Math.min(height, maxZ); z++)
             for (int x = Math.max(0, minX); x < Math.min(width, maxX); x++)
-                writePixel(session.getSheetPixels(), width, x, height - 1 - z, color);
+                writePixel(shipwrightSessionInstance.getSheetPixels(), width, x, height - 1 - z, color);
     }
 
     private void writePixel(byte[] pixels, int width, int u, int v, int color) {
 
         int index = (u + v * width) * EngineSetting.COLOR_CHANNEL_COUNT;
 
-        pixels[index] = (byte) (color >>> 24);
-        pixels[index + 1] = (byte) (color >>> 16);
-        pixels[index + 2] = (byte) (color >>> 8);
-        pixels[index + 3] = (byte) color;
+        pixels[index + EngineSetting.RGBA_RED_OFFSET] = (byte) (color >>> EngineSetting.RGBA_RED_SHIFT);
+        pixels[index + EngineSetting.RGBA_GREEN_OFFSET] = (byte) (color >>> EngineSetting.RGBA_GREEN_SHIFT);
+        pixels[index + EngineSetting.RGBA_BLUE_OFFSET] = (byte) (color >>> EngineSetting.RGBA_BLUE_SHIFT);
+        pixels[index + EngineSetting.RGBA_ALPHA_OFFSET] = (byte) color;
     }
 
     // Utility \\

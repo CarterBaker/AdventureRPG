@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.scenariomanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.scenario.ScenarioData;
@@ -20,13 +21,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ScenarioBuilder extends BuilderPackage {
 
     /*
-     * Parses scenario ARPG files and builds ScenarioHandle instances. Each
-     * file lists its scenarios under a "scenarios" array, each named by its
-     * "name" field: the "display_name" and "description" it is shown by, the
-     * being's "listener" name, "profession" and "traits", the level each mood
-     * under "moods" stands at, its "affinity" for the speaker, its "morality"
-     * from -1 to 1, the "relation" the speaker is to it, and the "speaker"
-     * name. Everything but the name is optional. Bootstrap-only.
+     * Parses scenario ARPG files and builds ScenarioHandle instances. Each file lists its scenarios under a "scenarios"
+     * array, each named by its "name" field: the "display_name" and "description" it is shown by, the being's
+     * "listener" name, "profession" and "traits", the level each mood under "moods" stands at, its "affinity" for the
+     * speaker, its "morality" from -1 to 1, the "relation" the speaker is to it, and the "speaker" name. Everything but
+     * the name is optional. Bootstrap-only.
      */
 
     // Internal
@@ -36,10 +35,11 @@ class ScenarioBuilder extends BuilderPackage {
     private RelationManager relationManager;
     private ProfessionManager professionManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.scenarioManager = get(ScenarioManager.class);
         this.traitManager = get(TraitManager.class);
         this.moodManager = get(MoodManager.class);
@@ -52,7 +52,7 @@ class ScenarioBuilder extends BuilderPackage {
     ObjectArrayList<ScenarioHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct scenarioArray = ArpgUtility.validateArray(rootArpg, "scenarios");
+        ArpgArrayStruct scenarioArray = ArpgUtility.validateArray(rootArpg, DialogueSetting.SCENARIO_KEY_SCENARIOS);
         ObjectArrayList<ScenarioHandle> scenarios = new ObjectArrayList<>();
 
         for (int i = 0; i < scenarioArray.size(); i++)
@@ -65,38 +65,47 @@ class ScenarioBuilder extends BuilderPackage {
 
     private ScenarioHandle parseScenario(ArpgObjectStruct scenarioArpg, File arpgFile) {
 
-        String scenarioName = ArpgUtility.validateString(scenarioArpg, "name");
+        String scenarioName = ArpgUtility.validateString(scenarioArpg, DialogueSetting.SCENARIO_KEY_NAME);
         String owner = "Scenario '" + scenarioName + "' in " + arpgFile.getPath();
-        String professionName = ArpgUtility.getString(scenarioArpg, "profession", EngineSetting.DIALOGUE_TEXT_NONE);
-        String relationName = ArpgUtility.getString(scenarioArpg, "relation", EngineSetting.DIALOGUE_TEXT_NONE);
+        String professionName =
+                ArpgUtility
+                .getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_PROFESSION, DialogueSetting.DIALOGUE_TEXT_NONE);
+        String relationName =
+                ArpgUtility
+                .getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_RELATION, DialogueSetting.DIALOGUE_TEXT_NONE);
         short[] traitIDs = ProgressionArpgUtility.parseNames(
-                scenarioArpg, "traits", traitManager::getTraitIDFromTraitName);
+                scenarioArpg, DialogueSetting.SCENARIO_KEY_TRAITS, traitManager::getTraitIDFromTraitName);
 
-        if (traitIDs.length > EngineSetting.DIALOGUE_TRAIT_MAX)
+        if (traitIDs.length > DialogueSetting.DIALOGUE_TRAIT_MAX)
             throwException(owner + " lists " + traitIDs.length + " traits — a being holds no more than "
-                    + EngineSetting.DIALOGUE_TRAIT_MAX + ".");
+                    + DialogueSetting.DIALOGUE_TRAIT_MAX + ".");
 
         ScenarioData scenarioData = new ScenarioData(
                 scenarioName,
                 scenarioManager.registerScenarioName(scenarioName),
                 DialogueFeatureUtility.hashName(scenarioName),
-                ArpgUtility.getString(scenarioArpg, "display_name", scenarioName),
-                ArpgUtility.getString(scenarioArpg, "description", EngineSetting.DIALOGUE_TEXT_NONE),
-                ArpgUtility.getString(scenarioArpg, "listener", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility.getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_DISPLAY_NAME, scenarioName),
+                ArpgUtility
+                .getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_DESCRIPTION, DialogueSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility
+                .getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_LISTENER, DialogueSetting.DIALOGUE_TEXT_NONE),
                 professionName.isEmpty()
                         ? EngineSetting.REGISTRY_RESERVED_ID
                         : professionManager.getProfessionIDFromProfessionName(professionName),
                 traitIDs,
                 ProgressionArpgUtility.parseValueMap(
-                        scenarioArpg, "moods", moodManager::getMoodIDFromMoodName, owner),
-                ArpgUtility.getFloat(scenarioArpg, "affinity", 0f),
-                ArpgUtility.getFloat(scenarioArpg, "morality", 0f),
+                        scenarioArpg, DialogueSetting.SCENARIO_KEY_MOODS, moodManager::getMoodIDFromMoodName, owner),
+                ArpgUtility.getFloat(scenarioArpg, DialogueSetting.SCENARIO_KEY_AFFINITY, 0f),
+                ArpgUtility.getFloat(scenarioArpg, DialogueSetting.SCENARIO_KEY_MORALITY, 0f),
                 relationName.isEmpty()
                         ? EngineSetting.REGISTRY_RESERVED_ID
                         : relationManager.getRelationIDFromRelationName(relationName),
-                ArpgUtility.getString(scenarioArpg, "speaker", EngineSetting.DIALOGUE_SPEAKER_NAME_DEFAULT));
+                ArpgUtility
+                .getString(scenarioArpg, DialogueSetting.SCENARIO_KEY_SPEAKER,
+                DialogueSetting.DIALOGUE_SPEAKER_NAME_DEFAULT));
 
         ScenarioHandle scenarioHandle = create(ScenarioHandle.class);
+
         scenarioHandle.constructor(scenarioData);
 
         return scenarioHandle;

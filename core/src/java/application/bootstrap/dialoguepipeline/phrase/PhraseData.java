@@ -1,14 +1,13 @@
 package application.bootstrap.dialoguepipeline.phrase;
 
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import engine.root.DataPackage;
 
 public class PhraseData extends DataPackage {
 
     /*
-     * Immutable phrase loaded from ARPG: a named piece of speech any line may call
-     * for in braces, and every way it can be said. The seed is the stable number
-     * of its name. Owned by PhraseHandle for the engine lifetime.
+     * Immutable phrase loaded from ARPG: a named piece of speech any line may call for in braces, and every way it can
+     * be said. The seed is the stable number of its name. Owned by PhraseHandle for the engine lifetime.
      */
 
     // Identity

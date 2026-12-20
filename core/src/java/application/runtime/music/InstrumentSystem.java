@@ -5,6 +5,7 @@ import application.bootstrap.entitypipeline.playermanager.PlayerManager;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.performance.PerformanceInstance;
 import application.bootstrap.musicpipeline.util.NoteUtility;
 import application.kernel.inputpipeline.inputmanager.InputManager;
@@ -62,7 +63,7 @@ public class InstrumentSystem extends SystemPackage {
 
         // Performance
         this.performance = create(PerformanceInstance.class);
-        this.instrumentID = EngineSetting.INSTRUMENT_NONE;
+        this.instrumentID = MusicSetting.INSTRUMENT_NONE;
     }
 
     @Override
@@ -169,7 +170,7 @@ public class InstrumentSystem extends SystemPackage {
         EntityInstance player = playerManager.getPlayerForWindow(window.getWindowID());
         short heldInstrumentID = resolveHeldInstrument(player);
 
-        if (heldInstrumentID == EngineSetting.INSTRUMENT_NONE)
+        if (heldInstrumentID == MusicSetting.INSTRUMENT_NONE)
             return;
 
         if (!performance.begin(player, heldInstrumentID)) {
@@ -196,7 +197,7 @@ public class InstrumentSystem extends SystemPackage {
         performance.end();
         playerManager.setPerformingForWindow(window.getWindowID(), false);
         this.playingMenu = menuManager.closeMenu(playingMenu);
-        this.instrumentID = EngineSetting.INSTRUMENT_NONE;
+        this.instrumentID = MusicSetting.INSTRUMENT_NONE;
     }
 
     // Play mode holds while the player stands with the same instrument in hand and no other menu takes the window
@@ -220,7 +221,7 @@ public class InstrumentSystem extends SystemPackage {
 
         return held != null && held.getItemDefinitionHandle().hasInstrument()
                 ? held.getItemDefinitionHandle().getInstrumentID()
-                : EngineSetting.INSTRUMENT_NONE;
+                : MusicSetting.INSTRUMENT_NONE;
     }
 
     // Notice \\
@@ -264,7 +265,7 @@ public class InstrumentSystem extends SystemPackage {
         playingMenu.getEntryPoint(RuntimeSetting.ENTRY_PLAYING_DETAIL).setFontText(String.format(
                 RuntimeSetting.PLAYING_DETAIL_FORMAT,
                 NoteUtility.toNoteName(octavePitch),
-                NoteUtility.toNoteName(octavePitch + EngineSetting.NOTE_SEMITONES_PER_OCTAVE),
+                NoteUtility.toNoteName(octavePitch + MusicSetting.NOTE_SEMITONES_PER_OCTAVE),
                 velocity));
         playingMenu.getEntryPoint(RuntimeSetting.ENTRY_PLAYING_HINT).setFontText(String.format(
                 song ? RuntimeSetting.PLAYING_SONG_FORMAT : RuntimeSetting.PLAYING_HINT_FORMAT,

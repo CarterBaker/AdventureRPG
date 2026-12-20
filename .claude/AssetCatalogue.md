@@ -940,6 +940,8 @@ One line per session that changed this file: the date, what was added or removed
 - 2026-12-19: Render follow-ups (delivery 224). Rewrote `shaders/liquid/includes/OceanSurface.glsl` (reads the baked
   sea noise map), `shaders/includes/OceanData.glsl` and `ubos/OceanData.arpg` (`u_oceanNoiseShape` became the two-value
   `u_oceanNoiseRange`).
+- 2026-12-20: Performance pass (delivery 225). Rewrote `schemas/Shortcuts.arpg` without the `claimed` field, as the
+  shortcut claim feature it set was removed.
 
 ## Textures and Sprites (2626 files)
 

@@ -12,6 +12,7 @@ import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.runtime.EditorSetting;
@@ -103,7 +104,7 @@ public class ImageEditorContext extends ContextPackage
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.TAB_TITLE_IMAGE_EDITOR;
+        return TabSetting.TAB_TITLE_IMAGE_EDITOR;
     }
 
     @Override
@@ -146,7 +147,7 @@ public class ImageEditorContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.TAB_TITLE_IMAGE_EDITOR;
+        return TabSetting.TAB_TITLE_IMAGE_EDITOR;
     }
 
     @Override

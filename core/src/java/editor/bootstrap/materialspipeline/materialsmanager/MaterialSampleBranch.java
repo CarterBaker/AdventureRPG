@@ -14,7 +14,9 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageColorUtility;
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.assets.image.PixmapUtility;
@@ -49,18 +51,18 @@ class MaterialSampleBranch extends BranchPackage {
     // Directory
     private File textureRoot;
 
-    // Maps — per texture one image per map, and per image file its image, each read on first use
+    // Maps
     private Object2ObjectOpenHashMap<String, Pixmap[]> textureName2Maps;
     private Object2ObjectOpenHashMap<String, Pixmap> imagePath2Image;
 
-    // Preview — per map the editor texture the viewer reads and the image it was made from
+    // Preview
     private ImageDocumentInstance[] previewDocuments;
     private Pixmap[] previewSources;
 
     // Scratch
     private ObjectArrayList<String> nameScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -82,6 +84,7 @@ class MaterialSampleBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.textureManager = get(TextureManager.class);
         this.imageManager = get(ImageManager.class);
         this.materialDocumentBranch = get(MaterialDocumentBranch.class);
@@ -89,17 +92,16 @@ class MaterialSampleBranch extends BranchPackage {
 
     // Maps \\
 
-    // The image a map of the material laid is read from: the document's own image, else its texture's map; the
-    // texture chosen's map where there is no document
-    private Pixmap resolveSource(MaterialDocumentStruct document, String textureName, int map) {
+    private Pixmap resolveSource(MaterialDocumentInstance materialDocumentInstance, String textureName, int map) {
 
-        if (document != null && document.hasMapImage(map))
-            return resolveImage(document.getMapImage(map), map);
+        if (materialDocumentInstance != null && materialDocumentInstance.hasMapImage(map))
+            return resolveImage(materialDocumentInstance.getMapImage(map), map);
 
-        return resolveMap(document != null ? document.resolveMapTexture(map) : textureName, map);
+        return resolveMap(materialDocumentInstance != null ? materialDocumentInstance.resolveMapTexture(map)
+                : textureName,
+                map);
     }
 
-    // A map's image of a texture, read the first time it is asked for
     private Pixmap resolveMap(String textureName, int map) {
 
         Pixmap[] maps = textureName2Maps.get(textureName);
@@ -115,21 +117,20 @@ class MaterialSampleBranch extends BranchPackage {
         return maps[map];
     }
 
-    // The image the texture's pack holds for the map, or one texel of the map's default where it holds none
     Pixmap readMap(String textureName, int map) {
 
-        AliasLibraryStruct library = textureManager.getAliasLibrary();
-        AliasStruct alias = library.findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
-        TextureSourceStruct source = TextureBakeUtility.collectTileSource(textureRoot, textureName, library);
+        AliasLibraryStruct aliasLibraryStruct = textureManager.getAliasLibrary();
+        AliasStruct aliasStruct = aliasLibraryStruct.findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
+        TextureSourceStruct textureSourceStruct =
+                TextureBakeUtility.collectTileSource(textureRoot, textureName, aliasLibraryStruct);
 
-        for (int i = 0; i < source.getSourceCount(); i++)
-            if (source.getAlias(i) == alias)
-                return new Pixmap(source.getFile(i));
+        for (int i = 0; i < textureSourceStruct.getSourceCount(); i++)
+            if (textureSourceStruct.getAlias(i) == aliasStruct)
+                return new Pixmap(textureSourceStruct.getFile(i));
 
         return createDefault(map);
     }
 
-    // An image file named for a map, read the first time it is asked for; the map's default while it cannot be read
     private Pixmap resolveImage(String imagePath, int map) {
 
         Pixmap image = imagePath2Image.get(imagePath);
@@ -142,7 +143,6 @@ class MaterialSampleBranch extends BranchPackage {
         return imagePath2Image.get(imagePath);
     }
 
-    // The pixels of an image file; null when it is not there or is not an image
     Pixmap readImage(File file) {
 
         if (!file.isFile())
@@ -157,20 +157,21 @@ class MaterialSampleBranch extends BranchPackage {
 
     private Pixmap createDefault(int map) {
 
-        AliasStruct alias = textureManager.getAliasLibrary().findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
+        AliasStruct aliasStruct =
+                textureManager.getAliasLibrary().findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
         Pixmap blank = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
 
-        blank.drawPixel(0, 0, toRGBA(alias.getAliasColor()));
+        blank.drawPixel(0, 0, toRGBA(aliasStruct.getAliasColor()));
+
         return blank;
     }
 
-    // Every image read for a texture or a file the material laid no longer takes let go
-    void retain(MaterialDocumentStruct document, String textureName) {
+    void retain(MaterialDocumentInstance materialDocumentInstance, String textureName) {
 
         nameScratch.clear();
 
         for (String readName : textureName2Maps.keySet())
-            if (!isTextureTaken(document, textureName, readName))
+            if (!isTextureTaken(materialDocumentInstance, textureName, readName))
                 nameScratch.add(readName);
 
         for (int i = 0; i < nameScratch.size(); i++)
@@ -179,36 +180,38 @@ class MaterialSampleBranch extends BranchPackage {
         nameScratch.clear();
 
         for (String readPath : imagePath2Image.keySet())
-            if (!isImageTaken(document, readPath))
+            if (!isImageTaken(materialDocumentInstance, readPath))
                 nameScratch.add(readPath);
 
         for (int i = 0; i < nameScratch.size(); i++)
             imagePath2Image.remove(nameScratch.get(i)).dispose();
     }
 
-    // Whether the material laid reads any map from the texture: the document's maps, or the texture chosen alone
-    private boolean isTextureTaken(MaterialDocumentStruct document, String textureName, String readName) {
+    private boolean isTextureTaken(
+            MaterialDocumentInstance materialDocumentInstance,
+            String textureName,
+            String readName) {
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             return readName.equals(textureName);
 
         for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
-            if (!document.hasMapImage(m) && document.resolveMapTexture(m).equals(readName))
+            if (!materialDocumentInstance.hasMapImage(m)
+                    && materialDocumentInstance.resolveMapTexture(m).equals(readName))
                 return true;
 
         return false;
     }
 
-    private boolean isImageTaken(MaterialDocumentStruct document, String readPath) {
+    private boolean isImageTaken(MaterialDocumentInstance materialDocumentInstance, String readPath) {
 
-        for (int m = 0; document != null && m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
-            if (document.getMapImage(m).equals(readPath))
+        for (int m = 0; materialDocumentInstance != null && m < EditorSetting.CHARACTER_PAINT_MAP_ALIASES.length; m++)
+            if (materialDocumentInstance.getMapImage(m).equals(readPath))
                 return true;
 
         return false;
     }
 
-    // An image file read again the next time it is asked for, as when it is chosen anew
     void forgetImage(String imagePath) {
 
         Pixmap image = imagePath2Image.remove(imagePath);
@@ -218,7 +221,6 @@ class MaterialSampleBranch extends BranchPackage {
     }
 
     private void release(Pixmap[] maps) {
-
         for (int m = 0; m < maps.length; m++)
             if (maps[m] != null)
                 maps[m].dispose();
@@ -226,15 +228,13 @@ class MaterialSampleBranch extends BranchPackage {
 
     // Sample \\
 
-    // A map's texel where the UV falls, read between texels and repeating, v running up, then shaped by the
-    // parameters; the texture chosen's own where there is no document
-    int sample(MaterialDocumentStruct document, String textureName, int map, float u, float v) {
+    int sample(MaterialDocumentInstance materialDocumentInstance, String textureName, int map, float u, float v) {
 
-        Pixmap image = resolveSource(document, textureName, map);
+        Pixmap image = resolveSource(materialDocumentInstance, textureName, map);
         int width = image.getWidth();
         int height = image.getHeight();
-        float x = (u - (float) Math.floor(u)) * width - 0.5f;
-        float y = ((1f - v) - (float) Math.floor(1f - v)) * height - 0.5f;
+        float x = (u - (float) Math.floor(u)) * width - EngineSetting.CELL_CENTER_OFFSET;
+        float y = ((1f - v) - (float) Math.floor(1f - v)) * height - EngineSetting.CELL_CENTER_OFFSET;
         int x0 = (int) Math.floor(x);
         int y0 = (int) Math.floor(y);
         float fx = x - x0;
@@ -250,16 +250,14 @@ class MaterialSampleBranch extends BranchPackage {
                 fx,
                 true);
 
-        return shape(document, map, ImageColorUtility.mix(top, bottom, fy, true));
+        return shape(materialDocumentInstance, map, ImageColorUtility.mix(top, bottom, fy, true));
     }
 
     // Preview \\
 
-    // The editor texture holding a map's image of the material laid, made again only when that image changes; zero
-    // until its first upload
-    int usePreviewTexture(MaterialDocumentStruct document, String textureName, int map) {
+    int usePreviewTexture(MaterialDocumentInstance materialDocumentInstance, String textureName, int map) {
 
-        Pixmap source = resolveSource(document, textureName, map);
+        Pixmap source = resolveSource(materialDocumentInstance, textureName, map);
 
         if (source != previewSources[map])
             showPreview(map, source);
@@ -267,10 +265,9 @@ class MaterialSampleBranch extends BranchPackage {
         return imageManager.useTexture(previewDocuments[map]);
     }
 
-    // The map's editor texture made again from a copy of its image, the old one let go
     private void showPreview(int map, Pixmap source) {
 
-        String imageName = EditorSetting.MATERIALS_PREVIEW_IMAGE_PREFIX
+        String imageName = MaterialsSetting.MATERIALS_PREVIEW_IMAGE_PREFIX
                 + EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map];
         Pixmap copy = new Pixmap(source.getWidth(), source.getHeight(), Pixmap.Format.RGBA8888);
 
@@ -288,39 +285,39 @@ class MaterialSampleBranch extends BranchPackage {
 
     // Parameters \\
 
-    // A texel shaped by the parameters the map takes
-    private int shape(MaterialDocumentStruct document, int map, int texel) {
+    private int shape(MaterialDocumentInstance materialDocumentInstance, int map, int texel) {
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             return texel;
 
         return switch (map) {
-            case EditorSetting.MATERIALS_MAP_ALBEDO -> colour(document, texel);
-            case EditorSetting.MATERIALS_MAP_NORMAL -> steepen(texel, document.getParameter(
-                    EditorSetting.MATERIALS_PARAMETER_NORMAL_STRENGTH));
-            case EditorSetting.MATERIALS_MAP_ROUGHNESS -> shift(texel, document.getParameter(
-                    EditorSetting.MATERIALS_PARAMETER_ROUGHNESS));
-            case EditorSetting.MATERIALS_MAP_METALLIC -> shift(texel, document.getParameter(
-                    EditorSetting.MATERIALS_PARAMETER_METALLIC));
+            case MaterialsSetting.MATERIALS_MAP_ALBEDO -> colour(materialDocumentInstance, texel);
+            case MaterialsSetting.MATERIALS_MAP_NORMAL -> steepen(texel, materialDocumentInstance.getParameter(
+                    MaterialsSetting.MATERIALS_PARAMETER_NORMAL_STRENGTH));
+            case MaterialsSetting.MATERIALS_MAP_ROUGHNESS -> shift(texel, materialDocumentInstance.getParameter(
+                    MaterialsSetting.MATERIALS_PARAMETER_ROUGHNESS));
+            case MaterialsSetting.MATERIALS_MAP_METALLIC -> shift(texel, materialDocumentInstance.getParameter(
+                    MaterialsSetting.MATERIALS_PARAMETER_METALLIC));
             default -> texel;
         };
     }
 
-    // The albedo multiplied by the base colour, its alpha kept
-    private int colour(MaterialDocumentStruct document, int texel) {
+    private int colour(MaterialDocumentInstance materialDocumentInstance, int texel) {
         return toRGBA(
-                ImageColorUtility.toChannel(texel, 0) * document.getParameter(EditorSetting.MATERIALS_PARAMETER_RED),
-                ImageColorUtility.toChannel(texel, 1) * document.getParameter(EditorSetting.MATERIALS_PARAMETER_GREEN),
-                ImageColorUtility.toChannel(texel, 2) * document.getParameter(EditorSetting.MATERIALS_PARAMETER_BLUE),
-                ImageColorUtility.toChannel(texel, 3));
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_RED_OFFSET)
+                * materialDocumentInstance.getParameter(MaterialsSetting.MATERIALS_PARAMETER_RED),
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_GREEN_OFFSET)
+                * materialDocumentInstance.getParameter(MaterialsSetting.MATERIALS_PARAMETER_GREEN),
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_BLUE_OFFSET)
+                * materialDocumentInstance.getParameter(MaterialsSetting.MATERIALS_PARAMETER_BLUE),
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_ALPHA_OFFSET));
     }
 
-    // A tangent-space normal's slope scaled by the strength, made whole again
     private int steepen(int texel, float strength) {
 
-        float nx = decodeNormal(texel, 0) * strength;
-        float ny = decodeNormal(texel, 1) * strength;
-        float nz = decodeNormal(texel, 2);
+        float nx = decodeNormal(texel, EngineSetting.AXIS_X) * strength;
+        float ny = decodeNormal(texel, EngineSetting.AXIS_Y) * strength;
+        float nz = decodeNormal(texel, EngineSetting.AXIS_Z);
         float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         float scale = length > EngineSetting.DIVISION_EPSILON ? 1f / length : 0f;
 
@@ -328,39 +325,37 @@ class MaterialSampleBranch extends BranchPackage {
                 encodeNormal(nx * scale),
                 encodeNormal(ny * scale),
                 encodeNormal(nz * scale),
-                ImageColorUtility.toChannel(texel, 3));
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_ALPHA_OFFSET));
     }
 
     private float decodeNormal(int texel, int channel) {
         return ImageColorUtility.toChannel(texel, channel) / EngineSetting.COLOR_CHANNEL_BYTE_MAX
-                / EditorSetting.MATERIALS_NORMAL_MIDDLE - 1f;
+                / MaterialsSetting.MATERIALS_NORMAL_MIDDLE - 1f;
     }
 
     private float encodeNormal(float value) {
-        return (value + 1f) * EditorSetting.MATERIALS_NORMAL_MIDDLE * EngineSetting.COLOR_CHANNEL_BYTE_MAX;
+        return (value + 1f) * MaterialsSetting.MATERIALS_NORMAL_MIDDLE * EngineSetting.COLOR_CHANNEL_BYTE_MAX;
     }
 
-    // Every colour channel moved by the offset, a share of the whole range
     private int shift(int texel, float offset) {
 
         float moved = offset * EngineSetting.COLOR_CHANNEL_BYTE_MAX;
 
         return toRGBA(
-                ImageColorUtility.toChannel(texel, 0) + moved,
-                ImageColorUtility.toChannel(texel, 1) + moved,
-                ImageColorUtility.toChannel(texel, 2) + moved,
-                ImageColorUtility.toChannel(texel, 3));
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_RED_OFFSET) + moved,
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_GREEN_OFFSET) + moved,
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_BLUE_OFFSET) + moved,
+                ImageColorUtility.toChannel(texel, EngineSetting.RGBA_ALPHA_OFFSET));
     }
 
     // Export \\
 
-    // Every map of the material written once across the base texture's size, named for the material and the map's
-    // suffix; how many were written, or -1 when one could not be
-    int export(MaterialDocumentStruct document, File folder, String stem) {
+    int export(MaterialDocumentInstance materialDocumentInstance, File folder, String stem) {
 
-        TextureHandle baseHandle = textureManager.getTextureHandleFromTextureName(document.getBaseTexture());
-        int width = baseHandle.getTileWidth();
-        int height = baseHandle.getTileHeight();
+        TextureHandle baseTextureHandle =
+                textureManager.getTextureHandleFromTextureName(materialDocumentInstance.getBaseTexture());
+        int width = baseTextureHandle.getTileWidth();
+        int height = baseTextureHandle.getTileHeight();
         Pixmap image = new Pixmap(width, height, Pixmap.Format.RGBA8888);
         int written = 0;
 
@@ -371,14 +366,15 @@ class MaterialSampleBranch extends BranchPackage {
             for (int y = 0; y < height; y++)
                 for (int x = 0; x < width; x++)
                     image.drawPixel(x, y, sample(
-                            document,
-                            document.getBaseTexture(),
+                            materialDocumentInstance,
+                            materialDocumentInstance.getBaseTexture(),
                             m,
-                            (x + 0.5f) / width,
-                            1f - (y + 0.5f) / height));
+                            (x + EngineSetting.CELL_CENTER_OFFSET) / width,
+                            1f - (y + EngineSetting.CELL_CENTER_OFFSET) / height));
 
-            if (!imageManager.writeImage(new File(folder, stem + EditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR
-                    + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[m] + EditorSetting.IMAGE_EXPORT_EXTENSION), image)) {
+            if (!imageManager.writeImage(new File(folder, stem + ImageEditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR
+                    + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[m] + ImageEditorSetting.IMAGE_EXPORT_EXTENSION),
+                            image)) {
                 image.dispose();
                 return EngineSetting.INDEX_NOT_FOUND;
             }
@@ -387,6 +383,7 @@ class MaterialSampleBranch extends BranchPackage {
         }
 
         image.dispose();
+
         return written;
     }
 
@@ -396,9 +393,10 @@ class MaterialSampleBranch extends BranchPackage {
         return toRGBA(color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
     }
 
-    // Four channels, each held to a byte, as RGBA8888
     private static int toRGBA(float red, float green, float blue, float alpha) {
-        return toByte(red) << Byte.SIZE * 3 | toByte(green) << Byte.SIZE * 2 | toByte(blue) << Byte.SIZE
+        return toByte(red) << EngineSetting.RGBA_RED_SHIFT
+                | toByte(green) << EngineSetting.RGBA_GREEN_SHIFT
+                | toByte(blue) << EngineSetting.RGBA_BLUE_SHIFT
                 | toByte(alpha);
     }
 

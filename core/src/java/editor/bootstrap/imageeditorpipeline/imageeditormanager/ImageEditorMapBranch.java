@@ -1,12 +1,12 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.imageeditorpipeline.util.MapRowUtility;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 
@@ -27,10 +27,11 @@ class ImageEditorMapBranch extends BranchPackage {
     private ImageEditorLayerBranch imageEditorLayerBranch;
     private ImageManager imageManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.imageEditorManager = get(ImageEditorManager.class);
         this.imageEditorLayerBranch = get(ImageEditorLayerBranch.class);
         this.imageManager = get(ImageManager.class);
@@ -38,106 +39,108 @@ class ImageEditorMapBranch extends BranchPackage {
 
     // Open \\
 
-    ImageDocumentInstance openMap(ImageProjectInstance project, ImageMap map, Pixmap pixmap) {
+    ImageDocumentInstance openMap(ImageProjectInstance imageProjectInstance, ImageMap map, Pixmap pixmap) {
 
-        ImageDocumentInstance document = imageManager.openImage(
-                imageEditorLayerBranch.toDocumentName(project, map.name()),
-                project.getFile(),
+        ImageDocumentInstance imageDocumentInstance = imageManager.openImage(
+                imageEditorLayerBranch.toDocumentName(imageProjectInstance, map.name()),
+                imageProjectInstance.getFile(),
                 pixmap,
                 false);
 
-        project.setMap(map, document);
-        return document;
+        imageProjectInstance.setMap(map, imageDocumentInstance);
+
+        return imageDocumentInstance;
     }
 
     // Maps \\
 
-    void showMap(ImageProjectInstance project, ImageMap map) {
-        project.setShownMap(map);
+    void showMap(ImageProjectInstance imageProjectInstance, ImageMap map) {
+
+        imageProjectInstance.setShownMap(map);
         imageEditorManager.notifyChanged();
     }
 
-    void setValue(ImageProjectInstance project, MapGenerateOption option, float value) {
-        project.getMapSettings(project.getShownMap())[option.ordinal()] = option.clamp(value);
-        project.markMapsChanged(true);
+    void setValue(ImageProjectInstance imageProjectInstance, MapGenerateOption option, float value) {
+
+        imageProjectInstance.getMapSettings(imageProjectInstance.getShownMap())[option.ordinal()] = option.clamp(value);
+        imageProjectInstance.markMapsChanged(true);
         imageEditorManager.notifyChanged();
     }
 
-    // The map shown worked out of the layers by its settings, made the first time and painted over as one undo step
-    void generate(ImageProjectInstance project) {
+    void generate(ImageProjectInstance imageProjectInstance) {
 
-        ImageMap map = project.getShownMap();
+        ImageMap map = imageProjectInstance.getShownMap();
 
         if (!map.isGenerated()) {
-            imageEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_ALBEDO);
+            imageEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_ALBEDO);
             return;
         }
 
-        int width = project.getWidth();
-        int[] pixels = new int[width * project.getHeight()];
-        ImageDocumentInstance document = project.getMap(map);
+        int width = imageProjectInstance.getWidth();
+        int[] pixels = new int[width * imageProjectInstance.getHeight()];
+        ImageDocumentInstance imageDocumentInstance = imageProjectInstance.getMap(map);
 
-        imageManager.generateMap(map, project.getStack().getComposite(), project.getMapSettings(map), pixels);
+        imageManager
+                .generateMap(map, imageProjectInstance.getStack().getComposite(),
+                imageProjectInstance.getMapSettings(map), pixels);
 
-        if (document == null) {
-            document = openMap(project, map, new Pixmap(width, project.getHeight(), Pixmap.Format.RGBA8888));
-            project.markMapsChanged(true);
+        if (imageDocumentInstance == null) {
+            imageDocumentInstance =
+                    openMap(imageProjectInstance, map,
+                    new Pixmap(width, imageProjectInstance.getHeight(), Pixmap.Format.RGBA8888));
+            imageProjectInstance.markMapsChanged(true);
         }
 
-        int revision = document.getRevision();
+        int revision = imageDocumentInstance.getRevision();
 
-        imageManager.beginPaint(document);
+        imageManager.beginPaint(imageDocumentInstance);
 
-        for (int y = 0; y < project.getHeight(); y++)
+        for (int y = 0; y < imageProjectInstance.getHeight(); y++)
             for (int x = 0; x < width; x++)
-                imageManager.paintPixel(document, x, y, pixels[y * width + x]);
+                imageManager.paintPixel(imageDocumentInstance, x, y, pixels[y * width + x]);
 
-        imageManager.flushPaint(document);
-        imageManager.endStroke(document);
-        imageEditorManager.recordStep(project, document, revision);
-        imageEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_GENERATED + map.getLabel());
+        imageManager.flushPaint(imageDocumentInstance);
+        imageManager.endStroke(imageDocumentInstance);
+        imageEditorManager.recordStep(imageProjectInstance, imageDocumentInstance, revision);
+        imageEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_GENERATED + map.getLabel());
     }
 
-    // The map shown erased, gone until generated again
-    void clear(ImageProjectInstance project) {
+    void clear(ImageProjectInstance imageProjectInstance) {
 
-        ImageMap map = project.getShownMap();
-        ImageDocumentInstance document = project.getMap(map);
+        ImageMap map = imageProjectInstance.getShownMap();
+        ImageDocumentInstance imageDocumentInstance = imageProjectInstance.getMap(map);
 
-        if (document == null) {
+        if (imageDocumentInstance == null) {
             imageEditorManager.setStatusMessage(map.isGenerated()
-                    ? EditorSetting.MAPS_MESSAGE_NOT_GENERATED
-                    : EditorSetting.MAPS_MESSAGE_ALBEDO);
+                    ? ImageEditorSetting.MAPS_MESSAGE_NOT_GENERATED
+                    : ImageEditorSetting.MAPS_MESSAGE_ALBEDO);
             return;
         }
 
-        imageEditorLayerBranch.closeDocument(project, document);
-        project.setMap(map, null);
-        project.markMapsChanged(true);
-        imageEditorManager.setStatusMessage(EditorSetting.MAPS_MESSAGE_CLEARED + map.getLabel());
+        imageEditorLayerBranch.closeDocument(imageProjectInstance, imageDocumentInstance);
+        imageProjectInstance.setMap(map, null);
+        imageProjectInstance.markMapsChanged(true);
+        imageEditorManager.setStatusMessage(ImageEditorSetting.MAPS_MESSAGE_CLEARED + map.getLabel());
     }
 
-    // Every map of an image let go, as it closes
-    void closeMaps(ImageProjectInstance project) {
-
+    void closeMaps(ImageProjectInstance imageProjectInstance) {
         for (ImageMap map : ImageMap.VALUES) {
 
-            ImageDocumentInstance document = project.getMap(map);
+            ImageDocumentInstance imageDocumentInstance = imageProjectInstance.getMap(map);
 
-            if (document != null)
-                imageManager.closeImage(document.getImageName());
+            if (imageDocumentInstance != null)
+                imageManager.closeImage(imageDocumentInstance.getImageName());
         }
     }
 
     // Accessible \\
 
-    // A bit per map generated, by MapRowUtility's mask
-    long getGeneratedMask(ImageProjectInstance project) {
+    long getGeneratedMask(ImageProjectInstance imageProjectInstance) {
 
         long mask = 0L;
 
         for (ImageMap map : ImageMap.VALUES)
-            if (project.getMap(map) != null)
+            if (imageProjectInstance.getMap(map) != null)
                 mask |= MapRowUtility.toBit(map);
 
         return mask;

@@ -1,9 +1,9 @@
 package application.bootstrap.craftingpipeline.craftingmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
 import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class DraftingBranch extends BranchPackage {
 
@@ -20,7 +20,7 @@ class DraftingBranch extends BranchPackage {
         if (!session.undo())
             return false;
 
-        session.setStatus(EngineSetting.DRAFTING_STATUS_UNDONE);
+        session.setStatus(CraftingSetting.DRAFTING_STATUS_UNDONE);
 
         return true;
     }
@@ -30,7 +30,7 @@ class DraftingBranch extends BranchPackage {
         if (!session.redo())
             return false;
 
-        session.setStatus(EngineSetting.DRAFTING_STATUS_REDONE);
+        session.setStatus(CraftingSetting.DRAFTING_STATUS_REDONE);
 
         return true;
     }

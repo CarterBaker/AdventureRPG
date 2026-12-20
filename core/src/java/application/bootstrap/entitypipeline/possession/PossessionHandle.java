@@ -1,7 +1,6 @@
 package application.bootstrap.entitypipeline.possession;
 
 import application.bootstrap.entitypipeline.npc.NpcHouseholdRole;
-import application.bootstrap.lootpipeline.LootSetting;
 import engine.root.HandlePackage;
 
 public class PossessionHandle extends HandlePackage {
@@ -54,10 +53,6 @@ public class PossessionHandle extends HandlePackage {
 
     // Accessible \\
 
-    public PossessionData getPossessionData() {
-        return possessionData;
-    }
-
     public String getPossessionName() {
         return possessionData.getPossessionName();
     }
@@ -76,10 +71,6 @@ public class PossessionHandle extends HandlePackage {
 
     public short getLootTableID() {
         return possessionData.getLootTableID();
-    }
-
-    public boolean hasLoot() {
-        return possessionData.getLootTableID() != LootSetting.LOOT_TABLE_NONE;
     }
 
     public short[] getTagIDs() {

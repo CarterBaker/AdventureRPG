@@ -15,7 +15,7 @@ public class TabHandle extends HandlePackage {
     // Data
     private TabData tabData;
 
-    // Active — TabContext owns both chrome and content
+    // Active
     private TabContext tabContext;
 
     // Internal \\
@@ -62,6 +62,7 @@ public class TabHandle extends HandlePackage {
             return null;
 
         ContextPackage content = tabContext.getContentContext();
+
         return content != null ? content.getWindow() : null;
     }
 

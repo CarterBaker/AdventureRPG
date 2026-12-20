@@ -6,11 +6,11 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.sceneassetspipeline.SceneAssetsSetting;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetRowStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassets.SceneAssetSectionStruct;
 import editor.bootstrap.sceneassetspipeline.sceneassetsmanager.SceneAssetsManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.sceneassets.SceneAssetsSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 

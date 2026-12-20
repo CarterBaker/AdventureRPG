@@ -5,16 +5,13 @@ import engine.root.StructPackage;
 public class VehicleHandlingStruct extends StructPackage {
 
     /*
-     * How one vehicle type handles, as its data tunes it. The hull's drag
-     * through the water across and up its length, per block of hull under
-     * water, its drag along the length following from the shape of its bow
-     * and kept by its hull; how fast water floods in once the deck edge goes under and
-     * how fast the crew pumps it out again; how hard its sails pull, how far
-     * and how fast its yards brace and how fast a sail is set or taken in; how
-     * far and how fast its rudder swings and how hard it bites; how hard its
-     * motors drive and how much its envelope lifts at full inflation; and how
-     * firmly its anchors hold and how much cable each can pay out, in blocks,
-     * the deepest water it can reach the bottom in. Angles are radians.
+     * How one vehicle type handles, as its data tunes it. The hull's drag through the water across and up its length,
+     * per block of hull under water, its drag along the length following from the shape of its bow and kept by its
+     * hull; how fast water floods in once the deck edge goes under and how fast the crew pumps it out again; how hard
+     * its sails pull, how far and how fast its yards brace and how fast a sail is set or taken in; how far and how fast
+     * its rudder swings and how hard it bites; how hard its motors drive and how much its envelope lifts at full
+     * inflation; and how firmly its anchors hold and how much cable each can pay out, in blocks, the deepest water it
+     * can reach the bottom in. Angles are radians.
      */
 
     // Hull
@@ -133,12 +130,10 @@ public class VehicleHandlingStruct extends StructPackage {
         return rudderForce;
     }
 
-    // Tonnes of thrust a motor drives with at full throttle per block of the disc its blades sweep
     public float getMotorForce() {
         return motorForce;
     }
 
-    // Tonnes an envelope lifts per block of its volume, fully inflated at the sea's surface
     public float getEnvelopeLift() {
         return envelopeLift;
     }
@@ -147,7 +142,6 @@ public class VehicleHandlingStruct extends StructPackage {
         return anchorHold;
     }
 
-    // How many blocks of cable each anchor can pay out
     public float getAnchorReach() {
         return anchorReach;
     }

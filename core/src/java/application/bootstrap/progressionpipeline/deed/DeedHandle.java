@@ -23,10 +23,6 @@ public class DeedHandle extends HandlePackage {
 
     // Accessible \\
 
-    public DeedData getDeedData() {
-        return deedData;
-    }
-
     public String getDeedName() {
         return deedData.getDeedName();
     }

@@ -3,6 +3,7 @@ package application.bootstrap.shaderpipeline.ubomanager;
 import java.io.File;
 
 import application.bootstrap.shaderpipeline.ShaderSetting;
+import application.bootstrap.shaderpipeline.shadermanager.ShaderManager;
 import application.bootstrap.shaderpipeline.ubo.UBOData;
 import application.bootstrap.shaderpipeline.ubo.UBOHandle;
 import application.bootstrap.shaderpipeline.uniforms.ShaderSettingUtility;
@@ -24,12 +25,15 @@ class UBOBuilder extends BuilderPackage {
 
     // Internal
     private UBOManager uboManager;
+    private ShaderManager shaderManager;
 
     // Internal \\
 
     @Override
     protected void get() {
+
         this.uboManager = get(UBOManager.class);
+        this.shaderManager = get(ShaderManager.class);
     }
 
     // Build \\
@@ -66,6 +70,7 @@ class UBOBuilder extends BuilderPackage {
             String type = ArpgUtility.validateString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_TYPE);
             int count = ArpgUtility.hasString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_COUNT)
                     ? ShaderSettingUtility.resolveInt(
+                            shaderManager.getSettingName2SettingValue(),
                             ArpgUtility.validateString(uniformArpg, ShaderSetting.UBO_KEY_UNIFORM_COUNT))
                     : 1;
 

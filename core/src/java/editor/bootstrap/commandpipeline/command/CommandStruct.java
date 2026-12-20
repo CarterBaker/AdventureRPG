@@ -31,10 +31,6 @@ public class CommandStruct extends StructPackage {
 
     // Accessible \\
 
-    public String getCommandLine() {
-        return commandLine;
-    }
-
     public String getCommandName() {
         return commandName;
     }

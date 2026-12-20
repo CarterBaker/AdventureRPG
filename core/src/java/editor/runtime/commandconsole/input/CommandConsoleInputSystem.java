@@ -1,7 +1,9 @@
 package editor.runtime.commandconsole.input;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.kernel.inputpipeline.input.RawInputHandle;
 import application.kernel.inputpipeline.inputmanager.InputManager;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.commandmanager.CommandManager;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.runtime.commandconsole.CommandConsoleSetting;
@@ -168,7 +170,7 @@ public class CommandConsoleInputSystem extends SystemPackage implements InputLis
     @Override
     public void onChar(char character) {
 
-        if (!isActive() || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
+        if (!isActive() || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         if (commandConsoleChunkFieldSystem.hasFocus()) {
@@ -260,7 +262,7 @@ public class CommandConsoleInputSystem extends SystemPackage implements InputLis
     // Completes the command name while it is the only word on the line
     private void completeCommand() {
 
-        if (commandBuffer.indexOf(EditorSetting.COMMAND_TOKEN_SEPARATOR) != EngineSetting.INDEX_NOT_FOUND)
+        if (commandBuffer.indexOf(CommandSetting.COMMAND_TOKEN_SEPARATOR) != EngineSetting.INDEX_NOT_FOUND)
             return;
 
         replaceCommand(commandManager.completeCommandName(commandBuffer.toString()));

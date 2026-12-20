@@ -5,11 +5,10 @@ import engine.root.DataPackage;
 public class MoodData extends DataPackage {
 
     /*
-     * Immutable mood definition loaded from ARPG: a feeling a being holds for a
-     * while, such as anger or fear, the name it is shown by, and the seconds in
-     * which half of it fades back toward what the being's traits lean it to. The
-     * seed is the stable number of its name the dialogue models weigh it by. Owned
-     * by MoodHandle for the engine lifetime.
+     * Immutable mood definition loaded from ARPG: a feeling a being holds for a while, such as anger or fear, the name
+     * it is shown by, and the seconds in which half of it fades back toward what the being's traits lean it to. The
+     * seed is the stable number of its name the dialogue models weigh it by. Owned by MoodHandle for the engine
+     * lifetime.
      */
 
     // Identity

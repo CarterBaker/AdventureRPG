@@ -1,10 +1,10 @@
 package editor.runtime.properties.panel;
 
+import editor.bootstrap.propertiespipeline.PropertiesSetting;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.runtime.characterview.panel.CharacterViewPanelSystem;
 import editor.runtime.characterview.panel.CharacterViewRowSource;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
-import editor.runtime.properties.PropertiesSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;

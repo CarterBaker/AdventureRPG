@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.DynamicGeom
 import application.bootstrap.shaderpipeline.texture.TextureHandle;
 import application.bootstrap.shaderpipeline.texture.TextureRevealStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.block.BlockHandle;
@@ -118,7 +119,7 @@ class CoveringBuilder extends BuilderPackage {
                 dropItemName,
                 soundCueManager.getSurfaceStruct(
                         ArpgUtility.getString(arpg, WorldSetting.COVERING_KEY_SOUND,
-                        EngineSetting.SOUND_SURFACE_NONE)));
+                        SoundSetting.SOUND_SURFACE_NONE)));
 
         CoveringHandle coveringHandle = create(CoveringHandle.class);
 

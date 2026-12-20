@@ -5,8 +5,8 @@ import engine.root.HandlePackage;
 public class RelationHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded relation definition. Registered and owned
-     * by RelationManager. Delegates all accessors through RelationData.
+     * Persistent reference to a loaded relation definition. Registered and owned by RelationManager. Delegates all
+     * accessors through RelationData.
      */
 
     // Internal
@@ -21,10 +21,6 @@ public class RelationHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public RelationData getRelationData() {
-        return relationData;
-    }
 
     public String getRelationName() {
         return relationData.getRelationName();

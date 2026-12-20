@@ -23,10 +23,6 @@ public class TierHandle extends HandlePackage {
 
     // Accessible \\
 
-    public TierData getTierData() {
-        return tierData;
-    }
-
     public String getTierName() {
         return tierData.getTierName();
     }

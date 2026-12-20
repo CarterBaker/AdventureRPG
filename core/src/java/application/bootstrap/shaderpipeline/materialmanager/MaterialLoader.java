@@ -17,7 +17,6 @@ class MaterialLoader extends LoaderPackage {
 
     // Internal
     private File root;
-    private MaterialManager materialManager;
     private MaterialBuilder materialBuilder;
 
     // File Registry
@@ -49,7 +48,6 @@ class MaterialLoader extends LoaderPackage {
 
     @Override
     protected void get() {
-        this.materialManager = get(MaterialManager.class);
     }
 
     // Load \\

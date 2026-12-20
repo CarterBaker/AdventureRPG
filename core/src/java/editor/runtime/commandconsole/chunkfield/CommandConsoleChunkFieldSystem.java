@@ -1,10 +1,10 @@
 package editor.runtime.commandconsole.chunkfield;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.bootstrap.commandpipeline.command.CommandHandle;
 import editor.bootstrap.commandpipeline.commandmanager.CommandManager;
 import editor.runtime.commandconsole.CommandConsoleSetting;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -183,7 +183,7 @@ public class CommandConsoleChunkFieldSystem extends SystemPackage {
         StringBuilder commandLine = new StringBuilder(commandName);
 
         for (int i = 0; i < fieldTexts.length; i++)
-            commandLine.append(EditorSetting.COMMAND_TOKEN_SEPARATOR).append(fieldTexts[i]);
+            commandLine.append(CommandSetting.COMMAND_TOKEN_SEPARATOR).append(fieldTexts[i]);
 
         clearFocus();
         commandManager.executeCommand(commandLine.toString());

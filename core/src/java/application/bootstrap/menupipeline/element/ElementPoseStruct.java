@@ -5,9 +5,8 @@ import engine.root.StructPackage;
 public class ElementPoseStruct extends StructPackage {
 
     /*
-     * Mutable scratch pose written by ElementAnimationStruct.sample() and read
-     * by ElementInstance.applyPose(). MenuRenderSystem owns a single instance
-     * and reuses it for every animated element each frame.
+     * Mutable scratch pose written by ElementAnimationStruct.sample() and read by ElementInstance.applyPose().
+     * MenuRenderSystem owns a single instance and reuses it for every animated element each frame.
      */
 
     // Pose
@@ -20,24 +19,31 @@ public class ElementPoseStruct extends StructPackage {
 
     // Set \\
 
-    public void set(ElementKeyframeStruct keyframe) {
-        this.offsetX = keyframe.getOffsetX();
-        this.offsetY = keyframe.getOffsetY();
-        this.scaleX = keyframe.getScaleX();
-        this.scaleY = keyframe.getScaleY();
-        this.rotation = keyframe.getRotation();
-        this.alpha = keyframe.getAlpha();
+    public void set(ElementKeyframeStruct elementKeyframeStruct) {
+
+        this.offsetX = elementKeyframeStruct.getOffsetX();
+        this.offsetY = elementKeyframeStruct.getOffsetY();
+        this.scaleX = elementKeyframeStruct.getScaleX();
+        this.scaleY = elementKeyframeStruct.getScaleY();
+        this.rotation = elementKeyframeStruct.getRotation();
+        this.alpha = elementKeyframeStruct.getAlpha();
     }
 
-    public void blend(ElementKeyframeStruct from, ElementKeyframeStruct to, float t) {
-        this.offsetX = lerp(from.getOffsetX(), to.getOffsetX(), t);
-        this.offsetY = lerp(from.getOffsetY(), to.getOffsetY(), t);
-        this.scaleX = lerp(from.getScaleX(), to.getScaleX(), t);
-        this.scaleY = lerp(from.getScaleY(), to.getScaleY(), t);
-        this.rotation = lerp(from.getRotation(), to.getRotation(), t);
+    public void blend(
+            ElementKeyframeStruct fromElementKeyframeStruct,
+            ElementKeyframeStruct toElementKeyframeStruct,
+            float t) {
 
-        // Overshooting eases may carry alpha past its range — premultiplied blending needs [0, 1]
-        this.alpha = Math.max(0f, Math.min(1f, lerp(from.getAlpha(), to.getAlpha(), t)));
+        this.offsetX = lerp(fromElementKeyframeStruct.getOffsetX(), toElementKeyframeStruct.getOffsetX(), t);
+        this.offsetY = lerp(fromElementKeyframeStruct.getOffsetY(), toElementKeyframeStruct.getOffsetY(), t);
+        this.scaleX = lerp(fromElementKeyframeStruct.getScaleX(), toElementKeyframeStruct.getScaleX(), t);
+        this.scaleY = lerp(fromElementKeyframeStruct.getScaleY(), toElementKeyframeStruct.getScaleY(), t);
+        this.rotation = lerp(fromElementKeyframeStruct.getRotation(), toElementKeyframeStruct.getRotation(), t);
+
+        this.alpha =
+                Math
+                .max(0f,
+                Math.min(1f, lerp(fromElementKeyframeStruct.getAlpha(), toElementKeyframeStruct.getAlpha(), t)));
     }
 
     private static float lerp(float a, float b, float t) {

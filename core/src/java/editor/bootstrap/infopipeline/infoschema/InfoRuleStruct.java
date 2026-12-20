@@ -31,13 +31,13 @@ public class InfoRuleStruct extends StructPackage {
     private final DoubleArrayList oneOf;
     private final String indexInto;
 
-    // Order — the value the first element starts from, each later one above the one before; NaN for none
+    // Order
     private final double ascendingFrom;
 
     // Count
     private final int minCount;
     private final int maxCount;
-    private final InfoRecordStruct record;
+    private final InfoRecordStruct infoRecordStruct;
 
     // Condition
     private final String requiredUnless;
@@ -61,7 +61,7 @@ public class InfoRuleStruct extends StructPackage {
             double ascendingFrom,
             int minCount,
             int maxCount,
-            InfoRecordStruct record,
+            InfoRecordStruct infoRecordStruct,
             String requiredUnless,
             String requiredWhenKey,
             ObjectArrayList<String> requiredWhenValues,
@@ -83,7 +83,7 @@ public class InfoRuleStruct extends StructPackage {
         // Count
         this.minCount = minCount;
         this.maxCount = maxCount;
-        this.record = record;
+        this.infoRecordStruct = infoRecordStruct;
 
         // Condition
         this.requiredUnless = requiredUnless;
@@ -117,11 +117,6 @@ public class InfoRuleStruct extends StructPackage {
         return atLeastField != null;
     }
 
-    public boolean hasOneOf() {
-        return !oneOf.isEmpty();
-    }
-
-    // True when the number is one the field lists, or the field lists none
     public boolean isOneOf(double value) {
         return oneOf.isEmpty() || oneOf.contains(value);
     }
@@ -135,7 +130,7 @@ public class InfoRuleStruct extends StructPackage {
     }
 
     public boolean hasRecord() {
-        return record != null;
+        return infoRecordStruct != null;
     }
 
     public boolean hasRequiredUnless() {
@@ -146,7 +141,6 @@ public class InfoRuleStruct extends StructPackage {
         return requiredWhenKey != null;
     }
 
-    // True when the sibling value given is one the field is required for, matched ignoring case as enums are
     public boolean isRequiredFor(String siblingValue) {
 
         for (int i = 0; i < requiredWhenValues.size(); i++)
@@ -203,7 +197,7 @@ public class InfoRuleStruct extends StructPackage {
     }
 
     public InfoRecordStruct getRecord() {
-        return record;
+        return infoRecordStruct;
     }
 
     public String getRequiredUnless() {

@@ -3,7 +3,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.topicmanager.TopicManager;
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.npc.NpcChatStruct;
@@ -173,7 +173,7 @@ class NpcChatBranch extends BranchPackage {
 
     private void begin(NpcChatStruct npcChatStruct, int first, int second, long window) {
 
-        DialogueExchangeStruct dialogueExchangeStruct = npcChatStruct.getExchange();
+        DialogueExchangeInstance dialogueExchangeInstance = npcChatStruct.getExchange();
 
         npcChatStruct.begin(first, second, (npcTableStruct.getEntityInstance(first).getConductHandle().getIdentity()
                 ^ npcTableStruct.getEntityInstance(second).getConductHandle().getIdentity())
@@ -184,17 +184,17 @@ class NpcChatBranch extends BranchPackage {
         npcManager.beginTalk(second, npcTableStruct.getEntityInstance(first));
 
         npcChatStruct.setTopicID(dialogueManager.drawTopic(
-                dialogueExchangeStruct, npcTableStruct.getEntityInstance(first),
+                dialogueExchangeInstance, npcTableStruct.getEntityInstance(first),
                 npcTableStruct.getEntityInstance(second)));
         dialogueManager.react(
-                dialogueExchangeStruct,
+                dialogueExchangeInstance,
                 npcTableStruct.getEntityInstance(first),
                 npcTableStruct.getEntityInstance(second),
                 intentManager.getChatIntentID(),
                 npcChatStruct.getTopicID());
         record(npcChatStruct, first);
 
-        if (npcManager.act(first, npcTableStruct.getEntityInstance(second), dialogueExchangeStruct))
+        if (npcManager.act(first, npcTableStruct.getEntityInstance(second), dialogueExchangeInstance))
             end(npcChatStruct);
     }
 
@@ -204,19 +204,19 @@ class NpcChatBranch extends BranchPackage {
 
         int speaker = npcChatStruct.getNextSpeaker();
         int heardFrom = npcChatStruct.getSaidBy();
-        DialogueExchangeStruct dialogueExchangeStruct = npcChatStruct.getExchange();
+        DialogueExchangeInstance dialogueExchangeInstance = npcChatStruct.getExchange();
 
         EntityInstance speakerEntityInstance = npcTableStruct.getEntityInstance(speaker);
         EntityInstance heardFromEntityInstance = npcTableStruct.getEntityInstance(heardFrom);
 
-        dialogueExchangeStruct.getHeard().setLength(0);
-        dialogueExchangeStruct.getHeard().append(npcChatStruct.getSaid());
-        dialogueManager.converse(dialogueExchangeStruct, speakerEntityInstance, heardFromEntityInstance);
-        npcManager.overhear(heardFromEntityInstance, speakerEntityInstance, dialogueExchangeStruct.getAffinityShift());
+        dialogueExchangeInstance.getHeard().setLength(0);
+        dialogueExchangeInstance.getHeard().append(npcChatStruct.getSaid());
+        dialogueManager.converse(dialogueExchangeInstance, speakerEntityInstance, heardFromEntityInstance);
+        npcManager.overhear(heardFromEntityInstance, speakerEntityInstance, dialogueExchangeInstance.getAffinityShift());
         followTopic(npcChatStruct);
         record(npcChatStruct, speaker);
 
-        if (npcManager.act(speaker, heardFromEntityInstance, dialogueExchangeStruct)
+        if (npcManager.act(speaker, heardFromEntityInstance, dialogueExchangeInstance)
                 || npcChatStruct.getTurns() >= EntitySetting.NPC_CHAT_TURNS_MAX) {
             end(npcChatStruct);
             return;
@@ -237,18 +237,18 @@ class NpcChatBranch extends BranchPackage {
         if (entityInstance == null)
             return;
 
-        DialogueExchangeStruct dialogueExchangeStruct = npcChatStruct.getExchange();
+        DialogueExchangeInstance dialogueExchangeInstance = npcChatStruct.getExchange();
 
         npcChatStruct.setNoticed();
         dialogueManager.react(
-                dialogueExchangeStruct,
+                dialogueExchangeInstance,
                 npcTableStruct.getEntityInstance(speaker),
                 entityInstance,
                 intentManager.getOverheardIntentID(isPrivate(npcChatStruct)),
                 npcChatStruct.getTopicID());
         record(npcChatStruct, speaker);
 
-        if (npcManager.act(speaker, entityInstance, dialogueExchangeStruct))
+        if (npcManager.act(speaker, entityInstance, dialogueExchangeInstance))
             end(npcChatStruct);
     }
 

@@ -27,6 +27,7 @@ import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.renderpipeline.fbo.FBOInstance;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
 import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
@@ -1112,7 +1113,7 @@ public class DevRecorderSystem extends SystemPackage {
             VehicleInstance vehicle = vehicles.get(i);
 
             if (!isNear(vehicle.getWorldHandle(), vehicle.getWorldPositionStruct().getChunkCoordinate(), viewer,
-                    EngineSetting.VEHICLE_RENDER_CHUNK_RADIUS))
+                    VehicleSetting.VEHICLE_RENDER_CHUNK_RADIUS))
                 continue;
 
             RecordingVehicleTrackStruct track = vehicle2Track.get(vehicle);

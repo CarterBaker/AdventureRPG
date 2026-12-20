@@ -7,12 +7,10 @@ import engine.util.mathematics.extras.Direction3Vector;
 public class VehicleCastStruct extends StructPackage {
 
     /*
-     * Output container for one ray cast against the vehicles. Written in place,
-     * never allocated per cast. A hit names the vehicle, and either the part
-     * struck or the cargo struck; a solid sub-voxel or a cargo cell keeps the
-     * face the ray entered in the vehicle's model axes and the anchor, the
-     * model sub-voxel just outside that face, where cargo set against it
-     * starts from.
+     * Output container for one ray cast against the vehicles. Written in place, never allocated per cast. A hit names
+     * the vehicle, and either the part struck or the cargo struck; a solid sub-voxel or a cargo cell keeps the face the
+     * ray entered in the vehicle's model axes and the anchor, the model sub-voxel just outside that face, where cargo
+     * set against it starts from.
      */
 
     // Internal
@@ -22,7 +20,7 @@ public class VehicleCastStruct extends StructPackage {
 
     // Target
     private int partIndex;
-    private VehicleCargoInstance cargoInstance;
+    private VehicleCargoInstance vehicleCargoInstance;
 
     // Face
     private boolean faceHit;
@@ -39,7 +37,7 @@ public class VehicleCastStruct extends StructPackage {
         this.distance = distance;
         this.vehicleInstance = null;
         this.partIndex = EngineSetting.INDEX_NOT_FOUND;
-        this.cargoInstance = null;
+        this.vehicleCargoInstance = null;
         this.faceHit = false;
     }
 
@@ -49,17 +47,17 @@ public class VehicleCastStruct extends StructPackage {
         this.distance = distance;
         this.vehicleInstance = vehicleInstance;
         this.partIndex = partIndex;
-        this.cargoInstance = null;
+        this.vehicleCargoInstance = null;
         this.faceHit = false;
     }
 
-    public void setCargo(VehicleInstance vehicleInstance, float distance, VehicleCargoInstance cargoInstance) {
+    public void setCargo(VehicleInstance vehicleInstance, float distance, VehicleCargoInstance vehicleCargoInstance) {
 
         this.hit = true;
         this.distance = distance;
         this.vehicleInstance = vehicleInstance;
         this.partIndex = EngineSetting.INDEX_NOT_FOUND;
-        this.cargoInstance = cargoInstance;
+        this.vehicleCargoInstance = vehicleCargoInstance;
         this.faceHit = false;
     }
 
@@ -95,11 +93,11 @@ public class VehicleCastStruct extends StructPackage {
     }
 
     public boolean isCargoHit() {
-        return hit && cargoInstance != null;
+        return hit && vehicleCargoInstance != null;
     }
 
     public VehicleCargoInstance getCargoInstance() {
-        return cargoInstance;
+        return vehicleCargoInstance;
     }
 
     public boolean isFaceHit() {

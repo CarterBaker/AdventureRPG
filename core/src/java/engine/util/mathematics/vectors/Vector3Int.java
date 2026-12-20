@@ -218,10 +218,6 @@ public class Vector3Int extends EngineUtility {
 
     // Utility \\
 
-    public boolean hasValues() {
-        return x != 0 || y != 0 || z != 0;
-    }
-
     public long pack() {
         return Coordinate3Long.pack(x, y, z);
     }

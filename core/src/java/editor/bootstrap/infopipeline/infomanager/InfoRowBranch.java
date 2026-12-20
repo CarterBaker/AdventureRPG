@@ -1,10 +1,10 @@
 package editor.bootstrap.infopipeline.infomanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.inforow.InfoRowStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
 import editor.bootstrap.infopipeline.util.InfoRowKind;
-import editor.runtime.EditorSetting;
 import editor.runtime.label.LabelUtility;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -34,14 +34,15 @@ class InfoRowBranch extends BranchPackage {
     private InfoEditBranch infoEditBranch;
     private InfoChoiceBranch infoChoiceBranch;
 
-    // Rows — main thread only
+    // Rows
     private ObjectOpenHashSet<String> errorPaths;
     private ObjectOpenHashSet<String> ignoredPaths;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.infoEditBranch = get(InfoEditBranch.class);
         this.infoChoiceBranch = get(InfoChoiceBranch.class);
@@ -51,111 +52,116 @@ class InfoRowBranch extends BranchPackage {
 
     void buildRows(
             ArpgObjectStruct entryArpg,
-            InfoFieldStruct rootField,
+            InfoFieldStruct rootInfoFieldStruct,
             ObjectOpenHashSet<String> errorPaths,
             ObjectOpenHashSet<String> ignoredPaths,
             ObjectArrayList<InfoRowStruct> rows) {
 
         this.errorPaths = errorPaths;
         this.ignoredPaths = ignoredPaths;
-        addObjectRows(entryArpg, rootField, "", 0, rows);
+        addObjectRows(entryArpg, rootInfoFieldStruct, "", 0, rows);
         this.errorPaths = null;
         this.ignoredPaths = null;
     }
 
     private void addObjectRows(
             ArpgObjectStruct arpg,
-            InfoFieldStruct objectField,
+            InfoFieldStruct objectInfoFieldStruct,
             String prefix,
             int depth,
             ObjectArrayList<InfoRowStruct> rows) {
 
-        ObjectArrayList<InfoFieldStruct> fields = objectField.getFields();
+        ObjectArrayList<InfoFieldStruct> fields = objectInfoFieldStruct.getFields();
 
         for (int i = 0; i < fields.size(); i++)
             if (!isGroup(fields.get(i), arpg.get(fields.get(i).getKey())))
-                addFieldRows(arpg, objectField, fields.get(i), prefix, depth, rows);
+                addFieldRows(arpg, objectInfoFieldStruct, fields.get(i), prefix, depth, rows);
 
         for (int i = 0; i < fields.size(); i++)
             if (isGroup(fields.get(i), arpg.get(fields.get(i).getKey())))
-                addFieldRows(arpg, objectField, fields.get(i), prefix, depth, rows);
+                addFieldRows(arpg, objectInfoFieldStruct, fields.get(i), prefix, depth, rows);
 
         for (String key : arpg.keySet())
-            if (objectField.findField(key) == null)
-                addValueRows(arpg.get(key), objectField, null, false, joinPath(prefix, key), key, depth, rows);
+            if (objectInfoFieldStruct.findField(key) == null)
+                addValueRows(arpg.get(key), objectInfoFieldStruct, null, false, joinPath(prefix, key), key, depth,
+                        rows);
     }
 
     private void addFieldRows(
             ArpgObjectStruct arpg,
-            InfoFieldStruct objectField,
-            InfoFieldStruct field,
+            InfoFieldStruct objectInfoFieldStruct,
+            InfoFieldStruct infoFieldStruct,
             String prefix,
             int depth,
             ObjectArrayList<InfoRowStruct> rows) {
 
-        String path = joinPath(prefix, field.getKey());
-        ArpgElementStruct value = arpg.get(field.getKey());
+        String path = joinPath(prefix, infoFieldStruct.getKey());
+        ArpgElementStruct value = arpg.get(infoFieldStruct.getKey());
 
         if (value == null) {
             rows.add(new InfoRowStruct(
-                    path, LabelUtility.toWords(field.getKey()), depth, InfoRowKind.MISSING, "", Float.NaN,
+                    path, LabelUtility.toWords(infoFieldStruct.getKey()), depth, InfoRowKind.MISSING, "", Float.NaN,
                     false, false, false, false, errorPaths.contains(path), false));
             return;
         }
 
-        addValueRows(value, objectField, field, false, path, LabelUtility.toWords(field.getKey()), depth, rows);
+        addValueRows(value, objectInfoFieldStruct, infoFieldStruct, false, path,
+                LabelUtility.toWords(infoFieldStruct.getKey()), depth, rows);
     }
 
     private void addValueRows(
             ArpgElementStruct value,
-            InfoFieldStruct containerField,
-            InfoFieldStruct field,
+            InfoFieldStruct containerInfoFieldStruct,
+            InfoFieldStruct infoFieldStruct,
             boolean inArray,
             String path,
             String label,
             int depth,
             ObjectArrayList<InfoRowStruct> rows) {
 
-        InfoFieldType type = field != null && field.getType().accepts(value) ? field.getType() : InfoFieldType.RAW;
-        boolean removable = infoEditBranch.isRemovable(containerField, field, inArray);
+        InfoFieldType type =
+                infoFieldStruct != null && infoFieldStruct.getType().accepts(value) ? infoFieldStruct.getType()
+                : InfoFieldType.RAW;
+        boolean removable = infoEditBranch.isRemovable(containerInfoFieldStruct, infoFieldStruct, inArray);
 
         if (!type.isGroup()) {
 
-            InfoRowKind kind = toValueKind(field, type);
-            float fraction = kind == InfoRowKind.NUMBER ? infoEditBranch.toFraction(field, value) : Float.NaN;
+            InfoRowKind kind = toValueKind(infoFieldStruct, type);
+            float fraction = kind == InfoRowKind.NUMBER ? infoEditBranch.toFraction(infoFieldStruct, value) : Float.NaN;
 
             String preview = toPreview(value, type);
 
             rows.add(new InfoRowStruct(
                     path, label, depth, kind,
-                    kind == InfoRowKind.CHOICE && preview.isEmpty() ? EditorSetting.INFO_VALUE_NONE : preview,
+                    kind == InfoRowKind.CHOICE && preview.isEmpty() ? InfoSetting.INFO_VALUE_NONE : preview,
                     fraction, false, false, removable, false, errorPaths.contains(path), ignoredPaths.contains(path)));
             return;
         }
 
         boolean expanded = infoManager.isExpanded(path);
-        boolean addable = type == InfoFieldType.MAP || (type == InfoFieldType.ARRAY && !field.isFixedLength());
-        boolean duplicable = isElement(containerField, inArray)
-                && infoEditBranch.isDuplicable(containerField, inArray);
+        boolean addable =
+                type == InfoFieldType.MAP || (type == InfoFieldType.ARRAY && !infoFieldStruct.isFixedLength());
+        boolean duplicable = isElement(containerInfoFieldStruct, inArray)
+                && infoEditBranch.isDuplicable(containerInfoFieldStruct, inArray);
 
         rows.add(new InfoRowStruct(
                 path, label + toGroupSuffix(type, value), depth, InfoRowKind.GROUP, "", Float.NaN,
                 expanded, addable, removable, duplicable, errorPaths.contains(path), ignoredPaths.contains(path)));
 
         if (expanded)
-            addGroupChildren(value, field, type, path, depth + 1, rows);
+            addGroupChildren(value, infoFieldStruct, type, path, depth + 1, rows);
     }
 
     private void addGroupChildren(
             ArpgElementStruct value,
-            InfoFieldStruct field,
+            InfoFieldStruct infoFieldStruct,
             InfoFieldType type,
             String path,
             int depth,
             ObjectArrayList<InfoRowStruct> rows) {
 
         if (type == InfoFieldType.OBJECT) {
-            addObjectRows(value.getAsObject(), field, path, depth, rows);
+            addObjectRows(value.getAsObject(), infoFieldStruct, path, depth, rows);
             return;
         }
 
@@ -165,7 +171,7 @@ class InfoRowBranch extends BranchPackage {
 
             for (int i = 0; i < array.size(); i++)
                 addValueRows(
-                        array.get(i), field, field.getElement(), true,
+                        array.get(i), infoFieldStruct, infoFieldStruct.getElement(), true,
                         joinPath(path, Integer.toString(i)), toIndexLabel(i, array.get(i)), depth, rows);
 
             return;
@@ -174,54 +180,54 @@ class InfoRowBranch extends BranchPackage {
         ArpgObjectStruct map = value.getAsObject();
 
         for (String key : map.keySet())
-            addValueRows(map.get(key), field, field.getElement(), false, joinPath(path, key), key, depth, rows);
+            addValueRows(map.get(key), infoFieldStruct, infoFieldStruct.getElement(), false, joinPath(path, key), key,
+                    depth, rows);
     }
 
     // Kinds \\
 
-    private InfoRowKind toValueKind(InfoFieldStruct field, InfoFieldType type) {
+    private InfoRowKind toValueKind(InfoFieldStruct infoFieldStruct, InfoFieldType type) {
 
         if (type == InfoFieldType.INT || type == InfoFieldType.FLOAT)
             return InfoRowKind.NUMBER;
 
-        return type != InfoFieldType.RAW && infoChoiceBranch.isChoice(field) ? InfoRowKind.CHOICE : InfoRowKind.VALUE;
+        return type != InfoFieldType.RAW && infoChoiceBranch.isChoice(infoFieldStruct) ? InfoRowKind.CHOICE
+                : InfoRowKind.VALUE;
     }
 
-    // A field listed with the groups: one holding a group, or an absent one that would
-    private boolean isGroup(InfoFieldStruct field, ArpgElementStruct value) {
-        return field.getType().isGroup() && (value == null || field.getType().accepts(value));
+    private boolean isGroup(InfoFieldStruct infoFieldStruct, ArpgElementStruct value) {
+        return infoFieldStruct.getType().isGroup() && (value == null || infoFieldStruct.getType().accepts(value));
     }
 
-    private boolean isElement(InfoFieldStruct containerField, boolean inArray) {
-        return inArray || (containerField != null && containerField.getType() == InfoFieldType.MAP);
+    private boolean isElement(InfoFieldStruct containerInfoFieldStruct, boolean inArray) {
+        return inArray || (containerInfoFieldStruct != null && containerInfoFieldStruct.getType() == InfoFieldType.MAP);
     }
 
     // Labels \\
 
     private String toIndexLabel(int index, ArpgElementStruct element) {
 
-        String label = EditorSetting.INFO_INDEX_OPEN + index + EditorSetting.INFO_INDEX_CLOSE;
+        String label = InfoSetting.INFO_INDEX_OPEN + index + InfoSetting.INFO_INDEX_CLOSE;
 
         if (!element.isObject())
             return label;
 
         ArpgObjectStruct object = element.getAsObject();
 
-        for (String summaryField : EditorSetting.INFO_SUMMARY_FIELDS)
+        for (String summaryField : InfoSetting.INFO_SUMMARY_FIELDS)
             if (object.has(summaryField) && object.get(summaryField).isValue())
-                return label + EditorSetting.INFO_SUMMARY_SEPARATOR + object.get(summaryField).getAsString();
+                return label + InfoSetting.INFO_SUMMARY_SEPARATOR + object.get(summaryField).getAsString();
 
         return label;
     }
 
     private String toGroupSuffix(InfoFieldType type, ArpgElementStruct value) {
-
         return switch (type) {
-            case ARRAY -> EditorSetting.INFO_GROUP_ARRAY_OPEN + value.getAsArray().size()
-                    + EditorSetting.INFO_GROUP_ARRAY_CLOSE;
-            case MAP -> EditorSetting.INFO_GROUP_MAP_OPEN + value.getAsObject().size()
-                    + EditorSetting.INFO_GROUP_MAP_CLOSE;
-            default -> EditorSetting.INFO_GROUP_OBJECT_SUFFIX;
+            case ARRAY -> InfoSetting.INFO_GROUP_ARRAY_OPEN + value.getAsArray().size()
+                    + InfoSetting.INFO_GROUP_ARRAY_CLOSE;
+            case MAP -> InfoSetting.INFO_GROUP_MAP_OPEN + value.getAsObject().size()
+                    + InfoSetting.INFO_GROUP_MAP_CLOSE;
+            default -> InfoSetting.INFO_GROUP_OBJECT_SUFFIX;
         };
     }
 
@@ -229,15 +235,15 @@ class InfoRowBranch extends BranchPackage {
 
         String text = infoEditBranch.formatValue(value, type);
 
-        if (text.length() <= EditorSetting.INFO_VALUE_PREVIEW_LENGTH)
+        if (text.length() <= InfoSetting.INFO_VALUE_PREVIEW_LENGTH)
             return text;
 
-        return text.substring(0, EditorSetting.INFO_VALUE_PREVIEW_LENGTH) + EditorSetting.INFO_VALUE_ELLIPSIS;
+        return text.substring(0, InfoSetting.INFO_VALUE_PREVIEW_LENGTH) + InfoSetting.INFO_VALUE_ELLIPSIS;
     }
 
     // Utility \\
 
     private String joinPath(String prefix, String segment) {
-        return prefix.isEmpty() ? segment : prefix + EditorSetting.INFO_PATH_SEPARATOR + segment;
+        return prefix.isEmpty() ? segment : prefix + InfoSetting.INFO_PATH_SEPARATOR + segment;
     }
 }

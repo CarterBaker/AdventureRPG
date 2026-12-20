@@ -10,16 +10,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ScenarioManager extends ManagerPackage {
 
     /*
-     * Owns the scenario palette: every being a trainer can hold a practice talk
-     * with. IDs are assigned in registration order, and a name declared twice is
-     * rejected. Every scenario is resolved in awake().
+     * Owns the scenario palette: every being a trainer can hold a practice talk with. IDs are assigned in registration
+     * order, and a name declared twice is rejected. Every scenario is resolved in awake().
      */
 
     // Palette
     private Object2IntOpenHashMap<String> scenarioName2ScenarioID;
     private ObjectArrayList<ScenarioHandle> scenarioID2ScenarioHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -32,7 +31,6 @@ public class ScenarioManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         internalLoader.requestAll();
     }
 
@@ -74,19 +72,14 @@ public class ScenarioManager extends ManagerPackage {
 
     public ScenarioHandle getScenarioHandleFromScenarioID(short scenarioID) {
 
-        ScenarioHandle handle = RegistryUtility.getHandle(scenarioID2ScenarioHandle, scenarioID);
+        ScenarioHandle scenarioHandle = RegistryUtility.getHandle(scenarioID2ScenarioHandle, scenarioID);
 
-        if (handle == null)
+        if (scenarioHandle == null)
             throwException("Scenario ID not found: " + scenarioID);
 
-        return handle;
+        return scenarioHandle;
     }
 
-    public ScenarioHandle getScenarioHandleFromScenarioName(String scenarioName) {
-        return getScenarioHandleFromScenarioID(getScenarioIDFromScenarioName(scenarioName));
-    }
-
-    // Every scenario ID lies below this — the length of an array indexed by scenario ID
     public int getScenarioIDCount() {
         return scenarioID2ScenarioHandle.size();
     }

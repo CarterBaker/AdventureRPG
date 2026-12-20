@@ -58,8 +58,6 @@ public class StampHandle extends HandlePackage {
         return stampData.getPartsArpg();
     }
 
-    // Each clip the part brings motion to, by name: its "tracks" for either side, and its "left" and "right" where a
-    // side moves its own way
     public ArpgObjectStruct getAnimationsArpg() {
         return stampData.getAnimationsArpg();
     }
@@ -92,7 +90,6 @@ public class StampHandle extends HandlePackage {
         return stampData.getSocket(index);
     }
 
-    // Whether the stamp is fur, its card laid over the body rather than joined to it
     public boolean hasFur() {
         return stampData.hasFur();
     }

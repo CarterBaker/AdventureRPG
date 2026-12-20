@@ -1,8 +1,8 @@
 package application.bootstrap.entitypipeline.npc;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedColor;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
-import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class NpcLineageStruct extends StructPackage {
@@ -69,7 +69,7 @@ public class NpcLineageStruct extends StructPackage {
         this.shapeOffsets = new float[0];
 
         // Nature
-        this.traitIDs = new short[EngineSetting.DIALOGUE_TRAIT_MAX];
+        this.traitIDs = new short[DialogueSetting.DIALOGUE_TRAIT_MAX];
 
         // Stay
         this.npcStayStruct = new NpcStayStruct();
@@ -206,10 +206,6 @@ public class NpcLineageStruct extends StructPackage {
         return parentIdentity;
     }
 
-    public boolean isBornToSpot() {
-        return parentIdentity != ProgressionSetting.IDENTITY_NONE;
-    }
-
     public long getOtherParentIdentity() {
         return otherParentIdentity;
     }
@@ -228,16 +224,8 @@ public class NpcLineageStruct extends StructPackage {
                 && (npcLineageStruct.isChildOf(parentIdentity) || npcLineageStruct.isChildOf(otherParentIdentity));
     }
 
-    public double getArriveDay() {
-        return arriveDay;
-    }
-
     public double getLeaveDay() {
         return leaveDay;
-    }
-
-    public boolean isHomeOn(double day) {
-        return arriveDay <= day && day < leaveDay && day < deathDay;
     }
 
     public NpcHouseholdRole getRole() {
@@ -254,10 +242,6 @@ public class NpcLineageStruct extends StructPackage {
 
     public boolean isBackstoryRead() {
         return !fromElsewhere || backstoryRead;
-    }
-
-    public long getOriginIdentity() {
-        return originIdentity;
     }
 
     public int getGenderIndex() {

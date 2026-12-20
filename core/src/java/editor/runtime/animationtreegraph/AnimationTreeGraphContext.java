@@ -9,6 +9,7 @@ import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.animationtreeeditor.AnimationTreeEditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowSource;
@@ -98,7 +99,7 @@ public class AnimationTreeGraphContext extends ContextPackage
 
     @Override
     public String getLayerTitle() {
-        return EditorSetting.TAB_TITLE_ANIMATION_TREE_GRAPH;
+        return TabSetting.TAB_TITLE_ANIMATION_TREE_GRAPH;
     }
 
     @Override

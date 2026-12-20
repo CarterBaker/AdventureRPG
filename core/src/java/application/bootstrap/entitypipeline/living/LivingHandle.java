@@ -21,10 +21,6 @@ public class LivingHandle extends HandlePackage {
 
     // Accessible \\
 
-    public LivingData getLivingData() {
-        return livingData;
-    }
-
     public String getLivingName() {
         return livingData.getLivingName();
     }

@@ -2,6 +2,7 @@ package editor.bootstrap.settlementplannerpipeline.settlementplannermanager;
 
 import application.bootstrap.worldpipeline.settlementmanager.SettlementManager;
 import application.bootstrap.worldpipeline.world.WorldPlacementKind;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.worldeditorpipeline.worldeditormanager.WorldEditorManager;
@@ -41,13 +42,13 @@ class SettlementLiveBranch extends BranchPackage {
     @Override
     protected void awake() {
 
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_LAYOUTS, this::rebuildLayout);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_LAYOUTS, this::rebuildLayout);
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_LAYOUTS,
+                InfoSetting.INFO_SCHEMA_LAYOUTS,
                 entry -> settlementPlannerManager.selectEntryByName(
                         WorldPlacementKind.SETTLEMENT, entry.getEntryName()));
         infoManager.addSelectionListener(
-                EditorSetting.INFO_SCHEMA_CONSTRUCTS,
+                InfoSetting.INFO_SCHEMA_CONSTRUCTS,
                 entry -> settlementPlannerManager.selectEntryByName(
                         WorldPlacementKind.CONSTRUCT, entry.getEntryName()));
     }

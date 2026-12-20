@@ -22,10 +22,6 @@ public class ToolTypeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ToolTypeData getToolTypeData() {
-        return toolTypeData;
-    }
-
     public String getToolTypeName() {
         return toolTypeData.getToolTypeName();
     }

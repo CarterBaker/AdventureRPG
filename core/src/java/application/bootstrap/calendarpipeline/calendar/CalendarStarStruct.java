@@ -61,10 +61,6 @@ public class CalendarStarStruct extends StructPackage {
         return distance;
     }
 
-    public float getLuminosity() {
-        return luminosity;
-    }
-
     public float getEccentricity() {
         return eccentricity;
     }

@@ -203,9 +203,4 @@ public class Vector2 extends EngineUtility {
         return "Vector2(" + x + ", " + y + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return x != 0 || y != 0;
-    }
 }

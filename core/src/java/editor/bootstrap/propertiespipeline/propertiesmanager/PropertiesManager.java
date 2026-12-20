@@ -29,7 +29,7 @@ public class PropertiesManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<WindowInstance, PropertiesProvider> window2Provider;
     private Object2ObjectOpenHashMap<WindowInstance, PaletteProvider> window2Palette;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -46,41 +46,40 @@ public class PropertiesManager extends ManagerPackage {
 
     // Windows \\
 
-    public void openWindow(WindowInstance window, PropertiesProvider provider) {
+    public void openWindow(WindowInstance windowInstance, PropertiesProvider provider) {
 
-        window2Provider.put(window, provider);
+        window2Provider.put(windowInstance, provider);
 
         if (provider instanceof PaletteProvider palette)
-            window2Palette.put(window, palette);
+            window2Palette.put(windowInstance, palette);
     }
 
-    public void closeWindow(WindowInstance window) {
-        window2Provider.remove(window);
-        window2Palette.remove(window);
+    public void closeWindow(WindowInstance windowInstance) {
+
+        window2Provider.remove(windowInstance);
+        window2Palette.remove(windowInstance);
     }
 
     // Accessible \\
 
-    // What the window worked in last shows in the Properties tab, null before any is worked in
     public PropertiesProvider getProvider() {
 
-        WindowInstance targetWindow = getProviderWindow();
+        WindowInstance targetWindowInstance = getProviderWindow();
 
-        return targetWindow != null ? window2Provider.get(targetWindow) : null;
+        return targetWindowInstance != null ? window2Provider.get(targetWindowInstance) : null;
     }
 
-    // The window the Properties tab shows, null before any is worked in
     public WindowInstance getProviderWindow() {
         return activeWindowManager.findRecent(window2Provider);
     }
 
-    // What the window worked in last that has a palette offers in the Palette tab, null before any is
     public PaletteProvider getPalette() {
-        WindowInstance targetWindow = getPaletteWindow();
-        return targetWindow != null ? window2Palette.get(targetWindow) : null;
+
+        WindowInstance targetWindowInstance = getPaletteWindow();
+
+        return targetWindowInstance != null ? window2Palette.get(targetWindowInstance) : null;
     }
 
-    // The window the Palette tab shows, null before any is worked in
     public WindowInstance getPaletteWindow() {
         return activeWindowManager.findRecent(window2Palette);
     }

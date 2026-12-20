@@ -4,6 +4,7 @@ import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
 import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.bootstrap.recorderpipeline.recording.RecordingTransitionStruct;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 import editor.bootstrap.transitionpipeline.transition.TransitionHandle;
 import editor.bootstrap.transitionpipeline.transitionmanager.TransitionManager;
 import editor.runtime.EditorSetting;
@@ -163,8 +164,10 @@ class RecordingTransitionBranch extends BranchPackage {
         RecorderClipEdge other = edge == RecorderClipEdge.START ? RecorderClipEdge.END : RecorderClipEdge.START;
         float room = clip.getLength() - (clip.hasTransition(other) ? clip.getTransitionSeconds(other) : 0f);
 
-        return Math.clamp(seconds, EditorSetting.TRANSITION_MIN_SECONDS,
-                Math.max(EditorSetting.TRANSITION_MIN_SECONDS, Math.min(room, EditorSetting.TRANSITION_MAX_SECONDS)));
+        return Math.clamp(seconds, TransitionSetting.TRANSITION_MIN_SECONDS,
+                Math
+                .max(TransitionSetting.TRANSITION_MIN_SECONDS,
+                Math.min(room, TransitionSetting.TRANSITION_MAX_SECONDS)));
     }
 
     // How long the edge's transition runs if its far side is dragged to the moment
@@ -270,7 +273,8 @@ class RecordingTransitionBranch extends BranchPackage {
 
         try {
             float value = Float.parseFloat(text.trim());
-            return value >= EditorSetting.TRANSITION_MIN_SECONDS && value <= EditorSetting.TRANSITION_MAX_SECONDS
+            return value >= TransitionSetting.TRANSITION_MIN_SECONDS
+                    && value <= TransitionSetting.TRANSITION_MAX_SECONDS
                     ? value
                     : Float.NaN;
         } catch (NumberFormatException e) {

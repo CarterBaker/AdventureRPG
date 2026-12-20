@@ -26,10 +26,6 @@ public class SeasonKeyframeStruct extends StructPackage {
         this.count = count;
     }
 
-    public double[] getCenters() {
-        return centers;
-    }
-
     public int[] getOrder() {
         return order;
     }

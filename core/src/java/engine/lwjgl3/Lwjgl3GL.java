@@ -42,14 +42,6 @@ class Lwjgl3GL implements GL40 {
         GL14.glBlendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
     }
 
-    public void glCullFace(int mode) {
-        GL11.glCullFace(mode);
-    }
-
-    public void glFrontFace(int mode) {
-        GL11.glFrontFace(mode);
-    }
-
     public void glScissor(int x, int y, int w, int h) {
         GL11.glScissor(x, y, w, h);
     }
@@ -64,12 +56,6 @@ class Lwjgl3GL implements GL40 {
 
     public void glClear(int mask) {
         GL11.glClear(mask);
-    }
-
-    // Error \\
-
-    public int glGetError() {
-        return GL11.glGetError();
     }
 
     // Shaders \\
@@ -387,22 +373,6 @@ class Lwjgl3GL implements GL40 {
 
     public void glFramebufferTexture2D(int target, int attachment, int textarget, int texture, int level) {
         GL30C.glFramebufferTexture2D(target, attachment, textarget, texture, level);
-    }
-
-    public int glGenRenderbuffer() {
-        return GL30C.glGenRenderbuffers();
-    }
-
-    public void glBindRenderbuffer(int target, int renderbuffer) {
-        GL30C.glBindRenderbuffer(target, renderbuffer);
-    }
-
-    public void glRenderbufferStorage(int target, int internalformat, int width, int height) {
-        GL30C.glRenderbufferStorage(target, internalformat, width, height);
-    }
-
-    public void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer) {
-        GL30C.glFramebufferRenderbuffer(target, attachment, renderbuffertarget, renderbuffer);
     }
 
     public int glCheckFramebufferStatus(int target) {

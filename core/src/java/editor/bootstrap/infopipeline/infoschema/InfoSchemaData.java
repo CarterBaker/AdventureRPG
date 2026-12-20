@@ -34,7 +34,7 @@ public class InfoSchemaData extends DataPackage {
     private final boolean fixedEntries;
 
     // Fields
-    private final InfoFieldStruct rootField;
+    private final InfoFieldStruct rootInfoFieldStruct;
     private final ObjectArrayList<String> uniqueKeys;
 
     // Dependencies
@@ -54,7 +54,7 @@ public class InfoSchemaData extends DataPackage {
             boolean referencedByName,
             ObjectArrayList<String> requiredNames,
             boolean fixedEntries,
-            InfoFieldStruct rootField,
+            InfoFieldStruct rootInfoFieldStruct,
             ObjectArrayList<String> uniqueKeys,
             ObjectArrayList<String> referencedSchemaNames,
             ObjectArrayList<String> referencedDirectories) {
@@ -74,7 +74,7 @@ public class InfoSchemaData extends DataPackage {
         this.fixedEntries = fixedEntries;
 
         // Fields
-        this.rootField = rootField;
+        this.rootInfoFieldStruct = rootInfoFieldStruct;
         this.uniqueKeys = uniqueKeys;
 
         // Dependencies
@@ -125,7 +125,7 @@ public class InfoSchemaData extends DataPackage {
     }
 
     public InfoFieldStruct getRootField() {
-        return rootField;
+        return rootInfoFieldStruct;
     }
 
     public ObjectArrayList<String> getUniqueKeys() {

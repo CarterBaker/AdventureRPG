@@ -1,6 +1,7 @@
 package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
@@ -34,7 +35,7 @@ class WorldTreeBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_TREES, this::rebuildTree);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_TREES, this::rebuildTree);
     }
 
     // Live Edit \\

@@ -1,5 +1,6 @@
 package application.runtime.menueventsmanager.menus.structuretable;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.player.UseTargetStruct;
@@ -13,7 +14,6 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.structuretable.StructureTableDialogSystem;
 import application.runtime.structuretable.StructureTableSystem;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.settings.KeyBindings;
 import engine.util.arpg.ArpgUtility;
 
@@ -76,7 +76,7 @@ public class StructureTableBranch extends BranchPackage {
     // Table \\
 
     public void closeTable() {
-        structureTableDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.DRAFTING_NAME_NONE);
+        structureTableDialogSystem.requestLeave(DraftLeave.CLOSE, CraftingSetting.DRAFTING_NAME_NONE);
     }
 
     // File \\
@@ -86,7 +86,7 @@ public class StructureTableBranch extends BranchPackage {
     }
 
     public void newStructure() {
-        structureTableDialogSystem.requestLeave(DraftLeave.NEW, EngineSetting.DRAFTING_NAME_NONE);
+        structureTableDialogSystem.requestLeave(DraftLeave.NEW, CraftingSetting.DRAFTING_NAME_NONE);
     }
 
     public void openStructureList() {

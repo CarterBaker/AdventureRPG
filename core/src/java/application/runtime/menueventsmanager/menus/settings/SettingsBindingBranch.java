@@ -1,7 +1,7 @@
 package application.runtime.menueventsmanager.menus.settings;
 
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;

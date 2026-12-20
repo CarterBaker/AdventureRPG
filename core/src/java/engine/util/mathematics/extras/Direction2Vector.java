@@ -61,10 +61,6 @@ public enum Direction2Vector {
 
     // Utility \\
 
-    public Direction3Vector to3D() {
-        return TO_3D_LOOKUP[this.ordinal()];
-    }
-
     public static Direction2Vector getDirection(int x, int y) {
         return DIRECTION_LOOKUP[x + 1][y + 1];
     }

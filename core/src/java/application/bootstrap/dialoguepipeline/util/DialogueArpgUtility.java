@@ -2,6 +2,13 @@ package application.bootstrap.dialoguepipeline.util;
 
 import java.util.function.ToIntFunction;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueSegment;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueTopicState;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueValue;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.EngineSetting;
@@ -16,32 +23,34 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class DialogueArpgUtility extends EngineUtility {
 
     /*
-     * Shared parsing for the dialogue data files, so words, phrases, topics
-     * and replies all read a condition and a line the same way.
-     * parseCondition() reads the optional "when" object of an entry.
-     * parseLines() reads a required list of lines, each an object with its
-     * "text", an optional "weight" and an optional "when", and cuts every
-     * text into segments: {name} calls for a phrase, [tags]
-     * for a dictionary word carrying every tag listed, and <name> for a value
-     * of the talk. Every name is resolved here, so a line naming an unknown
-     * phrase, tag or value fails at load with the entry that wrote it.
-     * Bootstrap-only.
+     * Shared parsing for the dialogue data files, so words, phrases, topics and replies all read a condition and a line
+     * the same way. parseCondition() reads the optional "when" object of an entry. parseLines() reads a required list
+     * of lines, each an object with its "text", an optional "weight" and an optional "when", and cuts every text into
+     * segments: {name} calls for a phrase, [tags] for a dictionary word carrying every tag listed, and <name> for a
+     * value of the talk. Every name is resolved here, so a line naming an unknown phrase, tag or value fails at load
+     * with the entry that wrote it. Bootstrap-only.
      */
 
     // Condition \\
 
     public static DialogueConditionStruct parseCondition(
             ArpgObjectStruct ownerArpg,
-            DialogueResolverStruct resolver,
+            DialogueResolverStruct dialogueResolverStruct,
             String owner) {
 
-        if (!ArpgUtility.hasObject(ownerArpg, "when"))
+        if (!ArpgUtility.hasObject(ownerArpg, DialogueSetting.DIALOGUE_KEY_WHEN))
             return DialogueConditionStruct.ALWAYS;
 
-        ArpgObjectStruct whenArpg = ownerArpg.getAsObject("when");
-        short[] traitIDs = ProgressionArpgUtility.parseNames(whenArpg, "traits", resolver::resolveTrait);
-        float affinityMin = ArpgUtility.getFloat(whenArpg, "affinity_min", -ProgressionSetting.AFFINITY_MAX);
-        float affinityMax = ArpgUtility.getFloat(whenArpg, "affinity_max", ProgressionSetting.AFFINITY_MAX);
+        ArpgObjectStruct whenArpg = ownerArpg.getAsObject(DialogueSetting.DIALOGUE_KEY_WHEN);
+        short[] traitIDs =
+                ProgressionArpgUtility
+                .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_TRAITS, dialogueResolverStruct::resolveTrait);
+        float affinityMin =
+                ArpgUtility
+                .getFloat(whenArpg, DialogueSetting.DIALOGUE_KEY_AFFINITY_MIN, -ProgressionSetting.AFFINITY_MAX);
+        float affinityMax =
+                ArpgUtility
+                .getFloat(whenArpg, DialogueSetting.DIALOGUE_KEY_AFFINITY_MAX, ProgressionSetting.AFFINITY_MAX);
         boolean wordless = false;
 
         if (affinityMin > affinityMax)
@@ -49,17 +58,24 @@ public class DialogueArpgUtility extends EngineUtility {
                     + " and at most " + affinityMax + " — no being passes both.");
 
         for (int i = 0; i < traitIDs.length; i++)
-            wordless |= resolver.isWordlessTrait(traitIDs[i]);
+            wordless |= dialogueResolverStruct.isWordlessTrait(traitIDs[i]);
 
         return new DialogueConditionStruct(
                 traitIDs,
-                ProgressionArpgUtility.parseNames(whenArpg, "not_traits", resolver::resolveTrait),
-                ProgressionArpgUtility.parseNames(whenArpg, "moods", resolver::resolveMood),
-                ProgressionArpgUtility.parseNames(whenArpg, "professions", resolver::resolveProfession),
-                ProgressionArpgUtility.parseNames(whenArpg, "relations", resolver::resolveRelation),
+                ProgressionArpgUtility
+                .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_NOT_TRAITS, dialogueResolverStruct::resolveTrait),
+                ProgressionArpgUtility
+                .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_MOODS, dialogueResolverStruct::resolveMood),
+                ProgressionArpgUtility
+                .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_PROFESSIONS,
+                dialogueResolverStruct::resolveProfession),
+                ProgressionArpgUtility
+                .parseNames(whenArpg, DialogueSetting.DIALOGUE_KEY_RELATIONS, dialogueResolverStruct::resolveRelation),
                 affinityMin,
                 affinityMax,
-                ArpgUtility.getEnum(whenArpg, "topic", DialogueTopicState.class, DialogueTopicState.ANY),
+                ArpgUtility
+                .getEnum(whenArpg, DialogueSetting.DIALOGUE_KEY_TOPIC, DialogueTopicState.class,
+                DialogueTopicState.ANY),
                 wordless);
     }
 
@@ -68,11 +84,11 @@ public class DialogueArpgUtility extends EngineUtility {
     public static DialogueLineStruct[] parseLines(
             ArpgObjectStruct ownerArpg,
             int ownerSeed,
-            DialogueResolverStruct resolver,
+            DialogueResolverStruct dialogueResolverStruct,
             ToIntFunction<String> phraseResolver,
             String owner) {
 
-        ArpgArrayStruct linesArpg = ArpgUtility.validateArray(ownerArpg, "lines");
+        ArpgArrayStruct linesArpg = ArpgUtility.validateArray(ownerArpg, DialogueSetting.DIALOGUE_KEY_LINES);
 
         if (linesArpg.isEmpty())
             throwException(owner + " needs at least one line under \"lines\".");
@@ -80,7 +96,7 @@ public class DialogueArpgUtility extends EngineUtility {
         DialogueLineStruct[] lines = new DialogueLineStruct[linesArpg.size()];
 
         for (int i = 0; i < lines.length; i++)
-            lines[i] = parseLine(linesArpg.get(i), ownerSeed, resolver, phraseResolver, owner);
+            lines[i] = parseLine(linesArpg.get(i), ownerSeed, dialogueResolverStruct, phraseResolver, owner);
 
         return lines;
     }
@@ -88,7 +104,7 @@ public class DialogueArpgUtility extends EngineUtility {
     private static DialogueLineStruct parseLine(
             ArpgElementStruct lineArpg,
             int ownerSeed,
-            DialogueResolverStruct resolver,
+            DialogueResolverStruct dialogueResolverStruct,
             ToIntFunction<String> phraseResolver,
             String owner) {
 
@@ -96,25 +112,28 @@ public class DialogueArpgUtility extends EngineUtility {
             throwException(owner + " lists a line that is not an object with its \"text\".");
 
         ArpgObjectStruct objectArpg = lineArpg.getAsObject();
-        float weight = ArpgUtility.getFloat(objectArpg, "weight", EngineSetting.DIALOGUE_LINE_WEIGHT_DEFAULT);
+        float weight =
+                ArpgUtility
+                .getFloat(objectArpg, DialogueSetting.DIALOGUE_KEY_WEIGHT,
+                DialogueSetting.DIALOGUE_LINE_WEIGHT_DEFAULT);
 
         if (weight <= 0f)
             throwException(owner + " gives a line a \"weight\" of " + weight + " — a weight must be above 0.");
 
         return cutLine(
-                ArpgUtility.validateString(objectArpg, "text"), weight, parseCondition(objectArpg, resolver, owner),
-                ownerSeed, resolver, phraseResolver, owner);
+                ArpgUtility.validateString(objectArpg, DialogueSetting.DIALOGUE_KEY_TEXT), weight,
+                parseCondition(objectArpg, dialogueResolverStruct, owner),
+                ownerSeed, dialogueResolverStruct, phraseResolver, owner);
     }
 
     // Segments \\
 
-    // The text cut wherever a brace, square bracket or angle bracket opens, each closed by its own pair
     private static DialogueLineStruct cutLine(
             String text,
             float weight,
-            DialogueConditionStruct condition,
+            DialogueConditionStruct dialogueConditionStruct,
             int ownerSeed,
-            DialogueResolverStruct resolver,
+            DialogueResolverStruct dialogueResolverStruct,
             ToIntFunction<String> phraseResolver,
             String owner) {
 
@@ -147,18 +166,18 @@ public class DialogueArpgUtility extends EngineUtility {
             String name = text.substring(open + 1, close).trim();
 
             switch (text.charAt(open)) {
-                case EngineSetting.DIALOGUE_LINE_PHRASE_OPEN -> {
+                case DialogueSetting.DIALOGUE_LINE_PHRASE_OPEN -> {
 
-                    boolean topic = name.equals(EngineSetting.DIALOGUE_PHRASE_TOPIC);
+                    boolean topic = name.equals(DialogueSetting.DIALOGUE_PHRASE_TOPIC);
 
                     topicExpanded |= topic;
                     addSegment(kinds, texts, references, tagIDs,
                             topic ? DialogueSegment.TOPIC : DialogueSegment.PHRASE, name,
                             topic ? EngineSetting.REGISTRY_RESERVED_ID : phraseResolver.applyAsInt(name), null);
                 }
-                case EngineSetting.DIALOGUE_LINE_WORD_OPEN -> addSegment(
+                case DialogueSetting.DIALOGUE_LINE_WORD_OPEN -> addSegment(
                         kinds, texts, references, tagIDs, DialogueSegment.WORD, name,
-                        EngineSetting.REGISTRY_RESERVED_ID, parseTags(name, resolver, owner));
+                        EngineSetting.REGISTRY_RESERVED_ID, parseTags(name, dialogueResolverStruct, owner));
                 default -> {
 
                     DialogueValue value = ArpgUtility.toEnum(name, DialogueValue.class);
@@ -174,7 +193,7 @@ public class DialogueArpgUtility extends EngineUtility {
         return new DialogueLineStruct(
                 DialogueFeatureUtility.mix(ownerSeed, DialogueFeatureUtility.hashName(text)),
                 weight,
-                condition,
+                dialogueConditionStruct,
                 subjectNamed,
                 topicExpanded,
                 kinds.toArray(new DialogueSegment[0]),
@@ -186,26 +205,26 @@ public class DialogueArpgUtility extends EngineUtility {
     private static int findOpening(String text, int start) {
 
         for (int i = start; i < text.length(); i++)
-            if (EngineSetting.DIALOGUE_LINE_OPENINGS.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
+            if (DialogueSetting.DIALOGUE_LINE_OPENINGS.indexOf(text.charAt(i)) != EngineSetting.INDEX_NOT_FOUND)
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
     }
 
     private static char toClosing(char opening) {
-        return EngineSetting.DIALOGUE_LINE_CLOSINGS.charAt(EngineSetting.DIALOGUE_LINE_OPENINGS.indexOf(opening));
+        return DialogueSetting.DIALOGUE_LINE_CLOSINGS.charAt(DialogueSetting.DIALOGUE_LINE_OPENINGS.indexOf(opening));
     }
 
-    private static int[] parseTags(String names, DialogueResolverStruct resolver, String owner) {
+    private static int[] parseTags(String names, DialogueResolverStruct dialogueResolverStruct, String owner) {
 
-        String[] tagNames = names.split(EngineSetting.DIALOGUE_TAG_SEPARATOR);
+        String[] tagNames = names.split(DialogueSetting.DIALOGUE_TAG_SEPARATOR);
         int[] tagIDs = new int[tagNames.length];
 
         if (names.isEmpty())
             throwException(owner + " draws a word in a line without naming a tag.");
 
         for (int i = 0; i < tagIDs.length; i++)
-            tagIDs[i] = resolver.resolveTag(tagNames[i]);
+            tagIDs[i] = dialogueResolverStruct.resolveTag(tagNames[i]);
 
         return tagIDs;
     }
@@ -228,7 +247,6 @@ public class DialogueArpgUtility extends EngineUtility {
 
     // Names \\
 
-    // An optional list of plain strings, empty when the key is missing
     public static String[] parseStrings(ArpgObjectStruct ownerArpg, String key) {
 
         if (!ArpgUtility.hasArray(ownerArpg, key))
@@ -243,7 +261,6 @@ public class DialogueArpgUtility extends EngineUtility {
         return strings;
     }
 
-    // True for a word as the dictionary keeps it: lower case, with no space
     public static boolean isWordForm(String form) {
 
         if (form.isEmpty())
@@ -256,9 +273,8 @@ public class DialogueArpgUtility extends EngineUtility {
         return true;
     }
 
-    // True for a character a word is made of — a letter, a digit, or an apostrophe or hyphen inside one
     public static boolean isWordCharacter(char character) {
         return Character.isLetterOrDigit(character)
-                || EngineSetting.DIALOGUE_WORD_JOINERS.indexOf(character) != EngineSetting.INDEX_NOT_FOUND;
+                || DialogueSetting.DIALOGUE_WORD_JOINERS.indexOf(character) != EngineSetting.INDEX_NOT_FOUND;
     }
 }

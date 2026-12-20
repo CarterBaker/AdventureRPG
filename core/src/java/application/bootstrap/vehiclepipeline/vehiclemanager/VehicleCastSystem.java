@@ -21,16 +21,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class VehicleCastSystem extends SystemPackage {
 
     /*
-     * Casts a ray against every vehicle it passes near, each in its own model
-     * grid. The ray walks the solid sub-voxels cell by cell from the one it
-     * starts in, which is never a hit, and stops at the first filled one,
-     * keeping the face it entered and the cell just outside it; it walks the
-     * cells inside the rough box of every cargo item the same way, stopping
-     * at the first its turned shape claims, and it is tested against the
-     * bounds of every yard, every sail and every door not shut where they
-     * stand now, so canvas and an open door can be reached without being
-     * solid, unless the caller asks only for what is solid. A door's cells
-     * stop the walk only while it is shut. The nearest hit within reach wins.
+     * Casts a ray against every vehicle it passes near, each in its own model grid. The ray walks the solid sub-voxels
+     * cell by cell from the one it starts in, which is never a hit, and stops at the first filled one, keeping the face
+     * it entered and the cell just outside it; it walks the cells inside the rough box of every cargo item the same
+     * way, stopping at the first its turned shape claims, and it is tested against the bounds of every yard, every sail
+     * and every door not shut where they stand now, so canvas and an open door can be reached without being solid,
+     * unless the caller asks only for what is solid. A door's cells stop the walk only while it is shut. The nearest
+     * hit within reach wins.
      */
 
     // Internal
@@ -40,19 +37,16 @@ class VehicleCastSystem extends SystemPackage {
     // Settings
     private float resolution;
 
-    // Scratch — model space
     private Vector3 offsetScratch;
     private Vector3 originScratch;
     private Vector3 directionScratch;
     private Vector3 partOriginScratch;
     private Vector3 partDirectionScratch;
 
-    // Scratch — part poses
     private Matrix4 partMatrix;
     private Matrix4 turnMatrix;
     private Quaternion turnScratch;
 
-    // Scratch — the walk, indexed by axis
     private float[] rayOrigin;
     private float[] rayDirection;
     private float[] boundsMin;
@@ -62,11 +56,10 @@ class VehicleCastSystem extends SystemPackage {
     private float[] tMax;
     private float[] tDelta;
 
-    // Box — the distances the last box test entered and left its box at
     private float boxDistance;
     private float boxExitDistance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -95,6 +88,7 @@ class VehicleCastSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.vehicleManager = get(VehicleManager.class);
         this.vehicleCargoSystem = get(VehicleCargoSystem.class);
     }
@@ -108,36 +102,37 @@ class VehicleCastSystem extends SystemPackage {
             Vector3 direction,
             float maxDistance,
             boolean includeCanvas,
-            VehicleCastStruct out) {
+            VehicleCastStruct outVehicleCastStruct) {
 
-        out.clear(maxDistance);
+        outVehicleCastStruct.clear(maxDistance);
 
         ObjectArrayList<VehicleInstance> vehicles = vehicleManager.getVehicles();
 
         for (int i = 0; i < vehicles.size(); i++) {
 
-            VehicleInstance vehicle = vehicles.get(i);
+            VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (vehicle.getWorldHandle() != worldHandle)
+            if (vehicleInstance.getWorldHandle() != worldHandle)
                 continue;
 
-            VehicleSpaceUtility.toOffset(vehicle, chunkCoordinate, origin.x, origin.y, origin.z, offsetScratch);
+            VehicleSpaceUtility.toOffset(vehicleInstance, chunkCoordinate, origin.x, origin.y, origin.z, offsetScratch);
 
-            if (!passesNear(offsetScratch, direction, maxDistance, vehicle.getVehicleHandle().getBoundingRadius()))
+            if (!passesNear(offsetScratch, direction, maxDistance,
+                    vehicleInstance.getVehicleHandle().getBoundingRadius()))
                 continue;
 
-            VehicleSpaceUtility.offsetToModel(vehicle, offsetScratch, originScratch);
-            VehicleSpaceUtility.toModelDirection(vehicle, direction.x, direction.y, direction.z, directionScratch);
+            VehicleSpaceUtility.offsetToModel(vehicleInstance, offsetScratch, originScratch);
+            VehicleSpaceUtility.toModelDirection(vehicleInstance, direction.x, direction.y, direction.z,
+                    directionScratch);
 
-            castGrid(vehicle, out);
-            castCargo(vehicle, out);
+            castGrid(vehicleInstance, outVehicleCastStruct);
+            castCargo(vehicleInstance, outVehicleCastStruct);
 
             if (includeCanvas)
-                castCanvas(vehicle, out);
+                castCanvas(vehicleInstance, outVehicleCastStruct);
         }
     }
 
-    // Whether the ray comes within the radius of the centre of mass anywhere along its reach
     private boolean passesNear(Vector3 offset, Vector3 direction, float maxDistance, float radius) {
 
         float along = Math.max(0f, Math.min(maxDistance,
@@ -151,9 +146,10 @@ class VehicleCastSystem extends SystemPackage {
 
     // Grid \\
 
-    private void castGrid(VehicleInstance vehicle, VehicleCastStruct out) {
+    private void castGrid(VehicleInstance vehicleInstance, VehicleCastStruct outVehicleCastStruct) {
 
-        SubVoxelGridStruct grid = vehicle.getVehicleHandle().getSolidGrid();
+        SubVoxelGridStruct subVoxelGridStruct = vehicleInstance.getVehicleHandle().getSolidGrid();
+
         beginWalk(originScratch, directionScratch);
 
         while (true) {
@@ -165,20 +161,22 @@ class VehicleCastSystem extends SystemPackage {
                             : EngineSetting.AXIS_Z);
             float t = tMax[axis];
 
-            if (t >= out.getDistance())
+            if (t >= outVehicleCastStruct.getDistance())
                 return;
 
             cell[axis] += step[axis];
             tMax[axis] += tDelta[axis];
 
-            int part = grid.getPart(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y], cell[EngineSetting.AXIS_Z]);
+            int part = subVoxelGridStruct.getPart(cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                    cell[EngineSetting.AXIS_Z]);
 
             if (part == EngineSetting.INDEX_NOT_FOUND
-                    || VehicleSpaceUtility.isPartOpen(vehicle, vehicle.getVehicleHandle().getPart(part)))
+                    || VehicleSpaceUtility.isPartOpen(vehicleInstance,
+                            vehicleInstance.getVehicleHandle().getPart(part)))
                 continue;
 
-            out.setPart(vehicle, t, part);
-            writeFace(axis, out);
+            outVehicleCastStruct.setPart(vehicleInstance, t, part);
+            writeFace(axis, outVehicleCastStruct);
             return;
         }
     }
@@ -207,8 +205,7 @@ class VehicleCastSystem extends SystemPackage {
         }
     }
 
-    // The face entered along the axis just stepped, and the cell outside it
-    private void writeFace(int axis, VehicleCastStruct out) {
+    private void writeFace(int axis, VehicleCastStruct outVehicleCastStruct) {
 
         int normal = -step[axis];
         Direction3Vector face = axis == EngineSetting.AXIS_X
@@ -217,36 +214,39 @@ class VehicleCastSystem extends SystemPackage {
                         ? Direction3Vector.getDirectionY(normal)
                         : Direction3Vector.getDirectionZ(normal);
 
-        out.setFace(face, cell[EngineSetting.AXIS_X] + face.x, cell[EngineSetting.AXIS_Y] + face.y,
+        outVehicleCastStruct.setFace(face, cell[EngineSetting.AXIS_X] + face.x, cell[EngineSetting.AXIS_Y] + face.y,
                 cell[EngineSetting.AXIS_Z] + face.z);
     }
 
     // Cargo \\
 
-    private void castCargo(VehicleInstance vehicle, VehicleCastStruct out) {
+    private void castCargo(VehicleInstance vehicleInstance, VehicleCastStruct outVehicleCastStruct) {
 
-        ObjectArrayList<VehicleCargoInstance> cargo = vehicle.getCargo();
+        ObjectArrayList<VehicleCargoInstance> cargo = vehicleInstance.getCargo();
 
         for (int i = 0; i < cargo.size(); i++) {
 
-            VehicleCargoInstance item = cargo.get(i);
+            VehicleCargoInstance itemVehicleCargoInstance = cargo.get(i);
 
-            boundsMin[EngineSetting.AXIS_X] = item.getMinX() / resolution;
-            boundsMin[EngineSetting.AXIS_Y] = item.getMinY() / resolution;
-            boundsMin[EngineSetting.AXIS_Z] = item.getMinZ() / resolution;
-            boundsMax[EngineSetting.AXIS_X] = item.getMaxX() / resolution;
-            boundsMax[EngineSetting.AXIS_Y] = item.getMaxY() / resolution;
-            boundsMax[EngineSetting.AXIS_Z] = item.getMaxZ() / resolution;
+            boundsMin[EngineSetting.AXIS_X] = itemVehicleCargoInstance.getMinX() / resolution;
+            boundsMin[EngineSetting.AXIS_Y] = itemVehicleCargoInstance.getMinY() / resolution;
+            boundsMin[EngineSetting.AXIS_Z] = itemVehicleCargoInstance.getMinZ() / resolution;
+            boundsMax[EngineSetting.AXIS_X] = itemVehicleCargoInstance.getMaxX() / resolution;
+            boundsMax[EngineSetting.AXIS_Y] = itemVehicleCargoInstance.getMaxY() / resolution;
+            boundsMax[EngineSetting.AXIS_Z] = itemVehicleCargoInstance.getMaxZ() / resolution;
 
-            int faceAxis = castBox(originScratch, directionScratch, out.getDistance());
+            int faceAxis = castBox(originScratch, directionScratch, outVehicleCastStruct.getDistance());
 
             if (faceAxis != EngineSetting.INDEX_NOT_FOUND)
-                walkCargo(vehicle, item, faceAxis, out);
+                walkCargo(vehicleInstance, itemVehicleCargoInstance, faceAxis, outVehicleCastStruct);
         }
     }
 
-    // Walks the cells of the cargo's box from where the ray entered it, stopping at the first its turned shape claims
-    private void walkCargo(VehicleInstance vehicle, VehicleCargoInstance item, int faceAxis, VehicleCastStruct out) {
+    private void walkCargo(
+            VehicleInstance vehicleInstance,
+            VehicleCargoInstance itemVehicleCargoInstance,
+            int faceAxis,
+            VehicleCastStruct outVehicleCastStruct) {
 
         rayOrigin[EngineSetting.AXIS_X] = originScratch.x * resolution;
         rayOrigin[EngineSetting.AXIS_Y] = originScratch.y * resolution;
@@ -256,7 +256,7 @@ class VehicleCastSystem extends SystemPackage {
         rayDirection[EngineSetting.AXIS_Z] = directionScratch.z * resolution;
 
         float t = boxDistance;
-        float exit = Math.min(boxExitDistance, out.getDistance());
+        float exit = Math.min(boxExitDistance, outVehicleCastStruct.getDistance());
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++) {
 
@@ -279,9 +279,10 @@ class VehicleCastSystem extends SystemPackage {
         while (t < exit) {
 
             if (vehicleCargoSystem.claimsCell(
-                    item, cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y], cell[EngineSetting.AXIS_Z])) {
-                out.setCargo(vehicle, t, item);
-                writeFace(faceAxis, out);
+                    itemVehicleCargoInstance, cell[EngineSetting.AXIS_X], cell[EngineSetting.AXIS_Y],
+                    cell[EngineSetting.AXIS_Z])) {
+                outVehicleCastStruct.setCargo(vehicleInstance, t, itemVehicleCargoInstance);
+                writeFace(faceAxis, outVehicleCastStruct);
                 return;
             }
 
@@ -300,47 +301,53 @@ class VehicleCastSystem extends SystemPackage {
 
     // Canvas \\
 
-    // Every yard, sail and open door tested where it stands now, its pose undone so its bounds stay a box
-    private void castCanvas(VehicleInstance vehicle, VehicleCastStruct out) {
+    private void castCanvas(VehicleInstance vehicleInstance, VehicleCastStruct outVehicleCastStruct) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
 
         for (int partIndex = 0; partIndex < vehicleHandle.getPartCount(); partIndex++) {
 
-            VehiclePartStruct part = vehicleHandle.getPart(partIndex);
+            VehiclePartStruct vehiclePartStruct = vehicleHandle.getPart(partIndex);
 
-            if (part.getRole().getControl() != VehiclePartControl.HOIST
-                    && !VehicleSpaceUtility.isPartOpen(vehicle, part))
+            if (vehiclePartStruct.getRole().getControl() != VehiclePartControl.HOIST
+                    && !VehicleSpaceUtility.isPartOpen(vehicleInstance, vehiclePartStruct))
                 continue;
 
-            VehicleSpaceUtility.composePartMatrix(vehicle, part, turnScratch, turnMatrix, partMatrix).inverse();
-            float[] m = partMatrix.val;
+            VehicleSpaceUtility.composePartMatrix(vehicleInstance, vehiclePartStruct, turnScratch, turnMatrix,
+                    partMatrix).inverse();
+
+            Matrix4 matrix4 = partMatrix;
 
             partOriginScratch.set(
-                    m[0] * originScratch.x + m[4] * originScratch.y + m[8] * originScratch.z + m[12],
-                    m[1] * originScratch.x + m[5] * originScratch.y + m[9] * originScratch.z + m[13],
-                    m[2] * originScratch.x + m[6] * originScratch.y + m[10] * originScratch.z + m[14]);
+                    matrix4.getM00() * originScratch.x + matrix4.getM01() * originScratch.y
+                    + matrix4.getM02() * originScratch.z + matrix4.getM03(),
+                    matrix4.getM10() * originScratch.x + matrix4.getM11() * originScratch.y
+                    + matrix4.getM12() * originScratch.z + matrix4.getM13(),
+                    matrix4.getM20() * originScratch.x + matrix4.getM21() * originScratch.y
+                    + matrix4.getM22() * originScratch.z + matrix4.getM23());
             partDirectionScratch.set(
-                    m[0] * directionScratch.x + m[4] * directionScratch.y + m[8] * directionScratch.z,
-                    m[1] * directionScratch.x + m[5] * directionScratch.y + m[9] * directionScratch.z,
-                    m[2] * directionScratch.x + m[6] * directionScratch.y + m[10] * directionScratch.z);
+                    matrix4.getM00() * directionScratch.x + matrix4.getM01() * directionScratch.y
+                    + matrix4.getM02() * directionScratch.z,
+                    matrix4.getM10() * directionScratch.x + matrix4.getM11() * directionScratch.y
+                    + matrix4.getM12() * directionScratch.z,
+                    matrix4.getM20() * directionScratch.x + matrix4.getM21() * directionScratch.y
+                    + matrix4.getM22() * directionScratch.z);
 
-            boundsMin[EngineSetting.AXIS_X] = part.getMinX() / resolution;
-            boundsMin[EngineSetting.AXIS_Y] = part.getMinY() / resolution;
-            boundsMin[EngineSetting.AXIS_Z] = part.getMinZ() / resolution;
-            boundsMax[EngineSetting.AXIS_X] = part.getMaxX() / resolution;
-            boundsMax[EngineSetting.AXIS_Y] = part.getMaxY() / resolution;
-            boundsMax[EngineSetting.AXIS_Z] = part.getMaxZ() / resolution;
+            boundsMin[EngineSetting.AXIS_X] = vehiclePartStruct.getMinX() / resolution;
+            boundsMin[EngineSetting.AXIS_Y] = vehiclePartStruct.getMinY() / resolution;
+            boundsMin[EngineSetting.AXIS_Z] = vehiclePartStruct.getMinZ() / resolution;
+            boundsMax[EngineSetting.AXIS_X] = vehiclePartStruct.getMaxX() / resolution;
+            boundsMax[EngineSetting.AXIS_Y] = vehiclePartStruct.getMaxY() / resolution;
+            boundsMax[EngineSetting.AXIS_Z] = vehiclePartStruct.getMaxZ() / resolution;
 
-            if (castBox(partOriginScratch, partDirectionScratch, out.getDistance()) != EngineSetting.INDEX_NOT_FOUND)
-                out.setPart(vehicle, boxDistance, partIndex);
+            if (castBox(partOriginScratch, partDirectionScratch,
+                    outVehicleCastStruct.getDistance()) != EngineSetting.INDEX_NOT_FOUND)
+                outVehicleCastStruct.setPart(vehicleInstance, boxDistance, partIndex);
         }
     }
 
     // Box \\
 
-    // The slab test against the current bounds — the axis of the face entered, its distance kept in boxDistance,
-    // or INDEX_NOT_FOUND when the ray misses, starts inside, or meets the box no nearer than the reach given
     private int castBox(Vector3 origin, Vector3 direction, float reach) {
 
         float near = 0f;

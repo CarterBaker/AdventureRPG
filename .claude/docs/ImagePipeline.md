@@ -19,7 +19,7 @@ still applies in full.
 | `imagemanager/ImageMapBranch` | Works a map out of an image through `MapGenerateUtility` |
 | `imagemanager/ImageTextureBranch` | Keeps each image's GPU texture current, uploading only the rows a change touched |
 | `imagedocument/ImageDocumentInstance` | One open image: its pixels, file, stroke state and cube face anchoring |
-| `imagelayer/ImageLayerStackStruct`, `ImageLayeredInstance` | A layered image and its open documents |
+| `imagelayer/ImageLayerStackInstance`, `ImageLayeredInstance` | A layered image and its open documents |
 | `imagebrush/ImageBrushStruct`, `imagehistory/ImageHistoryStruct`, `imageregion/ImageRegionStruct`, `imagemap/MapGenerateScratchStruct` | What a stroke paints with, one undo step, the box a change touched, the scratch maps are worked in |
 | `util/` | `ImageColorUtility` (RGBA8888 mixing, red in the top byte), `ImageMap`, `ImageStroke`, `MapPaintRule`, `MapGenerator`, `MapGenerateOption`, `MapGenerateUtility` |
 

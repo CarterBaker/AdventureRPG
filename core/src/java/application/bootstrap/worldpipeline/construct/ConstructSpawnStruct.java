@@ -51,10 +51,6 @@ public class ConstructSpawnStruct extends StructPackage {
 
     // Accessible \\
 
-    public String getNpcName() {
-        return npcName;
-    }
-
     public short getNpcID() {
         return npcID;
     }

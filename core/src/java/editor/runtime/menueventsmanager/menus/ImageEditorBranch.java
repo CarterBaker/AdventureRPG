@@ -4,6 +4,7 @@ import java.io.File;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
 import editor.bootstrap.layerspipeline.layers.LayerEdit;
 import editor.runtime.EditorSetting;
@@ -170,7 +171,7 @@ public class ImageEditorBranch extends BranchPackage {
     public void editLayers(LayerEdit edit, WindowInstance window) {
 
         if (edit == LayerEdit.RENAME)
-            editRow(EditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME, window);
+            editRow(ImageEditorSetting.IMAGE_EDITOR_KEY_LAYER_NAME, window);
         else
             imageEditorManager.editLayers(edit);
     }

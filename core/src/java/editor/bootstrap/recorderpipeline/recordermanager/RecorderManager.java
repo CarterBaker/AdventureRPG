@@ -5,11 +5,12 @@ import java.io.File;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
 import application.bootstrap.combatpipeline.projectilemanager.ProjectileManager;
 import application.bootstrap.entitypipeline.npcmanager.NpcManager;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.musicpipeline.util.SongMidiUtility;
 import application.bootstrap.renderpipeline.photofilter.PhotoFilterHandle;
@@ -19,6 +20,7 @@ import application.bootstrap.vehiclepipeline.vehiclemanager.VehicleManager;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
 import application.kernel.windowpipeline.window.WindowInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -347,7 +349,6 @@ public class RecorderManager extends ManagerPackage {
     private boolean curvesLaid;
     private boolean saveWhenLaid;
 
-
     // Export
     private File exportFile;
     private int exportedFrames;
@@ -477,8 +478,8 @@ public class RecorderManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ANIMATIONS, this::refreshAnimation);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_ANIMATIONS, this::closeAnimation);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::refreshAnimation);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::closeAnimation);
     }
 
     // Update \\
@@ -983,9 +984,9 @@ public class RecorderManager extends ManagerPackage {
                 recordingName,
                 worldManager.getActiveWorld().getWorldName(),
                 SongArpgUtility.createTempo(EditorSetting.RECORDER_DEFAULT_BPM),
-                EngineSetting.DEFAULT_SONG_BEATS_PER_BAR,
-                EngineSetting.DEFAULT_SONG_BEAT_UNIT,
-                EngineSetting.DEFAULT_SONG_KEY_ROOT,
+                MusicSetting.DEFAULT_SONG_BEATS_PER_BAR,
+                MusicSetting.DEFAULT_SONG_BEAT_UNIT,
+                MusicSetting.DEFAULT_SONG_KEY_ROOT,
                 NoteScale.MAJOR,
                 new RecordingExportStruct());
 
@@ -1199,7 +1200,7 @@ public class RecorderManager extends ManagerPackage {
         if (isAnimationOpen(clipName))
             return;
 
-        InfoEntryStruct entry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
         RecordingInstance opened = entry != null ? recordingAnimationBranch.parse(entry.getArpg(), clipName) : null;
 
         if (opened == null) {
@@ -1262,7 +1263,7 @@ public class RecorderManager extends ManagerPackage {
 
         String clipName = recording.getAnimationName();
 
-        setStatus(infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName)
+        setStatus(infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName)
                 ? EditorSetting.RECORDER_STATUS_ANIMATION_SAVED + clipName
                 : infoManager.getRefusal());
     }
@@ -2591,8 +2592,8 @@ public class RecorderManager extends ManagerPackage {
                 pitch,
                 EditorSetting.RECORDER_NOTE_VELOCITY,
                 recording.getBeatTicks(),
-                EngineSetting.DEFAULT_SONG_CLIP_VOLUME,
-                EngineSetting.DEFAULT_SONG_CLIP_TRANSPOSE);
+                MusicSetting.DEFAULT_SONG_CLIP_VOLUME,
+                MusicSetting.DEFAULT_SONG_CLIP_TRANSPOSE);
         RecordingClipStruct clip = RecordingClipStruct.ofNotes(note, 0f, to - from, lane, from);
 
         recordingSourceBranch.bindClip(recording, clip);
@@ -2631,26 +2632,26 @@ public class RecorderManager extends ManagerPackage {
             float volume,
             int transpose) {
 
-        int[] notes = new int[EngineSetting.SONG_NOTE_STRIDE];
+        int[] notes = new int[MusicSetting.SONG_NOTE_STRIDE];
 
-        notes[EngineSetting.SONG_NOTE_START] = 0;
-        notes[EngineSetting.SONG_NOTE_LENGTH] = length;
-        notes[EngineSetting.SONG_NOTE_PITCH] = pitch;
-        notes[EngineSetting.SONG_NOTE_VELOCITY] = velocity;
+        notes[MusicSetting.SONG_NOTE_START] = 0;
+        notes[MusicSetting.SONG_NOTE_LENGTH] = length;
+        notes[MusicSetting.SONG_NOTE_PITCH] = pitch;
+        notes[MusicSetting.SONG_NOTE_VELOCITY] = velocity;
 
         return new SongClipStruct(
                 SongClipKind.NOTES,
                 0,
                 0,
                 length,
-                EngineSetting.DEFAULT_SONG_CLIP_OFFSET,
-                EngineSetting.DEFAULT_SONG_CLIP_MUTED,
+                MusicSetting.DEFAULT_SONG_CLIP_OFFSET,
+                MusicSetting.DEFAULT_SONG_CLIP_MUTED,
                 volume,
                 transpose,
                 instrumentName,
                 notes,
-                EngineSetting.SONG_REFERENCE_NONE,
-                EngineSetting.SONG_REFERENCE_NONE);
+                MusicSetting.SONG_REFERENCE_NONE,
+                MusicSetting.SONG_REFERENCE_NONE);
     }
 
     // The clip's codec clip replaced whole by an edit — its notes, instrument, volume or transpose — the clip bound
@@ -2690,7 +2691,7 @@ public class RecorderManager extends ManagerPackage {
         }
 
         bpms[0] = Math.clamp(Math.round(bpm * EditorSetting.RECORDER_BPM_PRECISION)
-                / EditorSetting.RECORDER_BPM_PRECISION, EngineSetting.SONG_BPM_MIN, EngineSetting.SONG_BPM_MAX);
+                / EditorSetting.RECORDER_BPM_PRECISION, MusicSetting.SONG_BPM_MIN, MusicSetting.SONG_BPM_MAX);
         retime(previous, new SongTempoStruct(ticks, bpms));
     }
 
@@ -2722,8 +2723,8 @@ public class RecorderManager extends ManagerPackage {
 
     public void setMeter(int beatsPerBar, int beatUnit) {
 
-        if (!canArrangeTimeline() || beatsPerBar < 1 || beatsPerBar > EngineSetting.SONG_BEATS_PER_BAR_MAX
-                || beatUnit < 1 || beatUnit > EngineSetting.SONG_BEAT_UNIT_MAX || Integer.bitCount(beatUnit) != 1)
+        if (!canArrangeTimeline() || beatsPerBar < 1 || beatsPerBar > MusicSetting.SONG_BEATS_PER_BAR_MAX
+                || beatUnit < 1 || beatUnit > MusicSetting.SONG_BEAT_UNIT_MAX || Integer.bitCount(beatUnit) != 1)
             return;
 
         recording.setMeter(beatsPerBar, beatUnit);
@@ -2735,7 +2736,7 @@ public class RecorderManager extends ManagerPackage {
         if (recording == null)
             return;
 
-        recording.setKey(Math.floorMod(keyRoot, EngineSetting.NOTE_SEMITONES_PER_OCTAVE), keyScale);
+        recording.setKey(Math.floorMod(keyRoot, MusicSetting.NOTE_SEMITONES_PER_OCTAVE), keyScale);
         markUnsaved();
     }
 
@@ -2827,7 +2828,7 @@ public class RecorderManager extends ManagerPackage {
 
         File file = new File(new File(internal.path, EngineSetting.MEDIA_USER_DIRECTORY),
                 recording.getRecordingName() + EditorSetting.RECORDER_EXTENSION_SEPARATOR
-                        + EngineSetting.SONG_USER_FILE_EXTENSION);
+                        + MusicSetting.SONG_USER_FILE_EXTENSION);
 
         file.getParentFile().mkdirs();
 
@@ -5677,7 +5678,7 @@ public class RecorderManager extends ManagerPackage {
 
     public boolean isUnsaved() {
         return recording != null && recording.isAnimation()
-                ? infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATIONS, recording.getAnimationName())
+                ? infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, recording.getAnimationName())
                 : unsaved;
     }
 

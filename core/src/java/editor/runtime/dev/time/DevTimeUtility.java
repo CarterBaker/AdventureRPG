@@ -5,6 +5,7 @@ import application.bootstrap.calendarpipeline.calendar.CalendarHandle;
 import application.bootstrap.calendarpipeline.calendar.SeasonRangeStruct;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.util.CelestialUtility;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.runtime.EditorSetting;
 import engine.root.EngineUtility;
 
@@ -277,7 +278,7 @@ public class DevTimeUtility extends EngineUtility {
         for (int i = 0; i < DevTimeUnit.VALUES.length; i++) {
 
             if (i > 0)
-                unitNames.append(EditorSetting.COMMAND_MESSAGE_LIST_SEPARATOR);
+                unitNames.append(CommandSetting.COMMAND_MESSAGE_LIST_SEPARATOR);
 
             unitNames.append(DevTimeUnit.VALUES[i].getUnitName());
         }

@@ -28,14 +28,6 @@ public interface GL30 extends GL20 {
 
     void glFramebufferTexture2D(int target, int attachment, int textarget, int texture, int level);
 
-    int glGenRenderbuffer();
-
-    void glBindRenderbuffer(int target, int renderbuffer);
-
-    void glRenderbufferStorage(int target, int internalformat, int width, int height);
-
-    void glFramebufferRenderbuffer(int target, int attachment, int renderbuffertarget, int renderbuffer);
-
     int glCheckFramebufferStatus(int target);
 
     // Instancing \\

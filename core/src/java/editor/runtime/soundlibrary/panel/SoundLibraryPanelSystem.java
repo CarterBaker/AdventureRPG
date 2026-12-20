@@ -3,15 +3,16 @@ package editor.runtime.soundlibrary.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.soundlibrarypipeline.SoundLibrarySetting;
 import editor.bootstrap.soundlibrarypipeline.soundlibrarymanager.SoundLibraryManager;
 import editor.runtime.EditorSetting;
-import editor.runtime.soundlibrary.SoundLibrarySetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.arpg.ArpgUtility;
@@ -239,7 +240,7 @@ public class SoundLibraryPanelSystem extends SystemPackage {
         injectDetail(SoundLibrarySetting.TEXT_LENGTH, formatTime(soundHandle.getPlayedLength()));
         injectDetail(SoundLibrarySetting.TEXT_CATEGORY, ArpgUtility.toEnumName(soundHandle.getCategory()));
         injectDetail(SoundLibrarySetting.TEXT_FORMAT, String.format(SoundLibrarySetting.FORMAT_FORMAT,
-                soundHandle.getChannels() == EngineSetting.SOUND_MONO_CHANNELS
+                soundHandle.getChannels() == SoundSetting.SOUND_MONO_CHANNELS
                         ? SoundLibrarySetting.TEXT_MONO
                         : SoundLibrarySetting.TEXT_STEREO,
                 soundHandle.getSampleRate()));

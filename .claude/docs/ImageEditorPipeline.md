@@ -33,11 +33,11 @@ and File, Open picks one there in the system's file dialog.
   layered image: the Image Editor's `ImageProjectInstance` extends it with its maps, and the game's easel paints ship
   designs on it. The layer keys and names are `ImageSetting`'s (`IMAGE_FILE_KEY_*`, `IMAGE_LAYER_*`,
   `IMAGE_MAX_LAYERS`); `ImageEditorLayerBranch` only adds the editor's messages.
-- **`ImageLayerStackStruct`** (`application.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers bottom
-  first (each an `ImageDocumentInstance`, so every stroke is an undo step), names, opacities, eyes, the layer picked,
-  and the flattened composite. `CharacterPaintCanvasStruct` extends it, so a character's texture maps and the Image
-  Editor's images are the same model. `ImageManager.compositeLayers` is the one flatten: a canvas whose base keeps its
-  alpha (a texture map) only colours the base; an image lays every layer over the one below, straight alpha
+- **`ImageLayerStackInstance`** (`application.bootstrap.imagepipeline.imagelayer`) is the layered image: size, layers
+  bottom first (each an `ImageDocumentInstance`, so every stroke is an undo step), names, opacities, eyes, the layer
+  picked, and the flattened composite. `CharacterPaintCanvasInstance` extends it, so a character's texture maps and the
+  Image Editor's images are the same model. `ImageManager.compositeLayers` is the one flatten: a canvas whose base keeps
+  its alpha (a texture map) only colours the base; an image lays every layer over the one below, straight alpha
   (`ImageColorUtility.over`).
 - **Maps.** `ImageMap` lists every map (albedo, normal OpenGL and DirectX, height, displacement, bump, ambient
   occlusion, cavity, curvature, thickness, roughness, glossiness, metallic, specular, diffuse, emissive, opacity,
@@ -59,8 +59,9 @@ and File, Open picks one there in the system's file dialog.
 - `editor.bootstrap.imageeditorpipeline`: `ImageEditorManager` (images open and the one worked, strokes, history,
   Layers tab, rows API), `ImageProjectBranch` (the file), `ImageEditorLayerBranch` (layers, composite, closing
   documents), `ImageEditorMapBranch` (show, settings, Generate, Clear), `ImageEditorRowBranch` (Properties and Maps
-  rows and every key). `ImageProjectInstance` is one image: its stack, composite document, map documents (null until
-  generated), per-map settings, the map shown, and its undo and redo documents in order.
+  rows and every key). Its constants are `ImageEditorSetting`, labelled by class, with the Image Editor context's own
+  under their labels below them. `ImageProjectInstance` is one image: its stack, composite document, map documents
+  (null until generated), per-map settings, the map shown, and its undo and redo documents in order.
 - `editor.runtime.imageeditor`: `ImageEditorContext` (tool canvas `IMAGE_EDITOR`, layers, properties, maps, File menu
   `FILE_MENU_IMAGE_EDITOR`), `ImageEditorToolSystem` (pointer to pixels, rows top first), `ImageEditorRenderSystem`
   (`ImageEditorShader` over the UV Editor's quad and vertex shader). The view is `UVEditorViewSystem`, the image's

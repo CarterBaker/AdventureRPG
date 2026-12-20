@@ -22,10 +22,6 @@ public class GenderHandle extends HandlePackage {
 
     // Accessible \\
 
-    public GenderData getGenderData() {
-        return genderData;
-    }
-
     public String getGenderName() {
         return genderData.getGenderName();
     }

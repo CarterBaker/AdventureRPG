@@ -3,6 +3,7 @@ package application.bootstrap.physicspipeline.movementmanager;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
@@ -60,15 +61,15 @@ class MovementSoundBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.jumpCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_JUMP);
-        this.landCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_LAND);
-        this.landHardCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_LAND_HARD);
-        this.wadeCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_WADE);
-        this.swimCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SWIM);
-        this.splashCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SPLASH);
-        this.splashBigCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SPLASH_BIG);
-        this.climbCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_CLIMB);
-        this.deckSoundSurfaceStruct = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_DECK);
+        this.jumpCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_JUMP);
+        this.landCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_LAND);
+        this.landHardCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_LAND_HARD);
+        this.wadeCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_WADE);
+        this.swimCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_SWIM);
+        this.splashCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_SPLASH);
+        this.splashBigCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_SPLASH_BIG);
+        this.climbCueID = soundCueManager.getCueIDFromCueName(PhysicsSetting.SOUND_CUE_CLIMB);
+        this.deckSoundSurfaceStruct = soundCueManager.getSurfaceStruct(PhysicsSetting.SOUND_SURFACE_DECK);
     }
 
     // Update \\
@@ -95,7 +96,7 @@ class MovementSoundBranch extends BranchPackage {
 
         float speed = Math.max(entityStateHandle.getHeardFallSpeed(), entityStateHandle.getHorizontalSpeed());
 
-        play(speed >= EngineSetting.SOUND_SPLASH_SPEED_BIG ? splashBigCueID : splashCueID,
+        play(speed >= PhysicsSetting.SOUND_SPLASH_SPEED_BIG ? splashBigCueID : splashCueID,
                 resolveLoudness(speed), entityInstance);
     }
 
@@ -113,10 +114,10 @@ class MovementSoundBranch extends BranchPackage {
 
         float speed = entityStateHandle.getHeardFallSpeed();
 
-        if (airborne || !entityStateHandle.isHeardAirborne() || inWater || speed < EngineSetting.SOUND_LAND_SPEED_MIN)
+        if (airborne || !entityStateHandle.isHeardAirborne() || inWater || speed < PhysicsSetting.SOUND_LAND_SPEED_MIN)
             return;
 
-        play(speed >= EngineSetting.SOUND_LAND_SPEED_HARD ? landHardCueID : landCueID, resolveLoudness(speed),
+        play(speed >= PhysicsSetting.SOUND_LAND_SPEED_HARD ? landHardCueID : landCueID, resolveLoudness(speed),
                 entityInstance);
         playSurface(resolveSurface(entityInstance, onDeck), resolveLoudness(speed), entityInstance);
     }
@@ -133,11 +134,11 @@ class MovementSoundBranch extends BranchPackage {
         float speed = climbing ? Math.abs(entityStateHandle.getVerticalSpeed())
                 : entityStateHandle.getHorizontalSpeed();
         float stride = swimming
-                ? EngineSetting.SOUND_SWIM_STRIDE
-                : EngineSetting.SOUND_STEP_STRIDE + speed * EngineSetting.SOUND_STEP_STRIDE_PER_SPEED;
+                ? PhysicsSetting.SOUND_SWIM_STRIDE
+                : PhysicsSetting.SOUND_STEP_STRIDE + speed * PhysicsSetting.SOUND_STEP_STRIDE_PER_SPEED;
 
-        if (airborne || speed < EngineSetting.SOUND_STEP_SPEED_MIN) {
-            entityStateHandle.setStepStride(stride * EngineSetting.SOUND_STEP_FIRST_SHARE);
+        if (airborne || speed < PhysicsSetting.SOUND_STEP_SPEED_MIN) {
+            entityStateHandle.setStepStride(stride * PhysicsSetting.SOUND_STEP_FIRST_SHARE);
             return;
         }
 
@@ -203,8 +204,8 @@ class MovementSoundBranch extends BranchPackage {
 
     private float resolveLoudness(float speed) {
 
-        float share = Math.min(1f, speed / EngineSetting.SOUND_STEP_SPEED_LOUD);
+        float share = Math.min(1f, speed / PhysicsSetting.SOUND_STEP_SPEED_LOUD);
 
-        return EngineSetting.SOUND_STEP_VOLUME_MIN + (1f - EngineSetting.SOUND_STEP_VOLUME_MIN) * share;
+        return PhysicsSetting.SOUND_STEP_VOLUME_MIN + (1f - PhysicsSetting.SOUND_STEP_VOLUME_MIN) * share;
     }
 }

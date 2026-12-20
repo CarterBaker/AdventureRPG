@@ -52,7 +52,7 @@ has all of them.
 |---|---|---|
 | `ThreadPipeline` | `ThreadManager` (every named pool, `executeAsync` the one dispatch point), `ThreadLoader` (reads `assets/application/threads/`), `ThreadBuilder`, `ThreadHandle` (a pool, its backpressure and load), `NamedThreadFactory` | A thread entry has `name`, `size` (a count or `auto`: the processors less `AUTO_THREAD_POOL_RESERVED_CORES`, at least `MIN_AUTO_THREAD_POOL_SIZE`, clamped to `MAX_THREAD_POOL_SIZE`) and optional `maxInFlight` (default `DEFAULT_IN_FLIGHT_MULTIPLIER` times the size). Keys are the `THREAD_KEY_*` settings |
 | `KernelPipeline` | `KernelManager`, `KernelLoader`, `KernelBuilder` | See `.claude/docs/KernelPipeline.md` |
-| `WindowPipeline` | `WindowManager` (every window, focus, the hovered list, `setFocusedWindow` the one focus change), `WindowInstance` (OS or logical window), `MouseContextStruct` (the frame's mouse resolution) | A logical window (a tab) has no native handle and composites onto an OS window through a target and rect; `WindowInstance.dispose` is the one teardown |
+| `WindowPipeline` | `WindowManager` (every window, focus, the hovered list, `setFocusedWindow` the one focus change), `WindowInstance` (OS or logical window) | A logical window (a tab) has no native handle and composites onto an OS window through a target and rect; `WindowInstance.dispose` is the one teardown |
 | `InputPipeline` | `InputManager` (`syncFocus`, the one authority for focus and capture; `publishActiveInput`), `RawInputHandle` (a window's key and button state), `CursorSystem` (capture and shape) | A hovered window without the focus reads the pointer and wheel only |
 | `FrameRatePipeline` | `FrameRateManager` (`beginFrame`, `capFrameRate`, the measured FPS) | Sleeps in bounded chunks, then spins the rest; a fixed clock is never paced |
 | `ProfilerPipeline` | `ProfilerManager` and its branches (`SystemSampleBranch`, `GpuTimerBranch`, `ThreadSampleBranch`, `MemorySampleBranch`, `ProfilerReportBranch`) | Frame time and phases are always measured; everything else only while sampling is held open. A capture writes a report into the `Profiler` folder (`PROFILER_DIRECTORY`), its keys the `PROFILER_REPORT_KEY_*` settings |
@@ -91,7 +91,7 @@ has all of them.
     a world face, the local face whose texture it shows, and `ENCODED_FACE_LOOKUP` the encoded face (0 to 23).
   - `NoiseUtility`: OpenSimplex2 (K.jpg's faster variant), unchanged. 3D: `noise3_ImproveXY` or `noise3_ImproveXZ`
     for terrain and time-varied fields (the third axis the vertical or time), `noise3_Fallback` only where neither
-    fits. 4D: the `ImproveXYZ_*` variants, W a slowly repeating extra axis. 2D: `noise2` or `noise2_ImproveX`.
+    fits. Only the 3D variants are kept; the 2D and 4D ones went as unused.
   - `NaturalNoiseUtility`: a baked lattice (`bakeLattice`) sampled periodically on both axes; `toWrappedLattice` folds a
     world coordinate into one period first, so worlds of any size keep full precision.
   - `CurveStruct` and `CurveUtility`: keyed curves with auto, aligned and free handles (`CurveKeyMode`); auto handles
@@ -123,10 +123,10 @@ has all of them.
 
 `EngineSetting` holds the engine's constants (`Engine.md`, Constants): Internal (the OpenGL and OpenAL values,
 sentinels, shared values, colours, file paths, the ARPG format, tools, user settings, world scale, the camera and the
-math library's tuning), then one `// Name \\` section to each kernel pipeline, then the sections of bootstrap
-pipelines whose batch has not yet moved them into their own `<Pipeline>Setting` (geometry, animation, shader, render,
-image and lighting have). Constants sit under a short label for their class or feature. Explanations the old labels
-carried wait in `.claude/docs/SettingNotes.md` until their pipeline's batch moves them into its code guide.
+math library's tuning), then one `// Name \\` section to each kernel pipeline (Thread, Kernel, Window, Input,
+Profiler). Every bootstrap pipeline's constants have moved into its own `<Pipeline>Setting`, each in the shader token
+list. Constants sit under a short label for their class or feature; what a label means is in the owning pipeline's
+code guide.
 
 ## Traps
 

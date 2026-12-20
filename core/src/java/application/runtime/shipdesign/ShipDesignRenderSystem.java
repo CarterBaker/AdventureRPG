@@ -12,6 +12,7 @@ import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.shipwright.ShipwrightViewUtility;
@@ -67,7 +68,7 @@ public class ShipDesignRenderSystem extends SystemPackage {
         this.contentRect = new Vector4();
         this.inkRect = new Vector4(0f, 1f, 1f, 0f);
         this.cursorRect = new Vector4();
-        this.cells = new Vector2(EngineSetting.SHIP_DESIGN_SIZE, EngineSetting.SHIP_DESIGN_SIZE);
+        this.cells = new Vector2(ShipwrightSetting.SHIP_DESIGN_SIZE, ShipwrightSetting.SHIP_DESIGN_SIZE);
     }
 
     @Override
@@ -88,19 +89,19 @@ public class ShipDesignRenderSystem extends SystemPackage {
         if (fbo != null)
             return;
 
-        MeshHandle quad = meshManager.getMeshHandleFromMeshName(EngineSetting.SHIPWRIGHT_MESH_QUAD);
+        MeshHandle quad = meshManager.getMeshHandleFromMeshName(ShipwrightSetting.SHIPWRIGHT_MESH_QUAD);
 
-        this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, context.getWindow());
-        this.tableModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_TABLE);
-        this.canvasModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_CANVAS);
+        this.fbo = fboManager.cloneFbo(ShipwrightSetting.SHIPWRIGHT_FBO, context.getWindow());
+        this.tableModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_TABLE);
+        this.canvasModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_CANVAS);
     }
 
     private ModelInstance createModel(MeshHandle quad, float mode) {
 
         ModelInstance model = modelManager.createModel(
-                quad, materialManager.cloneMaterial(EngineSetting.SHIPWRIGHT_MATERIAL_PAPER));
+                quad, materialManager.cloneMaterial(ShipwrightSetting.SHIPWRIGHT_MATERIAL_PAPER));
 
-        model.getMaterial().setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
+        model.getMaterial().setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
 
         return model;
     }
@@ -124,14 +125,14 @@ public class ShipDesignRenderSystem extends SystemPackage {
         pushTable(window);
         pushCanvas(shipDesignSystem.getSession(), window);
 
-        fboRenderSystem.pushFbo(fbo, EngineSetting.SHIPWRIGHT_LAYER, window);
+        fboRenderSystem.pushFbo(fbo, ShipwrightSetting.SHIPWRIGHT_LAYER, window);
     }
 
     private void pushTable(WindowInstance window) {
 
         viewRect.set(-1f, -1f, 1f, 1f);
-        tableModel.getMaterial().setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        renderManager.pushRenderCall(tableModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_TABLE, window);
+        tableModel.getMaterial().setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        renderManager.pushRenderCall(tableModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_TABLE, window);
     }
 
     // The canvas's paper across its area, the design laid over the fitted square and the brush's reach tinted
@@ -142,14 +143,15 @@ public class ShipDesignRenderSystem extends SystemPackage {
         if (texture == EngineSetting.GL_HANDLE_NONE)
             return;
 
-        ElementInstance area = shipDesignSystem.getEaselMenu().getEntryPoint(EngineSetting.SHIP_DESIGN_ENTRY_CANVAS);
+        ElementInstance area =
+                shipDesignSystem.getEaselMenu().getEntryPoint(ShipwrightSetting.SHIP_DESIGN_ENTRY_CANVAS);
         float areaWidth = Math.max(1f, area.getComputedW());
         float areaHeight = Math.max(1f, area.getComputedH());
         float size = shipDesignSystem.getCanvasSize();
         float left = shipDesignSystem.getCanvasLeft() - area.getComputedLeft();
         float bottom = shipDesignSystem.getCanvasBottom() - area.getComputedTop();
         int reach = session.getBrushSize();
-        int row = EngineSetting.SHIP_DESIGN_SIZE - 1 - session.getCursorY();
+        int row = ShipwrightSetting.SHIP_DESIGN_SIZE - 1 - session.getCursorY();
         MaterialInstance material = canvasModel.getMaterial();
 
         ShipwrightViewUtility.toViewRect(
@@ -158,12 +160,12 @@ public class ShipDesignRenderSystem extends SystemPackage {
         cursorRect.set(session.getCursorX() - reach, row - reach,
                 session.getCursorX() + reach + 1f, row + reach + 1f);
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, texture);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
-        renderManager.pushRenderCall(canvasModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_PAPER, window);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, texture);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
+        renderManager.pushRenderCall(canvasModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_PAPER, window);
     }
 }

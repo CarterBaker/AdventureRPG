@@ -104,10 +104,6 @@ public class BlowStruct extends StructPackage {
         return itemInstance;
     }
 
-    public ProjectileInstance getProjectile() {
-        return projectileInstance;
-    }
-
     public boolean isThrown() {
         return projectileInstance != null;
     }
@@ -122,10 +118,6 @@ public class BlowStruct extends StructPackage {
 
     public Vector3 getDirection() {
         return direction;
-    }
-
-    public float getMomentum() {
-        return momentum;
     }
 
     public float getWork() {

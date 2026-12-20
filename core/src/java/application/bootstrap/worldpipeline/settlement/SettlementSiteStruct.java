@@ -68,14 +68,6 @@ public class SettlementSiteStruct extends StructPackage {
         return architectureHandle;
     }
 
-    public int getCellX() {
-        return cellX;
-    }
-
-    public int getCellZ() {
-        return cellZ;
-    }
-
     public long getCenterX() {
         return centerX;
     }
@@ -86,9 +78,5 @@ public class SettlementSiteStruct extends StructPackage {
 
     public long getSeed() {
         return seed;
-    }
-
-    public boolean isHandPlaced() {
-        return handPlaced;
     }
 }

@@ -73,8 +73,4 @@ public class WeaponManager extends ManagerPackage {
 
         return weaponHandle;
     }
-
-    public WeaponHandle getWeaponHandleFromWeaponName(String weaponName) {
-        return getWeaponHandleFromWeaponID(getWeaponIDFromWeaponName(weaponName));
-    }
 }

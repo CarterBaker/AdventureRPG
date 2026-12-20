@@ -53,10 +53,6 @@ public class TreeGrowthStruct extends StructPackage {
         return seedItemName;
     }
 
-    public int getSeedItemID() {
-        return seedItemID;
-    }
-
     public boolean hasSeed() {
         return seedItemID != EngineSetting.REGISTRY_RESERVED_ID;
     }

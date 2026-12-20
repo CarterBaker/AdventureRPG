@@ -78,14 +78,6 @@ public class ItemActionStruct extends StructPackage {
 
     // Accessible \\
 
-    public ItemActionTrigger getTrigger() {
-        return trigger;
-    }
-
-    public String getHeldItemName() {
-        return heldItemName;
-    }
-
     public boolean isConsumingHeld() {
         return consumesHeld;
     }

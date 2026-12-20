@@ -5,9 +5,11 @@ import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rigmanager.RigManager;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.MusicSetting;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
@@ -104,10 +106,10 @@ class RecordingAnimationBranch extends BranchPackage {
                 ArpgUtility.getBoolean(clipArpg, AnimationSetting.ANIMATION_FIELD_LOOP, false));
         ObjectArrayList<String> partNames = readPartNames(clipArpg);
 
-        if (partNames.size() + 1 > EngineSetting.SONG_LANE_COUNT)
+        if (partNames.size() + 1 > MusicSetting.SONG_LANE_COUNT)
             throwException("Clip \"" + clipName + "\" has more layers than the timeline has lanes");
 
-        ArpgArrayStruct stamps = readStamps(rigHandle, EngineSetting.SONG_LANE_COUNT - 1 - partNames.size());
+        ArpgArrayStruct stamps = readStamps(rigHandle, MusicSetting.SONG_LANE_COUNT - 1 - partNames.size());
         ObjectArrayList<RecordingTakeStruct> layers = new ObjectArrayList<>(partNames.size() + stamps.size() + 1);
 
         layers.add(new RecordingTakeStruct(EditorSetting.RECORDER_ANIMATION_BASE_LAYER, RecorderChannel.NONE));
@@ -127,9 +129,9 @@ class RecordingAnimationBranch extends BranchPackage {
                 clipName,
                 worldManager.getActiveWorld().getWorldName(),
                 SongArpgUtility.createTempo(EditorSetting.RECORDER_DEFAULT_BPM),
-                EngineSetting.DEFAULT_SONG_BEATS_PER_BAR,
-                EngineSetting.DEFAULT_SONG_BEAT_UNIT,
-                EngineSetting.DEFAULT_SONG_KEY_ROOT,
+                MusicSetting.DEFAULT_SONG_BEATS_PER_BAR,
+                MusicSetting.DEFAULT_SONG_BEAT_UNIT,
+                MusicSetting.DEFAULT_SONG_KEY_ROOT,
                 NoteScale.MAJOR,
                 new RecordingExportStruct());
 
@@ -163,7 +165,7 @@ class RecordingAnimationBranch extends BranchPackage {
 
         ArpgArrayStruct stamps = new ArpgArrayStruct();
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RIGS,
+                InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
                 rigHandle.getRigName());
         ArpgArrayStruct recorded = entry != null
@@ -427,7 +429,7 @@ class RecordingAnimationBranch extends BranchPackage {
 
         try {
             infoManager.editEntry(
-                    EditorSetting.INFO_SCHEMA_ANIMATIONS,
+                    InfoSetting.INFO_SCHEMA_ANIMATIONS,
                     recording.getAnimationName(),
                     recording.getAnimationName(),
                     clip -> CharacterViewUtility.replaceObject(clip, built));

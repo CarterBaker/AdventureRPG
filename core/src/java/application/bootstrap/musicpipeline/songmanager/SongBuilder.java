@@ -2,6 +2,7 @@ package application.bootstrap.musicpipeline.songmanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
@@ -9,7 +10,7 @@ import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.song.SongHandle;
 import application.bootstrap.musicpipeline.song.SongLaneStruct;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import engine.root.BuilderPackage;
@@ -22,19 +23,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class SongBuilder extends BuilderPackage {
 
     /*
-     * Parses one song ARPG file into a SongData and wraps it in a SongHandle,
-     * under the short song ID SongManager assigns its name. "tempos" is the
-     * tempo map and "beats_per_bar" and "beat_unit" the bar, both read and
-     * held to their rules by SongArpgUtility;
-     * "key_root" and "key_scale" the key; "lanes" at most SONG_LANE_COUNT
-     * lanes, each read through SongArpgUtility; "clips" the clips laid on
-     * them, read through SongArpgUtility. A song the editor saves again is
-     * read into the handle it already has. A
-     * notes clip's instrument and a song clip's song load on demand, and a
-     * sound clip's sound must stand under the sound directory. The songs
-     * being built are kept as a chain, so a song clip naming one of them —
-     * the song itself or one that lays it, at any depth — is refused naming
-     * the loop before anything loads twice.
+     * Parses one song ARPG file into a SongData and wraps it in a SongHandle, under the short song ID SongManager
+     * assigns its name. "tempos" is the tempo map and "beats_per_bar" and "beat_unit" the bar, both read and held to
+     * their rules by SongArpgUtility; "key_root" and "key_scale" the key; "lanes" at most SONG_LANE_COUNT lanes, each
+     * read through SongArpgUtility; "clips" the clips laid on them, read through SongArpgUtility. A song the editor
+     * saves again is read into the handle it already has. A notes clip's instrument and a song clip's song load on
+     * demand, and a sound clip's sound must stand under the sound directory. The songs being built are kept as a chain,
+     * so a song clip naming one of them — the song itself or one that lays it, at any depth — is refused naming the
+     * loop before anything loads twice.
      */
 
     // Internal
@@ -42,10 +38,10 @@ class SongBuilder extends BuilderPackage {
     private InstrumentManager instrumentManager;
     private SoundManager soundManager;
 
-    // Chain — the songs being built, each laying the next
+    // Chain
     private ObjectArrayList<String> buildingSongNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -67,32 +63,36 @@ class SongBuilder extends BuilderPackage {
 
     SongHandle build(File file, String songName) {
 
-        SongHandle handle = create(SongHandle.class);
+        SongHandle songHandle = create(SongHandle.class);
 
-        handle.constructor(read(file, songName, songManager.registerSongName(songName)));
-        return handle;
+        songHandle.constructor(read(file, songName, songManager.registerSongName(songName)));
+
+        return songHandle;
     }
 
     private SongData read(File file, String songName, short songID) {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
-        String owner = "Song \"" + songName + "\"";
+        String owner = describe(songName);
 
-        String fileOwner = owner + " (" + file.getName() + ")";
-        SongTempoStruct tempo = SongArpgUtility.readTempo(ArpgUtility.validateArray(arpg, "tempos"), fileOwner);
-        int beatsPerBar = ArpgUtility.getInt(arpg, "beats_per_bar", EngineSetting.DEFAULT_SONG_BEATS_PER_BAR);
-        int beatUnit = ArpgUtility.getInt(arpg, "beat_unit", EngineSetting.DEFAULT_SONG_BEAT_UNIT);
-        int keyRoot = ArpgUtility.getInt(arpg, "key_root", EngineSetting.DEFAULT_SONG_KEY_ROOT);
+        String fileOwner = describe(owner, file);
+        SongTempoStruct songTempoStruct =
+                SongArpgUtility.readTempo(ArpgUtility.validateArray(arpg, MusicSetting.SONG_KEY_TEMPOS), fileOwner);
+        int beatsPerBar =
+                ArpgUtility.getInt(arpg, MusicSetting.SONG_KEY_BEATS_PER_BAR, MusicSetting.DEFAULT_SONG_BEATS_PER_BAR);
+        int beatUnit = ArpgUtility.getInt(arpg, MusicSetting.SONG_KEY_BEAT_UNIT, MusicSetting.DEFAULT_SONG_BEAT_UNIT);
+        int keyRoot = ArpgUtility.getInt(arpg, MusicSetting.SONG_KEY_KEY_ROOT, MusicSetting.DEFAULT_SONG_KEY_ROOT);
 
         SongArpgUtility.validateMeter(beatsPerBar, beatUnit, fileOwner);
         SongArpgUtility.validateKeyRoot(keyRoot, fileOwner);
 
-        String displayName = ArpgUtility.getString(arpg, "display_name", EngineSetting.SONG_DISPLAY_NAME_NONE);
+        String displayName =
+                ArpgUtility.getString(arpg, MusicSetting.SONG_KEY_DISPLAY_NAME, MusicSetting.SONG_DISPLAY_NAME_NONE);
 
         if (displayName.isEmpty())
             displayName = songName.substring(songName.lastIndexOf(EngineSetting.PATH_SEPARATOR) + 1);
 
-        SongLaneStruct[] lanes = parseLanes(ArpgUtility.validateArray(arpg, "lanes"), owner, file);
+        SongLaneStruct[] lanes = parseLanes(ArpgUtility.validateArray(arpg, MusicSetting.SONG_KEY_LANES), owner, file);
 
         buildingSongNames.add(songName);
 
@@ -101,13 +101,14 @@ class SongBuilder extends BuilderPackage {
                     songName,
                     songID,
                     displayName,
-                    tempo,
+                    songTempoStruct,
                     beatsPerBar,
                     beatUnit,
                     keyRoot,
-                    ArpgUtility.getEnum(arpg, "key_scale", NoteScale.class, NoteScale.MAJOR),
+                    ArpgUtility.getEnum(arpg, MusicSetting.SONG_KEY_KEY_SCALE, NoteScale.class, NoteScale.MAJOR),
                     lanes,
-                    parseClips(ArpgUtility.validateArray(arpg, "clips"), lanes.length, owner, file));
+                    parseClips(ArpgUtility.validateArray(arpg, MusicSetting.SONG_KEY_CLIPS), lanes.length, owner,
+                    file));
         } finally {
             buildingSongNames.pop();
         }
@@ -117,15 +118,15 @@ class SongBuilder extends BuilderPackage {
 
     private SongLaneStruct[] parseLanes(ArpgArrayStruct lanesArpg, String owner, File file) {
 
-        if (lanesArpg.size() > EngineSetting.SONG_LANE_COUNT)
-            throwException(owner + " has " + lanesArpg.size() + " lanes, more than " + EngineSetting.SONG_LANE_COUNT
+        if (lanesArpg.size() > MusicSetting.SONG_LANE_COUNT)
+            throwException(owner + " has " + lanesArpg.size() + " lanes, more than " + MusicSetting.SONG_LANE_COUNT
                     + ". File: " + file.getName());
 
         SongLaneStruct[] lanes = new SongLaneStruct[lanesArpg.size()];
 
         for (int i = 0; i < lanes.length; i++)
             lanes[i] = SongArpgUtility.readLane(lanesArpg.get(i).getAsObject(),
-                    owner + " lane " + i + " (" + file.getName() + ")");
+                    describe(owner + " lane " + i, file));
 
         return lanes;
     }
@@ -139,30 +140,31 @@ class SongBuilder extends BuilderPackage {
         for (int i = 0; i < clips.length; i++) {
 
             String clipOwner = owner + " clip " + i;
-            SongClipStruct clip = SongArpgUtility.readClip(clipsArpg.get(i).getAsObject(), laneCount, clipOwner);
+            SongClipStruct songClipStruct =
+                    SongArpgUtility.readClip(clipsArpg.get(i).getAsObject(), laneCount, clipOwner);
 
-            resolveClip(clip, clipOwner, file);
-            clips[i] = clip;
+            resolveClip(songClipStruct, clipOwner, file);
+            clips[i] = songClipStruct;
         }
 
         return clips;
     }
 
-    // What the clip names resolved once: its instrument, its song, or its sound checked to exist
-    private void resolveClip(SongClipStruct clip, String owner, File file) {
+    private void resolveClip(SongClipStruct songClipStruct, String owner, File file) {
 
-        if (clip.getKind() == SongClipKind.NOTES)
-            clip.resolveInstrument(instrumentManager.getInstrumentIDFromInstrumentName(clip.getInstrumentName()));
+        if (songClipStruct.getKind() == SongClipKind.NOTES)
+            songClipStruct
+                    .resolveInstrument(instrumentManager
+                    .getInstrumentIDFromInstrumentName(songClipStruct.getInstrumentName()));
 
-        if (clip.getKind() == SongClipKind.SONG)
-            clip.resolveSong(resolveSong(clip.getSongName(), owner, file));
+        if (songClipStruct.getKind() == SongClipKind.SONG)
+            songClipStruct.resolveSong(resolveSong(songClipStruct.getSongName(), owner, file));
 
-        if (clip.getKind() == SongClipKind.SOUND && !soundManager.hasSoundFile(clip.getSoundName()))
-            throwException(owner + " plays sound \"" + clip.getSoundName() + "\", which is not under '"
+        if (songClipStruct.getKind() == SongClipKind.SOUND && !soundManager.hasSoundFile(songClipStruct.getSoundName()))
+            throwException(owner + " plays sound \"" + songClipStruct.getSoundName() + "\", which is not under '"
                     + EngineSetting.SOUND_PATH + "'. File: " + file.getName());
     }
 
-    // The song a song clip lays, loaded on demand, refused when it is one of the songs laying it
     private SongHandle resolveSong(String songName, String owner, File file) {
 
         int loopStart = buildingSongNames.indexOf(songName);
@@ -172,20 +174,29 @@ class SongBuilder extends BuilderPackage {
                     + describeLoop(loopStart, songName) + ". File: " + file.getName());
 
         if (!songManager.hasSongFile(songName))
-            throwException(owner + " lays song \"" + songName + "\", which is not under '" + EngineSetting.SONG_PATH
+            throwException(owner + " lays song \"" + songName + "\", which is not under '" + MusicSetting.SONG_PATH
                     + "'. File: " + file.getName());
 
         return songManager.getSongHandleFromSongName(songName);
     }
 
-    // The loop read from the first song in it, through every song laying the next, back to it
     private String describeLoop(int loopStart, String songName) {
 
-        StringBuilder loop = new StringBuilder();
+        StringBuilder loopStringBuilder = new StringBuilder();
 
         for (int i = loopStart; i < buildingSongNames.size(); i++)
-            loop.append(buildingSongNames.get(i)).append(EngineSetting.SONG_LOOP_SEPARATOR);
+            loopStringBuilder.append(buildingSongNames.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
 
-        return loop.append(songName).toString();
+        return loopStringBuilder.append(songName).toString();
+    }
+
+    // Utility \\
+
+    private String describe(String songName) {
+        return "Song \"" + songName + "\"";
+    }
+
+    private String describe(String owner, File file) {
+        return owner + " (" + file.getName() + ")";
     }
 }

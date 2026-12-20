@@ -91,18 +91,6 @@ public class TreeCarveStruct extends StructPackage {
         return centerZ;
     }
 
-    public float getForwardX() {
-        return forwardX;
-    }
-
-    public float getForwardZ() {
-        return forwardZ;
-    }
-
-    public float getHalfWidth() {
-        return halfWidth;
-    }
-
     public float getHalfHeight() {
         return halfHeight;
     }

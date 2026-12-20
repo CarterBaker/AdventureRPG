@@ -21,10 +21,6 @@ public class AwayLifeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public AwayLifeData getAwayLifeData() {
-        return awayLifeData;
-    }
-
     public String getAwayLifeName() {
         return awayLifeData.getAwayLifeName();
     }

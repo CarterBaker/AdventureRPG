@@ -6,14 +6,14 @@ import engine.root.BranchPackage;
 public class HierarchyBranch extends BranchPackage {
 
     /*
-     * Menu event handlers for hierarchy panels. The clicked menu identifies the
-     * panel and the argument is the tab name or node key.
+     * Menu event handlers for hierarchy panels. The clicked menu identifies the panel and the argument is the tab name
+     * or node key.
      */
 
     // Internal
     private HierarchyManager hierarchyManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -22,15 +22,15 @@ public class HierarchyBranch extends BranchPackage {
 
     // Events \\
 
-    public void selectTab(String tabName, MenuInstance menu) {
-        hierarchyManager.selectTab(menu, tabName);
+    public void selectTab(String tabName, MenuInstance menuInstance) {
+        hierarchyManager.selectTab(menuInstance, tabName);
     }
 
-    public void selectNode(String nodeKey, MenuInstance menu) {
-        hierarchyManager.selectNode(menu, nodeKey);
+    public void selectNode(String nodeKey, MenuInstance menuInstance) {
+        hierarchyManager.selectNode(menuInstance, nodeKey);
     }
 
-    public void toggleNode(String nodeKey, MenuInstance menu) {
-        hierarchyManager.toggleNode(menu, nodeKey);
+    public void toggleNode(String nodeKey, MenuInstance menuInstance) {
+        hierarchyManager.toggleNode(menuInstance, nodeKey);
     }
 }

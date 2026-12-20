@@ -1,5 +1,6 @@
 package editor.bootstrap.tabpipeline.util;
 
+import engine.root.EngineSetting;
 import engine.root.StructPackage;
 
 public class TabDragLayoutStruct extends StructPackage {
@@ -11,14 +12,12 @@ public class TabDragLayoutStruct extends StructPackage {
      * there. No allocation, no state.
      */
 
-    // Internal \\
-
     // Zone Rect \\
 
     public float zoneX(float leafX, float leafW, DropZone zone) {
 
         if (zone == DropZone.RIGHT)
-            return leafX + leafW * 0.5f;
+            return leafX + leafW * EngineSetting.HALF;
 
         return leafX;
     }
@@ -26,7 +25,7 @@ public class TabDragLayoutStruct extends StructPackage {
     public float zoneY(float leafY, float leafH, DropZone zone) {
 
         if (zone == DropZone.BOTTOM)
-            return leafY + leafH * 0.5f;
+            return leafY + leafH * EngineSetting.HALF;
 
         return leafY;
     }
@@ -34,7 +33,7 @@ public class TabDragLayoutStruct extends StructPackage {
     public float zoneW(float leafW, DropZone zone) {
 
         if (zone == DropZone.LEFT || zone == DropZone.RIGHT)
-            return leafW * 0.5f;
+            return leafW * EngineSetting.HALF;
 
         return leafW;
     }
@@ -42,7 +41,7 @@ public class TabDragLayoutStruct extends StructPackage {
     public float zoneH(float leafH, DropZone zone) {
 
         if (zone == DropZone.TOP || zone == DropZone.BOTTOM)
-            return leafH * 0.5f;
+            return leafH * EngineSetting.HALF;
 
         return leafH;
     }

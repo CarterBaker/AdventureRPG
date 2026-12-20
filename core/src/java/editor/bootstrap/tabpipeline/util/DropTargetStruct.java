@@ -16,41 +16,41 @@ public class DropTargetStruct extends StructPackage {
      */
 
     // Target
-    private WindowInstance window;
-    private DockNodeStruct leaf;
+    private WindowInstance windowInstance;
+    private DockNodeStruct dockNodeStruct;
     private DropZone zone;
 
     // Internal \\
 
-    public DropTargetStruct(WindowInstance window, DockNodeStruct leaf, DropZone zone) {
+    public DropTargetStruct(WindowInstance windowInstance, DockNodeStruct dockNodeStruct, DropZone zone) {
 
         // Target
-        this.window = window;
-        this.leaf = leaf;
+        this.windowInstance = windowInstance;
+        this.dockNodeStruct = dockNodeStruct;
         this.zone = zone;
     }
 
     // Accessible \\
 
     public WindowInstance getWindow() {
-        return window;
+        return windowInstance;
     }
 
     public DockNodeStruct getLeaf() {
-        return leaf;
+        return dockNodeStruct;
     }
 
     public DropZone getZone() {
         return zone;
     }
 
-    public boolean matches(DropTargetStruct other) {
+    public boolean matches(DropTargetStruct otherDropTargetStruct) {
 
-        if (other == null)
+        if (otherDropTargetStruct == null)
             return false;
 
-        return window == other.window
-                && leaf == other.leaf
-                && zone == other.zone;
+        return windowInstance == otherDropTargetStruct.windowInstance
+                && dockNodeStruct == otherDropTargetStruct.dockNodeStruct
+                && zone == otherDropTargetStruct.zone;
     }
 }

@@ -5,7 +5,8 @@ import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructSiteInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
@@ -86,7 +87,7 @@ public class StructureBenchSystem extends SystemPackage {
         this.text = new StringBuilder();
 
         // Colors
-        this.chosenColor = new MenuColorStruct(EngineSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
+        this.chosenColor = new MenuColorStruct(ShipwrightSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
     }
 
     @Override
@@ -261,10 +262,10 @@ public class StructureBenchSystem extends SystemPackage {
             if (repeatCountdown > 0f)
                 return;
 
-            repeatCountdown += EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
+            repeatCountdown += ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
         } else {
             this.stepping = true;
-            this.repeatCountdown = EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
+            this.repeatCountdown = ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
         }
 
         site.moveCursor(site.getCursorU() + stepU, site.getCursorV() + stepV);
@@ -307,9 +308,9 @@ public class StructureBenchSystem extends SystemPackage {
         text.setLength(0);
 
         return text.append(site.getLabels().get(site.getChosen()))
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                 .append(WorldSetting.STRUCTURE_TABLE_FACINGS[site.getCursorTurns()])
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                 .append(WorldSetting.STRUCTURE_TABLE_TEXT_STOREY).append(site.getLevel() + 1).toString();
     }
 
@@ -319,8 +320,8 @@ public class StructureBenchSystem extends SystemPackage {
 
         text.setLength(0);
         text.append(WorldSetting.STRUCTURE_BENCH_TEXT_BLOCK).append(site.getCursorU())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(site.getCursorV())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_DASH);
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(site.getCursorV())
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH);
 
         if (!site.isSurveyed())
             return text.append(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING).toString();
@@ -329,9 +330,9 @@ public class StructureBenchSystem extends SystemPackage {
 
         if (owner != EngineSetting.INDEX_NOT_FOUND)
             return text.append(constructDraftManager.toSiteLabel(site.getPlacement(owner).getName()))
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_DASH)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH)
                     .append(InputNameUtility.getName(KeyBindings.SPRINT))
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
                     .append(WorldSetting.STRUCTURE_BENCH_TEXT_PICKS_UP).toString();
 
         if (!site.hasChosen())
@@ -341,7 +342,7 @@ public class StructureBenchSystem extends SystemPackage {
             return text.append(WorldSetting.CONSTRUCT_SITE_REFUSAL_GROUND).toString();
 
         return text.append(InputNameUtility.getName(KeyBindings.JUMP))
-                .append(EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
                 .append(site.getJoinAtCursor() != EngineSetting.INDEX_NOT_FOUND
                         ? WorldSetting.STRUCTURE_BENCH_TEXT_JOINS
                         : WorldSetting.STRUCTURE_BENCH_TEXT_PLACES).toString();

@@ -138,10 +138,7 @@ class SettlementWorksBranch extends BranchPackage {
 
     // Wood Lot \\
 
-    boolean isFelled(WorldHandle worldHandle, double worldX, double worldZ) {
-
-        ObjectArrayList<LayoutPlanStruct> plans = settlementCollectBranch.collectAround(
-                worldHandle, worldX, worldZ, WorldSetting.SETTLEMENT_WORKS_REACH_BLOCKS);
+    boolean isFelled(WorldHandle worldHandle, ObjectArrayList<LayoutPlanStruct> plans, double worldX, double worldZ) {
 
         for (int i = 0; i < plans.size(); i++) {
 

@@ -1,16 +1,13 @@
 package application.bootstrap.musicpipeline.song;
 
-import application.bootstrap.musicpipeline.util.NoteScale;
 import engine.root.HandlePackage;
 
 public class SongHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded song. A song from the project's assets
-     * is registered and owned by SongManager for the engine lifetime and
-     * shared by every clip that lays it and every player that plays it; a
-     * player's song is kept by SongManager while something plays it.
-     * Delegates all accessors through SongData.
+     * Persistent reference to a loaded song. A song from the project's assets is registered and owned by SongManager
+     * for the engine lifetime and shared by every clip that lays it and every player that plays it; a player's song is
+     * kept by SongManager while something plays it. Delegates all accessors through SongData.
      */
 
     // Internal

@@ -23,7 +23,7 @@ public class ImageLayeredInstance extends InstancePackage {
     private String documentPrefix;
 
     // Image
-    private ImageLayerStackStruct imageLayerStackStruct;
+    private ImageLayerStackInstance imageLayerStackInstance;
     private ImageDocumentInstance compositeImageDocumentInstance;
 
     // History
@@ -50,7 +50,8 @@ public class ImageLayeredInstance extends InstancePackage {
         this.documentPrefix = documentPrefix;
 
         // Image
-        this.imageLayerStackStruct = new ImageLayerStackStruct(width, height, false);
+        this.imageLayerStackInstance = create(ImageLayerStackInstance.class);
+        imageLayerStackInstance.constructor(width, height, false);
     }
 
     // Image \\
@@ -62,7 +63,7 @@ public class ImageLayeredInstance extends InstancePackage {
     // State \\
 
     public boolean isDirty() {
-        return imageLayerStackStruct.isDirty();
+        return imageLayerStackInstance.isDirty();
     }
 
     // Accessible \\
@@ -79,8 +80,8 @@ public class ImageLayeredInstance extends InstancePackage {
         return documentPrefix;
     }
 
-    public ImageLayerStackStruct getStack() {
-        return imageLayerStackStruct;
+    public ImageLayerStackInstance getStack() {
+        return imageLayerStackInstance;
     }
 
     public ImageDocumentInstance getComposite() {
@@ -88,11 +89,11 @@ public class ImageLayeredInstance extends InstancePackage {
     }
 
     public int getWidth() {
-        return imageLayerStackStruct.getWidth();
+        return imageLayerStackInstance.getWidth();
     }
 
     public int getHeight() {
-        return imageLayerStackStruct.getHeight();
+        return imageLayerStackInstance.getHeight();
     }
 
     public ObjectArrayList<ImageDocumentInstance> getUndoDocuments() {

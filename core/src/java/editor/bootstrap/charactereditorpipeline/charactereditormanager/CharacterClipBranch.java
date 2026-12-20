@@ -7,8 +7,10 @@ import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.animationmanager.AnimationManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPartPlacementStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.stamppipeline.StampSetting;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -80,7 +82,7 @@ class CharacterClipBranch extends BranchPackage {
 
         for (String clipName : animationsArpg.keySet()) {
 
-            InfoEntryStruct entry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+            InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
 
             if (entry == null || !rigName.equals(
                     ArpgUtility.getString(entry.getArpg(), EditorSetting.ANIMATION_EDITOR_FIELD_RIG, "")))
@@ -92,7 +94,7 @@ class CharacterClipBranch extends BranchPackage {
                     EditorSetting.ANIMATION_EDITOR_FIELD_TRACKS,
                     resolveTracks(animationsArpg.getAsObject(clipName), sideGroup, placement.isMirrored(), rename));
             infoManager.editEntry(
-                    EditorSetting.INFO_SCHEMA_ANIMATIONS,
+                    InfoSetting.INFO_SCHEMA_ANIMATIONS,
                     clipName,
                     clipName,
                     clip -> CharacterViewUtility
@@ -111,9 +113,9 @@ class CharacterClipBranch extends BranchPackage {
     private static String resolveSideGroup(String side) {
 
         if (side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_LEFT))
-            return EditorSetting.STAMP_FIELD_LEFT;
+            return StampSetting.STAMP_FIELD_LEFT;
 
-        return side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT) ? EditorSetting.STAMP_FIELD_RIGHT : "";
+        return side.equals(EditorSetting.CHARACTER_MESH_BONE_SUFFIX_RIGHT) ? StampSetting.STAMP_FIELD_RIGHT : "";
     }
 
     // The part's tracks for one clip on the bones they joined as: the side's own where the part brings them, else its
@@ -127,7 +129,7 @@ class CharacterClipBranch extends BranchPackage {
         boolean sided = !sideGroup.isEmpty() && ArpgUtility.hasObject(animationArpg, sideGroup);
         ArpgObjectStruct sourceArpg = sided
                 ? animationArpg.getAsObject(sideGroup)
-                : CharacterViewUtility.findObject(animationArpg, EditorSetting.STAMP_FIELD_TRACKS);
+                : CharacterViewUtility.findObject(animationArpg, StampSetting.STAMP_FIELD_TRACKS);
         ArpgObjectStruct tracksArpg = new ArpgObjectStruct();
 
         if (sourceArpg == null)
@@ -205,7 +207,7 @@ class CharacterClipBranch extends BranchPackage {
 
     private void apply(String clipName) {
 
-        InfoEntryStruct entry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
 
         if (entry == null)
             return;
@@ -229,8 +231,8 @@ class CharacterClipBranch extends BranchPackage {
 
             String clipName = clipScratch.get(i);
 
-            if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName)
-                    && !infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName))
+            if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName)
+                    && !infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName))
                 return false;
 
             joinedClips.remove(clipName);
@@ -242,7 +244,7 @@ class CharacterClipBranch extends BranchPackage {
     boolean isDirty() {
 
         for (String clipName : joinedClips)
-            if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName))
+            if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName))
                 return true;
 
         return false;
@@ -253,8 +255,8 @@ class CharacterClipBranch extends BranchPackage {
 
         for (String clipName : joinedClips) {
 
-            if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName))
-                infoManager.revertDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName);
+            if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName))
+                infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName);
 
             apply(clipName);
         }

@@ -13,16 +13,12 @@ import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 public class ChunkEditStruct extends StructPackage {
 
     /*
-     * Every cell of one chunk the world was changed in after it was
-     * generated, in the chunk's canonical axes: the cell packed from its
-     * height and its place across and along the chunk, what it holds now, its
-     * block, sub-block mask and coverage, the calendar day it was last
-     * changed on, so its settlement can mend it in time, and, once the chunk
-     * has generated
-     * this session, what generation stood there, so the cell can be given
-     * back. A cell edited again is written over, so each is kept once
-     * whatever was done to it, and a cell brought back to what generation
-     * stood is forgotten, the world needing nothing kept to stand it again.
+     * Every cell of one chunk the world was changed in after it was generated, in the chunk's canonical axes: the cell
+     * packed from its height and its place across and along the chunk, what it holds now, its block, sub-block mask and
+     * coverage, the calendar day it was last changed on, so its settlement can mend it in time, and, once the chunk has
+     * generated this session, what generation stood there, so the cell can be given back. A cell edited again is
+     * written over, so each is kept once whatever was done to it, and a cell brought back to what generation stood is
+     * forgotten, the world needing nothing kept to stand it again.
      */
 
     // Cells
@@ -33,7 +29,7 @@ public class ChunkEditStruct extends StructPackage {
     private final ShortArrayList coverages;
     private final DoubleArrayList days;
 
-    // Original — what generation stood in each cell, known once the chunk has generated this session
+    // Original
     private final BooleanArrayList known;
     private final ShortArrayList originalBlocks;
     private final IntArrayList originalMasks;
@@ -61,9 +57,8 @@ public class ChunkEditStruct extends StructPackage {
 
     // Management \\
 
-    // A cell as the world's saves keep it, changed on a day, before the chunk has generated and what stood there is
-    // known
     public void add(int cell, short blockID, int mask, short coverage, double day) {
+
         cell2Index.put(cell, cells.size());
         cells.add(cell);
         blocks.add(blockID);
@@ -76,8 +71,6 @@ public class ChunkEditStruct extends StructPackage {
         originalCoverages.add(WorldSetting.COVERAGE_NONE);
     }
 
-    // A cell changed live on a day: what stood there first is kept as its original the first time it changes, and a
-    // cell changed back to that is forgotten
     public void record(
             int cell,
             short priorBlockID,
@@ -105,15 +98,14 @@ public class ChunkEditStruct extends StructPackage {
             remove(index);
     }
 
-    // What generation stood in a cell, learned as its chunk generates
     public void setOriginal(int index, short blockID, int mask, short coverage) {
+
         known.set(index, true);
         originalBlocks.set(index, blockID);
         originalMasks.set(index, mask);
         originalCoverages.set(index, coverage);
     }
 
-    // A cell taken out by the last in its place, so every index after it holds
     public void remove(int index) {
 
         int last = cells.size() - 1;
@@ -146,7 +138,6 @@ public class ChunkEditStruct extends StructPackage {
 
     // Accessible \\
 
-    // The calendar day a cell was last changed on
     public double getDay(int index) {
         return days.getDouble(index);
     }
@@ -175,12 +166,10 @@ public class ChunkEditStruct extends StructPackage {
         return coverages.getShort(index);
     }
 
-    // True once what generation stood in the cell is known, so it can be given back
     public boolean isKnown(int index) {
         return known.getBoolean(index);
     }
 
-    // True while the cell holds just what generation stood there
     public boolean isOriginal(int index) {
         return known.getBoolean(index)
                 && blocks.getShort(index) == originalBlocks.getShort(index)

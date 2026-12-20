@@ -3,6 +3,7 @@ package editor.runtime.hintbar;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -103,6 +104,6 @@ public class EditorHintBarSystem extends SystemPackage {
         if (windowTitle == null)
             return;
 
-        hintBuilder.append(EditorSetting.HINT_BAR_CONTEXT_OPEN).append(windowTitle).append(EditorSetting.CONTEXT_CLOSE);
+        hintBuilder.append(EditorSetting.HINT_BAR_CONTEXT_OPEN).append(windowTitle).append(TabSetting.CONTEXT_CLOSE);
     }
 }

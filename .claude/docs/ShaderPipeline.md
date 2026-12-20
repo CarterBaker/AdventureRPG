@@ -18,10 +18,10 @@ request, and handed out as an Instance where each user needs its own copy.
 
 | Folder | Holds |
 |---|---|
-| `shadermanager/` | `ShaderManager` (the palette), `ShaderLoader` (scans `assets/shaders/`, parses every GLSL source, assembles programs a few a frame), `ShaderBuilder` (sources and programs from `.arpg` descriptors), `ShaderGLSLUtility` (GL calls, preprocessing, include stitching), `ShaderParserUtility` (comment stripping and directive parsing) |
+| `shadermanager/` | `ShaderManager` (the palette), `ShaderLoader` (scans `assets/shaders/`, parses every GLSL source, assembles programs a few a frame), `ShaderBuilder` (sources and programs from `.arpg` descriptors), `ShaderGLSLUtility` (GL calls, preprocessing, include stitching), `ShaderParserUtility` (comment and directive stripping, directive parsing) |
 | `shader/` | `ShaderData` and `ShaderHandle` (a compiled program, its uniforms and UBO blocks), `ShaderSourceStruct` (bootstrap-only parse record of one GLSL file), `ShaderType` |
 | `ubomanager/`, `ubo/` | `UBOManager` (lifetime, binding points, uploads), `UBOLoader`, `UBOBuilder`, `UBOGLSLUtility`; `UBOData`, `UBOHandle`, `UBOInstance` |
-| `uniforms/` | `UniformType` (each GLSL type's std140 alignment, size and writer), `UniformUtility` (std140 layout, attribute construction, ARPG value parsing), `ShaderSettingUtility` (a Setting field read by name as a GLSL literal), `UniformStruct`, `UniformData`, and the `<GlslType>Uniform` family under `matrices/`, `matrixarrays/`, `samplers/`, `scalararrays/`, `scalars/`, `vectorarrays/`, `vectors/` |
+| `uniforms/` | `UniformType` (each GLSL type's std140 alignment, size and writer), `UniformUtility` (std140 layout, attribute construction, ARPG value parsing), `ShaderSettingUtility` (the shader token settings indexed by name once, a value read from that index as an int or a GLSL literal), `UniformStruct`, `UniformData`, and the `<GlslType>Uniform` family under `matrices/`, `matrixarrays/`, `samplers/`, `scalararrays/`, `scalars/`, `vectorarrays/`, `vectors/` |
 | `texturemanager/`, `texture/` | `TextureManager`, `TextureLoader` (baked packs), `TextureBuilder` (one tile definition), `TextureStreamBranch` (what is resident), `TexturePoolBranch` (the GPU arrays), `TextureBakeUtility` and `TextureCompressionUtility` (the bake tool), `TextureGLSLUtility`; tile records and bootstrap font atlas structs |
 | `materialmanager/`, `material/` | `MaterialManager`, `MaterialLoader`, `MaterialBuilder`; `MaterialData`, `MaterialHandle`, `MaterialInstance` |
 | `spritemanager/`, `sprite/` | `SpriteManager`, `SpriteLoader`, `SpriteBuilder` (companion file: nine-slice border and stretch), `SpriteGLSLUtility`; `SpriteData`, `SpriteHandle`, `SpriteInstance` |
@@ -36,13 +36,18 @@ Texture Compression, Texture Bake, Texture Streaming, Material Builder, Sprite B
 
 - **Compile a program:** `ShaderLoader` queues every `.arpg` program descriptor (`vert`, `frag`, optional `tcs` and
   `tes`, `SHADER_KEY_*`); `ShaderBuilder.buildProgram` resolves each stage's source, gathers its includes post-order,
-  and `ShaderGLSLUtility.preprocessShaderSource` stitches includes once each (`#version` and `#include` lines stripped,
-  joined by `SHADER_GLSL_INCLUDE_SEPARATOR`), after a `#define ENGINE_<NAME> <literal>` for every
-  `SHADER_GLSL_SETTING_TOKEN_PATTERN` token the program uses (`appendSettingDefines`, through `ShaderSettingUtility`).
+  and `ShaderGLSLUtility.preprocessShaderSource` stitches includes once each, joined by
+  `SHADER_GLSL_INCLUDE_SEPARATOR`, after a `#define ENGINE_<NAME> <literal>` for every
+  `SHADER_GLSL_SETTING_TOKEN_PATTERN` token the program uses (`appendSettingDefines`). Each source file is read once:
+  `ShaderBuilder.parseShaderFile` keeps its body on its `ShaderSourceStruct` with comments, `#version` and `#include`
+  lines stripped, and every program that includes it stitches that body. Token values come from
+  `ShaderManager.getSettingName2SettingValue()`, an index of every field of the token Setting classes that
+  `ShaderSettingUtility.indexSettings` builds once at boot (a name two classes hold fails there); a token is a map
+  read, never a reflective lookup.
   An include that cannot be found throws, naming the file that asked for it. Uniforms and blocks are found by parsing
   the text with the precompiled `SHADER_GLSL_*_PATTERN`s, never by asking the driver per frame.
 - **UBOs:** a block is declared once in `assets/ubos/` (`blockName`, `binding`, `uniforms` of `name`, `type`, `count`;
-  an array's `count` names the Setting int that sizes it, read by `ShaderSettingUtility.resolveInt`);
+  an array's `count` names the Setting int that sizes it, read from the settings index by `ShaderSettingUtility.resolveInt`);
   `UBOManager` lays it out in std140 (`STD140_BLOCK_ALIGNMENT`, `UniformUtility`), owns its binding point and uploads.
   `createUBOInstance` gives a user its own buffer. `bindBuffersForCurrentContext` re-asserts every binding when a GL
   context is made current, since bindings are per context.
@@ -69,7 +74,10 @@ Texture Compression, Texture Bake, Texture Streaming, Material Builder, Sprite B
 - **Users register what they need.** A loaded chunk, a spawned entity or an open inventory registers its tiles with
   its bounds (`TEXTURE_USER_BOUNDS_*`) through `TextureStreamBranch`; tiers load by distance under a per-frame budget
   on the thread pipeline (`TextureLoadStruct`, a fixed set reused), and when a tier is full the slot released longest
-  ago goes first. Unreferenced base slots are filled so the base tier is never empty; bootstrap fills it.
+  ago goes first. Unreferenced base slots are filled so the base tier is never empty; bootstrap fills it. Distance is
+  measured from the viewer `PlayerManager` pushes each frame (`TextureManager.pushTextureStreamViewer`: position,
+  velocity, field of view and window height); the branch reads no other pipeline, and a frame with no push (the
+  launcher, a menu) streams with no viewer.
 - **Compression.** BC7 mode 6 for colour and packed maps, BC5 for normal maps, as the GPU reads them
   (`TextureCompressionUtility`, one `TextureCompressionScratchStruct` per caller).
 - **The bake** (`TextureBakeUtility`, run by `lwjgl3:bake`) writes under `bakedtextures/` from the sources under

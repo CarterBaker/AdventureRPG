@@ -15,7 +15,9 @@ import application.bootstrap.itempipeline.itemdefinition.LidClearanceStruct;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.itempipeline.itemrotationmanager.ItemRotationBufferSystem;
 import application.bootstrap.lootpipeline.loottablemanager.LootTableManager;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -33,26 +35,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleCargoSystem extends SystemPackage {
 
     /*
-     * Items aboard a vehicle, held to every rule a world item keeps. cast()
-     * finds the vehicle surface or cargo an entity aims at, nearer than
-     * anything in the world; place() sets one item from the main hand against
-     * the face the ray met, turned and pushed out along that face exactly as a
-     * world item is, on the vehicle's own sub-voxel grid, where its turned
-     * shape claims no solid sub-voxel, no other cargo and no open lid's
-     * clearance; land() rests a thrown item on the vehicle the same way, from
-     * a corner, pushed up until it fits; pickUp() hands the real item back,
-     * contents and all, once it fits. A container aboard opens where it lies
-     * once nothing rests in its lid's way, and claims that clearance while it
-     * stands open. A door stops cargo only while it is shut, and cannot shut
-     * on cargo standing in its way. Cargo lives in the vehicle's frame, so
-     * all of this holds while the vehicle sails and rolls, and wherever the
-     * vehicle goes the cargo stays exactly where it was set down.
-     * replaceCargo() turns cargo into another item in its place, as a door
-     * swings open or a cannon is loaded, once the other fits there. stow()
-     * furnishes a vehicle as it enters the world: every place it comes
-     * furnished at draws one item from its shared furnishing table through
-     * FurnishingManager, which must fit there, and a container drawn for a
-     * place with loot is filled from its table through LootTableManager.
+     * Items aboard a vehicle, held to every rule a world item keeps. cast() finds the vehicle surface or cargo an
+     * entity aims at, nearer than anything in the world; place() sets one item from the main hand against the face the
+     * ray met, turned and pushed out along that face exactly as a world item is, on the vehicle's own sub-voxel grid,
+     * where its turned shape claims no solid sub-voxel, no other cargo and no open lid's clearance; land() rests a
+     * thrown item on the vehicle the same way, from a corner, pushed up until it fits; pickUp() hands the real item
+     * back, contents and all, once it fits. A container aboard opens where it lies once nothing rests in its lid's way,
+     * and claims that clearance while it stands open. A door stops cargo only while it is shut, and cannot shut on
+     * cargo standing in its way. Cargo lives in the vehicle's frame, so all of this holds while the vehicle sails and
+     * rolls, and wherever the vehicle goes the cargo stays exactly where it was set down. replaceCargo() turns cargo
+     * into another item in its place, as a door swings open or a cannon is loaded, once the other fits there. stow()
+     * furnishes a vehicle as it enters the world: every place it comes furnished at draws one item from its shared
+     * furnishing table through FurnishingManager, which must fit there, and a container drawn for a place with loot is
+     * filled from its table through LootTableManager.
      */
 
     // Internal
@@ -69,7 +64,7 @@ public class VehicleCargoSystem extends SystemPackage {
     private int setDownCueID;
 
     // Cast
-    private VehicleCastStruct castStruct;
+    private VehicleCastStruct vehicleCastStruct;
 
     // Scratch
     private Vector3 directionScratch;
@@ -78,13 +73,13 @@ public class VehicleCargoSystem extends SystemPackage {
     private int[] anchorScratch;
     private int[] faceScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Cast
-        this.castStruct = new VehicleCastStruct();
+        this.vehicleCastStruct = new VehicleCastStruct();
 
         // Scratch
         this.directionScratch = new Vector3();
@@ -96,6 +91,7 @@ public class VehicleCargoSystem extends SystemPackage {
 
     @Override
     protected void get() {
+
         this.vehicleManager = get(VehicleManager.class);
         this.vehicleCastSystem = get(VehicleCastSystem.class);
         this.itemRotationBufferSystem = get(ItemRotationBufferSystem.class);
@@ -109,143 +105,139 @@ public class VehicleCargoSystem extends SystemPackage {
     protected void awake() {
 
         // Cues
-        this.pickUpCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_PICK_UP);
-        this.setDownCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SET_DOWN);
+        this.pickUpCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_PICK_UP);
+        this.setDownCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_SET_DOWN);
     }
 
     // Cast \\
 
-    // True when the entity aims at a vehicle's surface, cargo or canvas nearer than the distance given
-    public boolean cast(EntityInstance entity, Vector3 origin, Vector3 direction, float maxDistance) {
+    public boolean cast(EntityInstance entityInstance, Vector3 origin, Vector3 direction, float maxDistance) {
 
         vehicleCastSystem.cast(
-                entity.getWorldHandle(),
-                entity.getWorldPositionStruct().getChunkCoordinate(),
+                entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct().getChunkCoordinate(),
                 origin,
                 direction,
                 maxDistance,
                 true,
-                castStruct);
+                vehicleCastStruct);
 
-        return castStruct.isHit();
+        return vehicleCastStruct.isHit();
     }
 
-    // True when a ray meets a vehicle's solid surface or cargo nearer than the distance given, the hit written out
     public boolean castSolid(
             WorldHandle worldHandle,
             long chunkCoordinate,
             Vector3 origin,
             Vector3 direction,
             float maxDistance,
-            VehicleCastStruct out) {
+            VehicleCastStruct outVehicleCastStruct) {
 
-        vehicleCastSystem.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, false, out);
+        vehicleCastSystem.cast(worldHandle, chunkCoordinate, origin, direction, maxDistance, false,
+                outVehicleCastStruct);
 
-        return out.isHit();
+        return outVehicleCastStruct.isHit();
     }
 
     public boolean isCargoHit() {
-        return castStruct.isCargoHit();
+        return vehicleCastStruct.isCargoHit();
     }
 
     public VehicleInstance getCastVehicle() {
-        return castStruct.getVehicleInstance();
+        return vehicleCastStruct.getVehicleInstance();
     }
 
     public VehicleCargoInstance getCastCargo() {
-        return castStruct.getCargoInstance();
+        return vehicleCastStruct.getCargoInstance();
     }
 
-    // One axis of the cell of the cast cargo's own model grid the ray struck, turned back out of its orientation
     public int getCastGridCell(int axis) {
 
-        VehicleCargoInstance cargo = castStruct.getCargoInstance();
-        Direction3Vector face = castStruct.getHitFace();
+        VehicleCargoInstance vehicleCargoInstance = vehicleCastStruct.getCargoInstance();
+        Direction3Vector face = vehicleCastStruct.getHitFace();
 
         return itemRotationBufferSystem.unrotateCell(
-                cargo.getOrientation(),
+                vehicleCargoInstance.getOrientation(),
                 axis,
-                castStruct.getAnchorX() - face.x - cargo.getCornerX(),
-                castStruct.getAnchorY() - face.y - cargo.getCornerY(),
-                castStruct.getAnchorZ() - face.z - cargo.getCornerZ());
+                vehicleCastStruct.getAnchorX() - face.x - vehicleCargoInstance.getCornerX(),
+                vehicleCastStruct.getAnchorY() - face.y - vehicleCargoInstance.getCornerY(),
+                vehicleCastStruct.getAnchorZ() - face.z - vehicleCargoInstance.getCornerZ());
     }
 
     // Pick Up \\
 
-    // The cargo cast() last met handed to the entity, and taken off the vehicle once it fits
-    public boolean pickUp(EntityInstance entity) {
+    public boolean pickUp(EntityInstance entityInstance) {
 
-        if (!castStruct.isCargoHit())
+        if (!vehicleCastStruct.isCargoHit())
             return false;
 
-        VehicleCargoInstance cargo = castStruct.getCargoInstance();
+        VehicleCargoInstance vehicleCargoInstance = vehicleCastStruct.getCargoInstance();
 
-        if (!entity.getInventoryHandle().give(itemManager.toCarried(cargo.getItemInstance())))
+        if (!entityInstance.getInventoryHandle().give(itemManager.toCarried(vehicleCargoInstance.getItemInstance())))
             return false;
 
-        castStruct.getVehicleInstance().getCargo().remove(cargo);
-        soundCueManager.playCueAt(pickUpCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+        vehicleCastStruct.getVehicleInstance().getCargo().remove(vehicleCargoInstance);
+        soundCueManager.playCueAt(pickUpCueID, entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct());
 
         return true;
     }
 
     // Place \\
 
-    // One item from the main hand set against the face cast() last met, once the vehicle has room for it
-    public boolean place(EntityInstance entity, Vector3 direction) {
+    public boolean place(EntityInstance entityInstance, Vector3 direction) {
 
-        InventoryHandle inventoryHandle = entity.getInventoryHandle();
+        InventoryHandle inventoryHandle = entityInstance.getInventoryHandle();
 
-        if (!castStruct.isFaceHit() || !inventoryHandle.hasMainHand())
+        if (!vehicleCastStruct.isFaceHit() || !inventoryHandle.hasMainHand())
             return false;
 
-        ItemDefinitionHandle item = inventoryHandle.getMainHand().getItemDefinitionHandle();
+        ItemDefinitionHandle itemDefinitionHandle = inventoryHandle.getMainHand().getItemDefinitionHandle();
 
-        if (item.isBlockPiece())
+        if (itemDefinitionHandle.isBlockPiece())
             return false;
 
-        VehicleInstance vehicle = castStruct.getVehicleInstance();
-        Direction3Vector face = castStruct.getHitFace();
+        VehicleInstance vehicleInstance = vehicleCastStruct.getVehicleInstance();
+        Direction3Vector face = vehicleCastStruct.getHitFace();
 
-        VehicleSpaceUtility.toModelDirection(vehicle, direction.x, direction.y, direction.z, directionScratch);
+        VehicleSpaceUtility.toModelDirection(vehicleInstance, direction.x, direction.y, direction.z, directionScratch);
 
         int orientation = itemRotationBufferSystem.resolvePlacementOrientation(face, directionScratch);
 
-        if (!resolvePlacement(vehicle, item.getShape(), orientation, face))
+        if (!resolvePlacement(vehicleInstance, itemDefinitionHandle.getShape(), orientation, face))
             return false;
 
-        addCargo(vehicle, inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND), orientation);
-        soundCueManager.playCueAt(setDownCueID, entity.getWorldHandle(), entity.getWorldPositionStruct());
+        addCargo(vehicleInstance, inventoryHandle.takeOne(EquipmentSlot.MAIN_HAND), orientation);
+        soundCueManager.playCueAt(setDownCueID, entityInstance.getWorldHandle(),
+                entityInstance.getWorldPositionStruct());
 
         return true;
     }
 
-    // The shape flush on the face, centred on the anchor outside it, pushed out along the face until it fits
     private boolean resolvePlacement(
-            VehicleInstance vehicle,
-            ItemShapeStruct shape,
+            VehicleInstance vehicleInstance,
+            ItemShapeStruct itemShapeStruct,
             int orientation,
             Direction3Vector face) {
 
-        anchorScratch[EngineSetting.AXIS_X] = castStruct.getAnchorX();
-        anchorScratch[EngineSetting.AXIS_Y] = castStruct.getAnchorY();
-        anchorScratch[EngineSetting.AXIS_Z] = castStruct.getAnchorZ();
+        anchorScratch[EngineSetting.AXIS_X] = vehicleCastStruct.getAnchorX();
+        anchorScratch[EngineSetting.AXIS_Y] = vehicleCastStruct.getAnchorY();
+        anchorScratch[EngineSetting.AXIS_Z] = vehicleCastStruct.getAnchorZ();
         faceScratch[EngineSetting.AXIS_X] = face.x;
         faceScratch[EngineSetting.AXIS_Y] = face.y;
         faceScratch[EngineSetting.AXIS_Z] = face.z;
 
         for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
             cornerScratch[axis] = itemRotationBufferSystem.resolveFlushCorner(
-                    shape, orientation, axis, anchorScratch[axis], faceScratch[axis]);
+                    itemShapeStruct, orientation, axis, anchorScratch[axis], faceScratch[axis]);
 
-        return pushUntilFits(vehicle, shape, orientation);
+        return pushUntilFits(vehicleInstance, itemShapeStruct, orientation);
     }
 
     // Land \\
 
-    // A thrown item rested on the vehicle, its model grid cornered here and pushed up until it fits
     public boolean land(
-            VehicleInstance vehicle,
+            VehicleInstance vehicleInstance,
             ItemInstance itemInstance,
             int orientation,
             int cornerX,
@@ -259,20 +251,19 @@ public class VehicleCargoSystem extends SystemPackage {
         faceScratch[EngineSetting.AXIS_Y] = Direction3Vector.UP.y;
         faceScratch[EngineSetting.AXIS_Z] = Direction3Vector.UP.z;
 
-        if (!pushUntilFits(vehicle, itemInstance.getItemDefinitionHandle().getShape(), orientation))
+        if (!pushUntilFits(vehicleInstance, itemInstance.getItemDefinitionHandle().getShape(), orientation))
             return false;
 
-        addCargo(vehicle, itemInstance, orientation);
+        addCargo(vehicleInstance, itemInstance, orientation);
 
         return true;
     }
 
-    // The corner pushed along the face until the turned shape fits there
-    private boolean pushUntilFits(VehicleInstance vehicle, ItemShapeStruct shape, int orientation) {
+    private boolean pushUntilFits(VehicleInstance vehicleInstance, ItemShapeStruct itemShapeStruct, int orientation) {
 
         for (int push = 0; push <= ItemSetting.ITEM_PLACEMENT_PUSH_LIMIT; push++) {
 
-            if (fits(vehicle, shape, orientation, null))
+            if (fits(vehicleInstance, itemShapeStruct, orientation, null))
                 return true;
 
             for (int axis = 0; axis < EngineSetting.AXIS_COUNT; axis++)
@@ -284,147 +275,148 @@ public class VehicleCargoSystem extends SystemPackage {
 
     // Stow \\
 
-    // Every place the vehicle comes furnished at, by its chance, takes one item drawn from its table
-    void stow(VehicleInstance vehicle) {
+    void stow(VehicleInstance vehicleInstance) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
 
         for (int slotIndex = 0; slotIndex < vehicleHandle.getCargoSlotCount(); slotIndex++) {
 
-            FurnishingSlotStruct slot = vehicleHandle.getCargoSlot(slotIndex);
+            FurnishingSlotStruct furnishingSlotStruct = vehicleHandle.getCargoSlot(slotIndex);
 
-            if (Math.random() >= slot.getChance())
+            if (Math.random() >= furnishingSlotStruct.getChance())
                 continue;
 
-            ItemDefinitionHandle item = furnishingManager.drawItem(slot.getFurnishingID(), (float) Math.random());
+            ItemDefinitionHandle itemDefinitionHandle =
+                    furnishingManager.drawItem(furnishingSlotStruct.getFurnishingID(), (float) Math.random());
 
-            cornerScratch[EngineSetting.AXIS_X] = slot.getCornerX();
-            cornerScratch[EngineSetting.AXIS_Y] = slot.getCornerY();
-            cornerScratch[EngineSetting.AXIS_Z] = slot.getCornerZ();
+            cornerScratch[EngineSetting.AXIS_X] = furnishingSlotStruct.getCornerX();
+            cornerScratch[EngineSetting.AXIS_Y] = furnishingSlotStruct.getCornerY();
+            cornerScratch[EngineSetting.AXIS_Z] = furnishingSlotStruct.getCornerZ();
 
-            if (!fits(vehicle, item.getShape(), slot.getOrientation(), null))
-                throwException("Vehicle '" + vehicleHandle.getVehicleName() + "' stows '" + item.getItemName()
-                        + "' from furnishing '" + slot.getFurnishingName() + "' at (" + slot.getCornerX() + ", "
-                        + slot.getCornerY() + ", " + slot.getCornerZ() + "), where it does not fit.");
+            if (!fits(vehicleInstance, itemDefinitionHandle.getShape(), furnishingSlotStruct.getOrientation(), null))
+                throwException("Vehicle '" + vehicleHandle.getVehicleName() + "' stows '"
+                        + itemDefinitionHandle.getItemName()
+                        + "' from furnishing '" + furnishingSlotStruct.getFurnishingName() + "' at ("
+                                + furnishingSlotStruct.getCornerX() + ", "
+                        + furnishingSlotStruct.getCornerY() + ", " + furnishingSlotStruct.getCornerZ()
+                                + "), where it does not fit.");
 
-            ItemInstance itemInstance = itemManager.createItem(item);
+            ItemInstance itemInstance = itemManager.createItem(itemDefinitionHandle);
 
-            if (slot.hasLoot())
+            if (furnishingSlotStruct.hasLoot())
                 lootTableManager.fillContainer(
-                        itemInstance, slot.getLootTableID(), ThreadLocalRandom.current().nextLong());
+                        itemInstance, furnishingSlotStruct.getLootTableID(), ThreadLocalRandom.current().nextLong());
 
-            addCargo(vehicle, itemInstance, slot.getOrientation());
+            addCargo(vehicleInstance, itemInstance, furnishingSlotStruct.getOrientation());
         }
     }
 
-    // The one way an item comes aboard: cornered where the last fit left it
-    private VehicleCargoInstance addCargo(VehicleInstance vehicle, ItemInstance itemInstance, int orientation) {
+    private VehicleCargoInstance addCargo(VehicleInstance vehicleInstance, ItemInstance itemInstance, int orientation) {
 
-        VehicleCargoInstance cargo = create(VehicleCargoInstance.class);
-        cargo.constructor(
+        VehicleCargoInstance vehicleCargoInstance = create(VehicleCargoInstance.class);
+
+        vehicleCargoInstance.constructor(
                 itemInstance,
                 cornerScratch[EngineSetting.AXIS_X],
                 cornerScratch[EngineSetting.AXIS_Y],
                 cornerScratch[EngineSetting.AXIS_Z],
                 orientation);
-        resolveBounds(cargo);
+        resolveBounds(vehicleCargoInstance);
 
-        vehicle.getCargo().add(cargo);
+        vehicleInstance.getCargo().add(vehicleCargoInstance);
 
-        return cargo;
+        return vehicleCargoInstance;
     }
 
     // Replace \\
 
-    // The cargo turned into another item where it stands, once the other's shape fits there — null when it does not
     public VehicleCargoInstance replaceCargo(
-            VehicleInstance vehicle,
-            VehicleCargoInstance cargo,
-            ItemDefinitionHandle replacement) {
+            VehicleInstance vehicleInstance,
+            VehicleCargoInstance vehicleCargoInstance,
+            ItemDefinitionHandle replacementItemDefinitionHandle) {
 
-        cornerScratch[EngineSetting.AXIS_X] = cargo.getCornerX();
-        cornerScratch[EngineSetting.AXIS_Y] = cargo.getCornerY();
-        cornerScratch[EngineSetting.AXIS_Z] = cargo.getCornerZ();
+        cornerScratch[EngineSetting.AXIS_X] = vehicleCargoInstance.getCornerX();
+        cornerScratch[EngineSetting.AXIS_Y] = vehicleCargoInstance.getCornerY();
+        cornerScratch[EngineSetting.AXIS_Z] = vehicleCargoInstance.getCornerZ();
 
-        if (!fits(vehicle, replacement.getShape(), cargo.getOrientation(), cargo))
+        if (!fits(vehicleInstance, replacementItemDefinitionHandle.getShape(), vehicleCargoInstance.getOrientation(),
+                vehicleCargoInstance))
             return null;
 
-        vehicle.getCargo().remove(cargo);
+        vehicleInstance.getCargo().remove(vehicleCargoInstance);
 
-        return addCargo(vehicle, itemManager.createItem(replacement), cargo.getOrientation());
+        return addCargo(vehicleInstance, itemManager.createItem(replacementItemDefinitionHandle),
+                vehicleCargoInstance.getOrientation());
     }
 
     // Open \\
 
-    // True when the cargo cast() last met is a container that can open where it lies
     public boolean canOpenCastCargo() {
-        return castStruct.isCargoHit() && canOpen(castStruct.getVehicleInstance(), castStruct.getCargoInstance());
+        return vehicleCastStruct.isCargoHit()
+                && canOpen(vehicleCastStruct.getVehicleInstance(), vehicleCastStruct.getCargoInstance());
     }
 
-    // True when activating the cargo cast() last met opens something in the runtime — a container that can open,
-    // or a station
     public boolean castCargoOpensInRuntime() {
         return canOpenCastCargo()
-                || castStruct.isCargoHit()
-                        && castStruct.getCargoInstance().getItemInstance().getItemDefinitionHandle().isStation();
+                || vehicleCastStruct.isCargoHit()
+                        && vehicleCastStruct.getCargoInstance().getItemInstance().getItemDefinitionHandle().isStation();
     }
 
-    public boolean canOpen(VehicleInstance vehicle, VehicleCargoInstance cargo) {
-        return cargo.getItemInstance().getItemDefinitionHandle().isContainer() && isLidClear(vehicle, cargo);
+    public boolean canOpen(VehicleInstance vehicleInstance, VehicleCargoInstance vehicleCargoInstance) {
+        return vehicleCargoInstance.getItemInstance().getItemDefinitionHandle().isContainer()
+                && isLidClear(vehicleInstance, vehicleCargoInstance);
     }
 
-    // True when nothing solid, no other cargo and no other open lid fills the container's lid clearance
-    private boolean isLidClear(VehicleInstance vehicle, VehicleCargoInstance container) {
+    private boolean isLidClear(VehicleInstance vehicleInstance, VehicleCargoInstance containerVehicleCargoInstance) {
 
-        LidClearanceStruct clearance = container.getItemInstance().getItemDefinitionHandle()
+        LidClearanceStruct lidClearanceStruct =
+                containerVehicleCargoInstance.getItemInstance().getItemDefinitionHandle()
                 .getContainerSpace().getLidClearance();
-        int orientation = container.getOrientation();
+        int orientation = containerVehicleCargoInstance.getOrientation();
 
-        for (int i = 0; i < clearance.getCellCount(); i++) {
+        for (int i = 0; i < lidClearanceStruct.getCellCount(); i++) {
 
-            int gridX = clearance.getCellX(i);
-            int gridY = clearance.getCellY(i);
-            int gridZ = clearance.getCellZ(i);
+            int gridX = lidClearanceStruct.getCellX(i);
+            int gridY = lidClearanceStruct.getCellY(i);
+            int gridZ = lidClearanceStruct.getCellZ(i);
 
-            int x = container.getCornerX()
+            int x = containerVehicleCargoInstance.getCornerX()
                     + itemRotationBufferSystem.rotateCell(orientation, EngineSetting.AXIS_X, gridX, gridY, gridZ);
-            int y = container.getCornerY()
+            int y = containerVehicleCargoInstance.getCornerY()
                     + itemRotationBufferSystem.rotateCell(orientation, EngineSetting.AXIS_Y, gridX, gridY, gridZ);
-            int z = container.getCornerZ()
+            int z = containerVehicleCargoInstance.getCornerZ()
                     + itemRotationBufferSystem.rotateCell(orientation, EngineSetting.AXIS_Z, gridX, gridY, gridZ);
 
-            if (VehicleSpaceUtility.isSolid(vehicle, x, y, z) || isCellTaken(vehicle, x, y, z, container))
+            if (VehicleSpaceUtility.isSolid(vehicleInstance, x, y, z)
+                    || isCellTaken(vehicleInstance, x, y, z, containerVehicleCargoInstance))
                 return false;
         }
 
         return true;
     }
 
-    // An open container claims its clearance until it closes, so nothing is set where its lid comes down
-    public void setOpen(VehicleCargoInstance cargo, boolean open) {
-        cargo.setOpen(open);
+    public void setOpen(VehicleCargoInstance vehicleCargoInstance, boolean open) {
+        vehicleCargoInstance.setOpen(open);
     }
 
-    // True while the vehicle is in the world and the cargo still aboard it
-    public boolean isAboard(VehicleInstance vehicle, VehicleCargoInstance cargo) {
-        return vehicleManager.getVehicles().contains(vehicle) && vehicle.getCargo().contains(cargo);
+    public boolean isAboard(VehicleInstance vehicleInstance, VehicleCargoInstance vehicleCargoInstance) {
+        return vehicleManager.getVehicles().contains(vehicleInstance)
+                && vehicleInstance.getCargo().contains(vehicleCargoInstance);
     }
 
     // Fit \\
 
-    // True when no cell the turned shape claims at the current corner is solid or taken but by the cargo it would
-    // replace, which may be null
     private boolean fits(
-            VehicleInstance vehicle,
-            ItemShapeStruct shape,
+            VehicleInstance vehicleInstance,
+            ItemShapeStruct itemShapeStruct,
             int orientation,
-            VehicleCargoInstance replaced) {
+            VehicleCargoInstance replacedVehicleCargoInstance) {
 
-        for (int i = 0; i < shape.getCellCount(); i++) {
+        for (int i = 0; i < itemShapeStruct.getCellCount(); i++) {
 
-            int gridX = shape.getOffsetX() + shape.getCellX(i);
-            int gridY = shape.getOffsetY() + shape.getCellY(i);
-            int gridZ = shape.getOffsetZ() + shape.getCellZ(i);
+            int gridX = itemShapeStruct.getOffsetX() + itemShapeStruct.getCellX(i);
+            int gridY = itemShapeStruct.getOffsetY() + itemShapeStruct.getCellY(i);
+            int gridZ = itemShapeStruct.getOffsetZ() + itemShapeStruct.getCellZ(i);
 
             int x = cornerScratch[EngineSetting.AXIS_X]
                     + itemRotationBufferSystem.rotateCell(orientation, EngineSetting.AXIS_X, gridX, gridY, gridZ);
@@ -433,128 +425,137 @@ public class VehicleCargoSystem extends SystemPackage {
             int z = cornerScratch[EngineSetting.AXIS_Z]
                     + itemRotationBufferSystem.rotateCell(orientation, EngineSetting.AXIS_Z, gridX, gridY, gridZ);
 
-            if (VehicleSpaceUtility.isSolid(vehicle, x, y, z) || isCellTaken(vehicle, x, y, z, replaced))
+            if (VehicleSpaceUtility.isSolid(vehicleInstance, x, y, z)
+                    || isCellTaken(vehicleInstance, x, y, z, replacedVehicleCargoInstance))
                 return false;
         }
 
         return true;
     }
 
-    // True when no cargo and no open lid's clearance holds any cell a part fills where it stands shut
-    public boolean isPartClear(VehicleInstance vehicle, VehiclePartStruct part) {
+    public boolean isPartClear(VehicleInstance vehicleInstance, VehiclePartStruct vehiclePartStruct) {
 
-        for (int box = 0; box < part.getBoxCount(); box++) {
+        for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++) {
 
-            int maxX = part.getBoxBound(box, EngineSetting.BOX_MAX_X);
-            int maxY = part.getBoxBound(box, EngineSetting.BOX_MAX_Y);
-            int maxZ = part.getBoxBound(box, EngineSetting.BOX_MAX_Z);
+            int maxX = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X);
+            int maxY = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y);
+            int maxZ = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z);
 
-            for (int z = part.getBoxBound(box, EngineSetting.BOX_MIN_Z); z < maxZ; z++)
-                for (int y = part.getBoxBound(box, EngineSetting.BOX_MIN_Y); y < maxY; y++)
-                    for (int x = part.getBoxBound(box, EngineSetting.BOX_MIN_X); x < maxX; x++)
-                        if (isCellTaken(vehicle, x, y, z, null))
+            for (int z = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z); z < maxZ; z++)
+                for (int y = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y); y < maxY; y++)
+                    for (int x = vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X); x < maxX; x++)
+                        if (isCellTaken(vehicleInstance, x, y, z, null))
                             return false;
         }
 
         return true;
     }
 
-    // True when other cargo claims the cell, or an open container's lid clearance holds it
-    private boolean isCellTaken(VehicleInstance vehicle, int x, int y, int z, VehicleCargoInstance ignored) {
+    private boolean isCellTaken(
+            VehicleInstance vehicleInstance,
+            int x,
+            int y,
+            int z,
+            VehicleCargoInstance ignoredVehicleCargoInstance) {
 
-        ObjectArrayList<VehicleCargoInstance> cargo = vehicle.getCargo();
+        ObjectArrayList<VehicleCargoInstance> cargo = vehicleInstance.getCargo();
 
         for (int i = 0; i < cargo.size(); i++) {
 
-            VehicleCargoInstance item = cargo.get(i);
+            VehicleCargoInstance itemVehicleCargoInstance = cargo.get(i);
 
-            if (item == ignored)
+            if (itemVehicleCargoInstance == ignoredVehicleCargoInstance)
                 continue;
 
-            if (claimsCell(item, x, y, z) || item.isOpen() && holdsClearanceCell(item, x, y, z))
+            if (claimsCell(itemVehicleCargoInstance, x, y, z)
+                    || itemVehicleCargoInstance.isOpen() && holdsClearanceCell(itemVehicleCargoInstance, x, y, z))
                 return true;
         }
 
         return false;
     }
 
-    // True when a cargo item's turned shape claims a model sub-voxel
-    boolean claimsCell(VehicleCargoInstance cargo, int x, int y, int z) {
+    boolean claimsCell(VehicleCargoInstance vehicleCargoInstance, int x, int y, int z) {
 
-        if (x < cargo.getMinX() || y < cargo.getMinY() || z < cargo.getMinZ()
-                || x >= cargo.getMaxX() || y >= cargo.getMaxY() || z >= cargo.getMaxZ())
+        if (x < vehicleCargoInstance.getMinX() || y < vehicleCargoInstance.getMinY()
+                || z < vehicleCargoInstance.getMinZ()
+                || x >= vehicleCargoInstance.getMaxX() || y >= vehicleCargoInstance.getMaxY()
+                        || z >= vehicleCargoInstance.getMaxZ())
             return false;
 
-        int orientation = cargo.getOrientation();
-        int gridX = x - cargo.getCornerX();
-        int gridY = y - cargo.getCornerY();
-        int gridZ = z - cargo.getCornerZ();
+        int orientation = vehicleCargoInstance.getOrientation();
+        int gridX = x - vehicleCargoInstance.getCornerX();
+        int gridY = y - vehicleCargoInstance.getCornerY();
+        int gridZ = z - vehicleCargoInstance.getCornerZ();
 
-        return cargo.getItemInstance().getItemDefinitionHandle().getShape().claimsGridCell(
+        return vehicleCargoInstance.getItemInstance().getItemDefinitionHandle().getShape().claimsGridCell(
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_X, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Y, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Z, gridX, gridY, gridZ));
     }
 
-    // True when an open container's turned lid clearance holds a model sub-voxel
-    private boolean holdsClearanceCell(VehicleCargoInstance container, int x, int y, int z) {
+    private boolean holdsClearanceCell(VehicleCargoInstance containerVehicleCargoInstance, int x, int y, int z) {
 
-        int orientation = container.getOrientation();
-        int gridX = x - container.getCornerX();
-        int gridY = y - container.getCornerY();
-        int gridZ = z - container.getCornerZ();
+        int orientation = containerVehicleCargoInstance.getOrientation();
+        int gridX = x - containerVehicleCargoInstance.getCornerX();
+        int gridY = y - containerVehicleCargoInstance.getCornerY();
+        int gridZ = z - containerVehicleCargoInstance.getCornerZ();
 
-        return container.getItemInstance().getItemDefinitionHandle().getContainerSpace().getLidClearance().holdsCell(
+        return containerVehicleCargoInstance.getItemInstance().getItemDefinitionHandle().getContainerSpace()
+                .getLidClearance().holdsCell(
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_X, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Y, gridX, gridY, gridZ),
                 itemRotationBufferSystem.unrotateCell(orientation, EngineSetting.AXIS_Z, gridX, gridY, gridZ));
     }
 
-    // The rough box around every cell the cargo's turned shape claims
-    private void resolveBounds(VehicleCargoInstance cargo) {
+    private void resolveBounds(VehicleCargoInstance vehicleCargoInstance) {
 
-        ItemShapeStruct shape = cargo.getItemInstance().getItemDefinitionHandle().getShape();
-        int orientation = cargo.getOrientation();
+        ItemShapeStruct itemShapeStruct = vehicleCargoInstance.getItemInstance().getItemDefinitionHandle().getShape();
+        int orientation = vehicleCargoInstance.getOrientation();
 
-        cargo.setBounds(
-                cargo.getCornerX() + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_X),
-                cargo.getCornerY() + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_Y),
-                cargo.getCornerZ() + itemRotationBufferSystem.getShapeMin(shape, orientation, EngineSetting.AXIS_Z),
-                cargo.getCornerX() + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_X)
+        vehicleCargoInstance.setBounds(
+                vehicleCargoInstance.getCornerX()
+                + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_X),
+                vehicleCargoInstance.getCornerY()
+                + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_Y),
+                vehicleCargoInstance.getCornerZ()
+                + itemRotationBufferSystem.getShapeMin(itemShapeStruct, orientation, EngineSetting.AXIS_Z),
+                vehicleCargoInstance.getCornerX()
+                + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_X)
                         + 1,
-                cargo.getCornerY() + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_Y)
+                vehicleCargoInstance.getCornerY()
+                + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_Y)
                         + 1,
-                cargo.getCornerZ() + itemRotationBufferSystem.getShapeMax(shape, orientation, EngineSetting.AXIS_Z)
+                vehicleCargoInstance.getCornerZ()
+                + itemRotationBufferSystem.getShapeMax(itemShapeStruct, orientation, EngineSetting.AXIS_Z)
                         + 1);
     }
 
     // Transform \\
 
-    // Where a cargo item stands in the vehicle's model blocks: its corner and its turn on the vehicle's grid
-    public Matrix4 composeCargoMatrix(VehicleCargoInstance cargo, Matrix4 out) {
+    public Matrix4 composeCargoMatrix(VehicleCargoInstance vehicleCargoInstance, Matrix4 out) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
 
         return itemRotationBufferSystem.composeTransform(
-                cargo.getCornerX() / resolution,
-                cargo.getCornerY() / resolution,
-                cargo.getCornerZ() / resolution,
-                cargo.getOrientation(),
+                vehicleCargoInstance.getCornerX() / resolution,
+                vehicleCargoInstance.getCornerY() / resolution,
+                vehicleCargoInstance.getCornerZ() / resolution,
+                vehicleCargoInstance.getOrientation(),
                 out);
     }
 
-    // Where a cargo item stands relative to a viewer's chunk — false beyond the radius vehicles are drawn in
     public boolean composeTransform(
-            VehicleInstance vehicle,
-            VehicleCargoInstance cargo,
+            VehicleInstance vehicleInstance,
+            VehicleCargoInstance vehicleCargoInstance,
             long viewerChunkCoordinate,
             Matrix4 out) {
 
         if (!VehicleSpaceUtility.composeModelMatrix(
-                vehicle, viewerChunkCoordinate, EngineSetting.VEHICLE_RENDER_CHUNK_RADIUS, out))
+                vehicleInstance, viewerChunkCoordinate, VehicleSetting.VEHICLE_RENDER_CHUNK_RADIUS, out))
             return false;
 
-        out.multiply(composeCargoMatrix(cargo, cargoMatrix));
+        out.multiply(composeCargoMatrix(vehicleCargoInstance, cargoMatrix));
 
         return true;
     }

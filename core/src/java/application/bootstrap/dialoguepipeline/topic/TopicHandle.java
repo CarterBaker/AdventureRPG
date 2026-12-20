@@ -1,14 +1,14 @@
 package application.bootstrap.dialoguepipeline.topic;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import engine.root.HandlePackage;
 
 public class TopicHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded topic definition. Registered and owned by
-     * TopicManager. Delegates all accessors through TopicData.
+     * Persistent reference to a loaded topic definition. Registered and owned by TopicManager. Delegates all accessors
+     * through TopicData.
      */
 
     // Internal
@@ -23,10 +23,6 @@ public class TopicHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public TopicData getTopicData() {
-        return topicData;
-    }
 
     public String getTopicName() {
         return topicData.getTopicName();

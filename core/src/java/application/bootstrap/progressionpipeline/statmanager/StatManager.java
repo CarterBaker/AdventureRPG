@@ -183,10 +183,6 @@ public class StatManager extends ManagerPackage {
         return statHandle;
     }
 
-    public StatHandle getStatHandleFromStatName(String statName) {
-        return getStatHandleFromStatID(getStatIDFromStatName(statName));
-    }
-
     public int getStatIDCount() {
         return statID2StatHandle.size();
     }

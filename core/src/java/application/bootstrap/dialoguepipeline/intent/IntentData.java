@@ -6,16 +6,13 @@ import engine.root.DataPackage;
 public class IntentData extends DataPackage {
 
     /*
-     * Immutable intent loaded from ARPG: one thing a speaker can mean. It carries
-     * the example sentences the understanding model first learns it from, how
-     * being told it moves the listener's regard for the speaker and its moods, and
-     * the replies it can be answered with. An event intent is never heard from
-     * words: it is what a being makes of something that happens to it — being
-     * seen, struck or listened in on — and is handed to a turn directly. A
-     * naming intent is one whose speaker gives a name for itself, which the
-     * turn takes from what was said and its replies may call it by. The
-     * seed is the stable number of its name the dialogue models weigh it by.
-     * Owned by IntentHandle for the engine lifetime.
+     * Immutable intent loaded from ARPG: one thing a speaker can mean. It carries the example sentences the
+     * understanding model first learns it from, how being told it moves the listener's regard for the speaker and its
+     * moods, and the replies it can be answered with. An event intent is never heard from words: it is what a being
+     * makes of something that happens to it — being seen, struck or listened in on — and is handed to a turn directly.
+     * A naming intent is one whose speaker gives a name for itself, which the turn takes from what was said and its
+     * replies may call it by. The seed is the stable number of its name the dialogue models weigh it by. Owned by
+     * IntentHandle for the engine lifetime.
      */
 
     // Identity
@@ -35,7 +32,7 @@ public class IntentData extends DataPackage {
 
     // Effect
     private final float affinity;
-    private final ValueMapStruct moodShifts;
+    private final ValueMapStruct moodShiftValueMapStruct;
 
     // Replies
     private final short[] replyIDs;
@@ -51,7 +48,7 @@ public class IntentData extends DataPackage {
             boolean naming,
             String[] examples,
             float affinity,
-            ValueMapStruct moodShifts,
+            ValueMapStruct moodShiftsValueMapStruct,
             short[] replyIDs) {
 
         // Identity
@@ -71,7 +68,7 @@ public class IntentData extends DataPackage {
 
         // Effect
         this.affinity = affinity;
-        this.moodShifts = moodShifts;
+        this.moodShiftValueMapStruct = moodShiftsValueMapStruct;
 
         // Replies
         this.replyIDs = replyIDs;
@@ -112,7 +109,7 @@ public class IntentData extends DataPackage {
     }
 
     public ValueMapStruct getMoodShifts() {
-        return moodShifts;
+        return moodShiftValueMapStruct;
     }
 
     public short[] getReplyIDs() {

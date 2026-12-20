@@ -194,10 +194,6 @@ public class EntityActionHandle extends HandlePackage {
         this.queuedElapsed = 0f;
     }
 
-    public void clearQueue() {
-        queued = false;
-    }
-
     private void advanceQueue(float deltaTime) {
 
         if (!queued)

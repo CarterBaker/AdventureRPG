@@ -67,12 +67,6 @@ public class TurbulenceManager extends ManagerPackage {
 
     // On-Demand \\
 
-    public float sampleTurbulence(GridInstance gridInstance, double worldBlockX, double worldBlockZ) {
-        return gridInstance.getTurbulenceInstance().sampleStrength(
-                toRelativeX(gridInstance, worldBlockX),
-                toRelativeZ(gridInstance, worldBlockZ));
-    }
-
     public float toRelativeX(GridInstance gridInstance, double worldBlockX) {
 
         double originX = (double) Coordinate2Long.unpackX(gridInstance.getActiveChunkCoordinate())

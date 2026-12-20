@@ -1,5 +1,6 @@
 package application.bootstrap.vehiclepipeline.vehicle;
 
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.vectors.Vector3;
@@ -9,21 +10,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleHullStruct extends StructPackage {
 
     /*
-     * Everything assembly works out about a hull from its watertight
-     * parts. The dry volume is a grid of cells the sea cannot reach inside the
-     * hull; its columns each sample the sea once and flood at their deck edge,
-     * its lumps are what the sea lifts, and the hull displaces exactly its own
-     * mass at its design draft, so it floats there, level. Its centre
-     * of mass lies over the centroid of that displacement at the height the
-     * data sets, and it turns about it with the inertia its length and beam
-     * give it. Contact points are where the hull's keel and ends meet the land.
-     * Columns are as wide as the hull's beam needs, a narrow hull cut finer so
-     * it feels the sea lift one side more than the other.
-     * The mask is the hull's outline at the waterline, sampled at stations
-     * along its length, that keeps the sea surface out of it. How hard the
-     * water drags along its length follows from the shape of its bow below the
-     * waterline: how full its entrance is and how wide its entry angle. Positions
-     * are model blocks, mass is tonnes, the entry angle radians.
+     * Everything assembly works out about a hull from its watertight parts. The dry volume is a grid of cells the sea
+     * cannot reach inside the hull; its columns each sample the sea once and flood at their deck edge, its lumps are
+     * what the sea lifts, and the hull displaces exactly its own mass at its design draft, so it floats there, level.
+     * Its centre of mass lies over the centroid of that displacement at the height the data sets, and it turns about it
+     * with the inertia its length and beam give it. Contact points are where the hull's keel and ends meet the land.
+     * Columns are as wide as the hull's beam needs, a narrow hull cut finer so it feels the sea lift one side more than
+     * the other. The mask is the hull's outline at the waterline, sampled at stations along its length, that keeps the
+     * sea surface out of it. How hard the water drags along its length follows from the shape of its bow below the
+     * waterline: how full its entrance is and how wide its entry angle. Positions are model blocks, mass is tonnes, the
+     * entry angle radians.
      */
 
     // Mass
@@ -32,7 +28,6 @@ public class VehicleHullStruct extends StructPackage {
     private final Vector3 centerOfMass;
     private final float draft;
 
-    // Dry Volume — cells of VEHICLE_DRY_CELL_SUB_VOXELS on a side, x fastest
     private final boolean[] dryCells;
     private final int dryOriginX;
     private final int dryOriginY;
@@ -50,7 +45,6 @@ public class VehicleHullStruct extends StructPackage {
     // Lumps
     private final ObjectArrayList<VehicleLumpStruct> lumps;
 
-    // Contact — three floats each
     private final FloatArrayList contactPoints;
 
     // Mask
@@ -149,11 +143,10 @@ public class VehicleHullStruct extends StructPackage {
 
     // Dry Volume \\
 
-    // True when a point given in model blocks lies in a dry cell of the hull
     public boolean isDry(float x, float y, float z) {
 
         float resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        int cellSize = EngineSetting.VEHICLE_DRY_CELL_SUB_VOXELS;
+        int cellSize = VehicleSetting.VEHICLE_DRY_CELL_SUB_VOXELS;
         int cellX = Math.floorDiv((int) Math.floor(x * resolution) - dryOriginX, cellSize);
         int cellY = Math.floorDiv((int) Math.floor(y * resolution) - dryOriginY, cellSize);
         int cellZ = Math.floorDiv((int) Math.floor(z * resolution) - dryOriginZ, cellSize);
@@ -186,7 +179,6 @@ public class VehicleHullStruct extends StructPackage {
         return dryVolume;
     }
 
-    // The side of one column and the height of one lump, in blocks
     public float getColumnSize() {
         return columnSize;
     }
@@ -237,11 +229,6 @@ public class VehicleHullStruct extends StructPackage {
 
     public float getSurgeDrag() {
         return surgeDrag;
-    }
-
-    // The underwater bow's volume over the box around it, 1 for a square bow and less the finer it runs
-    public float getEntranceCoefficient() {
-        return entranceCoefficient;
     }
 
     public float getEntryAngle() {

@@ -24,10 +24,6 @@ public class ProfessionHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ProfessionData getProfessionData() {
-        return professionData;
-    }
-
     public String getProfessionName() {
         return professionData.getProfessionName();
     }

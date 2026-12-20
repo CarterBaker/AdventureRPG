@@ -7,6 +7,7 @@ import application.bootstrap.itempipeline.ItemSetting;
 import application.bootstrap.itempipeline.tooltypemanager.ToolTypeManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -158,7 +159,7 @@ class BlockBuilder extends BuilderPackage {
 
         // Sound
         SoundSurfaceStruct soundSurfaceStruct = soundCueManager.getSurfaceStruct(
-                ArpgUtility.getString(blockArpg, WorldSetting.BLOCK_KEY_SOUND, EngineSetting.SOUND_SURFACE_NONE));
+                ArpgUtility.getString(blockArpg, WorldSetting.BLOCK_KEY_SOUND, SoundSetting.SOUND_SURFACE_NONE));
 
         // Construct
         BlockData blockData = new BlockData(

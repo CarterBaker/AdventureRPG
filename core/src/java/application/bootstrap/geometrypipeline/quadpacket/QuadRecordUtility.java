@@ -14,8 +14,6 @@ public final class QuadRecordUtility extends EngineUtility {
      * definition.
      */
 
-    // Settings
-
     // Position \\
 
     public static int packPosition(int subX, int subY, int subZ) {

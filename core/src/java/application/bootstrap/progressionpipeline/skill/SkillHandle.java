@@ -23,10 +23,6 @@ public class SkillHandle extends HandlePackage {
 
     // Accessible \\
 
-    public SkillData getSkillData() {
-        return skillData;
-    }
-
     public String getSkillName() {
         return skillData.getSkillName();
     }

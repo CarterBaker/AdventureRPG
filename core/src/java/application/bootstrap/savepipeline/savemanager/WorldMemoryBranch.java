@@ -3,8 +3,9 @@ package application.bootstrap.savepipeline.savemanager;
 import java.io.File;
 
 import application.bootstrap.itempipeline.tooltype.MaterialSource;
+import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.worldmemory.BeingMemoryStruct;
-import application.bootstrap.savepipeline.worldmemory.WorldMemoryStruct;
+import application.bootstrap.savepipeline.worldmemory.WorldMemoryInstance;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -15,31 +16,27 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2DoubleMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 
 class WorldMemoryBranch extends BranchPackage {
 
     /*
-     * What play changed in a world that code would otherwise derive, for
-     * SaveManager: kept once per world in its saves, shared by every
-     * character in it, read the first time the world is asked about and held
-     * from then on. The file holds the epoch of the world's clock, every
-     * being play changed with its regards and the names it calls others by
-     * and the day they were kept, every being felled by a blow with the day it fell, every thing a
-     * household keeps that a player took with the day it was taken and the
-     * day its household has another, and every settlement's tally of the
-     * material it used mending what players broke; every identity is kept
-     * whole. An entry
-     * that cannot be read is passed over, and a file that cannot be read is a
-     * world play has changed nothing in yet.
+     * What play changed in a world that code would otherwise derive, for SaveManager: kept once per world in its saves,
+     * shared by every character in it, read the first time the world is asked about and held from then on. The file
+     * holds the epoch of the world's clock, every being play changed with its regards and the names it calls others by
+     * and the day they were kept, every being felled by a blow with the day it fell, every thing a household keeps that
+     * a player took with the day it was taken and the day its household has another, and every settlement's tally of
+     * the material it used mending what players broke; every identity is kept whole. An entry that cannot be read is
+     * passed over, and a file that cannot be read is a world play has changed nothing in yet.
      */
 
     // Internal
     private SaveManager saveManager;
 
-    // Memories — by world ID, each read once
-    private Int2ObjectOpenHashMap<WorldMemoryStruct> worldID2Memory;
+    // Memories
+    private Int2ObjectOpenHashMap<WorldMemoryInstance> worldID2Memory;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -55,54 +52,54 @@ class WorldMemoryBranch extends BranchPackage {
 
     // Memory \\
 
-    // A world's memory, read from its saves the first time it is asked for
-    WorldMemoryStruct resolve(WorldHandle worldHandle) {
+    WorldMemoryInstance resolve(WorldHandle worldHandle) {
 
-        WorldMemoryStruct memory = worldID2Memory.get(worldHandle.getWorldID());
+        WorldMemoryInstance worldMemoryInstance = worldID2Memory.get(worldHandle.getWorldID());
 
-        if (memory == null) {
-            memory = read(worldHandle);
-            worldID2Memory.put(worldHandle.getWorldID(), memory);
+        if (worldMemoryInstance == null) {
+            worldMemoryInstance = read(worldHandle);
+            worldID2Memory.put(worldHandle.getWorldID(), worldMemoryInstance);
         }
 
-        return memory;
+        return worldMemoryInstance;
     }
 
     // Read \\
 
-    private WorldMemoryStruct read(WorldHandle worldHandle) {
+    private WorldMemoryInstance read(WorldHandle worldHandle) {
 
-        WorldMemoryStruct memory = new WorldMemoryStruct();
+        WorldMemoryInstance worldMemoryInstance = create(WorldMemoryInstance.class);
         File file = resolveFile(worldHandle);
 
+        worldMemoryInstance.constructor();
+
         if (!file.isFile())
-            return memory;
+            return worldMemoryInstance;
 
         ArpgObjectStruct memoryArpg = ArpgUtility.tryLoadObject(file);
 
         if (memoryArpg == null)
-            return memory;
+            return worldMemoryInstance;
 
-        if (ArpgUtility.hasNumber(memoryArpg, "epoch"))
-            memory.setEpoch(memoryArpg.get("epoch").getAsLong());
+        if (ArpgUtility.hasNumber(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_EPOCH))
+            worldMemoryInstance.setEpoch(memoryArpg.get(SaveSetting.WORLD_MEMORY_KEY_EPOCH).getAsLong());
 
-        if (ArpgUtility.hasArray(memoryArpg, "beings"))
-            readBeings(memoryArpg.getAsArray("beings"), memory);
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_BEINGS))
+            readBeings(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_BEINGS), worldMemoryInstance);
 
-        if (ArpgUtility.hasArray(memoryArpg, "fallen"))
-            readFallen(memoryArpg.getAsArray("fallen"), memory);
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_FALLEN))
+            readFallen(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_FALLEN), worldMemoryInstance);
 
-        if (ArpgUtility.hasArray(memoryArpg, "taken"))
-            readTaken(memoryArpg.getAsArray("taken"), memory);
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_TAKEN))
+            readTaken(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_TAKEN), worldMemoryInstance);
 
-        if (ArpgUtility.hasArray(memoryArpg, "materials"))
-            readMaterials(memoryArpg.getAsArray("materials"), memory);
+        if (ArpgUtility.hasArray(memoryArpg, SaveSetting.WORLD_MEMORY_KEY_MATERIALS))
+            readMaterials(memoryArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_MATERIALS), worldMemoryInstance);
 
-        return memory;
+        return worldMemoryInstance;
     }
 
-    private static void readBeings(ArpgArrayStruct beingsArpg, WorldMemoryStruct memory) {
-
+    private static void readBeings(ArpgArrayStruct beingsArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < beingsArpg.size(); i++) {
 
             if (!beingsArpg.get(i).isObject())
@@ -110,23 +107,25 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct beingArpg = beingsArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasNumber(beingArpg, "identity"))
+            if (!ArpgUtility.hasNumber(beingArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY))
                 continue;
 
-            BeingMemoryStruct being = memory.takeBeing(beingArpg.get("identity").getAsLong());
+            BeingMemoryStruct beingMemoryStruct =
+                    worldMemoryInstance.takeBeing(beingArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong());
 
-            being.setKeptDay(ArpgUtility.hasNumber(beingArpg, "day") ? beingArpg.get("day").getAsDouble() : 0.0);
+            beingMemoryStruct
+                    .setKeptDay(ArpgUtility.hasNumber(beingArpg, SaveSetting.WORLD_MEMORY_KEY_DAY)
+                    ? beingArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble() : 0.0);
 
-            if (ArpgUtility.hasArray(beingArpg, "regards"))
-                readRegards(beingArpg.getAsArray("regards"), being);
+            if (ArpgUtility.hasArray(beingArpg, SaveSetting.WORLD_MEMORY_KEY_REGARDS))
+                readRegards(beingArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_REGARDS), beingMemoryStruct);
 
-            if (ArpgUtility.hasArray(beingArpg, "called"))
-                readCalled(beingArpg.getAsArray("called"), being);
+            if (ArpgUtility.hasArray(beingArpg, SaveSetting.WORLD_MEMORY_KEY_CALLED))
+                readCalled(beingArpg.getAsArray(SaveSetting.WORLD_MEMORY_KEY_CALLED), beingMemoryStruct);
         }
     }
 
-    private static void readRegards(ArpgArrayStruct regardsArpg, BeingMemoryStruct being) {
-
+    private static void readRegards(ArpgArrayStruct regardsArpg, BeingMemoryStruct beingMemoryStruct) {
         for (int i = 0; i < regardsArpg.size(); i++) {
 
             if (!regardsArpg.get(i).isObject())
@@ -134,13 +133,15 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct regardArpg = regardsArpg.get(i).getAsObject();
 
-            if (ArpgUtility.hasNumber(regardArpg, "of") && ArpgUtility.hasNumber(regardArpg, "regard"))
-                being.getRegards().put(regardArpg.get("of").getAsLong(), regardArpg.get("regard").getAsFloat());
+            if (ArpgUtility.hasNumber(regardArpg, SaveSetting.WORLD_MEMORY_KEY_OF)
+                    && ArpgUtility.hasNumber(regardArpg, SaveSetting.WORLD_MEMORY_KEY_REGARD))
+                beingMemoryStruct.getRegards()
+                        .put(regardArpg.get(SaveSetting.WORLD_MEMORY_KEY_OF).getAsLong(),
+                        regardArpg.get(SaveSetting.WORLD_MEMORY_KEY_REGARD).getAsFloat());
         }
     }
 
-    private static void readCalled(ArpgArrayStruct calledArpg, BeingMemoryStruct being) {
-
+    private static void readCalled(ArpgArrayStruct calledArpg, BeingMemoryStruct beingMemoryStruct) {
         for (int i = 0; i < calledArpg.size(); i++) {
 
             if (!calledArpg.get(i).isObject())
@@ -148,13 +149,15 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct nameArpg = calledArpg.get(i).getAsObject();
 
-            if (ArpgUtility.hasNumber(nameArpg, "of") && ArpgUtility.hasString(nameArpg, "name"))
-                being.getCalledNames().put(nameArpg.get("of").getAsLong(), nameArpg.get("name").getAsString());
+            if (ArpgUtility.hasNumber(nameArpg, SaveSetting.WORLD_MEMORY_KEY_OF)
+                    && ArpgUtility.hasString(nameArpg, SaveSetting.WORLD_MEMORY_KEY_NAME))
+                beingMemoryStruct.getCalledNames()
+                        .put(nameArpg.get(SaveSetting.WORLD_MEMORY_KEY_OF).getAsLong(),
+                        nameArpg.get(SaveSetting.WORLD_MEMORY_KEY_NAME).getAsString());
         }
     }
 
-    private static void readFallen(ArpgArrayStruct fallenArpg, WorldMemoryStruct memory) {
-
+    private static void readFallen(ArpgArrayStruct fallenArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < fallenArpg.size(); i++) {
 
             if (!fallenArpg.get(i).isObject())
@@ -162,13 +165,15 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct entryArpg = fallenArpg.get(i).getAsObject();
 
-            if (ArpgUtility.hasNumber(entryArpg, "identity") && ArpgUtility.hasNumber(entryArpg, "day"))
-                memory.fall(entryArpg.get("identity").getAsLong(), entryArpg.get("day").getAsDouble());
+            if (ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_DAY))
+                worldMemoryInstance
+                        .fall(entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble());
         }
     }
 
-    private static void readTaken(ArpgArrayStruct takenArpg, WorldMemoryStruct memory) {
-
+    private static void readTaken(ArpgArrayStruct takenArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < takenArpg.size(); i++) {
 
             if (!takenArpg.get(i).isObject())
@@ -176,17 +181,17 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct entryArpg = takenArpg.get(i).getAsObject();
 
-            if (ArpgUtility.hasNumber(entryArpg, "identity") && ArpgUtility.hasNumber(entryArpg, "day")
-                    && ArpgUtility.hasNumber(entryArpg, "replaced"))
-                memory.take(
-                        entryArpg.get("identity").getAsLong(),
-                        entryArpg.get("day").getAsDouble(),
-                        entryArpg.get("replaced").getAsDouble());
+            if (ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_IDENTITY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_DAY)
+                    && ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_REPLACED))
+                worldMemoryInstance.take(
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_IDENTITY).getAsLong(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_DAY).getAsDouble(),
+                        entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_REPLACED).getAsDouble());
         }
     }
 
-    private static void readMaterials(ArpgArrayStruct materialsArpg, WorldMemoryStruct memory) {
-
+    private static void readMaterials(ArpgArrayStruct materialsArpg, WorldMemoryInstance worldMemoryInstance) {
         for (int i = 0; i < materialsArpg.size(); i++) {
 
             if (!materialsArpg.get(i).isObject())
@@ -194,31 +199,31 @@ class WorldMemoryBranch extends BranchPackage {
 
             ArpgObjectStruct entryArpg = materialsArpg.get(i).getAsObject();
 
-            if (!ArpgUtility.hasNumber(entryArpg, "settlement"))
+            if (!ArpgUtility.hasNumber(entryArpg, SaveSetting.WORLD_MEMORY_KEY_SETTLEMENT))
                 continue;
 
-            long settlement = entryArpg.get("settlement").getAsLong();
+            long settlement = entryArpg.get(SaveSetting.WORLD_MEMORY_KEY_SETTLEMENT).getAsLong();
 
             for (MaterialSource source : MaterialSource.VALUES)
-                memory.tally(settlement, source, ArpgUtility.getInt(entryArpg, ArpgUtility.toEnumName(source), 0));
+                worldMemoryInstance
+                        .tally(settlement, source, ArpgUtility.getInt(entryArpg, ArpgUtility.toEnumName(source), 0));
         }
     }
 
     // Write \\
 
-    // A world's memory as it stands written to its saves, false when it could not be
     boolean write(WorldHandle worldHandle) {
 
-        WorldMemoryStruct memory = resolve(worldHandle);
+        WorldMemoryInstance worldMemoryInstance = resolve(worldHandle);
         ArpgObjectStruct memoryArpg = new ArpgObjectStruct();
 
-        if (memory.hasEpoch())
-            memoryArpg.addProperty("epoch", memory.getEpoch());
+        if (worldMemoryInstance.hasEpoch())
+            memoryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_EPOCH, worldMemoryInstance.getEpoch());
 
-        memoryArpg.add("beings", buildBeings(memory));
-        memoryArpg.add("fallen", buildFallen(memory));
-        memoryArpg.add("taken", buildTaken(memory));
-        memoryArpg.add("materials", buildMaterials(memory));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_BEINGS, buildBeings(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_FALLEN, buildFallen(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_TAKEN, buildTaken(worldMemoryInstance));
+        memoryArpg.add(SaveSetting.WORLD_MEMORY_KEY_MATERIALS, buildMaterials(worldMemoryInstance));
 
         File file = resolveFile(worldHandle);
 
@@ -227,99 +232,108 @@ class WorldMemoryBranch extends BranchPackage {
         return ArpgUtility.tryWriteObject(file, memoryArpg);
     }
 
-    private static ArpgArrayStruct buildBeings(WorldMemoryStruct memory) {
+    private static ArpgArrayStruct buildBeings(WorldMemoryInstance worldMemoryInstance) {
 
         ArpgArrayStruct beingsArpg = new ArpgArrayStruct();
 
-        for (Long2ObjectMap.Entry<BeingMemoryStruct> entry : memory.getBeings().long2ObjectEntrySet()) {
+        for (Long2ObjectMap.Entry<BeingMemoryStruct> entry : worldMemoryInstance.getBeings().long2ObjectEntrySet()) {
 
-            BeingMemoryStruct being = entry.getValue();
+            BeingMemoryStruct beingMemoryStruct = entry.getValue();
 
-            if (being.isEmpty())
+            if (beingMemoryStruct.isEmpty())
                 continue;
 
             ArpgObjectStruct beingArpg = new ArpgObjectStruct();
-            beingArpg.addProperty("identity", entry.getLongKey());
-            beingArpg.addProperty("day", being.getKeptDay());
-            beingArpg.add("regards", buildRegards(being));
-            beingArpg.add("called", buildCalled(being));
+
+            beingArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, entry.getLongKey());
+            beingArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, beingMemoryStruct.getKeptDay());
+            beingArpg.add(SaveSetting.WORLD_MEMORY_KEY_REGARDS, buildRegards(beingMemoryStruct));
+            beingArpg.add(SaveSetting.WORLD_MEMORY_KEY_CALLED, buildCalled(beingMemoryStruct));
             beingsArpg.add(beingArpg);
         }
 
         return beingsArpg;
     }
 
-    private static ArpgArrayStruct buildRegards(BeingMemoryStruct being) {
+    private static ArpgArrayStruct buildRegards(BeingMemoryStruct beingMemoryStruct) {
 
         ArpgArrayStruct regardsArpg = new ArpgArrayStruct();
 
-        for (Long2FloatMap.Entry entry : being.getRegards().long2FloatEntrySet()) {
+        for (Long2FloatMap.Entry entry : beingMemoryStruct.getRegards().long2FloatEntrySet()) {
 
             ArpgObjectStruct regardArpg = new ArpgObjectStruct();
-            regardArpg.addProperty("of", entry.getLongKey());
-            regardArpg.addProperty("regard", entry.getFloatValue());
+
+            regardArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_OF, entry.getLongKey());
+            regardArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_REGARD, entry.getFloatValue());
             regardsArpg.add(regardArpg);
         }
 
         return regardsArpg;
     }
 
-    private static ArpgArrayStruct buildCalled(BeingMemoryStruct being) {
+    private static ArpgArrayStruct buildCalled(BeingMemoryStruct beingMemoryStruct) {
 
         ArpgArrayStruct calledArpg = new ArpgArrayStruct();
 
-        for (Long2ObjectMap.Entry<String> entry : being.getCalledNames().long2ObjectEntrySet()) {
+        for (Long2ObjectMap.Entry<String> entry : beingMemoryStruct.getCalledNames().long2ObjectEntrySet()) {
 
             ArpgObjectStruct nameArpg = new ArpgObjectStruct();
-            nameArpg.addProperty("of", entry.getLongKey());
-            nameArpg.addProperty("name", entry.getValue());
+
+            nameArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_OF, entry.getLongKey());
+            nameArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_NAME, entry.getValue());
             calledArpg.add(nameArpg);
         }
 
         return calledArpg;
     }
 
-    private static ArpgArrayStruct buildFallen(WorldMemoryStruct memory) {
+    private static ArpgArrayStruct buildFallen(WorldMemoryInstance worldMemoryInstance) {
 
         ArpgArrayStruct fallenArpg = new ArpgArrayStruct();
 
-        for (Long2DoubleMap.Entry entry : memory.getFallenDays().long2DoubleEntrySet()) {
+        for (Long2DoubleMap.Entry entry : worldMemoryInstance.getFallenDays().long2DoubleEntrySet()) {
 
             ArpgObjectStruct entryArpg = new ArpgObjectStruct();
-            entryArpg.addProperty("identity", entry.getLongKey());
-            entryArpg.addProperty("day", entry.getDoubleValue());
+
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, entry.getLongKey());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, entry.getDoubleValue());
             fallenArpg.add(entryArpg);
         }
 
         return fallenArpg;
     }
 
-    private static ArpgArrayStruct buildTaken(WorldMemoryStruct memory) {
+    private static ArpgArrayStruct buildTaken(WorldMemoryInstance worldMemoryInstance) {
 
         ArpgArrayStruct takenArpg = new ArpgArrayStruct();
 
-        for (Long2DoubleMap.Entry entry : memory.getTakenDays().long2DoubleEntrySet()) {
+        for (Long2DoubleMap.Entry entry : worldMemoryInstance.getTakenDays().long2DoubleEntrySet()) {
 
             ArpgObjectStruct entryArpg = new ArpgObjectStruct();
-            entryArpg.addProperty("identity", entry.getLongKey());
-            entryArpg.addProperty("day", entry.getDoubleValue());
-            entryArpg.addProperty("replaced", memory.getReplacedDay(entry.getLongKey()));
+
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_IDENTITY, entry.getLongKey());
+            entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_DAY, entry.getDoubleValue());
+            entryArpg
+                    .addProperty(SaveSetting.WORLD_MEMORY_KEY_REPLACED,
+                    worldMemoryInstance.getReplacedDay(entry.getLongKey()));
             takenArpg.add(entryArpg);
         }
 
         return takenArpg;
     }
 
-    private static ArpgArrayStruct buildMaterials(WorldMemoryStruct memory) {
+    private static ArpgArrayStruct buildMaterials(WorldMemoryInstance worldMemoryInstance) {
 
         ArpgArrayStruct materialsArpg = new ArpgArrayStruct();
+        Long2ObjectOpenHashMap<int[]> settlement2Materials = worldMemoryInstance.getSettlementMaterials();
 
-        synchronized (memory.getSettlementMaterials()) {
+        synchronized (settlement2Materials) {
 
-            for (Long2ObjectMap.Entry<int[]> entry : memory.getSettlementMaterials().long2ObjectEntrySet()) {
+            for (Long2ObjectMap.Entry<int[]> entry : settlement2Materials.long2ObjectEntrySet()) {
 
                 ArpgObjectStruct entryArpg = new ArpgObjectStruct();
-                entryArpg.addProperty("settlement", entry.getLongKey());
+
+                entryArpg.addProperty(SaveSetting.WORLD_MEMORY_KEY_SETTLEMENT, entry.getLongKey());
 
                 for (MaterialSource source : MaterialSource.VALUES)
                     entryArpg.addProperty(ArpgUtility.toEnumName(source), entry.getValue()[source.ordinal()]);

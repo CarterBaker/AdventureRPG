@@ -181,24 +181,8 @@ public class TreeFallInstance extends InstancePackage {
         return fellerEntityInstance;
     }
 
-    public float getPivotX() {
-        return pivotX;
-    }
-
     public float getPivotY() {
         return pivotY;
-    }
-
-    public float getPivotZ() {
-        return pivotZ;
-    }
-
-    public float getHeadingX() {
-        return headingX;
-    }
-
-    public float getHeadingZ() {
-        return headingZ;
     }
 
     public boolean isToppling() {

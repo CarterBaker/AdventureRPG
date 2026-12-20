@@ -42,6 +42,7 @@ class ShaderBuilder extends BuilderPackage {
         String rawText = ShaderParserUtility.convertFileToRawText(shaderSourceStruct.getShaderFile());
         ObjectArrayList<String> lines = ShaderParserUtility.convertRawTextToArray(rawText);
 
+        shaderSourceStruct.setBody(ShaderParserUtility.stripDirectives(rawText));
         shaderSourceStruct.setVersion(parseVersionInfo(lines));
 
         if (shaderSourceStruct.getShaderType() == ShaderType.TCS) {

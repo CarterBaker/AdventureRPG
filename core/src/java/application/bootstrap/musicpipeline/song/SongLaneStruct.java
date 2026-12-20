@@ -5,11 +5,9 @@ import engine.root.StructPackage;
 public class SongLaneStruct extends StructPackage {
 
     /*
-     * Immutable lane of a song, one row of its arrangement as a DAW's track
-     * is: the name it is shown under, how loud everything on it plays, 0 to
-     * 1, where it sits from left (-1) to right (1), whether it is muted and
-     * whether it is soloed — while any lane of a song is soloed, only soloed
-     * lanes play.
+     * Immutable lane of a song, one row of its arrangement as a DAW's track is: the name it is shown under, how loud
+     * everything on it plays, 0 to 1, where it sits from left (-1) to right (1), whether it is muted and whether it is
+     * soloed — while any lane of a song is soloed, only soloed lanes play.
      */
 
     // Identity

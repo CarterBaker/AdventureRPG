@@ -19,6 +19,7 @@ public class SceneAssetSectionStruct extends StructPackage {
     // Constructor \\
 
     public SceneAssetSectionStruct(SceneAssetKind kind) {
+
         this.kind = kind;
         this.rows = new ObjectArrayList<>();
         this.opened = false;
@@ -30,11 +31,10 @@ public class SceneAssetSectionStruct extends StructPackage {
         rows.clear();
     }
 
-    public void add(SceneAssetRowStruct row) {
-        rows.add(row);
+    public void add(SceneAssetRowStruct sceneAssetRowStruct) {
+        rows.add(sceneAssetRowStruct);
     }
 
-    // The rows in order of what they name, ignoring case
     public void sort() {
         rows.sort((first, second) -> first.getLabel().compareToIgnoreCase(second.getLabel()));
     }

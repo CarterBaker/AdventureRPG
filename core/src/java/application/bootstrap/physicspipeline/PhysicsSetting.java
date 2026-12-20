@@ -55,4 +55,28 @@ public class PhysicsSetting {
     // Flight
     public static final float FREE_CAMERA_FLIGHT_SPEED = 12f;
     public static final float FREE_CAMERA_SPRINT_MULTIPLIER = 4f;
+
+    // Swim Branch
+    public static final float VEHICLE_HULL_PROBE_HEIGHT = 0.25f;
+
+    // Movement Sound Branch
+    public static final String SOUND_CUE_JUMP = "movement/Jump";
+    public static final String SOUND_CUE_LAND = "movement/Land";
+    public static final String SOUND_CUE_LAND_HARD = "movement/LandHard";
+    public static final String SOUND_CUE_WADE = "movement/Wade";
+    public static final String SOUND_CUE_SWIM = "movement/Swim";
+    public static final String SOUND_CUE_SPLASH = "movement/Splash";
+    public static final String SOUND_CUE_SPLASH_BIG = "movement/SplashBig";
+    public static final String SOUND_CUE_CLIMB = "movement/Climb";
+    public static final String SOUND_SURFACE_DECK = "wood";
+    public static final float SOUND_SPLASH_SPEED_BIG = 9f;
+    public static final float SOUND_LAND_SPEED_MIN = 3f;
+    public static final float SOUND_LAND_SPEED_HARD = 11f;
+    public static final float SOUND_SWIM_STRIDE = 1.6f;
+    public static final float SOUND_STEP_STRIDE = 1.1f;
+    public static final float SOUND_STEP_STRIDE_PER_SPEED = 0.12f;
+    public static final float SOUND_STEP_SPEED_MIN = 0.4f;
+    public static final float SOUND_STEP_FIRST_SHARE = 0.6f;
+    public static final float SOUND_STEP_SPEED_LOUD = 7f;
+    public static final float SOUND_STEP_VOLUME_MIN = 0.45f;
 }

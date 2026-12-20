@@ -101,14 +101,6 @@ public class EntityInputHandle extends HandlePackage {
         return back;
     }
 
-    public boolean isLeft() {
-        return left;
-    }
-
-    public boolean isRight() {
-        return right;
-    }
-
     public boolean isJump() {
         return jump;
     }

@@ -1,8 +1,8 @@
 package editor.bootstrap.infopipeline.infodocument;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.arpg.ArpgArrayStruct;
@@ -27,7 +27,7 @@ public class InfoDocumentInstance extends InstancePackage {
      */
 
     // Identity
-    private InfoSchemaHandle schema;
+    private InfoSchemaHandle infoSchemaHandle;
     private String definitionName;
 
     // Arpg
@@ -53,10 +53,14 @@ public class InfoDocumentInstance extends InstancePackage {
 
     // Constructor \\
 
-    public void constructor(InfoSchemaHandle schema, String definitionName, ArpgObjectStruct root, boolean onDisk) {
+    public void constructor(
+            InfoSchemaHandle infoSchemaHandle,
+            String definitionName,
+            ArpgObjectStruct root,
+            boolean onDisk) {
 
         // Identity
-        this.schema = schema;
+        this.infoSchemaHandle = infoSchemaHandle;
         this.definitionName = definitionName;
 
         // Arpg
@@ -102,7 +106,6 @@ public class InfoDocumentInstance extends InstancePackage {
         this.savedEntryNames = new ObjectOpenHashSet<>(collectEntryNames());
     }
 
-    // Puts back content a refused save had written into the tree, as edited as it was before
     public void restoreRoot(ArpgObjectStruct root, boolean dirty) {
 
         this.root = root;
@@ -110,7 +113,6 @@ public class InfoDocumentInstance extends InstancePackage {
         this.editRevision++;
     }
 
-    // True when the live entry names moved since they were last read
     public boolean refreshEntryNames() {
 
         ObjectArrayList<String> entryNames = collectEntryNames();
@@ -119,10 +121,10 @@ public class InfoDocumentInstance extends InstancePackage {
             return false;
 
         this.liveEntryNames = entryNames;
+
         return true;
     }
 
-    // True when a value under one of the schema's unique keys moved since they were last read
     public boolean refreshUniqueSignature() {
 
         String signature = collectUniqueSignature();
@@ -131,36 +133,39 @@ public class InfoDocumentInstance extends InstancePackage {
             return false;
 
         this.uniqueSignature = signature;
+
         return true;
     }
 
     private String collectUniqueSignature() {
 
-        ObjectArrayList<String> uniqueKeys = schema.getUniqueKeys();
-        StringBuilder signature = new StringBuilder();
+        ObjectArrayList<String> uniqueKeys = infoSchemaHandle.getUniqueKeys();
+        StringBuilder signatureStringBuilder = new StringBuilder();
 
         if (uniqueKeys.isEmpty())
             return "";
 
-        if (!schema.isArrayLayout()) {
-            appendUniqueValues(root, uniqueKeys, signature);
-            return signature.toString();
+        if (!infoSchemaHandle.isArrayLayout()) {
+            appendUniqueValues(root, uniqueKeys, signatureStringBuilder);
+            return signatureStringBuilder.toString();
         }
 
         for (ArpgElementStruct entry : getEntryArray())
             if (entry.isObject())
-                appendUniqueValues(entry.getAsObject(), uniqueKeys, signature);
+                appendUniqueValues(entry.getAsObject(), uniqueKeys, signatureStringBuilder);
 
-        return signature.toString();
+        return signatureStringBuilder.toString();
     }
 
-    private void appendUniqueValues(ArpgObjectStruct entryArpg, ObjectArrayList<String> uniqueKeys, StringBuilder out) {
-
+    private void appendUniqueValues(
+            ArpgObjectStruct entryArpg,
+            ObjectArrayList<String> uniqueKeys,
+            StringBuilder outStringBuilder) {
         for (int i = 0; i < uniqueKeys.size(); i++) {
 
             ArpgElementStruct value = entryArpg.get(uniqueKeys.get(i));
 
-            out.append(value != null ? value.toString() : "").append(EditorSetting.HIERARCHY_KEY_SEPARATOR);
+            outStringBuilder.append(value != null ? value.toString() : "").append(InfoSetting.HIERARCHY_KEY_SEPARATOR);
         }
     }
 
@@ -187,18 +192,19 @@ public class InfoDocumentInstance extends InstancePackage {
 
     public ArpgArrayStruct getEntryArray() {
 
-        ArpgElementStruct entries = root.get(schema.getEntriesKey());
+        ArpgElementStruct entries = root.get(infoSchemaHandle.getEntriesKey());
+
         return entries != null && entries.isArray() ? entries.getAsArray() : new ArpgArrayStruct();
     }
 
     public ArpgArrayStruct requireEntryArray() {
 
-        ArpgElementStruct entries = root.get(schema.getEntriesKey());
+        ArpgElementStruct entries = root.get(infoSchemaHandle.getEntriesKey());
 
         if (entries == null || !entries.isArray())
-            root.add(schema.getEntriesKey(), new ArpgArrayStruct());
+            root.add(infoSchemaHandle.getEntriesKey(), new ArpgArrayStruct());
 
-        return root.getAsArray(schema.getEntriesKey());
+        return root.getAsArray(infoSchemaHandle.getEntriesKey());
     }
 
     public int findEntryIndex(String entryName) {
@@ -227,7 +233,7 @@ public class InfoDocumentInstance extends InstancePackage {
 
     private ObjectArrayList<String> collectEntryNames() {
 
-        if (!schema.isArrayLayout())
+        if (!infoSchemaHandle.isArrayLayout())
             return new ObjectArrayList<>();
 
         ArpgArrayStruct entries = getEntryArray();
@@ -249,7 +255,7 @@ public class InfoDocumentInstance extends InstancePackage {
         if (!entry.isObject())
             return null;
 
-        ArpgElementStruct name = entry.getAsObject().get(schema.getNameField());
+        ArpgElementStruct name = entry.getAsObject().get(infoSchemaHandle.getNameField());
 
         return name != null && name.isValue() ? name.getAsString() : null;
     }
@@ -257,7 +263,7 @@ public class InfoDocumentInstance extends InstancePackage {
     // Accessible \\
 
     public InfoSchemaHandle getSchema() {
-        return schema;
+        return infoSchemaHandle;
     }
 
     public String getDefinitionName() {
@@ -266,13 +272,15 @@ public class InfoDocumentInstance extends InstancePackage {
 
     public String getFolderName() {
 
-        int separator = definitionName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = definitionName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
+
         return separator != EngineSetting.INDEX_NOT_FOUND ? definitionName.substring(0, separator) : "";
     }
 
     public String getFileName() {
 
-        int separator = definitionName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = definitionName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
+
         return separator != EngineSetting.INDEX_NOT_FOUND ? definitionName.substring(separator + 1) : definitionName;
     }
 

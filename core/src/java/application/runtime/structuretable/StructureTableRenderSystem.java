@@ -14,6 +14,7 @@ import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraftmanager.ConstructDraftManager;
@@ -114,24 +115,24 @@ public class StructureTableRenderSystem extends SystemPackage {
             return;
 
         int texels = WorldSetting.CONSTRUCT_DRAFT_SHEET_TEXELS;
-        MeshHandle quad = meshManager.getMeshHandleFromMeshName(EngineSetting.SHIPWRIGHT_MESH_QUAD);
+        MeshHandle quad = meshManager.getMeshHandleFromMeshName(ShipwrightSetting.SHIPWRIGHT_MESH_QUAD);
 
-        this.fbo = fboManager.cloneFbo(EngineSetting.SHIPWRIGHT_FBO, context.getWindow());
+        this.fbo = fboManager.cloneFbo(ShipwrightSetting.SHIPWRIGHT_FBO, context.getWindow());
         this.sheetTexture = textureManager.createTexture2D(
                 texels, texels, EngineSetting.GL_CLAMP_TO_EDGE, EngineSetting.GL_NEAREST);
         this.uploadBuffer = BufferUtility.newByteBuffer(texels * texels * EngineSetting.COLOR_CHANNEL_COUNT);
-        this.tableModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_TABLE);
-        this.sheetModel = createModel(quad, EngineSetting.SHIPWRIGHT_MODE_SHEET);
+        this.tableModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_TABLE);
+        this.sheetModel = createModel(quad, ShipwrightSetting.SHIPWRIGHT_MODE_SHEET);
     }
 
     private ModelInstance createModel(MeshHandle quad, float mode) {
 
         ModelInstance model = modelManager.createModel(
-                quad, materialManager.cloneMaterial(EngineSetting.SHIPWRIGHT_MATERIAL_PAPER));
+                quad, materialManager.cloneMaterial(ShipwrightSetting.SHIPWRIGHT_MATERIAL_PAPER));
         MaterialInstance material = model.getMaterial();
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, sheetTexture);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_MODE, mode);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_TEXTURE, sheetTexture);
 
         return model;
     }
@@ -159,7 +160,7 @@ public class StructureTableRenderSystem extends SystemPackage {
         pushTable(window);
         pushSheet(session, window);
 
-        fboRenderSystem.pushFbo(fbo, EngineSetting.SHIPWRIGHT_LAYER, window);
+        fboRenderSystem.pushFbo(fbo, ShipwrightSetting.SHIPWRIGHT_LAYER, window);
     }
 
     // Upload \\
@@ -190,8 +191,8 @@ public class StructureTableRenderSystem extends SystemPackage {
     private void pushTable(WindowInstance window) {
 
         viewRect.set(-1f, -1f, 1f, 1f);
-        tableModel.getMaterial().setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        renderManager.pushRenderCall(tableModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_TABLE, window);
+        tableModel.getMaterial().setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        renderManager.pushRenderCall(tableModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_TABLE, window);
     }
 
     // The sheet's view across its area, fitted to the square StructureTableSystem works the cursor in, the cursor
@@ -220,12 +221,12 @@ public class StructureTableRenderSystem extends SystemPackage {
         cursorRect.set(cursorU, cursorV, cursorU + 1f, cursorV + 1f);
         mirror.set(0f, 0f);
 
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
-        material.setUniform(EngineSetting.SHIPWRIGHT_UNIFORM_MIRROR, mirror);
-        renderManager.pushRenderCall(sheetModel, fbo, EngineSetting.SHIPWRIGHT_DEPTH_PAPER, window);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_VIEW_RECT, viewRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CONTENT_RECT, contentRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_INK_RECT, inkRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CELLS, cells);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_CURSOR, cursorRect);
+        material.setUniform(ShipwrightSetting.SHIPWRIGHT_UNIFORM_MIRROR, mirror);
+        renderManager.pushRenderCall(sheetModel, fbo, ShipwrightSetting.SHIPWRIGHT_DEPTH_PAPER, window);
     }
 }

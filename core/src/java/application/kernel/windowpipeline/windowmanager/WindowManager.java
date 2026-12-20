@@ -329,10 +329,6 @@ public class WindowManager extends ManagerPackage {
         return windows;
     }
 
-    public boolean hasMainWindow() {
-        return mainWindowInstance != null;
-    }
-
     public void reparentWindow(WindowInstance window, WindowInstance newParent) {
 
         WindowInstance previousGLWindowInstance = window.getGLWindow();

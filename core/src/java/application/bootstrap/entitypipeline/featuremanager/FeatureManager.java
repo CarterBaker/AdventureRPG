@@ -65,10 +65,6 @@ public class FeatureManager extends ManagerPackage {
                 || (internalLoader != null && ((FeatureLoader) internalLoader).hasFeatureFile(featureName));
     }
 
-    public FeatureHandle getFeatureHandleFromFeatureID(short featureID) {
-        return RegistryUtility.getHandle(featureID2FeatureHandle, featureID);
-    }
-
     public FeatureHandle getFeatureHandleFromFeatureName(String featureName) {
 
         FeatureHandle featureHandle = RegistryUtility.getHandle(featureName2FeatureID, featureID2FeatureHandle,

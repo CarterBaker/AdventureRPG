@@ -1,5 +1,6 @@
 package editor.runtime.shipwright;
 
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipwrightmanager.ShipwrightManager;
 import application.runtime.menueventsmanager.menus.shipwright.ShipwrightBranch;
@@ -89,7 +90,7 @@ public class ShipwrightContext extends ContextPackage
 
         ShipwrightSessionInstance session = shipwrightSystem.getSession();
 
-        return session.getBlueprint().getDeckCount() * EngineSetting.SHIP_MAX_DECKS + session.getDeck();
+        return session.getBlueprint().getDeckCount() * ShipwrightSetting.SHIP_MAX_DECKS + session.getDeck();
     }
 
     @Override
@@ -108,7 +109,7 @@ public class ShipwrightContext extends ContextPackage
 
         for (int deck = session.getBlueprint().getDeckCount() - 1; deck >= 0; deck--)
             roots.add(new LayerNodeStruct(Integer.toString(deck),
-                    EngineSetting.SHIPWRIGHT_TEXT_DECK + (deck + 1), deck == session.getDeck()));
+                    ShipwrightSetting.SHIPWRIGHT_TEXT_DECK + (deck + 1), deck == session.getDeck()));
     }
 
     @Override

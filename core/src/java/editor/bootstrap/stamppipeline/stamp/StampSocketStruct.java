@@ -42,7 +42,6 @@ public class StampSocketStruct extends StructPackage {
         return socketName;
     }
 
-    // The bone of the stamp's own rig it rides, the host placeholder for a plug
     public int getBoneIndex() {
         return boneIndex;
     }

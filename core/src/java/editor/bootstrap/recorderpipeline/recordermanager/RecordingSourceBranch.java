@@ -2,6 +2,7 @@ package editor.bootstrap.recorderpipeline.recordermanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.song.SongClipStruct;
 import application.bootstrap.musicpipeline.song.SongData;
@@ -12,7 +13,6 @@ import editor.bootstrap.recorderpipeline.recording.RecordingClipStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingInstance;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgUtility;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -135,7 +135,7 @@ class RecordingSourceBranch extends BranchPackage {
         StringBuilder chain = new StringBuilder();
 
         for (int i = bindingNames.indexOf(recordingName); i < bindingNames.size(); i++)
-            chain.append(bindingNames.get(i)).append(EngineSetting.SONG_LOOP_SEPARATOR);
+            chain.append(bindingNames.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
 
         return chain.append(recordingName).toString();
     }
@@ -169,7 +169,7 @@ class RecordingSourceBranch extends BranchPackage {
     private SongData layAlone(RecordingInstance recording, SongClipStruct clip) {
         return new SongData(
                 recording.getRecordingName(),
-                EngineSetting.SONG_NONE,
+                MusicSetting.SONG_NONE,
                 recording.getRecordingName(),
                 recording.getTempo(),
                 recording.getBeatsPerBar(),
@@ -177,11 +177,11 @@ class RecordingSourceBranch extends BranchPackage {
                 recording.getKeyRoot(),
                 recording.getKeyScale(),
                 new SongLaneStruct[] { new SongLaneStruct(
-                        EngineSetting.SONG_LANE_NAME_NONE,
-                        EngineSetting.DEFAULT_SONG_LANE_VOLUME,
-                        EngineSetting.DEFAULT_SONG_LANE_PAN,
-                        EngineSetting.DEFAULT_SONG_LANE_MUTED,
-                        EngineSetting.DEFAULT_SONG_LANE_SOLO) },
+                        MusicSetting.SONG_LANE_NAME_NONE,
+                        MusicSetting.DEFAULT_SONG_LANE_VOLUME,
+                        MusicSetting.DEFAULT_SONG_LANE_PAN,
+                        MusicSetting.DEFAULT_SONG_LANE_MUTED,
+                        MusicSetting.DEFAULT_SONG_LANE_SOLO) },
                 new SongClipStruct[] { clip });
     }
 
@@ -242,7 +242,7 @@ class RecordingSourceBranch extends BranchPackage {
         String recordingName = recording.getRecordingName();
 
         if (child.getRecordingName().equals(recordingName))
-            return recordingName + EngineSetting.SONG_LOOP_SEPARATOR + recordingName;
+            return recordingName + MusicSetting.SONG_LOOP_SEPARATOR + recordingName;
 
         ObjectArrayList<String> path = new ObjectArrayList<>();
 
@@ -301,7 +301,7 @@ class RecordingSourceBranch extends BranchPackage {
         StringBuilder loop = new StringBuilder();
 
         for (int i = 0; i < path.size(); i++)
-            loop.append(path.get(i)).append(EngineSetting.SONG_LOOP_SEPARATOR);
+            loop.append(path.get(i)).append(MusicSetting.SONG_LOOP_SEPARATOR);
 
         return loop.append(last).toString();
     }

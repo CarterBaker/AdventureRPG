@@ -7,28 +7,30 @@ import engine.root.StructPackage;
 public class InstrumentRigStruct extends StructPackage {
 
     /*
-     * Immutable animation of an instrument for one rig: the clip a body holds
-     * it with at rest and the clip it plays it with. Both loop and both are
-     * made for the rig.
+     * Immutable animation of an instrument for one rig: the clip a body holds it with at rest and the clip it plays it
+     * with. Both loop and both are made for the rig.
      */
 
     // Rig
     private final RigHandle rigHandle;
 
     // Clips
-    private final AnimationClipHandle holdClip;
-    private final AnimationClipHandle playClip;
+    private final AnimationClipHandle holdAnimationClipHandle;
+    private final AnimationClipHandle playAnimationClipHandle;
 
     // Constructor \\
 
-    public InstrumentRigStruct(RigHandle rigHandle, AnimationClipHandle holdClip, AnimationClipHandle playClip) {
+    public InstrumentRigStruct(
+            RigHandle rigHandle,
+            AnimationClipHandle holdAnimationClipHandle,
+            AnimationClipHandle playAnimationClipHandle) {
 
         // Rig
         this.rigHandle = rigHandle;
 
         // Clips
-        this.holdClip = holdClip;
-        this.playClip = playClip;
+        this.holdAnimationClipHandle = holdAnimationClipHandle;
+        this.playAnimationClipHandle = playAnimationClipHandle;
     }
 
     // Accessible \\
@@ -38,10 +40,10 @@ public class InstrumentRigStruct extends StructPackage {
     }
 
     public AnimationClipHandle getHoldClip() {
-        return holdClip;
+        return holdAnimationClipHandle;
     }
 
     public AnimationClipHandle getPlayClip() {
-        return playClip;
+        return playAnimationClipHandle;
     }
 }

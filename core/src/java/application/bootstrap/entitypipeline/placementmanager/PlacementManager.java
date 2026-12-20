@@ -203,32 +203,6 @@ public class PlacementManager extends ManagerPackage {
         return castFrom(entityInstance, origin, direction) ? blockCastStruct.getDistance() : Float.MAX_VALUE;
     }
 
-    // Placement \\
-
-    public boolean placeBlock(
-            EntityInstance entityInstance,
-            Vector3 origin,
-            Vector3 direction,
-            short blockID) {
-
-        if (!castFrom(entityInstance, origin, direction))
-            return false;
-
-        return blockBranch.tryPlace(blockCastStruct, blockID);
-    }
-
-    public boolean placeSubBlock(
-            EntityInstance entityInstance,
-            Vector3 origin,
-            Vector3 direction,
-            short blockID) {
-
-        if (!castFrom(entityInstance, origin, direction))
-            return false;
-
-        return blockBranch.tryPlaceSubBlock(blockCastStruct, blockID);
-    }
-
     // Preview \\
 
     public void previewPlacement(

@@ -6,11 +6,9 @@ import engine.util.mathematics.vectors.Vector3;
 public class VehicleSailStruct extends StructPackage {
 
     /*
-     * One sail of a vehicle as its rig sees it: the part it is drawn and
-     * clicked as, the yard it hangs from and the mast that yard braces about,
-     * the area of canvas it spreads when fully set, the centre that canvas
-     * pulls through, and the height of its head, which it gathers up toward
-     * as it is taken in. Positions are model blocks.
+     * One sail of a vehicle as its rig sees it: the part it is drawn and clicked as, the yard it hangs from and the
+     * mast that yard braces about, the area of canvas it spreads when fully set, the centre that canvas pulls through,
+     * and the height of its head, which it gathers up toward as it is taken in. Positions are model blocks.
      */
 
     // Parts
@@ -45,10 +43,6 @@ public class VehicleSailStruct extends StructPackage {
     }
 
     // Accessible \\
-
-    public int getPartIndex() {
-        return partIndex;
-    }
 
     public int getYardIndex() {
         return yardIndex;

@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.intentmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentData;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
@@ -11,7 +12,6 @@ import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
 import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.progressionpipeline.util.ProgressionArpgUtility;
 import engine.root.BuilderPackage;
-import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
 import engine.util.arpg.ArpgUtility;
@@ -20,17 +20,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class IntentBuilder extends BuilderPackage {
 
     /*
-     * Parses intent ARPG files and builds IntentHandle instances. Each file
-     * lists its intents under an "intents" array, each named by its "name"
-     * field: its "description", the "examples" of how it is said that the
-     * understanding model first learns it from, the "affinity" being told it
-     * moves the listener's regard for the speaker by, the "moods" it shifts
-     * in the listener, and the "replies" it can be answered with. An "event"
-     * intent is never heard from words, so it takes no examples, and a
-     * "naming" one is said giving a name, so it is never an event. Every intent
-     * needs a reply, and every one but an event and the intent the engine
-     * falls back on when it cannot tell what was meant needs an example.
-     * Bootstrap-only.
+     * Parses intent ARPG files and builds IntentHandle instances. Each file lists its intents under an "intents" array,
+     * each named by its "name" field: its "description", the "examples" of how it is said that the understanding model
+     * first learns it from, the "affinity" being told it moves the listener's regard for the speaker by, the "moods" it
+     * shifts in the listener, and the "replies" it can be answered with. An "event" intent is never heard from words,
+     * so it takes no examples, and a "naming" one is said giving a name, so it is never an event. Every intent needs a
+     * reply, and every one but an event and the intent the engine falls back on when it cannot tell what was meant
+     * needs an example. Bootstrap-only.
      */
 
     // Internal
@@ -38,10 +34,11 @@ class IntentBuilder extends BuilderPackage {
     private ReplyManager replyManager;
     private MoodManager moodManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.intentManager = get(IntentManager.class);
         this.replyManager = get(ReplyManager.class);
         this.moodManager = get(MoodManager.class);
@@ -52,7 +49,7 @@ class IntentBuilder extends BuilderPackage {
     ObjectArrayList<IntentHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct intentArray = ArpgUtility.validateArray(rootArpg, "intents");
+        ArpgArrayStruct intentArray = ArpgUtility.validateArray(rootArpg, DialogueSetting.INTENT_KEY_INTENTS);
         ObjectArrayList<IntentHandle> intents = new ObjectArrayList<>();
 
         for (int i = 0; i < intentArray.size(); i++)
@@ -65,16 +62,16 @@ class IntentBuilder extends BuilderPackage {
 
     private IntentHandle parseIntent(ArpgObjectStruct intentArpg, File arpgFile) {
 
-        String intentName = ArpgUtility.validateString(intentArpg, "name");
+        String intentName = ArpgUtility.validateString(intentArpg, DialogueSetting.INTENT_KEY_NAME);
         String owner = "Intent '" + intentName + "' in " + arpgFile.getPath();
-        String[] examples = DialogueArpgUtility.parseStrings(intentArpg, "examples");
+        String[] examples = DialogueArpgUtility.parseStrings(intentArpg, DialogueSetting.INTENT_KEY_EXAMPLES);
         short[] replyIDs = ProgressionArpgUtility.parseNames(
-                intentArpg, "replies", replyManager::getReplyIDFromReplyName);
-        float affinity = ArpgUtility.getFloat(intentArpg, "affinity", 0f);
-        boolean event = ArpgUtility.getBoolean(intentArpg, "event", false);
-        boolean naming = ArpgUtility.getBoolean(intentArpg, "naming", false);
+                intentArpg, DialogueSetting.INTENT_KEY_REPLIES, replyManager::getReplyIDFromReplyName);
+        float affinity = ArpgUtility.getFloat(intentArpg, DialogueSetting.INTENT_KEY_AFFINITY, 0f);
+        boolean event = ArpgUtility.getBoolean(intentArpg, DialogueSetting.INTENT_KEY_EVENT, false);
+        boolean naming = ArpgUtility.getBoolean(intentArpg, DialogueSetting.INTENT_KEY_NAMING, false);
 
-        if (examples.length == 0 && !event && !intentName.equals(EngineSetting.DIALOGUE_INTENT_CONFUSED))
+        if (examples.length == 0 && !event && !intentName.equals(DialogueSetting.DIALOGUE_INTENT_CONFUSED))
             throwException(owner + " needs at least one example under \"examples\" to be learned from.");
 
         if (examples.length > 0 && event)
@@ -94,15 +91,18 @@ class IntentBuilder extends BuilderPackage {
                 intentName,
                 intentManager.registerIntentName(intentName),
                 DialogueFeatureUtility.hashName(intentName),
-                ArpgUtility.getString(intentArpg, "description", EngineSetting.DIALOGUE_TEXT_NONE),
+                ArpgUtility
+                .getString(intentArpg, DialogueSetting.INTENT_KEY_DESCRIPTION, DialogueSetting.DIALOGUE_TEXT_NONE),
                 event,
                 naming,
                 examples,
                 affinity,
-                ProgressionArpgUtility.parseValueMap(intentArpg, "moods", moodManager::getMoodIDFromMoodName, owner),
+                ProgressionArpgUtility
+                .parseValueMap(intentArpg, DialogueSetting.INTENT_KEY_MOODS, moodManager::getMoodIDFromMoodName, owner),
                 replyIDs);
 
         IntentHandle intentHandle = create(IntentHandle.class);
+
         intentHandle.constructor(intentData);
 
         return intentHandle;

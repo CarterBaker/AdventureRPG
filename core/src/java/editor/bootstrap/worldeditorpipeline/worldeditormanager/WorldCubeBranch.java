@@ -3,6 +3,7 @@ package editor.bootstrap.worldeditorpipeline.worldeditormanager;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import application.bootstrap.worldpipeline.worldmanager.WorldManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
@@ -57,7 +58,7 @@ class WorldCubeBranch extends BranchPackage {
 
     @Override
     protected void awake() {
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_WORLDS, this::adoptEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_WORLDS, this::adoptEntry);
     }
 
     // Entry \\
@@ -103,7 +104,7 @@ class WorldCubeBranch extends BranchPackage {
     // Select \\
 
     void select(WorldHandle worldHandle) {
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_WORLDS, worldHandle.getWorldName(), worldHandle.getWorldName());
     }
 
     // Turn \\
@@ -208,7 +209,7 @@ class WorldCubeBranch extends BranchPackage {
         degrees.add(degreesZ);
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_WORLDS,
+                InfoSetting.INFO_SCHEMA_WORLDS,
                 worldHandle.getWorldName(),
                 worldHandle.getWorldName(),
                 worldArpg -> {

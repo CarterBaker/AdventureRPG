@@ -22,7 +22,7 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintStampStruct;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
 import editor.bootstrap.toolpipeline.util.EditorTool;
@@ -78,8 +78,8 @@ class CharacterPaintBranch extends BranchPackage {
     private float hue;
 
     // Canvases — per texture one slot per map, those a stroke has begun on, and whether one is under way
-    private Object2ObjectOpenHashMap<String, CharacterPaintCanvasStruct[]> textureName2Canvases;
-    private ObjectArrayList<CharacterPaintCanvasStruct> strokeCanvases;
+    private Object2ObjectOpenHashMap<String, CharacterPaintCanvasInstance[]> textureName2Canvases;
+    private ObjectArrayList<CharacterPaintCanvasInstance> strokeCanvases;
     private boolean stroking;
     private boolean laysMaterial;
 
@@ -154,17 +154,17 @@ class CharacterPaintBranch extends BranchPackage {
     // Canvases \\
 
     // The canvas of a texture's map being painted, opened from its image on first use
-    private CharacterPaintCanvasStruct resolveCanvas(String textureName) {
+    private CharacterPaintCanvasInstance resolveCanvas(String textureName) {
         return resolveCanvas(textureName, mapIndex);
     }
 
     // The canvas of any map of a texture, opened from its image on first use
-    CharacterPaintCanvasStruct resolveCanvas(String textureName, int map) {
+    CharacterPaintCanvasInstance resolveCanvas(String textureName, int map) {
 
-        CharacterPaintCanvasStruct[] canvases = textureName2Canvases.get(textureName);
+        CharacterPaintCanvasInstance[] canvases = textureName2Canvases.get(textureName);
 
         if (canvases == null) {
-            canvases = new CharacterPaintCanvasStruct[EditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
+            canvases = new CharacterPaintCanvasInstance[EditorSetting.CHARACTER_PAINT_MAP_LABELS.length];
             textureName2Canvases.put(textureName, canvases);
         }
 
@@ -175,7 +175,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The canvas the Properties tab shows: the active part's first texture under the map being painted
-    CharacterPaintCanvasStruct resolveActiveCanvas(CharacterMeshDocumentInstance document) {
+    CharacterPaintCanvasInstance resolveActiveCanvas(CharacterMeshDocumentInstance document) {
 
         if (document == null || document.getMesh().getTextureCount() == 0)
             return null;
@@ -183,7 +183,7 @@ class CharacterPaintBranch extends BranchPackage {
         return resolveCanvas(document.getMesh().getTextureName(0));
     }
 
-    private CharacterPaintCanvasStruct openCanvas(String textureName, int map) {
+    private CharacterPaintCanvasInstance openCanvas(String textureName, int map) {
 
         TextureHandle textureHandle = textureManager.getTextureHandleFromTextureName(textureName);
         AliasStruct alias = textureManager.getAliasLibrary().findAlias(EditorSetting.CHARACTER_PAINT_MAP_ALIASES[map]);
@@ -194,7 +194,9 @@ class CharacterPaintBranch extends BranchPackage {
                         + EditorSetting.CHARACTER_PAINT_MAP_SUFFIXES[map]
                         + EditorSetting.CHARACTER_PAINT_EXTENSION_SEPARATOR
                         + ImageSetting.IMAGE_FORMAT);
-        CharacterPaintCanvasStruct canvas = new CharacterPaintCanvasStruct(
+        CharacterPaintCanvasInstance canvas = create(CharacterPaintCanvasInstance.class);
+
+        canvas.constructor(
                 textureName,
                 map,
                 file,
@@ -211,7 +213,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The map's image as its file holds it, or the map's default everywhere where there is none of the tile's size
-    private Pixmap loadBase(CharacterPaintCanvasStruct canvas) {
+    private Pixmap loadBase(CharacterPaintCanvasInstance canvas) {
 
         File file = canvas.getFile();
 
@@ -235,7 +237,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // A layer of the canvas as an image document, laid flat into the composite whenever anything changes it
-    private ImageDocumentInstance openLayer(CharacterPaintCanvasStruct canvas, Pixmap pixmap, String layerName) {
+    private ImageDocumentInstance openLayer(CharacterPaintCanvasInstance canvas, Pixmap pixmap, String layerName) {
 
         String imageName = EditorSetting.CHARACTER_PAINT_IMAGE_PREFIX + canvas.getTextureName()
                 + EditorSetting.CHARACTER_PAINT_IMAGE_SEPARATOR
@@ -254,13 +256,13 @@ class CharacterPaintBranch extends BranchPackage {
 
     // A rectangle of the canvas laid flat, each layer shown over the base by its alpha and opacity, and queued for
     // preview
-    private void recomposite(CharacterPaintCanvasStruct canvas, int minX, int minY, int maxX, int maxY) {
+    private void recomposite(CharacterPaintCanvasInstance canvas, int minX, int minY, int maxX, int maxY) {
         imageManager.compositeLayers(canvas, minX, minY, maxX, maxY);
         upload(canvas);
     }
 
     // The texture a change touched, baked again and swapped into the pools once the preview is due
-    private void upload(CharacterPaintCanvasStruct canvas) {
+    private void upload(CharacterPaintCanvasInstance canvas) {
         pendingPreviews.add(canvas.getTextureName());
     }
 
@@ -288,13 +290,13 @@ class CharacterPaintBranch extends BranchPackage {
 
         AliasLibraryStruct library = textureManager.getAliasLibrary();
         TextureSourceStruct source = TextureBakeUtility.collectTileSource(textureRoot, textureName, library);
-        CharacterPaintCanvasStruct[] canvases = textureName2Canvases.get(textureName);
+        CharacterPaintCanvasInstance[] canvases = textureName2Canvases.get(textureName);
         ObjectArrayList<BufferedImage> images = new ObjectArrayList<>();
         ObjectArrayList<AliasStruct> aliases = new ObjectArrayList<>();
 
         for (int i = 0; i < source.getSourceCount(); i++) {
 
-            CharacterPaintCanvasStruct canvas = findCanvas(canvases, source.getAlias(i));
+            CharacterPaintCanvasInstance canvas = findCanvas(canvases, source.getAlias(i));
             images.add(canvas != null
                     ? PixmapUtility.toBufferedImage(canvas.getComposite())
                     : TextureBakeUtility.readImage(source.getFile(i)));
@@ -322,7 +324,7 @@ class CharacterPaintBranch extends BranchPackage {
         textureManager.replaceTileBake(textureManager.getTileIDFromTextureName(textureName), bake);
     }
 
-    private CharacterPaintCanvasStruct findCanvas(CharacterPaintCanvasStruct[] canvases, AliasStruct alias) {
+    private CharacterPaintCanvasInstance findCanvas(CharacterPaintCanvasInstance[] canvases, AliasStruct alias) {
 
         for (int m = 0; canvases != null && m < canvases.length; m++)
             if (canvases[m] != null && canvases[m].getAlias() == alias)
@@ -371,7 +373,7 @@ class CharacterPaintBranch extends BranchPackage {
 
     // The stamp laid on one canvas: every face under it that wears the canvas's texture
     private void stampCanvas(
-            CharacterPaintCanvasStruct canvas,
+            CharacterPaintCanvasInstance canvas,
             RiggedMeshStruct mesh,
             int texture,
             CharacterPaintStampStruct stamp,
@@ -402,7 +404,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The layer a stroke paints on a canvas, its undo step opened the first time the stroke reaches the canvas
-    private ImageDocumentInstance beginCanvas(CharacterPaintCanvasStruct canvas) {
+    private ImageDocumentInstance beginCanvas(CharacterPaintCanvasInstance canvas) {
 
         ImageDocumentInstance layer = canvas.getLayer(canvas.getActiveLayer());
 
@@ -421,7 +423,7 @@ class CharacterPaintBranch extends BranchPackage {
 
         for (int i = 0; i < strokeCanvases.size(); i++) {
 
-            CharacterPaintCanvasStruct canvas = strokeCanvases.get(i);
+            CharacterPaintCanvasInstance canvas = strokeCanvases.get(i);
             ImageDocumentInstance layer = canvas.getLayer(canvas.getActiveLayer());
             boolean painted = !layer.getStepBeforeColors().isEmpty();
 
@@ -450,7 +452,7 @@ class CharacterPaintBranch extends BranchPackage {
     // A map's every texel written at once over its layer, RGBA8888 rows top first, as one undo step
     void writeMap(String textureName, int map, int[] pixels) {
 
-        CharacterPaintCanvasStruct canvas = resolveCanvas(textureName, map);
+        CharacterPaintCanvasInstance canvas = resolveCanvas(textureName, map);
         int width = canvas.getWidth();
 
         beginStroke();
@@ -483,7 +485,7 @@ class CharacterPaintBranch extends BranchPackage {
 
         for (int map = firstMap; map <= lastMap; map++) {
 
-            CharacterPaintCanvasStruct canvas = resolveCanvas(mesh.getTextureName(texture), map);
+            CharacterPaintCanvasInstance canvas = resolveCanvas(mesh.getTextureName(texture), map);
             ImageDocumentInstance layer = beginCanvas(canvas);
 
             for (int i = 0; i < islandFaces.size(); i++)
@@ -576,7 +578,7 @@ class CharacterPaintBranch extends BranchPackage {
     void pick(CharacterMeshDocumentInstance document, int faceIndex, float u, float v) {
 
         RiggedMeshStruct mesh = document.getMesh();
-        CharacterPaintCanvasStruct canvas = resolveCanvas(mesh.getTextureName(mesh.getFaceTexture(faceIndex)));
+        CharacterPaintCanvasInstance canvas = resolveCanvas(mesh.getTextureName(mesh.getFaceTexture(faceIndex)));
         int x = Math.clamp((int) Math.floor(u * canvas.getWidth()), 0, canvas.getWidth() - 1);
         int y = Math.clamp((int) Math.floor((1f - v) * canvas.getHeight()), 0, canvas.getHeight() - 1);
         int picked = canvas.getComposite().getPixel(x, y);
@@ -591,7 +593,7 @@ class CharacterPaintBranch extends BranchPackage {
 
     // Both triangles of a face, a stamp's coverage on the window weighing each texel, or every texel whole without one
     private void paintFace(
-            CharacterPaintCanvasStruct canvas,
+            CharacterPaintCanvasInstance canvas,
             ImageDocumentInstance layer,
             RiggedMeshStruct mesh,
             int faceIndex,
@@ -606,7 +608,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     private void paintTriangle(
-            CharacterPaintCanvasStruct canvas,
+            CharacterPaintCanvasInstance canvas,
             ImageDocumentInstance layer,
             RiggedMeshStruct mesh,
             int faceIndex,
@@ -671,7 +673,7 @@ class CharacterPaintBranch extends BranchPackage {
     // lay the material chosen, Erase back to the default or to nothing, Smooth toward its neighbours; the base keeps
     // its own alpha, which only its image sets
     private void paintTexel(
-            CharacterPaintCanvasStruct canvas,
+            CharacterPaintCanvasInstance canvas,
             ImageDocumentInstance layer,
             int x,
             int y,
@@ -744,7 +746,7 @@ class CharacterPaintBranch extends BranchPackage {
 
     // Layers \\
 
-    void addLayer(CharacterPaintCanvasStruct canvas) {
+    void addLayer(CharacterPaintCanvasInstance canvas) {
 
         if (canvas.getLayerCount() >= EditorSetting.CHARACTER_PAINT_MAX_LAYERS) {
             characterEditorManager.setStatusMessage(EditorSetting.CHARACTER_PAINT_MESSAGE_LAYER_FULL);
@@ -760,7 +762,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The layer painted removed with its history, the one below it painted next, the map laid flat again
-    void removeLayer(CharacterPaintCanvasStruct canvas) {
+    void removeLayer(CharacterPaintCanvasInstance canvas) {
 
         int layerIndex = canvas.getActiveLayer();
 
@@ -779,7 +781,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The layer painted moved a place up the stack, or down for a negative step, never past the base it lies over
-    void moveLayer(CharacterPaintCanvasStruct canvas, int direction) {
+    void moveLayer(CharacterPaintCanvasInstance canvas, int direction) {
 
         int layerIndex = canvas.getActiveLayer();
         int targetIndex = layerIndex + direction;
@@ -802,7 +804,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // The layer painted given a new name; the base is the image itself and keeps its own
-    void renameLayer(CharacterPaintCanvasStruct canvas, String layerName) {
+    void renameLayer(CharacterPaintCanvasInstance canvas, String layerName) {
 
         if (canvas.getActiveLayer() == 0 || layerName.isBlank())
             return;
@@ -813,7 +815,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // A layer picked in the Layers tab becomes the one painted
-    void selectLayer(CharacterPaintCanvasStruct canvas, int layerIndex) {
+    void selectLayer(CharacterPaintCanvasInstance canvas, int layerIndex) {
 
         if (layerIndex < 0 || layerIndex >= canvas.getLayerCount())
             return;
@@ -823,7 +825,7 @@ class CharacterPaintBranch extends BranchPackage {
     }
 
     // A layer above the base shown or hidden, the map laid flat again; Save writes only the layers shown
-    void toggleLayerVisible(CharacterPaintCanvasStruct canvas, int layerIndex) {
+    void toggleLayerVisible(CharacterPaintCanvasInstance canvas, int layerIndex) {
 
         if (layerIndex <= 0 || layerIndex >= canvas.getLayerCount())
             return;
@@ -834,7 +836,7 @@ class CharacterPaintBranch extends BranchPackage {
         characterEditorManager.notifyChanged();
     }
 
-    void setOpacity(CharacterPaintCanvasStruct canvas, float opacity) {
+    void setOpacity(CharacterPaintCanvasInstance canvas, float opacity) {
 
         if (canvas.getActiveLayer() == 0)
             return;
@@ -906,8 +908,8 @@ class CharacterPaintBranch extends BranchPackage {
 
     boolean isDirty() {
 
-        for (CharacterPaintCanvasStruct[] canvases : textureName2Canvases.values())
-            for (CharacterPaintCanvasStruct canvas : canvases)
+        for (CharacterPaintCanvasInstance[] canvases : textureName2Canvases.values())
+            for (CharacterPaintCanvasInstance canvas : canvases)
                 if (canvas != null && canvas.isDirty())
                     return true;
 
@@ -921,8 +923,8 @@ class CharacterPaintBranch extends BranchPackage {
         boolean saved = true;
         ObjectLinkedOpenHashSet<String> savedTextures = new ObjectLinkedOpenHashSet<>();
 
-        for (CharacterPaintCanvasStruct[] canvases : textureName2Canvases.values())
-            for (CharacterPaintCanvasStruct canvas : canvases) {
+        for (CharacterPaintCanvasInstance[] canvases : textureName2Canvases.values())
+            for (CharacterPaintCanvasInstance canvas : canvases) {
 
                 if (canvas == null || !canvas.isDirty())
                     continue;
@@ -948,10 +950,10 @@ class CharacterPaintBranch extends BranchPackage {
     // Every changed map put back as its image holds it, its tile baked from the images again, and its canvas let go
     void revert() {
 
-        for (CharacterPaintCanvasStruct[] canvases : textureName2Canvases.values())
+        for (CharacterPaintCanvasInstance[] canvases : textureName2Canvases.values())
             for (int m = 0; m < canvases.length; m++) {
 
-                CharacterPaintCanvasStruct canvas = canvases[m];
+                CharacterPaintCanvasInstance canvas = canvases[m];
 
                 if (canvas == null || !canvas.isDirty())
                     continue;
@@ -974,7 +976,7 @@ class CharacterPaintBranch extends BranchPackage {
 
     // Status \\
 
-    void appendStatus(StringBuilder status, CharacterPaintCanvasStruct canvas) {
+    void appendStatus(StringBuilder status, CharacterPaintCanvasInstance canvas) {
 
         status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)
                 .append(EditorSetting.CHARACTER_PAINT_MAP_LABELS[mapIndex]);

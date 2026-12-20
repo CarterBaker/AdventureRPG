@@ -98,7 +98,4 @@ public class FrameRateManager extends ManagerPackage {
         return measuredFPS;
     }
 
-    public long getTargetIntervalNanos() {
-        return targetIntervalNanos;
-    }
 }

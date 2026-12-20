@@ -11,13 +11,11 @@ import engine.util.mathematics.vectors.Vector3;
 public class SoundLoopInstance extends InstancePackage {
 
     /*
-     * A sound cue held as a loop by the system that owns it — the wind, the
-     * rain, a river, a sail in the breeze. The owner holds it every frame at
-     * an intensity from 0 to 1, and the loop's loudness eases toward it over
-     * the cue's fade: it starts once it is heard at all, follows its place
-     * when it is placed, and lets its voice go once it has faded out. A voice
-     * taken by another sound is begun again while the loop is still wanted.
-     * Holding it allocates nothing.
+     * A sound cue held as a loop by the system that owns it — the wind, the rain, a river, a sail in the breeze. The
+     * owner holds it every frame at an intensity from 0 to 1, and the loop's loudness eases toward it over the cue's
+     * fade: it starts once it is heard at all, follows its place when it is placed, and lets its voice go once it has
+     * faded out. A voice taken by another sound is begun again while the loop is still wanted. Holding it allocates
+     * nothing.
      */
 
     // Internal
@@ -44,6 +42,7 @@ public class SoundLoopInstance extends InstancePackage {
 
     @Override
     protected void get() {
+
         this.soundManager = get(SoundManager.class);
         this.soundCueManager = get(SoundCueManager.class);
     }
@@ -52,29 +51,28 @@ public class SoundLoopInstance extends InstancePackage {
 
     public void constructor(int cueID) {
 
-        SoundCueHandle cueHandle = soundCueManager.getCueHandleFromCueID(cueID);
+        SoundCueHandle soundCueHandle = soundCueManager.getCueHandleFromCueID(cueID);
 
         // Cue
         this.cueID = cueID;
-        this.cueVolume = cueHandle.getVolume();
-        this.fadeSeconds = cueHandle.getFadeSeconds();
+        this.cueVolume = soundCueHandle.getVolume();
+        this.fadeSeconds = soundCueHandle.getFadeSeconds();
     }
 
     // Hold \\
 
-    // Heard as it is, wherever the camera stands
     public void hold(float intensity) {
         holdAt(intensity, null, 0L, 0f, 0f, 0f);
     }
 
-    public void holdAt(float intensity, WorldHandle worldHandle, WorldPositionStruct place) {
+    public void holdAt(float intensity, WorldHandle worldHandle, WorldPositionStruct placeWorldPositionStruct) {
 
-        Vector3 position = place.getPosition();
+        Vector3 position = placeWorldPositionStruct.getPosition();
 
-        holdAt(intensity, worldHandle, place.getChunkCoordinate(), position.x, position.y, position.z);
+        holdAt(intensity, worldHandle, placeWorldPositionStruct.getChunkCoordinate(), position.x, position.y,
+                position.z);
     }
 
-    // The one way the loop is held: its level eased toward the intensity, begun, followed or let go as it sounds
     public void holdAt(float intensity, WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
 
         float target = Math.clamp(intensity, 0f, 1f);
@@ -106,21 +104,10 @@ public class SoundLoopInstance extends InstancePackage {
         soundManager.setVoiceLooping(voice, true);
     }
 
-    // Lets the loop go at once, its level back at nothing
     public void stop() {
 
         soundManager.stopVoice(voice);
         this.voice = EngineSetting.INDEX_NOT_FOUND;
         this.level = 0f;
-    }
-
-    // Accessible \\
-
-    public boolean isSounding() {
-        return level > 0f;
-    }
-
-    public float getLevel() {
-        return level;
     }
 }

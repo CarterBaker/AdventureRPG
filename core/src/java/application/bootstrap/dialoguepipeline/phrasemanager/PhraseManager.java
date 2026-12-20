@@ -11,18 +11,17 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class PhraseManager extends ManagerPackage {
 
     /*
-     * Owns the phrase palette: every named piece of speech a line may call for.
-     * IDs are assigned in registration order, and a name declared twice is
-     * rejected. A phrase may call for itself or for one declared later, so a
-     * phrase's own lines register the names they call for without loading them,
-     * and awake() catches a name no file declares once every phrase is in.
+     * Owns the phrase palette: every named piece of speech a line may call for. IDs are assigned in registration order,
+     * and a name declared twice is rejected. A phrase may call for itself or for one declared later, so a phrase's own
+     * lines register the names they call for without loading them, and awake() catches a name no file declares once
+     * every phrase is in.
      */
 
     // Palette
     private Object2IntOpenHashMap<String> phraseName2PhraseID;
     private ObjectArrayList<PhraseHandle> phraseID2PhraseHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -81,20 +80,15 @@ public class PhraseManager extends ManagerPackage {
 
     public PhraseHandle getPhraseHandleFromPhraseID(short phraseID) {
 
-        PhraseHandle handle = RegistryUtility.getHandle(phraseID2PhraseHandle, phraseID);
+        PhraseHandle phraseHandle = RegistryUtility.getHandle(phraseID2PhraseHandle, phraseID);
 
-        if (handle == null)
+        if (phraseHandle == null)
             throwException("Phrase ID not found: " + phraseID);
 
-        return handle;
+        return phraseHandle;
     }
 
     public PhraseHandle getPhraseHandleFromPhraseName(String phraseName) {
         return getPhraseHandleFromPhraseID(getPhraseIDFromPhraseName(phraseName));
-    }
-
-    // Every phrase ID lies below this — the length of an array indexed by phrase ID
-    public int getPhraseIDCount() {
-        return phraseID2PhraseHandle.size();
     }
 }

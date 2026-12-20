@@ -240,26 +240,4 @@ public class FileUtility extends EngineUtility {
                 && EngineSetting.FILE_NAME_FORBIDDEN_CHARACTERS.indexOf(character) == EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Name Format Conversion \\
-
-    public static String toPascalCase(String path) {
-
-        if (path == null || path.isEmpty())
-            return "";
-
-        String[] segments = path.split(EngineSetting.PATH_SEPARATOR);
-        StringBuilder stringBuilder = new StringBuilder();
-
-        for (String segment : segments) {
-            if (segment.isEmpty())
-                continue;
-
-            stringBuilder.append(Character.toUpperCase(segment.charAt(0)));
-
-            if (segment.length() > 1)
-                stringBuilder.append(segment.substring(1));
-        }
-
-        return stringBuilder.toString();
-    }
 }

@@ -42,7 +42,6 @@ public enum InfoFieldType {
     }
 
     public boolean accepts(ArpgElementStruct value) {
-
         return switch (this) {
             case STRING, ENUM -> value.isValue() && value.getAsValue().isString();
             case INT, FLOAT -> value.isValue() && value.getAsValue().isNumber();

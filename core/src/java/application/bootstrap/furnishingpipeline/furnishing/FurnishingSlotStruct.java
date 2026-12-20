@@ -93,10 +93,6 @@ public class FurnishingSlotStruct extends StructPackage {
         return chance;
     }
 
-    public String getLootTableName() {
-        return lootTableName;
-    }
-
     public short getLootTableID() {
         return lootTableID;
     }

@@ -47,10 +47,6 @@ public class MapMarkerStruct extends StructPackage {
 
     // Accessible \\
 
-    public GridInstance getGrid() {
-        return gridInstance;
-    }
-
     public double getX() {
         return x;
     }

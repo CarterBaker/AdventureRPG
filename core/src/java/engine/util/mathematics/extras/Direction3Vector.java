@@ -285,10 +285,6 @@ public enum Direction3Vector {
         return Z_AXIS_LOOKUP[z + 1];
     }
 
-    public static Direction3Vector remapFace(int orientation, Direction3Vector worldFace) {
-        return VALUES[FACE_REMAP[orientation][worldFace.ordinal()]];
-    }
-
     public static int getEncodedFace(int orientation, Direction3Vector worldFace) {
         return ENCODED_FACE_LOOKUP[orientation][worldFace.ordinal()];
     }

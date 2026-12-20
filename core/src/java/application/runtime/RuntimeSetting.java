@@ -1,5 +1,6 @@
 package application.runtime;
 
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.runtime.menueventsmanager.menus.charactercreator.CreatorSlider;
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
@@ -1082,7 +1083,7 @@ public class RuntimeSetting {
     public static final Vector4 INVENTORY_TINT_VALID = new Vector4(0.45f, 1f, 0.5f, 0.45f);
     public static final Vector4 INVENTORY_TINT_INVALID = new Vector4(1f, 0.35f, 0.3f, 0.55f);
 
-    // Sound Cue Names — the moments a window itself sounds, each a file under EngineSetting.SOUND_CUE_PATH
+    // Sound Cue Names — the moments a window itself sounds, each a file under SoundSetting.SOUND_CUE_PATH
     public static final String SOUND_CUE_WIND = "ambience/Wind";
     public static final String SOUND_CUE_WIND_STRONG = "ambience/WindStrong";
     public static final String SOUND_CUE_TREES_CALM = "ambience/TreesCalm";

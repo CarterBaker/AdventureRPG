@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.bonecontrolmanager.BoneControlManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
@@ -80,7 +81,7 @@ class CharacterControlBranch extends BranchPackage {
         if (rigName == null)
             return null;
 
-        InfoEntryStruct entry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName);
+        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName);
 
         return entry != null ? entry.getArpg() : null;
     }
@@ -94,10 +95,10 @@ class CharacterControlBranch extends BranchPackage {
             return;
 
         if (getControlsArpg() == null)
-            infoManager.createDocument(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, root -> {
+            infoManager.createDocument(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, root -> {
             });
 
-        infoManager.editEntry(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName, root -> editor.accept(
+        infoManager.editEntry(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName, rigName, root -> editor.accept(
                 CharacterViewUtility.requireArray(root, EditorSetting.CHARACTER_CONTROL_FIELD_CONTROLS)));
     }
 
@@ -306,10 +307,10 @@ class CharacterControlBranch extends BranchPackage {
 
         String rigName = characterEditorManager.getActiveRigName();
 
-        if (rigName == null || !infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName))
+        if (rigName == null || !infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName))
             return true;
 
-        return infoManager.saveDocument(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
+        return infoManager.saveDocument(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
     }
 
     void revert() {
@@ -318,14 +319,14 @@ class CharacterControlBranch extends BranchPackage {
 
         pickedSliders.clear();
 
-        if (rigName != null && infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName))
-            infoManager.revertDocument(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
+        if (rigName != null && infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName))
+            infoManager.revertDocument(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
     }
 
     boolean isDirty() {
 
         String rigName = characterEditorManager.getActiveRigName();
 
-        return rigName != null && infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
+        return rigName != null && infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_BONE_CONTROLS, rigName);
     }
 }

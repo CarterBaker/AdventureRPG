@@ -1,10 +1,10 @@
 package editor.bootstrap.imageeditorpipeline.imageeditormanager;
 
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.imagemanager.ImageManager;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 
@@ -25,10 +25,11 @@ class ImageEditorLayerBranch extends BranchPackage {
     private ImageManager imageManager;
     private ImageEditorMapBranch imageEditorMapBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.imageEditorManager = get(ImageEditorManager.class);
         this.imageManager = get(ImageManager.class);
         this.imageEditorMapBranch = get(ImageEditorMapBranch.class);
@@ -36,110 +37,107 @@ class ImageEditorLayerBranch extends BranchPackage {
 
     // Open \\
 
-    // The document the image's flattened layers are shown through
-    void openComposite(ImageProjectInstance project) {
-        imageManager.openComposite(project);
+    void openComposite(ImageProjectInstance imageProjectInstance) {
+        imageManager.openComposite(imageProjectInstance);
     }
 
-    // A layer on top of the stack as an image document, laid flat into the composite whenever anything changes it
     ImageDocumentInstance openLayer(
-            ImageProjectInstance project,
+            ImageProjectInstance imageProjectInstance,
             Pixmap pixmap,
             String layerName,
             float opacity,
             boolean visible) {
-        return imageManager.openLayer(project, pixmap, layerName, opacity, visible);
+        return imageManager.openLayer(imageProjectInstance, pixmap, layerName, opacity, visible);
     }
 
-    void recompositeAll(ImageProjectInstance project) {
-        imageManager.recompositeAll(project);
+    void recompositeAll(ImageProjectInstance imageProjectInstance) {
+        imageManager.recompositeAll(imageProjectInstance);
     }
 
     // Layers \\
 
-    void addLayer(ImageProjectInstance project) {
+    void addLayer(ImageProjectInstance imageProjectInstance) {
 
-        if (!imageManager.addLayer(project)) {
-            imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_FULL);
+        if (!imageManager.addLayer(imageProjectInstance)) {
+            imageEditorManager.setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_FULL);
             return;
         }
 
-        ImageLayerStackStruct stack = project.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageProjectInstance.getStack();
 
         imageEditorManager.setStatusMessage(
-                EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_ADDED + stack.getLayerName(stack.getActiveLayer()));
+                ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_ADDED
+                + imageLayerStackInstance.getLayerName(imageLayerStackInstance.getActiveLayer()));
     }
 
-    // The layer painted removed with its history, the one below it painted next; the last layer stays
-    void removeLayer(ImageProjectInstance project) {
+    void removeLayer(ImageProjectInstance imageProjectInstance) {
 
-        ImageLayerStackStruct stack = project.getStack();
-        String layerName = stack.getLayerName(stack.getActiveLayer());
+        ImageLayerStackInstance imageLayerStackInstance = imageProjectInstance.getStack();
+        String layerName = imageLayerStackInstance.getLayerName(imageLayerStackInstance.getActiveLayer());
 
-        if (!imageManager.removeLayer(project)) {
-            imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_LAST);
+        if (!imageManager.removeLayer(imageProjectInstance)) {
+            imageEditorManager.setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_LAST);
             return;
         }
 
-        imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_REMOVED + layerName);
+        imageEditorManager.setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_REMOVED + layerName);
     }
 
-    // The layer painted moved a place up the stack, or down for a negative step, staying the one painted
-    void moveLayer(ImageProjectInstance project, int direction) {
+    void moveLayer(ImageProjectInstance imageProjectInstance, int direction) {
 
-        ImageLayerStackStruct stack = project.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageProjectInstance.getStack();
 
-        if (!imageManager.moveLayer(project, direction)) {
-            imageEditorManager.setStatusMessage(EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_END);
+        if (!imageManager.moveLayer(imageProjectInstance, direction)) {
+            imageEditorManager.setStatusMessage(ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_END);
             return;
         }
 
         imageEditorManager.setStatusMessage(
-                EditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_MOVED + stack.getLayerName(stack.getActiveLayer()));
+                ImageEditorSetting.IMAGE_EDITOR_MESSAGE_LAYER_MOVED
+                + imageLayerStackInstance.getLayerName(imageLayerStackInstance.getActiveLayer()));
     }
 
-    void selectLayer(ImageProjectInstance project, int layerIndex) {
-        if (imageManager.selectLayer(project, layerIndex))
+    void selectLayer(ImageProjectInstance imageProjectInstance, int layerIndex) {
+        if (imageManager.selectLayer(imageProjectInstance, layerIndex))
             imageEditorManager.notifyChanged();
     }
 
-    void toggleLayerVisible(ImageProjectInstance project, int layerIndex) {
-        if (imageManager.toggleLayerVisible(project, layerIndex))
+    void toggleLayerVisible(ImageProjectInstance imageProjectInstance, int layerIndex) {
+        if (imageManager.toggleLayerVisible(imageProjectInstance, layerIndex))
             imageEditorManager.notifyChanged();
     }
 
-    void setOpacity(ImageProjectInstance project, float opacity) {
-        imageManager.setLayerOpacity(project, opacity);
+    void setOpacity(ImageProjectInstance imageProjectInstance, float opacity) {
+
+        imageManager.setLayerOpacity(imageProjectInstance, opacity);
         imageEditorManager.notifyChanged();
     }
 
-    void renameLayer(ImageProjectInstance project, String layerName) {
-        imageManager.renameLayer(project, layerName);
+    void renameLayer(ImageProjectInstance imageProjectInstance, String layerName) {
+
+        imageManager.renameLayer(imageProjectInstance, layerName);
         imageEditorManager.notifyChanged();
     }
 
-    // The layer whose document carries the key the Layers tab hands back, or none
-    int findLayer(ImageProjectInstance project, String layerKey) {
-        return imageManager.findLayer(project, layerKey);
+    int findLayer(ImageProjectInstance imageProjectInstance, String layerKey) {
+        return imageManager.findLayer(imageProjectInstance, layerKey);
     }
 
     // Close \\
 
-    // A layer or map no longer held, let go with its undo steps
-    void closeDocument(ImageProjectInstance project, ImageDocumentInstance document) {
-        imageManager.closeLayeredDocument(project, document);
+    void closeDocument(ImageProjectInstance imageProjectInstance, ImageDocumentInstance imageDocumentInstance) {
+        imageManager.closeLayeredDocument(imageProjectInstance, imageDocumentInstance);
     }
 
-    // Every document of an image let go, as it closes
-    void closeProject(ImageProjectInstance project) {
-        imageManager.closeLayered(project);
-        imageEditorMapBranch.closeMaps(project);
+    void closeProject(ImageProjectInstance imageProjectInstance) {
+
+        imageManager.closeLayered(imageProjectInstance);
+        imageEditorMapBranch.closeMaps(imageProjectInstance);
     }
 
     // Utility \\
 
-    // A document's name in ImageManager, unique to its image
-    String toDocumentName(ImageProjectInstance project, String part) {
-        return imageManager.toDocumentName(project, part);
+    String toDocumentName(ImageProjectInstance imageProjectInstance, String part) {
+        return imageManager.toDocumentName(imageProjectInstance, part);
     }
 }

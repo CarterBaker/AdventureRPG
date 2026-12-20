@@ -1,6 +1,6 @@
 package application.bootstrap.entitypipeline.npc;
 
-import application.bootstrap.dialoguepipeline.util.DialogueExchangeStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueExchangeInstance;
 import application.bootstrap.entitypipeline.EntitySetting;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -24,7 +24,7 @@ public class NpcChatStruct extends StructPackage {
     private int second;
 
     // Talk
-    private final DialogueExchangeStruct dialogueExchangeStruct;
+    private final DialogueExchangeInstance dialogueExchangeInstance;
     private short topicID;
     private int turns;
     private float lineSeconds;
@@ -39,11 +39,11 @@ public class NpcChatStruct extends StructPackage {
 
     // Constructor \\
 
-    public NpcChatStruct(DialogueExchangeStruct dialogueExchangeStruct) {
+    public NpcChatStruct(DialogueExchangeInstance dialogueExchangeInstance) {
 
         this.first = EntitySetting.NPC_TABLE_SLOT_NONE;
         this.second = EntitySetting.NPC_TABLE_SLOT_NONE;
-        this.dialogueExchangeStruct = dialogueExchangeStruct;
+        this.dialogueExchangeInstance = dialogueExchangeInstance;
         this.saidStringBuilder = new StringBuilder();
         this.answeredStringBuilder = new StringBuilder();
     }
@@ -63,7 +63,7 @@ public class NpcChatStruct extends StructPackage {
 
         saidStringBuilder.setLength(0);
         answeredStringBuilder.setLength(0);
-        dialogueExchangeStruct.begin(seed);
+        dialogueExchangeInstance.begin(seed);
     }
 
     public void end() {
@@ -116,8 +116,8 @@ public class NpcChatStruct extends StructPackage {
         return saidBy == first ? second : first;
     }
 
-    public DialogueExchangeStruct getExchange() {
-        return dialogueExchangeStruct;
+    public DialogueExchangeInstance getExchange() {
+        return dialogueExchangeInstance;
     }
 
     public short getTopicID() {

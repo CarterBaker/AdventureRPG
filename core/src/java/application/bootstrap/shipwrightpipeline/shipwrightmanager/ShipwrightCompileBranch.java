@@ -2,9 +2,11 @@ package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipPiece;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandlingStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartRole;
@@ -18,34 +20,24 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class ShipwrightCompileBranch extends BranchPackage {
 
     /*
-     * Compiles a blueprint into what it is built of, the one way a ship drawn
-     * at the drafting table becomes a ship. Every deck must be drawn, and
-     * every piece of a deck above the bottom — a forecastle and a poop are two
-     * pieces of one deck — must rest on the deck below. The octant grid is laid out round
-     * the sheet with room aft for the rudder and headroom for deckhouses and
-     * bulwarks; the hull, its decks, bulwarks, waist, walls, railings and
-     * lips, stairs, ladders, boarding ladders, hatches, grates, glass floors,
-     * roofs, doors, windows, gun platforms and their ports and the ladders let
-     * into the side are laid into it through ShipwrightHullBranch and
-     * ShipwrightFittingBranch, and every piece merged
-     * into its part, every rail built as posts under a handrail. The bowsprit,
-     * helm or console, capstan, drives, rudder, anchors, lids, covers, ladders,
-     * boarding ladders, glass and the whole rig are then built as parts of
-     * their own, the envelope over all of it, and the cargo is placed and
-     * checked against everything solid. Last the ship is weighed, every box
-     * by what it is made of and the envelope by its skin alone, and floated:
-     * stone ballast is laid along its bottom until it
-     * sinks to its share of the height the sea may rise to before it comes
-     * aboard, no deeper than its share of its beam, or none when it is heavy
-     * enough already, and the draft it floats
-     * at follows from what it then weighs, so where the water sits is worked
-     * out, never drawn. Every window in the side the sea then reaches is
-     * framed in iron as a porthole, and the ship is floated again with its
-     * frames aboard; last it is dressed in its style. A hull too short, too round or too blunt at its
-     * waterline to sail, or one that would sink, is a problem in its shape. A
-     * compiled layout becomes a VehicleDesignStruct, named for the vehicle it
-     * is registered as, with every handling value at its default and the drag
-     * along its length left to the shape of its bow.
+     * Compiles a blueprint into what it is built of, the one way a ship drawn at the drafting table becomes a ship.
+     * Every deck must be drawn, and every piece of a deck above the bottom — a forecastle and a poop are two pieces of
+     * one deck — must rest on the deck below. The octant grid is laid out round the sheet with room aft for the rudder
+     * and headroom for deckhouses and bulwarks; the hull, its decks, bulwarks, waist, walls, railings and lips, stairs,
+     * ladders, boarding ladders, hatches, grates, glass floors, roofs, doors, windows, gun platforms and their ports
+     * and the ladders let into the side are laid into it through ShipwrightHullBranch and ShipwrightFittingBranch, and
+     * every piece merged into its part, every rail built as posts under a handrail. The bowsprit, helm or console,
+     * capstan, drives, rudder, anchors, lids, covers, ladders, boarding ladders, glass and the whole rig are then built
+     * as parts of their own, the envelope over all of it, and the cargo is placed and checked against everything solid.
+     * Last the ship is weighed, every box by what it is made of and the envelope by its skin alone, and floated: stone
+     * ballast is laid along its bottom until it sinks to its share of the height the sea may rise to before it comes
+     * aboard, no deeper than its share of its beam, or none when it is heavy enough already, and the draft it floats at
+     * follows from what it then weighs, so where the water sits is worked out, never drawn. Every window in the side
+     * the sea then reaches is framed in iron as a porthole, and the ship is floated again with its frames aboard; last
+     * it is dressed in its style. A hull too short, too round or too blunt at its waterline to sail, or one that would
+     * sink, is a problem in its shape. A compiled layout becomes a VehicleDesignStruct, named for the vehicle it is
+     * registered as, with every handling value at its default and the drag along its length left to the shape of its
+     * bow.
      */
 
     // Internal
@@ -56,10 +48,11 @@ class ShipwrightCompileBranch extends BranchPackage {
     private ShipwrightStyleBranch shipwrightStyleBranch;
     private VehicleManager vehicleManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
         this.shipwrightRigBranch = get(ShipwrightRigBranch.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
@@ -70,77 +63,74 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     // Compile \\
 
-    void compile(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+    void compile(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
-        layout.clear(EngineSetting.SHIP_AFT_MARGIN);
+        shipLayoutStruct.clear(ShipwrightSetting.SHIP_AFT_MARGIN);
 
-        if (!blueprint.hasHull()) {
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_NO_HULL);
+        if (!shipBlueprintStruct.hasHull()) {
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_NO_HULL);
             return;
         }
 
-        verifyDecks(blueprint, layout);
-        shipwrightHullBranch.laySections(blueprint, layout);
-        layout.getGrid().reset(
-                EngineSetting.SHIP_AFT_MARGIN + EngineSetting.SHIP_SHEET_LENGTH,
-                layout.getSectionLayers() + EngineSetting.SHIP_HEADROOM,
-                EngineSetting.SHIP_SHEET_BREADTH);
+        verifyDecks(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.laySections(shipBlueprintStruct, shipLayoutStruct);
+        shipLayoutStruct.getGrid().reset(
+                ShipwrightSetting.SHIP_AFT_MARGIN + ShipwrightSetting.SHIP_SHEET_LENGTH,
+                shipLayoutStruct.getSectionLayers() + ShipwrightSetting.SHIP_HEADROOM,
+                ShipwrightSetting.SHIP_SHEET_BREADTH);
 
-        shipwrightHullBranch.layShell(layout);
-        shipwrightHullBranch.layBulwarks(blueprint, layout);
-        shipwrightHullBranch.layWaists(blueprint, layout);
-        shipwrightHullBranch.layWalls(blueprint, layout);
-        shipwrightHullBranch.layStairs(blueprint, layout);
-        shipwrightHullBranch.layLadders(blueprint, layout);
-        shipwrightHullBranch.layBoardingLadders(blueprint, layout);
-        shipwrightHullBranch.layHatches(blueprint, layout);
-        shipwrightHullBranch.layCovers(blueprint, layout);
-        shipwrightHullBranch.layRoofs(blueprint, layout);
-        shipwrightFittingBranch.cutOpenings(blueprint, layout);
-        shipwrightHullBranch.layHullLadders(blueprint, layout);
+        shipwrightHullBranch.layShell(shipLayoutStruct);
+        shipwrightHullBranch.layBulwarks(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layWaists(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layWalls(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layStairs(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layLadders(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layBoardingLadders(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layHatches(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layCovers(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layRoofs(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightFittingBranch.cutOpenings(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightHullBranch.layHullLadders(shipBlueprintStruct, shipLayoutStruct);
 
-        mergePieces(layout);
+        mergePieces(shipLayoutStruct);
 
-        shipwrightRigBranch.addBowsprit(blueprint, layout);
-        shipwrightFittingBranch.addFittings(blueprint, layout);
-        shipwrightRigBranch.addRig(blueprint, layout);
-        shipwrightDriveBranch.addEnvelope(blueprint, layout);
-        shipwrightFittingBranch.addCargo(blueprint, layout);
+        shipwrightRigBranch.addBowsprit(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightFittingBranch.addFittings(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightRigBranch.addRig(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightDriveBranch.addEnvelope(shipBlueprintStruct, shipLayoutStruct);
+        shipwrightFittingBranch.addCargo(shipBlueprintStruct, shipLayoutStruct);
 
-        floatHull(blueprint, layout);
+        floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        if (shipwrightFittingBranch.addPortholes(layout))
-            floatHull(blueprint, layout);
+        if (shipwrightFittingBranch.addPortholes(shipLayoutStruct))
+            floatHull(shipBlueprintStruct, shipLayoutStruct);
 
-        verifyWaterline(layout);
-        shipwrightStyleBranch.dress(blueprint, layout);
+        verifyWaterline(shipLayoutStruct);
+        shipwrightStyleBranch.dress(shipBlueprintStruct, shipLayoutStruct);
     }
 
     // Decks \\
 
-    // Every deck drawn, and every piece of one above the bottom resting on the deck below it
-    private void verifyDecks(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+    private void verifyDecks(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
+        for (int deck = 0; deck < shipBlueprintStruct.getDeckCount(); deck++) {
 
-        for (int deck = 0; deck < blueprint.getDeckCount(); deck++) {
+            String deckName = ShipwrightSetting.SHIPWRIGHT_TEXT_DECK + (deck + 1);
 
-            String deckName = EngineSetting.SHIPWRIGHT_TEXT_DECK + (deck + 1);
-
-            if (!blueprint.isDeckDrawn(deck))
-                layout.reportShapeProblem(deckName + EngineSetting.SHIPWRIGHT_PROBLEM_DECK_EMPTY);
-            else if (deck > 0 && !restsOn(blueprint, deck))
-                layout.reportShapeProblem(deckName + EngineSetting.SHIPWRIGHT_PROBLEM_DECK_FLOATING);
+            if (!shipBlueprintStruct.isDeckDrawn(deck))
+                shipLayoutStruct.reportShapeProblem(deckName + ShipwrightSetting.SHIPWRIGHT_PROBLEM_DECK_EMPTY);
+            else if (deck > 0 && !restsOn(shipBlueprintStruct, deck))
+                shipLayoutStruct.reportShapeProblem(deckName + ShipwrightSetting.SHIPWRIGHT_PROBLEM_DECK_FLOATING);
         }
     }
 
-    // True when every run of a deck along the sheet shares an octant with the deck below it
-    private boolean restsOn(ShipBlueprintStruct blueprint, int deck) {
+    private boolean restsOn(ShipBlueprintStruct shipBlueprintStruct, int deck) {
 
         boolean inPiece = false;
         boolean resting = false;
 
-        for (int x = 0; x <= EngineSetting.SHIP_SHEET_LENGTH; x++) {
+        for (int x = 0; x <= ShipwrightSetting.SHIP_SHEET_LENGTH; x++) {
 
-            boolean here = blueprint.getOutline(deck, x) > 0;
+            boolean here = shipBlueprintStruct.getOutline(deck, x) > 0;
 
             if (!here && inPiece && !resting)
                 return false;
@@ -149,7 +139,7 @@ class ShipwrightCompileBranch extends BranchPackage {
                 resting = false;
 
             inPiece = here;
-            resting |= here && blueprint.getOutline(deck - 1, x) > 0;
+            resting |= here && shipBlueprintStruct.getOutline(deck - 1, x) > 0;
         }
 
         return true;
@@ -157,65 +147,61 @@ class ShipwrightCompileBranch extends BranchPackage {
 
     // Pieces \\
 
-    // Every piece laid in the grid merged into boxes, rails built as posts under a handrail and window glass as
-    // panes, one part per piece that has any
-    void mergePieces(ShipLayoutStruct layout) {
-
+    void mergePieces(ShipLayoutStruct shipLayoutStruct) {
         for (int i = 0; i < ShipPiece.VALUES.length; i++) {
 
             ShipPiece piece = ShipPiece.VALUES[i];
-            VehiclePartStruct part = new VehiclePartStruct(
+            VehiclePartStruct vehiclePartStruct = new VehiclePartStruct(
                     piece.getPartName(),
                     piece.getRole(),
                     piece.getTextureName(),
-                    EngineSetting.SHIP_LINK_NONE,
+                    ShipwrightSetting.SHIP_LINK_NONE,
                     new Vector3(),
                     EngineSetting.AXIS_Y,
                     0f);
 
             boolean built = switch (piece.getShape()) {
-                case RAILING -> shipwrightHullBranch.addRailings(layout.getGrid(), part);
-                case PANE -> shipwrightHullBranch.addPanes(layout.getGrid(), part);
-                default -> layout.getGrid().mergeInto(piece, part);
+                case RAILING -> shipwrightHullBranch.addRailings(shipLayoutStruct.getGrid(), vehiclePartStruct);
+                case PANE -> shipwrightHullBranch.addPanes(shipLayoutStruct.getGrid(), vehiclePartStruct);
+                default -> shipLayoutStruct.getGrid().mergeInto(piece, vehiclePartStruct);
             };
 
             if (built)
-                layout.addPart(part);
+                shipLayoutStruct.addPart(vehiclePartStruct);
         }
     }
 
     // Float \\
 
-    // The ship weighed, trimmed with ballast down to its share of the sill, and floated at whatever it then weighs
-    private void floatHull(ShipBlueprintStruct blueprint, ShipLayoutStruct layout) {
+    private void floatHull(ShipBlueprintStruct shipBlueprintStruct, ShipLayoutStruct shipLayoutStruct) {
 
-        ObjectArrayList<VehiclePartStruct> parts = layout.getParts();
-        float sill = layout.getSillHeight();
+        ObjectArrayList<VehiclePartStruct> parts = shipLayoutStruct.getParts();
+        float sill = shipLayoutStruct.getSillHeight();
         float[] weight = weighParts(parts);
         float structure = weight[0];
-        float target = Math.min(sill * EngineSetting.SHIP_DRAFT_SHARE,
-                resolveBeam(layout) * EngineSetting.SHIP_DRAFT_BEAM_SHARE);
+        float target = Math.min(sill * ShipwrightSetting.SHIP_DRAFT_SHARE,
+                resolveBeam(shipLayoutStruct) * ShipwrightSetting.SHIP_DRAFT_BEAM_SHARE);
         float ballast = Math.max(0f,
-                vehicleManager.resolveDisplacement(blueprint.getDisplayName(), parts, target) - structure);
+                vehicleManager.resolveDisplacement(shipBlueprintStruct.getDisplayName(), parts, target) - structure);
         float mass = structure + ballast;
-        float draft = ballast > 0f ? target : vehicleManager.solveDraft(blueprint.getDisplayName(), parts, mass);
+        float draft = ballast > 0f ? target
+                : vehicleManager.solveDraft(shipBlueprintStruct.getDisplayName(), parts, mass);
 
-        float moment = weight[1] + ballast * resolveBallastHeight(blueprint, ballast);
+        float moment = weight[1] + ballast * resolveBallastHeight(shipBlueprintStruct, ballast);
 
-        layout.setWeight(structure, ballast, moment / Math.max(mass, EngineSetting.DIVISION_EPSILON));
+        shipLayoutStruct.setWeight(structure, ballast, moment / Math.max(mass, EngineSetting.DIVISION_EPSILON));
 
-        if (draft == EngineSetting.VEHICLE_DRAFT_SINKS || draft >= sill) {
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_SINKS);
+        if (draft == VehicleSetting.VEHICLE_DRAFT_SINKS || draft >= sill) {
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_SINKS);
             return;
         }
 
-        if (draft >= layout.getOpeningSill())
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_OPENING_SUBMERGED);
+        if (draft >= shipLayoutStruct.getOpeningSill())
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_OPENING_SUBMERGED);
 
-        layout.setDraft(draft);
+        shipLayoutStruct.setDraft(draft);
     }
 
-    // The tonnes every part weighs by what it is made of, then their moment about the keel in tonne-blocks
     private float[] weighParts(ObjectArrayList<VehiclePartStruct> parts) {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -224,29 +210,30 @@ class ShipwrightCompileBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
-            float density = resolveDensity(part.getTextureName());
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
+            float density = resolveDensity(vehiclePartStruct.getTextureName());
 
-            if (part.getRole() == VehiclePartRole.ENVELOPE) {
+            if (vehiclePartStruct.getRole() == VehiclePartRole.ENVELOPE) {
 
-                float skin = weighSkin(part);
+                float skin = weighSkin(vehiclePartStruct);
 
                 mass += skin;
-                moment += skin * (part.getMinY() + part.getMaxY()) * 0.5f * scale;
+                moment += skin * (vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY()) * EngineSetting.HALF
+                        * scale;
                 continue;
             }
 
-            for (int box = 0; box < part.getBoxCount(); box++) {
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++) {
 
-                float sizeX = (part.getBoxBound(box, EngineSetting.BOX_MAX_X)
-                        - part.getBoxBound(box, EngineSetting.BOX_MIN_X)) * scale;
-                float sizeY = (part.getBoxBound(box, EngineSetting.BOX_MAX_Y)
-                        - part.getBoxBound(box, EngineSetting.BOX_MIN_Y)) * scale;
-                float sizeZ = (part.getBoxBound(box, EngineSetting.BOX_MAX_Z)
-                        - part.getBoxBound(box, EngineSetting.BOX_MIN_Z)) * scale;
+                float sizeX = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X)
+                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X)) * scale;
+                float sizeY = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y)
+                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y)) * scale;
+                float sizeZ = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z)
+                        - vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z)) * scale;
                 float boxMass = sizeX * sizeY * sizeZ * density;
-                float middle = (part.getBoxBound(box, EngineSetting.BOX_MIN_Y)
-                        + part.getBoxBound(box, EngineSetting.BOX_MAX_Y)) * 0.5f * scale;
+                float middle = (vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y)
+                        + vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y)) * EngineSetting.HALF * scale;
 
                 mass += boxMass;
                 moment += boxMass * middle;
@@ -256,69 +243,65 @@ class ShipwrightCompileBranch extends BranchPackage {
         return new float[] { mass, moment };
     }
 
-    // The tonnes an envelope's skin weighs, the gas bag being hollow: its skin round the length it spans
-    private static float weighSkin(VehiclePartStruct envelope) {
+    private static float weighSkin(VehiclePartStruct envelopeVehiclePartStruct) {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
-        float length = (envelope.getMaxX() - envelope.getMinX()) * scale;
-        float diameter = (envelope.getMaxY() - envelope.getMinY()) * scale;
+        float length = (envelopeVehiclePartStruct.getMaxX() - envelopeVehiclePartStruct.getMinX()) * scale;
+        float diameter = (envelopeVehiclePartStruct.getMaxY() - envelopeVehiclePartStruct.getMinY()) * scale;
 
-        return (float) Math.PI * length * diameter * EngineSetting.SHIP_ENVELOPE_SKIN_MASS;
+        return (float) Math.PI * length * diameter * ShipwrightSetting.SHIP_ENVELOPE_SKIN_MASS;
     }
 
     private float resolveDensity(String textureName) {
 
-        for (int i = 0; i < EngineSetting.SHIP_MATERIAL_TEXTURES.length; i++)
-            if (EngineSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
-                return EngineSetting.SHIP_MATERIAL_DENSITIES[i];
+        for (int i = 0; i < ShipwrightSetting.SHIP_MATERIAL_TEXTURES.length; i++)
+            if (ShipwrightSetting.SHIP_MATERIAL_TEXTURES[i].equals(textureName))
+                return ShipwrightSetting.SHIP_MATERIAL_DENSITIES[i];
 
-        return EngineSetting.SHIP_MATERIAL_DENSITY_DEFAULT;
+        return ShipwrightSetting.SHIP_MATERIAL_DENSITY_DEFAULT;
     }
 
-    // The hull's greatest breadth anywhere, in blocks
-    private float resolveBeam(ShipLayoutStruct layout) {
+    private float resolveBeam(ShipLayoutStruct shipLayoutStruct) {
 
         int widest = 0;
 
-        for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
-            widest = Math.max(widest, shipwrightHullBranch.findWidestSection(layout, x));
+        for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++)
+            widest = Math.max(widest, shipwrightHullBranch.findWidestSection(shipLayoutStruct, x));
 
-        return widest * 2 * GeometrySetting.SUB_BLOCK_SIZE;
+        return widest * ShipwrightSetting.SHIP_SIDES * GeometrySetting.SUB_BLOCK_SIZE;
     }
 
-    // The height of the middle of the ballast laid evenly over the bottom deck, in model blocks
-    private float resolveBallastHeight(ShipBlueprintStruct blueprint, float ballast) {
+    private float resolveBallastHeight(ShipBlueprintStruct shipBlueprintStruct, float ballast) {
 
         float octantArea = GeometrySetting.SUB_BLOCK_SIZE * GeometrySetting.SUB_BLOCK_SIZE;
         float area = 0f;
 
-        for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++)
-            for (int side = 0; side < EngineSetting.SHIP_SIDE_COUNT; side++)
-                area += blueprint.getOutline(0, x, side) * octantArea;
+        for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++)
+            for (int side = 0; side < ShipwrightSetting.SHIP_SIDE_COUNT; side++)
+                area += shipBlueprintStruct.getOutline(0, x, side) * octantArea;
 
-        float depth = ballast / EngineSetting.SHIP_BALLAST_DENSITY / Math.max(area, octantArea);
+        float depth = ballast / ShipwrightSetting.SHIP_BALLAST_DENSITY / Math.max(area, octantArea);
 
-        return GeometrySetting.SUB_BLOCK_SIZE + depth * 0.5f;
+        return GeometrySetting.SUB_BLOCK_SIZE + depth * EngineSetting.HALF;
     }
 
     // Waterline \\
 
-    // The hull's length, beam and bow at the layer its waterline crosses, each held to what a hull may sail with
-    private void verifyWaterline(ShipLayoutStruct layout) {
+    private void verifyWaterline(ShipLayoutStruct shipLayoutStruct) {
 
-        if (!layout.isAfloat())
+        if (!shipLayoutStruct.isAfloat())
             return;
 
-        int layer = Math.max(0, Math.min(layout.getSectionLayers() - 1,
-                (int) Math.ceil(layout.getDraft() / GeometrySetting.SUB_BLOCK_SIZE) - 1));
+        int layer = Math.max(0, Math.min(shipLayoutStruct.getSectionLayers() - 1,
+                (int) Math.ceil(shipLayoutStruct.getDraft() / GeometrySetting.SUB_BLOCK_SIZE) - 1));
         int stern = EngineSetting.INDEX_NOT_FOUND;
         int stem = EngineSetting.INDEX_NOT_FOUND;
         int fullest = EngineSetting.INDEX_NOT_FOUND;
         int widest = 0;
 
-        for (int x = 0; x < EngineSetting.SHIP_SHEET_LENGTH; x++) {
+        for (int x = 0; x < ShipwrightSetting.SHIP_SHEET_LENGTH; x++) {
 
-            int halfBeam = layout.getWaterlineSection(x, layer);
+            int halfBeam = shipLayoutStruct.getWaterlineSection(x, layer);
 
             if (halfBeam == 0)
                 continue;
@@ -338,54 +321,56 @@ class ShipwrightCompileBranch extends BranchPackage {
             return;
 
         float length = (stem - stern + 1) * GeometrySetting.SUB_BLOCK_SIZE;
-        float beam = widest * 2 * GeometrySetting.SUB_BLOCK_SIZE;
+        float beam = widest * ShipwrightSetting.SHIP_SIDES * GeometrySetting.SUB_BLOCK_SIZE;
         float entry = (float) Math.toDegrees(Math.atan2(widest, stem - fullest + 1));
 
-        layout.setWaterline(length, beam, entry);
+        shipLayoutStruct.setWaterline(length, beam, entry);
 
-        if (length < EngineSetting.SHIP_MIN_WATERLINE_LENGTH)
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_TOO_SHORT);
-        else if (length < beam * EngineSetting.SHIP_MIN_LENGTH_BEAM_RATIO)
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_TOO_ROUND);
-        else if (entry > EngineSetting.SHIP_MAX_ENTRY_DEGREES)
-            layout.reportShapeProblem(EngineSetting.SHIPWRIGHT_PROBLEM_TOO_BLUNT);
+        if (length < ShipwrightSetting.SHIP_MIN_WATERLINE_LENGTH)
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_TOO_SHORT);
+        else if (length < beam * ShipwrightSetting.SHIP_MIN_LENGTH_BEAM_RATIO)
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_TOO_ROUND);
+        else if (entry > ShipwrightSetting.SHIP_MAX_ENTRY_DEGREES)
+            shipLayoutStruct.reportShapeProblem(ShipwrightSetting.SHIPWRIGHT_PROBLEM_TOO_BLUNT);
     }
 
     // Design \\
 
-    // A compiled layout as the design its vehicle is assembled from; it must have compiled without a problem
-    VehicleDesignStruct toDesign(ShipBlueprintStruct blueprint, ShipLayoutStruct layout, String vehicleName) {
+    VehicleDesignStruct toDesign(
+            ShipBlueprintStruct shipBlueprintStruct,
+            ShipLayoutStruct shipLayoutStruct,
+            String vehicleName) {
 
-        ObjectArrayList<VehiclePartStruct> parts = new ObjectArrayList<>(layout.getParts());
-        ObjectArrayList<FurnishingSlotStruct> cargoSlots = new ObjectArrayList<>(layout.getCargoSlots());
+        ObjectArrayList<VehiclePartStruct> parts = new ObjectArrayList<>(shipLayoutStruct.getParts());
+        ObjectArrayList<FurnishingSlotStruct> cargoSlots = new ObjectArrayList<>(shipLayoutStruct.getCargoSlots());
 
         return new VehicleDesignStruct(
                 vehicleName,
-                blueprint.getDisplayName(),
-                blueprint.getCategory(),
+                shipBlueprintStruct.getDisplayName(),
+                shipBlueprintStruct.getCategory(),
                 parts,
-                layout.getDraft(),
-                layout.getCenterOfMassHeight(),
+                shipLayoutStruct.getDraft(),
+                shipLayoutStruct.getCenterOfMassHeight(),
                 createHandling(),
                 cargoSlots);
     }
 
     private VehicleHandlingStruct createHandling() {
         return new VehicleHandlingStruct(
-                EngineSetting.DEFAULT_VEHICLE_SWAY_DRAG,
-                EngineSetting.DEFAULT_VEHICLE_HEAVE_DRAG,
-                EngineSetting.DEFAULT_VEHICLE_FLOOD_RATE,
-                EngineSetting.DEFAULT_VEHICLE_PUMP_RATE,
-                EngineSetting.DEFAULT_VEHICLE_SAIL_FORCE,
-                (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_BRACE_LIMIT_DEGREES),
-                (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_BRACE_RATE_DEGREES),
-                1f / EngineSetting.DEFAULT_VEHICLE_HOIST_SECONDS,
-                (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_RUDDER_LIMIT_DEGREES),
-                (float) Math.toRadians(EngineSetting.DEFAULT_VEHICLE_RUDDER_RATE_DEGREES),
-                EngineSetting.DEFAULT_VEHICLE_RUDDER_FORCE,
-                EngineSetting.DEFAULT_VEHICLE_MOTOR_FORCE,
-                EngineSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT,
-                EngineSetting.DEFAULT_VEHICLE_ANCHOR_HOLD,
-                EngineSetting.DEFAULT_VEHICLE_ANCHOR_REACH);
+                ShipwrightSetting.DEFAULT_VEHICLE_SWAY_DRAG,
+                ShipwrightSetting.DEFAULT_VEHICLE_HEAVE_DRAG,
+                ShipwrightSetting.DEFAULT_VEHICLE_FLOOD_RATE,
+                ShipwrightSetting.DEFAULT_VEHICLE_PUMP_RATE,
+                ShipwrightSetting.DEFAULT_VEHICLE_SAIL_FORCE,
+                (float) Math.toRadians(ShipwrightSetting.DEFAULT_VEHICLE_BRACE_LIMIT_DEGREES),
+                (float) Math.toRadians(ShipwrightSetting.DEFAULT_VEHICLE_BRACE_RATE_DEGREES),
+                1f / ShipwrightSetting.DEFAULT_VEHICLE_HOIST_SECONDS,
+                (float) Math.toRadians(ShipwrightSetting.DEFAULT_VEHICLE_RUDDER_LIMIT_DEGREES),
+                (float) Math.toRadians(ShipwrightSetting.DEFAULT_VEHICLE_RUDDER_RATE_DEGREES),
+                ShipwrightSetting.DEFAULT_VEHICLE_RUDDER_FORCE,
+                ShipwrightSetting.DEFAULT_VEHICLE_MOTOR_FORCE,
+                ShipwrightSetting.DEFAULT_VEHICLE_ENVELOPE_LIFT,
+                ShipwrightSetting.DEFAULT_VEHICLE_ANCHOR_HOLD,
+                ShipwrightSetting.DEFAULT_VEHICLE_ANCHOR_REACH);
     }
 }

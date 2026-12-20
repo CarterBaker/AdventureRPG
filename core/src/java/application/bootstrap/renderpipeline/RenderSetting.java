@@ -72,6 +72,7 @@ public class RenderSetting {
 
     // Render System
     public static final String UNIFORM_BONE_PALETTE = "u_bonePalette";
+    public static final int SCREEN_ORDER_FOREGROUND = 1;
 
     // FBO Render
     public static final String UNIFORM_SOURCE = "u_source";
@@ -115,4 +116,11 @@ public class RenderSetting {
     public static final String PHOTO_FILTER_KEY_GRAIN = "grain";
     public static final float PHOTO_FILTER_DEFAULT_GRAIN = 0f;
     public static final String PHOTO_FILTER_KEY_MATRIX = "matrix";
+
+    // Render Manager
+    public static final int SCREEN_ORDER_BACKGROUND = 0;
+
+    // FBO Render System
+    public static final int FBO_LAYER_STRIDE = 10_000;
+    public static final int FBO_STAND_IN_LAYER = 0;
 }

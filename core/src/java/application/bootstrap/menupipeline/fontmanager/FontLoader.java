@@ -11,21 +11,20 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 class FontLoader extends LoaderPackage {
 
     /*
-     * Scans the fonts directory for TTF/OTF files and loads each one into
-     * FontManager via FontBuilder. Font name is derived from the file stem.
-     * No ARPG config — size, material, and charset fall back to EngineSetting
-     * defaults. Supports on-demand loading by font name to file resolution.
+     * Scans the fonts directory for TTF/OTF files and loads each one into FontManager via FontBuilder. Font name is
+     * derived from the file stem. No ARPG config — size, material, and charset fall back to MenuSetting defaults.
+     * Supports on-demand loading by font name to file resolution.
      */
 
     // Internal
     private File root;
     private FontManager fontManager;
-    private FontBuilder internalBuilder;
+    private FontBuilder internalFontBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> fontName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -37,6 +36,7 @@ class FontLoader extends LoaderPackage {
 
         for (File file : FileUtility.collectFiles(root, EngineSetting.FONT_FILE_EXTENSIONS)) {
             String name = FileUtility.getFileName(file);
+
             fontName2File.put(name, file);
             queueFile(file);
         }
@@ -44,7 +44,7 @@ class FontLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(FontBuilder.class);
+        this.internalFontBuilder = create(FontBuilder.class);
     }
 
     @Override
@@ -60,8 +60,9 @@ class FontLoader extends LoaderPackage {
         String name = FileUtility.getFileName(file);
 
         try {
-            FontHandle handle = internalBuilder.build(name, file);
-            fontManager.addFont(name, handle);
+            FontHandle fontHandle = internalFontBuilder.build(name, file);
+
+            fontManager.addFont(name, fontHandle);
         } catch (RuntimeException e) {
             throwException("Failed to load font: " + file.getAbsolutePath(), e);
         }

@@ -11,6 +11,7 @@ import application.bootstrap.itempipeline.util.ItemRegistryUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.itemeditorpipeline.itemdocument.ItemDocumentInstance;
@@ -155,10 +156,10 @@ public class ItemEditorManager extends ManagerPackage {
 
         String schemaName = entry.getSchemaName();
 
-        if (schemaName.equals(EditorSetting.INFO_SCHEMA_ITEMS))
+        if (schemaName.equals(InfoSetting.INFO_SCHEMA_ITEMS))
             return entry;
 
-        if (infoManager.referencesSchema(schemaName, EditorSetting.INFO_SCHEMA_ITEMS)) {
+        if (infoManager.referencesSchema(schemaName, InfoSetting.INFO_SCHEMA_ITEMS)) {
 
             InfoEntryStruct named = findNamedItem(entry.getArpg());
 
@@ -166,7 +167,7 @@ public class ItemEditorManager extends ManagerPackage {
                 return named;
         }
 
-        return infoManager.referencesSchema(EditorSetting.INFO_SCHEMA_ITEMS, schemaName)
+        return infoManager.referencesSchema(InfoSetting.INFO_SCHEMA_ITEMS, schemaName)
                 ? findNamingItem(entry.getEntryName())
                 : null;
     }
@@ -182,7 +183,7 @@ public class ItemEditorManager extends ManagerPackage {
     // The first item holding the name anywhere in its fields
     private InfoEntryStruct findNamingItem(String entryName) {
 
-        ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(EditorSetting.INFO_SCHEMA_ITEMS);
+        ObjectArrayList<InfoEntryStruct> items = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ITEMS);
 
         for (int i = 0; i < items.size(); i++)
             if (findString(items.get(i).getArpg(), entryName::equals) != null)
@@ -197,9 +198,9 @@ public class ItemEditorManager extends ManagerPackage {
 
     private InfoEntryStruct findItem(String itemName) {
         return infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_ITEMS,
+                InfoSetting.INFO_SCHEMA_ITEMS,
                 ItemRegistryUtility.toDefinitionName(itemName),
-                itemName.substring(itemName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1));
+                itemName.substring(itemName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1));
     }
 
     // The first string value anywhere in the tree the test takes, depth first in key order; null for none
@@ -271,7 +272,7 @@ public class ItemEditorManager extends ManagerPackage {
     }
 
     private boolean hasItemDefinition(ItemEntryStruct entry) {
-        return infoManager.hasEntry(EditorSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName());
+        return infoManager.hasEntry(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName());
     }
 
     // True while any content, an item or anything else, live or on disk, names the mesh
@@ -281,8 +282,8 @@ public class ItemEditorManager extends ManagerPackage {
 
     private String toMeshName(InfoEntryStruct itemEntry) {
 
-        return ArpgUtility.hasString(itemEntry.getArpg(), EditorSetting.INFO_ITEM_MESH_FIELD)
-                ? itemEntry.getArpg().get(EditorSetting.INFO_ITEM_MESH_FIELD).getAsString()
+        return ArpgUtility.hasString(itemEntry.getArpg(), InfoSetting.INFO_ITEM_MESH_FIELD)
+                ? itemEntry.getArpg().get(InfoSetting.INFO_ITEM_MESH_FIELD).getAsString()
                 : "";
     }
 
@@ -481,7 +482,7 @@ public class ItemEditorManager extends ManagerPackage {
         activeDocument.markClean();
 
         if (hasItemDefinition(entry)
-                && !infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName())) {
+                && !infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName())) {
             setStatusMessage(infoManager.getRefusal());
             return;
         }
@@ -552,12 +553,12 @@ public class ItemEditorManager extends ManagerPackage {
         if (hasItemDefinition(entry)) {
 
             if (!infoManager.deleteEntry(
-                    EditorSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName())) {
+                    InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName(), entry.getLocalName())) {
                 setStatusMessage(infoManager.getRefusal());
                 return;
             }
 
-            definitionSaved = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName());
+            definitionSaved = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ITEMS, entry.getDefinitionName());
         }
 
         if (definitionSaved && !isMeshReferenced(entry.getMeshName())) {

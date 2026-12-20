@@ -1,5 +1,6 @@
 package application.bootstrap.soundpipeline.sound;
 
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
@@ -8,12 +9,10 @@ import engine.util.mathematics.vectors.Vector3;
 public class SoundVoiceStruct extends StructPackage {
 
     /*
-     * One voice of the sound pool: the audio source it plays through, and
-     * while it plays, the handle it answers to, the sound, the window whose
-     * systems asked for it, how loud, at what pitch and whether it loops, where
-     * in the world it stands when it is placed, when it began and in what order
-     * among every voice begun. A voice is reused for every sound that takes its
-     * slot, so nothing is allocated per sound played.
+     * One voice of the sound pool: the audio source it plays through, and while it plays, the handle it answers to, the
+     * sound, the window whose systems asked for it, how loud, at what pitch and whether it loops, where in the world it
+     * stands when it is placed, when it began and in what order among every voice begun. A voice is reused for every
+     * sound that takes its slot, so nothing is allocated per sound played.
      */
 
     // Source
@@ -57,7 +56,6 @@ public class SoundVoiceStruct extends StructPackage {
 
     // Management \\
 
-    // The voice takes up a sound under a new handle, the generation of its slot moved on
     public int begin(
             SoundHandle soundHandle,
             int ownerWindowID,
@@ -67,12 +65,12 @@ public class SoundVoiceStruct extends StructPackage {
             long startMillis,
             long serial) {
 
-        this.generation = (generation + 1) & EngineSetting.SOUND_VOICE_GENERATION_MASK;
+        this.generation = (generation + 1) & SoundSetting.SOUND_VOICE_GENERATION_MASK;
 
         if (generation == 0)
             this.generation = 1;
 
-        this.handle = (generation << EngineSetting.SOUND_VOICE_SLOT_BITS) | slot;
+        this.handle = (generation << SoundSetting.SOUND_VOICE_SLOT_BITS) | slot;
         this.active = true;
         this.paused = false;
         this.soundHandle = soundHandle;
@@ -84,10 +82,12 @@ public class SoundVoiceStruct extends StructPackage {
         this.serial = serial;
         this.spatial = false;
         this.worldHandle = null;
+
         return handle;
     }
 
     public void place(WorldHandle worldHandle, long chunkCoordinate, float x, float y, float z) {
+
         this.spatial = true;
         this.worldHandle = worldHandle;
         this.chunkCoordinate = chunkCoordinate;
@@ -95,13 +95,13 @@ public class SoundVoiceStruct extends StructPackage {
     }
 
     public void end() {
+
         this.active = false;
         this.paused = false;
         this.soundHandle = null;
         this.worldHandle = null;
     }
 
-    // True while the handle is this voice's and it still plays or waits paused
     public boolean answers(int handle) {
         return active && this.handle == handle;
     }
@@ -110,10 +110,6 @@ public class SoundVoiceStruct extends StructPackage {
 
     public int getSource() {
         return source;
-    }
-
-    public int getSlot() {
-        return slot;
     }
 
     public boolean isActive() {

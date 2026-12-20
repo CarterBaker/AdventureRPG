@@ -2,7 +2,7 @@ package application.bootstrap.imagepipeline.imagemanager;
 
 import application.bootstrap.imagepipeline.ImageSetting;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import engine.assets.image.Pixmap;
@@ -64,15 +64,15 @@ class ImageLayeredBranch extends BranchPackage {
             float opacity,
             boolean visible) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
         String imageName = toDocumentName(
-                imageLayeredInstance, ImageSetting.IMAGE_DOCUMENT_LAYER + imageLayerStackStruct.getNextLayerNumber());
+                imageLayeredInstance, ImageSetting.IMAGE_DOCUMENT_LAYER + imageLayerStackInstance.getNextLayerNumber());
         ImageDocumentInstance imageDocumentInstance = imageManager.openImage(
                 imageName, imageLayeredInstance.getFile(), pixmap, false);
 
         imageManager.addEditListener(imageName, region -> recomposite(
                 imageLayeredInstance, region.getMinX(), region.getMinY(), region.getMaxX(), region.getMaxY()));
-        imageLayerStackStruct.addLayer(imageDocumentInstance, layerName, opacity, visible);
+        imageLayerStackInstance.addLayer(imageDocumentInstance, layerName, opacity, visible);
 
         return imageDocumentInstance;
     }
@@ -97,15 +97,15 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean addLayer(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        if (imageLayerStackStruct.getLayerCount() >= ImageSetting.IMAGE_MAX_LAYERS)
+        if (imageLayerStackInstance.getLayerCount() >= ImageSetting.IMAGE_MAX_LAYERS)
             return false;
 
         openLayer(imageLayeredInstance, new Pixmap(
                 imageLayeredInstance.getWidth(), imageLayeredInstance.getHeight(), Pixmap.Format.RGBA8888),
-                ImageSetting.IMAGE_LAYER_NAME + imageLayerStackStruct.getNextLayerNumber(), 1f, true);
-        imageLayerStackStruct.setActiveLayer(imageLayerStackStruct.getLayerCount() - 1);
+                ImageSetting.IMAGE_LAYER_NAME + imageLayerStackInstance.getNextLayerNumber(), 1f, true);
+        imageLayerStackInstance.setActiveLayer(imageLayerStackInstance.getLayerCount() - 1);
         changed(imageLayeredInstance);
 
         return true;
@@ -113,14 +113,14 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean removeLayer(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
-        int layerIndex = imageLayerStackStruct.getActiveLayer();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
+        int layerIndex = imageLayerStackInstance.getActiveLayer();
 
-        if (imageLayerStackStruct.getLayerCount() <= 1)
+        if (imageLayerStackInstance.getLayerCount() <= 1)
             return false;
 
-        closeDocument(imageLayeredInstance, imageLayerStackStruct.removeLayer(layerIndex));
-        imageLayerStackStruct.setActiveLayer(Math.max(0, layerIndex - 1));
+        closeDocument(imageLayeredInstance, imageLayerStackInstance.removeLayer(layerIndex));
+        imageLayerStackInstance.setActiveLayer(Math.max(0, layerIndex - 1));
         changed(imageLayeredInstance);
 
         return true;
@@ -128,14 +128,14 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean moveLayer(ImageLayeredInstance imageLayeredInstance, int direction) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
-        int layerIndex = imageLayerStackStruct.getActiveLayer();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
+        int layerIndex = imageLayerStackInstance.getActiveLayer();
         int targetIndex = layerIndex + direction;
 
-        if (targetIndex < 0 || targetIndex >= imageLayerStackStruct.getLayerCount())
+        if (targetIndex < 0 || targetIndex >= imageLayerStackInstance.getLayerCount())
             return false;
 
-        imageLayerStackStruct.moveLayer(layerIndex, targetIndex);
+        imageLayerStackInstance.moveLayer(layerIndex, targetIndex);
         changed(imageLayeredInstance);
 
         return true;
@@ -153,12 +153,12 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean toggleLayerVisible(ImageLayeredInstance imageLayeredInstance, int layerIndex) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        if (layerIndex < 0 || layerIndex >= imageLayerStackStruct.getLayerCount())
+        if (layerIndex < 0 || layerIndex >= imageLayerStackInstance.getLayerCount())
             return false;
 
-        imageLayerStackStruct.setLayerVisible(layerIndex, !imageLayerStackStruct.isLayerVisible(layerIndex));
+        imageLayerStackInstance.setLayerVisible(layerIndex, !imageLayerStackInstance.isLayerVisible(layerIndex));
         changed(imageLayeredInstance);
 
         return true;
@@ -166,26 +166,26 @@ class ImageLayeredBranch extends BranchPackage {
 
     void setOpacity(ImageLayeredInstance imageLayeredInstance, float opacity) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        imageLayerStackStruct.setOpacity(imageLayerStackStruct.getActiveLayer(), Math.clamp(opacity, 0f, 1f));
+        imageLayerStackInstance.setOpacity(imageLayerStackInstance.getActiveLayer(), Math.clamp(opacity, 0f, 1f));
         changed(imageLayeredInstance);
     }
 
     void renameLayer(ImageLayeredInstance imageLayeredInstance, String layerName) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        imageLayerStackStruct.setLayerName(imageLayerStackStruct.getActiveLayer(), layerName.strip());
-        imageLayerStackStruct.markLayersChanged(true);
+        imageLayerStackInstance.setLayerName(imageLayerStackInstance.getActiveLayer(), layerName.strip());
+        imageLayerStackInstance.markLayersChanged(true);
     }
 
     int findLayer(ImageLayeredInstance imageLayeredInstance, String documentName) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
-            if (imageLayerStackStruct.getLayer(i).getImageName().equals(documentName))
+        for (int i = 0; i < imageLayerStackInstance.getLayerCount(); i++)
+            if (imageLayerStackInstance.getLayer(i).getImageName().equals(documentName))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -201,12 +201,12 @@ class ImageLayeredBranch extends BranchPackage {
 
     void markSaved(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
-            imageLayerStackStruct.getLayer(i).markSaved();
+        for (int i = 0; i < imageLayerStackInstance.getLayerCount(); i++)
+            imageLayerStackInstance.getLayer(i).markSaved();
 
-        imageLayerStackStruct.markLayersChanged(false);
+        imageLayerStackInstance.markLayersChanged(false);
     }
 
     // History \\
@@ -259,10 +259,10 @@ class ImageLayeredBranch extends BranchPackage {
 
     void closeLayers(ImageLayeredInstance imageLayeredInstance) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
 
-        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++)
-            imageManager.closeImage(imageLayerStackStruct.getLayer(i).getImageName());
+        for (int i = 0; i < imageLayerStackInstance.getLayerCount(); i++)
+            imageManager.closeImage(imageLayerStackInstance.getLayer(i).getImageName());
 
         if (imageLayeredInstance.getComposite() != null)
             imageManager.closeImage(imageLayeredInstance.getComposite().getImageName());
@@ -280,7 +280,7 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean readLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
         ArpgArrayStruct layerArray = ArpgUtility.validateArray(arpg, ImageSetting.IMAGE_FILE_KEY_LAYERS);
 
         for (int i = 0; i < layerArray.size(); i++) {
@@ -300,17 +300,17 @@ class ImageLayeredBranch extends BranchPackage {
                     ArpgUtility.validateBoolean(layerArpg, ImageSetting.IMAGE_FILE_KEY_VISIBLE));
         }
 
-        if (imageLayerStackStruct.getLayerCount() == 0)
+        if (imageLayerStackInstance.getLayerCount() == 0)
             return false;
 
-        imageLayerStackStruct.setActiveLayer(Math.clamp(
+        imageLayerStackInstance.setActiveLayer(Math.clamp(
                 ArpgUtility.getInt(arpg, ImageSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, 0),
                 0,
-                imageLayerStackStruct.getLayerCount() - 1));
-        imageLayerStackStruct.setNextLayerNumber(Math.max(
-                imageLayerStackStruct.getNextLayerNumber(),
+                imageLayerStackInstance.getLayerCount() - 1));
+        imageLayerStackInstance.setNextLayerNumber(Math.max(
+                imageLayerStackInstance.getNextLayerNumber(),
                 ArpgUtility.getInt(
-                        arpg, ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber())));
+                        arpg, ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackInstance.getNextLayerNumber())));
 
         return true;
     }
@@ -334,25 +334,25 @@ class ImageLayeredBranch extends BranchPackage {
 
     boolean writeLayers(ImageLayeredInstance imageLayeredInstance, ArpgObjectStruct arpg) {
 
-        ImageLayerStackStruct imageLayerStackStruct = imageLayeredInstance.getStack();
+        ImageLayerStackInstance imageLayerStackInstance = imageLayeredInstance.getStack();
         ArpgArrayStruct layerArray = new ArpgArrayStruct();
 
         arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_WIDTH, imageLayeredInstance.getWidth());
         arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_HEIGHT, imageLayeredInstance.getHeight());
-        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, imageLayerStackStruct.getActiveLayer());
-        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackStruct.getNextLayerNumber());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_ACTIVE_LAYER, imageLayerStackInstance.getActiveLayer());
+        arpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NEXT_LAYER, imageLayerStackInstance.getNextLayerNumber());
 
-        for (int i = 0; i < imageLayerStackStruct.getLayerCount(); i++) {
+        for (int i = 0; i < imageLayerStackInstance.getLayerCount(); i++) {
 
             ArpgObjectStruct layerArpg = new ArpgObjectStruct();
-            byte[] pixels = imageManager.encodeImage(imageLayerStackStruct.getLayer(i).getPixmap());
+            byte[] pixels = imageManager.encodeImage(imageLayerStackInstance.getLayer(i).getPixmap());
 
             if (pixels == null)
                 return false;
 
-            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NAME, imageLayerStackStruct.getLayerName(i));
-            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_OPACITY, imageLayerStackStruct.getOpacity(i));
-            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_VISIBLE, imageLayerStackStruct.isLayerVisible(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_NAME, imageLayerStackInstance.getLayerName(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_OPACITY, imageLayerStackInstance.getOpacity(i));
+            layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_VISIBLE, imageLayerStackInstance.isLayerVisible(i));
             layerArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_PIXELS, pixels);
             layerArray.add(layerArpg);
         }

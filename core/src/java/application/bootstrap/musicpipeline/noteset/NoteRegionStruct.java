@@ -6,12 +6,10 @@ import engine.root.StructPackage;
 public class NoteRegionStruct extends StructPackage {
 
     /*
-     * One region of a note set: the sample that plays for a range of pitches
-     * and velocities, the pitch it was recorded at, which turn of its round
-     * robin it takes, how far it is tuned in cents, how loud it plays in
-     * decibels (kept as the gain it scales by) and how it loops. The sample is
-     * named here and its sound ID resolved the first time the note set plays,
-     * when its samples load; everything else is fixed once built.
+     * One region of a note set: the sample that plays for a range of pitches and velocities, the pitch it was recorded
+     * at, which turn of its round robin it takes, how far it is tuned in cents, how loud it plays in decibels (kept as
+     * the gain it scales by) and how it loops. The sample is named here and its sound ID resolved the first time the
+     * note set plays, when its samples load; everything else is fixed once built.
      */
 
     // Sample
@@ -75,14 +73,12 @@ public class NoteRegionStruct extends StructPackage {
 
     // Sample \\
 
-    // The sample's sound ID, resolved once when the note set's samples are asked for
     public void resolveSound(int soundID) {
         this.soundID = soundID;
     }
 
     // Match \\
 
-    // Whether the region sounds for a velocity on the given turn of its round robin
     public boolean matches(int velocity, int roundRobinTurn) {
         return velocity >= velocityLow
                 && velocity <= velocityHigh

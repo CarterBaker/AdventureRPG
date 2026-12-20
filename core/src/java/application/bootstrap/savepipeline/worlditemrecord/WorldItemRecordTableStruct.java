@@ -7,9 +7,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class WorldItemRecordTableStruct extends StructPackage {
 
     /*
-     * Every item a player changed in one world, by its chunk in canonical
-     * axes, and whether anything changed since the table was last written.
-     * Guarded by the branch that holds it.
+     * Every item a player changed in one world, by its chunk in canonical axes, and whether anything changed since the
+     * table was last written. Guarded by the branch that holds it.
      */
 
     // Records
@@ -26,28 +25,28 @@ public class WorldItemRecordTableStruct extends StructPackage {
 
     // Management \\
 
-    public void add(WorldItemRecordStruct record) {
+    public void add(WorldItemRecordStruct worldItemRecordStruct) {
 
-        ObjectArrayList<WorldItemRecordStruct> records = chunk2Records.get(record.getChunkCoordinate());
+        ObjectArrayList<WorldItemRecordStruct> records = chunk2Records.get(worldItemRecordStruct.getChunkCoordinate());
 
         if (records == null) {
             records = new ObjectArrayList<>();
-            chunk2Records.put(record.getChunkCoordinate(), records);
+            chunk2Records.put(worldItemRecordStruct.getChunkCoordinate(), records);
         }
 
-        records.add(record);
+        records.add(worldItemRecordStruct);
         this.dirty = true;
     }
 
-    public void remove(WorldItemRecordStruct record) {
+    public void remove(WorldItemRecordStruct worldItemRecordStruct) {
 
-        ObjectArrayList<WorldItemRecordStruct> records = chunk2Records.get(record.getChunkCoordinate());
+        ObjectArrayList<WorldItemRecordStruct> records = chunk2Records.get(worldItemRecordStruct.getChunkCoordinate());
 
-        if (records == null || !records.remove(record))
+        if (records == null || !records.remove(worldItemRecordStruct))
             return;
 
         if (records.isEmpty())
-            chunk2Records.remove(record.getChunkCoordinate());
+            chunk2Records.remove(worldItemRecordStruct.getChunkCoordinate());
 
         this.dirty = true;
     }
@@ -62,7 +61,6 @@ public class WorldItemRecordTableStruct extends StructPackage {
 
     // Accessible \\
 
-    // The record kept of an item at a place in a chunk, of a kind, none when none is
     public WorldItemRecordStruct find(
             long chunkCoordinate,
             long packedPosition,
@@ -81,7 +79,6 @@ public class WorldItemRecordTableStruct extends StructPackage {
         return null;
     }
 
-    // Every record of a chunk, none when it has none
     public ObjectArrayList<WorldItemRecordStruct> getRecords(long chunkCoordinate) {
         return chunk2Records.get(chunkCoordinate);
     }

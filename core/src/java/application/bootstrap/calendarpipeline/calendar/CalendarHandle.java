@@ -78,14 +78,6 @@ public class CalendarHandle extends HandlePackage {
 
     // Star \\
 
-    public float getStarDistance() {
-        return calendarData.getStar().getDistance();
-    }
-
-    public float getStarLuminosity() {
-        return calendarData.getStar().getLuminosity();
-    }
-
     public float getStarEccentricity() {
         return calendarData.getStar().getEccentricity();
     }
@@ -159,10 +151,6 @@ public class CalendarHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public CalendarData getCalendarData() {
-        return calendarData;
-    }
 
     public String getCalendarName() {
         return calendarData.getCalendarName();

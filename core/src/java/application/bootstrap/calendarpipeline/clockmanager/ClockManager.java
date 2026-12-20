@@ -6,6 +6,7 @@ import application.bootstrap.calendarpipeline.calendarmanager.CalendarManager;
 import application.bootstrap.calendarpipeline.clock.ClockData;
 import application.bootstrap.calendarpipeline.clock.ClockHandle;
 import application.bootstrap.calendarpipeline.clock.ClockInstance;
+import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.savepipeline.savemanager.SaveManager;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -137,7 +138,7 @@ public class ClockManager extends ManagerPackage {
 
         long epoch = saveManager.getWorldEpoch(worldHandle);
 
-        clockHandle.setWorldEpochStart(epoch != EngineSetting.WORLD_EPOCH_NONE ? epoch : internal.getTime());
+        clockHandle.setWorldEpochStart(epoch != SaveSetting.WORLD_EPOCH_NONE ? epoch : internal.getTime());
         clockHandle.setCalendarHandle(calendarHandle);
 
         currentTrackerBranch.assignData(calendarHandle, clockHandle);
@@ -272,12 +273,6 @@ public class ClockManager extends ManagerPackage {
         return !pausingWindowIDs.isEmpty();
     }
 
-    // World Switch \\
-
-    public void switchWorld(WorldHandle worldHandle) {
-        wireData(worldHandle);
-    }
-
     // Location Clocks \\
 
     public ClockInstance createClockInstance() {
@@ -293,10 +288,6 @@ public class ClockManager extends ManagerPackage {
 
     public double getCalendarDay() {
         return clockHandle.getTotalDaysWithOffset() + clockHandle.getDayProgress();
-    }
-
-    public long getStartCalendarDay() {
-        return dayTrackerBranch.getStartDayOffset();
     }
 
     public int getDaysPerYear() {
@@ -360,13 +351,5 @@ public class ClockManager extends ManagerPackage {
 
     public float getDayLengthForYearProgress(double yearProgress) {
         return calendarHandle.getDayLengthForYearProgress(yearProgress);
-    }
-
-    public ClockInstance getPrimaryLocationTime() {
-
-        if (!worldStreamManager.hasGrids())
-            return clockInstance;
-
-        return worldStreamManager.getGrids().get(0).getClockInstance();
     }
 }

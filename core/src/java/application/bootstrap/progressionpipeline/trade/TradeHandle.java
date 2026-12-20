@@ -23,10 +23,6 @@ public class TradeHandle extends HandlePackage {
 
     // Accessible \\
 
-    public TradeData getTradeData() {
-        return tradeData;
-    }
-
     public String getTradeName() {
         return tradeData.getTradeName();
     }

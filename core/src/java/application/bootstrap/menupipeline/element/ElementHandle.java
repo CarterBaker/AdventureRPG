@@ -1,20 +1,14 @@
 package application.bootstrap.menupipeline.element;
 
 import application.bootstrap.menupipeline.menu.MenuNodeStruct;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.StackDirection;
-import application.bootstrap.menupipeline.util.TextAlign;
 import engine.root.HandlePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ElementHandle extends HandlePackage {
 
     /*
-     * Persistent template for one UI element: its default child tree, the four
-     * state blocks (hover enter, hover, hover exit, click) and its drag
-     * callback. Instances are cloned from it when a menu opens.
+     * Persistent template for one UI element: its default child tree, the four state blocks (hover enter, hover, hover
+     * exit, click) and its drag callback. Instances are cloned from it when a menu opens.
      */
 
     // Data
@@ -24,24 +18,27 @@ public class ElementHandle extends HandlePackage {
     private ObjectArrayList<MenuNodeStruct> children;
 
     // States
-    private ElementStateStruct hoverEnterState;
-    private ElementStateStruct hoverState;
-    private ElementStateStruct hoverExitState;
-    private ElementStateStruct clickState;
+    private ElementStateStruct hoverEnterElementStateStruct;
+    private ElementStateStruct hoverElementStateStruct;
+    private ElementStateStruct hoverExitElementStateStruct;
+    private ElementStateStruct clickElementStateStruct;
+
+    // Constructor \\
 
     public void constructor(
             ElementData elementData,
             ObjectArrayList<MenuNodeStruct> children,
-            ElementStateStruct hoverEnterState,
-            ElementStateStruct hoverState,
-            ElementStateStruct hoverExitState,
-            ElementStateStruct clickState) {
+            ElementStateStruct hoverEnterElementStateStruct,
+            ElementStateStruct hoverElementStateStruct,
+            ElementStateStruct hoverExitElementStateStruct,
+            ElementStateStruct clickElementStateStruct) {
+
         this.elementData = elementData;
         this.children = children;
-        this.hoverEnterState = hoverEnterState;
-        this.hoverState = hoverState;
-        this.hoverExitState = hoverExitState;
-        this.clickState = clickState;
+        this.hoverEnterElementStateStruct = hoverEnterElementStateStruct;
+        this.hoverElementStateStruct = hoverElementStateStruct;
+        this.hoverExitElementStateStruct = hoverExitElementStateStruct;
+        this.clickElementStateStruct = clickElementStateStruct;
     }
 
     // Accessible \\
@@ -55,40 +52,32 @@ public class ElementHandle extends HandlePackage {
     }
 
     public ElementStateStruct getHoverEnterState() {
-        return hoverEnterState;
+        return hoverEnterElementStateStruct;
     }
 
     public boolean hasHoverEnterState() {
-        return hoverEnterState != null;
+        return hoverEnterElementStateStruct != null;
     }
 
     public ElementStateStruct getHoverState() {
-        return hoverState;
-    }
-
-    public boolean hasHoverState() {
-        return hoverState != null;
+        return hoverElementStateStruct;
     }
 
     public ElementStateStruct getHoverExitState() {
-        return hoverExitState;
-    }
-
-    public boolean hasHoverExitState() {
-        return hoverExitState != null;
+        return hoverExitElementStateStruct;
     }
 
     public ElementStateStruct getClickState() {
-        return clickState;
+        return clickElementStateStruct;
     }
 
     public boolean hasClickState() {
-        return clickState != null;
+        return clickElementStateStruct != null;
     }
 
     public boolean isHoverable() {
-        return hoverEnterState != null || hoverState != null
-                || hoverExitState != null || elementData.hasOnDrag()
+        return hoverEnterElementStateStruct != null || hoverElementStateStruct != null
+                || hoverExitElementStateStruct != null || elementData.hasOnDrag()
                 || elementData.hasHoverColor();
     }
 

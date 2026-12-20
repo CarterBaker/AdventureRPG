@@ -25,21 +25,18 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class MenuManager extends ManagerPackage {
 
     /*
-     * Owns the menu palette and the menu lifecycle. Open menus live per window
-     * in its MenuListHandle. Input routes through ElementHitSystem; opening and
-     * closing lock_input menus releases and reclaims cursor capture on the
-     * focused window. openMenuWindow() and closeMenuWindow() are the single
-     * pair for menus that live in their own logical window, and a window
-     * leaving the engine closes every menu it still shows through
-     * releaseWindow(). setMenusWithheld() is the one switch that withholds a
-     * window's menus, open but neither drawn nor hit, while something else
-     * shows in their place.
+     * Owns the menu palette and the menu lifecycle. Open menus live per window in its MenuListHandle. Input routes
+     * through ElementHitSystem; opening and closing lock_input menus releases and reclaims cursor capture on the
+     * focused window. openMenuWindow() and closeMenuWindow() are the single pair for menus that live in their own
+     * logical window, and a window leaving the engine closes every menu it still shows through releaseWindow().
+     * setMenusWithheld() is the one switch that withholds a window's menus, open but neither drawn nor hit, while
+     * something else shows in their place.
      */
 
     // Internal
     private ElementSystem elementSystem;
-    private MenuRenderSystem renderSystem;
-    private ElementHitSystem hitSystem;
+    private MenuRenderSystem menuRenderSystem;
+    private ElementHitSystem elementHitSystem;
     private WindowManager windowManager;
     private InputManager inputManager;
     private FBOManager fboManager;
@@ -48,8 +45,6 @@ public class MenuManager extends ManagerPackage {
     // Palette
     private Object2IntOpenHashMap<String> menuName2MenuID;
     private ObjectArrayList<MenuHandle> menuID2MenuHandle;
-
-    // Deferred close — scratch buffer only, not the source of truth for open state
     private ObjectArrayList<MenuInstance> pendingCloseMenus;
 
     // FBO routing
@@ -59,6 +54,7 @@ public class MenuManager extends ManagerPackage {
 
     @Override
     protected void create() {
+
         this.menuName2MenuID = RegistryUtility.createNameIndex();
         this.menuID2MenuHandle = RegistryUtility.createPalette();
         this.pendingCloseMenus = new ObjectArrayList<>();
@@ -68,9 +64,10 @@ public class MenuManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.elementSystem = get(ElementSystem.class);
-        this.renderSystem = get(MenuRenderSystem.class);
-        this.hitSystem = get(ElementHitSystem.class);
+        this.menuRenderSystem = get(MenuRenderSystem.class);
+        this.elementHitSystem = get(ElementHitSystem.class);
         this.windowManager = get(WindowManager.class);
         this.inputManager = get(InputManager.class);
         this.fboManager = get(FBOManager.class);
@@ -82,33 +79,43 @@ public class MenuManager extends ManagerPackage {
 
         flushPendingClosedMenus();
 
-        // Render — all windows, regardless of hover state
         ObjectArrayList<WindowInstance> windows = windowManager.getWindows();
         int windowCount = windows.size();
 
         for (int i = 0; i < windowCount; i++) {
-            WindowInstance window = windows.get(i);
-            MenuListHandle menuList = window.getMenuListHandle();
-            if (menuList.isEmpty() || menuList.isWithheld())
+            WindowInstance windowInstance = windows.get(i);
+            MenuListHandle menuListHandle = windowInstance.getMenuListHandle();
+
+            if (menuListHandle.isEmpty() || menuListHandle.isWithheld())
                 continue;
-            FBOInstance menuTargetFbo = window2MenuTargetFbo.get(window);
-            if (menuTargetFbo == null)
+
+            FBOInstance menuTargetFboFBOInstance = window2MenuTargetFbo.get(windowInstance);
+
+            if (menuTargetFboFBOInstance == null)
                 continue;
-            ObjectArrayList<MenuInstance> menus = menuList.getMenus();
+
+            ObjectArrayList<MenuInstance> menus = menuListHandle.getMenus();
             int menuCount = menus.size();
+
             for (int j = 0; j < menuCount; j++) {
-                MenuInstance menu = menus.get(j);
-                menu.advance(internal.getDeltaTime());
-                renderSystem.renderMenu(menu, menuTargetFbo, RuntimeSetting.LAYER_UI);
+                MenuInstance menuInstance = menus.get(j);
+
+                menuInstance.advance(internal.getDeltaTime());
+                menuRenderSystem.renderMenu(menuInstance, menuTargetFboFBOInstance, RuntimeSetting.LAYER_UI);
             }
         }
 
-        // Input — ordered list of all hovered windows, highest priority first.
-        // ElementHitSystem iterates the list and dispatches to the first hit.
         ObjectArrayList<WindowInstance> hoveredWindows = windowManager.getHoveredWindows();
 
-        hitSystem.clearHoverIfWindowChanged(hoveredWindows);
-        hitSystem.updateRaycast(hoveredWindows);
+        elementHitSystem.clearHoverIfWindowChanged(hoveredWindows);
+        elementHitSystem.updateRaycast(hoveredWindows);
+    }
+
+    // Management \\
+
+    void addMenu(String menuName, MenuHandle menuHandle) {
+        RegistryUtility.registerHandle(
+                menuName2MenuID, menuID2MenuHandle, menuName, menuHandle, EngineSetting.REGISTRY_INT_ID_COUNT);
     }
 
     // Deferred Menu Close \\
@@ -119,14 +126,15 @@ public class MenuManager extends ManagerPackage {
             return;
 
         for (int i = 0; i < pendingCloseMenus.size(); i++) {
-            MenuInstance instance = pendingCloseMenus.get(i);
-            WindowInstance window = instance.getWindow();
-            elementSystem.releaseInstances(instance.getElements());
-            window.getMenuListHandle().remove(instance);
+            MenuInstance menuInstance = pendingCloseMenus.get(i);
+            WindowInstance windowInstance = menuInstance.getWindow();
 
-            if (!window.getMenuListHandle().isInputLocked()
-                    && window == windowManager.getFocusedWindow())
-                inputManager.captureCursor(true, window);
+            elementSystem.releaseInstances(menuInstance.getElements());
+            windowInstance.getMenuListHandle().remove(menuInstance);
+
+            if (!windowInstance.getMenuListHandle().isInputLocked()
+                    && windowInstance == windowManager.getFocusedWindow())
+                inputManager.captureCursor(true, windowInstance);
         }
 
         pendingCloseMenus.clear();
@@ -135,74 +143,123 @@ public class MenuManager extends ManagerPackage {
     // Runtime Injection \\
 
     public ElementInstance inject(
-            MenuInstance menu,
+            MenuInstance menuInstance,
             int entryPoint,
             String masterKey,
             Consumer<ElementInstance> customizer) {
 
-        ElementInstance instance = createInjected(masterKey, customizer);
+        ElementInstance elementInstance = createInjected(masterKey, customizer);
 
-        menu.addToEntryPoint(entryPoint, instance);
-        return instance;
+        menuInstance.addToEntryPoint(entryPoint, elementInstance);
+
+        return elementInstance;
     }
 
-    public ElementInstance inject(MenuInstance menu, int entryPoint, String masterKey) {
-        return inject(menu, entryPoint, masterKey, null);
+    public ElementInstance inject(MenuInstance menuInstance, int entryPoint, String masterKey) {
+        return inject(menuInstance, entryPoint, masterKey, null);
     }
 
     public ElementInstance inject(
-            ElementInstance container,
+            ElementInstance containerElementInstance,
             String masterKey,
             Consumer<ElementInstance> customizer) {
 
-        ElementInstance instance = createInjected(masterKey, customizer);
+        ElementInstance elementInstance = createInjected(masterKey, customizer);
 
-        container.addChild(instance);
-        return instance;
+        containerElementInstance.addChild(elementInstance);
+
+        return elementInstance;
     }
 
     private ElementInstance createInjected(String masterKey, Consumer<ElementInstance> customizer) {
 
-        ElementHandle master = elementSystem.getMaster(masterKey);
+        ElementHandle masterElementHandle = elementSystem.getMaster(masterKey);
 
-        if (master == null)
+        if (masterElementHandle == null)
             throwException("inject failed — master not found: '" + masterKey + "'");
 
-        ElementInstance instance = elementSystem.createDetachedInstance(
-                new MenuNodeStruct(master, master.getChildren()));
+        ElementInstance elementInstance = elementSystem.createDetachedInstance(
+                new MenuNodeStruct(masterElementHandle, masterElementHandle.getChildren()));
 
         if (customizer != null)
-            customizer.accept(instance);
+            customizer.accept(elementInstance);
 
-        return instance;
+        return elementInstance;
     }
 
-    public void eject(MenuInstance menu, int entryPoint, ElementInstance instance) {
-        elementSystem.releaseInstance(instance);
-        menu.removeFromEntryPoint(entryPoint, instance);
+    public void eject(MenuInstance menuInstance, int entryPoint, ElementInstance elementInstance) {
+
+        elementSystem.releaseInstance(elementInstance);
+        menuInstance.removeFromEntryPoint(entryPoint, elementInstance);
     }
 
-    public void eject(ElementInstance container, ElementInstance instance) {
-        elementSystem.releaseInstance(instance);
-        container.removeChild(instance);
+    public void eject(ElementInstance containerElementInstance, ElementInstance elementInstance) {
+
+        elementSystem.releaseInstance(elementInstance);
+        containerElementInstance.removeChild(elementInstance);
     }
 
-    public void ejectAll(MenuInstance menu, int entryPoint) {
+    public void ejectAll(MenuInstance menuInstance, int entryPoint) {
 
-        ElementInstance container = menu.getEntryPoint(entryPoint);
+        ElementInstance containerElementInstance = menuInstance.getEntryPoint(entryPoint);
 
-        if (container == null)
+        if (containerElementInstance == null)
             return;
 
-        while (!container.getChildren().isEmpty())
-            eject(menu, entryPoint, container.getChildren().get(0));
+        while (!containerElementInstance.getChildren().isEmpty())
+            eject(menuInstance, entryPoint, containerElementInstance.getChildren().get(0));
     }
 
-    // Management \\
+    // Menu Windows \\
 
-    void addMenu(String menuName, MenuHandle menuHandle) {
-        RegistryUtility.registerHandle(
-                menuName2MenuID, menuID2MenuHandle, menuName, menuHandle, EngineSetting.REGISTRY_INT_ID_COUNT);
+    public MenuInstance openMenuWindow(String menuName, WindowInstance osWindowInstance) {
+
+        WindowInstance windowInstance = windowManager.createLogicalWindow(menuName, osWindowInstance);
+
+        windowInstance.setCaptureEligible(false);
+        windowInstance.setFocusIndependent(true);
+        windowManager.bringToFront(windowInstance);
+
+        setMenuTargetFbo(windowInstance, fboManager.cloneFbo(RuntimeSetting.FBO_UI, windowInstance));
+        windowInstance.place(0, 0, osWindowInstance.getWidth(), osWindowInstance.getHeight());
+
+        return openMenu(menuName, windowInstance);
+    }
+
+    public void closeMenuWindow(MenuInstance menuInstance) {
+
+        if (menuInstance == null)
+            return;
+
+        menuInstance.getWindow().dispose();
+    }
+
+    public void releaseWindow(WindowInstance windowInstance) {
+
+        ObjectArrayList<MenuInstance> menus = windowInstance.getMenuListHandle().getMenus();
+
+        for (int i = 0; i < menus.size(); i++)
+            closeMenu(menus.get(i));
+
+        menuRenderSystem.releaseWindow(windowInstance);
+        setMenuTargetFbo(windowInstance, null);
+    }
+
+    public void request(String menuName) {
+        ((MenuLoader) internalLoader).request(menuName);
+    }
+
+    public void setMenuTargetFbo(WindowInstance windowInstance, FBOInstance menuTargetFboFBOInstance) {
+
+        if (windowInstance == null)
+            return;
+
+        if (menuTargetFboFBOInstance == null) {
+            window2MenuTargetFbo.remove(windowInstance);
+            return;
+        }
+
+        window2MenuTargetFbo.put(windowInstance, menuTargetFboFBOInstance);
     }
 
     // Accessible \\
@@ -212,119 +269,65 @@ public class MenuManager extends ManagerPackage {
     }
 
     public int getMenuIDFromMenuName(String menuName) {
+
         if (!hasMenu(menuName))
             request(menuName);
+
         return menuName2MenuID.getInt(menuName);
     }
 
     public MenuHandle getMenuHandleFromMenuID(int menuID) {
-        MenuHandle handle = RegistryUtility.getHandle(menuID2MenuHandle, menuID);
-        if (handle == null)
+
+        MenuHandle menuHandle = RegistryUtility.getHandle(menuID2MenuHandle, menuID);
+
+        if (menuHandle == null)
             throwException("Menu ID not found: " + menuID);
-        return handle;
+
+        return menuHandle;
     }
 
     public MenuHandle getMenuHandleFromMenuName(String menuName) {
         return getMenuHandleFromMenuID(getMenuIDFromMenuName(menuName));
     }
 
-    public MenuInstance openMenu(String menuName, WindowInstance window) {
+    public MenuInstance openMenu(String menuName, WindowInstance windowInstance) {
 
-        MenuHandle handle = getMenuHandleFromMenuName(menuName);
+        MenuHandle menuHandle = getMenuHandleFromMenuName(menuName);
         MenuInstance[] holder = { null };
 
         ObjectArrayList<ElementInstance> liveElements = elementSystem.createInstances(
-                handle.getNodes(), () -> holder[0]);
+                menuHandle.getNodes(), () -> holder[0]);
 
-        MenuInstance instance = create(MenuInstance.class);
-        instance.constructor(handle.getMenuData(), liveElements, window);
-        holder[0] = instance;
+        MenuInstance menuInstance = create(MenuInstance.class);
 
-        window.getMenuListHandle().add(instance);
-        soundCueManager.playCue(handle.getMenuData().getOpenCueID());
+        menuInstance.constructor(menuHandle.getMenuData(), liveElements, windowInstance);
+        holder[0] = menuInstance;
 
-        if (window.getMenuListHandle().isInputLocked()
-                && window == windowManager.getFocusedWindow())
-            inputManager.captureCursor(false, window);
+        windowInstance.getMenuListHandle().add(menuInstance);
+        soundCueManager.playCue(menuHandle.getMenuData().getOpenCueID());
 
-        return instance;
+        if (windowInstance.getMenuListHandle().isInputLocked()
+                && windowInstance == windowManager.getFocusedWindow())
+            inputManager.captureCursor(false, windowInstance);
+
+        return menuInstance;
     }
 
-    public MenuInstance closeMenu(MenuInstance instance) {
+    public MenuInstance closeMenu(MenuInstance menuInstance) {
 
-        if (instance == null)
+        if (menuInstance == null)
             return null;
 
-        instance.hide();
-        soundCueManager.playCue(instance.getMenuData().getCloseCueID());
+        menuInstance.hide();
+        soundCueManager.playCue(menuInstance.getMenuData().getCloseCueID());
 
-        if (!pendingCloseMenus.contains(instance))
-            pendingCloseMenus.add(instance);
+        if (!pendingCloseMenus.contains(menuInstance))
+            pendingCloseMenus.add(menuInstance);
 
-        if (!instance.getWindow().getMenuListHandle().isRaycastLocked())
-            hitSystem.resetPressed();
+        if (!menuInstance.getWindow().getMenuListHandle().isRaycastLocked())
+            elementHitSystem.resetPressed();
 
         return null;
     }
 
-    // Menu Windows \\
-
-    public MenuInstance openMenuWindow(String menuName, WindowInstance osWindow) {
-
-        WindowInstance window = windowManager.createLogicalWindow(menuName, osWindow);
-        window.setCaptureEligible(false);
-        window.setFocusIndependent(true);
-        windowManager.bringToFront(window);
-
-        setMenuTargetFbo(window, fboManager.cloneFbo(RuntimeSetting.FBO_UI, window));
-        window.place(0, 0, osWindow.getWidth(), osWindow.getHeight());
-
-        return openMenu(menuName, window);
-    }
-
-    public void closeMenuWindow(MenuInstance instance) {
-
-        if (instance == null)
-            return;
-
-        instance.getWindow().dispose();
-    }
-
-    // The window's menus stay open but are neither drawn nor hit while withheld
-    public void setMenusWithheld(WindowInstance window, boolean withheld) {
-        window.getMenuListHandle().setWithheld(withheld);
-    }
-
-    public void releaseWindow(WindowInstance window) {
-
-        ObjectArrayList<MenuInstance> menus = window.getMenuListHandle().getMenus();
-
-        for (int i = 0; i < menus.size(); i++)
-            closeMenu(menus.get(i));
-
-        renderSystem.releaseWindow(window);
-        setMenuTargetFbo(window, null);
-    }
-
-    public ObjectArrayList<MenuInstance> getActiveMenus(WindowInstance window) {
-        return window.getMenuListHandle().getMenus();
-    }
-
-    public boolean isMenuOpen(WindowInstance window) {
-        return window.getMenuListHandle().isOpen();
-    }
-
-    public void request(String menuName) {
-        ((MenuLoader) internalLoader).request(menuName);
-    }
-
-    public void setMenuTargetFbo(WindowInstance window, FBOInstance menuTargetFbo) {
-        if (window == null)
-            return;
-        if (menuTargetFbo == null) {
-            window2MenuTargetFbo.remove(window);
-            return;
-        }
-        window2MenuTargetFbo.put(window, menuTargetFbo);
-    }
 }

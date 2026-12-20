@@ -7,6 +7,7 @@ import application.bootstrap.entitypipeline.inventory.EquipmentSlot;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedDetail;
 import editor.bootstrap.charactereditorpipeline.characterdocument.CharacterDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorColor;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
@@ -46,7 +47,7 @@ class CharacterEditBranch extends BranchPackage {
             return;
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_RACES,
+                InfoSetting.INFO_SCHEMA_RACES,
                 document.getRaceName(),
                 document.getRaceName(),
                 editor);
@@ -66,7 +67,7 @@ class CharacterEditBranch extends BranchPackage {
 
     // A copy of every field, in order, as a new race beside the source
     void copyTemplate(ArpgObjectStruct sourceArpg, String raceName) {
-        infoManager.createDocument(EditorSetting.INFO_SCHEMA_RACES, raceName, root -> {
+        infoManager.createDocument(InfoSetting.INFO_SCHEMA_RACES, raceName, root -> {
 
             ObjectArrayList<String> defaultKeys = new ObjectArrayList<>(root.keySet());
 

@@ -1,6 +1,5 @@
 package application.bootstrap.geometrypipeline.vbomanager;
 
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import application.bootstrap.geometrypipeline.vbo.VBOData;
 import application.bootstrap.geometrypipeline.vbo.VBOHandle;
@@ -22,9 +21,6 @@ public class VBOManager extends ManagerPackage {
      * callers.
      */
 
-    // Internal
-    private MeshManager meshManager;
-
     // Palette
     private Object2IntOpenHashMap<String> vboName2VBOID;
     private ObjectArrayList<VBOHandle> vboID2VBOHandle;
@@ -43,7 +39,6 @@ public class VBOManager extends ManagerPackage {
     protected void get() {
 
         // Internal
-        this.meshManager = get(MeshManager.class);
     }
 
     // Management \\
@@ -115,30 +110,10 @@ public class VBOManager extends ManagerPackage {
         VBOGLSLUtility.removeVertexData(vboHandle.getVBOData());
     }
 
-    public void removeVBOInstance(VBOInstance vboInstance) {
-        VBOGLSLUtility.removeVertexData(vboInstance.getVBOData());
-    }
-
     // Accessible \\
 
     public boolean hasVBO(String vboName) {
         return getVBOHandleDirect(vboName) != null;
-    }
-
-    public short getVBOIDFromVBOName(String vboName) {
-
-        if (!hasVBO(vboName))
-            meshManager.request(vboName);
-
-        return (short) vboName2VBOID.getInt(vboName);
-    }
-
-    public VBOHandle getVBOHandleFromVBOID(short vboID) {
-        return RegistryUtility.getHandle(vboID2VBOHandle, vboID);
-    }
-
-    public VBOHandle getVBOHandleFromVBOName(String vboName) {
-        return getVBOHandleFromVBOID(getVBOIDFromVBOName(vboName));
     }
 
     public VBOHandle getVBOHandleDirect(String vboName) {

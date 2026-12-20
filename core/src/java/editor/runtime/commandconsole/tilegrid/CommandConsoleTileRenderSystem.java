@@ -13,6 +13,7 @@ import application.bootstrap.renderpipeline.render.MaskStruct;
 import application.bootstrap.renderpipeline.rendermanager.FBORenderSystem;
 import application.bootstrap.renderpipeline.rendermanager.RenderManager;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehiclePartStruct;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -20,7 +21,6 @@ import application.runtime.RuntimeSetting;
 import application.runtime.inventory.InventoryViewUtility;
 import editor.runtime.commandconsole.CommandConsoleSetting;
 import editor.runtime.commandconsole.panel.CommandConsolePanelSystem;
-import engine.root.EngineSetting;
 import engine.root.SystemPackage;
 import engine.util.mathematics.matrices.Matrix4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -90,7 +90,7 @@ public class CommandConsoleTileRenderSystem extends SystemPackage {
 
         // Resources
         this.itemMaterialID = materialManager.getMaterialIDFromMaterialName(ItemSetting.INVENTORY_ITEM_MATERIAL);
-        this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(EngineSetting.VEHICLE_MATERIAL_ICON);
+        this.vehicleMaterialID = materialManager.getMaterialIDFromMaterialName(VehicleSetting.VEHICLE_MATERIAL_ICON);
     }
 
     // Render \\

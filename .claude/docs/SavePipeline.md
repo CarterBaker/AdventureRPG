@@ -1,0 +1,61 @@
+# Save Pipeline (code guide)
+
+Where the save code lives, who owns each operation, its settings and its traps. The design (one world, many players;
+save only what players change) is in `.claude/docs/Save.md`. `.claude/CLAUDE.md` still applies in full.
+
+---
+
+## Layout
+
+- **`SavePipeline`** (`application/bootstrap/savepipeline/`) creates `SaveManager`, the one public entry point for
+  anything written to or read from `Saves/`.
+- **`savemanager/`:** `SaveManager` and its package-private branches, one to a kind of saved thing.
+
+| Class | Owns |
+|---|---|
+| `SaveManager` | The character saves and the world's: listing, writing and restoring a character, the libraries, and every call the world makes into its saves (`recordCell`, `applyEdits`, `recordItemTaken`, `applyItems`, the world's memory) |
+| `PlayerSaveBranch` | A window's player captured as a character save and written |
+| `PlayerRestoreBranch` | A character save validated whole, then applied to a window's player in place |
+| `ChunkEditBranch` | Every cell changed after generation, per world, in region files of square chunks |
+| `PlacementSaveBranch` | The structures players stood, per world |
+| `WorldItemBranch` | Every world item a player changed, per world |
+| `WorldMemoryBranch` | The world's memory file: read the first time the world is asked about, held, written with the saves |
+| `ItemArpgBranch` | The one way a real item is kept and made again (name, stack, contents) |
+| `LibrarySaveBranch` | The libraries a player keeps: ships, structures, designs |
+
+- **Data folders:** `chunkedit/` (`ChunkEditRegionStruct`, `ChunkEditStruct`), `worlditemrecord/`
+  (`WorldItemRecordStruct`, `WorldItemRecordTableStruct`, `WorldItemRecordKind`), `worldmemory/`
+  (`WorldMemoryInstance`, `BeingMemoryStruct`), `library/` (`SaveLibrary`).
+- **`util/`:** `ChunkEditCellUtility` (a chunk's cell packed into one int, the key every saved edit uses).
+
+## Settings
+
+`SaveSetting` beside `SavePipeline`, in the shader token list, one label per class in creation order; every key of a
+character save, a region file, the world items file and the world's memory is a `PLAYER_SAVE_KEY_*`,
+`WORLD_MEMORY_KEY_*`, `ITEM_ARPG_KEY_*` or `<CLASS>_KEY_*` setting (`PlayerSaveBranch` and `PlayerRestoreBranch` share
+one set). `SAVE_PATH` and the other file paths stay in `EngineSetting`.
+
+- **Chunk edits.** Every cell changed after generation, kept per world in region files of square chunks
+  (`CHUNK_EDIT_REGION_CHUNKS`).
+- **World memory.** What play changes laid over what code derives, kept once per world: the epoch the world's clock
+  counts from when none is kept, the day a being that never fell falls on, the day a possession never taken was taken
+  on, the years in which a being's regard for a character it barely knew fades by half and how many times longer the
+  strongest regard lasts, the regard either way below which it is forgotten, and the years a name a being was asked
+  to call a character by is kept once it has forgotten the character.
+
+## Structs kept
+
+`WorldMemoryStruct` became `WorldMemoryInstance`, made by `WorldMemoryBranch` (one per world, held and changed for the
+session). The rest stay Structs because the chain cannot hold them: `ChunkEditRegionStruct` and `ChunkEditStruct`
+(packed records a region file is read into and written from), `WorldItemRecordStruct` and its table (records),
+`BeingMemoryStruct` (one being's entry inside the world's memory).
+
+## Traps
+
+- **Nothing else writes under `Saves/`.** A new kind of saved state is a branch here and a `SaveManager` method, kept
+  with its day (`Save.md`).
+- **IDs are never saved.** Items, blocks and beings are kept by name or identity; IDs are resolved again on read.
+- **The world's memory is shared across threads only for the material tallies.** Mending on any thread adds to them
+  under the map's lock; everything else changes on the main thread.
+- **A stale save changes nothing.** `PlayerRestoreBranch` validates the whole save before it touches the player; keep
+  new fields inside that validation.

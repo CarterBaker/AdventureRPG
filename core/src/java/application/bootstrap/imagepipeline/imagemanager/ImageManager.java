@@ -5,7 +5,7 @@ import java.util.function.Consumer;
 
 import application.bootstrap.imagepipeline.imagebrush.ImageBrushStruct;
 import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.imageregion.ImageRegionStruct;
 import application.bootstrap.imagepipeline.util.ImageMap;
@@ -282,17 +282,22 @@ public class ImageManager extends ManagerPackage {
 
     // Layers \\
 
-    public void compositeLayers(ImageLayerStackStruct imageLayerStackStruct, int minX, int minY, int maxX, int maxY) {
-        imageLayerBranch.composite(imageLayerStackStruct, minX, minY, maxX, maxY);
+    public void compositeLayers(
+            ImageLayerStackInstance imageLayerStackInstance,
+            int minX,
+            int minY,
+            int maxX,
+            int maxY) {
+        imageLayerBranch.composite(imageLayerStackInstance, minX, minY, maxX, maxY);
     }
 
-    public void compositeLayers(ImageLayerStackStruct imageLayerStackStruct) {
+    public void compositeLayers(ImageLayerStackInstance imageLayerStackInstance) {
         imageLayerBranch.composite(
-                imageLayerStackStruct,
+                imageLayerStackInstance,
                 0,
                 0,
-                imageLayerStackStruct.getWidth() - 1,
-                imageLayerStackStruct.getHeight() - 1);
+                imageLayerStackInstance.getWidth() - 1,
+                imageLayerStackInstance.getHeight() - 1);
     }
 
     // Layered \\

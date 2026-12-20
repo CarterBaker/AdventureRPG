@@ -1,11 +1,11 @@
 package editor.bootstrap.infopipeline.infomanager;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
 import editor.bootstrap.infopipeline.infolink.InfoLinkStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoSchemaHandle;
 import editor.bootstrap.infopipeline.util.InfoReferenceKind;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgObjectStruct;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -35,11 +35,11 @@ class InfoIntegrityBranch extends BranchPackage {
     private InfoValidationBranch infoValidationBranch;
     private InfoReferenceBranch infoReferenceBranch;
 
-    // Check — main thread only
+    // Check
     private ObjectOpenHashSet<InfoDocumentInstance> saving;
     private Object2ObjectOpenHashMap<String, ObjectOpenHashSet<String>> schemaName2ProjectedNames;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -51,6 +51,7 @@ class InfoIntegrityBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.infoManager = get(InfoManager.class);
         this.infoLibraryBranch = get(InfoLibraryBranch.class);
         this.infoValidationBranch = get(InfoValidationBranch.class);
@@ -72,64 +73,60 @@ class InfoIntegrityBranch extends BranchPackage {
         schemaName2ProjectedNames.clear();
     }
 
-    // Why one document of the set begun cannot be written with the rest, empty when it can
-    String findSaveRefusal(InfoDocumentInstance document) {
+    String findSaveRefusal(InfoDocumentInstance infoDocumentInstance) {
 
-        ObjectArrayList<InfoIssueStruct> issues = infoManager.refreshIssues(document);
+        ObjectArrayList<InfoIssueStruct> issues = infoManager.refreshIssues(infoDocumentInstance);
 
-        if (document.hasErrors())
-            return describeProblems(document, issues);
+        if (infoDocumentInstance.hasErrors())
+            return describeProblems(infoDocumentInstance, issues);
 
-        String unsaved = findUnsavedName(document);
+        String unsaved = findUnsavedName(infoDocumentInstance);
 
         if (!unsaved.isEmpty())
             return unsaved;
 
-        return findTakenName(document);
+        return findTakenName(infoDocumentInstance);
     }
 
-    // A name the document holds that will not be on disk once the set is written
-    private String findUnsavedName(InfoDocumentInstance document) {
+    private String findUnsavedName(InfoDocumentInstance infoDocumentInstance) {
 
-        ObjectArrayList<InfoLinkStruct> links = collectLinks(document, document.getRoot());
+        ObjectArrayList<InfoLinkStruct> links = collectLinks(infoDocumentInstance, infoDocumentInstance.getRoot());
 
         for (int i = 0; i < links.size(); i++) {
 
-            InfoLinkStruct link = links.get(i);
+            InfoLinkStruct infoLinkStruct = links.get(i);
 
-            if (link.getKind() == InfoReferenceKind.SCHEMA
-                    && !resolveProjectedNames(link.getTargetName()).contains(link.getName()))
-                return EditorSetting.INFO_REFUSAL_PREFIX + document.getDefinitionName()
-                        + EditorSetting.INFO_REFUSAL_NAMES + link.getName()
-                        + EditorSetting.INFO_REFUSAL_IN + infoReferenceBranch.getTabName(link.getTargetName())
-                        + EditorSetting.INFO_REFUSAL_NOT_SAVED;
+            if (infoLinkStruct.getKind() == InfoReferenceKind.SCHEMA
+                    && !resolveProjectedNames(infoLinkStruct.getTargetName()).contains(infoLinkStruct.getName()))
+                return InfoSetting.INFO_REFUSAL_PREFIX + infoDocumentInstance.getDefinitionName()
+                        + InfoSetting.INFO_REFUSAL_NAMES + infoLinkStruct.getName()
+                        + InfoSetting.INFO_REFUSAL_IN + infoReferenceBranch.getTabName(infoLinkStruct.getTargetName())
+                        + InfoSetting.INFO_REFUSAL_NOT_SAVED;
         }
 
-        return EditorSetting.INFO_REFUSAL_NONE;
+        return InfoSetting.INFO_REFUSAL_NONE;
     }
 
-    // A name the document takes off disk that a file staying on disk as it is still names
-    private String findTakenName(InfoDocumentInstance document) {
+    private String findTakenName(InfoDocumentInstance infoDocumentInstance) {
 
-        InfoSchemaHandle schema = document.getSchema();
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
         ObjectOpenHashSet<String> taken = new ObjectOpenHashSet<>();
 
-        infoReferenceBranch.addSavedNames(document, taken);
-        taken.removeAll(resolveProjectedNames(schema.getSchemaName()));
+        infoReferenceBranch.addSavedNames(infoDocumentInstance, taken);
+        taken.removeAll(resolveProjectedNames(infoSchemaHandle.getSchemaName()));
 
         if (taken.isEmpty())
-            return EditorSetting.INFO_REFUSAL_NONE;
+            return InfoSetting.INFO_REFUSAL_NONE;
 
-        InfoLinkStruct link = findSavedReferrer(schema.getSchemaName(), taken);
+        InfoLinkStruct infoLinkStruct = findSavedReferrer(infoSchemaHandle.getSchemaName(), taken);
 
-        return link != null
-                ? EditorSetting.INFO_REFUSAL_PREFIX + document.getDefinitionName()
-                        + EditorSetting.INFO_REFUSAL_TAKES + link.getName()
-                        + EditorSetting.INFO_REFUSAL_STILL_NAMED + describeLink(link)
-                : EditorSetting.INFO_REFUSAL_NONE;
+        return infoLinkStruct != null
+                ? InfoSetting.INFO_REFUSAL_PREFIX + infoDocumentInstance.getDefinitionName()
+                        + InfoSetting.INFO_REFUSAL_TAKES + infoLinkStruct.getName()
+                        + InfoSetting.INFO_REFUSAL_STILL_NAMED + describeLink(infoLinkStruct)
+                : InfoSetting.INFO_REFUSAL_NONE;
     }
 
-    // A link on disk, from a file not being written, to one of these names
     private InfoLinkStruct findSavedReferrer(String schemaName, ObjectOpenHashSet<String> names) {
 
         ObjectArrayList<InfoSchemaHandle> referrers = infoManager.getReferrerSchemas(schemaName);
@@ -140,16 +137,17 @@ class InfoIntegrityBranch extends BranchPackage {
 
             for (int j = 0; j < documents.size(); j++) {
 
-                InfoDocumentInstance referrer = documents.get(j);
+                InfoDocumentInstance referrerInfoDocumentInstance = documents.get(j);
 
-                if (saving.contains(referrer) || !referrer.isOnDisk())
+                if (saving.contains(referrerInfoDocumentInstance) || !referrerInfoDocumentInstance.isOnDisk())
                     continue;
 
-                InfoLinkStruct link = findLink(
-                        collectLinks(referrer, resolveSavedRoot(referrer)), schemaName, names, null);
+                InfoLinkStruct infoLinkStruct = findLink(
+                        collectLinks(referrerInfoDocumentInstance, resolveSavedRoot(referrerInfoDocumentInstance)),
+                        schemaName, names, null);
 
-                if (link != null)
-                    return link;
+                if (infoLinkStruct != null)
+                    return infoLinkStruct;
             }
         }
 
@@ -164,86 +162,84 @@ class InfoIntegrityBranch extends BranchPackage {
             return names;
 
         names = new ObjectOpenHashSet<>();
+
         ObjectArrayList<InfoDocumentInstance> documents = infoManager.getDocuments(infoManager.getSchema(schemaName));
 
         for (int i = 0; i < documents.size(); i++) {
 
-            InfoDocumentInstance document = documents.get(i);
+            InfoDocumentInstance infoDocumentInstance = documents.get(i);
 
-            if (saving.contains(document))
-                infoReferenceBranch.addLiveNames(document, names);
+            if (saving.contains(infoDocumentInstance))
+                infoReferenceBranch.addLiveNames(infoDocumentInstance, names);
             else
-                infoReferenceBranch.addSavedNames(document, names);
+                infoReferenceBranch.addSavedNames(infoDocumentInstance, names);
         }
 
         schemaName2ProjectedNames.put(schemaName, names);
+
         return names;
     }
 
     // Delete \\
 
-    // Why a whole file, or one entry of it, cannot be deleted, empty when nothing names it
-    String findDeleteRefusal(InfoDocumentInstance document, String entryName) {
+    String findDeleteRefusal(InfoDocumentInstance infoDocumentInstance, String entryName) {
 
-        InfoSchemaHandle schema = document.getSchema();
-        ObjectOpenHashSet<String> names = collectDeletedNames(document, entryName);
-        String requiredRefusal = findRequiredRefusal(schema, names);
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        ObjectOpenHashSet<String> names = collectDeletedNames(infoDocumentInstance, entryName);
+        String requiredRefusal = findRequiredRefusal(infoSchemaHandle, names);
 
         if (!requiredRefusal.isEmpty())
             return requiredRefusal;
 
-        InfoLinkStruct link = findAnyReferrer(schema.getSchemaName(), names, document, entryName);
+        InfoLinkStruct infoLinkStruct =
+                findAnyReferrer(infoSchemaHandle.getSchemaName(), names, infoDocumentInstance, entryName);
 
-        return link != null
-                ? EditorSetting.INFO_REFUSAL_DELETE_PREFIX + link.getName()
-                        + EditorSetting.INFO_REFUSAL_STILL_NAMED + describeLink(link)
-                : EditorSetting.INFO_REFUSAL_NONE;
+        return infoLinkStruct != null
+                ? InfoSetting.INFO_REFUSAL_DELETE_PREFIX + infoLinkStruct.getName()
+                        + InfoSetting.INFO_REFUSAL_STILL_NAMED + describeLink(infoLinkStruct)
+                : InfoSetting.INFO_REFUSAL_NONE;
     }
 
-    // Every name deleting a whole file, or one entry of it, takes away
-    ObjectOpenHashSet<String> collectDeletedNames(InfoDocumentInstance document, String entryName) {
+    ObjectOpenHashSet<String> collectDeletedNames(InfoDocumentInstance infoDocumentInstance, String entryName) {
 
         ObjectOpenHashSet<String> names = new ObjectOpenHashSet<>();
 
         if (entryName != null) {
             names.add(infoReferenceBranch.toReferenceName(
-                    document.getSchema(), document.getDefinitionName(), entryName));
+                    infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName(), entryName));
         } else {
-            infoReferenceBranch.addLiveNames(document, names);
-            infoReferenceBranch.addSavedNames(document, names);
+            infoReferenceBranch.addLiveNames(infoDocumentInstance, names);
+            infoReferenceBranch.addSavedNames(infoDocumentInstance, names);
         }
 
         return names;
     }
 
-    // Why these names cannot go, empty unless one is a name the game cannot start without and no other entry holds
-    String findRequiredRefusal(InfoSchemaHandle schema, ObjectOpenHashSet<String> names) {
+    String findRequiredRefusal(InfoSchemaHandle infoSchemaHandle, ObjectOpenHashSet<String> names) {
 
-        String requiredName = findLastRequiredName(schema, names);
+        String requiredName = findLastRequiredName(infoSchemaHandle, names);
 
         return requiredName != null
-                ? EditorSetting.INFO_REFUSAL_DELETE_PREFIX + requiredName + EditorSetting.INFO_REFUSAL_REQUIRED
-                : EditorSetting.INFO_REFUSAL_NONE;
+                ? InfoSetting.INFO_REFUSAL_DELETE_PREFIX + requiredName + InfoSetting.INFO_REFUSAL_REQUIRED
+                : InfoSetting.INFO_REFUSAL_NONE;
     }
 
-    // A name the game cannot start without that no other entry would hold once these names are deleted
-    private String findLastRequiredName(InfoSchemaHandle schema, ObjectOpenHashSet<String> names) {
+    private String findLastRequiredName(InfoSchemaHandle infoSchemaHandle, ObjectOpenHashSet<String> names) {
 
-        ObjectArrayList<String> requiredNames = schema.getRequiredNames();
+        ObjectArrayList<String> requiredNames = infoSchemaHandle.getRequiredNames();
 
         for (int i = 0; i < requiredNames.size(); i++)
             if (names.contains(requiredNames.get(i))
-                    && infoReferenceBranch.countName(schema.getSchemaName(), requiredNames.get(i)) <= 1)
+                    && infoReferenceBranch.countName(infoSchemaHandle.getSchemaName(), requiredNames.get(i)) <= 1)
                 return requiredNames.get(i);
 
         return null;
     }
 
-    // Every link, as the editor holds it, to one of these names, other than from the content being deleted itself
     void collectReferrerLinks(
             String schemaName,
             ObjectOpenHashSet<String> names,
-            InfoDocumentInstance deleted,
+            InfoDocumentInstance deletedInfoDocumentInstance,
             String deletedEntryName,
             ObjectArrayList<InfoLinkStruct> outLinks) {
 
@@ -255,13 +251,15 @@ class InfoIntegrityBranch extends BranchPackage {
 
             for (int j = 0; j < documents.size(); j++) {
 
-                InfoDocumentInstance referrer = documents.get(j);
+                InfoDocumentInstance referrerInfoDocumentInstance = documents.get(j);
 
-                if (referrer == deleted && deletedEntryName == null)
+                if (referrerInfoDocumentInstance == deletedInfoDocumentInstance && deletedEntryName == null)
                     continue;
 
-                String skippedEntryName = referrer == deleted ? deletedEntryName : null;
-                ObjectArrayList<InfoLinkStruct> links = collectLinks(referrer, referrer.getRoot());
+                String skippedEntryName =
+                        referrerInfoDocumentInstance == deletedInfoDocumentInstance ? deletedEntryName : null;
+                ObjectArrayList<InfoLinkStruct> links =
+                        collectLinks(referrerInfoDocumentInstance, referrerInfoDocumentInstance.getRoot());
 
                 for (int k = 0; k < links.size(); k++)
                     if (isLinkTo(links.get(k), schemaName, names, skippedEntryName))
@@ -270,11 +268,10 @@ class InfoIntegrityBranch extends BranchPackage {
         }
     }
 
-    // A link to one of these names, live or on disk, other than from the content being deleted itself
     private InfoLinkStruct findAnyReferrer(
             String schemaName,
             ObjectOpenHashSet<String> names,
-            InfoDocumentInstance deleted,
+            InfoDocumentInstance deletedInfoDocumentInstance,
             String deletedEntryName) {
 
         ObjectArrayList<InfoSchemaHandle> referrers = infoManager.getReferrerSchemas(schemaName);
@@ -285,21 +282,25 @@ class InfoIntegrityBranch extends BranchPackage {
 
             for (int j = 0; j < documents.size(); j++) {
 
-                InfoDocumentInstance referrer = documents.get(j);
+                InfoDocumentInstance referrerInfoDocumentInstance = documents.get(j);
 
-                if (referrer == deleted && deletedEntryName == null)
+                if (referrerInfoDocumentInstance == deletedInfoDocumentInstance && deletedEntryName == null)
                     continue;
 
-                String skippedEntryName = referrer == deleted ? deletedEntryName : null;
-                InfoLinkStruct link = findLink(
-                        collectLinks(referrer, referrer.getRoot()), schemaName, names, skippedEntryName);
+                String skippedEntryName =
+                        referrerInfoDocumentInstance == deletedInfoDocumentInstance ? deletedEntryName : null;
+                InfoLinkStruct infoLinkStruct = findLink(
+                        collectLinks(referrerInfoDocumentInstance, referrerInfoDocumentInstance.getRoot()), schemaName,
+                        names, skippedEntryName);
 
-                if (link == null && referrer.isOnDisk() && referrer.isDirty())
-                    link = findLink(
-                            collectLinks(referrer, resolveSavedRoot(referrer)), schemaName, names, skippedEntryName);
+                if (infoLinkStruct == null && referrerInfoDocumentInstance.isOnDisk()
+                        && referrerInfoDocumentInstance.isDirty())
+                    infoLinkStruct = findLink(
+                            collectLinks(referrerInfoDocumentInstance, resolveSavedRoot(referrerInfoDocumentInstance)),
+                            schemaName, names, skippedEntryName);
 
-                if (link != null)
-                    return link;
+                if (infoLinkStruct != null)
+                    return infoLinkStruct;
             }
         }
 
@@ -308,7 +309,6 @@ class InfoIntegrityBranch extends BranchPackage {
 
     // Resources \\
 
-    // True when any content, live or on disk, names a file of a resource directory
     boolean isResourceNamed(String directory, String name) {
 
         ObjectArrayList<InfoSchemaHandle> referrers = infoManager.getResourceReferrerSchemas(directory);
@@ -322,13 +322,15 @@ class InfoIntegrityBranch extends BranchPackage {
 
             for (int j = 0; j < documents.size(); j++) {
 
-                InfoDocumentInstance referrer = documents.get(j);
+                InfoDocumentInstance referrerInfoDocumentInstance = documents.get(j);
 
-                if (findLink(collectLinks(referrer, referrer.getRoot()), directory, names, null) != null)
+                if (findLink(collectLinks(referrerInfoDocumentInstance, referrerInfoDocumentInstance.getRoot()),
+                        directory, names, null) != null)
                     return true;
 
-                if (referrer.isOnDisk() && referrer.isDirty()
-                        && findLink(collectLinks(referrer, resolveSavedRoot(referrer)), directory, names, null) != null)
+                if (referrerInfoDocumentInstance.isOnDisk() && referrerInfoDocumentInstance.isDirty()
+                        && findLink(collectLinks(referrerInfoDocumentInstance,
+                                resolveSavedRoot(referrerInfoDocumentInstance)), directory, names, null) != null)
                     return true;
             }
         }
@@ -338,9 +340,12 @@ class InfoIntegrityBranch extends BranchPackage {
 
     // Links \\
 
-    private ObjectArrayList<InfoLinkStruct> collectLinks(InfoDocumentInstance document, ArpgObjectStruct root) {
+    private ObjectArrayList<InfoLinkStruct> collectLinks(
+            InfoDocumentInstance infoDocumentInstance,
+            ArpgObjectStruct root) {
         return root != null
-                ? infoValidationBranch.collectLinks(document.getSchema(), document.getDefinitionName(), root)
+                ? infoValidationBranch
+                        .collectLinks(infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName(), root)
                 : new ObjectArrayList<>();
     }
 
@@ -358,47 +363,47 @@ class InfoIntegrityBranch extends BranchPackage {
     }
 
     private boolean isLinkTo(
-            InfoLinkStruct link,
+            InfoLinkStruct infoLinkStruct,
             String targetName,
             ObjectOpenHashSet<String> names,
             String skippedEntryName) {
-
-        return link.getTargetName().equals(targetName) && names.contains(link.getName())
-                && (skippedEntryName == null || !skippedEntryName.equals(link.getEntryName()));
+        return infoLinkStruct.getTargetName().equals(targetName) && names.contains(infoLinkStruct.getName())
+                && (skippedEntryName == null || !skippedEntryName.equals(infoLinkStruct.getEntryName()));
     }
 
-    // A file's content as it lies on disk: its live tree while it holds no unsaved edit
-    private ArpgObjectStruct resolveSavedRoot(InfoDocumentInstance document) {
-        return document.isDirty()
-                ? infoLibraryBranch.load(document.getSchema(), document.getDefinitionName())
-                : document.getRoot();
+    private ArpgObjectStruct resolveSavedRoot(InfoDocumentInstance infoDocumentInstance) {
+        return infoDocumentInstance.isDirty()
+                ? infoLibraryBranch.load(infoDocumentInstance.getSchema(), infoDocumentInstance.getDefinitionName())
+                : infoDocumentInstance.getRoot();
     }
 
     // Text \\
 
-    private String describeProblems(InfoDocumentInstance document, ObjectArrayList<InfoIssueStruct> issues) {
+    private String describeProblems(
+            InfoDocumentInstance infoDocumentInstance,
+            ObjectArrayList<InfoIssueStruct> issues) {
 
-        InfoIssueStruct first = null;
+        InfoIssueStruct firstInfoIssueStruct = null;
 
-        for (int i = 0; i < issues.size() && first == null; i++)
+        for (int i = 0; i < issues.size() && firstInfoIssueStruct == null; i++)
             if (issues.get(i).isError())
-                first = issues.get(i);
+                firstInfoIssueStruct = issues.get(i);
 
-        int errors = document.getErrorCount();
+        int errors = infoDocumentInstance.getErrorCount();
 
-        return EditorSetting.INFO_REFUSAL_PREFIX + document.getDefinitionName()
-                + EditorSetting.INFO_REFUSAL_HAS + errors
-                + (errors == 1 ? EditorSetting.INFO_STATUS_PROBLEM : EditorSetting.INFO_STATUS_PROBLEMS)
-                + infoManager.describeIssue(first);
+        return InfoSetting.INFO_REFUSAL_PREFIX + infoDocumentInstance.getDefinitionName()
+                + InfoSetting.INFO_REFUSAL_HAS + errors
+                + (errors == 1 ? InfoSetting.INFO_STATUS_PROBLEM : InfoSetting.INFO_STATUS_PROBLEMS)
+                + infoManager.describeIssue(firstInfoIssueStruct);
     }
 
-    String describeLink(InfoLinkStruct link) {
+    String describeLink(InfoLinkStruct infoLinkStruct) {
 
-        String location = link.getDefinitionName().equals(link.getEntryName())
-                ? link.getDefinitionName()
-                : link.getDefinitionName() + EditorSetting.INFO_TITLE_SEPARATOR + link.getEntryName();
+        String location = infoLinkStruct.getDefinitionName().equals(infoLinkStruct.getEntryName())
+                ? infoLinkStruct.getDefinitionName()
+                : infoLinkStruct.getDefinitionName() + InfoSetting.INFO_TITLE_SEPARATOR + infoLinkStruct.getEntryName();
 
-        return infoReferenceBranch.getTabName(link.getSourceSchemaName()) + EditorSetting.INFO_TITLE_SEPARATOR
-                + location + EditorSetting.INFO_REFUSAL_AT + infoManager.toDisplayPath(link.getPath());
+        return infoReferenceBranch.getTabName(infoLinkStruct.getSourceSchemaName()) + InfoSetting.INFO_TITLE_SEPARATOR
+                + location + InfoSetting.INFO_REFUSAL_AT + infoManager.toDisplayPath(infoLinkStruct.getPath());
     }
 }

@@ -380,10 +380,6 @@ public class AppearanceHandle extends HandlePackage {
         this.faceAnimated = faceAnimated;
     }
 
-    public void setExpression(int expressionIndex, float level) {
-        expressionTargets[expressionIndex] = level;
-    }
-
     public void poseExpression(int expressionIndex, float phase, float level) {
 
         expressionTargets[expressionIndex] = level;
@@ -398,14 +394,6 @@ public class AppearanceHandle extends HandlePackage {
 
         if (blink != EngineSetting.INDEX_NOT_FOUND)
             poseExpression(blink, closed * EntitySetting.FACE_BLINK_CLOSED_PHASE, 1f);
-    }
-
-    public float getExpressionLevel(int expressionIndex) {
-        return expressionLevels[expressionIndex];
-    }
-
-    public float getExpressionPhase(int expressionIndex) {
-        return expressionPhases[expressionIndex];
     }
 
     private void writeExpressions() {

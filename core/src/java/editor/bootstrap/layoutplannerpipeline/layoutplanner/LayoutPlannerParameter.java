@@ -134,7 +134,6 @@ public enum LayoutPlannerParameter implements PlannerParameter {
         this.choices = choices;
     }
 
-
     // Planner Parameter \\
 
     @Override

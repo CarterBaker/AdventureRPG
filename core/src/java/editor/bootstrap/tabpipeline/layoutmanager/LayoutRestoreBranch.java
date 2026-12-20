@@ -2,6 +2,7 @@ package editor.bootstrap.tabpipeline.layoutmanager;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.docklayoutsystem.DockLayoutSystem;
 import editor.bootstrap.tabpipeline.docknode.DockNodeStruct;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
@@ -35,10 +36,11 @@ public class LayoutRestoreBranch extends BranchPackage {
     private DockLayoutSystem dockLayoutSystem;
     private WindowManager windowManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.tabManager = get(TabManager.class);
         this.dockLayoutSystem = get(DockLayoutSystem.class);
         this.windowManager = get(WindowManager.class);
@@ -51,8 +53,9 @@ public class LayoutRestoreBranch extends BranchPackage {
         if (!isLayoutValid(layoutArpg))
             return false;
 
-        Int2ObjectOpenHashMap<ArpgObjectStruct> tabId2TabArpg = mapTabs(ArpgUtility.validateArray(layoutArpg, "tabs"));
-        ArpgArrayStruct windowsArpg = ArpgUtility.validateArray(layoutArpg, "windows");
+        Int2ObjectOpenHashMap<ArpgObjectStruct> tabId2TabArpg =
+                mapTabs(ArpgUtility.validateArray(layoutArpg, TabSetting.LAYOUT_KEY_TABS));
+        ArpgArrayStruct windowsArpg = ArpgUtility.validateArray(layoutArpg, TabSetting.LAYOUT_KEY_WINDOWS);
 
         tabManager.beginBatch();
 
@@ -70,33 +73,84 @@ public class LayoutRestoreBranch extends BranchPackage {
         return true;
     }
 
+    // Build \\
+
+    private DockNodeStruct buildNode(ArpgObjectStruct nodeArpg, Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
+
+        if (!ArpgUtility.validateBoolean(nodeArpg, TabSetting.LAYOUT_KEY_SPLIT))
+            return buildLeaf(nodeArpg, tabId2TabHandle);
+
+        return dockLayoutSystem.createSplit(
+                buildNode(ArpgUtility.validateObject(nodeArpg, TabSetting.LAYOUT_KEY_FIRST), tabId2TabHandle),
+                buildNode(ArpgUtility.validateObject(nodeArpg, TabSetting.LAYOUT_KEY_SECOND), tabId2TabHandle),
+                ArpgUtility.validateBoolean(nodeArpg, TabSetting.LAYOUT_KEY_SPLIT_HORIZONTAL),
+                ArpgUtility.validateFloat(nodeArpg, TabSetting.LAYOUT_KEY_RATIO));
+    }
+
+    private DockNodeStruct buildLeaf(ArpgObjectStruct nodeArpg, Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
+
+        ArpgArrayStruct stackArpg = readStack(nodeArpg);
+        DockNodeStruct leafDockNodeStruct = new DockNodeStruct();
+
+        for (int i = 0; i < stackArpg.size(); i++) {
+
+            TabHandle tabHandle = tabId2TabHandle.get(stackArpg.get(i).getAsInt());
+
+            if (tabHandle != null)
+                dockLayoutSystem.stackTab(leafDockNodeStruct, tabHandle);
+        }
+
+        if (leafDockNodeStruct.getTabs().isEmpty())
+            return null;
+
+        TabHandle activeTabHandle = tabId2TabHandle.get(ArpgUtility.validateInt(nodeArpg, TabSetting.LAYOUT_KEY_TAB));
+
+        if (activeTabHandle != null && leafDockNodeStruct.getTabs().contains(activeTabHandle))
+            dockLayoutSystem.activateTab(leafDockNodeStruct, activeTabHandle);
+
+        return leafDockNodeStruct;
+    }
+
+    private ArpgArrayStruct readStack(ArpgObjectStruct nodeArpg) {
+
+        if (nodeArpg.has(TabSetting.LAYOUT_KEY_TABS))
+            return ArpgUtility.validateArray(nodeArpg, TabSetting.LAYOUT_KEY_TABS);
+
+        ArpgArrayStruct stackArpg = new ArpgArrayStruct();
+
+        stackArpg.add(ArpgUtility.validateInt(nodeArpg, TabSetting.LAYOUT_KEY_TAB));
+
+        return stackArpg;
+    }
+
     // Window \\
 
     private void restoreWindow(ArpgObjectStruct windowArpg, Int2ObjectOpenHashMap<ArpgObjectStruct> tabId2TabArpg) {
 
-        WindowInstance osWindow = openWindow(windowArpg);
-        ArpgObjectStruct nodeArpg = ArpgUtility.validateObject(windowArpg, "node");
+        WindowInstance osWindowInstance = openWindow(windowArpg);
+        ArpgObjectStruct nodeArpg = ArpgUtility.validateObject(windowArpg, TabSetting.LAYOUT_KEY_NODE);
         Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle = new Int2ObjectOpenHashMap<>();
 
-        openTabs(nodeArpg, tabId2TabArpg, osWindow, tabId2TabHandle);
-        dockLayoutSystem.restoreRoot(osWindow, buildNode(nodeArpg, tabId2TabHandle));
-        tabManager.closeOsWindowIfEmpty(osWindow);
+        openTabs(nodeArpg, tabId2TabArpg, osWindowInstance, tabId2TabHandle);
+        dockLayoutSystem.restoreRoot(osWindowInstance, buildNode(nodeArpg, tabId2TabHandle));
+        tabManager.closeOsWindowIfEmpty(osWindowInstance);
     }
 
     private WindowInstance openWindow(ArpgObjectStruct windowArpg) {
 
-        if (ArpgUtility.validateBoolean(windowArpg, "isMain"))
+        if (ArpgUtility.validateBoolean(windowArpg, TabSetting.LAYOUT_KEY_IS_MAIN))
             return windowManager.getMainWindow();
 
-        WindowInstance osWindow = tabManager.openSecondaryOsWindow();
-        windowManager.placeOsWindow(
-                osWindow,
-                ArpgUtility.validateInt(windowArpg, "screenX"),
-                ArpgUtility.validateInt(windowArpg, "screenY"),
-                ArpgUtility.validateInt(windowArpg, "width"),
-                ArpgUtility.validateInt(windowArpg, "height"));
+        WindowInstance osWindowInstance = tabManager.openSecondaryOsWindow();
 
-        return osWindow;
+        windowManager.placeOsWindow(
+                osWindowInstance,
+                ArpgUtility.validateInt(windowArpg, TabSetting.LAYOUT_KEY_SCREEN_X),
+                ArpgUtility.validateInt(windowArpg, TabSetting.LAYOUT_KEY_SCREEN_Y),
+                ArpgUtility.validateInt(windowArpg, TabSetting.LAYOUT_KEY_WIDTH),
+                ArpgUtility.validateInt(windowArpg, TabSetting.LAYOUT_KEY_HEIGHT));
+
+        return osWindowInstance;
     }
 
     // Tabs \\
@@ -107,7 +161,8 @@ public class LayoutRestoreBranch extends BranchPackage {
 
         for (int i = 0; i < tabsArpg.size(); i++) {
             ArpgObjectStruct tabArpg = tabsArpg.get(i).getAsObject();
-            tabId2TabArpg.put(ArpgUtility.validateInt(tabArpg, "id"), tabArpg);
+
+            tabId2TabArpg.put(ArpgUtility.validateInt(tabArpg, TabSetting.LAYOUT_KEY_ID), tabArpg);
         }
 
         return tabId2TabArpg;
@@ -116,25 +171,27 @@ public class LayoutRestoreBranch extends BranchPackage {
     private void openTabs(
             ArpgObjectStruct nodeArpg,
             Int2ObjectOpenHashMap<ArpgObjectStruct> tabId2TabArpg,
-            WindowInstance osWindow,
+            WindowInstance osWindowInstance,
             Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
 
-        if (ArpgUtility.validateBoolean(nodeArpg, "split")) {
-            openTabs(ArpgUtility.validateObject(nodeArpg, "first"), tabId2TabArpg, osWindow, tabId2TabHandle);
-            openTabs(ArpgUtility.validateObject(nodeArpg, "second"), tabId2TabArpg, osWindow, tabId2TabHandle);
+        if (ArpgUtility.validateBoolean(nodeArpg, TabSetting.LAYOUT_KEY_SPLIT)) {
+            openTabs(ArpgUtility.validateObject(nodeArpg, TabSetting.LAYOUT_KEY_FIRST), tabId2TabArpg, osWindowInstance,
+                    tabId2TabHandle);
+            openTabs(ArpgUtility.validateObject(nodeArpg, TabSetting.LAYOUT_KEY_SECOND), tabId2TabArpg,
+                    osWindowInstance, tabId2TabHandle);
             return;
         }
 
         ArpgArrayStruct stackArpg = readStack(nodeArpg);
 
         for (int i = 0; i < stackArpg.size(); i++)
-            openStackedTab(stackArpg.get(i).getAsInt(), tabId2TabArpg, osWindow, tabId2TabHandle);
+            openStackedTab(stackArpg.get(i).getAsInt(), tabId2TabArpg, osWindowInstance, tabId2TabHandle);
     }
 
     private void openStackedTab(
             int tabId,
             Int2ObjectOpenHashMap<ArpgObjectStruct> tabId2TabArpg,
-            WindowInstance osWindow,
+            WindowInstance osWindowInstance,
             Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
 
         ArpgObjectStruct tabArpg = tabId2TabArpg.get(tabId);
@@ -142,16 +199,16 @@ public class LayoutRestoreBranch extends BranchPackage {
         if (tabArpg == null)
             return;
 
-        TabHandle tabHandle = openTab(tabArpg, osWindow);
+        TabHandle tabHandle = openTab(tabArpg, osWindowInstance);
 
         if (tabHandle != null)
             tabId2TabHandle.put(tabId, tabHandle);
     }
 
-    private TabHandle openTab(ArpgObjectStruct tabArpg, WindowInstance osWindow) {
+    private TabHandle openTab(ArpgObjectStruct tabArpg, WindowInstance osWindowInstance) {
 
-        String baseTitle = ArpgUtility.validateString(tabArpg, "baseTitle");
-        String contentClassName = ArpgUtility.validateString(tabArpg, "contentClass");
+        String baseTitle = ArpgUtility.validateString(tabArpg, TabSetting.LAYOUT_KEY_BASE_TITLE);
+        String contentClassName = ArpgUtility.validateString(tabArpg, TabSetting.LAYOUT_KEY_CONTENT_CLASS);
         Class<? extends ContextPackage> contentClass = resolveContentClass(contentClassName);
 
         if (contentClass == null) {
@@ -160,11 +217,10 @@ public class LayoutRestoreBranch extends BranchPackage {
             return null;
         }
 
-        return tabManager.openTab(contentClass, osWindow);
+        return tabManager.openTab(contentClass, osWindowInstance);
     }
 
     private Class<? extends ContextPackage> resolveContentClass(String contentClassName) {
-
         try {
             Class<?> contentClass = Class.forName(contentClassName);
             return ContextPackage.class.isAssignableFrom(contentClass)
@@ -176,78 +232,29 @@ public class LayoutRestoreBranch extends BranchPackage {
         }
     }
 
-    // Build \\
-
-    private DockNodeStruct buildNode(ArpgObjectStruct nodeArpg, Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
-
-        if (!ArpgUtility.validateBoolean(nodeArpg, "split"))
-            return buildLeaf(nodeArpg, tabId2TabHandle);
-
-        return dockLayoutSystem.createSplit(
-                buildNode(ArpgUtility.validateObject(nodeArpg, "first"), tabId2TabHandle),
-                buildNode(ArpgUtility.validateObject(nodeArpg, "second"), tabId2TabHandle),
-                ArpgUtility.validateBoolean(nodeArpg, "splitHorizontal"),
-                ArpgUtility.validateFloat(nodeArpg, "ratio"));
-    }
-
-    private DockNodeStruct buildLeaf(ArpgObjectStruct nodeArpg, Int2ObjectOpenHashMap<TabHandle> tabId2TabHandle) {
-
-        ArpgArrayStruct stackArpg = readStack(nodeArpg);
-        DockNodeStruct leaf = new DockNodeStruct();
-
-        for (int i = 0; i < stackArpg.size(); i++) {
-
-            TabHandle tabHandle = tabId2TabHandle.get(stackArpg.get(i).getAsInt());
-
-            if (tabHandle != null)
-                dockLayoutSystem.stackTab(leaf, tabHandle);
-        }
-
-        if (leaf.getTabs().isEmpty())
-            return null;
-
-        TabHandle activeTab = tabId2TabHandle.get(ArpgUtility.validateInt(nodeArpg, "tab"));
-
-        if (activeTab != null && leaf.getTabs().contains(activeTab))
-            dockLayoutSystem.activateTab(leaf, activeTab);
-
-        return leaf;
-    }
-
-    // A leaf's stack in strip order, or for a leaf saved before stacks the one tab it held
-    private ArpgArrayStruct readStack(ArpgObjectStruct nodeArpg) {
-
-        if (nodeArpg.has("tabs"))
-            return ArpgUtility.validateArray(nodeArpg, "tabs");
-
-        ArpgArrayStruct stackArpg = new ArpgArrayStruct();
-        stackArpg.add(ArpgUtility.validateInt(nodeArpg, "tab"));
-
-        return stackArpg;
-    }
-
     // Validation \\
 
     private boolean isLayoutValid(ArpgObjectStruct layoutArpg) {
 
-        if (!ArpgUtility.hasArray(layoutArpg, "tabs") || !ArpgUtility.hasArray(layoutArpg, "windows"))
+        if (!ArpgUtility.hasArray(layoutArpg, TabSetting.LAYOUT_KEY_TABS)
+                || !ArpgUtility.hasArray(layoutArpg, TabSetting.LAYOUT_KEY_WINDOWS))
             return false;
 
         IntOpenHashSet tabIds = new IntOpenHashSet();
 
-        for (ArpgElementStruct tabElement : layoutArpg.getAsArray("tabs"))
+        for (ArpgElementStruct tabElement : layoutArpg.getAsArray(TabSetting.LAYOUT_KEY_TABS))
             if (!tabElement.isObject() || !isTabValid(tabElement.getAsObject(), tabIds))
                 return false;
 
         IntOpenHashSet stackedTabIds = new IntOpenHashSet();
         boolean hasMain = false;
 
-        for (ArpgElementStruct windowElement : layoutArpg.getAsArray("windows")) {
+        for (ArpgElementStruct windowElement : layoutArpg.getAsArray(TabSetting.LAYOUT_KEY_WINDOWS)) {
 
             if (!windowElement.isObject() || !isWindowValid(windowElement.getAsObject(), stackedTabIds))
                 return false;
 
-            boolean isMain = windowElement.getAsObject().get("isMain").getAsBoolean();
+            boolean isMain = windowElement.getAsObject().get(TabSetting.LAYOUT_KEY_IS_MAIN).getAsBoolean();
 
             if (isMain && hasMain)
                 return false;
@@ -258,58 +265,57 @@ public class LayoutRestoreBranch extends BranchPackage {
         return true;
     }
 
-    // Each tab declares a whole id no other tab declares
     private boolean isTabValid(ArpgObjectStruct tabArpg, IntOpenHashSet tabIds) {
-        return isWholeNumber(tabArpg, "id")
-                && ArpgUtility.hasString(tabArpg, "baseTitle")
-                && ArpgUtility.hasString(tabArpg, "contentClass")
-                && tabIds.add(tabArpg.get("id").getAsInt());
+        return isWholeNumber(tabArpg, TabSetting.LAYOUT_KEY_ID)
+                && ArpgUtility.hasString(tabArpg, TabSetting.LAYOUT_KEY_BASE_TITLE)
+                && ArpgUtility.hasString(tabArpg, TabSetting.LAYOUT_KEY_CONTENT_CLASS)
+                && tabIds.add(tabArpg.get(TabSetting.LAYOUT_KEY_ID).getAsInt());
     }
 
     private boolean isWindowValid(ArpgObjectStruct windowArpg, IntOpenHashSet stackedTabIds) {
 
-        if (!ArpgUtility.hasBoolean(windowArpg, "isMain") || !ArpgUtility.hasObject(windowArpg, "node"))
+        if (!ArpgUtility.hasBoolean(windowArpg, TabSetting.LAYOUT_KEY_IS_MAIN)
+                || !ArpgUtility.hasObject(windowArpg, TabSetting.LAYOUT_KEY_NODE))
             return false;
 
-        boolean hasBounds = windowArpg.get("isMain").getAsBoolean()
-                || (isWholeNumber(windowArpg, "screenX")
-                        && isWholeNumber(windowArpg, "screenY")
-                        && isWholeNumber(windowArpg, "width")
-                        && isWholeNumber(windowArpg, "height"));
+        boolean hasBounds = windowArpg.get(TabSetting.LAYOUT_KEY_IS_MAIN).getAsBoolean()
+                || (isWholeNumber(windowArpg, TabSetting.LAYOUT_KEY_SCREEN_X)
+                        && isWholeNumber(windowArpg, TabSetting.LAYOUT_KEY_SCREEN_Y)
+                        && isWholeNumber(windowArpg, TabSetting.LAYOUT_KEY_WIDTH)
+                        && isWholeNumber(windowArpg, TabSetting.LAYOUT_KEY_HEIGHT));
 
-        return hasBounds && isNodeValid(windowArpg.getAsObject("node"), stackedTabIds);
+        return hasBounds && isNodeValid(windowArpg.getAsObject(TabSetting.LAYOUT_KEY_NODE), stackedTabIds);
     }
 
     private boolean isNodeValid(ArpgObjectStruct nodeArpg, IntOpenHashSet stackedTabIds) {
 
-        if (!ArpgUtility.hasBoolean(nodeArpg, "split"))
+        if (!ArpgUtility.hasBoolean(nodeArpg, TabSetting.LAYOUT_KEY_SPLIT))
             return false;
 
-        if (!nodeArpg.get("split").getAsBoolean())
-            return isWholeNumber(nodeArpg, "tab") && isStackValid(nodeArpg, stackedTabIds);
+        if (!nodeArpg.get(TabSetting.LAYOUT_KEY_SPLIT).getAsBoolean())
+            return isWholeNumber(nodeArpg, TabSetting.LAYOUT_KEY_TAB) && isStackValid(nodeArpg, stackedTabIds);
 
-        return ArpgUtility.hasBoolean(nodeArpg, "splitHorizontal")
-                && ArpgUtility.hasNumber(nodeArpg, "ratio")
-                && ArpgUtility.hasObject(nodeArpg, "first")
-                && ArpgUtility.hasObject(nodeArpg, "second")
-                && isNodeValid(nodeArpg.getAsObject("first"), stackedTabIds)
-                && isNodeValid(nodeArpg.getAsObject("second"), stackedTabIds);
+        return ArpgUtility.hasBoolean(nodeArpg, TabSetting.LAYOUT_KEY_SPLIT_HORIZONTAL)
+                && ArpgUtility.hasNumber(nodeArpg, TabSetting.LAYOUT_KEY_RATIO)
+                && ArpgUtility.hasObject(nodeArpg, TabSetting.LAYOUT_KEY_FIRST)
+                && ArpgUtility.hasObject(nodeArpg, TabSetting.LAYOUT_KEY_SECOND)
+                && isNodeValid(nodeArpg.getAsObject(TabSetting.LAYOUT_KEY_FIRST), stackedTabIds)
+                && isNodeValid(nodeArpg.getAsObject(TabSetting.LAYOUT_KEY_SECOND), stackedTabIds);
     }
 
-    // A stack lists whole tab ids, the shown tab among them, and no id stacks twice in the layout
     private boolean isStackValid(ArpgObjectStruct nodeArpg, IntOpenHashSet stackedTabIds) {
 
-        int tabId = nodeArpg.get("tab").getAsInt();
+        int tabId = nodeArpg.get(TabSetting.LAYOUT_KEY_TAB).getAsInt();
 
-        if (!nodeArpg.has("tabs"))
+        if (!nodeArpg.has(TabSetting.LAYOUT_KEY_TABS))
             return stackedTabIds.add(tabId);
 
-        if (!ArpgUtility.hasArray(nodeArpg, "tabs"))
+        if (!ArpgUtility.hasArray(nodeArpg, TabSetting.LAYOUT_KEY_TABS))
             return false;
 
         boolean holdsTab = false;
 
-        for (ArpgElementStruct tabElement : nodeArpg.getAsArray("tabs")) {
+        for (ArpgElementStruct tabElement : nodeArpg.getAsArray(TabSetting.LAYOUT_KEY_TABS)) {
 
             if (!tabElement.isValue() || !tabElement.getAsValue().isInteger())
                 return false;

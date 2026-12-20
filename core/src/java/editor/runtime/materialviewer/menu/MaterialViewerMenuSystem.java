@@ -7,10 +7,10 @@ import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.materialviewer.MaterialViewerSetting;
 import engine.root.EngineSetting;
@@ -91,11 +91,11 @@ public class MaterialViewerMenuSystem extends SystemPackage {
         int shape = Math.clamp(
                 (int) toolManager.getOption(ToolCanvas.MATERIAL_VIEWER, ToolOption.SHAPE),
                 0,
-                EditorSetting.TOOL_SHAPE_NAMES.length - 1);
+                ToolSetting.TOOL_SHAPE_NAMES.length - 1);
         StringBuilder text = new StringBuilder(MaterialViewerSetting.STATUS_PREFIX)
                 .append(CharacterViewUtility.toResourceLabel(materialsManager.getChosenName()))
                 .append(MaterialViewerSetting.STATUS_SEPARATOR)
-                .append(EditorSetting.TOOL_SHAPE_NAMES[shape]);
+                .append(ToolSetting.TOOL_SHAPE_NAMES[shape]);
 
         if (!materialsManager.getStatusMessage().isEmpty())
             text.append(MaterialViewerSetting.STATUS_SEPARATOR).append(materialsManager.getStatusMessage());

@@ -24,10 +24,6 @@ public class PhotoFilterHandle extends HandlePackage {
 
     // Accessible \\
 
-    public PhotoFilterData getPhotoFilterData() {
-        return photoFilterData;
-    }
-
     public String getPhotoFilterName() {
         return photoFilterData.getPhotoFilterName();
     }

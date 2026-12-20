@@ -584,10 +584,6 @@ public class GridInstance extends InstancePackage {
         return WorldWrapUtility.wrapAroundWorld(getWorldHandle(), raw);
     }
 
-    public long getMegaCoordinateForSlot(long gridCoordinate) {
-        return Coordinate2Long.toMegaChunkCoordinate(getChunkCoordinateForSlot(gridCoordinate));
-    }
-
     public GridSlotHandle getGridSlotForChunk(long chunkCoordinate) {
 
         long gridCoordinate = WorldWrapUtility.unwrapToGridCoordinate(
@@ -644,20 +640,12 @@ public class GridInstance extends InstancePackage {
         return loadOrder[i];
     }
 
-    public LongOpenHashSet getGridCoordinates() {
-        return gridCoordinates;
-    }
-
     public GridSlotHandle getGridSlot(long gridCoordinate) {
         return gridSlots.get(gridCoordinate);
     }
 
     public Long2ObjectOpenHashMap<GridSlotHandle> getGridSlots() {
         return gridSlots;
-    }
-
-    public float getRadiusSquared() {
-        return radiusSquared;
     }
 
     public GridRangeStruct getRange() {

@@ -23,10 +23,6 @@ public class InfoSchemaHandle extends HandlePackage {
 
     // Accessible \\
 
-    public InfoSchemaData getInfoSchemaData() {
-        return infoSchemaData;
-    }
-
     public String getSchemaName() {
         return infoSchemaData.getSchemaName();
     }
@@ -63,7 +59,6 @@ public class InfoSchemaHandle extends HandlePackage {
         return infoSchemaData.getRequiredNames();
     }
 
-    // True for content the game owns outright: no new entry is made or copied
     public boolean hasFixedEntries() {
         return infoSchemaData.hasFixedEntries();
     }
@@ -74,10 +69,6 @@ public class InfoSchemaHandle extends HandlePackage {
 
     public ObjectArrayList<String> getUniqueKeys() {
         return infoSchemaData.getUniqueKeys();
-    }
-
-    public boolean hasUniqueKeys() {
-        return !infoSchemaData.getUniqueKeys().isEmpty();
     }
 
     public ObjectArrayList<String> getReferencedSchemaNames() {

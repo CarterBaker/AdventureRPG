@@ -255,14 +255,6 @@ public class TreeShapeStruct extends StructPackage {
         return depth[segment];
     }
 
-    public boolean isCutStart(int segment) {
-        return cutStart[segment];
-    }
-
-    public boolean isCutEnd(int segment) {
-        return cutEnd[segment];
-    }
-
     public TreeNodeStruct getNodes() {
         return treeNodeStruct;
     }

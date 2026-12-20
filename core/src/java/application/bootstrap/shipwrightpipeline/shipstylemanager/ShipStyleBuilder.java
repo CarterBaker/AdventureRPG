@@ -10,16 +10,14 @@ import engine.util.arpg.ArpgUtility;
 class ShipStyleBuilder extends BuilderPackage {
 
     /*
-     * Parses one ship style ARPG file into a ShipStyleData through
-     * ShipStyleArpgUtility, the one reader of style files, and hands it to
-     * ShipStyleManager, which wraps it and warns when it paints too many
-     * materials.
+     * Parses one ship style ARPG file into a ShipStyleData through ShipStyleArpgUtility, the one reader of style files,
+     * and hands it to ShipStyleManager, which wraps it and warns when it paints too many materials.
      */
 
     // Internal
     private ShipStyleManager shipStyleManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {

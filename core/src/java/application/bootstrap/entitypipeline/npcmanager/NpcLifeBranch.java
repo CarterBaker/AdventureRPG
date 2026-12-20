@@ -2,6 +2,7 @@ package application.bootstrap.entitypipeline.npcmanager;
 
 import application.bootstrap.calendarpipeline.CalendarSetting;
 import application.bootstrap.calendarpipeline.clockmanager.ClockManager;
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.dialoguemanager.DialogueManager;
 import application.bootstrap.entitypipeline.EntitySetting;
 import application.bootstrap.entitypipeline.appearance.AppearanceData;
@@ -82,7 +83,7 @@ class NpcLifeBranch extends BranchPackage {
         this.parentNpcLineageStruct = new NpcLineageStruct();
 
         // Scratch
-        this.parentTraitScratch = new short[EngineSetting.DIALOGUE_TRAIT_MAX * EntitySetting.NPC_PARENT_COUNT];
+        this.parentTraitScratch = new short[DialogueSetting.DIALOGUE_TRAIT_MAX * EntitySetting.NPC_PARENT_COUNT];
     }
 
     @Override

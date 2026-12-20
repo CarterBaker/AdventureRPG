@@ -1,9 +1,11 @@
 package editor.bootstrap.toolpipeline.util;
 
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionGroupStruct;
 import editor.bootstrap.toolpipeline.tool.ToolActionStruct;
 import editor.bootstrap.toolpipeline.tool.ToolOptionStruct;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.runtime.EditorSetting;
 
 public enum ToolCanvas {
@@ -55,36 +57,36 @@ public enum ToolCanvas {
      */
 
     BIOMES(
-            EditorSetting.TOOL_CANVAS_BIOMES,
+            ToolSetting.TOOL_CANVAS_BIOMES,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.SMOOTH, EditorTool.SWIRL, EditorTool.SCATTER,
                     EditorTool.FILL, EditorTool.PICK },
             false,
             imageSize(),
-            strength(EditorSetting.TOOL_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_STRENGTH_DEFAULT),
             twist()),
     HEIGHTS(
-            EditorSetting.TOOL_CANVAS_HEIGHTS,
+            ToolSetting.TOOL_CANVAS_HEIGHTS,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.SMOOTH, EditorTool.FLATTEN, EditorTool.SWIRL,
                     EditorTool.SCATTER, EditorTool.ERASE },
             true,
             imageSize(),
-            strength(EditorSetting.TOOL_STRENGTH_DEFAULT)),
+            strength(ToolSetting.TOOL_STRENGTH_DEFAULT)),
     CUBE(
-            EditorSetting.TOOL_CANVAS_CUBE,
+            ToolSetting.TOOL_CANVAS_CUBE,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.ROTATE },
             false),
     SETTLEMENTS(
-            EditorSetting.TOOL_CANVAS_SETTLEMENTS,
+            ToolSetting.TOOL_CANVAS_SETTLEMENTS,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.PLACE, EditorTool.ERASE },
             false),
     CAMERAS(
-            EditorSetting.TOOL_CANVAS_CAMERAS,
+            ToolSetting.TOOL_CANVAS_CAMERAS,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.PLACE, EditorTool.ERASE },
             false),
     CHARACTER_MESH(
-            EditorSetting.TOOL_CANVAS_CHARACTER_MESH,
+            ToolSetting.TOOL_CANVAS_CHARACTER_MESH,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE,
                     EditorTool.PICK, EditorTool.POSE },
@@ -93,23 +95,23 @@ public enum ToolCanvas {
             screenSize(),
             mirror(),
             xray(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_ON),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON),
             gizmo()),
     CHARACTER_TOPOLOGY(
-            EditorSetting.TOOL_CANVAS_CHARACTER_TOPOLOGY,
+            ToolSetting.TOOL_CANVAS_CHARACTER_TOPOLOGY,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.FLIP_EDGE, EditorTool.LOOP_CUT,
                     EditorTool.DISSOLVE_LOOP, EditorTool.TOPOLOGY },
             new ToolActionGroupStruct[] { topologyFaces(), topologyCleanUp(), meshSelection() },
             false,
             screenSize(),
-            strength(EditorSetting.TOOL_TOPOLOGY_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_TOPOLOGY_STRENGTH_DEFAULT),
             detail(),
             mirror(),
             xray(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_ON)),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON)),
     CHARACTER_HAIR(
-            EditorSetting.TOOL_CANVAS_CHARACTER_HAIR,
+            ToolSetting.TOOL_CANVAS_CHARACTER_HAIR,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.SELECT, EditorTool.DRAW, EditorTool.PLACE,
                     EditorTool.NUDGE, EditorTool.SMOOTH, EditorTool.RAISE, EditorTool.LOWER, EditorTool.ERASE,
@@ -117,48 +119,48 @@ public enum ToolCanvas {
             new ToolActionGroupStruct[] { hairStrands() },
             true,
             screenSize(),
-            strength(EditorSetting.TOOL_HAIR_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_HAIR_STRENGTH_DEFAULT),
             length(),
             width(),
             mirror()),
     CHARACTER_SCULPT(
-            EditorSetting.TOOL_CANVAS_CHARACTER_SCULPT,
+            ToolSetting.TOOL_CANVAS_CHARACTER_SCULPT,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.SMOOTH, EditorTool.RELAX, EditorTool.INFLATE,
                     EditorTool.PINCH, EditorTool.CREASE, EditorTool.FLATTEN, EditorTool.NUDGE },
             true,
             screenSize(),
-            strength(EditorSetting.TOOL_SCULPT_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_SCULPT_STRENGTH_DEFAULT),
             stampScale(),
             stampTurn(),
             comb(),
             mirror(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_OFF)),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_OFF)),
     CHARACTER_WEIGHTS(
-            EditorSetting.TOOL_CANVAS_CHARACTER_WEIGHTS,
+            ToolSetting.TOOL_CANVAS_CHARACTER_WEIGHTS,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.SELECT, EditorTool.ERASE, EditorTool.SMOOTH,
                     EditorTool.PICK, EditorTool.POSE },
             new ToolActionGroupStruct[] { meshWeights(), meshSelection(), meshPose() },
             true,
             screenSize(),
-            strength(EditorSetting.TOOL_WEIGHT_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_WEIGHT_STRENGTH_DEFAULT),
             mirror(),
             xray(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_ON)),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON)),
     CHARACTER_PAINT(
-            EditorSetting.TOOL_CANVAS_CHARACTER_PAINT,
+            ToolSetting.TOOL_CANVAS_CHARACTER_PAINT,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.ERASE, EditorTool.SMOOTH, EditorTool.FILL,
                     EditorTool.PICK },
             new ToolActionGroupStruct[] {},
             true,
             screenSize(),
-            strength(EditorSetting.TOOL_PAINT_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_PAINT_STRENGTH_DEFAULT),
             mirror(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_OFF)),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_OFF)),
     CHARACTER_RIG(
-            EditorSetting.TOOL_CANVAS_CHARACTER_RIG,
+            ToolSetting.TOOL_CANVAS_CHARACTER_RIG,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE,
                     EditorTool.PLACE, EditorTool.ERASE, EditorTool.COLLIDER },
@@ -166,77 +168,77 @@ public enum ToolCanvas {
             false,
             mirror()),
     CHARACTER_UV(
-            EditorSetting.TOOL_CANVAS_CHARACTER_UV,
+            ToolSetting.TOOL_CANVAS_CHARACTER_UV,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT },
             new ToolActionGroupStruct[] { uvSeams(), uvUnwrap(), meshSelection() },
             false,
             screenSize(),
             mirror(),
             xray(),
-            wireframe(EditorSetting.TOOL_OPTION_SWITCH_ON)),
+            wireframe(ToolSetting.TOOL_OPTION_SWITCH_ON)),
     UV_EDITOR(
-            EditorSetting.TOOL_CANVAS_UV_EDITOR,
+            ToolSetting.TOOL_CANVAS_UV_EDITOR,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.SELECT, EditorTool.MOVE, EditorTool.ROTATE, EditorTool.SCALE },
             new ToolActionGroupStruct[] { uvUnwrap(), uvIslands(), uvSelection() },
             false),
     IMAGE_EDITOR(
-            EditorSetting.TOOL_CANVAS_IMAGE_EDITOR,
+            ToolSetting.TOOL_CANVAS_IMAGE_EDITOR,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.BRUSH, EditorTool.ERASE, EditorTool.SMOOTH, EditorTool.SWIRL,
                     EditorTool.SCATTER, EditorTool.FILL, EditorTool.PICK },
             new ToolActionGroupStruct[] {},
             true,
             imageSize(),
-            strength(EditorSetting.TOOL_PAINT_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_PAINT_STRENGTH_DEFAULT),
             twist(),
             stampScale(),
             stampTurn()),
     MATERIAL_VIEWER(
-            EditorSetting.TOOL_CANVAS_MATERIAL_VIEWER,
+            ToolSetting.TOOL_CANVAS_MATERIAL_VIEWER,
             new EditorTool[] { EditorTool.HAND, EditorTool.LIGHT },
             false,
             shape()),
     TREE(
-            EditorSetting.TOOL_CANVAS_TREE,
+            ToolSetting.TOOL_CANVAS_TREE,
             new EditorTool[] { EditorTool.HAND },
             new ToolActionGroupStruct[] { treePreview() },
             false),
     ANIMATION_POSE(
-            EditorSetting.TOOL_CANVAS_ANIMATION_POSE,
+            ToolSetting.TOOL_CANVAS_ANIMATION_POSE,
             new EditorTool[] {
                     EditorTool.HAND, EditorTool.ROTATE, EditorTool.SELECT, EditorTool.MOVE, EditorTool.SCALE,
                     EditorTool.IK },
             false),
     ITEM(
-            EditorSetting.TOOL_CANVAS_ITEM,
+            ToolSetting.TOOL_CANVAS_ITEM,
             new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.WALL, EditorTool.FILL, EditorTool.PICK },
             new ToolActionGroupStruct[] { itemPaint() },
             false,
             itemSize(),
-            strength(EditorSetting.TOOL_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_STRENGTH_DEFAULT),
             itemDepth(),
             itemSpacing()),
     CONSTRUCT(
-            EditorSetting.TOOL_CANVAS_CONSTRUCT,
+            ToolSetting.TOOL_CANVAS_CONSTRUCT,
             new EditorTool[] { EditorTool.HAND, EditorTool.BRUSH, EditorTool.PLACE, EditorTool.FILL, EditorTool.PICK },
             new ToolActionGroupStruct[] {},
             false,
             constructSize(),
-            strength(EditorSetting.TOOL_STRENGTH_DEFAULT),
+            strength(ToolSetting.TOOL_STRENGTH_DEFAULT),
             piece()),
     LAYOUT(
-            EditorSetting.TOOL_CANVAS_LAYOUT,
+            ToolSetting.TOOL_CANVAS_LAYOUT,
             new EditorTool[] { EditorTool.HAND },
             new ToolActionGroupStruct[] { layoutPreview() },
             false),
     CONNECTIONS(
-            EditorSetting.TOOL_CANVAS_CONNECTIONS,
+            ToolSetting.TOOL_CANVAS_CONNECTIONS,
             new EditorTool[] { EditorTool.HAND },
             new ToolActionGroupStruct[] { connectors() },
             false),
     RECORDER(
-            EditorSetting.TOOL_CANVAS_RECORDER,
+            ToolSetting.TOOL_CANVAS_RECORDER,
             new EditorTool[] { EditorTool.HAND, EditorTool.SELECT, EditorTool.CUT },
             new ToolActionGroupStruct[] {
                     recorderTakes(), recorderClip(), recorderKeys(), recorderSounds(), recorderTransition(),
@@ -265,6 +267,7 @@ public enum ToolCanvas {
             ToolActionGroupStruct[] actionGroups,
             boolean blending,
             ToolOptionStruct... options) {
+
         this.label = label;
         this.tools = tools;
         this.actionGroups = actionGroups;
@@ -276,345 +279,336 @@ public enum ToolCanvas {
 
     private static ToolActionGroupStruct meshTransform() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_GRAB, EditorSetting.CHARACTER_EDITOR_KEY_GRAB),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_ROTATE, EditorSetting.CHARACTER_EDITOR_KEY_ROTATE),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_SCALE, EditorSetting.CHARACTER_EDITOR_KEY_SCALE));
+                ToolSetting.CHARACTER_EDITOR_HEADER_TRANSFORM,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_GRAB, EditorSetting.CHARACTER_EDITOR_KEY_GRAB),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_ROTATE, EditorSetting.CHARACTER_EDITOR_KEY_ROTATE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SCALE, EditorSetting.CHARACTER_EDITOR_KEY_SCALE));
     }
 
     private static ToolActionGroupStruct meshGeometry() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_EDITOR_HEADER_GEOMETRY,
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, EditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, EditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
+                ToolSetting.CHARACTER_EDITOR_HEADER_GEOMETRY,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_EXTRUDE, EditorSetting.CHARACTER_EDITOR_KEY_EXTRUDE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_DUPLICATE, EditorSetting.CHARACTER_EDITOR_KEY_DUPLICATE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_DELETE_VERTICES,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_VERTICES,
                         EditorSetting.CHARACTER_EDITOR_KEY_DELETE_VERTICES),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
                         EditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_POSITIVE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_POSITIVE,
                         EditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_POSITIVE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_NEGATIVE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SYMMETRIZE_NEGATIVE,
                         EditorSetting.CHARACTER_EDITOR_KEY_SYMMETRIZE_NEGATIVE));
     }
 
-    // The faces' own topology: made, joined, cut finer and turned over
     private static ToolActionGroupStruct topologyFaces() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_TOPOLOGY_HEADER_FACES,
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, EditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_MERGE, EditorSetting.CHARACTER_EDITOR_KEY_MERGE),
+                ToolSetting.CHARACTER_TOPOLOGY_HEADER_FACES,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_MAKE_FACE, EditorSetting.CHARACTER_EDITOR_KEY_MAKE_FACE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_MERGE, EditorSetting.CHARACTER_EDITOR_KEY_MERGE),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_MERGE_DISTANCE,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_MERGE_DISTANCE),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, EditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
-                action(EditorSetting.CHARACTER_TOPOLOGY_LABEL_FLIP_FACES, EditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SUBDIVIDE, EditorSetting.CHARACTER_EDITOR_KEY_SUBDIVIDE),
+                action(ToolSetting.CHARACTER_TOPOLOGY_LABEL_FLIP_FACES,
+                EditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_TRIANGULATE,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_TRIANGULATE,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_TRIANGULATE),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_JOIN_TRIANGLES,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_JOIN_TRIANGLES,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_JOIN_TRIANGLES),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_DELETE_FACES,
                         EditorSetting.CHARACTER_EDITOR_KEY_DELETE_FACES));
     }
 
-    // The checks a retopology pass runs before it is done: what is left broken removed, what breaks the flow selected
     private static ToolActionGroupStruct topologyCleanUp() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_TOPOLOGY_HEADER_CLEAN_UP,
+                ToolSetting.CHARACTER_TOPOLOGY_HEADER_CLEAN_UP,
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_DELETE_DEGENERATE,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_DELETE_DEGENERATE,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_DELETE_DEGENERATE),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_POLES,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_POLES,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_POLES),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_TRIANGLES,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_TRIANGLES,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_TRIANGLES),
                 action(
-                        EditorSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_NON_MANIFOLD,
+                        ToolSetting.CHARACTER_TOPOLOGY_LABEL_SELECT_NON_MANIFOLD,
                         EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_NON_MANIFOLD));
     }
 
-    // The strands of the groom open: taken from the hair worn, selected and removed
     private static ToolActionGroupStruct hairStrands() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_HAIR_HEADER_STRANDS,
-                action(EditorSetting.CHARACTER_HAIR_LABEL_FROM_WORN, EditorSetting.CHARACTER_HAIR_KEY_FROM_WORN),
-                action(EditorSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
-                action(EditorSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, EditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
-                action(EditorSetting.CHARACTER_HAIR_LABEL_DELETE, EditorSetting.CHARACTER_HAIR_KEY_DELETE));
+                ToolSetting.CHARACTER_HAIR_HEADER_STRANDS,
+                action(ToolSetting.CHARACTER_HAIR_LABEL_FROM_WORN, EditorSetting.CHARACTER_HAIR_KEY_FROM_WORN),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_HAIR_KEY_SELECT_ALL),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_SELECT_NONE, EditorSetting.CHARACTER_HAIR_KEY_SELECT_NONE),
+                action(ToolSetting.CHARACTER_HAIR_LABEL_DELETE, EditorSetting.CHARACTER_HAIR_KEY_DELETE));
     }
 
     private static ToolActionGroupStruct meshWeights() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_EDITOR_HEADER_WEIGHTS,
+                ToolSetting.CHARACTER_EDITOR_HEADER_WEIGHTS,
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ASSIGN,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ASSIGN,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ASSIGN),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_ADD, EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_ADD),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SUBTRACT,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SUBTRACT,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SUBTRACT),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_REMOVE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_REMOVE,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_REMOVE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_NORMALIZE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_NORMALIZE,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_NORMALIZE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SMOOTH,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_SMOOTH,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_SMOOTH),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_POSITIVE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_POSITIVE,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_POSITIVE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_NEGATIVE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_MIRROR_NEGATIVE,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_MIRROR_NEGATIVE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_DIGITS,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_DIGITS,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_DIGITS),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_WEIGHT_LOCKS,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_WEIGHT_LOCKS,
                         EditorSetting.CHARACTER_EDITOR_KEY_WEIGHT_LOCKS),
                 action(
-                        EditorSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
+                        ToolSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
                         EditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
     }
 
     private static ToolActionGroupStruct meshSelection() {
         return new ToolActionGroupStruct(
                 EditorSetting.CHARACTER_EDITOR_HEADER_SELECTION,
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_ALL, EditorSetting.CHARACTER_EDITOR_KEY_SELECT_ALL),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_NONE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_NONE,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_NONE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_INVERT,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_INVERT,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_INVERT),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_LINKED,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_LINKED,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_LINKED),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_MORE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_MORE,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_MORE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_LESS,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_LESS,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_LESS),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_MIRROR,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_MIRROR,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_MIRROR),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_SELECT_BONE,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_SELECT_BONE,
                         EditorSetting.CHARACTER_EDITOR_KEY_SELECT_BONE),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_HIDE, EditorSetting.CHARACTER_EDITOR_KEY_HIDE),
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_HIDE, EditorSetting.CHARACTER_EDITOR_KEY_HIDE),
                 action(
-                        EditorSetting.CHARACTER_EDITOR_LABEL_HIDE_UNSELECTED,
+                        ToolSetting.CHARACTER_EDITOR_LABEL_HIDE_UNSELECTED,
                         EditorSetting.CHARACTER_EDITOR_KEY_HIDE_UNSELECTED),
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_REVEAL, EditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_REVEAL, EditorSetting.CHARACTER_EDITOR_KEY_REVEAL));
     }
 
     private static ToolActionGroupStruct meshPose() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_EDITOR_HEADER_POSE,
-                action(EditorSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, EditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
+                ToolSetting.CHARACTER_EDITOR_HEADER_POSE,
+                action(ToolSetting.CHARACTER_EDITOR_LABEL_POSE_RESET, EditorSetting.CHARACTER_EDITOR_KEY_POSE_RESET));
     }
 
     private static ToolActionGroupStruct rigActions() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_RIG_HEADER_ACTIONS,
+                ToolSetting.CHARACTER_RIG_HEADER_ACTIONS,
                 action(EditorSetting.CHARACTER_RIG_LABEL_ADD_BONE, EditorSetting.CHARACTER_RIG_KEY_ADD_BONE),
                 action(EditorSetting.CHARACTER_RIG_LABEL_REMOVE_BONE, EditorSetting.CHARACTER_RIG_KEY_REMOVE_BONE),
-                action(EditorSetting.CHARACTER_RIG_LABEL_RIG_NEW, EditorSetting.CHARACTER_RIG_KEY_RIG_NEW),
-                action(EditorSetting.CHARACTER_RIG_LABEL_RIG_OWN, EditorSetting.CHARACTER_RIG_KEY_RIG_OWN),
-                action(EditorSetting.CHARACTER_RIG_LABEL_DIGITS, EditorSetting.CHARACTER_RIG_KEY_DIGITS),
-                action(EditorSetting.CHARACTER_RIG_LABEL_IK_ADD, EditorSetting.CHARACTER_RIG_KEY_IK_ADD),
-                action(EditorSetting.CHARACTER_RIG_LABEL_IK_REMOVE, EditorSetting.CHARACTER_RIG_KEY_IK_REMOVE));
+                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_NEW, EditorSetting.CHARACTER_RIG_KEY_RIG_NEW),
+                action(ToolSetting.CHARACTER_RIG_LABEL_RIG_OWN, EditorSetting.CHARACTER_RIG_KEY_RIG_OWN),
+                action(ToolSetting.CHARACTER_RIG_LABEL_DIGITS, EditorSetting.CHARACTER_RIG_KEY_DIGITS),
+                action(ToolSetting.CHARACTER_RIG_LABEL_IK_ADD, EditorSetting.CHARACTER_RIG_KEY_IK_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_IK_REMOVE, EditorSetting.CHARACTER_RIG_KEY_IK_REMOVE));
     }
 
     private static ToolActionGroupStruct rigLayers() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_RIG_HEADER_LAYERS,
-                action(EditorSetting.CHARACTER_RIG_LABEL_PART_ADD, EditorSetting.CHARACTER_RIG_KEY_PART_ADD),
-                action(EditorSetting.CHARACTER_RIG_LABEL_PART_REMOVE, EditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
+                ToolSetting.CHARACTER_RIG_HEADER_LAYERS,
+                action(ToolSetting.CHARACTER_RIG_LABEL_PART_ADD, EditorSetting.CHARACTER_RIG_KEY_PART_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_PART_REMOVE, EditorSetting.CHARACTER_RIG_KEY_PART_REMOVE));
     }
 
     private static ToolActionGroupStruct layoutPreview() {
         return new ToolActionGroupStruct(
-                EditorSetting.LAYOUT_PLANNER_HEADER_PREVIEW,
-                action(EditorSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
-                action(EditorSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
+                ToolSetting.LAYOUT_PLANNER_HEADER_PREVIEW,
+                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_LAYOUT, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_LAYOUT),
+                action(ToolSetting.LAYOUT_PLANNER_LABEL_NEXT_SITE, EditorSetting.LAYOUT_PLANNER_KEY_NEXT_SITE));
     }
 
     private static ToolActionGroupStruct connectors() {
         return new ToolActionGroupStruct(
-                EditorSetting.CONNECTIONS_HEADER_CONNECTORS,
-                action(EditorSetting.CONNECTIONS_LABEL_ADD_ENTRANCE, EditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE),
-                action(EditorSetting.CONNECTIONS_LABEL_ADD_EXIT, EditorSetting.CONNECTIONS_KEY_ADD_EXIT),
-                action(EditorSetting.CONNECTIONS_LABEL_NEXT_JOIN, EditorSetting.CONNECTIONS_KEY_NEXT_JOIN));
+                ToolSetting.CONNECTIONS_HEADER_CONNECTORS,
+                action(ToolSetting.CONNECTIONS_LABEL_ADD_ENTRANCE, EditorSetting.CONNECTIONS_KEY_ADD_ENTRANCE),
+                action(ToolSetting.CONNECTIONS_LABEL_ADD_EXIT, EditorSetting.CONNECTIONS_KEY_ADD_EXIT),
+                action(ToolSetting.CONNECTIONS_LABEL_NEXT_JOIN, EditorSetting.CONNECTIONS_KEY_NEXT_JOIN));
     }
 
     private static ToolActionGroupStruct treePreview() {
         return new ToolActionGroupStruct(
-                EditorSetting.TREE_VIEWER_HEADER_PREVIEW,
-                action(EditorSetting.TREE_VIEWER_LABEL_RESEED, EditorSetting.TREE_VIEWER_KEY_RESEED),
-                action(EditorSetting.TREE_VIEWER_LABEL_YOUNGER, EditorSetting.TREE_VIEWER_KEY_YOUNGER),
-                action(EditorSetting.TREE_VIEWER_LABEL_OLDER, EditorSetting.TREE_VIEWER_KEY_OLDER));
+                TreeViewerSetting.TREE_VIEWER_HEADER_PREVIEW,
+                action(TreeViewerSetting.TREE_VIEWER_LABEL_RESEED, TreeViewerSetting.TREE_VIEWER_KEY_RESEED),
+                action(TreeViewerSetting.TREE_VIEWER_LABEL_YOUNGER, TreeViewerSetting.TREE_VIEWER_KEY_YOUNGER),
+                action(TreeViewerSetting.TREE_VIEWER_LABEL_OLDER, TreeViewerSetting.TREE_VIEWER_KEY_OLDER));
     }
 
     private static ToolActionGroupStruct itemPaint() {
         return new ToolActionGroupStruct(
-                EditorSetting.ITEM_EDITOR_HEADER_PAINT,
-                action(EditorSetting.ITEM_EDITOR_LABEL_PAINT, EditorSetting.ITEM_EDITOR_KEY_PAINT));
+                ToolSetting.ITEM_EDITOR_HEADER_PAINT,
+                action(ToolSetting.ITEM_EDITOR_LABEL_PAINT, EditorSetting.ITEM_EDITOR_KEY_PAINT));
     }
 
     private static ToolActionGroupStruct uvSeams() {
         return new ToolActionGroupStruct(
-                EditorSetting.UV_HEADER_SEAMS,
-                action(EditorSetting.UV_LABEL_MARK_SEAM, EditorSetting.UV_KEY_MARK_SEAM),
-                action(EditorSetting.UV_LABEL_CLEAR_SEAM, EditorSetting.UV_KEY_CLEAR_SEAM),
-                action(EditorSetting.UV_LABEL_SEAMS_FROM_ISLANDS, EditorSetting.UV_KEY_SEAMS_FROM_ISLANDS));
+                ToolSetting.UV_HEADER_SEAMS,
+                action(ToolSetting.UV_LABEL_MARK_SEAM, EditorSetting.UV_KEY_MARK_SEAM),
+                action(ToolSetting.UV_LABEL_CLEAR_SEAM, EditorSetting.UV_KEY_CLEAR_SEAM),
+                action(ToolSetting.UV_LABEL_SEAMS_FROM_ISLANDS, EditorSetting.UV_KEY_SEAMS_FROM_ISLANDS));
     }
 
     private static ToolActionGroupStruct uvUnwrap() {
         return new ToolActionGroupStruct(
-                EditorSetting.UV_HEADER_UNWRAP,
-                action(EditorSetting.UV_LABEL_UNWRAP, EditorSetting.UV_KEY_UNWRAP));
+                ToolSetting.UV_HEADER_UNWRAP,
+                action(ToolSetting.UV_LABEL_UNWRAP, EditorSetting.UV_KEY_UNWRAP));
     }
 
     private static ToolActionGroupStruct uvIslands() {
         return new ToolActionGroupStruct(
-                EditorSetting.UV_HEADER_ISLANDS,
-                action(EditorSetting.UV_LABEL_PACK, EditorSetting.UV_KEY_PACK),
-                action(EditorSetting.UV_LABEL_AVERAGE_SCALE, EditorSetting.UV_KEY_AVERAGE_SCALE),
-                action(EditorSetting.UV_LABEL_STITCH, EditorSetting.UV_KEY_STITCH),
-                action(EditorSetting.UV_LABEL_PIN, EditorSetting.UV_KEY_PIN),
-                action(EditorSetting.UV_LABEL_UNPIN, EditorSetting.UV_KEY_UNPIN),
-                action(EditorSetting.UV_LABEL_FLIP_U, EditorSetting.UV_KEY_FLIP_U),
-                action(EditorSetting.UV_LABEL_FLIP_V, EditorSetting.UV_KEY_FLIP_V));
+                ToolSetting.UV_HEADER_ISLANDS,
+                action(ToolSetting.UV_LABEL_PACK, EditorSetting.UV_KEY_PACK),
+                action(ToolSetting.UV_LABEL_AVERAGE_SCALE, EditorSetting.UV_KEY_AVERAGE_SCALE),
+                action(ToolSetting.UV_LABEL_STITCH, EditorSetting.UV_KEY_STITCH),
+                action(ToolSetting.UV_LABEL_PIN, EditorSetting.UV_KEY_PIN),
+                action(ToolSetting.UV_LABEL_UNPIN, EditorSetting.UV_KEY_UNPIN),
+                action(ToolSetting.UV_LABEL_FLIP_U, EditorSetting.UV_KEY_FLIP_U),
+                action(ToolSetting.UV_LABEL_FLIP_V, EditorSetting.UV_KEY_FLIP_V));
     }
 
     private static ToolActionGroupStruct uvSelection() {
         return new ToolActionGroupStruct(
-                EditorSetting.UV_HEADER_SELECTION,
-                action(EditorSetting.UV_LABEL_SELECT_ALL, EditorSetting.UV_KEY_SELECT_ALL),
-                action(EditorSetting.UV_LABEL_SELECT_LINKED, EditorSetting.UV_KEY_SELECT_LINKED));
+                ToolSetting.UV_HEADER_SELECTION,
+                action(ToolSetting.UV_LABEL_SELECT_ALL, EditorSetting.UV_KEY_SELECT_ALL),
+                action(ToolSetting.UV_LABEL_SELECT_LINKED, EditorSetting.UV_KEY_SELECT_LINKED));
     }
 
     private static ToolActionGroupStruct colliderActions() {
         return new ToolActionGroupStruct(
                 EditorSetting.CHARACTER_RIG_HEADER_COLLIDERS,
-                action(EditorSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, EditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_ADD, EditorSetting.CHARACTER_RIG_KEY_COLLIDER_ADD),
                 action(
-                        EditorSetting.CHARACTER_RIG_LABEL_COLLIDER_REMOVE,
+                        ToolSetting.CHARACTER_RIG_LABEL_COLLIDER_REMOVE,
                         EditorSetting.CHARACTER_RIG_KEY_COLLIDER_REMOVE));
     }
 
     private static ToolActionGroupStruct hairActions() {
         return new ToolActionGroupStruct(
-                EditorSetting.CHARACTER_RIG_HEADER_HAIR,
-                action(EditorSetting.CHARACTER_RIG_LABEL_HAIR, EditorSetting.CHARACTER_RIG_KEY_HAIR),
-                action(EditorSetting.CHARACTER_RIG_LABEL_SPRING_ADD, EditorSetting.CHARACTER_RIG_KEY_SPRING_ADD),
-                action(EditorSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, EditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
+                ToolSetting.CHARACTER_RIG_HEADER_HAIR,
+                action(ToolSetting.CHARACTER_RIG_LABEL_HAIR, EditorSetting.CHARACTER_RIG_KEY_HAIR),
+                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_ADD, EditorSetting.CHARACTER_RIG_KEY_SPRING_ADD),
+                action(ToolSetting.CHARACTER_RIG_LABEL_SPRING_REMOVE, EditorSetting.CHARACTER_RIG_KEY_SPRING_REMOVE),
                 action(
-                        EditorSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
+                        ToolSetting.CHARACTER_RIG_LABEL_SPRING_PREVIEW,
                         EditorSetting.CHARACTER_RIG_KEY_SPRING_PREVIEW));
     }
 
     private static ToolActionGroupStruct timelineNesting() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_NESTING,
-                action(EditorSetting.TOOL_ACTION_LABEL_NEST_SELECTION, EditorSetting.RECORDER_KEY_CLIP_NEST),
-                action(EditorSetting.TOOL_ACTION_LABEL_OPEN_NESTED, EditorSetting.RECORDER_KEY_CLIP_OPEN));
+                ToolSetting.TOOL_ACTION_HEADER_NESTING,
+                action(ToolSetting.TOOL_ACTION_LABEL_NEST_SELECTION, ToolSetting.RECORDER_KEY_CLIP_NEST),
+                action(ToolSetting.TOOL_ACTION_LABEL_OPEN_NESTED, ToolSetting.RECORDER_KEY_CLIP_OPEN));
     }
 
-    // A video or music exports through the File menu's Export; MIDI is a format of its own
     private static ToolActionGroupStruct timelineExport() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_EXPORT,
-                action(EditorSetting.TOOL_ACTION_LABEL_EXPORT_MIDI, EditorSetting.RECORDER_KEY_EXPORT_MIDI));
+                ToolSetting.TOOL_ACTION_HEADER_EXPORT,
+                action(ToolSetting.TOOL_ACTION_LABEL_EXPORT_MIDI, ToolSetting.RECORDER_KEY_EXPORT_MIDI));
     }
 
-    // The take picked in the Palette tab
     private static ToolActionGroupStruct recorderTakes() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_TAKES,
-                action(EditorSetting.TOOL_ACTION_LABEL_TAKE_PLACE, EditorSetting.RECORDER_KEY_TAKE_PLACE),
-                action(EditorSetting.TOOL_ACTION_LABEL_TAKE_RENAME, EditorSetting.RECORDER_KEY_TAKE_RENAME),
-                action(EditorSetting.TOOL_ACTION_LABEL_TAKE_DELETE, EditorSetting.RECORDER_KEY_TAKE_DELETE));
+                ToolSetting.TOOL_ACTION_HEADER_TAKES,
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_PLACE, ToolSetting.RECORDER_KEY_TAKE_PLACE),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_RENAME, ToolSetting.RECORDER_KEY_TAKE_RENAME),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_DELETE, ToolSetting.RECORDER_KEY_TAKE_DELETE));
     }
 
-    // The clip selected on the Timeline, edited at the playhead
     private static ToolActionGroupStruct recorderClip() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_CLIP,
-                action(EditorSetting.TOOL_ACTION_LABEL_TRIM_START, EditorSetting.RECORDER_KEY_CLIP_TRIM_START),
-                action(EditorSetting.TOOL_ACTION_LABEL_TRIM_END, EditorSetting.RECORDER_KEY_CLIP_TRIM_END),
-                action(EditorSetting.TOOL_ACTION_LABEL_SPLIT, EditorSetting.RECORDER_KEY_CLIP_SPLIT),
-                action(EditorSetting.TOOL_ACTION_LABEL_STAMP, EditorSetting.RECORDER_KEY_CLIP_STAMP),
-                action(EditorSetting.TOOL_ACTION_LABEL_TRANSITION_IN,
-                        EditorSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.START.getKey()),
-                action(EditorSetting.TOOL_ACTION_LABEL_TRANSITION_OUT,
-                        EditorSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.END.getKey()),
-                action(EditorSetting.TOOL_ACTION_LABEL_FILTER_APPLY, EditorSetting.RECORDER_KEY_FILTER_APPLY),
-                action(EditorSetting.TOOL_ACTION_LABEL_FILTER_REMOVE, EditorSetting.RECORDER_KEY_FILTER_REMOVE),
-                action(EditorSetting.TOOL_ACTION_LABEL_REMOVE_CLIP, EditorSetting.RECORDER_KEY_CLIP_REMOVE));
+                ToolSetting.TOOL_ACTION_HEADER_CLIP,
+                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_START, ToolSetting.RECORDER_KEY_CLIP_TRIM_START),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRIM_END, ToolSetting.RECORDER_KEY_CLIP_TRIM_END),
+                action(ToolSetting.TOOL_ACTION_LABEL_SPLIT, ToolSetting.RECORDER_KEY_CLIP_SPLIT),
+                action(ToolSetting.TOOL_ACTION_LABEL_STAMP, ToolSetting.RECORDER_KEY_CLIP_STAMP),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_IN,
+                        ToolSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.START.getKey()),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_OUT,
+                        ToolSetting.RECORDER_KEY_TRANSITION_PREFIX + RecorderClipEdge.END.getKey()),
+                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_APPLY, ToolSetting.RECORDER_KEY_FILTER_APPLY),
+                action(ToolSetting.TOOL_ACTION_LABEL_FILTER_REMOVE, ToolSetting.RECORDER_KEY_FILTER_REMOVE),
+                action(ToolSetting.TOOL_ACTION_LABEL_REMOVE_CLIP, ToolSetting.RECORDER_KEY_CLIP_REMOVE));
     }
 
-    // The keys of the curve selected on the Keys tab or its graph
     private static ToolActionGroupStruct recorderKeys() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_KEYS,
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_ADD, EditorSetting.RECORDER_KEY_KEY_ADD),
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_DELETE, EditorSetting.RECORDER_KEY_KEY_DELETE),
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_COPY, EditorSetting.RECORDER_KEY_KEY_COPY),
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_PASTE, EditorSetting.RECORDER_KEY_KEY_PASTE),
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_MODE, EditorSetting.RECORDER_KEY_KEY_MODE),
-                action(EditorSetting.TOOL_ACTION_LABEL_KEY_VALUE, EditorSetting.RECORDER_KEY_KEY_VALUE),
-                action(EditorSetting.TOOL_ACTION_LABEL_FRAME_KEYS, EditorSetting.RECORDER_KEY_FRAME_KEYS),
-                action(EditorSetting.TOOL_ACTION_LABEL_CURVE_REFIT, EditorSetting.RECORDER_KEY_CURVE_REFIT),
-                action(EditorSetting.TOOL_ACTION_LABEL_TAKE_REFIT, EditorSetting.RECORDER_KEY_TAKE_REFIT));
+                ToolSetting.TOOL_ACTION_HEADER_KEYS,
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_ADD, ToolSetting.RECORDER_KEY_KEY_ADD),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_DELETE, ToolSetting.RECORDER_KEY_KEY_DELETE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_COPY, ToolSetting.RECORDER_KEY_KEY_COPY),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_PASTE, ToolSetting.RECORDER_KEY_KEY_PASTE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_MODE, ToolSetting.RECORDER_KEY_KEY_MODE),
+                action(ToolSetting.TOOL_ACTION_LABEL_KEY_VALUE, ToolSetting.RECORDER_KEY_KEY_VALUE),
+                action(ToolSetting.TOOL_ACTION_LABEL_FRAME_KEYS, ToolSetting.RECORDER_KEY_FRAME_KEYS),
+                action(ToolSetting.TOOL_ACTION_LABEL_CURVE_REFIT, ToolSetting.RECORDER_KEY_CURVE_REFIT),
+                action(ToolSetting.TOOL_ACTION_LABEL_TAKE_REFIT, ToolSetting.RECORDER_KEY_TAKE_REFIT));
     }
 
-    // The sound selected on the Sounds layer, and a sound added from the Sound Library
     private static ToolActionGroupStruct recorderSounds() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_SOUNDS,
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_ADD, EditorSetting.RECORDER_KEY_SOUND_ADD),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_VOLUME, EditorSetting.RECORDER_KEY_SOUND_VOLUME),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_PITCH, EditorSetting.RECORDER_KEY_SOUND_PITCH),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_LENGTH, EditorSetting.RECORDER_KEY_SOUND_LENGTH),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_SEEK, EditorSetting.RECORDER_KEY_SOUND_SEEK),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_COPY, EditorSetting.RECORDER_KEY_SOUND_COPY),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_REPLACE, EditorSetting.RECORDER_KEY_SOUND_REPLACE),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_REMOVE, EditorSetting.RECORDER_KEY_SOUND_REMOVE),
-                action(EditorSetting.TOOL_ACTION_LABEL_SOUND_REMOVE_ALL, EditorSetting.RECORDER_KEY_SOUND_REMOVE_ALL));
+                ToolSetting.TOOL_ACTION_HEADER_SOUNDS,
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_ADD, ToolSetting.RECORDER_KEY_SOUND_ADD),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_VOLUME, ToolSetting.RECORDER_KEY_SOUND_VOLUME),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_PITCH, ToolSetting.RECORDER_KEY_SOUND_PITCH),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_LENGTH, ToolSetting.RECORDER_KEY_SOUND_LENGTH),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_SEEK, ToolSetting.RECORDER_KEY_SOUND_SEEK),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_COPY, ToolSetting.RECORDER_KEY_SOUND_COPY),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REPLACE, ToolSetting.RECORDER_KEY_SOUND_REPLACE),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE, ToolSetting.RECORDER_KEY_SOUND_REMOVE),
+                action(ToolSetting.TOOL_ACTION_LABEL_SOUND_REMOVE_ALL, ToolSetting.RECORDER_KEY_SOUND_REMOVE_ALL));
     }
 
-    // The transition selected on a clip's edge
     private static ToolActionGroupStruct recorderTransition() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_TRANSITION,
-                action(EditorSetting.TOOL_ACTION_LABEL_TRANSITION_LENGTH,
-                        EditorSetting.RECORDER_KEY_TRANSITION_LENGTH),
-                action(EditorSetting.TOOL_ACTION_LABEL_TRANSITION_REPLACE,
-                        EditorSetting.RECORDER_KEY_TRANSITION_REPLACE),
-                action(EditorSetting.TOOL_ACTION_LABEL_TRANSITION_REMOVE,
-                        EditorSetting.RECORDER_KEY_TRANSITION_REMOVE));
+                ToolSetting.TOOL_ACTION_HEADER_TRANSITION,
+                action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_LENGTH,
+                        ToolSetting.RECORDER_KEY_TRANSITION_LENGTH),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_REPLACE,
+                        ToolSetting.RECORDER_KEY_TRANSITION_REPLACE),
+                action(ToolSetting.TOOL_ACTION_LABEL_TRANSITION_REMOVE,
+                        ToolSetting.RECORDER_KEY_TRANSITION_REMOVE));
     }
 
-    // The movement or gesture selected on a clip
     private static ToolActionGroupStruct recorderNode() {
         return new ToolActionGroupStruct(
-                EditorSetting.TOOL_ACTION_HEADER_NODE,
-                action(EditorSetting.TOOL_ACTION_LABEL_NODE_PREVIOUS, EditorSetting.RECORDER_KEY_NODE_PREVIOUS),
-                action(EditorSetting.TOOL_ACTION_LABEL_NODE_NEXT, EditorSetting.RECORDER_KEY_NODE_NEXT),
-                action(EditorSetting.TOOL_ACTION_LABEL_NODE_REMOVE, EditorSetting.RECORDER_KEY_NODE_REMOVE));
+                ToolSetting.TOOL_ACTION_HEADER_NODE,
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_PREVIOUS, ToolSetting.RECORDER_KEY_NODE_PREVIOUS),
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_NEXT, ToolSetting.RECORDER_KEY_NODE_NEXT),
+                action(ToolSetting.TOOL_ACTION_LABEL_NODE_REMOVE, ToolSetting.RECORDER_KEY_NODE_REMOVE));
     }
 
     private static ToolActionStruct action(String label, String key) {
@@ -626,72 +620,69 @@ public enum ToolCanvas {
     private static ToolOptionStruct imageSize() {
         return new ToolOptionStruct(
                 ToolOption.SIZE,
-                EditorSetting.TOOL_IMAGE_SIZE_MIN,
-                EditorSetting.TOOL_IMAGE_SIZE_MAX,
-                EditorSetting.TOOL_IMAGE_SIZE_STEP,
-                EditorSetting.TOOL_IMAGE_SIZE_DEFAULT);
+                ToolSetting.TOOL_IMAGE_SIZE_MIN,
+                ToolSetting.TOOL_IMAGE_SIZE_MAX,
+                ToolSetting.TOOL_IMAGE_SIZE_STEP,
+                ToolSetting.TOOL_IMAGE_SIZE_DEFAULT);
     }
 
-    // An item's brush, its radius in sub-voxels, none being one sub-voxel alone
     private static ToolOptionStruct itemSize() {
         return new ToolOptionStruct(
                 ToolOption.SIZE,
-                EditorSetting.TOOL_ITEM_SIZE_MIN,
-                EditorSetting.TOOL_ITEM_SIZE_MAX,
-                EditorSetting.TOOL_ITEM_SIZE_STEP,
-                EditorSetting.TOOL_ITEM_SIZE_DEFAULT);
+                ToolSetting.TOOL_ITEM_SIZE_MIN,
+                ToolSetting.TOOL_ITEM_SIZE_MAX,
+                ToolSetting.TOOL_ITEM_SIZE_STEP,
+                ToolSetting.TOOL_ITEM_SIZE_DEFAULT);
     }
 
-    // How many layers of cubes one stamp of an item's brush builds or digs at most, one being a layer at a time
     private static ToolOptionStruct itemDepth() {
         return new ToolOptionStruct(
                 ToolOption.DEPTH,
-                EditorSetting.TOOL_ITEM_DEPTH_MIN,
-                EditorSetting.TOOL_ITEM_DEPTH_MAX,
-                EditorSetting.TOOL_ITEM_DEPTH_STEP,
-                EditorSetting.TOOL_ITEM_DEPTH_DEFAULT);
+                ToolSetting.TOOL_ITEM_DEPTH_MIN,
+                ToolSetting.TOOL_ITEM_DEPTH_MAX,
+                ToolSetting.TOOL_ITEM_DEPTH_STEP,
+                ToolSetting.TOOL_ITEM_DEPTH_DEFAULT);
     }
 
-    // How far apart an item brush's stamps lie along a drag, in sub-voxels
     private static ToolOptionStruct itemSpacing() {
         return new ToolOptionStruct(
                 ToolOption.SPACING,
-                EditorSetting.TOOL_ITEM_SPACING_MIN,
-                EditorSetting.TOOL_ITEM_SPACING_MAX,
-                EditorSetting.TOOL_ITEM_SPACING_STEP,
-                EditorSetting.TOOL_ITEM_SPACING_DEFAULT);
+                ToolSetting.TOOL_ITEM_SPACING_MIN,
+                ToolSetting.TOOL_ITEM_SPACING_MAX,
+                ToolSetting.TOOL_ITEM_SPACING_STEP,
+                ToolSetting.TOOL_ITEM_SPACING_DEFAULT);
     }
 
     private static ToolOptionStruct constructSize() {
         return new ToolOptionStruct(
                 ToolOption.SIZE,
-                EditorSetting.TOOL_CONSTRUCT_SIZE_MIN,
-                EditorSetting.TOOL_CONSTRUCT_SIZE_MAX,
-                EditorSetting.TOOL_CONSTRUCT_SIZE_STEP,
-                EditorSetting.TOOL_CONSTRUCT_SIZE_DEFAULT);
+                ToolSetting.TOOL_CONSTRUCT_SIZE_MIN,
+                ToolSetting.TOOL_CONSTRUCT_SIZE_MAX,
+                ToolSetting.TOOL_CONSTRUCT_SIZE_STEP,
+                ToolSetting.TOOL_CONSTRUCT_SIZE_DEFAULT);
     }
 
     private static ToolOptionStruct screenSize() {
         return new ToolOptionStruct(
                 ToolOption.SIZE,
-                EditorSetting.TOOL_SCREEN_SIZE_MIN,
-                EditorSetting.TOOL_SCREEN_SIZE_MAX,
-                EditorSetting.TOOL_SCREEN_SIZE_STEP,
-                EditorSetting.TOOL_SCREEN_SIZE_DEFAULT);
+                ToolSetting.TOOL_SCREEN_SIZE_MIN,
+                ToolSetting.TOOL_SCREEN_SIZE_MAX,
+                ToolSetting.TOOL_SCREEN_SIZE_STEP,
+                ToolSetting.TOOL_SCREEN_SIZE_DEFAULT);
     }
 
     private static ToolOptionStruct strength(float defaultValue) {
         return new ToolOptionStruct(
                 ToolOption.STRENGTH,
-                EditorSetting.TOOL_STRENGTH_STEP,
+                ToolSetting.TOOL_STRENGTH_STEP,
                 1f,
-                EditorSetting.TOOL_STRENGTH_STEP,
+                ToolSetting.TOOL_STRENGTH_STEP,
                 defaultValue);
     }
 
     private static ToolOptionStruct toggle(ToolOption option, int defaultIndex) {
         return new ToolOptionStruct(
-                option, ToolOptionKind.SWITCH, EditorSetting.TOOL_OPTION_SWITCH_NAMES, defaultIndex);
+                option, ToolOptionKind.SWITCH, ToolSetting.TOOL_OPTION_SWITCH_NAMES, defaultIndex);
     }
 
     private static ToolOptionStruct choice(ToolOption option, String[] names, int defaultIndex) {
@@ -699,11 +690,11 @@ public enum ToolCanvas {
     }
 
     private static ToolOptionStruct mirror() {
-        return toggle(ToolOption.MIRROR, EditorSetting.TOOL_OPTION_SWITCH_ON);
+        return toggle(ToolOption.MIRROR, ToolSetting.TOOL_OPTION_SWITCH_ON);
     }
 
     private static ToolOptionStruct xray() {
-        return toggle(ToolOption.XRAY, EditorSetting.TOOL_OPTION_SWITCH_OFF);
+        return toggle(ToolOption.XRAY, ToolSetting.TOOL_OPTION_SWITCH_OFF);
     }
 
     private static ToolOptionStruct wireframe(int defaultIndex) {
@@ -711,76 +702,73 @@ public enum ToolCanvas {
     }
 
     private static ToolOptionStruct gizmo() {
-        return toggle(ToolOption.GIZMO, EditorSetting.TOOL_OPTION_SWITCH_ON);
+        return toggle(ToolOption.GIZMO, ToolSetting.TOOL_OPTION_SWITCH_ON);
     }
 
-    // The face size the topology brush evens faces toward, in millimetres
     private static ToolOptionStruct detail() {
         return new ToolOptionStruct(
                 ToolOption.DETAIL,
-                EditorSetting.TOOL_TOPOLOGY_DETAIL_MIN,
-                EditorSetting.TOOL_TOPOLOGY_DETAIL_MAX,
-                EditorSetting.TOOL_TOPOLOGY_DETAIL_STEP,
-                EditorSetting.TOOL_TOPOLOGY_DETAIL_DEFAULT);
+                ToolSetting.TOOL_TOPOLOGY_DETAIL_MIN,
+                ToolSetting.TOOL_TOPOLOGY_DETAIL_MAX,
+                ToolSetting.TOOL_TOPOLOGY_DETAIL_STEP,
+                ToolSetting.TOOL_TOPOLOGY_DETAIL_DEFAULT);
     }
 
-    // How long a new strand of hair grows, in centimetres
     private static ToolOptionStruct length() {
         return new ToolOptionStruct(
                 ToolOption.LENGTH,
-                EditorSetting.TOOL_HAIR_LENGTH_MIN,
-                EditorSetting.TOOL_HAIR_LENGTH_MAX,
-                EditorSetting.TOOL_HAIR_LENGTH_STEP,
-                EditorSetting.TOOL_HAIR_LENGTH_DEFAULT);
+                ToolSetting.TOOL_HAIR_LENGTH_MIN,
+                ToolSetting.TOOL_HAIR_LENGTH_MAX,
+                ToolSetting.TOOL_HAIR_LENGTH_STEP,
+                ToolSetting.TOOL_HAIR_LENGTH_DEFAULT);
     }
 
-    // How wide a new strand's card is at its root, in millimetres
     private static ToolOptionStruct width() {
         return new ToolOptionStruct(
                 ToolOption.WIDTH,
-                EditorSetting.TOOL_HAIR_WIDTH_MIN,
-                EditorSetting.TOOL_HAIR_WIDTH_MAX,
-                EditorSetting.TOOL_HAIR_WIDTH_STEP,
-                EditorSetting.TOOL_HAIR_WIDTH_DEFAULT);
+                ToolSetting.TOOL_HAIR_WIDTH_MIN,
+                ToolSetting.TOOL_HAIR_WIDTH_MAX,
+                ToolSetting.TOOL_HAIR_WIDTH_STEP,
+                ToolSetting.TOOL_HAIR_WIDTH_DEFAULT);
     }
 
     private static ToolOptionStruct shape() {
-        return choice(ToolOption.SHAPE, EditorSetting.TOOL_SHAPE_NAMES, EditorSetting.TOOL_SHAPE_DEFAULT);
+        return choice(ToolOption.SHAPE, ToolSetting.TOOL_SHAPE_NAMES, ToolSetting.TOOL_SHAPE_DEFAULT);
     }
 
     private static ToolOptionStruct piece() {
-        return choice(ToolOption.PIECE, EditorSetting.TOOL_PIECE_NAMES, EditorSetting.TOOL_PIECE_FULL);
+        return choice(ToolOption.PIECE, ToolSetting.TOOL_PIECE_NAMES, ToolSetting.TOOL_PIECE_FULL);
     }
 
     private static ToolOptionStruct comb() {
-        return choice(ToolOption.COMB, EditorSetting.TOOL_COMB_NAMES, EditorSetting.TOOL_COMB_DEFAULT);
+        return choice(ToolOption.COMB, ToolSetting.TOOL_COMB_NAMES, ToolSetting.TOOL_COMB_DEFAULT);
     }
 
     private static ToolOptionStruct twist() {
         return new ToolOptionStruct(
                 ToolOption.TWIST,
-                -EditorSetting.TOOL_TWIST_MAX,
-                EditorSetting.TOOL_TWIST_MAX,
-                EditorSetting.TOOL_TWIST_STEP,
-                EditorSetting.TOOL_TWIST_DEFAULT);
+                -ToolSetting.TOOL_TWIST_MAX,
+                ToolSetting.TOOL_TWIST_MAX,
+                ToolSetting.TOOL_TWIST_STEP,
+                ToolSetting.TOOL_TWIST_DEFAULT);
     }
 
     private static ToolOptionStruct stampScale() {
         return new ToolOptionStruct(
                 ToolOption.SCALE,
-                EditorSetting.TOOL_STAMP_SCALE_MIN,
-                EditorSetting.TOOL_STAMP_SCALE_MAX,
-                EditorSetting.TOOL_STAMP_SCALE_STEP,
-                EditorSetting.TOOL_STAMP_SCALE_DEFAULT);
+                ToolSetting.TOOL_STAMP_SCALE_MIN,
+                ToolSetting.TOOL_STAMP_SCALE_MAX,
+                ToolSetting.TOOL_STAMP_SCALE_STEP,
+                ToolSetting.TOOL_STAMP_SCALE_DEFAULT);
     }
 
     private static ToolOptionStruct stampTurn() {
         return new ToolOptionStruct(
                 ToolOption.TURN,
-                -EditorSetting.TOOL_STAMP_TURN_MAX,
-                EditorSetting.TOOL_STAMP_TURN_MAX,
-                EditorSetting.TOOL_TWIST_STEP,
-                EditorSetting.TOOL_STAMP_TURN_DEFAULT);
+                -ToolSetting.TOOL_STAMP_TURN_MAX,
+                ToolSetting.TOOL_STAMP_TURN_MAX,
+                ToolSetting.TOOL_TWIST_STEP,
+                ToolSetting.TOOL_STAMP_TURN_DEFAULT);
     }
 
     // Support \\
@@ -794,7 +782,6 @@ public enum ToolCanvas {
         return false;
     }
 
-    // Whether the canvas lists an action under a key, the only actions the Tools panel runs on it
     public boolean hasAction(String actionKey) {
 
         for (int i = 0; i < actionGroups.length; i++) {
@@ -809,7 +796,6 @@ public enum ToolCanvas {
         return false;
     }
 
-    // The canvas's own range for an option, null for an option it does not honour
     public ToolOptionStruct findOption(ToolOption option) {
 
         for (int i = 0; i < options.length; i++)
@@ -841,12 +827,10 @@ public enum ToolCanvas {
         return blending;
     }
 
-    // A canvas strokes with the brush when its tools have a size to stroke at
     public boolean takesBrush() {
         return findOption(ToolOption.SIZE) != null;
     }
 
-    // Whether a tool strokes the brush here: every tool sized by the brush on a canvas that takes one
     public boolean strokes(EditorTool tool) {
         return takesBrush() && tool.hasOption(ToolOption.SIZE);
     }

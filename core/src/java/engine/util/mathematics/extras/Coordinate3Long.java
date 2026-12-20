@@ -41,16 +41,6 @@ public final class Coordinate3Long {
         return (int) (value & Z_MASK);
     }
 
-    // utility \\
-
-    public static long getNeighbor(long packed, Direction2Vector direction) {
-        return packed + direction.coordinate3Long;
-    }
-
-    public static long getNeighbor(long packed, Direction3Vector direction) {
-        return packed + direction.coordinate3Long;
-    }
-
     // Java Utility \\
 
     public static String toString(long value) {

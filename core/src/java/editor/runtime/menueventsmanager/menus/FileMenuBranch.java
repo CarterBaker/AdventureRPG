@@ -2,8 +2,9 @@ package editor.runtime.menueventsmanager.menus;
 
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
+import editor.bootstrap.filemenupipeline.FileMenuSetting;
 import editor.bootstrap.filemenupipeline.filemenumanager.FileMenuManager;
 import editor.bootstrap.filemenupipeline.util.FileMenuAction;
 import editor.runtime.EditorSetting;
@@ -64,7 +65,7 @@ public class FileMenuBranch extends BranchPackage {
 
         for (FileMenuAction action : FileMenuAction.VALUES) {
 
-            ElementInstance label = list.findChildById(EditorSetting.FILE_MENU_LABELS[action.ordinal()]);
+            ElementInstance label = list.findChildById(FileMenuSetting.FILE_MENU_LABELS[action.ordinal()]);
 
             if (label == null)
                 continue;

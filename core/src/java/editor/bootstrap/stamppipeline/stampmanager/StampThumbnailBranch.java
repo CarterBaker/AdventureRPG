@@ -3,11 +3,12 @@ package editor.bootstrap.stamppipeline.stampmanager;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 
+import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import application.bootstrap.renderpipeline.RenderSetting;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import editor.bootstrap.stamppipeline.StampSetting;
 import editor.bootstrap.stamppipeline.stamp.StampHandle;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.mathematics.vectors.Vector3;
@@ -31,7 +32,7 @@ class StampThumbnailBranch extends BranchPackage {
     // Internal
     private TextureManager textureManager;
 
-    // Thumbnails — one texture per stamp ID, 0 until first drawn, and whether it waits to be drawn again
+    // Thumbnails
     private IntArrayList stampID2Texture;
     private BooleanArrayList stampID2Stale;
 
@@ -45,12 +46,12 @@ class StampThumbnailBranch extends BranchPackage {
     private Vector3 edgeA;
     private Vector3 edgeB;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int texelCount = EditorSetting.STAMP_THUMBNAIL_SIZE * EditorSetting.STAMP_THUMBNAIL_SIZE;
+        int texelCount = StampSetting.STAMP_THUMBNAIL_SIZE * StampSetting.STAMP_THUMBNAIL_SIZE;
 
         // Thumbnails
         this.stampID2Texture = new IntArrayList();
@@ -85,7 +86,6 @@ class StampThumbnailBranch extends BranchPackage {
 
     // Management \\
 
-    // A rebuilt stamp is drawn again the next time a tile shows it
     void invalidate(int stampID) {
 
         reserve(stampID);
@@ -103,84 +103,63 @@ class StampThumbnailBranch extends BranchPackage {
     }
 
     private void reserve(int stampID) {
-
         while (stampID2Texture.size() <= stampID) {
             stampID2Texture.add(0);
             stampID2Stale.add(true);
         }
     }
 
-    // Accessible \\
-
-    // The stamp's emblem texture, made or drawn again first when it is missing or stale
-    int getThumbnail(StampHandle stamp) {
-
-        int stampID = stamp.getStampID();
-
-        reserve(stampID);
-
-        if (stampID2Texture.getInt(stampID) == 0)
-            stampID2Texture.set(stampID, textureManager.createTexture2D(
-                    EditorSetting.STAMP_THUMBNAIL_SIZE,
-                    EditorSetting.STAMP_THUMBNAIL_SIZE,
-                    EngineSetting.GL_CLAMP_TO_EDGE,
-                    EngineSetting.GL_LINEAR));
-
-        if (stampID2Stale.getBoolean(stampID)) {
-            draw(stamp, stampID2Texture.getInt(stampID));
-            stampID2Stale.set(stampID, false);
-        }
-
-        return stampID2Texture.getInt(stampID);
-    }
-
     // Draw \\
 
-    // Every face laid over the square from the front, the part's larger side spanning it within the margin
-    private void draw(StampHandle stamp, int texture) {
+    private void draw(StampHandle stampHandle, int texture) {
 
-        RiggedMeshStruct mesh = stamp.getMesh();
-        Vector3 min = stamp.getBoundsMin();
-        Vector3 max = stamp.getBoundsMax();
-        int size = EditorSetting.STAMP_THUMBNAIL_SIZE;
+        RiggedMeshStruct riggedMeshStruct = stampHandle.getMesh();
+        Vector3 min = stampHandle.getBoundsMin();
+        Vector3 max = stampHandle.getBoundsMax();
+        int size = StampSetting.STAMP_THUMBNAIL_SIZE;
         float span = Math.max(Math.max(max.x - min.x, max.y - min.y), Float.MIN_NORMAL);
-        float scale = size * (1f - EditorSetting.STAMP_THUMBNAIL_MARGIN * 2f) / span;
-        float offsetX = size * 0.5f - (min.x + max.x) * 0.5f * scale;
-        float offsetY = size * 0.5f - (min.y + max.y) * 0.5f * scale;
+        float scale = size * (1f - StampSetting.STAMP_THUMBNAIL_MARGIN * EngineSetting.HALVES_PER_WHOLE_FLOAT) / span;
+        float offsetX = size * EngineSetting.HALF - (min.x + max.x) * EngineSetting.HALF * scale;
+        float offsetY = size * EngineSetting.HALF - (min.y + max.y) * EngineSetting.HALF * scale;
 
         Arrays.fill(shades, 0f);
         Arrays.fill(depths, Float.NEGATIVE_INFINITY);
 
-        for (int f = 0; f < mesh.getFaceCount(); f++) {
+        for (int f = 0; f < riggedMeshStruct.getFaceCount(); f++) {
 
-            for (int c = 0; c < mesh.getFaceCornerCount(f); c++) {
+            for (int c = 0; c < riggedMeshStruct.getFaceCornerCount(f); c++) {
 
-                int vertexIndex = mesh.getFaceVertex(f, c);
+                int vertexIndex = riggedMeshStruct.getFaceVertex(f, c);
 
-                cornerX[c] = mesh.getX(vertexIndex) * scale + offsetX;
-                cornerY[c] = mesh.getY(vertexIndex) * scale + offsetY;
-                cornerZ[c] = mesh.getZ(vertexIndex);
+                cornerX[c] = riggedMeshStruct.getX(vertexIndex) * scale + offsetX;
+                cornerY[c] = riggedMeshStruct.getY(vertexIndex) * scale + offsetY;
+                cornerZ[c] = riggedMeshStruct.getZ(vertexIndex);
             }
 
-            float shade = resolveShade(mesh, f);
+            float shade = resolveShade(riggedMeshStruct, f);
 
-            fillTriangle(0, 1, 2, shade);
-            fillTriangle(0, 2, 3, shade);
+            fillTriangle(0, 1, GeometrySetting.QUAD_CORNER_THIRD, shade);
+            fillTriangle(0, GeometrySetting.QUAD_CORNER_THIRD, GeometrySetting.QUAD_CORNER_FOURTH, shade);
         }
 
         upload(texture);
     }
 
-    // How far a face turns toward the viewer, from the least shade at edge-on to full facing it
-    private float resolveShade(RiggedMeshStruct mesh, int faceIndex) {
+    private float resolveShade(RiggedMeshStruct riggedMeshStruct, int faceIndex) {
 
-        int a = mesh.getFaceVertex(faceIndex, 0);
-        int b = mesh.getFaceVertex(faceIndex, 1);
-        int c = mesh.getFaceVertex(faceIndex, 2);
-        int d = mesh.getFaceVertex(faceIndex, 3);
+        int a = riggedMeshStruct.getFaceVertex(faceIndex, 0);
+        int b = riggedMeshStruct.getFaceVertex(faceIndex, 1);
+        int c = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_THIRD);
+        int d = riggedMeshStruct.getFaceVertex(faceIndex, GeometrySetting.QUAD_CORNER_FOURTH);
 
-        edgeA.set(mesh.getX(c) - mesh.getX(a), mesh.getY(c) - mesh.getY(a), mesh.getZ(c) - mesh.getZ(a));
-        edgeB.set(mesh.getX(d) - mesh.getX(b), mesh.getY(d) - mesh.getY(b), mesh.getZ(d) - mesh.getZ(b));
+        edgeA
+                .set(riggedMeshStruct.getX(c) - riggedMeshStruct.getX(a),
+                riggedMeshStruct.getY(c) - riggedMeshStruct.getY(a),
+                riggedMeshStruct.getZ(c) - riggedMeshStruct.getZ(a));
+        edgeB
+                .set(riggedMeshStruct.getX(d) - riggedMeshStruct.getX(b),
+                riggedMeshStruct.getY(d) - riggedMeshStruct.getY(b),
+                riggedMeshStruct.getZ(d) - riggedMeshStruct.getZ(b));
 
         float nx = edgeA.y * edgeB.z - edgeA.z * edgeB.y;
         float ny = edgeA.z * edgeB.x - edgeA.x * edgeB.z;
@@ -188,13 +167,12 @@ class StampThumbnailBranch extends BranchPackage {
         float length = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
         float facing = length > 0f ? Math.abs(nz) / length : 0f;
 
-        return EditorSetting.STAMP_THUMBNAIL_SHADE_MIN + (1f - EditorSetting.STAMP_THUMBNAIL_SHADE_MIN) * facing;
+        return StampSetting.STAMP_THUMBNAIL_SHADE_MIN + (1f - StampSetting.STAMP_THUMBNAIL_SHADE_MIN) * facing;
     }
 
-    // One triangle of a face over every texel whose centre it covers, kept where it stands nearer than what is there
     private void fillTriangle(int a, int b, int c, float shade) {
 
-        int size = EditorSetting.STAMP_THUMBNAIL_SIZE;
+        int size = StampSetting.STAMP_THUMBNAIL_SIZE;
         float area = (cornerX[b] - cornerX[a]) * (cornerY[c] - cornerY[a])
                 - (cornerY[b] - cornerY[a]) * (cornerX[c] - cornerX[a]);
 
@@ -209,8 +187,8 @@ class StampThumbnailBranch extends BranchPackage {
         for (int y = minY; y <= maxY; y++)
             for (int x = minX; x <= maxX; x++) {
 
-                float px = x + 0.5f;
-                float py = y + 0.5f;
+                float px = x + EngineSetting.CELL_CENTER_OFFSET;
+                float py = y + EngineSetting.CELL_CENTER_OFFSET;
                 float wa = ((cornerX[b] - px) * (cornerY[c] - py) - (cornerY[b] - py) * (cornerX[c] - px)) / area;
                 float wb = ((cornerX[c] - px) * (cornerY[a] - py) - (cornerY[c] - py) * (cornerX[a] - px)) / area;
                 float wc = 1f - wa - wb;
@@ -247,6 +225,29 @@ class StampThumbnailBranch extends BranchPackage {
 
         texels.flip();
         textureManager.updateTexture2D(
-                texture, 0, 0, EditorSetting.STAMP_THUMBNAIL_SIZE, EditorSetting.STAMP_THUMBNAIL_SIZE, texels);
+                texture, 0, 0, StampSetting.STAMP_THUMBNAIL_SIZE, StampSetting.STAMP_THUMBNAIL_SIZE, texels);
+    }
+
+    // Accessible \\
+
+    int getThumbnail(StampHandle stampHandle) {
+
+        int stampID = stampHandle.getStampID();
+
+        reserve(stampID);
+
+        if (stampID2Texture.getInt(stampID) == 0)
+            stampID2Texture.set(stampID, textureManager.createTexture2D(
+                    StampSetting.STAMP_THUMBNAIL_SIZE,
+                    StampSetting.STAMP_THUMBNAIL_SIZE,
+                    EngineSetting.GL_CLAMP_TO_EDGE,
+                    EngineSetting.GL_LINEAR));
+
+        if (stampID2Stale.getBoolean(stampID)) {
+            draw(stampHandle, stampID2Texture.getInt(stampID));
+            stampID2Stale.set(stampID, false);
+        }
+
+        return stampID2Texture.getInt(stampID);
     }
 }

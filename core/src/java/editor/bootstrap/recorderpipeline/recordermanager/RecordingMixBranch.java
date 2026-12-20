@@ -1,5 +1,6 @@
 package editor.bootstrap.recorderpipeline.recordermanager;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrument.InstrumentHandle;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.sampler.SamplerPcmStruct;
@@ -7,6 +8,7 @@ import application.bootstrap.musicpipeline.song.SongClipKind;
 import application.bootstrap.musicpipeline.song.SongCursorStruct;
 import application.bootstrap.musicpipeline.util.SamplerMixUtility;
 import application.bootstrap.musicpipeline.util.SongFlattenUtility;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundPcmStruct;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.bootstrap.soundpipeline.util.SoundDecodeUtility;
@@ -130,7 +132,7 @@ class RecordingMixBranch extends BranchPackage {
     // Every sample the song the clip sounds can play, each of its notes clips on its instrument
     private void collectSong(RecordingClipStruct clip) {
 
-        int count = SongFlattenUtility.flatten(clip.getSong(), EngineSetting.SONG_LANE_ALL, cursors);
+        int count = SongFlattenUtility.flatten(clip.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
 
         for (int i = 0; i < count; i++) {
 
@@ -179,7 +181,7 @@ class RecordingMixBranch extends BranchPackage {
         mixRecording(recording, time, 1f, 0, frameCount);
 
         for (int i = 0; i < sampleCount; i++)
-            samples[i] = SoundDecodeUtility.toSample(mixScratch[i] / EngineSetting.SOUND_SAMPLE_SCALE);
+            samples[i] = SoundDecodeUtility.toSample(mixScratch[i] / SoundSetting.SOUND_SAMPLE_SCALE);
     }
 
     // Every clip of the recording sounding within the frames given of the stretch beginning at the time — the frames
@@ -283,7 +285,7 @@ class RecordingMixBranch extends BranchPackage {
             float blend = (float) (read - first);
             int out = frame * EditorSetting.RECORDER_AUDIO_CHANNELS;
             float left = readBlended(source, channels, first, second, 0, blend);
-            float right = channels == EngineSetting.SOUND_MONO_CHANNELS
+            float right = channels == SoundSetting.SOUND_MONO_CHANNELS
                     ? left
                     : readBlended(source, channels, first, second, 1, blend);
 
@@ -300,9 +302,9 @@ class RecordingMixBranch extends BranchPackage {
     // the middle within the frames the clip leaves open
     private void mixSong(RecordingClipStruct clip, float childTime, float fade, int firstFrame, int endFrame) {
 
-        int count = SongFlattenUtility.flatten(clip.getSong(), EngineSetting.SONG_LANE_ALL, cursors);
-        float leftGain = resolveLeftGain(EngineSetting.SOUND_MONO_CHANNELS, fade, 0f);
-        float rightGain = resolveRightGain(EngineSetting.SOUND_MONO_CHANNELS, fade, 0f);
+        int count = SongFlattenUtility.flatten(clip.getSong(), MusicSetting.SONG_LANE_ALL, cursors);
+        float leftGain = resolveLeftGain(SoundSetting.SOUND_MONO_CHANNELS, fade, 0f);
+        float rightGain = resolveRightGain(SoundSetting.SOUND_MONO_CHANNELS, fade, 0f);
 
         for (int i = 0; i < count; i++) {
 
@@ -334,13 +336,13 @@ class RecordingMixBranch extends BranchPackage {
 
     // A mono sound spread by equal power, a stereo one balanced toward the side it was heard from
     private float resolveLeftGain(int channels, float gain, float pan) {
-        return channels == EngineSetting.SOUND_MONO_CHANNELS
+        return channels == SoundSetting.SOUND_MONO_CHANNELS
                 ? gain * (float) Math.cos((pan + 1f) * EditorSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
                 : gain * Math.min(1f, 1f - pan);
     }
 
     private float resolveRightGain(int channels, float gain, float pan) {
-        return channels == EngineSetting.SOUND_MONO_CHANNELS
+        return channels == SoundSetting.SOUND_MONO_CHANNELS
                 ? gain * (float) Math.sin((pan + 1f) * EditorSetting.RECORDER_AUDIO_PAN_EIGHTH_TURN)
                 : gain * Math.min(1f, 1f + pan);
     }

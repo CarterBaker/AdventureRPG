@@ -96,10 +96,6 @@ public class RawInputHandle extends HandlePackage {
         return btn >= 0 && btn < buttonsHeld.length && buttonsHeld[btn];
     }
 
-    public boolean isButtonReleased(int btn) {
-        return btn >= 0 && btn < buttonsReleased.length && buttonsReleased[btn];
-    }
-
     // Bindings \\
 
     public boolean isBindingHeld(Binding binding) {
@@ -132,25 +128,6 @@ public class RawInputHandle extends HandlePackage {
         return trigger.type == BindingType.KEY
                 ? isKeyClicked(trigger.code)
                 : isButtonClicked(trigger.code);
-    }
-
-    public boolean isBindingReleased(Binding binding) {
-
-        InputCode[] codes = binding.getCodes();
-
-        for (int i = 0; i < codes.length - 1; i++) {
-            if (codes[i].type == BindingType.KEY && !isKeyHeld(codes[i].code))
-                return false;
-
-            if (codes[i].type == BindingType.BUTTON && !isButtonHeld(codes[i].code))
-                return false;
-        }
-
-        InputCode trigger = codes[codes.length - 1];
-
-        return trigger.type == BindingType.KEY
-                ? isKeyReleased(trigger.code)
-                : isButtonReleased(trigger.code);
     }
 
     // Mouse \\

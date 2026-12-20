@@ -12,7 +12,6 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class AttackBranch extends BranchPackage {
 
@@ -59,7 +58,7 @@ class AttackBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.swingCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SWING);
+        this.swingCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_SWING);
     }
 
     // Attack \\

@@ -54,10 +54,6 @@ public class RigColliderStruct extends StructPackage {
         return boneIndex;
     }
 
-    public RigColliderShape getShape() {
-        return shape;
-    }
-
     public Vector3 getStart() {
         return start;
     }

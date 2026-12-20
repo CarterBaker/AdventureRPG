@@ -2,9 +2,9 @@ package application.bootstrap.progressionpipeline.progressionmanager;
 
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.playermanager.PlayerManager;
+import application.bootstrap.progressionpipeline.ProgressionSetting;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 
 class ProgressionSoundBranch extends BranchPackage {
 
@@ -36,9 +36,9 @@ class ProgressionSoundBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.levelUpCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_LEVEL_UP);
-        this.skillCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SKILL);
-        this.professionCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_PROFESSION);
+        this.levelUpCueID = soundCueManager.getCueIDFromCueName(ProgressionSetting.SOUND_CUE_LEVEL_UP);
+        this.skillCueID = soundCueManager.getCueIDFromCueName(ProgressionSetting.SOUND_CUE_SKILL);
+        this.professionCueID = soundCueManager.getCueIDFromCueName(ProgressionSetting.SOUND_CUE_PROFESSION);
     }
 
     // Moments \\

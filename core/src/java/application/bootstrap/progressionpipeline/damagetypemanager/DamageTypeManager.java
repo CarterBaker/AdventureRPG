@@ -114,12 +114,4 @@ public class DamageTypeManager extends ManagerPackage {
 
         return damageTypeHandle;
     }
-
-    public DamageTypeHandle getDamageTypeHandleFromDamageTypeName(String damageTypeName) {
-        return getDamageTypeHandleFromDamageTypeID(getDamageTypeIDFromDamageTypeName(damageTypeName));
-    }
-
-    public int getDamageTypeIDCount() {
-        return damageTypeID2DamageTypeHandle.size();
-    }
 }

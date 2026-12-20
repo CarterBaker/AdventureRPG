@@ -5,11 +5,9 @@ import engine.root.StructPackage;
 public class NoteEnvelopeStruct extends StructPackage {
 
     /*
-     * Immutable amplitude envelope of a note set: the seconds a note takes to
-     * fade in, to hold at full, and to decay to its sustain level (0 to 1),
-     * where it stays while held, and the seconds it takes to fade out once let
-     * go. NoteEnvelopeUtility turns it into a gain for live and offline
-     * playback alike.
+     * Immutable amplitude envelope of a note set: the seconds a note takes to fade in, to hold at full, and to decay to
+     * its sustain level (0 to 1), where it stays while held, and the seconds it takes to fade out once let go.
+     * NoteEnvelopeUtility turns it into a gain for live and offline playback alike.
      */
 
     // Envelope

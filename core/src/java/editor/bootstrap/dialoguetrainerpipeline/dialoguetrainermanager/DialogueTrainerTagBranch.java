@@ -1,5 +1,6 @@
 package editor.bootstrap.dialoguetrainerpipeline.dialoguetrainermanager;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.util.DialogueTextUtility;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.dialoguepipeline.wordmanager.WordManager;
@@ -65,8 +66,8 @@ class DialogueTrainerTagBranch extends BranchPackage {
 
     // True for a word written in braces, a tag already
     private boolean isTagged(String line, int start, int end) {
-        return start > 0 && line.charAt(start - 1) == EngineSetting.DIALOGUE_HEARD_TAG_OPEN
-                && end < line.length() && line.charAt(end) == EngineSetting.DIALOGUE_HEARD_TAG_CLOSE;
+        return start > 0 && line.charAt(start - 1) == DialogueSetting.DIALOGUE_HEARD_TAG_OPEN
+                && end < line.length() && line.charAt(end) == DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE;
     }
 
     private void addQuestion(
@@ -132,9 +133,9 @@ class DialogueTrainerTagBranch extends BranchPackage {
                 continue;
 
             lineScratch.append(line, from, question.getStart());
-            lineScratch.append(EngineSetting.DIALOGUE_HEARD_TAG_OPEN);
+            lineScratch.append(DialogueSetting.DIALOGUE_HEARD_TAG_OPEN);
             lineScratch.append(question.getTagNames()[question.getChosen()]);
-            lineScratch.append(EngineSetting.DIALOGUE_HEARD_TAG_CLOSE);
+            lineScratch.append(DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE);
             from = question.getEnd();
         }
 
@@ -145,6 +146,6 @@ class DialogueTrainerTagBranch extends BranchPackage {
 
     // A tag as it is written into a line
     String writeTag(String tagName) {
-        return EngineSetting.DIALOGUE_HEARD_TAG_OPEN + tagName + EngineSetting.DIALOGUE_HEARD_TAG_CLOSE;
+        return DialogueSetting.DIALOGUE_HEARD_TAG_OPEN + tagName + DialogueSetting.DIALOGUE_HEARD_TAG_CLOSE;
     }
 }

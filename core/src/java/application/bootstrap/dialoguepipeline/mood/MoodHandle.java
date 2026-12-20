@@ -5,8 +5,8 @@ import engine.root.HandlePackage;
 public class MoodHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded mood definition. Registered and owned by
-     * MoodManager. Delegates all accessors through MoodData.
+     * Persistent reference to a loaded mood definition. Registered and owned by MoodManager. Delegates all accessors
+     * through MoodData.
      */
 
     // Internal
@@ -21,10 +21,6 @@ public class MoodHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public MoodData getMoodData() {
-        return moodData;
-    }
 
     public String getMoodName() {
         return moodData.getMoodName();

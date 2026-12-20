@@ -353,14 +353,6 @@ public class CurveStruct extends StructPackage {
 
     // Accessible \\
 
-    public CurveEnds getEnds() {
-        return ends;
-    }
-
-    public double getRestValue() {
-        return restValue;
-    }
-
     public int getRevision() {
         return revision;
     }

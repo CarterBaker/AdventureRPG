@@ -5,8 +5,8 @@ import engine.root.HandlePackage;
 public class VerdictHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded verdict definition. Registered and owned by
-     * VerdictManager. Delegates all accessors through VerdictData.
+     * Persistent reference to a loaded verdict definition. Registered and owned by VerdictManager. Delegates all
+     * accessors through VerdictData.
      */
 
     // Internal
@@ -21,10 +21,6 @@ public class VerdictHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public VerdictData getVerdictData() {
-        return verdictData;
-    }
 
     public String getVerdictName() {
         return verdictData.getVerdictName();

@@ -10,7 +10,6 @@ import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.statmanager.StatManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import engine.util.mathematics.quaternions.Quaternion;
 import engine.util.mathematics.vectors.Vector2;
 import engine.util.mathematics.vectors.Vector3;
@@ -73,7 +72,7 @@ class ThrowBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.throwCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_THROW);
+        this.throwCueID = soundCueManager.getCueIDFromCueName(CombatSetting.SOUND_CUE_THROW);
     }
 
     // Release \\

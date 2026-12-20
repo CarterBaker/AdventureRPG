@@ -80,11 +80,8 @@ modifier in any editor tool. `.claude/CLAUDE.md` still applies in full.
 - `"shared": true` makes a file's pressed shortcuts also work in every window `ToolManager` opens, after that
   window's own. Only the tools' own file should be shared.
 - A shortcut's registered name is the file's name, a `/`, then its own: `Timeline/ExtendSelection`.
-- `"claimed": true` makes a pressed shortcut run only while its window claims its keys
-  (`ShortcutManager.claimKeys(window, shortcutIDs)` / `releaseKeys`). While a window claims keys, the one check at
-  dispatch (`isClaimedAway`) skips every other shortcut, its own or shared, on the same chord there; no window claims
-  keys at present. A tool reads a held key's press with
-  `ShortcutManager.isPressed(id, window)` and its release with `isHeld` going false.
+- A tool reads a held key's press with `ShortcutManager.isPressed(id, window)` and its release with `isHeld` going
+  false.
 
 ---
 

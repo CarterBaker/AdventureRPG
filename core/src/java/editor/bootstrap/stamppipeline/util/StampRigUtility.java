@@ -1,6 +1,7 @@
 package editor.bootstrap.stamppipeline.util;
 
-import editor.runtime.EditorSetting;
+import editor.bootstrap.stamppipeline.StampSetting;
+import engine.root.EngineSetting;
 import engine.root.EngineUtility;
 import engine.util.arpg.ArpgArrayStruct;
 import engine.util.arpg.ArpgObjectStruct;
@@ -17,7 +18,6 @@ public class StampRigUtility extends EngineUtility {
      * character are built on the same rig.
      */
 
-    // The stamp's bones as a rig of their own
     public static ArpgObjectStruct toRigArpg(ArpgArrayStruct bonesArpg, String sourceName) {
 
         ArpgObjectStruct rigArpg = new ArpgObjectStruct();
@@ -27,20 +27,20 @@ public class StampRigUtility extends EngineUtility {
 
         ArpgObjectStruct origin = new ArpgObjectStruct();
 
-        origin.addProperty("x", 0f);
-        origin.addProperty("y", 0f);
-        origin.addProperty("z", 0f);
+        origin.addProperty(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_X], 0f);
+        origin.addProperty(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Y], 0f);
+        origin.addProperty(EngineSetting.AXIS_KEYS[EngineSetting.AXIS_Z], 0f);
 
-        hostArpg.addProperty("name", EditorSetting.STAMP_HOST_BONE);
-        hostArpg.add("position", origin);
+        hostArpg.addProperty(StampSetting.STAMP_RIG_KEY_NAME, StampSetting.STAMP_HOST_BONE);
+        hostArpg.add(StampSetting.STAMP_RIG_KEY_POSITION, origin);
         rigBones.add(hostArpg);
-        names.add(EditorSetting.STAMP_HOST_BONE);
+        names.add(StampSetting.STAMP_HOST_BONE);
 
         for (int i = 0; i < bonesArpg.size(); i++) {
 
             ArpgObjectStruct boneArpg = bonesArpg.get(i).getAsObject().deepCopy();
-            String boneName = ArpgUtility.validateString(boneArpg, "name");
-            String parentName = ArpgUtility.getString(boneArpg, "parent", "");
+            String boneName = ArpgUtility.validateString(boneArpg, StampSetting.STAMP_RIG_KEY_NAME);
+            String parentName = ArpgUtility.getString(boneArpg, StampSetting.STAMP_RIG_KEY_PARENT, "");
 
             if (names.contains(boneName))
                 throwException("Stamp bone \"" + boneName + "\" is listed twice or takes the host's name. Source: "
@@ -50,12 +50,15 @@ public class StampRigUtility extends EngineUtility {
                 throwException("Stamp bone \"" + boneName + "\" hangs from \"" + parentName
                         + "\", which is not listed before it. Source: " + sourceName);
 
-            boneArpg.addProperty("parent", parentName.isEmpty() ? EditorSetting.STAMP_HOST_BONE : parentName);
+            boneArpg
+                    .addProperty(StampSetting.STAMP_RIG_KEY_PARENT,
+                    parentName.isEmpty() ? StampSetting.STAMP_HOST_BONE : parentName);
             rigBones.add(boneArpg);
             names.add(boneName);
         }
 
-        rigArpg.add("bones", rigBones);
+        rigArpg.add(StampSetting.STAMP_RIG_KEY_BONES, rigBones);
+
         return rigArpg;
     }
 }

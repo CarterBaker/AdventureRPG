@@ -2,12 +2,13 @@ package application.bootstrap.dialoguepipeline.wordmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.moodmanager.MoodManager;
 import application.bootstrap.dialoguepipeline.relationmanager.RelationManager;
 import application.bootstrap.dialoguepipeline.traitmanager.TraitManager;
 import application.bootstrap.dialoguepipeline.util.DialogueArpgUtility;
 import application.bootstrap.dialoguepipeline.util.DialogueFeatureUtility;
-import application.bootstrap.dialoguepipeline.util.DialogueResolverStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueResolverStruct;
 import application.bootstrap.dialoguepipeline.word.WordData;
 import application.bootstrap.dialoguepipeline.word.WordHandle;
 import application.bootstrap.progressionpipeline.professionmanager.ProfessionManager;
@@ -20,25 +21,23 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class WordBuilder extends BuilderPackage {
 
     /*
-     * Parses dictionary ARPG files and builds WordHandle instances. Each file
-     * lists its words under a "words" array, each named by its "name" field,
-     * the word as it is said: the other "forms" heard as it, the "tags" it is
-     * drawn by and understood through, its "tone" from -1 for the harshest to
-     * 1 for the kindest, and under "when" who may say it. A name and every
-     * form is one lower-case word with no space. Bootstrap-only.
+     * Parses dictionary ARPG files and builds WordHandle instances. Each file lists its words under a "words" array,
+     * each named by its "name" field, the word as it is said: the other "forms" heard as it, the "tags" it is drawn by
+     * and understood through, its "tone" from -1 for the harshest to 1 for the kindest, and under "when" who may say
+     * it. A name and every form is one lower-case word with no space. Bootstrap-only.
      */
 
     // Internal
     private WordManager wordManager;
-    private DialogueResolverStruct resolver;
+    private DialogueResolverStruct dialogueResolverStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
 
         this.wordManager = get(WordManager.class);
-        this.resolver = new DialogueResolverStruct(
+        this.dialogueResolverStruct = new DialogueResolverStruct(
                 wordManager,
                 get(TraitManager.class),
                 get(MoodManager.class),
@@ -51,7 +50,7 @@ class WordBuilder extends BuilderPackage {
     ObjectArrayList<WordHandle> build(File arpgFile) {
 
         ArpgObjectStruct rootArpg = ArpgUtility.loadObject(arpgFile);
-        ArpgArrayStruct wordArray = ArpgUtility.validateArray(rootArpg, "words");
+        ArpgArrayStruct wordArray = ArpgUtility.validateArray(rootArpg, DialogueSetting.WORD_KEY_WORDS);
         ObjectArrayList<WordHandle> words = new ObjectArrayList<>();
 
         for (int i = 0; i < wordArray.size(); i++)
@@ -64,12 +63,12 @@ class WordBuilder extends BuilderPackage {
 
     private WordHandle parseWord(ArpgObjectStruct wordArpg, File arpgFile) {
 
-        String wordName = ArpgUtility.validateString(wordArpg, "name");
+        String wordName = ArpgUtility.validateString(wordArpg, DialogueSetting.WORD_KEY_NAME);
         String owner = "Word '" + wordName + "' in " + arpgFile.getPath();
-        String[] forms = DialogueArpgUtility.parseStrings(wordArpg, "forms");
-        String[] tagNames = DialogueArpgUtility.parseStrings(wordArpg, "tags");
+        String[] forms = DialogueArpgUtility.parseStrings(wordArpg, DialogueSetting.WORD_KEY_FORMS);
+        String[] tagNames = DialogueArpgUtility.parseStrings(wordArpg, DialogueSetting.WORD_KEY_TAGS);
         int[] tagIDs = new int[tagNames.length];
-        float tone = ArpgUtility.getFloat(wordArpg, "tone", 0f);
+        float tone = ArpgUtility.getFloat(wordArpg, DialogueSetting.WORD_KEY_TONE, 0f);
 
         if (!DialogueArpgUtility.isWordForm(wordName))
             throwException(owner + " must be named by one lower-case word with no space.");
@@ -92,9 +91,10 @@ class WordBuilder extends BuilderPackage {
                 forms,
                 tagIDs,
                 tone,
-                DialogueArpgUtility.parseCondition(wordArpg, resolver, owner));
+                DialogueArpgUtility.parseCondition(wordArpg, dialogueResolverStruct, owner));
 
         WordHandle wordHandle = create(WordHandle.class);
+
         wordHandle.constructor(wordData);
 
         return wordHandle;

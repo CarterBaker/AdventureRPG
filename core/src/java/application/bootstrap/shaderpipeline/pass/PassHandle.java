@@ -36,10 +36,6 @@ public class PassHandle extends HandlePackage {
 
     // Accessible \\
 
-    public PassData getPassData() {
-        return passData;
-    }
-
     public String getPassName() {
         return passData.getPassName();
     }

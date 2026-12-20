@@ -4,6 +4,7 @@ import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.stylebuilderpipeline.stylebuildermanager.StyleBuilderManager;
@@ -96,7 +97,7 @@ public class StyleBuilderMenuSystem extends SystemPackage {
                 .append(styleBuilderManager.describeLayer()).append(StyleBuilderSetting.STATUS_SEPARATOR)
                 .append(materials).append(StyleBuilderSetting.STATUS_MATERIALS);
 
-        if (materials > EngineSetting.SHIP_STYLE_MATERIAL_WARNING)
+        if (materials > ShipwrightSetting.SHIP_STYLE_MATERIAL_WARNING)
             text.append(StyleBuilderSetting.STATUS_TOO_MANY);
 
         if (!message.isEmpty())

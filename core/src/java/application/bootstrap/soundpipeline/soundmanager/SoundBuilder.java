@@ -2,6 +2,7 @@ package application.bootstrap.soundpipeline.soundmanager;
 
 import java.io.File;
 
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundBuildStruct;
 import application.bootstrap.soundpipeline.sound.SoundCategory;
 import application.bootstrap.soundpipeline.sound.SoundData;
@@ -17,29 +18,23 @@ import engine.util.io.FileUtility;
 class SoundBuilder extends BuilderPackage {
 
     /*
-     * Decodes one sound file and wraps it in a SoundHandle. How it plays is
-     * read from the companion ARPG file beside it, when it has one, every
-     * field falling back to its EngineSetting default: "category" names what
-     * it is, "volume" and "pitch" scale how loud and how high it plays, "loop"
-     * plays it again and again until stopped, and "spatial" places it in the
-     * world, downmixed to mono so the device can place it, heard at full
-     * volume within "referenceDistance" blocks, fading at "rolloff" to no
-     * quieter than it is at "maxDistance". "mono" downmixes a sound that is
-     * not placed, as a surround or ambisonic recording needs, and "length"
-     * keeps only its first seconds — a long recording looped from a short
-     * stretch of it, its tail faded into its head across "loopCrossfade"
-     * seconds so it loops with no seam. "loopStart" and "loopEnd" mark, in
-     * seconds into what is kept, the stretch a held note repeats until it is
-     * let go, both 0 for none. A sound is read on the main thread, decoded on
-     * any, a sound asked for while the game runs on a worker, and uploaded on
-     * the main thread with its loop points; the samples go to the device and
-     * are let go at once.
+     * Decodes one sound file and wraps it in a SoundHandle. How it plays is read from the companion ARPG file beside
+     * it, when it has one, every field falling back to its SoundSetting default: "category" names what it is, "volume"
+     * and "pitch" scale how loud and how high it plays, "loop" plays it again and again until stopped, and "spatial"
+     * places it in the world, downmixed to mono so the device can place it, heard at full volume within
+     * "referenceDistance" blocks, fading at "rolloff" to no quieter than it is at "maxDistance". "mono" downmixes a
+     * sound that is not placed, as a surround or ambisonic recording needs, and "length" keeps only its first seconds —
+     * a long recording looped from a short stretch of it, its tail faded into its head across "loopCrossfade" seconds
+     * so it loops with no seam. "loopStart" and "loopEnd" mark, in seconds into what is kept, the stretch a held note
+     * repeats until it is let go, both 0 for none. A sound is read on the main thread, decoded on any, a sound asked
+     * for while the game runs on a worker, and uploaded on the main thread with its loop points; the samples go to the
+     * device and are let go at once.
      */
 
     // Internal
     private SoundManager soundManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -48,16 +43,15 @@ class SoundBuilder extends BuilderPackage {
 
     // Build \\
 
-    // The one way a sound is loaded at once: its companion read, its samples decoded and uploaded
     SoundHandle build(File file, File root) {
 
-        SoundBuildStruct build = read(file, root);
+        SoundBuildStruct soundBuildStruct = read(file, root);
 
-        decode(build);
-        return finish(build);
+        decode(soundBuildStruct);
+
+        return finish(soundBuildStruct);
     }
 
-    // Main thread — the sound's name registered and its companion read, its samples not yet decoded
     SoundBuildStruct read(File file, File root) {
 
         String soundName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
@@ -66,26 +60,35 @@ class SoundBuilder extends BuilderPackage {
         ArpgObjectStruct arpg = companion.isFile() ? ArpgUtility.loadObject(companion) : new ArpgObjectStruct();
 
         SoundCategory category = ArpgUtility.toEnum(
-                ArpgUtility.getString(arpg, "category", EngineSetting.DEFAULT_SOUND_CATEGORY), SoundCategory.class);
-        float volume = parseRange(arpg, soundName, "volume", EngineSetting.DEFAULT_SOUND_VOLUME, 0f, 1f);
-        float pitch = parsePositive(arpg, soundName, "pitch", EngineSetting.DEFAULT_SOUND_PITCH);
-        boolean loop = ArpgUtility.getBoolean(arpg, "loop", EngineSetting.DEFAULT_SOUND_LOOP);
-        boolean spatial = ArpgUtility.getBoolean(arpg, "spatial", EngineSetting.DEFAULT_SOUND_SPATIAL);
+                ArpgUtility.getString(arpg, SoundSetting.SOUND_KEY_CATEGORY, SoundSetting.DEFAULT_SOUND_CATEGORY),
+                SoundCategory.class);
+        float volume =
+                parseRange(arpg, soundName, SoundSetting.SOUND_KEY_VOLUME, SoundSetting.DEFAULT_SOUND_VOLUME, 0f, 1f);
+        float pitch = parsePositive(arpg, soundName, SoundSetting.SOUND_KEY_PITCH, SoundSetting.DEFAULT_SOUND_PITCH);
+        boolean loop = ArpgUtility.getBoolean(arpg, SoundSetting.SOUND_KEY_LOOP, SoundSetting.DEFAULT_SOUND_LOOP);
+        boolean spatial =
+                ArpgUtility.getBoolean(arpg, SoundSetting.SOUND_KEY_SPATIAL, SoundSetting.DEFAULT_SOUND_SPATIAL);
         float referenceDistance = parsePositive(
-                arpg, soundName, "referenceDistance", EngineSetting.DEFAULT_SOUND_REFERENCE_DISTANCE);
-        float maxDistance = parsePositive(arpg, soundName, "maxDistance", EngineSetting.DEFAULT_SOUND_MAX_DISTANCE);
+                arpg, soundName, SoundSetting.SOUND_KEY_REFERENCE_DISTANCE,
+                SoundSetting.DEFAULT_SOUND_REFERENCE_DISTANCE);
+        float maxDistance =
+                parsePositive(arpg, soundName, SoundSetting.SOUND_KEY_MAX_DISTANCE,
+                SoundSetting.DEFAULT_SOUND_MAX_DISTANCE);
         float rolloff = parseRange(
-                arpg, soundName, "rolloff", EngineSetting.DEFAULT_SOUND_ROLLOFF, 0f, Float.MAX_VALUE);
+                arpg, soundName, SoundSetting.SOUND_KEY_ROLLOFF, SoundSetting.DEFAULT_SOUND_ROLLOFF, 0f,
+                Float.MAX_VALUE);
 
-        boolean mono = ArpgUtility.getBoolean(arpg, "mono", EngineSetting.DEFAULT_SOUND_MONO);
+        boolean mono = ArpgUtility.getBoolean(arpg, SoundSetting.SOUND_KEY_MONO, SoundSetting.DEFAULT_SOUND_MONO);
         float keepSeconds = parseRange(
-                arpg, soundName, "length", EngineSetting.DEFAULT_SOUND_LENGTH, 0f, Float.MAX_VALUE);
-        float loopCrossfadeSeconds = loop ? parseRange(arpg, soundName, "loopCrossfade",
-                EngineSetting.DEFAULT_SOUND_LOOP_CROSSFADE, 0f, Float.MAX_VALUE) : 0f;
+                arpg, soundName, SoundSetting.SOUND_KEY_LENGTH, SoundSetting.DEFAULT_SOUND_LENGTH, 0f, Float.MAX_VALUE);
+        float loopCrossfadeSeconds = loop ? parseRange(arpg, soundName, SoundSetting.SOUND_KEY_LOOP_CROSSFADE,
+                SoundSetting.DEFAULT_SOUND_LOOP_CROSSFADE, 0f, Float.MAX_VALUE) : 0f;
         float loopStartSeconds = parseRange(
-                arpg, soundName, "loopStart", EngineSetting.DEFAULT_SOUND_LOOP_START, 0f, Float.MAX_VALUE);
+                arpg, soundName, SoundSetting.SOUND_KEY_LOOP_START, SoundSetting.DEFAULT_SOUND_LOOP_START, 0f,
+                Float.MAX_VALUE);
         float loopEndSeconds = parseRange(
-                arpg, soundName, "loopEnd", EngineSetting.DEFAULT_SOUND_LOOP_END, 0f, Float.MAX_VALUE);
+                arpg, soundName, SoundSetting.SOUND_KEY_LOOP_END, SoundSetting.DEFAULT_SOUND_LOOP_END, 0f,
+                Float.MAX_VALUE);
 
         if (maxDistance < referenceDistance)
             throwException("Sound \"" + soundName + "\" field \"maxDistance\" (" + maxDistance
@@ -118,48 +121,50 @@ class SoundBuilder extends BuilderPackage {
                 loopEndSeconds);
     }
 
-    // Any thread — the samples decoded as the companion asks, touching nothing but the build
-    void decode(SoundBuildStruct build) {
-        build.setPcm(SoundDecodeUtility.decode(
-                build.getFile(),
-                EngineSetting.SOUND_MAX_SAMPLE_RATE,
-                build.isSpatial() || build.isMono(),
-                build.getKeepSeconds(),
-                build.getLoopCrossfadeSeconds()));
+    void decode(SoundBuildStruct soundBuildStruct) {
+        soundBuildStruct.setPcm(SoundDecodeUtility.decode(
+                soundBuildStruct.getFile(),
+                SoundSetting.SOUND_MAX_SAMPLE_RATE,
+                soundBuildStruct.isSpatial() || soundBuildStruct.isMono(),
+                soundBuildStruct.getKeepSeconds(),
+                soundBuildStruct.getLoopCrossfadeSeconds()));
     }
 
-    // Main thread — the decoded samples uploaded with their loop points and the build let go for its handle
-    SoundHandle finish(SoundBuildStruct build) {
+    SoundHandle finish(SoundBuildStruct soundBuildStruct) {
 
-        SoundPcmStruct pcm = build.getPcm();
-        float keptSeconds = (float) pcm.getFrameCount() / pcm.getSampleRate();
+        SoundPcmStruct soundPcmStruct = soundBuildStruct.getPcm();
+        float keptSeconds = (float) soundPcmStruct.getFrameCount() / soundPcmStruct.getSampleRate();
 
-        if (build.getLoopEndSeconds() > keptSeconds)
-            throwException("Sound \"" + build.getSoundName() + "\" field \"loopEnd\" (" + build.getLoopEndSeconds()
+        if (soundBuildStruct.getLoopEndSeconds() > keptSeconds)
+            throwException("Sound \"" + soundBuildStruct.getSoundName() + "\" field \"loopEnd\" ("
+                    + soundBuildStruct.getLoopEndSeconds()
                     + ") lies past the end of its samples, " + keptSeconds + " seconds in.");
 
         SoundData soundData = new SoundData(
-                build.getSoundName(),
-                build.getSoundID(),
-                build.getFile(),
-                soundManager.createBuffer(pcm, build.getLoopStartSeconds(), build.getLoopEndSeconds()),
-                pcm.getChannels(),
-                pcm.getSampleRate(),
-                pcm.getFrameCount(),
-                build.getKeepSeconds(),
-                build.getLoopCrossfadeSeconds(),
-                build.getLoopStartSeconds(),
-                build.getLoopEndSeconds(),
-                build.getCategory(),
-                build.getVolume(),
-                build.getPitch(),
-                build.isLoop(),
-                build.isSpatial(),
-                build.getReferenceDistance(),
-                build.getMaxDistance(),
-                build.getRolloff());
+                soundBuildStruct.getSoundName(),
+                soundBuildStruct.getSoundID(),
+                soundBuildStruct.getFile(),
+                soundManager
+                .createBuffer(soundPcmStruct, soundBuildStruct.getLoopStartSeconds(),
+                soundBuildStruct.getLoopEndSeconds()),
+                soundPcmStruct.getChannels(),
+                soundPcmStruct.getSampleRate(),
+                soundPcmStruct.getFrameCount(),
+                soundBuildStruct.getKeepSeconds(),
+                soundBuildStruct.getLoopCrossfadeSeconds(),
+                soundBuildStruct.getLoopStartSeconds(),
+                soundBuildStruct.getLoopEndSeconds(),
+                soundBuildStruct.getCategory(),
+                soundBuildStruct.getVolume(),
+                soundBuildStruct.getPitch(),
+                soundBuildStruct.isLoop(),
+                soundBuildStruct.isSpatial(),
+                soundBuildStruct.getReferenceDistance(),
+                soundBuildStruct.getMaxDistance(),
+                soundBuildStruct.getRolloff());
 
         SoundHandle soundHandle = create(SoundHandle.class);
+
         soundHandle.constructor(soundData);
 
         return soundHandle;

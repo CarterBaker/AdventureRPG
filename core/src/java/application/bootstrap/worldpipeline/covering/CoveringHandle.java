@@ -23,10 +23,6 @@ public class CoveringHandle extends HandlePackage {
 
     // Accessible \\
 
-    public CoveringData getCoveringData() {
-        return coveringData;
-    }
-
     public String getCoveringName() {
         return coveringData.getCoveringName();
     }

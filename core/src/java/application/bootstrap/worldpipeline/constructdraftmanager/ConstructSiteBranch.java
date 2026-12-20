@@ -524,7 +524,7 @@ class ConstructSiteBranch extends BranchPackage {
 
         if (constructSiteInstance.getStatus().equals(WorldSetting.CONSTRUCT_SITE_STATUS_SURVEYING))
             constructSiteInstance.setStatus(constructSiteInstance.hasChosen()
-                    ? EngineSetting.DRAFTING_STATUS_NONE
+                    ? CraftingSetting.DRAFTING_STATUS_NONE
                     : WorldSetting.CONSTRUCT_SITE_STATUS_NOTHING);
 
         resolveFits(constructSiteInstance);
@@ -788,7 +788,7 @@ class ConstructSiteBranch extends BranchPackage {
         WorldPlacementStruct worldPlacementStruct = new WorldPlacementStruct(
                 WorldPlacementKind.CONSTRUCT,
                 constructSiteInstance.getChosenName(),
-                EngineSetting.DRAFTING_NAME_NONE,
+                CraftingSetting.DRAFTING_NAME_NONE,
                 WorldSetting.WORLD_PLACEMENT_LAYOUT_CELL,
                 homeSurfacePointStruct.getCanonicalBlockX(),
                 homeSurfacePointStruct.getCanonicalBlockZ(),

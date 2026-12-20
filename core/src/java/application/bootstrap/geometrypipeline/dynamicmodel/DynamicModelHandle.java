@@ -77,34 +77,6 @@ public class DynamicModelHandle extends HandlePackage {
         return added;
     }
 
-    public void addQuadVertices(FloatArrayList sourceVerts) {
-
-        int floatsPerQuad = vertStride * RenderSetting.QUAD_VERTEX_COUNT;
-
-        if (sourceVerts.size() % floatsPerQuad != 0)
-            throwException("Vertex data must be quad-aligned");
-
-        int startVertex = vertices.size() / vertStride;
-        int quadCount = sourceVerts.size() / floatsPerQuad;
-
-        vertices.addElements(vertices.size(), sourceVerts.elements(), 0, sourceVerts.size());
-        appendQuadIndices(startVertex, quadCount);
-    }
-
-    public void mergeWithOffset(DynamicModelHandle sourceDynamicModelHandle, int[] offsetIndices, float[] offsets) {
-
-        if (sourceDynamicModelHandle == null || sourceDynamicModelHandle.isEmpty())
-            return;
-
-        if (offsetIndices.length != offsets.length)
-            throwException("offsetIndices and offsets must have the same length");
-
-        int start = vertices.size();
-
-        addQuadVertices(sourceDynamicModelHandle.vertices);
-        applyOffsets(start, vertices.size(), offsetIndices, offsets);
-    }
-
     public void clear() {
 
         vertices.clear();
@@ -152,10 +124,6 @@ public class DynamicModelHandle extends HandlePackage {
 
     public boolean isEmpty() {
         return vertices.isEmpty();
-    }
-
-    public int getVertexCount() {
-        return vertices.size() / vertStride;
     }
 
     public boolean isFull() {

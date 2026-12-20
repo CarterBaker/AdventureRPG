@@ -1,5 +1,6 @@
 package application.bootstrap.musicpipeline.notesetmanager;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.noteset.NoteRegionStruct;
 import application.bootstrap.musicpipeline.noteset.NoteSetHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
@@ -13,14 +14,11 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class NoteSetManager extends ManagerPackage {
 
     /*
-     * Owns the note set palette for the engine lifetime, with IDs assigned in
-     * registration order. A note set is the samples one instrument plays from;
-     * its definition loads on demand when an instrument names it, and its
-     * samples — nearly all of its cost — load the first time it plays, never
-     * at bootstrap: prepare() asks the sound pipeline for every sample, which
-     * decodes them on a worker, and the note set is ready once all of them
-     * have landed. ID 0 is the reserved sentinel. Auto-triggers an on-demand
-     * load via NoteSetLoader on a name-based cache miss.
+     * Owns the note set palette for the engine lifetime, with IDs assigned in registration order. A note set is the
+     * samples one instrument plays from; its definition loads on demand when an instrument names it, and its samples —
+     * nearly all of its cost — load the first time it plays, never at bootstrap: prepare() asks the sound pipeline for
+     * every sample, which decodes them on a worker, and the note set is ready once all of them have landed. ID 0 is the
+     * reserved sentinel. Auto-triggers an on-demand load via NoteSetLoader on a name-based cache miss.
      */
 
     // Internal
@@ -30,11 +28,11 @@ public class NoteSetManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> noteSetName2NoteSetID;
     private ObjectArrayList<NoteSetHandle> noteSetID2NoteSetHandle;
 
-    // Samples — how far each note set's samples have loaded, and those still loading
+    // Samples
     private ByteArrayList noteSetID2SampleState;
     private ObjectArrayList<NoteSetHandle> preparingNoteSets;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -45,7 +43,7 @@ public class NoteSetManager extends ManagerPackage {
 
         // Samples
         this.noteSetID2SampleState = new ByteArrayList();
-        this.noteSetID2SampleState.add(EngineSetting.NOTE_SET_SAMPLES_UNLOADED);
+        this.noteSetID2SampleState.add(MusicSetting.NOTE_SET_SAMPLES_UNLOADED);
         this.preparingNoteSets = new ObjectArrayList<>();
 
         create(NoteSetLoader.class);
@@ -65,84 +63,81 @@ public class NoteSetManager extends ManagerPackage {
                 EngineSetting.REGISTRY_SHORT_ID_COUNT);
 
         while (noteSetID2SampleState.size() <= noteSetID)
-            noteSetID2SampleState.add(EngineSetting.NOTE_SET_SAMPLES_UNLOADED);
+            noteSetID2SampleState.add(MusicSetting.NOTE_SET_SAMPLES_UNLOADED);
 
         return noteSetID;
     }
 
-    void addNoteSet(NoteSetHandle handle) {
-        noteSetID2NoteSetHandle.set(handle.getNoteSetID(), handle);
+    void addNoteSet(NoteSetHandle noteSetHandle) {
+        noteSetID2NoteSetHandle.set(noteSetHandle.getNoteSetID(), noteSetHandle);
     }
 
     // Samples \\
 
-    // The note set's samples asked for, the first time it plays; nothing more once asked
     public void prepare(short noteSetID) {
 
-        if (noteSetID2SampleState.getByte(noteSetID) != EngineSetting.NOTE_SET_SAMPLES_UNLOADED)
+        if (noteSetID2SampleState.getByte(noteSetID) != MusicSetting.NOTE_SET_SAMPLES_UNLOADED)
             return;
 
-        NoteSetHandle handle = getNoteSetHandleFromNoteSetID(noteSetID);
+        NoteSetHandle noteSetHandle = getNoteSetHandleFromNoteSetID(noteSetID);
 
-        for (int i = 0; i < handle.getRegionCount(); i++) {
+        for (int i = 0; i < noteSetHandle.getRegionCount(); i++) {
 
-            NoteRegionStruct region = handle.getRegion(i);
-            int soundID = soundManager.requestSoundAsync(region.getSoundName());
+            NoteRegionStruct noteRegionStruct = noteSetHandle.getRegion(i);
+            int soundID = soundManager.requestSoundAsync(noteRegionStruct.getSoundName());
 
             if (soundID == EngineSetting.INDEX_NOT_FOUND)
-                throwException("Note set \"" + handle.getNoteSetName() + "\" plays sound \"" + region.getSoundName()
+                throwException("Note set \"" + noteSetHandle.getNoteSetName() + "\" plays sound \""
+                        + noteRegionStruct.getSoundName()
                         + "\", which is not under '" + EngineSetting.SOUND_PATH + "'.");
 
-            region.resolveSound(soundID);
+            noteRegionStruct.resolveSound(soundID);
         }
 
-        noteSetID2SampleState.set(noteSetID, EngineSetting.NOTE_SET_SAMPLES_LOADING);
-        preparingNoteSets.add(handle);
+        noteSetID2SampleState.set(noteSetID, MusicSetting.NOTE_SET_SAMPLES_LOADING);
+        preparingNoteSets.add(noteSetHandle);
     }
 
     public boolean isReady(short noteSetID) {
-        return noteSetID2SampleState.getByte(noteSetID) == EngineSetting.NOTE_SET_SAMPLES_READY;
+        return noteSetID2SampleState.getByte(noteSetID) == MusicSetting.NOTE_SET_SAMPLES_READY;
     }
 
     // Update \\
 
-    // Every preparing note set whose samples have all landed checked and made ready
     @Override
     protected void update() {
-
         for (int i = preparingNoteSets.size() - 1; i >= 0; i--) {
 
-            NoteSetHandle handle = preparingNoteSets.get(i);
+            NoteSetHandle noteSetHandle = preparingNoteSets.get(i);
 
-            if (!hasLoadedSamples(handle))
+            if (!hasLoadedSamples(noteSetHandle))
                 continue;
 
-            validateLoops(handle);
-            noteSetID2SampleState.set(handle.getNoteSetID(), EngineSetting.NOTE_SET_SAMPLES_READY);
+            validateLoops(noteSetHandle);
+            noteSetID2SampleState.set(noteSetHandle.getNoteSetID(), MusicSetting.NOTE_SET_SAMPLES_READY);
             preparingNoteSets.set(i, preparingNoteSets.get(preparingNoteSets.size() - 1));
             preparingNoteSets.remove(preparingNoteSets.size() - 1);
         }
     }
 
-    private boolean hasLoadedSamples(NoteSetHandle handle) {
+    private boolean hasLoadedSamples(NoteSetHandle noteSetHandle) {
 
-        for (int i = 0; i < handle.getRegionCount(); i++)
-            if (!soundManager.isSoundLoaded(handle.getRegion(i).getSoundID()))
+        for (int i = 0; i < noteSetHandle.getRegionCount(); i++)
+            if (!soundManager.isSoundLoaded(noteSetHandle.getRegion(i).getSoundID()))
                 return false;
 
         return true;
     }
 
-    // A region that loops plays a sample with loop points
-    private void validateLoops(NoteSetHandle handle) {
+    private void validateLoops(NoteSetHandle noteSetHandle) {
+        for (int i = 0; i < noteSetHandle.getRegionCount(); i++) {
 
-        for (int i = 0; i < handle.getRegionCount(); i++) {
+            NoteRegionStruct noteRegionStruct = noteSetHandle.getRegion(i);
 
-            NoteRegionStruct region = handle.getRegion(i);
-
-            if (region.getLoopMode().loopsHeld()
-                    && !soundManager.getSoundHandleFromSoundID(region.getSoundID()).hasLoopPoints())
-                throwException("Note set \"" + handle.getNoteSetName() + "\" loops sound \"" + region.getSoundName()
+            if (noteRegionStruct.getLoopMode().loopsHeld()
+                    && !soundManager.getSoundHandleFromSoundID(noteRegionStruct.getSoundID()).hasLoopPoints())
+                throwException("Note set \"" + noteSetHandle.getNoteSetName() + "\" loops sound \""
+                        + noteRegionStruct.getSoundName()
                         + "\", whose companion sets no \"loopStart\" and \"loopEnd\".");
         }
     }
@@ -166,12 +161,12 @@ public class NoteSetManager extends ManagerPackage {
 
     public NoteSetHandle getNoteSetHandleFromNoteSetID(short noteSetID) {
 
-        NoteSetHandle handle = RegistryUtility.getHandle(noteSetID2NoteSetHandle, noteSetID);
+        NoteSetHandle noteSetHandle = RegistryUtility.getHandle(noteSetID2NoteSetHandle, noteSetID);
 
-        if (handle == null)
+        if (noteSetHandle == null)
             throwException("Note set ID not found: " + noteSetID);
 
-        return handle;
+        return noteSetHandle;
     }
 
     public NoteSetHandle getNoteSetHandleFromNoteSetName(String noteSetName) {

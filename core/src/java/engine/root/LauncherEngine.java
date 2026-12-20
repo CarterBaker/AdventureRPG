@@ -22,15 +22,6 @@ public class LauncherEngine extends EnginePackage {
      * it has shut down it answers whether the game starts next.
      */
 
-    // Kernel
-    private ApplicationKernelAssembly applicationKernelAssembly;
-
-    // Bootstrap
-    private LauncherBootstrapAssembly launcherBootstrapAssembly;
-
-    // Runtime
-    private LauncherContext launcherContext;
-
     // Render
     private WindowManager windowManager;
     private RenderManager renderManager;
@@ -42,14 +33,14 @@ public class LauncherEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
+        create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
 
     @Override
     protected void bootstrap() {
-        this.launcherBootstrapAssembly = create(LauncherBootstrapAssembly.class);
+        create(LauncherBootstrapAssembly.class);
     }
 
     // Get \\
@@ -69,7 +60,7 @@ public class LauncherEngine extends EnginePackage {
 
     @Override
     protected void awake() {
-        this.launcherContext = createContext(LauncherContext.class, windowManager.getMainWindow());
+        createContext(LauncherContext.class, windowManager.getMainWindow());
     }
 
     // Assets \\

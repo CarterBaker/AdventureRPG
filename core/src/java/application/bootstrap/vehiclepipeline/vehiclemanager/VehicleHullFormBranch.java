@@ -3,6 +3,7 @@ package application.bootstrap.vehiclepipeline.vehiclemanager;
 import java.util.Arrays;
 
 import application.bootstrap.oceanpipeline.OceanSetting;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleColumnStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHullStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleLumpStruct;
@@ -17,30 +18,21 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class VehicleHullFormBranch extends BranchPackage {
 
     /*
-     * Works out a hull from its watertight parts. Their boxes are laid onto a
-     * grid of dry cells, every cell one touches a wall; then each horizontal
-     * layer is flooded in from its edge through open cells, and whatever the
-     * sea cannot reach, the walls and everything they ring, is dry. Dry cells
-     * gather into upright columns, each sampling the sea once, and each column
-     * into lumps the sea lifts, as many columns across the beam as a narrow
-     * hull needs to feel its own righting; the hull's mass is the sea those
-     * lumps displace
-     * at the design draft, and its centre of mass sits over the centroid of
-     * that displacement at the height the data sets, so it floats level at its
-     * draft. Inertia follows from the dry volume's length and
-     * beam. Contact points are the bottom of every column and the hull's ends
-     * every few layers, and the waterline mask samples the narrowest
-     * half-beam around the design waterline at stations along the length,
-     * out to the hull's outside less one dry cell so it never reaches past
-     * the planking yet keeps the sea off the inside of every wall. The bow
-     * below the waterline sets how hard the water drags along the length: from
-     * the fullest submerged station forward, how much of the box around it the
-     * entrance fills and how wide the angle it opens at, a fine wedge slipping
-     * through and a square bow pushing water ahead of it. The draft a hull
-     * floats at for a given mass, and how hard its lumps right it when heeled,
-     * are worked out the same way the sea lifts it, so a design can be judged
-     * before it is launched. Lives for the engine lifetime, so a vehicle
-     * designed while the game runs is worked out exactly as one loaded at boot.
+     * Works out a hull from its watertight parts. Their boxes are laid onto a grid of dry cells, every cell one touches
+     * a wall; then each horizontal layer is flooded in from its edge through open cells, and whatever the sea cannot
+     * reach, the walls and everything they ring, is dry. Dry cells gather into upright columns, each sampling the sea
+     * once, and each column into lumps the sea lifts, as many columns across the beam as a narrow hull needs to feel
+     * its own righting; the hull's mass is the sea those lumps displace at the design draft, and its centre of mass
+     * sits over the centroid of that displacement at the height the data sets, so it floats level at its draft. Inertia
+     * follows from the dry volume's length and beam. Contact points are the bottom of every column and the hull's ends
+     * every few layers, and the waterline mask samples the narrowest half-beam around the design waterline at stations
+     * along the length, out to the hull's outside less one dry cell so it never reaches past the planking yet keeps the
+     * sea off the inside of every wall. The bow below the waterline sets how hard the water drags along the length:
+     * from the fullest submerged station forward, how much of the box around it the entrance fills and how wide the
+     * angle it opens at, a fine wedge slipping through and a square bow pushing water ahead of it. The draft a hull
+     * floats at for a given mass, and how hard its lumps right it when heeled, are worked out the same way the sea
+     * lifts it, so a design can be judged before it is launched. Lives for the engine lifetime, so a vehicle designed
+     * while the game runs is worked out exactly as one loaded at boot.
      */
 
     // Settings
@@ -57,17 +49,16 @@ class VehicleHullFormBranch extends BranchPackage {
     private boolean[] walls;
     private boolean[] dry;
 
-    // Columns — dry cells along and across each column, and the lumps it is cut into
     private int columnSpan;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Settings
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
-        this.cellSize = EngineSetting.VEHICLE_DRY_CELL_SUB_VOXELS;
+        this.cellSize = VehicleSetting.VEHICLE_DRY_CELL_SUB_VOXELS;
     }
 
     // Build \\
@@ -106,33 +97,31 @@ class VehicleHullFormBranch extends BranchPackage {
                 columns,
                 lumps,
                 gatherContactPoints(columns),
-                maskExtent[0],
-                maskExtent[1],
-                maskExtent[2],
-                maskExtent[3],
-                maskExtent[4],
+                maskExtent[VehicleSetting.VEHICLE_MASK_EXTENT_MIN_X],
+                maskExtent[VehicleSetting.VEHICLE_MASK_EXTENT_LENGTH],
+                maskExtent[VehicleSetting.VEHICLE_MASK_EXTENT_BOTTOM],
+                maskExtent[VehicleSetting.VEHICLE_MASK_EXTENT_TOP],
+                maskExtent[VehicleSetting.VEHICLE_MASK_EXTENT_CENTER_Z],
                 maskHalfBeams,
-                form[EngineSetting.VEHICLE_FORM_SURGE_DRAG],
-                form[EngineSetting.VEHICLE_FORM_ENTRANCE],
-                form[EngineSetting.VEHICLE_FORM_ENTRY_ANGLE]);
+                form[VehicleSetting.VEHICLE_FORM_SURGE_DRAG],
+                form[VehicleSetting.VEHICLE_FORM_ENTRANCE],
+                form[VehicleSetting.VEHICLE_FORM_ENTRY_ANGLE]);
     }
 
     // Grid \\
 
-    // The dry cells of a hull's watertight parts, the columns they are cut into sized to its beam
     private void layOutHull(String vehicleName, ObjectArrayList<VehiclePartStruct> parts) {
 
         layOutGrid(vehicleName, parts);
         layWalls(parts);
         floodLayers();
 
-        int beamCells = cellsZ - 2;
+        int beamCells = cellsZ - VehicleSetting.VEHICLE_HULL_GRID_BORDER_CELLS;
 
-        this.columnSpan = Math.max(1, Math.min(EngineSetting.VEHICLE_COLUMN_SUB_VOXELS / cellSize,
-                beamCells / EngineSetting.VEHICLE_MIN_COLUMNS_ACROSS));
+        this.columnSpan = Math.max(1, Math.min(VehicleSetting.VEHICLE_COLUMN_SUB_VOXELS / cellSize,
+                beamCells / VehicleSetting.VEHICLE_MIN_COLUMNS_ACROSS));
     }
 
-    // Cells around every watertight box, with one open cell of margin on every side the sea floods in from
     private void layOutGrid(String vehicleName, ObjectArrayList<VehiclePartStruct> parts) {
 
         int minX = Integer.MAX_VALUE;
@@ -144,17 +133,17 @@ class VehicleHullFormBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
 
-            if (!part.getRole().isWatertight() || part.isEmpty())
+            if (!vehiclePartStruct.getRole().isWatertight() || vehiclePartStruct.isEmpty())
                 continue;
 
-            minX = Math.min(minX, part.getMinX());
-            minY = Math.min(minY, part.getMinY());
-            minZ = Math.min(minZ, part.getMinZ());
-            maxX = Math.max(maxX, part.getMaxX());
-            maxY = Math.max(maxY, part.getMaxY());
-            maxZ = Math.max(maxZ, part.getMaxZ());
+            minX = Math.min(minX, vehiclePartStruct.getMinX());
+            minY = Math.min(minY, vehiclePartStruct.getMinY());
+            minZ = Math.min(minZ, vehiclePartStruct.getMinZ());
+            maxX = Math.max(maxX, vehiclePartStruct.getMaxX());
+            maxY = Math.max(maxY, vehiclePartStruct.getMaxY());
+            maxZ = Math.max(maxZ, vehiclePartStruct.getMaxZ());
         }
 
         if (minX == Integer.MAX_VALUE)
@@ -163,30 +152,29 @@ class VehicleHullFormBranch extends BranchPackage {
         this.originX = Math.floorDiv(minX, cellSize) * cellSize - cellSize;
         this.originY = Math.floorDiv(minY, cellSize) * cellSize;
         this.originZ = Math.floorDiv(minZ, cellSize) * cellSize - cellSize;
-        this.cellsX = Math.floorDiv(maxX - 1 - originX, cellSize) + 2;
+        this.cellsX = Math.floorDiv(maxX - 1 - originX, cellSize) + VehicleSetting.VEHICLE_HULL_GRID_BORDER_CELLS;
         this.cellsY = Math.floorDiv(maxY - 1 - originY, cellSize) + 1;
-        this.cellsZ = Math.floorDiv(maxZ - 1 - originZ, cellSize) + 2;
+        this.cellsZ = Math.floorDiv(maxZ - 1 - originZ, cellSize) + VehicleSetting.VEHICLE_HULL_GRID_BORDER_CELLS;
         this.walls = new boolean[cellsX * cellsY * cellsZ];
         this.dry = new boolean[cellsX * cellsY * cellsZ];
     }
 
     private void layWalls(ObjectArrayList<VehiclePartStruct> parts) {
-
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
 
-            if (!part.getRole().isWatertight())
+            if (!vehiclePartStruct.getRole().isWatertight())
                 continue;
 
-            for (int box = 0; box < part.getBoxCount(); box++)
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 layWall(
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_Z),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Z));
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z));
         }
     }
 
@@ -202,7 +190,6 @@ class VehicleHullFormBranch extends BranchPackage {
                     walls[toCellIndex(x, y, z)] = true;
     }
 
-    // Each layer flooded in from its edge through open cells; what the sea never reaches is dry
     private void floodLayers() {
 
         boolean[] outside = new boolean[cellsX * cellsZ];
@@ -211,6 +198,7 @@ class VehicleHullFormBranch extends BranchPackage {
         for (int y = 0; y < cellsY; y++) {
 
             Arrays.fill(outside, false);
+
             int head = 0;
             int tail = 0;
 
@@ -262,14 +250,13 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Columns \\
 
-    // Every column holding a dry cell, its first cell column written to the origins given, two ints each
     private ObjectArrayList<VehicleColumnStruct> gatherColumns(IntArrayList columnOrigins) {
 
         int span = columnSpan;
         int columnsX = (cellsX + span - 1) / span;
         int columnsZ = (cellsZ + span - 1) / span;
         boolean[] filled = new boolean[columnsX * columnsZ];
-        float[] extents = new float[columnsX * columnsZ * EngineSetting.VEHICLE_COLUMN_EXTENT_FLOATS];
+        float[] extents = new float[columnsX * columnsZ * VehicleSetting.VEHICLE_COLUMN_EXTENT_FLOATS];
 
         for (int columnZ = 0; columnZ < columnsZ; columnZ++)
             for (int columnX = 0; columnX < columnsX; columnX++)
@@ -278,7 +265,7 @@ class VehicleHullFormBranch extends BranchPackage {
                         columnZ * span,
                         span,
                         extents,
-                        (columnX + columnZ * columnsX) * EngineSetting.VEHICLE_COLUMN_EXTENT_FLOATS);
+                        (columnX + columnZ * columnsX) * VehicleSetting.VEHICLE_COLUMN_EXTENT_FLOATS);
 
         ObjectArrayList<VehicleColumnStruct> columns = new ObjectArrayList<>();
 
@@ -290,18 +277,18 @@ class VehicleHullFormBranch extends BranchPackage {
                 if (!filled[column])
                     continue;
 
-                int base = column * EngineSetting.VEHICLE_COLUMN_EXTENT_FLOATS;
+                int base = column * VehicleSetting.VEHICLE_COLUMN_EXTENT_FLOATS;
                 boolean edge = !isFilledColumn(filled, columnsX, columnsZ, columnX + 1, columnZ)
                         || !isFilledColumn(filled, columnsX, columnsZ, columnX - 1, columnZ)
                         || !isFilledColumn(filled, columnsX, columnsZ, columnX, columnZ + 1)
                         || !isFilledColumn(filled, columnsX, columnsZ, columnX, columnZ - 1);
 
                 columns.add(new VehicleColumnStruct(
-                        extents[base],
-                        extents[base + 1],
-                        extents[base + 2],
-                        extents[base + 3],
-                        extents[base + 4],
+                        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_X],
+                        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_Z],
+                        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_BOTTOM],
+                        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_TOP],
+                        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_VOLUME],
                         edge));
                 columnOrigins.add(columnX * span);
                 columnOrigins.add(columnZ * span);
@@ -312,17 +299,16 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Lumps \\
 
-    // Each column cut into lumps a column wide and as tall, every lump the centroid and volume of its dry cells
     private ObjectArrayList<VehicleLumpStruct> gatherLumps(IntArrayList columnOrigins) {
 
         int span = columnSpan;
         float cellBlocks = (float) cellSize / resolution;
         ObjectArrayList<VehicleLumpStruct> lumps = new ObjectArrayList<>();
 
-        for (int column = 0; column < columnOrigins.size() / 2; column++) {
+        for (int column = 0; column < columnOrigins.size() / VehicleSetting.VEHICLE_COLUMN_ORIGIN_FIELDS; column++) {
 
-            int firstX = columnOrigins.getInt(column * 2);
-            int firstZ = columnOrigins.getInt(column * 2 + 1);
+            int firstX = columnOrigins.getInt(column * VehicleSetting.VEHICLE_COLUMN_ORIGIN_FIELDS);
+            int firstZ = columnOrigins.getInt(column * VehicleSetting.VEHICLE_COLUMN_ORIGIN_FIELDS + 1);
 
             for (int firstY = 0; firstY < cellsY; firstY += span) {
 
@@ -348,9 +334,9 @@ class VehicleHullFormBranch extends BranchPackage {
                     continue;
 
                 lumps.add(new VehicleLumpStruct(
-                        sumX / count + cellBlocks * 0.5f,
-                        sumY / count + cellBlocks * 0.5f,
-                        sumZ / count + cellBlocks * 0.5f,
+                        sumX / count + cellBlocks * EngineSetting.HALF,
+                        sumY / count + cellBlocks * EngineSetting.HALF,
+                        sumZ / count + cellBlocks * EngineSetting.HALF,
                         count * cellBlocks * cellBlocks * cellBlocks,
                         column));
             }
@@ -359,7 +345,6 @@ class VehicleHullFormBranch extends BranchPackage {
         return lumps;
     }
 
-    // Writes a column's centre x and z, floor, top and volume in blocks — false when it holds no dry cell
     private boolean measureColumn(int firstX, int firstZ, int span, float[] extents, int base) {
 
         float cellBlocks = (float) cellSize / resolution;
@@ -376,8 +361,8 @@ class VehicleHullFormBranch extends BranchPackage {
                     if (!dry[toCellIndex(x, y, z)])
                         continue;
 
-                    sumX += toBlocks(originX, x) + cellBlocks * 0.5f;
-                    sumZ += toBlocks(originZ, z) + cellBlocks * 0.5f;
+                    sumX += toBlocks(originX, x) + cellBlocks * EngineSetting.HALF;
+                    sumZ += toBlocks(originZ, z) + cellBlocks * EngineSetting.HALF;
                     lowest = Math.min(lowest, y);
                     highest = Math.max(highest, y);
                     count++;
@@ -386,11 +371,11 @@ class VehicleHullFormBranch extends BranchPackage {
         if (count == 0)
             return false;
 
-        extents[base] = sumX / count;
-        extents[base + 1] = sumZ / count;
-        extents[base + 2] = toBlocks(originY, lowest);
-        extents[base + 3] = toBlocks(originY, highest + 1);
-        extents[base + 4] = count * cellBlocks * cellBlocks * cellBlocks;
+        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_X] = sumX / count;
+        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_Z] = sumZ / count;
+        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_BOTTOM] = toBlocks(originY, lowest);
+        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_TOP] = toBlocks(originY, highest + 1);
+        extents[base + VehicleSetting.VEHICLE_COLUMN_EXTENT_VOLUME] = count * cellBlocks * cellBlocks * cellBlocks;
 
         return true;
     }
@@ -400,7 +385,6 @@ class VehicleHullFormBranch extends BranchPackage {
                 && filled[columnX + columnZ * columnsX];
     }
 
-    // The side of one column, and the height of one lump, in blocks
     private float resolveColumnSize() {
         return (float) columnSpan * cellSize / resolution;
     }
@@ -417,8 +401,6 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Mass \\
 
-    // The sea the lumps displace upright at the draft, each by the share of its height below the waterline, the
-    // centre of mass set over the centroid of that displacement at the height given
     private float resolveMass(
             String vehicleName,
             ObjectArrayList<VehicleLumpStruct> lumps,
@@ -433,12 +415,12 @@ class VehicleHullFormBranch extends BranchPackage {
 
         for (int i = 0; i < lumps.size(); i++) {
 
-            VehicleLumpStruct lump = lumps.get(i);
-            float volume = lump.getVolume() * resolveSubmerged(lump, draft, lumpHeight);
+            VehicleLumpStruct vehicleLumpStruct = lumps.get(i);
+            float volume = vehicleLumpStruct.getVolume() * resolveSubmerged(vehicleLumpStruct, draft, lumpHeight);
 
             displaced += volume;
-            momentX += volume * lump.getX();
-            momentZ += volume * lump.getZ();
+            momentX += volume * vehicleLumpStruct.getX();
+            momentZ += volume * vehicleLumpStruct.getZ();
         }
 
         if (displaced <= 0f)
@@ -447,12 +429,11 @@ class VehicleHullFormBranch extends BranchPackage {
 
         centerOfMass.set(momentX / displaced, centerOfMassHeight, momentZ / displaced);
 
-        return displaced * EngineSetting.VEHICLE_WATER_DENSITY;
+        return displaced * VehicleSetting.VEHICLE_WATER_DENSITY;
     }
 
-    // The share of a lump under a level waterline at a draft, by its height as a lump is lifted
-    private float resolveSubmerged(VehicleLumpStruct lump, float draft, float lumpHeight) {
-        return Math.max(0f, Math.min(1f, (draft - lump.getY()) / lumpHeight + 0.5f));
+    private float resolveSubmerged(VehicleLumpStruct vehicleLumpStruct, float draft, float lumpHeight) {
+        return Math.max(0f, Math.min(1f, (draft - vehicleLumpStruct.getY()) / lumpHeight + EngineSetting.HALF));
     }
 
     private float resolveDisplaced(ObjectArrayList<VehicleLumpStruct> lumps, float draft, float lumpHeight) {
@@ -467,29 +448,27 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Flotation \\
 
-    // The tonnes of sea the hull's lumps displace floating level at a draft
     float resolveDisplacement(String vehicleName, ObjectArrayList<VehiclePartStruct> parts, float draft) {
 
         ObjectArrayList<VehicleLumpStruct> lumps = layOutLumps(vehicleName, parts);
 
-        return resolveDisplaced(lumps, draft, resolveColumnSize()) * EngineSetting.VEHICLE_WATER_DENSITY;
+        return resolveDisplaced(lumps, draft, resolveColumnSize()) * VehicleSetting.VEHICLE_WATER_DENSITY;
     }
 
-    // The draft at which the hull's lumps displace a mass of sea, VEHICLE_DRAFT_SINKS when all of them cannot
     float solveDraft(String vehicleName, ObjectArrayList<VehiclePartStruct> parts, float mass) {
 
         ObjectArrayList<VehicleLumpStruct> lumps = layOutLumps(vehicleName, parts);
         float lumpHeight = resolveColumnSize();
-        float volume = mass / EngineSetting.VEHICLE_WATER_DENSITY;
+        float volume = mass / VehicleSetting.VEHICLE_WATER_DENSITY;
         float low = toBlocks(originY, 0) - lumpHeight;
         float high = toBlocks(originY, cellsY) + lumpHeight;
 
         if (resolveDisplaced(lumps, high, lumpHeight) < volume)
-            return EngineSetting.VEHICLE_DRAFT_SINKS;
+            return VehicleSetting.VEHICLE_DRAFT_SINKS;
 
-        for (int step = 0; step < EngineSetting.VEHICLE_FLOAT_SOLVE_STEPS; step++) {
+        for (int step = 0; step < VehicleSetting.VEHICLE_FLOAT_SOLVE_STEPS; step++) {
 
-            float middle = (low + high) * 0.5f;
+            float middle = (low + high) * EngineSetting.HALF;
 
             if (resolveDisplaced(lumps, middle, lumpHeight) < volume)
                 low = middle;
@@ -497,10 +476,9 @@ class VehicleHullFormBranch extends BranchPackage {
                 high = middle;
         }
 
-        return (low + high) * 0.5f;
+        return (low + high) * EngineSetting.HALF;
     }
 
-    // The lumps a hull's watertight parts are cut into, laid out without anything else worked out
     private ObjectArrayList<VehicleLumpStruct> layOutLumps(
             String vehicleName,
             ObjectArrayList<VehiclePartStruct> parts) {
@@ -508,6 +486,7 @@ class VehicleHullFormBranch extends BranchPackage {
         layOutHull(vehicleName, parts);
 
         IntArrayList columnOrigins = new IntArrayList();
+
         gatherColumns(columnOrigins);
 
         return gatherLumps(columnOrigins);
@@ -515,17 +494,14 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Stability \\
 
-    // How far, in blocks, the sea lifting a hull heeled over by an angle in radians acts to the side of its centre of
-    // mass once it has settled to float its weight there: positive rights it, negative rolls it further. Every lump
-    // is lifted by its share under the surface exactly as VehicleHullBranch lifts it.
-    float resolveRightingArm(VehicleHullStruct hull, float heel) {
+    float resolveRightingArm(VehicleHullStruct vehicleHullStruct, float heel) {
 
-        ObjectArrayList<VehicleLumpStruct> lumps = hull.getLumps();
-        Vector3 center = hull.getCenterOfMass();
+        ObjectArrayList<VehicleLumpStruct> lumps = vehicleHullStruct.getLumps();
+        Vector3 center = vehicleHullStruct.getCenterOfMass();
         float cos = (float) Math.cos(heel);
         float sin = (float) Math.sin(heel);
-        float reach = hull.getColumnSize() * 0.5f * (Math.abs(cos) + Math.abs(sin));
-        float volume = hull.getMass() / EngineSetting.VEHICLE_WATER_DENSITY;
+        float reach = vehicleHullStruct.getColumnSize() * EngineSetting.HALF * (Math.abs(cos) + Math.abs(sin));
+        float volume = vehicleHullStruct.getMass() / VehicleSetting.VEHICLE_WATER_DENSITY;
         float low = Float.MAX_VALUE;
         float high = -Float.MAX_VALUE;
 
@@ -537,9 +513,9 @@ class VehicleHullFormBranch extends BranchPackage {
             high = Math.max(high, up + reach);
         }
 
-        for (int step = 0; step < EngineSetting.VEHICLE_FLOAT_SOLVE_STEPS; step++) {
+        for (int step = 0; step < VehicleSetting.VEHICLE_FLOAT_SOLVE_STEPS; step++) {
 
-            float middle = (low + high) * 0.5f;
+            float middle = (low + high) * EngineSetting.HALF;
 
             if (resolveHeeledLift(lumps, center, cos, sin, reach, middle, false) < volume)
                 low = middle;
@@ -547,7 +523,7 @@ class VehicleHullFormBranch extends BranchPackage {
                 high = middle;
         }
 
-        float surface = (low + high) * 0.5f;
+        float surface = (low + high) * EngineSetting.HALF;
         float lift = resolveHeeledLift(lumps, center, cos, sin, reach, surface, false);
 
         if (lift <= 0f)
@@ -556,7 +532,6 @@ class VehicleHullFormBranch extends BranchPackage {
         return resolveHeeledLift(lumps, center, cos, sin, reach, surface, true) / lift;
     }
 
-    // The volume the heeled lumps displace under a surface, or with moment its moment toward the low side
     private float resolveHeeledLift(
             ObjectArrayList<VehicleLumpStruct> lumps,
             Vector3 center,
@@ -570,23 +545,25 @@ class VehicleHullFormBranch extends BranchPackage {
 
         for (int i = 0; i < lumps.size(); i++) {
 
-            VehicleLumpStruct lump = lumps.get(i);
-            float up = resolveHeeledUp(lump, center, cos, sin);
-            float submerged = Math.max(0f, Math.min(1f, (surface - (up - reach)) / (2f * reach)));
-            float lift = lump.getVolume() * submerged;
+            VehicleLumpStruct vehicleLumpStruct = lumps.get(i);
+            float up = resolveHeeledUp(vehicleLumpStruct, center, cos, sin);
+            float submerged = Math.max(0f,
+                    Math.min(1f, (surface - (up - reach)) / (EngineSetting.RADIUS_SIDES * reach)));
+            float lift = vehicleLumpStruct.getVolume() * submerged;
 
-            total += moment ? lift * ((lump.getY() - center.y) * sin + (lump.getZ() - center.z) * cos) : lift;
+            total += moment
+                    ? lift
+                    * ((vehicleLumpStruct.getY() - center.y) * sin + (vehicleLumpStruct.getZ() - center.z) * cos)
+                    : lift;
         }
 
         return total;
     }
 
-    // A lump's height above the centre of mass once the hull rolls its starboard side down by an angle
-    private float resolveHeeledUp(VehicleLumpStruct lump, Vector3 center, float cos, float sin) {
-        return (lump.getY() - center.y) * cos - (lump.getZ() - center.z) * sin;
+    private float resolveHeeledUp(VehicleLumpStruct vehicleLumpStruct, Vector3 center, float cos, float sin) {
+        return (vehicleLumpStruct.getY() - center.y) * cos - (vehicleLumpStruct.getZ() - center.z) * sin;
     }
 
-    // Roll about the length, yaw about the vertical and pitch about the beam, each from its radius of gyration
     private Vector3 resolveInertia(float mass) {
 
         float cellBlocks = (float) cellSize / resolution;
@@ -610,16 +587,15 @@ class VehicleHullFormBranch extends BranchPackage {
 
         float length = (maxX - minX + 1) * cellBlocks;
         float beam = (maxZ - minZ + 1) * cellBlocks;
-        float roll = EngineSetting.VEHICLE_ROLL_GYRATION_RATIO * beam;
-        float yaw = EngineSetting.VEHICLE_YAW_GYRATION_RATIO * length;
-        float pitch = EngineSetting.VEHICLE_PITCH_GYRATION_RATIO * length;
+        float roll = VehicleSetting.VEHICLE_ROLL_GYRATION_RATIO * beam;
+        float yaw = VehicleSetting.VEHICLE_YAW_GYRATION_RATIO * length;
+        float pitch = VehicleSetting.VEHICLE_PITCH_GYRATION_RATIO * length;
 
         return new Vector3(mass * roll * roll, mass * yaw * yaw, mass * pitch * pitch);
     }
 
     // Contact \\
 
-    // The bottom of the hull under every column, then the hull's two ends every few layers
     private FloatArrayList gatherContactPoints(ObjectArrayList<VehicleColumnStruct> columns) {
 
         FloatArrayList points = new FloatArrayList();
@@ -627,14 +603,14 @@ class VehicleHullFormBranch extends BranchPackage {
 
         for (int i = 0; i < columns.size(); i++) {
 
-            VehicleColumnStruct column = columns.get(i);
+            VehicleColumnStruct vehicleColumnStruct = columns.get(i);
 
-            points.add(column.getX());
-            points.add(column.getBottom());
-            points.add(column.getZ());
+            points.add(vehicleColumnStruct.getX());
+            points.add(vehicleColumnStruct.getBottom());
+            points.add(vehicleColumnStruct.getZ());
         }
 
-        for (int y = 0; y < cellsY; y += EngineSetting.VEHICLE_CONTACT_LAYER_STEP) {
+        for (int y = 0; y < cellsY; y += VehicleSetting.VEHICLE_CONTACT_LAYER_STEP) {
 
             int foremost = Integer.MIN_VALUE;
             int aftmost = Integer.MAX_VALUE;
@@ -661,15 +637,15 @@ class VehicleHullFormBranch extends BranchPackage {
             if (foremost == Integer.MIN_VALUE)
                 continue;
 
-            float height = toBlocks(originY, y) + cellBlocks * 0.5f;
+            float height = toBlocks(originY, y) + cellBlocks * EngineSetting.HALF;
 
             points.add(toBlocks(originX, foremost + 1));
             points.add(height);
-            points.add(toBlocks(originZ, foreZ) + cellBlocks * 0.5f);
+            points.add(toBlocks(originZ, foreZ) + cellBlocks * EngineSetting.HALF);
 
             points.add(toBlocks(originX, aftmost));
             points.add(height);
-            points.add(toBlocks(originZ, aftZ) + cellBlocks * 0.5f);
+            points.add(toBlocks(originZ, aftZ) + cellBlocks * EngineSetting.HALF);
         }
 
         return points;
@@ -677,14 +653,13 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Mask \\
 
-    // Writes the narrowest inner half-beam at each station, returning the start, length, floor, top and centre line
     private float[] resolveMask(float draft, float[] halfBeams) {
 
         float cellBlocks = (float) cellSize / resolution;
         int waterline = Math.max(0, Math.min(cellsY - 1,
                 Math.floorDiv(Math.round(draft * resolution) - originY, cellSize)));
-        int firstLayer = Math.max(0, waterline - EngineSetting.VEHICLE_HULL_MASK_BAND_CELLS);
-        int lastLayer = Math.min(cellsY - 1, waterline + EngineSetting.VEHICLE_HULL_MASK_BAND_CELLS);
+        int firstLayer = Math.max(0, waterline - VehicleSetting.VEHICLE_HULL_MASK_BAND_CELLS);
+        int lastLayer = Math.min(cellsY - 1, waterline + VehicleSetting.VEHICLE_HULL_MASK_BAND_CELLS);
 
         int minX = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
@@ -718,7 +693,7 @@ class VehicleHullFormBranch extends BranchPackage {
                     maxX = Math.max(maxX, x);
                 }
 
-        float centerZ = (toBlocks(originZ, minZ) + toBlocks(originZ, maxZ + 1)) * 0.5f;
+        float centerZ = (toBlocks(originZ, minZ) + toBlocks(originZ, maxZ + 1)) * EngineSetting.HALF;
 
         if (minX == Integer.MAX_VALUE)
             return new float[] { 0f, 0f, 0f, 0f, centerZ };
@@ -742,8 +717,6 @@ class VehicleHullFormBranch extends BranchPackage {
                 centerZ };
     }
 
-    // The least room either side of the centre line out to the hull's outside, short by the dry cell its planking
-    // may only partly fill, over every cell column and layer of a station
     private float resolveStationHalfBeam(int firstX, int lastX, int firstLayer, int lastLayer, float centerZ) {
 
         float cellBlocks = (float) cellSize / resolution;
@@ -777,7 +750,6 @@ class VehicleHullFormBranch extends BranchPackage {
 
     // Form \\
 
-    // The surge drag, entrance coefficient and entry angle of the bow below the draft
     private float[] resolveForm(float draft) {
 
         float cellBlocks = (float) cellSize / resolution;
@@ -801,12 +773,12 @@ class VehicleHullFormBranch extends BranchPackage {
                 fullest = x;
         }
 
-        float[] form = new float[EngineSetting.VEHICLE_FORM_FLOATS];
+        float[] form = new float[VehicleSetting.VEHICLE_FORM_FLOATS];
 
         if (fullest == EngineSetting.INDEX_NOT_FOUND) {
-            form[EngineSetting.VEHICLE_FORM_SURGE_DRAG] = EngineSetting.VEHICLE_SURGE_DRAG_BLUNT;
-            form[EngineSetting.VEHICLE_FORM_ENTRANCE] = 1f;
-            form[EngineSetting.VEHICLE_FORM_ENTRY_ANGLE] = (float) Math.PI * 0.5f;
+            form[VehicleSetting.VEHICLE_FORM_SURGE_DRAG] = VehicleSetting.VEHICLE_SURGE_DRAG_BLUNT;
+            form[VehicleSetting.VEHICLE_FORM_ENTRANCE] = 1f;
+            form[VehicleSetting.VEHICLE_FORM_ENTRY_ANGLE] = EngineSetting.QUARTER_TURN_RADIANS;
             return form;
         }
 
@@ -819,20 +791,19 @@ class VehicleHullFormBranch extends BranchPackage {
         float entrance = entranceArea / (stations[fullest] * entranceStations);
         float entryAngle = (float) Math.atan2(
                 resolveWaterlineHalfBeam(fullest, draft), entranceStations * cellBlocks);
-        float fineness = (entrance - EngineSetting.VEHICLE_ENTRANCE_COEFFICIENT_FINE)
-                / (1f - EngineSetting.VEHICLE_ENTRANCE_COEFFICIENT_FINE);
-        float bluntness = EngineSetting.VEHICLE_ENTRANCE_SHARE * Math.max(0f, Math.min(1f, fineness))
-                + (1f - EngineSetting.VEHICLE_ENTRANCE_SHARE) * (float) Math.sin(entryAngle);
+        float fineness = (entrance - VehicleSetting.VEHICLE_ENTRANCE_COEFFICIENT_FINE)
+                / (1f - VehicleSetting.VEHICLE_ENTRANCE_COEFFICIENT_FINE);
+        float bluntness = VehicleSetting.VEHICLE_ENTRANCE_SHARE * Math.max(0f, Math.min(1f, fineness))
+                + (1f - VehicleSetting.VEHICLE_ENTRANCE_SHARE) * (float) Math.sin(entryAngle);
 
-        form[EngineSetting.VEHICLE_FORM_SURGE_DRAG] = EngineSetting.VEHICLE_SURGE_DRAG_FINE
-                + (EngineSetting.VEHICLE_SURGE_DRAG_BLUNT - EngineSetting.VEHICLE_SURGE_DRAG_FINE) * bluntness;
-        form[EngineSetting.VEHICLE_FORM_ENTRANCE] = entrance;
-        form[EngineSetting.VEHICLE_FORM_ENTRY_ANGLE] = entryAngle;
+        form[VehicleSetting.VEHICLE_FORM_SURGE_DRAG] = VehicleSetting.VEHICLE_SURGE_DRAG_FINE
+                + (VehicleSetting.VEHICLE_SURGE_DRAG_BLUNT - VehicleSetting.VEHICLE_SURGE_DRAG_FINE) * bluntness;
+        form[VehicleSetting.VEHICLE_FORM_ENTRANCE] = entrance;
+        form[VehicleSetting.VEHICLE_FORM_ENTRY_ANGLE] = entryAngle;
 
         return form;
     }
 
-    // Half the width of the dry cells in the last layer under the draft at one station, in blocks
     private float resolveWaterlineHalfBeam(int x, float draft) {
 
         float cellBlocks = (float) cellSize / resolution;
@@ -850,7 +821,7 @@ class VehicleHullFormBranch extends BranchPackage {
             maxZ = Math.max(maxZ, z);
         }
 
-        return minZ == Integer.MAX_VALUE ? 0f : (maxZ - minZ + 1) * cellBlocks * 0.5f;
+        return minZ == Integer.MAX_VALUE ? 0f : (maxZ - minZ + 1) * cellBlocks * EngineSetting.HALF;
     }
 
     // Utility \\

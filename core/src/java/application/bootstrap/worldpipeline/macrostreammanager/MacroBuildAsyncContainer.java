@@ -127,8 +127,4 @@ public class MacroBuildAsyncContainer extends AsyncContainerPackage {
     int getSamplesPerSide() {
         return cellsPerSide + 1;
     }
-
-    int getSampleCount() {
-        return (cellsPerSide + 1) * (cellsPerSide + 1);
-    }
 }

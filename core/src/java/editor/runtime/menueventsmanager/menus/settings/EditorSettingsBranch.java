@@ -2,11 +2,12 @@ package editor.runtime.menueventsmanager.menus.settings;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.bootstrap.settingspipeline.settingssystem.SettingsSystem;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
@@ -18,7 +19,6 @@ import engine.input.Buttons;
 import engine.input.Input;
 import engine.input.InputListener;
 import engine.root.BranchPackage;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class EditorSettingsBranch extends BranchPackage implements InputListener {
@@ -75,7 +75,7 @@ public class EditorSettingsBranch extends BranchPackage implements InputListener
 
         // Colors
         this.activeTabColor = new MenuColorStruct(ThemeColor.ACCENT, EditorSetting.SETTINGS_TAB_ACTIVE_ALPHA);
-        this.activeTabMarkerColor = new MenuColorStruct(ThemeColor.ACCENT, EngineSetting.MENU_THEME_ALPHA_DEFAULT);
+        this.activeTabMarkerColor = new MenuColorStruct(ThemeColor.ACCENT, MenuSetting.MENU_THEME_ALPHA_DEFAULT);
 
         // Search
         this.searchField = new SearchFieldStruct(EditorSetting.SEARCH_SETTINGS_PLACEHOLDER);

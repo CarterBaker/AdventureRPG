@@ -15,16 +15,6 @@ public class EditorEngine extends EnginePackage {
      * EditorMainWindowContext, and in draw() flushes the main window.
      */
 
-    // Kernel
-    private ApplicationKernelAssembly applicationKernelAssembly;
-
-    // Bootstrap
-    private ApplicationBootstrapAssembly applicationBootstrapAssembly;
-    private EditorBootstrapAssembly editorBootstrapAssembly;
-
-    // Runtime
-    private EditorMainWindowContext editorMainWindowContext;
-
     // Render
     private WindowManager windowManager;
     private RenderManager renderManager;
@@ -33,7 +23,7 @@ public class EditorEngine extends EnginePackage {
 
     @Override
     protected void kernel() {
-        this.applicationKernelAssembly = create(ApplicationKernelAssembly.class);
+        create(ApplicationKernelAssembly.class);
     }
 
     // Bootstrap \\
@@ -42,8 +32,8 @@ public class EditorEngine extends EnginePackage {
     protected void bootstrap() {
 
         // Bootstrap
-        this.applicationBootstrapAssembly = create(ApplicationBootstrapAssembly.class);
-        this.editorBootstrapAssembly = create(EditorBootstrapAssembly.class);
+        create(ApplicationBootstrapAssembly.class);
+        create(EditorBootstrapAssembly.class);
     }
 
     // Get \\
@@ -60,7 +50,7 @@ public class EditorEngine extends EnginePackage {
 
     @Override
     protected void awake() {
-        this.editorMainWindowContext = createContext(EditorMainWindowContext.class, windowManager.getMainWindow());
+        createContext(EditorMainWindowContext.class, windowManager.getMainWindow());
     }
 
     // Draw \\

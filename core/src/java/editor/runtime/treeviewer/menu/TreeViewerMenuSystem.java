@@ -7,9 +7,8 @@ import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.treeimpostorpipeline.treeimpostormanager.TreeImpostorManager;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewermanager.TreeViewerManager;
-import editor.runtime.EditorSetting;
-import editor.runtime.treeviewer.TreeViewerSetting;
 import editor.runtime.treeviewer.layer.TreeViewerLayerSystem;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -93,7 +92,8 @@ public class TreeViewerMenuSystem extends SystemPackage {
 
         if (shown == EngineSetting.INDEX_NOT_FOUND)
             text.append(TreeViewerSetting.STATUS_HIDDEN);
-        else if (shown == EditorSetting.TREE_VIEWER_LAYER_SHARED && !treeViewerManager.isPreviewImpostorLayer(shown))
+        else if (shown == TreeViewerSetting.TREE_VIEWER_LAYER_SHARED
+                && !treeViewerManager.isPreviewImpostorLayer(shown))
             text.append(treeViewerLayerSystem.getName(shown)).append(TreeViewerSetting.STATUS_NO_IMPOSTOR);
         else
             text.append(treeViewerLayerSystem.getName(shown))

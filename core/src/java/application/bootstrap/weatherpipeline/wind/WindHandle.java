@@ -16,10 +16,6 @@ public class WindHandle extends HandlePackage {
         this.windData = windData;
     }
 
-    public WindData getWindData() {
-        return windData;
-    }
-
     public Vector3 getGlobalWindDirection() {
         return windData.getGlobalWindDirection();
     }

@@ -5,11 +5,12 @@ import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.entitypipeline.entity.EntityState;
 import application.bootstrap.entitypipeline.entity.EntityStateHandle;
 import application.bootstrap.physicspipeline.PhysicsSetting;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleCargoInstance;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleInstance;
-import application.bootstrap.vehiclepipeline.vehicle.VehicleRiderStruct;
+import application.bootstrap.vehiclepipeline.vehicle.VehicleRiderInstance;
 import application.bootstrap.worldpipeline.util.WorldPositionUtility;
 import application.bootstrap.worldpipeline.world.WorldPositionStruct;
 import engine.root.EngineSetting;
@@ -24,22 +25,16 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 public class VehicleRiderSystem extends SystemPackage {
 
     /*
-     * Everything an entity does aboard a vehicle. A rider's feet are kept in
-     * its vehicle's model blocks, and once the vehicles have stepped each
-     * rider is carried to where its feet now stand on the deck, the turn the
-     * deck made under it gathered for its view. MovementManager asks here
-     * whether an entity holds a ladder, climbs it in place of falling, and
-     * sweeps every move against nearby vehicles in their own frames: the
-     * entity's box and move are turned into the vehicle's model axes, swept
-     * through its solid sub-voxels and the rough boxes of solid cargo one axis
-     * at a time with the same skin and stair step the world uses, and turned
-     * back. A deck that has moved into an entity's feet, as a hull heaving or
-     * rolling in a storm does between two moves, lifts it clear before the
-     * move is swept, so nothing ever sinks through a deck. A climber cresting
-     * the top of a ladder may step off it onto the deck. An entity that lands
-     * on a deck, or climbs, boards that vehicle; a rider in the air, or
-     * washed off its feet by a sea coming aboard, stays aboard while it stays
-     * over the vehicle, so a jump on a moving deck comes down where it left,
+     * Everything an entity does aboard a vehicle. A rider's feet are kept in its vehicle's model blocks, and once the
+     * vehicles have stepped each rider is carried to where its feet now stand on the deck, the turn the deck made under
+     * it gathered for its view. MovementManager asks here whether an entity holds a ladder, climbs it in place of
+     * falling, and sweeps every move against nearby vehicles in their own frames: the entity's box and move are turned
+     * into the vehicle's model axes, swept through its solid sub-voxels and the rough boxes of solid cargo one axis at
+     * a time with the same skin and stair step the world uses, and turned back. A deck that has moved into an entity's
+     * feet, as a hull heaving or rolling in a storm does between two moves, lifts it clear before the move is swept, so
+     * nothing ever sinks through a deck. A climber cresting the top of a ladder may step off it onto the deck. An
+     * entity that lands on a deck, or climbs, boards that vehicle; a rider in the air, or washed off its feet by a sea
+     * coming aboard, stays aboard while it stays over the vehicle, so a jump on a moving deck comes down where it left,
      * and one that swims clear of the hull or leaves its reach goes ashore.
      */
 
@@ -47,13 +42,12 @@ public class VehicleRiderSystem extends SystemPackage {
     private VehicleManager vehicleManager;
 
     // Riders
-    private Object2ObjectOpenHashMap<EntityInstance, VehicleRiderStruct> entity2VehicleRider;
+    private Object2ObjectOpenHashMap<EntityInstance, VehicleRiderInstance> entity2VehicleRider;
+    private ObjectArrayList<VehicleRiderInstance> vehicleRiderInstances;
 
-    // Move — the vehicle the entity moving now stood on or held the ladder of, null when none
-    private VehicleInstance groundVehicle;
-    private VehicleInstance climbVehicle;
+    private VehicleInstance groundVehicleInstance;
+    private VehicleInstance climbVehicleInstance;
 
-    // Climb — the climber's centre and the top of the highest climb zone it holds, in model blocks
     private float climbHeight;
     private float climbTop;
 
@@ -62,11 +56,9 @@ public class VehicleRiderSystem extends SystemPackage {
     private float skin;
     private float stepHeight;
 
-    // Box — min and max corner in model blocks, indexed by axis
     private float[] boxMin;
     private float[] boxMax;
 
-    // Cargo Boxes — min and max corner of each solid cargo box near the move, six floats each
     private FloatArrayList cargoBoxes;
 
     // Scratch
@@ -75,13 +67,14 @@ public class VehicleRiderSystem extends SystemPackage {
     private Vector3 moveScratch;
     private int[] cellScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Riders
         this.entity2VehicleRider = new Object2ObjectOpenHashMap<>();
+        this.vehicleRiderInstances = new ObjectArrayList<>();
 
         // Settings
         this.resolution = EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -109,89 +102,90 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Carry \\
 
-    // Every rider placed where its feet now stand on its deck, and the turn under it gathered
     void carryRiders() {
 
-        ObjectIterator<Object2ObjectMap.Entry<EntityInstance, VehicleRiderStruct>> iterator = entity2VehicleRider
+        ObjectIterator<Object2ObjectMap.Entry<EntityInstance, VehicleRiderInstance>> iterator = entity2VehicleRider
                 .object2ObjectEntrySet()
                 .fastIterator();
 
         while (iterator.hasNext()) {
 
-            Object2ObjectMap.Entry<EntityInstance, VehicleRiderStruct> entry = iterator.next();
-            VehicleRiderStruct rider = entry.getValue();
-            VehicleInstance vehicle = rider.getVehicleInstance();
+            Object2ObjectMap.Entry<EntityInstance, VehicleRiderInstance> entry = iterator.next();
+            VehicleRiderInstance vehicleRiderInstance = entry.getValue();
+            VehicleInstance vehicleInstance = vehicleRiderInstance.getVehicleInstance();
 
-            if (!vehicleManager.getVehicles().contains(vehicle)) {
+            if (!vehicleManager.getVehicles().contains(vehicleInstance)) {
                 iterator.remove();
+                releaseRider(vehicleRiderInstance);
                 continue;
             }
 
-            placeOnDeck(entry.getKey(), rider, vehicle);
+            placeOnDeck(entry.getKey(), vehicleRiderInstance, vehicleInstance);
         }
     }
 
-    private void placeOnDeck(EntityInstance entity, VehicleRiderStruct rider, VehicleInstance vehicle) {
+    private void placeOnDeck(
+            EntityInstance entityInstance,
+            VehicleRiderInstance vehicleRiderInstance,
+            VehicleInstance vehicleInstance) {
 
-        Vector3 feet = rider.getFeet();
-        Vector3 size = entity.getSize();
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        WorldPositionStruct vehiclePosition = vehicle.getWorldPositionStruct();
+        Vector3 feet = vehicleRiderInstance.getFeet();
+        Vector3 size = entityInstance.getSize();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        WorldPositionStruct vehicleWorldPositionStruct = vehicleInstance.getWorldPositionStruct();
 
-        VehicleSpaceUtility.modelToOffset(vehicle, feet.x, feet.y, feet.z, offsetScratch);
+        VehicleSpaceUtility.modelToOffset(vehicleInstance, feet.x, feet.y, feet.z, offsetScratch);
 
-        worldPosition.getPosition().set(
-                vehiclePosition.getPosition().x + offsetScratch.x - size.x * 0.5f,
-                vehiclePosition.getPosition().y + offsetScratch.y,
-                vehiclePosition.getPosition().z + offsetScratch.z - size.z * 0.5f);
-        worldPosition.setChunkCoordinate(vehiclePosition.getChunkCoordinate());
-        WorldPositionUtility.settleChunk(entity.getWorldHandle(), worldPosition);
+        worldPositionStruct.getPosition().set(
+                vehicleWorldPositionStruct.getPosition().x + offsetScratch.x - size.x * EngineSetting.HALF,
+                vehicleWorldPositionStruct.getPosition().y + offsetScratch.y,
+                vehicleWorldPositionStruct.getPosition().z + offsetScratch.z - size.z * EngineSetting.HALF);
+        worldPositionStruct.setChunkCoordinate(vehicleWorldPositionStruct.getChunkCoordinate());
+        WorldPositionUtility.settleChunk(entityInstance.getWorldHandle(), worldPositionStruct);
 
-        float heading = VehicleSpaceUtility.resolveHeading(vehicle);
+        float heading = VehicleSpaceUtility.resolveHeading(vehicleInstance);
 
-        rider.addTurn(wrapAngle(heading - rider.getHeading()));
-        rider.setHeading(heading);
+        vehicleRiderInstance.addTurn(wrapAngle(heading - vehicleRiderInstance.getHeading()));
+        vehicleRiderInstance.setHeading(heading);
     }
 
     // Climb \\
 
-    // Whether the entity holds a ladder this move: inside a climb zone, and climbing or hanging off the ground; in
-    // the water only a climber pulling at the ladder holds it, so a swimmer passing by swims on
-    public boolean refreshClimb(EntityInstance entity, boolean touchingLiquid) {
+    public boolean refreshClimb(EntityInstance entityInstance, boolean touchingLiquid) {
 
-        this.climbVehicle = null;
-        this.groundVehicle = null;
+        this.climbVehicleInstance = null;
+        this.groundVehicleInstance = null;
 
-        EntityInputHandle input = entity.getEntityInputHandle();
-        boolean climbing = input.isForward() || input.isBack() || input.isJump();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        boolean climbing = entityInputHandle.isForward() || entityInputHandle.isBack() || entityInputHandle.isJump();
 
-        if (!climbing && (touchingLiquid || entity.getEntityStateHandle().isGrounded()))
+        if (!climbing && (touchingLiquid || entityInstance.getEntityStateHandle().isGrounded()))
             return false;
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 size = entity.getSize();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
         ObjectArrayList<VehicleInstance> vehicles = vehicleManager.getVehicles();
 
         for (int i = 0; i < vehicles.size(); i++) {
 
-            VehicleInstance vehicle = vehicles.get(i);
+            VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (!isNear(vehicle, entity, 0f))
+            if (!isNear(vehicleInstance, entityInstance, 0f))
                 continue;
 
             VehicleSpaceUtility.toModel(
-                    vehicle,
-                    worldPosition.getChunkCoordinate(),
-                    position.x + size.x * 0.5f,
-                    position.y + size.y * 0.5f,
-                    position.z + size.z * 0.5f,
+                    vehicleInstance,
+                    worldPositionStruct.getChunkCoordinate(),
+                    position.x + size.x * EngineSetting.HALF,
+                    position.y + size.y * EngineSetting.HALF,
+                    position.z + size.z * EngineSetting.HALF,
                     modelScratch);
 
-            float top = resolveClimbTop(vehicle.getVehicleHandle(), modelScratch);
+            float top = resolveClimbTop(vehicleInstance.getVehicleHandle(), modelScratch);
 
-            if (top != EngineSetting.VEHICLE_CLIMB_NONE) {
-                this.climbVehicle = vehicle;
+            if (top != VehicleSetting.VEHICLE_CLIMB_NONE) {
+                this.climbVehicleInstance = vehicleInstance;
                 this.climbHeight = modelScratch.y;
                 this.climbTop = top;
                 return true;
@@ -201,13 +195,12 @@ public class VehicleRiderSystem extends SystemPackage {
         return false;
     }
 
-    // The top of the highest climb zone holding a model point, in model blocks, VEHICLE_CLIMB_NONE when none does
     private float resolveClimbTop(VehicleHandle vehicleHandle, Vector3 model) {
 
         float x = model.x * resolution;
         float y = model.y * resolution;
         float z = model.z * resolution;
-        float top = EngineSetting.VEHICLE_CLIMB_NONE;
+        float top = VehicleSetting.VEHICLE_CLIMB_NONE;
 
         for (int zone = 0; zone < vehicleHandle.getClimbZoneCount(); zone++)
             if (x >= vehicleHandle.getClimbZoneBound(zone, EngineSetting.BOX_MIN_X)
@@ -221,22 +214,21 @@ public class VehicleRiderSystem extends SystemPackage {
         return top;
     }
 
-    // Up or down the vehicle's own up axis in place of falling, holding still on the ladder without input; a
-    // climber holding still can step off sideways, and one cresting the ladder's top walks off it as it climbs
-    public void climb(Vector3 movement, EntityInstance entity) {
+    public void climb(Vector3 movement, EntityInstance entityInstance) {
 
-        EntityInputHandle input = entity.getEntityInputHandle();
-        EntityStateHandle state = entity.getEntityStateHandle();
-        int direction = input.isForward() || input.isJump() ? 1 : (input.isBack() ? -1 : 0);
-        boolean cresting = direction > 0 && climbHeight >= climbTop - EngineSetting.VEHICLE_CLIMB_CREST_HEIGHT;
-        float share = direction == 0 ? EngineSetting.VEHICLE_CLIMB_SIDESTEP_SHARE : cresting ? 1f : 0f;
-        float rise = direction * EngineSetting.VEHICLE_CLIMB_SPEED * internal.getDeltaTime();
+        EntityInputHandle entityInputHandle = entityInstance.getEntityInputHandle();
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+        int direction = entityInputHandle.isForward() || entityInputHandle.isJump() ? 1
+                : (entityInputHandle.isBack() ? -1 : 0);
+        boolean cresting = direction > 0 && climbHeight >= climbTop - VehicleSetting.VEHICLE_CLIMB_CREST_HEIGHT;
+        float share = direction == 0 ? VehicleSetting.VEHICLE_CLIMB_SIDESTEP_SHARE : cresting ? 1f : 0f;
+        float rise = direction * VehicleSetting.VEHICLE_CLIMB_SPEED * internal.getDeltaTime();
 
-        state.getGravityVelocity().set(0f, 0f, 0f);
-        state.getHorizontalVelocity().multiply(share);
-        state.setMovementState(EntityState.IDLE);
+        entityStateHandle.getGravityVelocity().set(0f, 0f, 0f);
+        entityStateHandle.getHorizontalVelocity().multiply(share);
+        entityStateHandle.setMovementState(EntityState.IDLE);
 
-        VehicleSpaceUtility.toWorldDirection(climbVehicle, 0f, 1f, 0f, moveScratch);
+        VehicleSpaceUtility.toWorldDirection(climbVehicleInstance, 0f, 1f, 0f, moveScratch);
         movement.set(
                 movement.x * share + moveScratch.x * rise,
                 moveScratch.y * rise,
@@ -245,64 +237,66 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Collide \\
 
-    // Sweeps the move against every vehicle near it, true when it came to stand on a deck
-    public boolean collide(Vector3 movement, EntityInstance entity) {
+    public boolean collide(Vector3 movement, EntityInstance entityInstance) {
 
         ObjectArrayList<VehicleInstance> vehicles = vehicleManager.getVehicles();
         float reach = movement.length();
 
         for (int i = 0; i < vehicles.size(); i++) {
 
-            VehicleInstance vehicle = vehicles.get(i);
+            VehicleInstance vehicleInstance = vehicles.get(i);
 
-            if (isNear(vehicle, entity, reach) && collideWith(vehicle, movement, entity))
-                this.groundVehicle = vehicle;
+            if (isNear(vehicleInstance, entityInstance, reach)
+                    && collideWith(vehicleInstance, movement, entityInstance))
+                this.groundVehicleInstance = vehicleInstance;
         }
 
-        return groundVehicle != null;
+        return groundVehicleInstance != null;
     }
 
-    // The move swept through one vehicle in its own frame — true when the vehicle's deck stopped it falling
-    private boolean collideWith(VehicleInstance vehicle, Vector3 movement, EntityInstance entity) {
+    private boolean collideWith(VehicleInstance vehicleInstance, Vector3 movement, EntityInstance entityInstance) {
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 size = entity.getSize();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
 
         VehicleSpaceUtility.toModel(
-                vehicle,
-                worldPosition.getChunkCoordinate(),
-                position.x + size.x * 0.5f,
-                position.y + size.y * 0.5f,
-                position.z + size.z * 0.5f,
+                vehicleInstance,
+                worldPositionStruct.getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
+                position.y + size.y * EngineSetting.HALF,
+                position.z + size.z * EngineSetting.HALF,
                 modelScratch);
-        VehicleSpaceUtility.toModelDirection(vehicle, movement.x, movement.y, movement.z, moveScratch);
+        VehicleSpaceUtility.toModelDirection(vehicleInstance, movement.x, movement.y, movement.z, moveScratch);
 
         setBox(modelScratch, size);
 
-        float lift = resolveUnstick(vehicle);
+        float lift = resolveUnstick(vehicleInstance);
 
         translate(EngineSetting.AXIS_Y, lift);
-        gatherCargoBoxes(vehicle, moveScratch);
+        gatherCargoBoxes(vehicleInstance, moveScratch);
 
         float requestedX = moveScratch.x;
         float requestedY = moveScratch.y;
         float requestedZ = moveScratch.z;
 
-        float moveY = sweep(vehicle, EngineSetting.AXIS_Y, requestedY);
+        float moveY = sweep(vehicleInstance, EngineSetting.AXIS_Y, requestedY);
+
         translate(EngineSetting.AXIS_Y, moveY);
 
-        float moveX = sweep(vehicle, EngineSetting.AXIS_X, requestedX);
+        float moveX = sweep(vehicleInstance, EngineSetting.AXIS_X, requestedX);
+
         translate(EngineSetting.AXIS_X, moveX);
 
-        float moveZ = sweep(vehicle, EngineSetting.AXIS_Z, requestedZ);
+        float moveZ = sweep(vehicleInstance, EngineSetting.AXIS_Z, requestedZ);
+
         translate(EngineSetting.AXIS_Z, moveZ);
 
         boolean landed = lift > 0f || requestedY < 0f && moveY > requestedY + skin;
         boolean blocked = moveX != requestedX || moveZ != requestedZ;
 
-        if (blocked && entity.getEntityStateHandle().isGrounded())
-            stepUp(vehicle, moveX, moveY, moveZ, entity);
+        if (blocked && entityInstance.getEntityStateHandle().isGrounded())
+            stepUp(vehicleInstance, moveX, moveY, moveZ, entityInstance);
         else
             moveScratch.set(moveX, moveY, moveZ);
 
@@ -311,27 +305,25 @@ public class VehicleRiderSystem extends SystemPackage {
 
         moveScratch.y += lift;
 
-        VehicleSpaceUtility.toWorldDirection(vehicle, moveScratch.x, moveScratch.y, moveScratch.z, movement);
+        VehicleSpaceUtility.toWorldDirection(vehicleInstance, moveScratch.x, moveScratch.y, moveScratch.z, movement);
 
         return landed;
     }
 
     // Unstick \\
 
-    // How far the box must rise to clear a deck that has moved up into its feet: to the top of the highest solid
-    // layer under the unstick limit, but only when the box then stands clear, else nothing
-    private float resolveUnstick(VehicleInstance vehicle) {
+    private float resolveUnstick(VehicleInstance vehicleInstance) {
 
         int firstZ = toSubVoxel(boxMin[EngineSetting.AXIS_Z] + skin);
         int lastZ = toSubVoxel(boxMax[EngineSetting.AXIS_Z] - skin);
         int firstX = toSubVoxel(boxMin[EngineSetting.AXIS_X] + skin);
         int lastX = toSubVoxel(boxMax[EngineSetting.AXIS_X] - skin);
         int bottom = toSubVoxel(boxMin[EngineSetting.AXIS_Y] + skin);
-        int band = toSubVoxel(boxMin[EngineSetting.AXIS_Y] + EngineSetting.VEHICLE_RIDER_UNSTICK_LIMIT);
+        int band = toSubVoxel(boxMin[EngineSetting.AXIS_Y] + VehicleSetting.VEHICLE_RIDER_UNSTICK_LIMIT);
         int highest = EngineSetting.INDEX_NOT_FOUND;
 
         for (int layer = bottom; layer <= band; layer++)
-            if (isLayerSolid(vehicle, EngineSetting.AXIS_Y, layer,
+            if (isLayerSolid(vehicleInstance, EngineSetting.AXIS_Y, layer,
                     EngineSetting.AXIS_Z, firstZ, lastZ, EngineSetting.AXIS_X, firstX, lastX))
                 highest = layer;
 
@@ -342,7 +334,7 @@ public class VehicleRiderSystem extends SystemPackage {
         int top = toSubVoxel(boxMax[EngineSetting.AXIS_Y] + lift - skin);
 
         for (int layer = highest + 1; layer <= top; layer++)
-            if (isLayerSolid(vehicle, EngineSetting.AXIS_Y, layer,
+            if (isLayerSolid(vehicleInstance, EngineSetting.AXIS_Y, layer,
                     EngineSetting.AXIS_Z, firstZ, lastZ, EngineSetting.AXIS_X, firstX, lastX))
                 return 0f;
 
@@ -351,8 +343,12 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Step Up \\
 
-    // A grounded entity cut short tries the move again a stair step higher, easing the lift into its ground offset
-    private void stepUp(VehicleInstance vehicle, float moveX, float moveY, float moveZ, EntityInstance entity) {
+    private void stepUp(
+            VehicleInstance vehicleInstance,
+            float moveX,
+            float moveY,
+            float moveZ,
+            EntityInstance entityInstance) {
 
         float intendedX = moveScratch.x;
         float intendedZ = moveScratch.z;
@@ -360,16 +356,19 @@ public class VehicleRiderSystem extends SystemPackage {
         translate(EngineSetting.AXIS_X, -moveX);
         translate(EngineSetting.AXIS_Z, -moveZ);
 
-        float rise = sweep(vehicle, EngineSetting.AXIS_Y, stepHeight);
+        float rise = sweep(vehicleInstance, EngineSetting.AXIS_Y, stepHeight);
+
         translate(EngineSetting.AXIS_Y, rise);
 
-        float stepX = sweep(vehicle, EngineSetting.AXIS_X, intendedX);
+        float stepX = sweep(vehicleInstance, EngineSetting.AXIS_X, intendedX);
+
         translate(EngineSetting.AXIS_X, stepX);
 
-        float stepZ = sweep(vehicle, EngineSetting.AXIS_Z, intendedZ);
+        float stepZ = sweep(vehicleInstance, EngineSetting.AXIS_Z, intendedZ);
+
         translate(EngineSetting.AXIS_Z, stepZ);
 
-        float settle = sweep(vehicle, EngineSetting.AXIS_Y, -rise);
+        float settle = sweep(vehicleInstance, EngineSetting.AXIS_Y, -rise);
         float lift = rise + settle;
 
         boolean climbed = lift > skin
@@ -382,8 +381,9 @@ public class VehicleRiderSystem extends SystemPackage {
 
         moveScratch.set(stepX, moveY + lift, stepZ);
 
-        EntityStateHandle state = entity.getEntityStateHandle();
-        state.setGroundOffset(state.getGroundOffset() - lift);
+        EntityStateHandle entityStateHandle = entityInstance.getEntityStateHandle();
+
+        entityStateHandle.setGroundOffset(entityStateHandle.getGroundOffset() - lift);
     }
 
     private float horizontalDistance(float x, float z) {
@@ -392,25 +392,25 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Cargo Boxes \\
 
-    private void gatherCargoBoxes(VehicleInstance vehicle, Vector3 move) {
+    private void gatherCargoBoxes(VehicleInstance vehicleInstance, Vector3 move) {
 
         cargoBoxes.clear();
 
-        ObjectArrayList<VehicleCargoInstance> cargo = vehicle.getCargo();
+        ObjectArrayList<VehicleCargoInstance> cargo = vehicleInstance.getCargo();
 
         for (int i = 0; i < cargo.size(); i++) {
 
-            VehicleCargoInstance item = cargo.get(i);
+            VehicleCargoInstance itemVehicleCargoInstance = cargo.get(i);
 
-            if (!item.getItemInstance().getItemDefinitionHandle().isSolid())
+            if (!itemVehicleCargoInstance.getItemInstance().getItemDefinitionHandle().isSolid())
                 continue;
 
-            float minX = item.getMinX() / resolution;
-            float minY = item.getMinY() / resolution;
-            float minZ = item.getMinZ() / resolution;
-            float maxX = item.getMaxX() / resolution;
-            float maxY = item.getMaxY() / resolution;
-            float maxZ = item.getMaxZ() / resolution;
+            float minX = itemVehicleCargoInstance.getMinX() / resolution;
+            float minY = itemVehicleCargoInstance.getMinY() / resolution;
+            float minZ = itemVehicleCargoInstance.getMinZ() / resolution;
+            float maxX = itemVehicleCargoInstance.getMaxX() / resolution;
+            float maxY = itemVehicleCargoInstance.getMaxY() / resolution;
+            float maxZ = itemVehicleCargoInstance.getMaxZ() / resolution;
 
             if (maxX <= boxMin[EngineSetting.AXIS_X] + Math.min(move.x, 0f) - skin
                     || minX >= boxMax[EngineSetting.AXIS_X] + Math.max(move.x, 0f) + skin
@@ -429,14 +429,13 @@ public class VehicleRiderSystem extends SystemPackage {
         }
     }
 
-    // The distance left once the first cargo box ahead along the axis stops it
     private float sweepCargo(int axis, float distance) {
 
         if (distance == 0f || cargoBoxes.isEmpty())
             return distance;
 
         int tangentA = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int tangentB = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int tangentB = (axis + EngineSetting.AXIS_SECOND_TANGENT_STEP) % EngineSetting.AXIS_COUNT;
         float[] boxes = cargoBoxes.elements();
 
         for (int box = 0; box < cargoBoxes.size(); box += EngineSetting.BOX_INT_STRIDE) {
@@ -473,17 +472,17 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Sweep \\
 
-    private float sweep(VehicleInstance vehicle, int axis, float distance) {
-        return sweepCargo(axis, sweepGrid(vehicle, axis, distance));
+    private float sweep(VehicleInstance vehicleInstance, int axis, float distance) {
+        return sweepCargo(axis, sweepGrid(vehicleInstance, axis, distance));
     }
 
-    private float sweepGrid(VehicleInstance vehicle, int axis, float distance) {
+    private float sweepGrid(VehicleInstance vehicleInstance, int axis, float distance) {
 
         if (distance == 0f)
             return 0f;
 
         int tangentA = (axis + 1) % EngineSetting.AXIS_COUNT;
-        int tangentB = (axis + 2) % EngineSetting.AXIS_COUNT;
+        int tangentB = (axis + EngineSetting.AXIS_SECOND_TANGENT_STEP) % EngineSetting.AXIS_COUNT;
 
         int firstA = toSubVoxel(boxMin[tangentA] + skin);
         int lastA = toSubVoxel(boxMax[tangentA] - skin);
@@ -502,7 +501,7 @@ public class VehicleRiderSystem extends SystemPackage {
                 if (face < lead - skin)
                     continue;
 
-                if (isLayerSolid(vehicle, axis, layer, tangentA, firstA, lastA, tangentB, firstB, lastB))
+                if (isLayerSolid(vehicleInstance, axis, layer, tangentA, firstA, lastA, tangentB, firstB, lastB))
                     return Math.min(distance, Math.max(face - lead - skin, 0f));
             }
 
@@ -519,7 +518,7 @@ public class VehicleRiderSystem extends SystemPackage {
             if (face > lead + skin)
                 continue;
 
-            if (isLayerSolid(vehicle, axis, layer, tangentA, firstA, lastA, tangentB, firstB, lastB))
+            if (isLayerSolid(vehicleInstance, axis, layer, tangentA, firstA, lastA, tangentB, firstB, lastB))
                 return Math.max(distance, -Math.max(lead - face - skin, 0f));
         }
 
@@ -527,7 +526,7 @@ public class VehicleRiderSystem extends SystemPackage {
     }
 
     private boolean isLayerSolid(
-            VehicleInstance vehicle,
+            VehicleInstance vehicleInstance,
             int axis, int layer,
             int tangentA, int firstA, int lastA,
             int tangentB, int firstB, int lastB) {
@@ -541,7 +540,7 @@ public class VehicleRiderSystem extends SystemPackage {
                 cellScratch[tangentB] = b;
 
                 if (VehicleSpaceUtility.isSolid(
-                        vehicle,
+                        vehicleInstance,
                         cellScratch[EngineSetting.AXIS_X],
                         cellScratch[EngineSetting.AXIS_Y],
                         cellScratch[EngineSetting.AXIS_Z]))
@@ -553,124 +552,150 @@ public class VehicleRiderSystem extends SystemPackage {
 
     // Box \\
 
-    // The entity's box around its centre in model blocks, kept upright in the vehicle's frame
     private void setBox(Vector3 center, Vector3 size) {
 
-        boxMin[EngineSetting.AXIS_X] = center.x - size.x * 0.5f;
-        boxMin[EngineSetting.AXIS_Y] = center.y - size.y * 0.5f;
-        boxMin[EngineSetting.AXIS_Z] = center.z - size.z * 0.5f;
+        boxMin[EngineSetting.AXIS_X] = center.x - size.x * EngineSetting.HALF;
+        boxMin[EngineSetting.AXIS_Y] = center.y - size.y * EngineSetting.HALF;
+        boxMin[EngineSetting.AXIS_Z] = center.z - size.z * EngineSetting.HALF;
 
-        boxMax[EngineSetting.AXIS_X] = center.x + size.x * 0.5f;
-        boxMax[EngineSetting.AXIS_Y] = center.y + size.y * 0.5f;
-        boxMax[EngineSetting.AXIS_Z] = center.z + size.z * 0.5f;
+        boxMax[EngineSetting.AXIS_X] = center.x + size.x * EngineSetting.HALF;
+        boxMax[EngineSetting.AXIS_Y] = center.y + size.y * EngineSetting.HALF;
+        boxMax[EngineSetting.AXIS_Z] = center.z + size.z * EngineSetting.HALF;
     }
 
     private void translate(int axis, float distance) {
+
         boxMin[axis] += distance;
         boxMax[axis] += distance;
     }
 
     // Record \\
 
-    // After the move: an entity that stood on a deck or held a ladder boards that vehicle; a rider in the air stays
-    // aboard over its vehicle; one that swims or leaves its reach goes ashore
-    public void record(EntityInstance entity, boolean swimming) {
+    public void record(EntityInstance entityInstance, boolean swimming) {
 
-        VehicleInstance vehicle = climbVehicle != null ? climbVehicle : groundVehicle;
-        VehicleRiderStruct rider = entity2VehicleRider.get(entity);
+        VehicleInstance vehicleInstance = climbVehicleInstance != null ? climbVehicleInstance : groundVehicleInstance;
+        VehicleRiderInstance vehicleRiderInstance = entity2VehicleRider.get(entityInstance);
 
-        if (vehicle == null && rider != null
-                && isNear(rider.getVehicleInstance(), entity, EngineSetting.VEHICLE_RIDER_REACH)
-                && (!swimming || isOverDeck(rider.getVehicleInstance(), entity)))
-            vehicle = rider.getVehicleInstance();
+        if (vehicleInstance == null && vehicleRiderInstance != null
+                && isNear(vehicleRiderInstance.getVehicleInstance(), entityInstance, VehicleSetting.VEHICLE_RIDER_REACH)
+                && (!swimming || isOverDeck(vehicleRiderInstance.getVehicleInstance(), entityInstance)))
+            vehicleInstance = vehicleRiderInstance.getVehicleInstance();
 
-        if (vehicle == null) {
-            entity2VehicleRider.remove(entity);
+        if (vehicleInstance == null) {
+            releaseEntity(entityInstance);
             return;
         }
 
-        if (rider == null) {
-            rider = new VehicleRiderStruct();
-            entity2VehicleRider.put(entity, rider);
+        if (vehicleRiderInstance == null) {
+            vehicleRiderInstance = obtainRider();
+            entity2VehicleRider.put(entityInstance, vehicleRiderInstance);
         }
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 size = entity.getSize();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
 
-        rider.board(vehicle);
-        rider.setHeading(VehicleSpaceUtility.resolveHeading(vehicle));
+        vehicleRiderInstance.board(vehicleInstance);
+        vehicleRiderInstance.setHeading(VehicleSpaceUtility.resolveHeading(vehicleInstance));
         VehicleSpaceUtility.toModel(
-                vehicle,
-                worldPosition.getChunkCoordinate(),
-                position.x + size.x * 0.5f,
+                vehicleInstance,
+                worldPositionStruct.getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
                 position.y,
-                position.z + size.z * 0.5f,
-                rider.getFeet());
+                position.z + size.z * EngineSetting.HALF,
+                vehicleRiderInstance.getFeet());
     }
 
     // Riders \\
 
-    // The turn the deck made under an entity since this was last asked, zero for an entity ashore
-    public float takeTurn(EntityInstance entity) {
+    public float takeTurn(EntityInstance entityInstance) {
 
-        VehicleRiderStruct rider = entity2VehicleRider.get(entity);
+        VehicleRiderInstance vehicleRiderInstance = entity2VehicleRider.get(entityInstance);
 
-        return rider == null ? 0f : rider.takeTurn();
+        return vehicleRiderInstance == null ? 0f : vehicleRiderInstance.takeTurn();
     }
 
-    public boolean isRiding(EntityInstance entity) {
-        return entity2VehicleRider.containsKey(entity);
+    void releaseVehicle(VehicleInstance vehicleInstance) {
+
+        ObjectIterator<Object2ObjectMap.Entry<EntityInstance, VehicleRiderInstance>> iterator = entity2VehicleRider
+                .object2ObjectEntrySet()
+                .fastIterator();
+
+        while (iterator.hasNext()) {
+
+            VehicleRiderInstance vehicleRiderInstance = iterator.next().getValue();
+
+            if (vehicleRiderInstance.getVehicleInstance() != vehicleInstance)
+                continue;
+
+            iterator.remove();
+            releaseRider(vehicleRiderInstance);
+        }
     }
 
-    // Every rider of a vehicle leaving the world goes ashore where it stands
-    void releaseVehicle(VehicleInstance vehicle) {
-        entity2VehicleRider.values().removeIf(rider -> rider.getVehicleInstance() == vehicle);
+    void releaseEntity(EntityInstance entityInstance) {
+
+        VehicleRiderInstance vehicleRiderInstance = entity2VehicleRider.remove(entityInstance);
+
+        if (vehicleRiderInstance != null)
+            releaseRider(vehicleRiderInstance);
     }
 
-    void releaseEntity(EntityInstance entity) {
-        entity2VehicleRider.remove(entity);
+    private VehicleRiderInstance obtainRider() {
+
+        if (!vehicleRiderInstances.isEmpty())
+            return vehicleRiderInstances.pop();
+
+        VehicleRiderInstance vehicleRiderInstance = create(VehicleRiderInstance.class);
+
+        vehicleRiderInstance.constructor();
+
+        return vehicleRiderInstance;
+    }
+
+    private void releaseRider(VehicleRiderInstance vehicleRiderInstance) {
+
+        vehicleRiderInstance.leave();
+        vehicleRiderInstances.push(vehicleRiderInstance);
     }
 
     // Utility \\
 
-    // Whether the entity lies within the vehicle's bounding radius plus its own size and the margin given
-    private boolean isNear(VehicleInstance vehicle, EntityInstance entity, float margin) {
+    private boolean isNear(VehicleInstance vehicleInstance, EntityInstance entityInstance, float margin) {
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 size = entity.getSize();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
 
-        if (vehicle.getWorldHandle() != entity.getWorldHandle())
+        if (vehicleInstance.getWorldHandle() != entityInstance.getWorldHandle())
             return false;
 
         VehicleSpaceUtility.toOffset(
-                vehicle,
-                worldPosition.getChunkCoordinate(),
-                position.x + size.x * 0.5f,
-                position.y + size.y * 0.5f,
-                position.z + size.z * 0.5f,
+                vehicleInstance,
+                worldPositionStruct.getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
+                position.y + size.y * EngineSetting.HALF,
+                position.z + size.z * EngineSetting.HALF,
                 offsetScratch);
 
-        float reach = vehicle.getVehicleHandle().getBoundingRadius() + size.length() + margin;
+        float reach = vehicleInstance.getVehicleHandle().getBoundingRadius() + size.length() + margin;
 
         return offsetScratch.lengthSquared() <= reach * reach;
     }
 
-    // Whether the entity's centre lies within the vehicle's length and breadth, over its deck in its own frame
-    private boolean isOverDeck(VehicleInstance vehicle, EntityInstance entity) {
+    private boolean isOverDeck(VehicleInstance vehicleInstance, EntityInstance entityInstance) {
 
-        WorldPositionStruct worldPosition = entity.getWorldPositionStruct();
-        Vector3 position = worldPosition.getPosition();
-        Vector3 size = entity.getSize();
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        WorldPositionStruct worldPositionStruct = entityInstance.getWorldPositionStruct();
+        Vector3 position = worldPositionStruct.getPosition();
+        Vector3 size = entityInstance.getSize();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
 
         VehicleSpaceUtility.toModel(
-                vehicle,
-                worldPosition.getChunkCoordinate(),
-                position.x + size.x * 0.5f,
-                position.y + size.y * 0.5f,
-                position.z + size.z * 0.5f,
+                vehicleInstance,
+                worldPositionStruct.getChunkCoordinate(),
+                position.x + size.x * EngineSetting.HALF,
+                position.y + size.y * EngineSetting.HALF,
+                position.z + size.z * EngineSetting.HALF,
                 modelScratch);
 
         float x = modelScratch.x * resolution;
@@ -687,7 +712,7 @@ public class VehicleRiderSystem extends SystemPackage {
 
     private float wrapAngle(float angle) {
 
-        float turn = (float) Math.PI * 2f;
+        float turn = EngineSetting.FULL_TURN_RADIANS;
 
         return angle - turn * (float) Math.floor((angle + Math.PI) / turn);
     }

@@ -7,7 +7,7 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.runtime.palette.PaletteSetting;
 import engine.graphics.color.Color;
 import engine.root.EngineSetting;
@@ -102,7 +102,7 @@ public class ColorWheelSystem extends SystemPackage {
         if (wheelElement == null)
             return;
 
-        if (dragging && !inputManager.getRawInput(context.getWindow()).isMouseDown(EditorSetting.COMMAND_DRAG_BUTTON))
+        if (dragging && !inputManager.getRawInput(context.getWindow()).isMouseDown(CommandSetting.COMMAND_DRAG_BUTTON))
             this.dragging = false;
 
         refreshWheel();

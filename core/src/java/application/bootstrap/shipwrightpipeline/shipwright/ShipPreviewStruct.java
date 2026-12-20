@@ -8,17 +8,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ShipPreviewStruct extends StructPackage {
 
     /*
-     * A picture of a fitting the drafting table offers that no item stands
-     * for, such as the helm or the capstan: the parts it is built of, made by
-     * the very builders a ship's fittings are, meshed at rest as a vehicle
-     * meshes them, and the sub-voxel box they fill, to fit the picture into a
-     * catalogue tile. Made once when the table's manager wakes and kept.
+     * A picture of a fitting the drafting table offers that no item stands for, such as the helm or the capstan: the
+     * parts it is built of, made by the very builders a ship's fittings are, meshed at rest as a vehicle meshes them,
+     * and the sub-voxel box they fill, to fit the picture into a catalogue tile. Made once when the table's manager
+     * wakes and kept.
      */
 
     // Meshes
     private final ObjectArrayList<MeshInstance> meshes;
 
-    // Bounds — model sub-voxels
     private final int minX;
     private final int minY;
     private final int minZ;
@@ -43,14 +41,14 @@ public class ShipPreviewStruct extends StructPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
 
-            lowX = Math.min(lowX, part.getMinX());
-            lowY = Math.min(lowY, part.getMinY());
-            lowZ = Math.min(lowZ, part.getMinZ());
-            highX = Math.max(highX, part.getMaxX());
-            highY = Math.max(highY, part.getMaxY());
-            highZ = Math.max(highZ, part.getMaxZ());
+            lowX = Math.min(lowX, vehiclePartStruct.getMinX());
+            lowY = Math.min(lowY, vehiclePartStruct.getMinY());
+            lowZ = Math.min(lowZ, vehiclePartStruct.getMinZ());
+            highX = Math.max(highX, vehiclePartStruct.getMaxX());
+            highY = Math.max(highY, vehiclePartStruct.getMaxY());
+            highZ = Math.max(highZ, vehiclePartStruct.getMaxZ());
         }
 
         this.minX = lowX;

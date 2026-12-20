@@ -8,7 +8,6 @@ import engine.root.StructPackage;
 import engine.util.mathematics.extras.Coordinate3Long;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -30,8 +29,6 @@ public class SubVoxelGridStruct extends StructPackage {
      * allocates nothing once warm. The last block read is remembered, since
      * meshing, collision and casting walk neighbouring cells.
      */
-
-    // Settings
 
     // Cells
     private final Long2ObjectOpenHashMap<byte[]> block2Cells;
@@ -245,40 +242,6 @@ public class SubVoxelGridStruct extends StructPackage {
         lastCells = block2Cells.get(block);
     }
 
-    public void collapseUniformBlocks() {
-
-        ObjectIterator<Long2ObjectMap.Entry<byte[]>> iterator = block2Cells.long2ObjectEntrySet().fastIterator();
-
-        while (iterator.hasNext()) {
-
-            Long2ObjectMap.Entry<byte[]> entry = iterator.next();
-            byte[] cells = entry.getValue();
-
-            if (getUniformPart(cells) != EngineSetting.INDEX_NOT_FOUND || !isSinglePart(cells))
-                continue;
-
-            entry.setValue(resolveUniformCells((cells[0] & EngineSetting.UNSIGNED_BYTE_MASK) - 1));
-            releaseCells(cells);
-        }
-
-        lastBlock = Long.MIN_VALUE;
-        lastCells = null;
-    }
-
-    private boolean isSinglePart(byte[] cells) {
-
-        byte first = cells[0];
-
-        if (first == GeometrySetting.SUB_VOXEL_EMPTY_CELL)
-            return false;
-
-        for (int i = 1; i < cells.length; i++)
-            if (cells[i] != first)
-                return false;
-
-        return true;
-    }
-
     public int getUniformPart(byte[] cells) {
 
         if (cells == null)
@@ -315,10 +278,6 @@ public class SubVoxelGridStruct extends StructPackage {
             return null;
 
         return findCells(Coordinate3Long.pack(blockX, blockY, blockZ));
-    }
-
-    public int getBlockCount() {
-        return block2Cells.size();
     }
 
     public boolean isEmpty() {

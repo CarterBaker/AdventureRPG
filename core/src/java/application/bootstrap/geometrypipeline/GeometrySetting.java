@@ -313,6 +313,11 @@ public class GeometrySetting {
     public static final float MACRO_SKIRT_DEPTH_CELLS = 1f;
     public static final int MACRO_STAND_IN_SHAPE_INTS = 2;
 
+    // Vehicle Mesh Branch
+    public static final int VEHICLE_QUAD_SIDES = 2;
+    public static final float VEHICLE_CABLE_HALF_WIDTH = 0.06f;
+    public static final int QUAD_TRIANGLE_COUNT = 2;
+
     // Rendering Pipeline
     public static final int COMPOSITE_BUFFER_INITIAL_CAPACITY = 64;
     public static final int[] DYNAMIC_PACKET_NO_OFFSET_INDICES = {};
@@ -326,4 +331,7 @@ public class GeometrySetting {
     // Mesh Limits
     public static final int MESH_VERT_LIMIT = 32767;
     public static final int TRIANGLE_INDEX_COUNT = 3;
+
+    // Partial Geometry Branch
+    public static final int PARTIAL_CELLS_PER_EDGE_ENTRY = 1;
 }

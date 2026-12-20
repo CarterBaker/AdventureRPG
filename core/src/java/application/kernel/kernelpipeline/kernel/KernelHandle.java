@@ -43,10 +43,6 @@ public class KernelHandle extends HandlePackage {
 
     // Accessible \\
 
-    public KernelData getKernelData() {
-        return kernelData;
-    }
-
     public String getKernelName() {
         return kernelData.getKernelName();
     }

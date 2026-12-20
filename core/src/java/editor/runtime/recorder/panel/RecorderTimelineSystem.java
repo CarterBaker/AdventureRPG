@@ -3,8 +3,9 @@ package editor.runtime.recorder.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.song.SongTempoStruct;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
@@ -124,7 +125,7 @@ public class RecorderTimelineSystem extends SystemPackage {
                     DimensionValueStruct.ofPercent(toPercent(i)),
                     DimensionValueStruct.ofAbsolute(0f));
 
-        this.lanePositions = new DimensionVector2Struct[EngineSetting.SONG_LANE_COUNT]
+        this.lanePositions = new DimensionVector2Struct[MusicSetting.SONG_LANE_COUNT]
                 [RecorderSetting.TIMELINE_STEPS + 2 * RecorderSetting.GHOST_OVERHANG_STEPS + 1];
         this.barSizes = new DimensionVector2Struct[RecorderSetting.TIMELINE_STEPS + 1];
         this.rangeMarkerSize = new DimensionVector2Struct(
@@ -146,8 +147,8 @@ public class RecorderTimelineSystem extends SystemPackage {
         this.shownViewRevision = EngineSetting.INDEX_NOT_FOUND;
 
         // Layout
-        this.rowPositions = new DimensionVector2Struct[EngineSetting.SONG_LANE_COUNT];
-        this.laneKeys = new String[EngineSetting.SONG_LANE_COUNT];
+        this.rowPositions = new DimensionVector2Struct[MusicSetting.SONG_LANE_COUNT];
+        this.laneKeys = new String[MusicSetting.SONG_LANE_COUNT];
 
         for (int i = 0; i < rowPositions.length; i++) {
             rowPositions[i] = new DimensionVector2Struct(

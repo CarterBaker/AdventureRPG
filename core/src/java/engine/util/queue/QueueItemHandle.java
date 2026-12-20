@@ -25,10 +25,6 @@ public class QueueItemHandle extends HandlePackage {
 
     // Accessible \\
 
-    public String getQueueItemName() {
-        return queueItemName;
-    }
-
     public int getQueueItemID() {
         return queueItemID;
     }

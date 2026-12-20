@@ -77,20 +77,4 @@ public class LivingManager extends ManagerPackage {
     public LivingHandle getLivingHandleFromLivingID(short livingID) {
         return livingID2LivingHandle.get(livingID);
     }
-
-    public LivingHandle getLivingHandleFromLivingName(String livingName) {
-
-        LivingHandle livingHandle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
-
-        if (livingHandle == null) {
-            request(livingName);
-            livingHandle = RegistryUtility.getHandle(livingName2LivingID, livingID2LivingHandle, livingName);
-        }
-
-        if (livingHandle == null)
-            throwException("Living \"" + livingName + "\" was not registered after its on-demand load "
-                    + "completed — check for a resource-name/path mismatch in the living directory.");
-
-        return livingHandle;
-    }
 }

@@ -3,9 +3,6 @@ package application.bootstrap.worldpipeline.world;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.util.GlobeUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
-import application.bootstrap.worldpipeline.world.GlobeFrameStruct;
-import application.bootstrap.worldpipeline.world.GlobeTexelStruct;
-import application.bootstrap.worldpipeline.world.WorldHandle;
 import engine.root.EngineSetting;
 import engine.root.StructPackage;
 import engine.util.mathematics.extras.Coordinate2Long;
@@ -25,6 +22,8 @@ public class SurfacePointStruct extends StructPackage {
      * the globe's frame and its point on the ball, at the radius where a block
      * spans a block of arc, which three-dimensional noise reads with no seam,
      * and where that direction falls on the world's images.
+     * The face tangent of the last U and V resolved is kept, so samples that
+     * share a row or column of the face work it out once.
      * One struct per thread, homed once per chunk and resolved per sample.
      */
 
@@ -58,6 +57,12 @@ public class SurfacePointStruct extends StructPackage {
     // Fold
     private final GlobeFrameStruct foldGlobeFrameStruct = new GlobeFrameStruct();
 
+    // Tangent
+    private double tangentU = Double.NaN;
+    private double tangentS;
+    private double tangentV = Double.NaN;
+    private double tangentT;
+
     // Home \\
 
     public void setHome(WorldHandle worldHandle, long chartChunk, long canonicalChunk, int turns) {
@@ -70,6 +75,8 @@ public class SurfacePointStruct extends StructPackage {
                 * EngineSetting.CHUNK_SIZE;
         this.homeFace = 0;
         this.homeTurns = 0;
+        this.tangentU = Double.NaN;
+        this.tangentV = Double.NaN;
 
         if (!globe)
             return;
@@ -108,6 +115,8 @@ public class SurfacePointStruct extends StructPackage {
         this.homeU = otherSurfacePointStruct.homeU;
         this.homeV = otherSurfacePointStruct.homeV;
         this.homeTurns = otherSurfacePointStruct.homeTurns;
+        this.tangentU = Double.NaN;
+        this.tangentV = Double.NaN;
     }
 
     // Resolve \\
@@ -148,7 +157,19 @@ public class SurfacePointStruct extends StructPackage {
         this.v = (foldGlobeFrameStruct.getFoldB() + faceBlocks) * EngineSetting.HALF_DOUBLE;
         this.turns = foldGlobeFrameStruct.getTurns();
 
-        GlobeUtility.resolveFaceDirection(worldHandle, face, u, v, direction);
+        if (u != tangentU) {
+
+            this.tangentU = u;
+            this.tangentS = GlobeUtility.toFaceTangent(faceBlocks, u);
+        }
+
+        if (v != tangentV) {
+
+            this.tangentV = v;
+            this.tangentT = GlobeUtility.toFaceTangent(faceBlocks, v);
+        }
+
+        GlobeUtility.resolveTangentDirection(worldHandle, face, tangentS, tangentT, direction);
         GlobeUtility.locateTexel(
                 direction.x, direction.y, direction.z, worldHandle.getWorld().getHeight(), globeTexelStruct);
 

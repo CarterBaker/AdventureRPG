@@ -5,16 +5,13 @@ import engine.root.EngineUtility;
 public class DialogueMathUtility extends EngineUtility {
 
     /*
-     * The arithmetic the three dialogue models share. softmax() turns a list
-     * of scores into shares of one whole, sharper as the temperature falls,
-     * and pick() draws an index by those shares from one roll, so the
-     * understanding model, the choice of reply and the choice of wording all
-     * weigh and draw the same way.
+     * The arithmetic the three dialogue models share. softmax() turns a list of scores into shares of one whole,
+     * sharper as the temperature falls, and pick() draws an index by those shares from one roll, so the understanding
+     * model, the choice of reply and the choice of wording all weigh and draw the same way.
      */
 
     // Shares \\
 
-    // The scores made shares of one whole in place — a score of negative infinity takes no share
     public static void softmax(float[] scores, int count, float temperature) {
 
         float highest = Float.NEGATIVE_INFINITY;
@@ -32,7 +29,6 @@ public class DialogueMathUtility extends EngineUtility {
             scores[i] /= total;
     }
 
-    // The index a roll from 0 to 1 lands on, each index as wide as its share
     public static int pick(float[] shares, int count, float roll) {
 
         float reached = 0f;

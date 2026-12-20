@@ -2,11 +2,11 @@ package editor.bootstrap.infopipeline.infomanager;
 
 import java.util.regex.Pattern;
 
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoschema.InfoFieldStruct;
 import editor.bootstrap.infopipeline.infoschema.InfoRuleStruct;
 import editor.bootstrap.infopipeline.infotarget.InfoTargetStruct;
 import editor.bootstrap.infopipeline.util.InfoFieldType;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgArrayStruct;
@@ -35,20 +35,20 @@ class InfoEditBranch extends BranchPackage {
     // Internal
     private Pattern pathPattern;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.pathPattern = Pattern.compile(Pattern.quote(EditorSetting.INFO_PATH_SEPARATOR));
+        this.pathPattern = Pattern.compile(Pattern.quote(InfoSetting.INFO_PATH_SEPARATOR));
     }
 
     // Resolve \\
 
-    InfoTargetStruct resolve(ArpgObjectStruct entryArpg, InfoFieldStruct rootField, String path) {
+    InfoTargetStruct resolve(ArpgObjectStruct entryArpg, InfoFieldStruct rootInfoFieldStruct, String path) {
 
         String[] segments = pathPattern.split(path);
         ArpgElementStruct container = entryArpg;
-        InfoFieldStruct containerField = rootField;
+        InfoFieldStruct containerInfoFieldStruct = rootInfoFieldStruct;
 
         for (int i = 0; i < segments.length; i++) {
 
@@ -58,55 +58,57 @@ class InfoEditBranch extends BranchPackage {
             String segment = segments[i];
             String key = null;
             int index = EngineSetting.INDEX_NOT_FOUND;
-            InfoFieldStruct field;
+            InfoFieldStruct infoFieldStruct;
             ArpgElementStruct value;
 
             if (container.isArray()) {
 
                 ArpgArrayStruct array = container.getAsArray();
+
                 index = parseIndex(segment);
 
                 if (index < 0 || index >= array.size())
                     return null;
 
-                field = containerField != null && containerField.getType() == InfoFieldType.ARRAY
-                        ? containerField.getElement()
+                infoFieldStruct =
+                        containerInfoFieldStruct != null && containerInfoFieldStruct.getType() == InfoFieldType.ARRAY
+                        ? containerInfoFieldStruct.getElement()
                         : null;
                 value = array.get(index);
             } else {
 
                 key = segment;
-                field = findChildField(containerField, key);
+                infoFieldStruct = findChildField(containerInfoFieldStruct, key);
                 value = container.getAsObject().get(key);
             }
 
             if (i == segments.length - 1)
-                return new InfoTargetStruct(container, containerField, key, index, field, value);
+                return new InfoTargetStruct(container, containerInfoFieldStruct, key, index, infoFieldStruct, value);
 
             if (value == null)
                 return null;
 
-            containerField = field != null && field.getType().accepts(value) ? field : null;
+            containerInfoFieldStruct =
+                    infoFieldStruct != null && infoFieldStruct.getType().accepts(value) ? infoFieldStruct : null;
             container = value;
         }
 
         return null;
     }
 
-    private InfoFieldStruct findChildField(InfoFieldStruct containerField, String key) {
+    private InfoFieldStruct findChildField(InfoFieldStruct containerInfoFieldStruct, String key) {
 
-        if (containerField == null)
+        if (containerInfoFieldStruct == null)
             return null;
 
-        return switch (containerField.getType()) {
-            case OBJECT -> containerField.findField(key);
-            case MAP -> containerField.getElement();
+        return switch (containerInfoFieldStruct.getType()) {
+            case OBJECT -> containerInfoFieldStruct.findField(key);
+            case MAP -> containerInfoFieldStruct.getElement();
             default -> null;
         };
     }
 
     private int parseIndex(String segment) {
-
         try {
             return Integer.parseInt(segment);
         } catch (NumberFormatException e) {
@@ -116,21 +118,19 @@ class InfoEditBranch extends BranchPackage {
 
     // Parse \\
 
-    ArpgElementStruct parse(InfoTargetStruct target, String text) {
-
-        return switch (target.resolveType()) {
+    ArpgElementStruct parse(InfoTargetStruct infoTargetStruct, String text) {
+        return switch (infoTargetStruct.resolveType()) {
             case STRING -> new ArpgValueStruct(text);
             case INT -> parseInt(text);
             case FLOAT -> parseFloat(text);
             case BOOLEAN -> parseBoolean(text);
-            case ENUM -> parseEnum(target.getField(), text);
+            case ENUM -> parseEnum(infoTargetStruct.getField(), text);
             case RAW -> ArpgUtility.tryParseText(text);
             default -> null;
         };
     }
 
     private ArpgElementStruct parseInt(String text) {
-
         try {
             return new ArpgValueStruct(Long.parseLong(text.trim()));
         } catch (NumberFormatException e) {
@@ -139,7 +139,6 @@ class InfoEditBranch extends BranchPackage {
     }
 
     private ArpgElementStruct parseFloat(String text) {
-
         try {
             double value = Double.parseDouble(text.trim());
             return Double.isFinite(value) ? new ArpgValueStruct(value) : null;
@@ -161,21 +160,21 @@ class InfoEditBranch extends BranchPackage {
         return null;
     }
 
-    private ArpgElementStruct parseEnum(InfoFieldStruct field, String text) {
+    private ArpgElementStruct parseEnum(InfoFieldStruct infoFieldStruct, String text) {
 
-        int valueIndex = findEnumIndex(field, text.trim());
+        int valueIndex = findEnumIndex(infoFieldStruct, text.trim());
 
         return valueIndex != EngineSetting.INDEX_NOT_FOUND
-                ? new ArpgValueStruct(field.getValues().get(valueIndex))
+                ? new ArpgValueStruct(infoFieldStruct.getValues().get(valueIndex))
                 : null;
     }
 
     // Values \\
 
-    private int findEnumIndex(InfoFieldStruct field, String value) {
+    private int findEnumIndex(InfoFieldStruct infoFieldStruct, String value) {
 
-        for (int i = 0; i < field.getValues().size(); i++)
-            if (field.getValues().get(i).equalsIgnoreCase(value))
+        for (int i = 0; i < infoFieldStruct.getValues().size(); i++)
+            if (infoFieldStruct.getValues().get(i).equalsIgnoreCase(value))
                 return i;
 
         return EngineSetting.INDEX_NOT_FOUND;
@@ -183,59 +182,66 @@ class InfoEditBranch extends BranchPackage {
 
     // Numbers \\
 
-    // A number moved a count of its steps; false when the move would leave its range
-    boolean step(InfoTargetStruct target, int steps) {
+    boolean step(InfoTargetStruct infoTargetStruct, int steps) {
 
-        double stepSize = target.resolveType() == InfoFieldType.INT ? 1.0 : EditorSetting.INFO_FLOAT_STEP;
-        return writeNumber(target, target.getValue().getAsDouble() + steps * stepSize);
+        double stepSize = infoTargetStruct.resolveType() == InfoFieldType.INT ? 1.0 : InfoSetting.INFO_FLOAT_STEP;
+
+        return writeNumber(infoTargetStruct, infoTargetStruct.getValue().getAsDouble() + steps * stepSize);
     }
 
-    // A number declaring both ends of its range set at a share of it
-    boolean setFraction(InfoTargetStruct target, float fraction) {
+    boolean setFraction(InfoTargetStruct infoTargetStruct, float fraction) {
 
-        InfoRuleStruct rule = target.getField().getRule();
-        return writeNumber(target, rule.getMin() + Math.clamp(fraction, 0f, 1f) * (rule.getMax() - rule.getMin()));
+        InfoRuleStruct infoRuleStruct = infoTargetStruct.getField().getRule();
+
+        return writeNumber(infoTargetStruct,
+                infoRuleStruct.getMin()
+                + Math.clamp(fraction, 0f, 1f) * (infoRuleStruct.getMax() - infoRuleStruct.getMin()));
     }
 
-    // Where a number lies across its declared range, NaN for a number that declares no two ends
-    float toFraction(InfoFieldStruct field, ArpgElementStruct value) {
+    float toFraction(InfoFieldStruct infoFieldStruct, ArpgElementStruct value) {
 
-        if (!hasRange(field) || !value.isValue() || !value.getAsValue().isNumber())
+        if (!hasRange(infoFieldStruct) || !value.isValue() || !value.getAsValue().isNumber())
             return Float.NaN;
 
-        InfoRuleStruct rule = field.getRule();
-        return (float) Math.clamp((value.getAsDouble() - rule.getMin()) / (rule.getMax() - rule.getMin()), 0.0, 1.0);
+        InfoRuleStruct infoRuleStruct = infoFieldStruct.getRule();
+
+        return (float) Math
+                .clamp((value.getAsDouble() - infoRuleStruct.getMin())
+                / (infoRuleStruct.getMax() - infoRuleStruct.getMin()), 0.0, 1.0);
     }
 
-    boolean hasRange(InfoFieldStruct field) {
+    boolean hasRange(InfoFieldStruct infoFieldStruct) {
 
-        if (field == null || field.getRule() == null)
+        if (infoFieldStruct == null || infoFieldStruct.getRule() == null)
             return false;
 
-        InfoRuleStruct rule = field.getRule();
-        return rule.hasMin() && rule.hasMax() && rule.getMax() > rule.getMin();
+        InfoRuleStruct infoRuleStruct = infoFieldStruct.getRule();
+
+        return infoRuleStruct.hasMin() && infoRuleStruct.hasMax() && infoRuleStruct.getMax() > infoRuleStruct.getMin();
     }
 
-    private boolean writeNumber(InfoTargetStruct target, double value) {
+    private boolean writeNumber(InfoTargetStruct infoTargetStruct, double value) {
 
-        InfoRuleStruct rule = target.getField().getRule();
-        double held = rule != null ? holdInRange(rule, value) : value;
-        double scale = EditorSetting.INFO_FLOAT_SCALE;
-        ArpgValueStruct number = target.resolveType() == InfoFieldType.INT
+        InfoRuleStruct infoRuleStruct = infoTargetStruct.getField().getRule();
+        double held = infoRuleStruct != null ? holdInRange(infoRuleStruct, value) : value;
+        double scale = InfoSetting.INFO_FLOAT_SCALE;
+        ArpgValueStruct number = infoTargetStruct.resolveType() == InfoFieldType.INT
                 ? new ArpgValueStruct(Math.round(held))
                 : new ArpgValueStruct(Math.round(held * scale) / scale);
 
-        if (rule != null && !rule.isWithinBounds(number.getAsDouble()))
+        if (infoRuleStruct != null && !infoRuleStruct.isWithinBounds(number.getAsDouble()))
             return false;
 
-        target.write(number);
+        infoTargetStruct.write(number);
+
         return true;
     }
 
-    private double holdInRange(InfoRuleStruct rule, double value) {
+    private double holdInRange(InfoRuleStruct infoRuleStruct, double value) {
 
-        double held = rule.hasMin() ? Math.max(value, rule.getMin()) : value;
-        return rule.hasMax() ? Math.min(held, rule.getMax()) : held;
+        double held = infoRuleStruct.hasMin() ? Math.max(value, infoRuleStruct.getMin()) : value;
+
+        return infoRuleStruct.hasMax() ? Math.min(held, infoRuleStruct.getMax()) : held;
     }
 
     String formatValue(ArpgElementStruct value, InfoFieldType type) {
@@ -244,127 +250,126 @@ class InfoEditBranch extends BranchPackage {
 
     // Structure \\
 
-    ArpgElementStruct createDefault(InfoFieldStruct field) {
-
-        return switch (field.getType()) {
-            case OBJECT -> createDefaultObject(field);
-            case ARRAY -> createDefaultArray(field);
+    ArpgElementStruct createDefault(InfoFieldStruct infoFieldStruct) {
+        return switch (infoFieldStruct.getType()) {
+            case OBJECT -> createDefaultObject(infoFieldStruct);
+            case ARRAY -> createDefaultArray(infoFieldStruct);
             case MAP -> new ArpgObjectStruct();
-            default -> field.getDefaultValue().deepCopy();
+            default -> infoFieldStruct.getDefaultValue().deepCopy();
         };
     }
 
-    private ArpgObjectStruct createDefaultObject(InfoFieldStruct field) {
+    private ArpgObjectStruct createDefaultObject(InfoFieldStruct infoFieldStruct) {
 
         ArpgObjectStruct object = new ArpgObjectStruct();
 
-        for (int i = 0; i < field.getFields().size(); i++) {
+        for (int i = 0; i < infoFieldStruct.getFields().size(); i++) {
 
-            InfoFieldStruct child = field.getFields().get(i);
+            InfoFieldStruct childInfoFieldStruct = infoFieldStruct.getFields().get(i);
 
-            if (child.isRequired())
-                object.add(child.getKey(), createDefault(child));
+            if (childInfoFieldStruct.isRequired())
+                object.add(childInfoFieldStruct.getKey(), createDefault(childInfoFieldStruct));
         }
 
         return object;
     }
 
-    private ArpgArrayStruct createDefaultArray(InfoFieldStruct field) {
+    private ArpgArrayStruct createDefaultArray(InfoFieldStruct infoFieldStruct) {
 
         ArpgArrayStruct array = new ArpgArrayStruct();
 
-        for (int i = 0; i < field.getLength(); i++)
-            array.add(createDefault(field.getElement()));
+        for (int i = 0; i < infoFieldStruct.getLength(); i++)
+            array.add(createDefault(infoFieldStruct.getElement()));
 
         return array;
     }
 
-    void addField(InfoTargetStruct target) {
-        target.write(createDefault(target.getField()));
+    void addField(InfoTargetStruct infoTargetStruct) {
+        infoTargetStruct.write(createDefault(infoTargetStruct.getField()));
     }
 
-    void addElement(InfoTargetStruct target) {
+    void addElement(InfoTargetStruct infoTargetStruct) {
 
-        ArpgArrayStruct array = target.getValue().getAsArray();
-        InfoFieldStruct elementField = target.resolveType() == InfoFieldType.ARRAY
-                ? target.getField().getElement()
+        ArpgArrayStruct array = infoTargetStruct.getValue().getAsArray();
+        InfoFieldStruct elementInfoFieldStruct = infoTargetStruct.resolveType() == InfoFieldType.ARRAY
+                ? infoTargetStruct.getField().getElement()
                 : null;
 
-        if (elementField != null)
-            array.add(createDefault(elementField));
+        if (elementInfoFieldStruct != null)
+            array.add(createDefault(elementInfoFieldStruct));
         else
             array.add(array.isEmpty() ? ArpgNullStruct.INSTANCE : array.get(array.size() - 1).deepCopy());
     }
 
-    void addMapEntry(InfoTargetStruct target, String key) {
+    void addMapEntry(InfoTargetStruct infoTargetStruct, String key) {
 
-        InfoFieldStruct elementField = target.getField().getElement();
-        target.getValue().getAsObject().add(key, createDefault(elementField));
+        InfoFieldStruct elementInfoFieldStruct = infoTargetStruct.getField().getElement();
+
+        infoTargetStruct.getValue().getAsObject().add(key, createDefault(elementInfoFieldStruct));
     }
 
-    boolean isMapKeyAvailable(InfoTargetStruct target, String key) {
+    boolean isMapKeyAvailable(InfoTargetStruct infoTargetStruct, String key) {
         return !key.isEmpty()
-                && !key.contains(EditorSetting.INFO_PATH_SEPARATOR)
-                && !target.getValue().getAsObject().has(key);
+                && !key.contains(InfoSetting.INFO_PATH_SEPARATOR)
+                && !infoTargetStruct.getValue().getAsObject().has(key);
     }
 
-    // A copy of an array's element placed just after it
-    void duplicateElement(InfoTargetStruct target) {
-        target.getContainer().getAsArray().add(target.getIndex() + 1, target.getValue().deepCopy());
+    void duplicateElement(InfoTargetStruct infoTargetStruct) {
+        infoTargetStruct.getContainer().getAsArray()
+                .add(infoTargetStruct.getIndex() + 1, infoTargetStruct.getValue().deepCopy());
     }
 
-    // A copy of a map's entry under a new key
-    void duplicateMapEntry(InfoTargetStruct target, String key) {
-        target.getContainer().getAsObject().add(key, target.getValue().deepCopy());
+    void duplicateMapEntry(InfoTargetStruct infoTargetStruct, String key) {
+        infoTargetStruct.getContainer().getAsObject().add(key, infoTargetStruct.getValue().deepCopy());
     }
 
-    boolean isDuplicateKeyAvailable(InfoTargetStruct target, String key) {
+    boolean isDuplicateKeyAvailable(InfoTargetStruct infoTargetStruct, String key) {
         return !key.isEmpty()
-                && !key.contains(EditorSetting.INFO_PATH_SEPARATOR)
-                && !target.getContainer().getAsObject().has(key);
+                && !key.contains(InfoSetting.INFO_PATH_SEPARATOR)
+                && !infoTargetStruct.getContainer().getAsObject().has(key);
     }
 
     // Rules \\
 
-    boolean isAddable(InfoTargetStruct target) {
+    boolean isAddable(InfoTargetStruct infoTargetStruct) {
 
-        InfoFieldType type = target.resolveType();
+        InfoFieldType type = infoTargetStruct.resolveType();
 
         return type == InfoFieldType.MAP
-                || (type == InfoFieldType.ARRAY && !target.getField().isFixedLength());
+                || (type == InfoFieldType.ARRAY && !infoTargetStruct.getField().isFixedLength());
     }
 
-    boolean isRemovable(InfoTargetStruct target) {
-        return isRemovable(target.getContainerField(), target.getField(), target.getContainer().isArray());
+    boolean isRemovable(InfoTargetStruct infoTargetStruct) {
+        return isRemovable(infoTargetStruct.getContainerField(), infoTargetStruct.getField(),
+                infoTargetStruct.getContainer().isArray());
     }
 
-    boolean isDuplicable(InfoTargetStruct target) {
-        return isDuplicable(target.getContainerField(), target.getContainer().isArray());
+    boolean isDuplicable(InfoTargetStruct infoTargetStruct) {
+        return isDuplicable(infoTargetStruct.getContainerField(), infoTargetStruct.getContainer().isArray());
     }
 
-    // An element of a list that may grow, or an entry of a map
-    boolean isDuplicable(InfoFieldStruct containerField, boolean inArray) {
+    boolean isDuplicable(InfoFieldStruct containerInfoFieldStruct, boolean inArray) {
 
         if (inArray)
-            return containerField == null || !containerField.isFixedLength();
+            return containerInfoFieldStruct == null || !containerInfoFieldStruct.isFixedLength();
 
-        return containerField != null && containerField.getType() == InfoFieldType.MAP;
+        return containerInfoFieldStruct != null && containerInfoFieldStruct.getType() == InfoFieldType.MAP;
     }
 
-    boolean isMapEntry(InfoTargetStruct target) {
-        return !target.isInArray()
-                && target.getContainerField() != null
-                && target.getContainerField().getType() == InfoFieldType.MAP;
+    boolean isMapEntry(InfoTargetStruct infoTargetStruct) {
+        return !infoTargetStruct.isInArray()
+                && infoTargetStruct.getContainerField() != null
+                && infoTargetStruct.getContainerField().getType() == InfoFieldType.MAP;
     }
 
-    boolean isRemovable(InfoFieldStruct containerField, InfoFieldStruct field, boolean inArray) {
+    boolean isRemovable(InfoFieldStruct containerInfoFieldStruct, InfoFieldStruct infoFieldStruct, boolean inArray) {
 
         if (inArray)
-            return containerField == null || !containerField.isFixedLength();
+            return containerInfoFieldStruct == null || !containerInfoFieldStruct.isFixedLength();
 
-        if (containerField != null && containerField.getType() == InfoFieldType.MAP)
+        if (containerInfoFieldStruct != null && containerInfoFieldStruct.getType() == InfoFieldType.MAP)
             return true;
 
-        return field == null || !field.isRequired();
+        return infoFieldStruct == null || !infoFieldStruct.isRequired();
     }
 }

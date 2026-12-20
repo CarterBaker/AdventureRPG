@@ -1,7 +1,7 @@
 package editor.runtime.charactereditor.mode;
 
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
-import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasStruct;
+import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterPaintCanvasInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
 import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
@@ -12,17 +12,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class CharacterEditorModeSystem extends SystemPackage {
 
     /*
-     * Keeps the mode a character tool tab works in, the one its context names
-     * (CharacterModeProvider; the UV Editor works in UV), and the region it
-     * works on there: the region picked in the Layers tab
-     * for every tab that takes regions, shared by all of them, and the whole
-     * character for the rest. The Layers tab lists
-     * the regions of the race's rig for a tab that takes them, the Body
-     * holding every region nested under it, and the paint layers of the map
-     * painted, top first, for the Paint tab. While the window is the active
-     * window, and whenever a layer is picked for it, its region and mode are
-     * handed to the editor, so the Properties tab follows the window worked in last. The window draws its preview in its
-     * own mode whatever the editor's is.
+     * Keeps the mode a character tool tab works in, the one its context names (CharacterModeProvider; the UV Editor
+     * works in UV), and the region it works on there: the region picked in the Layers tab for every tab that takes
+     * regions, shared by all of them, and the whole character for the rest. The Layers tab lists the regions of the
+     * race's rig for a tab that takes them, the Body holding every region nested under it, and the paint layers of the
+     * map painted, top first, for the Paint tab. While the window is the active window, and whenever a layer is picked
+     * for it, its region and mode are handed to the editor, so the Properties tab follows the window worked in last.
+     * The window draws its preview in its own mode whatever the editor's is.
      */
 
     // Internal
@@ -33,7 +29,7 @@ public class CharacterEditorModeSystem extends SystemPackage {
     private CharacterEditorMode mode;
 
     // Paint Layers — the canvas and its layer revision last listed, so the stack is laid out again when either moves
-    private CharacterPaintCanvasStruct listedCanvas;
+    private CharacterPaintCanvasInstance listedCanvas;
     private int listedLayerRevision;
     private int paintRevision;
 
@@ -96,7 +92,7 @@ public class CharacterEditorModeSystem extends SystemPackage {
     // Every layer of the map painted, the base an image that is never hidden, each above it with its eye
     private void buildPaintLayers(ObjectArrayList<LayerNodeStruct> roots) {
 
-        CharacterPaintCanvasStruct canvas = characterEditorManager.getPaintCanvas();
+        CharacterPaintCanvasInstance canvas = characterEditorManager.getPaintCanvas();
 
         if (canvas == null)
             return;
@@ -152,7 +148,7 @@ public class CharacterEditorModeSystem extends SystemPackage {
         if (!mode.paintsMaps())
             return characterEditorManager.getRegionPickRevision();
 
-        CharacterPaintCanvasStruct canvas = characterEditorManager.getPaintCanvas();
+        CharacterPaintCanvasInstance canvas = characterEditorManager.getPaintCanvas();
         int layerRevision = canvas != null ? canvas.getLayerRevision() : 0;
 
         if (canvas != listedCanvas || layerRevision != listedLayerRevision) {

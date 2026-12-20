@@ -315,18 +315,4 @@ public class ConstructManager extends ManagerPackage {
 
         return constructHandle;
     }
-
-    public short getConstructIDFromConstructName(String constructName) {
-        return getConstructHandleFromConstructName(constructName).getConstructID();
-    }
-
-    public ConstructHandle getConstructHandleFromConstructID(short constructID) {
-
-        ConstructHandle constructHandle = RegistryUtility.getHandle(constructID2ConstructHandle, constructID);
-
-        if (constructHandle == null)
-            throwException("No handle registered for construct ID: " + constructID);
-
-        return constructHandle;
-    }
 }

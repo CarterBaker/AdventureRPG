@@ -3,7 +3,6 @@ package application.bootstrap.geometrypipeline.ibomanager;
 import application.bootstrap.geometrypipeline.ibo.IBOData;
 import application.bootstrap.geometrypipeline.ibo.IBOHandle;
 import application.bootstrap.geometrypipeline.ibo.IBOInstance;
-import application.bootstrap.geometrypipeline.meshmanager.MeshManager;
 import application.bootstrap.geometrypipeline.vao.VAOInstance;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
@@ -21,9 +20,6 @@ public class IBOManager extends ManagerPackage {
      * updates, and deletion. Auto-triggers a mesh load on miss for external
      * callers.
      */
-
-    // Internal
-    private MeshManager meshManager;
 
     // Palette
     private Object2IntOpenHashMap<String> iboName2IBOID;
@@ -43,7 +39,6 @@ public class IBOManager extends ManagerPackage {
     protected void get() {
 
         // Internal
-        this.meshManager = get(MeshManager.class);
     }
 
     // Management \\
@@ -127,30 +122,10 @@ public class IBOManager extends ManagerPackage {
         IBOGLSLUtility.removeIndexData(iboHandle.getIBOData());
     }
 
-    public void removeIBOInstance(IBOInstance iboInstance) {
-        IBOGLSLUtility.removeIndexData(iboInstance.getIBOData());
-    }
-
     // Accessible \\
 
     public boolean hasIBO(String iboName) {
         return getIBOHandleDirect(iboName) != null;
-    }
-
-    public short getIBOIDFromIBOName(String iboName) {
-
-        if (!hasIBO(iboName))
-            meshManager.request(iboName);
-
-        return (short) iboName2IBOID.getInt(iboName);
-    }
-
-    public IBOHandle getIBOHandleFromIBOID(short iboID) {
-        return RegistryUtility.getHandle(iboID2IBOHandle, iboID);
-    }
-
-    public IBOHandle getIBOHandleFromIBOName(String iboName) {
-        return getIBOHandleFromIBOID(getIBOIDFromIBOName(iboName));
     }
 
     public IBOHandle getIBOHandleDirect(String iboName) {

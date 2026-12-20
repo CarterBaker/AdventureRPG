@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -28,19 +28,19 @@ class MaterialThumbnailBranch extends BranchPackage {
     private TextureManager textureManager;
     private MaterialSampleBranch materialSampleBranch;
 
-    // Thumbnails — one texture per material name, made the first time it is asked for
+    // Thumbnails
     private Object2IntOpenHashMap<String> materialName2Thumbnail;
 
     // Scratch
     private ByteBuffer texels;
     private long[] sums;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
-        int texelCount = EditorSetting.MATERIALS_THUMBNAIL_SIZE * EditorSetting.MATERIALS_THUMBNAIL_SIZE;
+        int texelCount = MaterialsSetting.MATERIALS_THUMBNAIL_SIZE * MaterialsSetting.MATERIALS_THUMBNAIL_SIZE;
 
         // Thumbnails
         this.materialName2Thumbnail = new Object2IntOpenHashMap<>();
@@ -52,6 +52,7 @@ class MaterialThumbnailBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.textureManager = get(TextureManager.class);
         this.materialSampleBranch = get(MaterialSampleBranch.class);
     }
@@ -65,35 +66,11 @@ class MaterialThumbnailBranch extends BranchPackage {
         materialName2Thumbnail.clear();
     }
 
-    // Accessible \\
-
-    boolean hasThumbnail(String materialName) {
-        return materialName2Thumbnail.containsKey(materialName);
-    }
-
-    // The material's thumbnail texture, made from its albedo image the first time it is asked for
-    int resolveThumbnail(String materialName) {
-
-        if (materialName2Thumbnail.containsKey(materialName))
-            return materialName2Thumbnail.getInt(materialName);
-
-        int size = EditorSetting.MATERIALS_THUMBNAIL_SIZE;
-        int texture = textureManager.createTexture2D(
-                size, size, EngineSetting.GL_CLAMP_TO_EDGE, EngineSetting.GL_LINEAR);
-
-        shrink(materialSampleBranch.readMap(materialName, EditorSetting.MATERIALS_THUMBNAIL_MAP));
-        textureManager.updateTexture2D(texture, 0, 0, size, size, texels);
-        materialName2Thumbnail.put(materialName, texture);
-
-        return texture;
-    }
-
     // Draw \\
 
-    // Every texel of the image averaged into the thumbnail texel it falls in, written into texels, rows bottom first
     private void shrink(Pixmap image) {
 
-        int size = EditorSetting.MATERIALS_THUMBNAIL_SIZE;
+        int size = MaterialsSetting.MATERIALS_THUMBNAIL_SIZE;
         int channels = EngineSetting.COLOR_CHANNEL_COUNT;
         int stride = channels + 1;
         int width = image.getWidth();
@@ -108,10 +85,12 @@ class MaterialThumbnailBranch extends BranchPackage {
                 int cell = ((size - 1 - y * size / Math.max(height, size)) * size + x * size / Math.max(width, size))
                         * stride;
 
-                sums[cell] += rgba >>> 24;
-                sums[cell + 1] += (rgba >>> 16) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
-                sums[cell + 2] += (rgba >>> 8) & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
-                sums[cell + 3] += rgba & EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+                int channelMask = EngineSetting.PACKED_COLOR_CHANNEL_MASK;
+
+                sums[cell + EngineSetting.RGBA_RED_OFFSET] += rgba >>> EngineSetting.RGBA_RED_SHIFT;
+                sums[cell + EngineSetting.RGBA_GREEN_OFFSET] += (rgba >>> EngineSetting.RGBA_GREEN_SHIFT) & channelMask;
+                sums[cell + EngineSetting.RGBA_BLUE_OFFSET] += (rgba >>> EngineSetting.RGBA_BLUE_SHIFT) & channelMask;
+                sums[cell + EngineSetting.RGBA_ALPHA_OFFSET] += rgba & channelMask;
                 sums[cell + channels]++;
             }
 
@@ -127,5 +106,27 @@ class MaterialThumbnailBranch extends BranchPackage {
         }
 
         texels.flip();
+    }
+
+    // Accessible \\
+
+    boolean hasThumbnail(String materialName) {
+        return materialName2Thumbnail.containsKey(materialName);
+    }
+
+    int resolveThumbnail(String materialName) {
+
+        if (materialName2Thumbnail.containsKey(materialName))
+            return materialName2Thumbnail.getInt(materialName);
+
+        int size = MaterialsSetting.MATERIALS_THUMBNAIL_SIZE;
+        int texture = textureManager.createTexture2D(
+                size, size, EngineSetting.GL_CLAMP_TO_EDGE, EngineSetting.GL_LINEAR);
+
+        shrink(materialSampleBranch.readMap(materialName, MaterialsSetting.MATERIALS_THUMBNAIL_MAP));
+        textureManager.updateTexture2D(texture, 0, 0, size, size, texels);
+        materialName2Thumbnail.put(materialName, texture);
+
+        return texture;
     }
 }

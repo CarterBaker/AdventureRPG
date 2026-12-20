@@ -493,19 +493,6 @@ public class RiggedMeshStruct extends StructPackage {
         }
     }
 
-    public boolean hasSameInfluences(int vertexA, int vertexB) {
-
-        int a = vertexA * GeometrySetting.MAX_BONE_INFLUENCES;
-        int b = vertexB * GeometrySetting.MAX_BONE_INFLUENCES;
-
-        for (int i = 0; i < GeometrySetting.MAX_BONE_INFLUENCES; i++)
-            if (influenceBones.getInt(a + i) != influenceBones.getInt(b + i)
-                    || influenceWeights.getFloat(a + i) != influenceWeights.getFloat(b + i))
-                return false;
-
-        return true;
-    }
-
     // Faces \\
 
     public int addFace(int v0, int v1, int v2, int v3, int textureIndex) {
@@ -562,13 +549,6 @@ public class RiggedMeshStruct extends StructPackage {
 
     public int getNextCorner(int faceIndex, int corner) {
         return (corner + 1) % faceCorners.getInt(faceIndex);
-    }
-
-    public int getPreviousCorner(int faceIndex, int corner) {
-
-        int corners = faceCorners.getInt(faceIndex);
-
-        return (corner + corners - 1) % corners;
     }
 
     public void setTriangle(int faceIndex, int cornerA, int cornerB, int cornerC) {
@@ -779,17 +759,6 @@ public class RiggedMeshStruct extends StructPackage {
                 return true;
 
         return false;
-    }
-
-    public boolean hasUniformInfluences(int faceIndex) {
-
-        int first = getFaceVertex(faceIndex, 0);
-
-        for (int c = 1; c < getFaceCornerCount(faceIndex); c++)
-            if (!hasSameInfluences(first, getFaceVertex(faceIndex, c)))
-                return false;
-
-        return true;
     }
 
     // Seams \\

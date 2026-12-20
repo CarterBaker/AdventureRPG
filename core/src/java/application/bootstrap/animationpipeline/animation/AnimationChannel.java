@@ -44,10 +44,6 @@ public enum AnimationChannel {
         return VALUES[slot / AXIS_COUNT];
     }
 
-    public static int toAxis(int slot) {
-        return slot % AXIS_COUNT;
-    }
-
     // Accessible \\
 
     public String getField() {

@@ -2,6 +2,7 @@ package application.bootstrap.dialoguepipeline.intentmanager;
 
 import java.io.File;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intent.IntentHandle;
 import engine.root.EngineSetting;
 import engine.root.LoaderPackage;
@@ -15,20 +16,19 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class IntentLoader extends LoaderPackage {
 
     /*
-     * Scans the intent ARPG directory and loads every intent into IntentManager.
-     * Each intent's name is mapped to its file during scan, so a name asked for
-     * before the bootstrap batch reaches it loads its file on demand.
+     * Scans the intent ARPG directory and loads every intent into IntentManager. Each intent's name is mapped to its
+     * file during scan, so a name asked for before the bootstrap batch reaches it loads its file on demand.
      */
 
     // Internal
     private File root;
     private IntentManager intentManager;
-    private IntentBuilder internalBuilder;
+    private IntentBuilder internalIntentBuilder;
 
     // File Registry
     private Object2ObjectOpenHashMap<String, File> intentName2File;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -46,7 +46,7 @@ class IntentLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(IntentBuilder.class);
+        this.internalIntentBuilder = create(IntentBuilder.class);
     }
 
     @Override
@@ -54,24 +54,12 @@ class IntentLoader extends LoaderPackage {
         this.intentManager = get(IntentManager.class);
     }
 
-    // Scan \\
-
-    private void mapNames(File file) {
-
-        ArpgArrayStruct intentArray = ArpgUtility.validateArray(ArpgUtility.loadObject(file), "intents");
-
-        for (int i = 0; i < intentArray.size(); i++) {
-            ArpgObjectStruct intentArpg = intentArray.get(i).getAsObject();
-            intentName2File.put(ArpgUtility.validateString(intentArpg, "name"), file);
-        }
-    }
-
     // Load \\
 
     @Override
     protected void load(File file) {
 
-        ObjectArrayList<IntentHandle> intents = internalBuilder.build(file);
+        ObjectArrayList<IntentHandle> intents = internalIntentBuilder.build(file);
 
         for (int i = 0; i < intents.size(); i++)
             intentManager.addIntentHandle(intents.get(i));
@@ -87,5 +75,19 @@ class IntentLoader extends LoaderPackage {
             throwException("On-demand intent load failed — no file found for: \"" + intentName + "\"");
 
         request(file);
+    }
+
+    // Scan \\
+
+    private void mapNames(File file) {
+
+        ArpgArrayStruct intentArray =
+                ArpgUtility.validateArray(ArpgUtility.loadObject(file), DialogueSetting.INTENT_KEY_INTENTS);
+
+        for (int i = 0; i < intentArray.size(); i++) {
+            ArpgObjectStruct intentArpg = intentArray.get(i).getAsObject();
+
+            intentName2File.put(ArpgUtility.validateString(intentArpg, DialogueSetting.INTENT_KEY_NAME), file);
+        }
     }
 }

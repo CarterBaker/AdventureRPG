@@ -5,9 +5,8 @@ import engine.root.HandlePackage;
 public class NoteSetHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded note set. Registered and owned by
-     * NoteSetManager and shared by every instrument that plays from it.
-     * Delegates all accessors through NoteSetData.
+     * Persistent reference to a loaded note set. Registered and owned by NoteSetManager and shared by every instrument
+     * that plays from it. Delegates all accessors through NoteSetData.
      */
 
     // Internal
@@ -22,10 +21,6 @@ public class NoteSetHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public NoteSetData getNoteSetData() {
-        return noteSetData;
-    }
 
     public String getNoteSetName() {
         return noteSetData.getNoteSetName();

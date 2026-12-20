@@ -1,9 +1,11 @@
 package editor.runtime.menueventsmanager.menus.settings;
 
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
+import editor.bootstrap.shortcutpipeline.ShortcutSetting;
 import editor.bootstrap.shortcutpipeline.shortcut.ShortcutHandle;
 import editor.bootstrap.shortcutpipeline.shortcutmanager.ShortcutManager;
 import editor.bootstrap.shortcutpipeline.util.ShortcutModifier;
@@ -142,7 +144,7 @@ public class EditorSettingsShortcutBranch extends BranchPackage {
                 shortcutManager.getShortcutIDFromShortcutName(shortcutName));
         String setName = resolveSetName(shortcut);
 
-        if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_SHORTCUTS, setName)) {
+        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_SHORTCUTS, setName)) {
             editorSettingsBranch.setStatus(String.format(EditorSetting.SETTINGS_SHORTCUT_FORMAT_UNSAVED, setName));
             return;
         }
@@ -240,9 +242,9 @@ public class EditorSettingsShortcutBranch extends BranchPackage {
 
         String setName = resolveSetName(shortcut);
         String localName = resolveLocalName(shortcut);
-        InfoEntryStruct entry = infoManager.findEntry(EditorSetting.INFO_SCHEMA_SHORTCUTS, setName, setName);
+        InfoEntryStruct entry = infoManager.findEntry(InfoSetting.INFO_SCHEMA_SHORTCUTS, setName, setName);
 
-        if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_SHORTCUTS, setName)) {
+        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_SHORTCUTS, setName)) {
             editorSettingsBranch.setStatus(String.format(EditorSetting.SETTINGS_SHORTCUT_FORMAT_UNSAVED, setName));
             return false;
         }
@@ -256,15 +258,15 @@ public class EditorSettingsShortcutBranch extends BranchPackage {
         }
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_SHORTCUTS, setName, setName,
+                InfoSetting.INFO_SCHEMA_SHORTCUTS, setName, setName,
                 arpg -> writeChordArpg(findShortcutArpg(arpg, localName), key, modifiers));
 
-        if (infoManager.saveDocument(EditorSetting.INFO_SCHEMA_SHORTCUTS, setName))
+        if (infoManager.saveDocument(InfoSetting.INFO_SCHEMA_SHORTCUTS, setName))
             return true;
 
         String refusal = infoManager.getRefusal();
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_SHORTCUTS, setName);
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_SHORTCUTS, setName);
         editorSettingsBranch.setStatus(EditorSetting.SETTINGS_SHORTCUT_REFUSED_PREFIX + refusal);
 
         return false;
@@ -380,7 +382,7 @@ public class EditorSettingsShortcutBranch extends BranchPackage {
 
         String shortcutName = shortcut.getShortcutName();
 
-        return shortcutName.substring(0, shortcutName.lastIndexOf(EditorSetting.SHORTCUT_NAME_SEPARATOR));
+        return shortcutName.substring(0, shortcutName.lastIndexOf(ShortcutSetting.SHORTCUT_NAME_SEPARATOR));
     }
 
     // The shortcut's own name within its file
@@ -389,7 +391,7 @@ public class EditorSettingsShortcutBranch extends BranchPackage {
         String shortcutName = shortcut.getShortcutName();
 
         return shortcutName.substring(
-                shortcutName.lastIndexOf(EditorSetting.SHORTCUT_NAME_SEPARATOR)
-                        + EditorSetting.SHORTCUT_NAME_SEPARATOR.length());
+                shortcutName.lastIndexOf(ShortcutSetting.SHORTCUT_NAME_SEPARATOR)
+                        + ShortcutSetting.SHORTCUT_NAME_SEPARATOR.length());
     }
 }

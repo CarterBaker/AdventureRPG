@@ -72,7 +72,6 @@ public class InfoReferenceStruct extends StructPackage {
         return keyField != null;
     }
 
-    // The schema a sibling key's value picks, null when it picks none
     public String resolveSchemaName(String keyValue) {
 
         for (Object2ObjectOpenHashMap.Entry<String, String> entry : keyValue2SchemaName.object2ObjectEntrySet())

@@ -15,12 +15,12 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 | Instruments | `instrumentmanager/` (`InstrumentManager`, `InstrumentLoader`, `InstrumentBuilder`), `instrument/` (`InstrumentData`, `InstrumentHandle`, `InstrumentRigStruct`) |
 | Sampler | `samplermanager/SamplerManager`, `sampler/SamplerNoteStruct` |
 | Songs | `songmanager/` (`SongManager`, `SongLoader`, `SongBuilder`), `song/` (`SongData`, `SongHandle`, `SongClipStruct`, `SongTempoStruct`, `SongLaneStruct`, `SongClipKind`, `SongCursorStruct`, `SongPlaybackInstance`) |
-| Shared logic | `util/NoteUtility` (names, pitch ratios, gains, scales), `util/NoteScale`, `util/NoteEnvelopeUtility` (the one envelope curve), `util/SongArpgUtility` (the tempo, meter, clip and note codec), `util/SongFlattenUtility` (a song laid out flat), `util/SongMidiUtility` (MIDI read and write), `util/SamplerMixUtility` (the one offline sampler render), `sampler/SamplerPcmStruct` (a sample decoded for it) |
+| Shared logic | `util/NoteUtility` (names, pitch ratios, gains, scales), `song/NoteScale`, `util/NoteEnvelopeUtility` (the one envelope curve), `util/SongArpgUtility` (the tempo, meter, clip and note codec), `util/SongFlattenUtility` (a song laid out flat), `util/SongMidiUtility` (MIDI read and write), `util/SamplerMixUtility` (the one offline sampler render), `sampler/SamplerPcmStruct` (a sample decoded for it) |
 | Recorder music side | `editor/bootstrap/recorderpipeline/`: `recording/RecordingLaneStruct` (a lane's mix), `RecordingSourceKind`, `RecordingClipStruct` (sources, codec clip), `RecordingPlayingStruct`, `RecordingInstance` (tempo, meter, key, lanes, grid, `hasPicture`, `findPlaying`); `recordermanager/RecordingSourceBranch` (binding, child cache, loops, worlds), `RecordingFileBranch` (every media file, version 4), `RecordingMusicBranch` (`toSong`, `writeSong` for export), `RecordingRowBranch` (Properties rows), `RecordingRenderBranch` (Render), `RecordingMixBranch` (video export); `util/FfmpegUtility`; `editor/runtime/dev/recorder/DevRecorderSoundSystem` (live) |
 | Note Library | `editor/bootstrap/notelibrarypipeline/` (`NoteLibraryPipeline`, `notelibrarymanager/NoteLibraryManager`); tab `editor/runtime/notelibrary/` (`NoteLibraryContext`, `NoteLibrarySetting`, `panel/NoteLibraryPanelSystem`); `menueventsmanager/menus/NoteLibraryBranch`; menu `assets/menus/editor/NoteLibrary.arpg`; the music row templates live in `assets/menus/editor/Recorder.arpg` |
 | Performance | `performance/PerformanceInstance` (an entity playing its held instrument: keys, octave, velocity, a song part, the PLAY stance); play mode `application/runtime/music/InstrumentSystem`; Songbook `menueventsmanager/menus/music/SongbookBranch`, menu `assets/menus/SongbookMenu.arpg` (Songbook, Playing panel, Notice) |
 | Clips and items | `assets/animations/humanoid/instruments/Humanoid<Pipe/Flute/Harp/Lute/Fiddle/Cradle/Drum><Hold/Play>`, the tree's `perform` layer (`play` action, arms, hands and fingers); items `assets/items/instruments/Instruments.arpg`, meshes `assets/mesh/items/instruments/` |
-| Constants | `EngineSetting` groups `// Music Notes`, `// Music Scales`, `// Music Note Sets`, `// Music Instruments`, `// Music Sampler`, `// Music Songs`, `// Music MIDI`, `// Music Playback`, `// Music Performance`; `USER_ASSETS_DIRECTORY` and `MEDIA_USER_DIRECTORY` in `// Engine & Application` |
+| Constants | `MusicSetting` beside `MusicPipeline` (see Settings); `USER_ASSETS_DIRECTORY` and `MEDIA_USER_DIRECTORY` stay in `EngineSetting` (file paths are the engine's) |
 | Content | `assets/notesets/<Instrument>.arpg`, `assets/instruments/<Instrument>.arpg`, samples and companions in `assets/sounds/notes/<Instrument>/`, `assets/songs/<Folder>/<Song>.arpg` (`Test/Scale` proves the pipeline); schemas `NoteSets.arpg`, `Instruments.arpg`, `Songs.arpg` |
 | Player songs | `Documents/My Games/AdventureRPG/bin/Assets/Media/*.mid`, created by `Lwjgl3Launcher` (game) and `Lwjgl3LauncherEditor` as required directories |
 | Items | `instrument` field, read by `ItemDefinitionBuilder.parseInstrument` exactly as `weapon`; `ItemDefinitionHandle.getInstrumentID` / `hasInstrument`; an item played as an instrument is gear |
@@ -42,7 +42,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
   `stopAll`, a finished release); `update` runs every envelope.
 - **Gain and pitch:** region gain (`NoteUtility.toGain(volume)`) times `NoteUtility.toVelocityGain` times instrument
   volume times `NoteEnvelopeUtility.gainAt` / `releaseGainAt`; pitch `NoteUtility.toPitchRatio(pitch, root, tune)`,
-  applied through `SoundManager.setVoicePitch` (which pitch bend will also use).
+  set as the voice starts.
 - **Load a song:** `SongManager.getSongIDFromSongName` (on demand; `SongLoader` persists). `SongBuilder.build` reads
   every clip through `SongArpgUtility.readClip`, resolves a notes clip's instrument
   (`InstrumentManager.getInstrumentIDFromInstrumentName`), a song clip's song (`resolveSong`, which loads it on demand)
@@ -71,7 +71,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
   (`indexInstruments`, which loads every instrument through `InstrumentLoader.requestEvery` and also indexes each note
   set to the instrument it is played as, `getInstrumentIDFromNoteSetName`).
 - **Player songs:** `SongManager.getUserSongNames`, `loadUserSong` (holds one more play; reads through
-  `SongMidiUtility.read` when none holds it), `releaseUserSong`, `isUserSongHeld`. `SongPlaybackInstance` loads on
+  `SongMidiUtility.read` when none holds it), `releaseUserSong`. `SongPlaybackInstance` loads on
   `playUserSong` and releases on `stop`, so a user song lives exactly as long as something plays it.
 - **Sustain loops:** `SoundManager.createBuffer` sets `loopStart`/`loopEnd` on the buffer at upload, through
   `Audio.setBufferLoopPoints` (`AL_SOFT_loop_points`, checked in `Lwjgl3Audio.openDevice`). `NoteLoopMode` decides
@@ -118,7 +118,7 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 - **Laying notes:** `NoteLibraryManager` holds the instrument picked in the Hierarchy (selection listeners on
   `Instruments` and `NoteSets`, a note set played as its instrument; `choose` is the one place it changes), prepares its
   note set, and previews a note through `SamplerManager.noteOn`, letting it go after
-  `NOTE_LIBRARY_PREVIEW_SECONDS`. A row's drag goes through `RecorderBranch.dragNote` to
+  `NoteLibrarySetting.NOTE_LIBRARY_PREVIEW_SECONDS`. A row's drag goes through `RecorderBranch.dragNote` to
   `RecorderManager.beginNoteDrag` (`RecorderDragKind.NOTE`, the pitch as its index, the instrument carried; like
   `beginSoundDrag` and `record` it opens a new media file through `ensureRecording` when none is open); it lands as
   every span does and `placeNote` lays it a beat long from the tick it falls on. `createNoteClip` is the one place a note
@@ -170,6 +170,36 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 3. `verify` every file it wrote, boot the editor once (the builders are the final authority), and state each note
    set's decoded bytes. Deliver the files; the note sets and sounds are the owner's library and are never catalogued,
    an instrument file whose fields Claude set by hand (a `midi_program`, rigs) is.
+
+## Settings
+
+`MusicSetting` beside `MusicPipeline`, in the shader token list, one label per class in creation order: the note set,
+instrument and sampler classes, then songs, the song codec and playback, performance and the offline mix. Every key of
+the note set, instrument and song files is a `NOTE_SET_KEY_*`, `INSTRUMENT_KEY_*` or `SONG_KEY_*` setting. The
+instrument an item names when it plays none (`ITEM_INSTRUMENT_NONE`) is `ItemSetting`'s.
+
+- **Notes.** A pitch is a MIDI note number, 60 is middle C (C4), twelve steps to an octave (`NOTE_OCTAVE_FREQUENCY_RATIO`
+  doubles the frequency); a velocity is how hard a note is played; gains in decibels use `NOTE_DECIBEL_GAIN_BASE`.
+- **Scales.** The steps above a key's root each scale holds.
+- **Note sets.** The samples an instrument plays from, each region stretched no more than an octave from the pitch it
+  was recorded at, its volume no louder than the sample as recorded; the defaults of every optional field.
+- **Instruments.** What plays notes, and the defaults of every optional field.
+- **Sampler.** The notes that sound at once, in a fixed array of slots; a note handle packs its slot in the low bits
+  (`SAMPLER_NOTE_SLOT_BITS`, `SAMPLER_NOTE_SLOT_MASK`) and the generation of that slot above them.
+- **Songs.** A tick is a 480th of a quarter-note beat, as MIDI counts time; a tempo is quarter-note beats a minute; a
+  note is four packed ints, its start and length in ticks from its clip's start, its pitch and velocity.
+- **MIDI.** Standard MIDI Files read and written as songs, player songs read from `MEDIA_USER_DIRECTORY`.
+- **Playback.** The notes a song holds at once, let go when they end.
+- **Performance.** An entity playing the instrument it holds: thirteen keys from one C to the next, the velocity they
+  start at and how far a step moves it, and how long the play clip stays after the last note.
+
+## Structs kept
+
+All stay Structs because the chain cannot hold them: `SamplerNoteStruct` (a slot of the sampler's fixed array),
+`SamplerPcmStruct` and the build structs (a decode handed between threads), `SongCursorStruct` (a playback cursor the
+instance keeps and reuses), `SongTempoStruct` and `SongClipStruct` (records inside `SongData`), `NoteRegionStruct`
+(a region inside `NoteSetData`). `NoteScale` is an enum of the scales and lives in `song/`, since `util/` holds
+utilities only.
 
 ## Traps
 
@@ -226,3 +256,5 @@ music side. `.claude/CLAUDE.md` still applies in full. Each music stage keeps th
 - **Schema rules for songs** are editor vocabulary added for this pipeline: `record` (the notes), `ascending_from`
   (tempo ticks), `one_of` (`beat_unit`), `index_into` (a clip's `lane`) and `acyclic` (a song clip's `song`), built in
   `InfoSchemaBuilder.parseRule`/`verifyEntryRules` and checked in `InfoValidationBranch`.
+- **Owner names go through `describe`.** The builders' messages name a song, note set or instrument and its file
+  through their private `describe(...)` methods, so the lint's message rule holds; add new wording there.

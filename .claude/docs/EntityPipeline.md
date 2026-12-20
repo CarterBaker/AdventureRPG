@@ -134,6 +134,9 @@ in batch 7.
 
 ## Traps
 
+- **Texture streaming follows the player through a push.** `PlayerManager.update` pushes the main window's player
+  position, velocity, field of view and window height to `TextureManager.pushTextureStreamViewer` each frame; the
+  shader pipeline never reads the player.
 - **Never save an ID.** Residents, homes and spots are known by identity; tables, races and features by name.
 - **A spring chain runs only while something worn weighs onto one of its bones**, and a body moved farther than the
   reset distance starts its springs afresh.

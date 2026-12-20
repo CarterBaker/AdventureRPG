@@ -1,6 +1,5 @@
 package application.bootstrap.weatherpipeline.season;
 
-import application.bootstrap.weatherpipeline.WeatherSetting;
 import engine.root.StructPackage;
 
 public class SkyPaletteStruct extends StructPackage {
@@ -43,10 +42,6 @@ public class SkyPaletteStruct extends StructPackage {
 
     public SkyPhaseStruct getPhase(int index) {
         return phases[index];
-    }
-
-    public int getPhaseCount() {
-        return phases.length;
     }
 
     public float getGlowStrength() {

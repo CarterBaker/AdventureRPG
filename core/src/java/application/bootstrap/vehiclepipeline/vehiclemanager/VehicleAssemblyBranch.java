@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.geometrypipeline.subvoxelmanager.SubVoxelManager;
 import application.bootstrap.geometrypipeline.subvoxelmanager.VehicleMeshBranch;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleData;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleDesignStruct;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -26,18 +27,13 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class VehicleAssemblyBranch extends BranchPackage {
 
     /*
-     * Assembles a vehicle type from its design, the one way any vehicle type
-     * is made, whether read from a file at boot or drawn at the drafting table
-     * while the game runs. Its parts are linked by name, a yard to its mast
-     * and a sail to its yard, a structure to the control it is a fitting of,
-     * and every mast, door, anchor, motor and piece of cloth numbered in data
-     * order; there is at most one helm or console, one rudder, one capstan and
-     * one envelope. Geometry and the hull's physics are
-     * worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail
-     * spreads across the bounds of its part, and every ladder box can be
-     * climbed from a little either side of it. A malformed design fails here,
-     * before it can enter the world. Releasing a type frees every mesh it drew
-     * with.
+     * Assembles a vehicle type from its design, the one way any vehicle type is made, whether read from a file at boot
+     * or drawn at the drafting table while the game runs. Its parts are linked by name, a yard to its mast and a sail
+     * to its yard, a structure to the control it is a fitting of, and every mast, door, anchor, motor and piece of
+     * cloth numbered in data order; there is at most one helm or console, one rudder, one capstan and one envelope.
+     * Geometry and the hull's physics are worked out by VehicleMeshBranch and VehicleHullFormBranch, each sail spreads
+     * across the bounds of its part, and every ladder box can be climbed from a little either side of it. A malformed
+     * design fails here, before it can enter the world. Releasing a type frees every mesh it drew with.
      */
 
     // Internal
@@ -47,10 +43,11 @@ class VehicleAssemblyBranch extends BranchPackage {
     private SubVoxelManager subVoxelManager;
     private TextureManager textureManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.vehicleMeshBranch = get(VehicleMeshBranch.class);
         this.vehicleHullFormBranch = get(VehicleHullFormBranch.class);
         this.meshManager = get(MeshManager.class);
@@ -60,10 +57,10 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Assemble \\
 
-    VehicleHandle assemble(VehicleDesignStruct design) {
+    VehicleHandle assemble(VehicleDesignStruct vehicleDesignStruct) {
 
-        String vehicleName = design.getVehicleName();
-        ObjectArrayList<VehiclePartStruct> parts = design.getParts();
+        String vehicleName = vehicleDesignStruct.getVehicleName();
+        ObjectArrayList<VehiclePartStruct> parts = vehicleDesignStruct.getParts();
 
         verifyParts(parts, vehicleName);
 
@@ -72,18 +69,19 @@ class VehicleAssemblyBranch extends BranchPackage {
         IntArrayList motorParts = new IntArrayList();
         IntArrayList clothParts = new IntArrayList();
         IntArrayList mastParts = linkParts(parts, doorParts, anchorParts, motorParts, clothParts, vehicleName);
-        SubVoxelGridStruct solidGrid = vehicleMeshBranch.buildSolidGrid(parts);
+        SubVoxelGridStruct solidSubVoxelGridStruct = vehicleMeshBranch.buildSolidGrid(parts);
         ObjectArrayList<MeshInstance> hullMeshes = vehicleMeshBranch.buildHullMeshes(parts);
+
         vehicleMeshBranch.buildPartMeshes(parts);
 
-        VehicleHullStruct hull = vehicleHullFormBranch.build(
-                vehicleName, parts, design.getDraft(), design.getCenterOfMassHeight());
+        VehicleHullStruct vehicleHullStruct = vehicleHullFormBranch.build(
+                vehicleName, parts, vehicleDesignStruct.getDraft(), vehicleDesignStruct.getCenterOfMassHeight());
         int[] bounds = resolveBounds(parts);
 
         VehicleData vehicleData = new VehicleData(
                 vehicleName,
-                design.getDisplayName(),
-                design.getCategory(),
+                vehicleDesignStruct.getDisplayName(),
+                vehicleDesignStruct.getCategory(),
                 parts,
                 mastParts,
                 buildSails(parts),
@@ -97,7 +95,7 @@ class VehicleAssemblyBranch extends BranchPackage {
                 resolveClothTiles(parts, clothParts),
                 resolveClothDesignTiles(parts, clothParts),
                 findSinglePart(parts, VehiclePartRole.ENVELOPE, vehicleName),
-                solidGrid,
+                solidSubVoxelGridStruct,
                 buildClimbZones(parts),
                 hullMeshes,
                 bounds[EngineSetting.BOX_MIN_X],
@@ -106,12 +104,13 @@ class VehicleAssemblyBranch extends BranchPackage {
                 bounds[EngineSetting.BOX_MAX_X],
                 bounds[EngineSetting.BOX_MAX_Y],
                 bounds[EngineSetting.BOX_MAX_Z],
-                resolveBoundingRadius(bounds, hull.getCenterOfMass()),
-                hull,
-                design.getHandling(),
-                design.getCargoSlots());
+                resolveBoundingRadius(bounds, vehicleHullStruct.getCenterOfMass()),
+                vehicleHullStruct,
+                vehicleDesignStruct.getHandling(),
+                vehicleDesignStruct.getCargoSlots());
 
         VehicleHandle vehicleHandle = create(VehicleHandle.class);
+
         vehicleHandle.constructor(vehicleData);
 
         return vehicleHandle;
@@ -119,7 +118,6 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Survey \\
 
-    // The hull a set of parts would float as, worked out without meshing or linking anything
     VehicleHullStruct surveyHull(
             String vehicleName,
             ObjectArrayList<VehiclePartStruct> parts,
@@ -136,8 +134,8 @@ class VehicleAssemblyBranch extends BranchPackage {
         return vehicleHullFormBranch.solveDraft(vehicleName, parts, mass);
     }
 
-    float resolveRightingArm(VehicleHullStruct hull, float heel) {
-        return vehicleHullFormBranch.resolveRightingArm(hull, heel);
+    float resolveRightingArm(VehicleHullStruct vehicleHullStruct, float heel) {
+        return vehicleHullFormBranch.resolveRightingArm(vehicleHullStruct, heel);
     }
 
     int countTriangles(ObjectArrayList<VehiclePartStruct> parts) {
@@ -148,8 +146,6 @@ class VehicleAssemblyBranch extends BranchPackage {
         return vehicleMeshBranch.buildSolidGrid(parts);
     }
 
-    // Every part of a set meshed as an assembled vehicle meshes it, the parts that never move together and every
-    // moving part alone, gathered into one list to draw them all at rest
     ObjectArrayList<MeshInstance> buildRestingMeshes(ObjectArrayList<VehiclePartStruct> parts) {
 
         ObjectArrayList<MeshInstance> meshes = vehicleMeshBranch.buildHullMeshes(parts);
@@ -164,7 +160,6 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Release \\
 
-    // Every mesh the type draws with, once nothing will draw it again
     void release(VehicleHandle vehicleHandle) {
 
         ObjectArrayList<MeshInstance> hullMeshes = vehicleHandle.getHullMeshes();
@@ -197,8 +192,6 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Links \\
 
-    // Yards to their masts and sails to their yards, every door, anchor, motor and piece of cloth numbered into the
-    // lists given, returning the masts in data order
     private IntArrayList linkParts(
             ObjectArrayList<VehiclePartStruct> parts,
             IntArrayList doorParts,
@@ -208,7 +201,9 @@ class VehicleAssemblyBranch extends BranchPackage {
             String vehicleName) {
 
         Object2IntOpenHashMap<String> partName2PartIndex = new Object2IntOpenHashMap<>();
+
         partName2PartIndex.defaultReturnValue(EngineSetting.INDEX_NOT_FOUND);
+
         IntArrayList mastParts = new IntArrayList();
 
         for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
@@ -260,77 +255,77 @@ class VehicleAssemblyBranch extends BranchPackage {
         return mastParts;
     }
 
-    // A control works itself; a structure linked to a control is a fitting of it and works it too
     private void linkControl(
             ObjectArrayList<VehiclePartStruct> parts,
             int partIndex,
             Object2IntOpenHashMap<String> partName2PartIndex,
             String vehicleName) {
 
-        VehiclePartStruct part = parts.get(partIndex);
+        VehiclePartStruct vehiclePartStruct = parts.get(partIndex);
 
-        if (part.getRole().getControl() != VehiclePartControl.NONE) {
-            part.setControlIndex(partIndex);
+        if (vehiclePartStruct.getRole().getControl() != VehiclePartControl.NONE) {
+            vehiclePartStruct.setControlIndex(partIndex);
             return;
         }
 
-        if (part.getRole() != VehiclePartRole.STRUCTURE || !part.hasLink())
+        if (vehiclePartStruct.getRole() != VehiclePartRole.STRUCTURE || !vehiclePartStruct.hasLink())
             return;
 
-        int controlIndex = partName2PartIndex.getInt(part.getLinkName());
+        int controlIndex = partName2PartIndex.getInt(vehiclePartStruct.getLinkName());
 
         if (controlIndex == EngineSetting.INDEX_NOT_FOUND
                 || parts.get(controlIndex).getRole().getControl() == VehiclePartControl.NONE)
-            throwException("Vehicle '" + vehicleName + "' structure '" + part.getPartName()
-                    + "' must link to a control by name, but links to '" + part.getLinkName() + "'.");
+            throwException("Vehicle '" + vehicleName + "' structure '" + vehiclePartStruct.getPartName()
+                    + "' must link to a control by name, but links to '" + vehiclePartStruct.getLinkName() + "'.");
 
-        part.setControlIndex(controlIndex);
+        vehiclePartStruct.setControlIndex(controlIndex);
     }
 
     private void linkYard(
             ObjectArrayList<VehiclePartStruct> parts,
-            VehiclePartStruct yard,
+            VehiclePartStruct yardVehiclePartStruct,
             Object2IntOpenHashMap<String> partName2PartIndex,
             String vehicleName) {
 
-        VehiclePartStruct mast = findLinkedPart(parts, yard, VehiclePartRole.MAST, partName2PartIndex, vehicleName);
+        VehiclePartStruct mastVehiclePartStruct = findLinkedPart(parts, yardVehiclePartStruct, VehiclePartRole.MAST,
+                partName2PartIndex, vehicleName);
 
-        yard.setMastIndex(mast.getMastIndex());
+        yardVehiclePartStruct.setMastIndex(mastVehiclePartStruct.getMastIndex());
     }
 
     private void linkSail(
             ObjectArrayList<VehiclePartStruct> parts,
-            VehiclePartStruct sail,
+            VehiclePartStruct sailVehiclePartStruct,
             Object2IntOpenHashMap<String> partName2PartIndex,
             int sailIndex,
             String vehicleName) {
 
-        VehiclePartStruct yard = findLinkedPart(parts, sail, VehiclePartRole.YARD, partName2PartIndex, vehicleName);
+        VehiclePartStruct yardVehiclePartStruct = findLinkedPart(parts, sailVehiclePartStruct, VehiclePartRole.YARD,
+                partName2PartIndex, vehicleName);
 
-        sail.setYardIndex(partName2PartIndex.getInt(yard.getPartName()));
-        sail.setMastIndex(yard.getMastIndex());
-        sail.setSailIndex(sailIndex);
+        sailVehiclePartStruct.setYardIndex(partName2PartIndex.getInt(yardVehiclePartStruct.getPartName()));
+        sailVehiclePartStruct.setMastIndex(yardVehiclePartStruct.getMastIndex());
+        sailVehiclePartStruct.setSailIndex(sailIndex);
     }
 
     private VehiclePartStruct findLinkedPart(
             ObjectArrayList<VehiclePartStruct> parts,
-            VehiclePartStruct part,
+            VehiclePartStruct vehiclePartStruct,
             VehiclePartRole linkedRole,
             Object2IntOpenHashMap<String> partName2PartIndex,
             String vehicleName) {
 
-        int linkedIndex = partName2PartIndex.getInt(part.getLinkName());
+        int linkedIndex = partName2PartIndex.getInt(vehiclePartStruct.getLinkName());
 
-        if (!part.hasLink() || linkedIndex == EngineSetting.INDEX_NOT_FOUND
+        if (!vehiclePartStruct.hasLink() || linkedIndex == EngineSetting.INDEX_NOT_FOUND
                 || parts.get(linkedIndex).getRole() != linkedRole)
-            throwException("Vehicle '" + vehicleName + "' " + ArpgUtility.toEnumName(part.getRole()) + " '"
-                    + part.getPartName() + "' must link to a " + ArpgUtility.toEnumName(linkedRole)
-                    + " by name, but links to '" + part.getLinkName() + "'.");
+            throwException("Vehicle '" + vehicleName + "' " + ArpgUtility.toEnumName(vehiclePartStruct.getRole()) + " '"
+                    + vehiclePartStruct.getPartName() + "' must link to a " + ArpgUtility.toEnumName(linkedRole)
+                    + " by name, but links to '" + vehiclePartStruct.getLinkName() + "'.");
 
         return parts.get(linkedIndex);
     }
 
-    // The one part the vehicle is steered from, a wheel or a console, INDEX_NOT_FOUND when it has neither
     private int findSteeringPart(ObjectArrayList<VehiclePartStruct> parts, String vehicleName) {
 
         int helm = findSinglePart(parts, VehiclePartRole.HELM, vehicleName);
@@ -363,7 +358,6 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     // Rig \\
 
-    // Each sail's canvas from its bounds: the area it spreads across its yard, the centre it pulls through, its head
     private ObjectArrayList<VehicleSailStruct> buildSails(ObjectArrayList<VehiclePartStruct> parts) {
 
         ObjectArrayList<VehicleSailStruct> sails = new ObjectArrayList<>();
@@ -371,60 +365,57 @@ class VehicleAssemblyBranch extends BranchPackage {
 
         for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
 
-            VehiclePartStruct part = parts.get(partIndex);
+            VehiclePartStruct vehiclePartStruct = parts.get(partIndex);
 
-            if (part.getRole() != VehiclePartRole.SAIL)
+            if (vehiclePartStruct.getRole() != VehiclePartRole.SAIL)
                 continue;
 
-            float height = (part.getMaxY() - part.getMinY()) * scale;
-            float width = (part.getMaxZ() - part.getMinZ()) * scale;
+            float height = (vehiclePartStruct.getMaxY() - vehiclePartStruct.getMinY()) * scale;
+            float width = (vehiclePartStruct.getMaxZ() - vehiclePartStruct.getMinZ()) * scale;
 
             sails.add(new VehicleSailStruct(
                     partIndex,
-                    part.getYardIndex(),
-                    part.getMastIndex(),
+                    vehiclePartStruct.getYardIndex(),
+                    vehiclePartStruct.getMastIndex(),
                     height * width,
                     new Vector3(
-                            (part.getMinX() + part.getMaxX()) * 0.5f * scale,
-                            (part.getMinY() + part.getMaxY()) * 0.5f * scale,
-                            (part.getMinZ() + part.getMaxZ()) * 0.5f * scale),
-                    part.getMaxY() * scale));
+                            (vehiclePartStruct.getMinX() + vehiclePartStruct.getMaxX()) * EngineSetting.HALF * scale,
+                            (vehiclePartStruct.getMinY() + vehiclePartStruct.getMaxY()) * EngineSetting.HALF * scale,
+                            (vehiclePartStruct.getMinZ() + vehiclePartStruct.getMaxZ()) * EngineSetting.HALF * scale),
+                    vehiclePartStruct.getMaxY() * scale));
         }
 
         return sails;
     }
 
-    // Every box and quad of every ladder, reaching out a little either side so a climber can take hold from beside
-    // it; a zone per box or quad keeps a ladder laid along a curved side or a slanting shroud as close to it as its
-    // rungs are
     private IntArrayList buildClimbZones(ObjectArrayList<VehiclePartStruct> parts) {
 
         IntArrayList climbZones = new IntArrayList();
 
         for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
 
-            VehiclePartStruct part = parts.get(partIndex);
+            VehiclePartStruct vehiclePartStruct = parts.get(partIndex);
 
-            if (!part.getRole().isClimbable())
+            if (!vehiclePartStruct.getRole().isClimbable())
                 continue;
 
-            for (int box = 0; box < part.getBoxCount(); box++)
+            for (int box = 0; box < vehiclePartStruct.getBoxCount(); box++)
                 addClimbZone(climbZones,
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MIN_Z),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_X),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Y),
-                        part.getBoxBound(box, EngineSetting.BOX_MAX_Z));
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getBoxBound(box, EngineSetting.BOX_MAX_Z));
 
-            for (int quad = 0; quad < part.getQuadCount(); quad++)
+            for (int quad = 0; quad < vehiclePartStruct.getQuadCount(); quad++)
                 addClimbZone(climbZones,
-                        part.getQuadBound(quad, EngineSetting.BOX_MIN_X),
-                        part.getQuadBound(quad, EngineSetting.BOX_MIN_Y),
-                        part.getQuadBound(quad, EngineSetting.BOX_MIN_Z),
-                        part.getQuadBound(quad, EngineSetting.BOX_MAX_X),
-                        part.getQuadBound(quad, EngineSetting.BOX_MAX_Y),
-                        part.getQuadBound(quad, EngineSetting.BOX_MAX_Z));
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_X),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_Y),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MIN_Z),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_X),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Y),
+                        vehiclePartStruct.getQuadBound(quad, EngineSetting.BOX_MAX_Z));
         }
 
         return climbZones;
@@ -432,7 +423,7 @@ class VehicleAssemblyBranch extends BranchPackage {
 
     private void addClimbZone(IntArrayList climbZones, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
 
-        int reach = EngineSetting.VEHICLE_LADDER_REACH_SUB_VOXELS;
+        int reach = VehicleSetting.VEHICLE_LADDER_REACH_SUB_VOXELS;
 
         climbZones.add(minX - reach);
         climbZones.add(minY);
@@ -480,20 +471,19 @@ class VehicleAssemblyBranch extends BranchPackage {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            VehiclePartStruct part = parts.get(i);
+            VehiclePartStruct vehiclePartStruct = parts.get(i);
 
-            bounds[EngineSetting.BOX_MIN_X] = Math.min(bounds[EngineSetting.BOX_MIN_X], part.getMinX());
-            bounds[EngineSetting.BOX_MIN_Y] = Math.min(bounds[EngineSetting.BOX_MIN_Y], part.getMinY());
-            bounds[EngineSetting.BOX_MIN_Z] = Math.min(bounds[EngineSetting.BOX_MIN_Z], part.getMinZ());
-            bounds[EngineSetting.BOX_MAX_X] = Math.max(bounds[EngineSetting.BOX_MAX_X], part.getMaxX());
-            bounds[EngineSetting.BOX_MAX_Y] = Math.max(bounds[EngineSetting.BOX_MAX_Y], part.getMaxY());
-            bounds[EngineSetting.BOX_MAX_Z] = Math.max(bounds[EngineSetting.BOX_MAX_Z], part.getMaxZ());
+            bounds[EngineSetting.BOX_MIN_X] = Math.min(bounds[EngineSetting.BOX_MIN_X], vehiclePartStruct.getMinX());
+            bounds[EngineSetting.BOX_MIN_Y] = Math.min(bounds[EngineSetting.BOX_MIN_Y], vehiclePartStruct.getMinY());
+            bounds[EngineSetting.BOX_MIN_Z] = Math.min(bounds[EngineSetting.BOX_MIN_Z], vehiclePartStruct.getMinZ());
+            bounds[EngineSetting.BOX_MAX_X] = Math.max(bounds[EngineSetting.BOX_MAX_X], vehiclePartStruct.getMaxX());
+            bounds[EngineSetting.BOX_MAX_Y] = Math.max(bounds[EngineSetting.BOX_MAX_Y], vehiclePartStruct.getMaxY());
+            bounds[EngineSetting.BOX_MAX_Z] = Math.max(bounds[EngineSetting.BOX_MAX_Z], vehiclePartStruct.getMaxZ());
         }
 
         return bounds;
     }
 
-    // The farthest corner of the model grid's bounds from the centre of mass, in blocks
     private float resolveBoundingRadius(int[] bounds, Vector3 centerOfMass) {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;

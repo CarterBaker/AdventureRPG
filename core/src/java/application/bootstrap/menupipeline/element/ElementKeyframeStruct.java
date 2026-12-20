@@ -1,14 +1,12 @@
 package application.bootstrap.menupipeline.element;
 
-import application.bootstrap.menupipeline.util.MenuEase;
 import engine.root.StructPackage;
 
 public class ElementKeyframeStruct extends StructPackage {
 
     /*
-     * One immutable pose in an element animation. Time is in seconds from the
-     * start of the animation. Offsets are fractions of the element's own laid
-     * out size, rotation is in degrees, and ease shapes the segment arriving at
+     * One immutable pose in an element animation. Time is in seconds from the start of the animation. Offsets are
+     * fractions of the element's own laid out size, rotation is in degrees, and ease shapes the segment arriving at
      * this keyframe from the one before it.
      */
 

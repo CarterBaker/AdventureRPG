@@ -20,10 +20,6 @@ public class LootTableHandle extends HandlePackage {
 
     // Accessible \\
 
-    public LootTableData getLootTableData() {
-        return lootTableData;
-    }
-
     public String getLootTableName() {
         return lootTableData.getLootTableName();
     }

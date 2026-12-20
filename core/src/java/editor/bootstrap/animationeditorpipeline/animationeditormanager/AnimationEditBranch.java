@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import application.bootstrap.animationpipeline.animation.AnimationChannel;
 import application.bootstrap.animationpipeline.util.AnimationCurveArpgUtility;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -82,7 +83,7 @@ class AnimationEditBranch extends BranchPackage {
         }
 
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ANIMATIONS,
+                InfoSetting.INFO_SCHEMA_ANIMATIONS,
                 document.getClipName(),
                 document.getClipName(),
                 target -> CharacterViewUtility.replaceObject(target, edited));
@@ -92,7 +93,7 @@ class AnimationEditBranch extends BranchPackage {
     ArpgObjectStruct findClip(AnimationDocumentInstance document) {
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_ANIMATIONS,
+                InfoSetting.INFO_SCHEMA_ANIMATIONS,
                 document.getClipName(),
                 document.getClipName());
 
@@ -218,7 +219,7 @@ class AnimationEditBranch extends BranchPackage {
     private CurveStruct[] readCurves(ArpgObjectStruct clip, ArpgObjectStruct tracks, String boneName) {
         return tracks != null && ArpgUtility.hasObject(tracks, boneName)
                 ? AnimationCurveArpgUtility.readTrack(
-                        tracks.getAsObject(boneName), resolveEnds(clip), boneName, EditorSetting.INFO_SCHEMA_ANIMATIONS)
+                        tracks.getAsObject(boneName), resolveEnds(clip), boneName, InfoSetting.INFO_SCHEMA_ANIMATIONS)
                 : new CurveStruct[AnimationChannel.SLOT_COUNT];
     }
 

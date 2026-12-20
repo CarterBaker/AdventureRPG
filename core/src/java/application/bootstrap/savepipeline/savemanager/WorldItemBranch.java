@@ -44,22 +44,16 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 class WorldItemBranch extends BranchPackage {
 
     /*
-     * Every item a player changed in a world, for SaveManager, kept once per
-     * world and shared by every character in it; everything else about the
-     * world's items is derived again on every load. An item generation stands
-     * that a player took is kept as taken and never stood again; one whose
-     * real item a player opened, generation's or a household's, is kept as
-     * changed, its real item laid back over it; one set down in play is kept
-     * whole, until the day someone takes it by formula — never inside a
-     * structure of a player's, after WORLD_ITEM_SETTLEMENT_LINGER_DAYS in a
-     * settlement, after WORLD_ITEM_WILD_LINGER_DAYS anywhere else. Setting an
-     * item back where generation stood it, as it stood, forgets its taking.
-     * Records are kept in their chunk's canonical axes, so a globe's turned
-     * charts find them again, read from the world's saves on the main thread
-     * as the world is first asked about and laid back over every chunk
-     * generated on the streaming threads. A real item standing in the world is
-     * kept as it is each time the saves are written, and as its chunk is
-     * generated again. Every record is changed under the table's lock.
+     * Every item a player changed in a world, for SaveManager, kept once per world and shared by every character in it;
+     * everything else about the world's items is derived again on every load. An item generation stands that a player
+     * took is kept as taken and never stood again; one whose real item a player opened, generation's or a household's,
+     * is kept as changed, its real item laid back over it; one set down in play is kept whole, until the day someone
+     * takes it by formula — never inside a structure of a player's, after WORLD_ITEM_SETTLEMENT_LINGER_DAYS in a
+     * settlement, after WORLD_ITEM_WILD_LINGER_DAYS anywhere else. Setting an item back where generation stood it, as
+     * it stood, forgets its taking. Records are kept in their chunk's canonical axes, so a globe's turned charts find
+     * them again, read from the world's saves on the main thread as the world is first asked about and laid back over
+     * every chunk generated on the streaming threads. A real item standing in the world is kept as it is each time the
+     * saves are written, and as its chunk is generated again. Every record is changed under the table's lock.
      */
 
     // Internal
@@ -72,13 +66,13 @@ class WorldItemBranch extends BranchPackage {
     private ConstructManager constructManager;
     private ItemArpgBranch itemArpgBranch;
 
-    // Tables — every world's records read so far, guarded by world2Table
+    // Tables
     private Reference2ObjectOpenHashMap<WorldHandle, WorldItemRecordTableStruct> world2Table;
 
     // Settings
     private int span;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -92,6 +86,7 @@ class WorldItemBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.saveManager = get(SaveManager.class);
         this.clockManager = get(ClockManager.class);
         this.itemDefinitionManager = get(ItemDefinitionManager.class);
@@ -104,8 +99,6 @@ class WorldItemBranch extends BranchPackage {
 
     // Table \\
 
-    // Main thread — a world's records, read from its saves the first time it is asked about, before any of its
-    // chunks generate
     void resolve(WorldHandle worldHandle) {
         synchronized (world2Table) {
             if (!world2Table.containsKey(worldHandle))
@@ -115,187 +108,180 @@ class WorldItemBranch extends BranchPackage {
 
     // Keep \\
 
-    // Main thread — an item set down in play: kept whole until someone takes it, or, set back where generation stood
-    // it, its taking forgotten and only what it holds kept
-    void keepPlaced(ChunkInstance chunk, WorldItemInstance item) {
-
+    void keepPlaced(ChunkInstance chunkInstance, WorldItemInstance worldItemInstance) {
         synchronized (world2Table) {
 
-            WorldItemRecordTableStruct table = world2Table.get(chunk.getWorldHandle());
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(chunkInstance.getWorldHandle());
 
-            if (table == null)
+            if (worldItemRecordTableStruct == null)
                 return;
 
-            long chunkCoordinate = toCanonicalChunk(chunk);
-            long packedPosition = toCanonical(item.getPackedPosition(), chunk.getFrame().getTurns());
-            int itemID = resolveItemID(item.getPackedItem());
-            WorldItemRecordStruct taken = table.find(
+            long chunkCoordinate = toCanonicalChunk(chunkInstance);
+            long packedPosition =
+                    toCanonical(worldItemInstance.getPackedPosition(), chunkInstance.getFrame().getTurns());
+            int itemID = resolveItemID(worldItemInstance.getPackedItem());
+            WorldItemRecordStruct takenWorldItemRecordStruct = worldItemRecordTableStruct.find(
                     chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.TAKEN);
 
-            if (taken != null) {
+            if (takenWorldItemRecordStruct != null) {
 
-                table.remove(taken);
-                item.setOrigin(WorldItemOrigin.GENERATED);
+                worldItemRecordTableStruct.remove(takenWorldItemRecordStruct);
+                worldItemInstance.setOrigin(WorldItemOrigin.GENERATED);
 
-                if (item.getItemInstance().hasContainer())
-                    keepChanged(table, chunkCoordinate, packedPosition, item);
+                if (worldItemInstance.getItemInstance().hasContainer())
+                    keepChanged(worldItemRecordTableStruct, chunkCoordinate, packedPosition, worldItemInstance);
 
                 return;
             }
 
-            WorldItemRecordStruct placed = new WorldItemRecordStruct(
+            WorldItemRecordStruct placedWorldItemRecordStruct = new WorldItemRecordStruct(
                     WorldItemRecordKind.PLACED,
                     chunkCoordinate,
                     packedPosition,
-                    item.getItemDefinitionHandle().getItemName(),
+                    worldItemInstance.getItemDefinitionHandle().getItemName(),
                     itemID,
-                    itemArpgBranch.buildItem(item.getItemInstance()),
-                    resolveGoneDay(chunk.getWorldHandle(), chunkCoordinate, packedPosition, item));
+                    itemArpgBranch.buildItem(worldItemInstance.getItemInstance()),
+                    resolveGoneDay(chunkInstance.getWorldHandle(), chunkCoordinate, packedPosition, worldItemInstance));
 
-            placed.setLive(item.getItemInstance());
-            table.add(placed);
+            placedWorldItemRecordStruct.setLive(worldItemInstance.getItemInstance());
+            worldItemRecordTableStruct.add(placedWorldItemRecordStruct);
         }
     }
 
-    // Main thread — an item a player took up: one generation stood kept as taken, one set down in play forgotten,
-    // and what was kept of what either held let go
-    void keepTaken(ChunkInstance chunk, WorldItemInstance item) {
-
+    void keepTaken(ChunkInstance chunkInstance, WorldItemInstance worldItemInstance) {
         synchronized (world2Table) {
 
-            WorldItemRecordTableStruct table = world2Table.get(chunk.getWorldHandle());
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(chunkInstance.getWorldHandle());
 
-            if (table == null)
+            if (worldItemRecordTableStruct == null)
                 return;
 
-            long chunkCoordinate = toCanonicalChunk(chunk);
-            long packedPosition = toCanonical(item.getPackedPosition(), chunk.getFrame().getTurns());
-            int itemID = resolveItemID(item.getPackedItem());
+            long chunkCoordinate = toCanonicalChunk(chunkInstance);
+            long packedPosition =
+                    toCanonical(worldItemInstance.getPackedPosition(), chunkInstance.getFrame().getTurns());
+            int itemID = resolveItemID(worldItemInstance.getPackedItem());
 
-            forget(table, chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.CHANGED);
-            forget(table, chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.PLACED);
+            forget(worldItemRecordTableStruct, chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.CHANGED);
+            forget(worldItemRecordTableStruct, chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.PLACED);
 
-            if (item.getOrigin() == WorldItemOrigin.GENERATED)
-                table.add(new WorldItemRecordStruct(
+            if (worldItemInstance.getOrigin() == WorldItemOrigin.GENERATED)
+                worldItemRecordTableStruct.add(new WorldItemRecordStruct(
                         WorldItemRecordKind.TAKEN,
                         chunkCoordinate,
                         packedPosition,
-                        item.getItemDefinitionHandle().getItemName(),
+                        worldItemInstance.getItemDefinitionHandle().getItemName(),
                         itemID,
                         null,
                         Double.POSITIVE_INFINITY));
         }
     }
 
-    // Main thread — an item whose real item was just made, so a player may change what it holds: kept from the real
-    // item standing there from now on
-    void keepOpened(ChunkInstance chunk, WorldItemInstance item) {
-
+    void keepOpened(ChunkInstance chunkInstance, WorldItemInstance worldItemInstance) {
         synchronized (world2Table) {
 
-            WorldItemRecordTableStruct table = world2Table.get(chunk.getWorldHandle());
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(chunkInstance.getWorldHandle());
 
-            if (table == null)
+            if (worldItemRecordTableStruct == null)
                 return;
 
-            long chunkCoordinate = toCanonicalChunk(chunk);
-            long packedPosition = toCanonical(item.getPackedPosition(), chunk.getFrame().getTurns());
+            long chunkCoordinate = toCanonicalChunk(chunkInstance);
+            long packedPosition =
+                    toCanonical(worldItemInstance.getPackedPosition(), chunkInstance.getFrame().getTurns());
 
-            if (item.getOrigin() == WorldItemOrigin.PLACED) {
+            if (worldItemInstance.getOrigin() == WorldItemOrigin.PLACED) {
 
-                WorldItemRecordStruct placed = table.find(
-                        chunkCoordinate, packedPosition, resolveItemID(item.getPackedItem()),
+                WorldItemRecordStruct placedWorldItemRecordStruct = worldItemRecordTableStruct.find(
+                        chunkCoordinate, packedPosition, resolveItemID(worldItemInstance.getPackedItem()),
                         WorldItemRecordKind.PLACED);
 
-                if (placed != null)
-                    placed.setLive(item.getItemInstance());
+                if (placedWorldItemRecordStruct != null)
+                    placedWorldItemRecordStruct.setLive(worldItemInstance.getItemInstance());
 
                 return;
             }
 
-            keepChanged(table, chunkCoordinate, packedPosition, item);
+            keepChanged(worldItemRecordTableStruct, chunkCoordinate, packedPosition, worldItemInstance);
         }
     }
 
-    // What an item generation or a household stands holds, kept from its real item standing there
     private void keepChanged(
-            WorldItemRecordTableStruct table,
+            WorldItemRecordTableStruct worldItemRecordTableStruct,
             long chunkCoordinate,
             long packedPosition,
-            WorldItemInstance item) {
+            WorldItemInstance worldItemInstance) {
 
-        int itemID = resolveItemID(item.getPackedItem());
-        WorldItemRecordStruct changed = table.find(
+        int itemID = resolveItemID(worldItemInstance.getPackedItem());
+        WorldItemRecordStruct changedWorldItemRecordStruct = worldItemRecordTableStruct.find(
                 chunkCoordinate, packedPosition, itemID, WorldItemRecordKind.CHANGED);
 
-        if (changed == null) {
-            changed = new WorldItemRecordStruct(
+        if (changedWorldItemRecordStruct == null) {
+            changedWorldItemRecordStruct = new WorldItemRecordStruct(
                     WorldItemRecordKind.CHANGED,
                     chunkCoordinate,
                     packedPosition,
-                    item.getItemDefinitionHandle().getItemName(),
+                    worldItemInstance.getItemDefinitionHandle().getItemName(),
                     itemID,
-                    itemArpgBranch.buildItem(item.getItemInstance()),
+                    itemArpgBranch.buildItem(worldItemInstance.getItemInstance()),
                     Double.POSITIVE_INFINITY);
-            table.add(changed);
+            worldItemRecordTableStruct.add(changedWorldItemRecordStruct);
         }
 
-        changed.setLive(item.getItemInstance());
+        changedWorldItemRecordStruct.setLive(worldItemInstance.getItemInstance());
     }
 
     private static void forget(
-            WorldItemRecordTableStruct table,
+            WorldItemRecordTableStruct worldItemRecordTableStruct,
             long chunkCoordinate,
             long packedPosition,
             int itemID,
             WorldItemRecordKind kind) {
 
-        WorldItemRecordStruct record = table.find(chunkCoordinate, packedPosition, itemID, kind);
+        WorldItemRecordStruct worldItemRecordStruct =
+                worldItemRecordTableStruct.find(chunkCoordinate, packedPosition, itemID, kind);
 
-        if (record != null)
-            table.remove(record);
+        if (worldItemRecordStruct != null)
+            worldItemRecordTableStruct.remove(worldItemRecordStruct);
     }
 
     // Lay Back \\
 
-    // Any thread, under the chunk's lock — every record of a chunk just generated laid back over what generation
-    // stood: an item taken left out, an item changed given what it holds, an item placed stood again unless someone
-    // has taken it by now, its record then forgotten
-    void lay(WorldHandle worldHandle, GlobeFrameStruct frame, SubChunkInstance[] subChunks) {
+    void lay(WorldHandle worldHandle, GlobeFrameStruct globeFrameStruct, SubChunkInstance[] subChunks) {
 
-        long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(worldHandle, frame.getCanonicalCoordinate());
-        int turns = frame.getTurns();
+        long chunkCoordinate = WorldWrapUtility.wrapAroundWorld(worldHandle, globeFrameStruct.getCanonicalCoordinate());
+        int turns = globeFrameStruct.getTurns();
         double today = clockManager.getCalendarDay();
 
         synchronized (world2Table) {
 
-            WorldItemRecordTableStruct table = world2Table.get(worldHandle);
-            ObjectArrayList<WorldItemRecordStruct> records = table != null ? table.getRecords(chunkCoordinate) : null;
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(worldHandle);
+            ObjectArrayList<WorldItemRecordStruct> records =
+                    worldItemRecordTableStruct != null ? worldItemRecordTableStruct.getRecords(chunkCoordinate) : null;
 
             if (records == null)
                 return;
 
             for (int i = records.size() - 1; i >= 0; i--) {
 
-                WorldItemRecordStruct record = records.get(i);
-                long packedPosition = toLocal(record.getPackedPosition(), turns);
-                WorldItemPaletteHandle palette = resolvePalette(subChunks, packedPosition);
+                WorldItemRecordStruct worldItemRecordStruct = records.get(i);
+                long packedPosition = toLocal(worldItemRecordStruct.getPackedPosition(), turns);
+                WorldItemPaletteHandle worldItemPaletteHandle = resolvePalette(subChunks, packedPosition);
 
-                settle(record);
+                settle(worldItemRecordStruct);
 
-                switch (record.getKind()) {
-                    case TAKEN -> removeStruct(palette, packedPosition, record.getItemID());
-                    case CHANGED -> keepStruct(palette, packedPosition, record);
+                switch (worldItemRecordStruct.getKind()) {
+                    case TAKEN ->
+                            removeStruct(worldItemPaletteHandle, packedPosition, worldItemRecordStruct.getItemID());
+                    case CHANGED -> keepStruct(worldItemPaletteHandle, packedPosition, worldItemRecordStruct);
                     case PLACED -> {
-                        if (record.getGoneDay() <= today)
-                            table.remove(record);
+                        if (worldItemRecordStruct.getGoneDay() <= today)
+                            worldItemRecordTableStruct.remove(worldItemRecordStruct);
                         else
-                            palette.addItem(new WorldItemStruct(
+                            worldItemPaletteHandle.addItem(new WorldItemStruct(
                                     packedPosition,
-                                    record.getItemID(),
+                                    worldItemRecordStruct.getItemID(),
                                     LootSetting.LOOT_TABLE_NONE,
                                     WorldItemOrigin.PLACED,
-                                    record.getKept(),
+                                    worldItemRecordStruct.getKept(),
                                     null));
                     }
                 }
@@ -303,38 +289,35 @@ class WorldItemBranch extends BranchPackage {
         }
     }
 
-    // Main thread — what a player left changed in a thing a household stands laid over it as it comes to stand
-    void layDerived(ChunkInstance chunk, WorldItemStruct struct) {
-
+    void layDerived(ChunkInstance chunkInstance, WorldItemStruct worldItemStruct) {
         synchronized (world2Table) {
 
-            WorldItemRecordTableStruct table = world2Table.get(chunk.getWorldHandle());
+            WorldItemRecordTableStruct worldItemRecordTableStruct = world2Table.get(chunkInstance.getWorldHandle());
 
-            if (table == null)
+            if (worldItemRecordTableStruct == null)
                 return;
 
-            WorldItemRecordStruct changed = table.find(
-                    toCanonicalChunk(chunk),
-                    toCanonical(struct.packedPosition, chunk.getFrame().getTurns()),
-                    resolveItemID(struct.packedItem),
+            WorldItemRecordStruct changedWorldItemRecordStruct = worldItemRecordTableStruct.find(
+                    toCanonicalChunk(chunkInstance),
+                    toCanonical(worldItemStruct.packedPosition, chunkInstance.getFrame().getTurns()),
+                    resolveItemID(worldItemStruct.packedItem),
                     WorldItemRecordKind.CHANGED);
 
-            if (changed == null)
+            if (changedWorldItemRecordStruct == null)
                 return;
 
-            settle(changed);
-            struct.kept = changed.getKept();
+            settle(changedWorldItemRecordStruct);
+            worldItemStruct.kept = changedWorldItemRecordStruct.getKept();
         }
     }
 
-    // A record kept as the real item it was kept from stands now, that item let go
-    private void settle(WorldItemRecordStruct record) {
+    private void settle(WorldItemRecordStruct worldItemRecordStruct) {
 
-        if (record.getLive() == null)
+        if (worldItemRecordStruct.getLive() == null)
             return;
 
-        record.setKept(itemArpgBranch.buildItem(record.getLive()));
-        record.setLive(null);
+        worldItemRecordStruct.setKept(itemArpgBranch.buildItem(worldItemRecordStruct.getLive()));
+        worldItemRecordStruct.setLive(null);
     }
 
     private static WorldItemPaletteHandle resolvePalette(SubChunkInstance[] subChunks, long packedPosition) {
@@ -342,25 +325,32 @@ class WorldItemBranch extends BranchPackage {
                 / EngineSetting.CHUNK_SIZE].getWorldItemPaletteHandle();
     }
 
-    private static void removeStruct(WorldItemPaletteHandle palette, long packedPosition, int itemID) {
+    private static void removeStruct(WorldItemPaletteHandle worldItemPaletteHandle, long packedPosition, int itemID) {
 
-        WorldItemStruct struct = findStruct(palette, packedPosition, itemID);
+        WorldItemStruct worldItemStruct = findStruct(worldItemPaletteHandle, packedPosition, itemID);
 
-        if (struct != null)
-            palette.removeItem(struct);
+        if (worldItemStruct != null)
+            worldItemPaletteHandle.removeItem(worldItemStruct);
     }
 
-    private static void keepStruct(WorldItemPaletteHandle palette, long packedPosition, WorldItemRecordStruct record) {
+    private static void keepStruct(
+            WorldItemPaletteHandle worldItemPaletteHandle,
+            long packedPosition,
+            WorldItemRecordStruct worldItemRecordStruct) {
 
-        WorldItemStruct struct = findStruct(palette, packedPosition, record.getItemID());
+        WorldItemStruct worldItemStruct =
+                findStruct(worldItemPaletteHandle, packedPosition, worldItemRecordStruct.getItemID());
 
-        if (struct != null)
-            struct.kept = record.getKept();
+        if (worldItemStruct != null)
+            worldItemStruct.kept = worldItemRecordStruct.getKept();
     }
 
-    private static WorldItemStruct findStruct(WorldItemPaletteHandle palette, long packedPosition, int itemID) {
+    private static WorldItemStruct findStruct(
+            WorldItemPaletteHandle worldItemPaletteHandle,
+            long packedPosition,
+            int itemID) {
 
-        ObjectArrayList<WorldItemStruct> items = palette.getItems();
+        ObjectArrayList<WorldItemStruct> items = worldItemPaletteHandle.getItems();
 
         for (int i = 0; i < items.size(); i++)
             if (items.get(i).packedPosition == packedPosition && resolveItemID(items.get(i).packedItem) == itemID)
@@ -371,13 +361,11 @@ class WorldItemBranch extends BranchPackage {
 
     // Linger \\
 
-    // The day someone takes an item set down in play, drawn by its place and name from the day it was set down: never
-    // inside a structure of a player's, sooner in a settlement than in the wild
     private double resolveGoneDay(
             WorldHandle worldHandle,
             long chunkCoordinate,
             long packedPosition,
-            WorldItemInstance item) {
+            WorldItemInstance worldItemInstance) {
 
         long blockX = (long) Coordinate2Long.unpackX(chunkCoordinate) * EngineSetting.CHUNK_SIZE
                 + Coordinate4Long.unpackX(packedPosition) / EngineSetting.SUB_VOXEL_RESOLUTION;
@@ -392,7 +380,7 @@ class WorldItemBranch extends BranchPackage {
                 : WorldSetting.WORLD_ITEM_WILD_LINGER_DAYS;
         float roll = BiomeFieldUtility.hash01(BiomeFieldUtility.hashCell(
                 chunkCoordinate ^ WorldSetting.WORLD_ITEM_LINGER_SALT
-                        ^ RegistryUtility.toNameSeed(item.getItemDefinitionHandle().getItemName()),
+                        ^ RegistryUtility.toNameSeed(worldItemInstance.getItemDefinitionHandle().getItemName()),
                 (int) packedPosition,
                 (int) (packedPosition >>> Integer.SIZE)));
         double today = clockManager.getCalendarDay();
@@ -400,23 +388,23 @@ class WorldItemBranch extends BranchPackage {
         return today + linger[0] + roll * (linger[1] - linger[0]);
     }
 
-    // True when a world block lies within the footprint of a structure a player stood
     private boolean isSheltered(WorldHandle worldHandle, long blockX, long blockZ) {
 
         WorldPlacementStruct[] placements = worldManager.getStructurePlacements(worldHandle);
 
         for (int i = 0; i < placements.length; i++) {
 
-            WorldPlacementStruct placement = placements[i];
-            ConstructHandle construct = constructManager.getConstructHandleFromConstructName(placement.getName());
-            int turns = placement.getQuarterTurns();
-            long deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, blockX, placement.getWorldX());
-            long deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, blockZ, placement.getWorldZ());
+            WorldPlacementStruct worldPlacementStruct = placements[i];
+            ConstructHandle constructHandle =
+                    constructManager.getConstructHandleFromConstructName(worldPlacementStruct.getName());
+            int turns = worldPlacementStruct.getQuarterTurns();
+            long deltaX = WorldWrapUtility.wrappedBlockDeltaX(worldHandle, blockX, worldPlacementStruct.getWorldX());
+            long deltaZ = WorldWrapUtility.wrappedBlockDeltaZ(worldHandle, blockZ, worldPlacementStruct.getWorldZ());
 
-            if (deltaX >= ConstructPlacementUtility.resolveTurnedMinX(construct, turns)
-                    && deltaX <= ConstructPlacementUtility.resolveTurnedMaxX(construct, turns)
-                    && deltaZ >= ConstructPlacementUtility.resolveTurnedMinZ(construct, turns)
-                    && deltaZ <= ConstructPlacementUtility.resolveTurnedMaxZ(construct, turns))
+            if (deltaX >= ConstructPlacementUtility.resolveTurnedMinX(constructHandle, turns)
+                    && deltaX <= ConstructPlacementUtility.resolveTurnedMaxX(constructHandle, turns)
+                    && deltaZ >= ConstructPlacementUtility.resolveTurnedMinZ(constructHandle, turns)
+                    && deltaZ <= ConstructPlacementUtility.resolveTurnedMaxZ(constructHandle, turns))
                 return true;
         }
 
@@ -425,30 +413,28 @@ class WorldItemBranch extends BranchPackage {
 
     // Axes \\
 
-    private long toCanonicalChunk(ChunkInstance chunk) {
-        return WorldWrapUtility.wrapAroundWorld(chunk.getWorldHandle(), chunk.getFrame().getCanonicalCoordinate());
+    private long toCanonicalChunk(ChunkInstance chunkInstance) {
+        return WorldWrapUtility
+                .wrapAroundWorld(chunkInstance.getWorldHandle(), chunkInstance.getFrame().getCanonicalCoordinate());
     }
 
-    // A packed place and turn in a chunk's own axes turned into its canonical ones, the chart's turns undone
     private long toCanonical(long packedPosition, int turns) {
         return turnPacked(packedPosition, turns);
     }
 
-    // A packed place and turn kept in canonical axes turned into a chunk's own
     private long toLocal(long packedPosition, int turns) {
         return turnPacked(packedPosition, -turns);
     }
 
-    // A packed place turned about its chunk's middle, as a chart turns onto its face, and its turn with it
     private long turnPacked(long packedPosition, int turns) {
 
-        int doubledX = 2 * Coordinate4Long.unpackX(packedPosition) + 1 - span;
-        int doubledZ = 2 * Coordinate4Long.unpackZ(packedPosition) + 1 - span;
+        int doubledX = EngineSetting.HALVES_PER_WHOLE * Coordinate4Long.unpackX(packedPosition) + 1 - span;
+        int doubledZ = EngineSetting.HALVES_PER_WHOLE * Coordinate4Long.unpackZ(packedPosition) + 1 - span;
 
         return Coordinate4Long.pack(
-                (GlobeUtility.turnX(doubledX, doubledZ, turns) + span - 1) / 2,
+                (GlobeUtility.turnX(doubledX, doubledZ, turns) + span - 1) / EngineSetting.HALVES_PER_WHOLE,
                 Coordinate4Long.unpackY(packedPosition),
-                (GlobeUtility.turnZ(doubledX, doubledZ, turns) + span - 1) / 2,
+                (GlobeUtility.turnZ(doubledX, doubledZ, turns) + span - 1) / EngineSetting.HALVES_PER_WHOLE,
                 itemRotationBufferSystem.turnOrientation(Coordinate4Long.unpackW(packedPosition), -turns));
     }
 
@@ -458,33 +444,31 @@ class WorldItemBranch extends BranchPackage {
 
     // Read \\
 
-    // A world's records as its saves keep them, none when it has none or they cannot be read; a record of an item
-    // the game no longer has is passed over
     private WorldItemRecordTableStruct read(WorldHandle worldHandle) {
 
-        WorldItemRecordTableStruct table = new WorldItemRecordTableStruct();
+        WorldItemRecordTableStruct worldItemRecordTableStruct = new WorldItemRecordTableStruct();
         File file = resolveFile(worldHandle);
 
         if (!file.isFile())
-            return table;
+            return worldItemRecordTableStruct;
 
         ArpgObjectStruct itemsArpg = ArpgUtility.tryLoadObject(file);
 
         if (itemsArpg == null || !ArpgUtility.hasArray(itemsArpg, WorldSetting.WORLD_ITEM_KEY_ITEMS))
-            return table;
+            return worldItemRecordTableStruct;
 
         ArpgArrayStruct recordsArpg = itemsArpg.getAsArray(WorldSetting.WORLD_ITEM_KEY_ITEMS);
 
         for (int i = 0; i < recordsArpg.size(); i++)
             if (recordsArpg.get(i).isObject())
-                readRecord(recordsArpg.get(i).getAsObject(), table);
+                readRecord(recordsArpg.get(i).getAsObject(), worldItemRecordTableStruct);
 
-        table.clearDirty();
+        worldItemRecordTableStruct.clearDirty();
 
-        return table;
+        return worldItemRecordTableStruct;
     }
 
-    private void readRecord(ArpgObjectStruct recordArpg, WorldItemRecordTableStruct table) {
+    private void readRecord(ArpgObjectStruct recordArpg, WorldItemRecordTableStruct worldItemRecordTableStruct) {
 
         String itemName = ArpgUtility.getString(recordArpg, WorldSetting.WORLD_ITEM_KEY_ITEM, null);
 
@@ -493,7 +477,7 @@ class WorldItemBranch extends BranchPackage {
             return;
         }
 
-        table.add(new WorldItemRecordStruct(
+        worldItemRecordTableStruct.add(new WorldItemRecordStruct(
                 ArpgUtility.getEnum(recordArpg, WorldSetting.WORLD_ITEM_KEY_KIND, WorldItemRecordKind.class,
                         WorldItemRecordKind.TAKEN),
                 Coordinate2Long.pack(
@@ -516,8 +500,6 @@ class WorldItemBranch extends BranchPackage {
 
     // Write \\
 
-    // Every world's records, each real item standing in the world kept as it is now, written to its saves; false
-    // when any could not be
     boolean flush() {
 
         boolean written = true;
@@ -527,15 +509,15 @@ class WorldItemBranch extends BranchPackage {
             for (Reference2ObjectMap.Entry<WorldHandle, WorldItemRecordTableStruct> entry
                     : world2Table.reference2ObjectEntrySet()) {
 
-                WorldItemRecordTableStruct table = entry.getValue();
+                WorldItemRecordTableStruct worldItemRecordTableStruct = entry.getValue();
 
-                keepLive(table);
+                keepLive(worldItemRecordTableStruct);
 
-                if (!table.isDirty())
+                if (!worldItemRecordTableStruct.isDirty())
                     continue;
 
-                if (write(entry.getKey(), table))
-                    table.clearDirty();
+                if (write(entry.getKey(), worldItemRecordTableStruct))
+                    worldItemRecordTableStruct.clearDirty();
                 else
                     written = false;
             }
@@ -544,33 +526,31 @@ class WorldItemBranch extends BranchPackage {
         return written;
     }
 
-    // Every record kept from a real item standing in the world kept as that item is now
-    private void keepLive(WorldItemRecordTableStruct table) {
-
+    private void keepLive(WorldItemRecordTableStruct worldItemRecordTableStruct) {
         for (Long2ObjectMap.Entry<ObjectArrayList<WorldItemRecordStruct>> entry
-                : table.getChunk2Records().long2ObjectEntrySet()) {
+                : worldItemRecordTableStruct.getChunk2Records().long2ObjectEntrySet()) {
 
             ObjectArrayList<WorldItemRecordStruct> records = entry.getValue();
 
             for (int i = 0; i < records.size(); i++) {
 
-                WorldItemRecordStruct record = records.get(i);
+                WorldItemRecordStruct worldItemRecordStruct = records.get(i);
 
-                if (record.getLive() == null)
+                if (worldItemRecordStruct.getLive() == null)
                     continue;
 
-                record.setKept(itemArpgBranch.buildItem(record.getLive()));
-                table.markDirty();
+                worldItemRecordStruct.setKept(itemArpgBranch.buildItem(worldItemRecordStruct.getLive()));
+                worldItemRecordTableStruct.markDirty();
             }
         }
     }
 
-    private boolean write(WorldHandle worldHandle, WorldItemRecordTableStruct table) {
+    private boolean write(WorldHandle worldHandle, WorldItemRecordTableStruct worldItemRecordTableStruct) {
 
         ArpgArrayStruct recordsArpg = new ArpgArrayStruct();
 
         for (Long2ObjectMap.Entry<ObjectArrayList<WorldItemRecordStruct>> entry
-                : table.getChunk2Records().long2ObjectEntrySet()) {
+                : worldItemRecordTableStruct.getChunk2Records().long2ObjectEntrySet()) {
 
             ObjectArrayList<WorldItemRecordStruct> records = entry.getValue();
 
@@ -579,34 +559,37 @@ class WorldItemBranch extends BranchPackage {
         }
 
         ArpgObjectStruct itemsArpg = new ArpgObjectStruct();
+
         itemsArpg.add(WorldSetting.WORLD_ITEM_KEY_ITEMS, recordsArpg);
 
         File file = resolveFile(worldHandle);
+
         file.getParentFile().mkdirs();
 
         return ArpgUtility.tryWriteObject(file, itemsArpg);
     }
 
-    private static ArpgObjectStruct buildRecord(WorldItemRecordStruct record) {
+    private static ArpgObjectStruct buildRecord(WorldItemRecordStruct worldItemRecordStruct) {
 
-        long chunkCoordinate = record.getChunkCoordinate();
-        long packedPosition = record.getPackedPosition();
+        long chunkCoordinate = worldItemRecordStruct.getChunkCoordinate();
+        long packedPosition = worldItemRecordStruct.getPackedPosition();
         ArpgObjectStruct recordArpg = new ArpgObjectStruct();
 
-        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_KIND, ArpgUtility.toEnumName(record.getKind()));
+        recordArpg
+                .addProperty(WorldSetting.WORLD_ITEM_KEY_KIND, ArpgUtility.toEnumName(worldItemRecordStruct.getKind()));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_X, Coordinate2Long.unpackX(chunkCoordinate));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_Z, Coordinate2Long.unpackY(chunkCoordinate));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_X, Coordinate4Long.unpackX(packedPosition));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_Y, Coordinate4Long.unpackY(packedPosition));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_SUB_Z, Coordinate4Long.unpackZ(packedPosition));
         recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_TURN, Coordinate4Long.unpackW(packedPosition));
-        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_ITEM, record.getItemName());
+        recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_ITEM, worldItemRecordStruct.getItemName());
 
-        if (record.getKept() != null)
-            recordArpg.add(WorldSetting.WORLD_ITEM_KEY_KEPT, record.getKept());
+        if (worldItemRecordStruct.getKept() != null)
+            recordArpg.add(WorldSetting.WORLD_ITEM_KEY_KEPT, worldItemRecordStruct.getKept());
 
-        if (record.getGoneDay() != Double.POSITIVE_INFINITY)
-            recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_GONE, record.getGoneDay());
+        if (worldItemRecordStruct.getGoneDay() != Double.POSITIVE_INFINITY)
+            recordArpg.addProperty(WorldSetting.WORLD_ITEM_KEY_GONE, worldItemRecordStruct.getGoneDay());
 
         return recordArpg;
     }

@@ -73,11 +73,10 @@ handle's fields from outside.
 | Give the player their save identity | `identify` (called by `SaveManager`) |
 | Make an NPC at a level and profession | `raiseBeing` (called by `NpcManager.raise`) |
 | Read a stat | `EntityInstance.getStat(statID)` → `resolveStats` |
-| Experience | `awardExperience`; kills only through `recordKill` (from `DamageBranch`) |
+| Experience | kills only, through `recordKill` (from `DamageBranch`) |
 | Spend points | `stageAttribute` / `stageCreationAttribute` → `confirmAttributes` / `clearStagedAttributes` |
-| Use an item's skill | `practiceHeldSkill` (or `practiceSkill` for a named one); trades through `practiceTrade` |
-| Any notable act | `performDeed(entity, deedID, magnitude)` |
-| Profession | `chooseProfession` (creation), `switchProfession`, `grantProfession` (events) |
+| Use an item's skill | `practiceHeldSkill` (or `practiceSkill` for a named one) |
+| Profession | `chooseProfession` (creation), `switchProfession` |
 | Something found | `discover(entity, path)`; a lot walked into `discoverSite`; a save restored `clearDiscoveries` |
 | Damage to health | `wound(entity, share, bleeding)`, only from `DamageBranch`; full heal `restore` |
 | New gear | `forgeGear` (loot draws, NPC dress); stack splits copy gear through `ItemInstance.copyGear` |
@@ -134,7 +133,8 @@ stats, experience, professions, steps and tier colors, and its `getDisplayRevisi
   2. cache its ID in `StatManager`;
   3. read it through `entity.getStat(statManager.get<Name>StatID())` at the one place it applies.
 - **New deed fired by code.** Add the entry to `Deeds.arpg`, a `DEED_<NAME>` to `ProgressionSetting` and a cached ID in
-  `DeedManager`. Then call `progressionManager.performDeed` from the single method that owns the act.
+  `DeedManager`. Then add one `ProgressionManager` method over `ConductBranch.perform` and call it from the single
+  method that owns the act (no code fires a deed yet, so there is no such method until the first one).
 - **New requirement kind.** Do all four:
   1. add it to `RequirementKind`;
   2. parse it in `ProgressionArpgUtility.parseRequirement` (an ID target through a resolver, a free path as

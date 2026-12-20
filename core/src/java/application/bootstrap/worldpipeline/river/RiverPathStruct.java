@@ -113,10 +113,6 @@ public class RiverPathStruct extends StructPackage {
         return riverNetworkStruct;
     }
 
-    public int getSourceIndex() {
-        return sourceIndex;
-    }
-
     public double getOriginX() {
         return originX;
     }

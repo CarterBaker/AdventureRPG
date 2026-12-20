@@ -1,9 +1,9 @@
 package application.bootstrap.worldpipeline.constructdraft;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftBlueprintStruct;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.construct.ConstructDrawingRole;
-import engine.root.EngineSetting;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlueprintStruct> {
@@ -33,8 +33,8 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
     public ConstructBlueprintStruct() {
 
         // Identity
-        this.constructName = EngineSetting.DRAFTING_NAME_NONE;
-        this.displayName = EngineSetting.DRAFTING_NAME_NONE;
+        this.constructName = CraftingSetting.DRAFTING_NAME_NONE;
+        this.displayName = CraftingSetting.DRAFTING_NAME_NONE;
 
         // Materials
         this.blocks = WorldSetting.CONSTRUCT_DRAFT_DEFAULT_BLOCKS.clone();
@@ -132,10 +132,6 @@ public class ConstructBlueprintStruct extends DraftBlueprintStruct<ConstructBlue
 
     public String getConstructName() {
         return constructName;
-    }
-
-    public boolean isNamed() {
-        return !constructName.isEmpty();
     }
 
     @Override

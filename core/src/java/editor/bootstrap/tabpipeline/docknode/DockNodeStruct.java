@@ -1,7 +1,7 @@
 package editor.bootstrap.tabpipeline.docknode;
 
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.tab.TabHandle;
-import editor.runtime.EditorSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -23,13 +23,24 @@ public class DockNodeStruct extends StructPackage {
     // Split
     private boolean isSplit;
     private boolean splitHorizontal;
-    private DockNodeStruct first;
-    private DockNodeStruct second;
-    private float ratio = EditorSetting.RATIO_DEFAULT;
+    private DockNodeStruct firstDockNodeStruct;
+    private DockNodeStruct secondDockNodeStruct;
+    private float ratio;
 
     // Leaf
-    private final ObjectArrayList<TabHandle> tabs = new ObjectArrayList<>();
-    private TabHandle activeTab;
+    private final ObjectArrayList<TabHandle> tabs;
+    private TabHandle activeTabHandle;
+
+    // Constructor \\
+
+    public DockNodeStruct() {
+
+        // Split
+        this.ratio = TabSetting.RATIO_DEFAULT;
+
+        // Leaf
+        this.tabs = new ObjectArrayList<>();
+    }
 
     // Bounds \\
 
@@ -84,19 +95,19 @@ public class DockNodeStruct extends StructPackage {
     }
 
     public DockNodeStruct getFirst() {
-        return first;
+        return firstDockNodeStruct;
     }
 
-    public void setFirst(DockNodeStruct first) {
-        this.first = first;
+    public void setFirst(DockNodeStruct firstDockNodeStruct) {
+        this.firstDockNodeStruct = firstDockNodeStruct;
     }
 
     public DockNodeStruct getSecond() {
-        return second;
+        return secondDockNodeStruct;
     }
 
-    public void setSecond(DockNodeStruct second) {
-        this.second = second;
+    public void setSecond(DockNodeStruct secondDockNodeStruct) {
+        this.secondDockNodeStruct = secondDockNodeStruct;
     }
 
     public float getRatio() {
@@ -114,10 +125,10 @@ public class DockNodeStruct extends StructPackage {
     }
 
     public TabHandle getActiveTab() {
-        return activeTab;
+        return activeTabHandle;
     }
 
-    public void setActiveTab(TabHandle activeTab) {
-        this.activeTab = activeTab;
+    public void setActiveTab(TabHandle activeTabHandle) {
+        this.activeTabHandle = activeTabHandle;
     }
 }

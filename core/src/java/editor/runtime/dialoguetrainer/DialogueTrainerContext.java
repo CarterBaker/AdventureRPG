@@ -9,6 +9,7 @@ import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowSource;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
@@ -136,7 +137,7 @@ public class DialogueTrainerContext extends ContextPackage
 
     @Override
     public String getRowTitle() {
-        return EditorSetting.TAB_TITLE_DIALOGUE_TRAINER;
+        return TabSetting.TAB_TITLE_DIALOGUE_TRAINER;
     }
 
     @Override

@@ -6,9 +6,8 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 public class ChunkEditRegionStruct extends StructPackage {
 
     /*
-     * One region of a world's saved edits, a square of chunks kept in one
-     * file as a world's regions are: every edited chunk in it by its
-     * canonical coordinate, and whether it changed since it was last written.
+     * One region of a world's saved edits, a square of chunks kept in one file as a world's regions are: every edited
+     * chunk in it by its canonical coordinate, and whether it changed since it was last written.
      */
 
     // Chunks
@@ -25,17 +24,16 @@ public class ChunkEditRegionStruct extends StructPackage {
 
     // Management \\
 
-    // The edits of a chunk in the region, made when it has none yet
     public ChunkEditStruct resolveEdits(long chunkCoordinate) {
 
-        ChunkEditStruct edits = chunk2Edits.get(chunkCoordinate);
+        ChunkEditStruct chunkEditStruct = chunk2Edits.get(chunkCoordinate);
 
-        if (edits == null) {
-            edits = new ChunkEditStruct();
-            chunk2Edits.put(chunkCoordinate, edits);
+        if (chunkEditStruct == null) {
+            chunkEditStruct = new ChunkEditStruct();
+            chunk2Edits.put(chunkCoordinate, chunkEditStruct);
         }
 
-        return edits;
+        return chunkEditStruct;
     }
 
     public void markDirty() {

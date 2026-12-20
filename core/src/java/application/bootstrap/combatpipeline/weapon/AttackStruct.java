@@ -47,14 +47,6 @@ public class AttackStruct extends StructPackage {
 
     // Accessible \\
 
-    public float getWindup() {
-        return windup;
-    }
-
-    public float getRecovery() {
-        return recovery;
-    }
-
     public float getDuration() {
         return windup + recovery;
     }

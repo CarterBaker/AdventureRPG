@@ -243,21 +243,6 @@ public class Color extends EngineUtility {
         return rgba8888(r, g, b, a);
     }
 
-    public Color fromPackedFloat(float packed) {
-
-        int intBits = Float.floatToRawIntBits(packed);
-
-        this.r = (intBits & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.g = ((intBits >>> EngineSetting.ABGR_GREEN_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.b = ((intBits >>> EngineSetting.ABGR_BLUE_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        this.a = ((intBits >>> EngineSetting.ABGR_ALPHA_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-
-        return this;
-    }
-
     // Java \\
 
     @Override
@@ -287,9 +272,4 @@ public class Color extends EngineUtility {
         return "Color(" + r + ", " + g + ", " + b + ", " + a + ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-        return r != 0 || g != 0 || b != 0 || a != 1.0f;
-    }
 }

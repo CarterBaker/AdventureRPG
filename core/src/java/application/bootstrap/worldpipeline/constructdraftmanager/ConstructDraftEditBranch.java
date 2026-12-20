@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraftmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.lootpipeline.LootSetting;
@@ -75,7 +76,7 @@ class ConstructDraftEditBranch extends BranchPackage {
         constructDraftSessionInstance.beginStroke(erasing, false);
         constructDraftSessionInstance.setLastCell(EngineSetting.INDEX_NOT_FOUND);
         constructDraftSessionInstance.setStrokeRoof(null);
-        constructDraftSessionInstance.setStatus(EngineSetting.DRAFTING_STATUS_NONE);
+        constructDraftSessionInstance.setStatus(CraftingSetting.DRAFTING_STATUS_NONE);
     }
 
     void strokeAt(ConstructDraftSessionInstance constructDraftSessionInstance, int u, int v) {
@@ -267,7 +268,7 @@ class ConstructDraftEditBranch extends BranchPackage {
     private String findLockProblem(ConstructDraftSessionInstance constructDraftSessionInstance, String unlockName) {
         return craftingManager.isLocked(constructDraftSessionInstance.getCrafter(), unlockName)
                 ? WorldSetting.CONSTRUCT_DRAFT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
-                : EngineSetting.DRAFTING_PROBLEM_NONE;
+                : CraftingSetting.DRAFTING_PROBLEM_NONE;
     }
 
     private static boolean refuse(ConstructDraftSessionInstance constructDraftSessionInstance, String problem) {

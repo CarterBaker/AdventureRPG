@@ -2,6 +2,7 @@ package application.bootstrap.menupipeline.menumanager;
 
 import java.io.File;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementAnimationStruct;
 import application.bootstrap.menupipeline.element.ElementData;
 import application.bootstrap.menupipeline.element.ElementHandle;
@@ -10,11 +11,11 @@ import application.bootstrap.menupipeline.element.ElementType;
 import application.bootstrap.menupipeline.menu.MenuData;
 import application.bootstrap.menupipeline.menu.MenuHandle;
 import application.bootstrap.menupipeline.menu.MenuNodeStruct;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.StackDirection;
-import application.bootstrap.menupipeline.util.TextAlign;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.LayoutStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.StackDirection;
+import application.bootstrap.menupipeline.element.TextAlign;
 import application.bootstrap.shaderpipeline.spritemanager.SpriteManager;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import engine.root.BuilderPackage;
@@ -28,14 +29,10 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 class MenuBuilder extends BuilderPackage {
 
     /*
-     * Parses menu ARPG into MenuHandles and ElementHandles at bootstrap: the
-     * four state blocks, click and drag callbacks, animation timelines, and
-     * the sound cues a menu plays as it opens, closes and is clicked.
-     * Inline masters are registered under the scope they are declared in, so
-     * two templates can share a child id.
+     * Parses menu ARPG into MenuHandles and ElementHandles at bootstrap: the four state blocks, click and drag
+     * callbacks, animation timelines, and the sound cues a menu plays as it opens, closes and is clicked. Inline
+     * masters are registered under the scope they are declared in, so two templates can share a child id.
      */
-
-    private static final String PARENT_ARG = "$parent";
 
     // Internal
     private SpriteManager spriteManager;
@@ -45,20 +42,26 @@ class MenuBuilder extends BuilderPackage {
     private ObjectOpenHashSet<String> registeredFiles;
     private ObjectArrayList<Runnable> deferredRefs;
 
+    // Internal \\
+
     @Override
     protected void get() {
+
         this.spriteManager = get(SpriteManager.class);
         this.elementSystem = get(ElementSystem.class);
         this.soundCueManager = get(SoundCueManager.class);
     }
 
+    // Management \\
+
     void init(File root) {
+
         this.root = root;
         this.registeredFiles = new ObjectOpenHashSet<>();
         this.deferredRefs = new ObjectArrayList<>();
     }
 
-    // Entry Point \\
+    // Build \\
 
     ObjectArrayList<MenuHandle> processFile(File file, String filePath) {
 
@@ -81,60 +84,63 @@ class MenuBuilder extends BuilderPackage {
 
         ObjectArrayList<MenuHandle> handles = new ObjectArrayList<>();
 
-        if (!arpg.has("menus"))
+        if (!arpg.has(MenuSetting.MENU_KEY_MENUS))
             return handles;
 
-        ArpgArrayStruct menuArray = arpg.getAsArray("menus");
+        ArpgArrayStruct menusArpg = arpg.getAsArray(MenuSetting.MENU_KEY_MENUS);
 
-        for (int i = 0; i < menuArray.size(); i++)
-            handles.add(buildMenuHandle(filePath, menuArray.get(i).getAsObject()));
+        for (int i = 0; i < menusArpg.size(); i++)
+            handles.add(buildMenuHandle(filePath, menusArpg.get(i).getAsObject()));
 
         return handles;
     }
 
     void resolveAllDeferredRefs() {
+
         for (int i = 0; i < deferredRefs.size(); i++)
             deferredRefs.get(i).run();
+
         deferredRefs.clear();
     }
 
-    // Menu Building \\
+    // Menus \\
 
     private MenuHandle buildMenuHandle(String filePath, ArpgObjectStruct menuArpg) {
 
-        String id = ArpgUtility.validateString(menuArpg, "id");
-        boolean lockInput = ArpgUtility.getBoolean(menuArpg, "lock_input", false);
-        boolean raycastInput = ArpgUtility.getBoolean(menuArpg, "raycast_input", false);
+        String id = ArpgUtility.validateString(menuArpg, MenuSetting.MENU_KEY_ID);
+        boolean lockInput = ArpgUtility.getBoolean(menuArpg, MenuSetting.MENU_KEY_LOCK_INPUT, false);
+        boolean raycastInput = ArpgUtility.getBoolean(menuArpg, MenuSetting.MENU_KEY_RAYCAST_INPUT, false);
         boolean hasCanvasArea = scanForCanvasArea(menuArpg);
 
         ObjectArrayList<String> entryPoints = new ObjectArrayList<>();
 
-        if (menuArpg.has("entry_points")) {
-            ArpgArrayStruct eps = menuArpg.getAsArray("entry_points");
+        if (menuArpg.has(MenuSetting.MENU_KEY_ENTRY_POINTS)) {
+            ArpgArrayStruct eps = menuArpg.getAsArray(MenuSetting.MENU_KEY_ENTRY_POINTS);
+
             for (int i = 0; i < eps.size(); i++)
                 entryPoints.add(eps.get(i).getAsString());
         }
 
         ObjectArrayList<MenuNodeStruct> nodes = buildNodes(
-                filePath + "/" + id, menuArpg, null,
-                DimensionValueStruct.parse(EngineSetting.FONT_DEFAULT_SIZE_PERCENT), true);
+                filePath + MenuSetting.MENU_PATH_SEPARATOR + id, menuArpg, null,
+                DimensionValueStruct.parse(MenuSetting.FONT_DEFAULT_SIZE_PERCENT), true);
 
-        MenuData data = new MenuData(
-                filePath + "/" + id,
+        MenuData menuData = new MenuData(
+                filePath + MenuSetting.MENU_PATH_SEPARATOR + id,
                 lockInput,
                 raycastInput,
                 hasCanvasArea,
                 entryPoints,
-                resolveCue(menuArpg, "open_cue"),
-                resolveCue(menuArpg, "close_cue"),
-                resolveCue(menuArpg, "click_cue"));
-        MenuHandle handle = create(MenuHandle.class);
-        handle.constructor(data, nodes);
+                resolveCue(menuArpg, MenuSetting.MENU_KEY_OPEN_CUE),
+                resolveCue(menuArpg, MenuSetting.MENU_KEY_CLOSE_CUE),
+                resolveCue(menuArpg, MenuSetting.MENU_KEY_CLICK_CUE));
+        MenuHandle menuHandle = create(MenuHandle.class);
 
-        return handle;
+        menuHandle.constructor(menuData, nodes);
+
+        return menuHandle;
     }
 
-    // The cue a menu names for a moment, INDEX_NOT_FOUND when it names none
     private int resolveCue(ArpgObjectStruct menuArpg, String key) {
         return ArpgUtility.hasString(menuArpg, key)
                 ? soundCueManager.getCueIDFromCueName(menuArpg.get(key).getAsString())
@@ -143,66 +149,70 @@ class MenuBuilder extends BuilderPackage {
 
     private boolean scanForCanvasArea(ArpgObjectStruct arpg) {
 
-        if (!arpg.has("elements"))
+        if (!arpg.has(MenuSetting.MENU_KEY_ELEMENTS))
             return false;
 
-        ArpgArrayStruct elements = arpg.getAsArray("elements");
+        ArpgArrayStruct elementsArpg = arpg.getAsArray(MenuSetting.MENU_KEY_ELEMENTS);
 
-        for (int i = 0; i < elements.size(); i++) {
-            ArpgObjectStruct el = elements.get(i).getAsObject();
-            if (el.has("type") && el.get("type").getAsString().equalsIgnoreCase("canvas_area"))
+        for (int i = 0; i < elementsArpg.size(); i++) {
+            ArpgObjectStruct elementArpg = elementsArpg.get(i).getAsObject();
+
+            if (elementArpg.has(MenuSetting.MENU_KEY_TYPE)
+                    && elementArpg.get(MenuSetting.MENU_KEY_TYPE).getAsString()
+                    .equalsIgnoreCase(MenuSetting.MENU_KEY_CANVAS_AREA))
                 return true;
-            if (scanForCanvasArea(el))
+
+            if (scanForCanvasArea(elementArpg))
                 return true;
         }
 
         return false;
     }
 
-    // Top-Level Master Registration \\
+    // Top-Level Masters \\
 
     private void registerTopLevelMasters(String filePath, ArpgObjectStruct arpg) {
 
-        if (!arpg.has("elements"))
+        if (!arpg.has(MenuSetting.MENU_KEY_ELEMENTS))
             return;
 
-        ArpgArrayStruct elements = arpg.getAsArray("elements");
+        ArpgArrayStruct elementsArpg = arpg.getAsArray(MenuSetting.MENU_KEY_ELEMENTS);
 
-        for (int i = 0; i < elements.size(); i++) {
+        for (int i = 0; i < elementsArpg.size(); i++) {
 
-            ArpgObjectStruct el = elements.get(i).getAsObject();
+            ArpgObjectStruct elementArpg = elementsArpg.get(i).getAsObject();
 
-            if (el.has("ref") || el.has("use"))
+            if (elementArpg.has(MenuSetting.MENU_KEY_REF) || elementArpg.has(MenuSetting.MENU_KEY_USE))
                 continue;
 
-            String id = ArpgUtility.validateString(el, "id");
-            String key = filePath + "/" + id;
+            String id = ArpgUtility.validateString(elementArpg, MenuSetting.MENU_KEY_ID);
+            String key = filePath + MenuSetting.MENU_PATH_SEPARATOR + id;
 
             if (!elementSystem.hasMaster(key))
                 elementSystem.registerMaster(key,
-                        buildMasterFromArpg(filePath, id, el, null,
-                                DimensionValueStruct.parse(EngineSetting.FONT_DEFAULT_SIZE_PERCENT), true));
+                        buildMasterFromArpg(filePath, id, elementArpg, null,
+                                DimensionValueStruct.parse(MenuSetting.FONT_DEFAULT_SIZE_PERCENT), true));
         }
     }
 
-    // Node Building \\
+    // Nodes \\
 
     private ObjectArrayList<MenuNodeStruct> buildNodes(
             String scope,
-            ArpgObjectStruct parent,
+            ArpgObjectStruct parentArpg,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
-        if (!parent.has("elements"))
+        if (!parentArpg.has(MenuSetting.MENU_KEY_ELEMENTS))
             return new ObjectArrayList<>();
 
-        ArpgArrayStruct array = parent.getAsArray("elements");
-        ObjectArrayList<MenuNodeStruct> nodes = new ObjectArrayList<>(array.size());
+        ArpgArrayStruct childrenArpg = parentArpg.getAsArray(MenuSetting.MENU_KEY_ELEMENTS);
+        ObjectArrayList<MenuNodeStruct> nodes = new ObjectArrayList<>(childrenArpg.size());
 
-        for (int i = 0; i < array.size(); i++)
-            nodes.add(buildNode(scope, array.get(i).getAsObject(),
-                    inheritedFontName, inheritedFontSize, inheritedExplicitFontSize));
+        for (int i = 0; i < childrenArpg.size(); i++)
+            nodes.add(buildNode(scope, childrenArpg.get(i).getAsObject(),
+                    inheritedFontName, inheritedFontSizeDimensionValueStruct, inheritedExplicitFontSize));
 
         return nodes;
     }
@@ -211,19 +221,19 @@ class MenuBuilder extends BuilderPackage {
             String scope,
             ArpgObjectStruct arpg,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
-        String id = ArpgUtility.validateString(arpg, "id");
+        String id = ArpgUtility.validateString(arpg, MenuSetting.MENU_KEY_ID);
 
-        if (arpg.has("ref"))
+        if (arpg.has(MenuSetting.MENU_KEY_REF))
             return buildRefNode(scope, id, arpg);
 
-        if (arpg.has("use"))
-            return buildUseNode(scope, id, arpg, inheritedFontName, inheritedFontSize,
+        if (arpg.has(MenuSetting.MENU_KEY_USE))
+            return buildUseNode(scope, id, arpg, inheritedFontName, inheritedFontSizeDimensionValueStruct,
                     inheritedExplicitFontSize);
 
-        return buildInlineNode(scope, id, arpg, inheritedFontName, inheritedFontSize,
+        return buildInlineNode(scope, id, arpg, inheritedFontName, inheritedFontSizeDimensionValueStruct,
                 inheritedExplicitFontSize);
     }
 
@@ -232,19 +242,19 @@ class MenuBuilder extends BuilderPackage {
             String id,
             ArpgObjectStruct arpg,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
-        String key = scope + "/" + id;
-        ElementHandle master = elementSystem.getMaster(key);
+        String key = scope + MenuSetting.MENU_PATH_SEPARATOR + id;
+        ElementHandle masterElementHandle = elementSystem.getMaster(key);
 
-        if (master == null) {
-            master = buildMasterFromArpg(scope, id, arpg, inheritedFontName,
-                    inheritedFontSize, inheritedExplicitFontSize);
-            elementSystem.registerMaster(key, master);
+        if (masterElementHandle == null) {
+            masterElementHandle = buildMasterFromArpg(scope, id, arpg, inheritedFontName,
+                    inheritedFontSizeDimensionValueStruct, inheritedExplicitFontSize);
+            elementSystem.registerMaster(key, masterElementHandle);
         }
 
-        return new MenuNodeStruct(master, master.getChildren());
+        return new MenuNodeStruct(masterElementHandle, masterElementHandle.getChildren());
     }
 
     private MenuNodeStruct buildUseNode(
@@ -252,187 +262,197 @@ class MenuBuilder extends BuilderPackage {
             String id,
             ArpgObjectStruct arpg,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
-        String usePath = arpg.get("use").getAsString();
-        ElementHandle template = resolveTemplate(usePath, id);
+        String usePath = arpg.get(MenuSetting.MENU_KEY_USE).getAsString();
+        ElementHandle templateElementHandle = resolveTemplate(usePath, id);
 
-        boolean explicitFontSize = arpg.has("font_size") || template.hasExplicitFontSize();
-        String resolvedFontName = ArpgUtility.getString(arpg, "font", template.getFontName());
-        DimensionValueStruct resolvedFontSize = arpg.has("font_size")
-                ? DimensionValueStruct.parse(arpg.get("font_size").getAsString())
-                : template.getFontSize();
+        boolean explicitFontSize =
+                arpg.has(MenuSetting.MENU_KEY_FONT_SIZE) || templateElementHandle.hasExplicitFontSize();
+        String resolvedFontName =
+                ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_FONT, templateElementHandle.getFontName());
+        DimensionValueStruct resolvedFontSizeDimensionValueStruct = arpg.has(MenuSetting.MENU_KEY_FONT_SIZE)
+                ? DimensionValueStruct.parse(arpg.get(MenuSetting.MENU_KEY_FONT_SIZE).getAsString())
+                : templateElementHandle.getFontSize();
 
         ObjectArrayList<MenuNodeStruct> arpgChildren = buildNodes(
-                scope + "/" + id, arpg, resolvedFontName, resolvedFontSize, explicitFontSize);
+                scope + MenuSetting.MENU_PATH_SEPARATOR + id, arpg, resolvedFontName,
+                resolvedFontSizeDimensionValueStruct, explicitFontSize);
         ObjectArrayList<MenuNodeStruct> children = !arpgChildren.isEmpty()
                 ? arpgChildren
-                : template.getChildren();
+                : templateElementHandle.getChildren();
 
-        LayoutStruct partialOverride = MenuFileParserUtility.parseLayoutOverride(arpg);
-        LayoutStruct layoutOverride = partialOverride != null
-                ? LayoutStruct.merge(template.getLayout(), partialOverride)
+        LayoutStruct partialOverrideLayoutStruct = MenuFileParserUtility.parseLayoutOverride(arpg);
+        LayoutStruct layoutOverrideLayoutStruct = partialOverrideLayoutStruct != null
+                ? LayoutStruct.merge(templateElementHandle.getLayout(), partialOverrideLayoutStruct)
                 : null;
 
-        String spritePath = ArpgUtility.getString(arpg, "sprite", null);
+        String spritePath = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_SPRITE, null);
         String spriteNameOverride = spritePath != null ? resolveSpriteName(id, spritePath) : null;
-        String textOverride = ArpgUtility.getString(arpg, "text", null);
-        MenuColorStruct colorOverride = MenuFileParserUtility.parseColor(arpg);
+        String textOverride = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_TEXT, null);
+        MenuColorStruct colorOverrideMenuColorStruct = MenuFileParserUtility.parseColor(arpg);
         String[] onClick = MenuFileParserUtility.parseOnClick(arpg);
         String[] onDrag = MenuFileParserUtility.parseOnDrag(arpg);
 
-        boolean hasOverride = layoutOverride != null || spriteNameOverride != null
-                || textOverride != null || colorOverride != null
+        boolean hasOverride = layoutOverrideLayoutStruct != null || spriteNameOverride != null
+                || textOverride != null || colorOverrideMenuColorStruct != null
                 || onClick != null || onDrag != null;
 
         if (!hasOverride)
-            return new MenuNodeStruct(template, children);
+            return new MenuNodeStruct(templateElementHandle, children);
 
         return new MenuNodeStruct(
-                template,
+                templateElementHandle,
                 spriteNameOverride,
                 textOverride,
-                colorOverride,
-                onClick != null ? onClick[0] : null,
-                onClick != null ? onClick[1] : null,
-                onClick != null ? onClick[2] : null,
-                onDrag != null ? onDrag[0] : null,
-                onDrag != null ? onDrag[1] : null,
-                onDrag != null ? onDrag[2] : null,
-                layoutOverride,
+                colorOverrideMenuColorStruct,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_CLASS] : null,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_METHOD] : null,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_ARGUMENT] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_CLASS] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_METHOD] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_ARGUMENT] : null,
+                layoutOverrideLayoutStruct,
                 children);
     }
 
     private MenuNodeStruct buildRefNode(String scope, String id, ArpgObjectStruct arpg) {
 
-        String refKey = arpg.get("ref").getAsString();
-        LayoutStruct partialOverride = MenuFileParserUtility.parseLayoutOverride(arpg);
-        ElementHandle resolved = resolveRefKey(refKey);
+        String refKey = arpg.get(MenuSetting.MENU_KEY_REF).getAsString();
+        LayoutStruct partialOverrideLayoutStruct = MenuFileParserUtility.parseLayoutOverride(arpg);
+        ElementHandle resolvedElementHandle = resolveRefKey(refKey);
 
-        if (resolved != null) {
+        if (resolvedElementHandle != null) {
 
-            LayoutStruct layoutOverride = partialOverride != null
-                    ? LayoutStruct.merge(resolved.getLayout(), partialOverride)
+            LayoutStruct layoutOverrideLayoutStruct = partialOverrideLayoutStruct != null
+                    ? LayoutStruct.merge(resolvedElementHandle.getLayout(), partialOverrideLayoutStruct)
                     : null;
 
-            ObjectArrayList<MenuNodeStruct> children = resolved.getChildren();
+            ObjectArrayList<MenuNodeStruct> children = resolvedElementHandle.getChildren();
 
-            return layoutOverride != null
-                    ? new MenuNodeStruct(resolved, null, null, null, null, null, null,
-                            null, null, null, layoutOverride, children)
-                    : new MenuNodeStruct(resolved, children);
+            return layoutOverrideLayoutStruct != null
+                    ? new MenuNodeStruct(resolvedElementHandle, null, null, null, null, null, null,
+                            null, null, null, layoutOverrideLayoutStruct, children)
+                    : new MenuNodeStruct(resolvedElementHandle, children);
         }
 
         ObjectArrayList<MenuNodeStruct> children = new ObjectArrayList<>();
-        MenuNodeStruct placeholder = partialOverride != null
+        MenuNodeStruct placeholderMenuNodeStruct = partialOverrideLayoutStruct != null
                 ? new MenuNodeStruct(null, null, null, null, null, null, null,
-                        null, null, null, partialOverride, children)
+                        null, null, null, partialOverrideLayoutStruct, children)
                 : new MenuNodeStruct(null, children);
 
         deferredRefs.add(() -> {
-            ElementHandle target = resolveRefKey(refKey);
+            ElementHandle targetElementHandle = resolveRefKey(refKey);
 
-            if (target == null)
+            if (targetElementHandle == null)
                 throwException("Unresolved ref: '" + refKey + "' (id: '" + id + "')");
 
-            if (partialOverride != null)
-                placeholder.setLayoutOverride(
-                        LayoutStruct.merge(target.getLayout(), partialOverride));
+            if (partialOverrideLayoutStruct != null)
+                placeholderMenuNodeStruct.setLayoutOverride(
+                        LayoutStruct.merge(targetElementHandle.getLayout(), partialOverrideLayoutStruct));
 
-            placeholder.setMaster(target);
-            children.addAll(target.getChildren());
+            placeholderMenuNodeStruct.setMaster(targetElementHandle);
+            children.addAll(targetElementHandle.getChildren());
         });
 
-        return placeholder;
+        return placeholderMenuNodeStruct;
     }
 
-    // Master Building \\
+    // Masters \\
 
     private ElementHandle buildMasterFromArpg(
             String scope,
             String id,
             ArpgObjectStruct arpg,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
         ElementType type = MenuFileParserUtility.parseElementType(
-                ArpgUtility.validateString(arpg, "type"), id);
-        String spritePath = ArpgUtility.getString(arpg, "sprite", null);
-        String text = ArpgUtility.getString(arpg, "text", null);
-        String fontName = ArpgUtility.getString(arpg, "font", inheritedFontName);
-        String materialName = ArpgUtility.getString(arpg, "material", null);
-        boolean explicitFontSize = arpg.has("font_size") || inheritedExplicitFontSize;
-        DimensionValueStruct fontSize = arpg.has("font_size")
-                ? DimensionValueStruct.parse(arpg.get("font_size").getAsString())
-                : inheritedFontSize;
-        MenuColorStruct color = MenuFileParserUtility.parseColor(arpg);
-        MenuColorStruct hoverColor = MenuFileParserUtility.parseHoverColor(arpg);
-        MenuColorStruct parentHoverColor = MenuFileParserUtility.parseParentHoverColor(arpg);
-        LayoutStruct parsedLayout = MenuFileParserUtility.parseLayout(arpg);
-        boolean mask = ArpgUtility.getBoolean(arpg, "mask", false);
-        StackDirection stackDirection = arpg.has("stack")
-                ? StackDirection.fromString(arpg.get("stack").getAsString())
+                ArpgUtility.validateString(arpg, MenuSetting.MENU_KEY_TYPE), id);
+        String spritePath = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_SPRITE, null);
+        String text = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_TEXT, null);
+        String fontName = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_FONT, inheritedFontName);
+        String materialName = ArpgUtility.getString(arpg, MenuSetting.MENU_KEY_MATERIAL, null);
+        boolean explicitFontSize = arpg.has(MenuSetting.MENU_KEY_FONT_SIZE) || inheritedExplicitFontSize;
+        DimensionValueStruct fontSizeDimensionValueStruct = arpg.has(MenuSetting.MENU_KEY_FONT_SIZE)
+                ? DimensionValueStruct.parse(arpg.get(MenuSetting.MENU_KEY_FONT_SIZE).getAsString())
+                : inheritedFontSizeDimensionValueStruct;
+        MenuColorStruct menuColorStruct = MenuFileParserUtility.parseColor(arpg);
+        MenuColorStruct hoverMenuColorStruct = MenuFileParserUtility.parseHoverColor(arpg);
+        MenuColorStruct parentHoverMenuColorStruct = MenuFileParserUtility.parseParentHoverColor(arpg);
+        LayoutStruct parsedLayoutStruct = MenuFileParserUtility.parseLayout(arpg);
+        boolean mask = ArpgUtility.getBoolean(arpg, MenuSetting.MENU_KEY_MASK, false);
+        StackDirection stackDirection = arpg.has(MenuSetting.MENU_KEY_STACK)
+                ? StackDirection.fromString(arpg.get(MenuSetting.MENU_KEY_STACK).getAsString())
                 : StackDirection.NONE;
-        DimensionValueStruct spacing = arpg.has("spacing")
-                ? DimensionValueStruct.parse(arpg.get("spacing").getAsString())
+        DimensionValueStruct spacingDimensionValueStruct = arpg.has(MenuSetting.MENU_KEY_SPACING)
+                ? DimensionValueStruct.parse(arpg.get(MenuSetting.MENU_KEY_SPACING).getAsString())
                 : null;
-        TextAlign textAlign = arpg.has("align")
-                ? TextAlign.fromString(arpg.get("align").getAsString())
+        TextAlign textAlign = arpg.has(MenuSetting.MENU_KEY_ALIGN)
+                ? TextAlign.fromString(arpg.get(MenuSetting.MENU_KEY_ALIGN).getAsString())
                 : TextAlign.CENTER;
-        boolean startExpanded = ArpgUtility.getBoolean(arpg, "start_expanded", false);
-        ElementAnimationStruct animation = MenuFileParserUtility.parseAnimation(arpg);
+        boolean startExpanded = ArpgUtility.getBoolean(arpg, MenuSetting.MENU_KEY_START_EXPANDED, false);
+        ElementAnimationStruct elementAnimationStruct = MenuFileParserUtility.parseAnimation(arpg);
         String spriteName = resolveSpriteName(id, spritePath);
 
         String[] onClick = MenuFileParserUtility.parseOnClick(arpg);
         String[] onDrag = MenuFileParserUtility.parseOnDrag(arpg);
 
         ObjectArrayList<MenuNodeStruct> defaultChildren = buildNodes(
-                scope + "/" + id, arpg, fontName, fontSize, explicitFontSize);
-        LayoutStruct layout = resolveFit(id, parsedLayout, defaultChildren);
+                scope + MenuSetting.MENU_PATH_SEPARATOR + id, arpg, fontName, fontSizeDimensionValueStruct,
+                explicitFontSize);
+        LayoutStruct layoutStruct = resolveFit(id, parsedLayoutStruct, defaultChildren);
 
-        ElementData data = new ElementData(
-                id, type, spriteName, text, fontName, materialName, fontSize, explicitFontSize,
-                color, hoverColor, parentHoverColor, layout, mask, stackDirection, spacing, textAlign, startExpanded,
-                animation,
-                onClick != null ? onClick[0] : null,
-                onClick != null ? onClick[1] : null,
-                onClick != null ? onClick[2] : null,
-                onDrag != null ? onDrag[0] : null,
-                onDrag != null ? onDrag[1] : null,
-                onDrag != null ? onDrag[2] : null);
+        ElementData elementData = new ElementData(
+                id, type, spriteName, text, fontName, materialName, fontSizeDimensionValueStruct, explicitFontSize,
+                menuColorStruct, hoverMenuColorStruct, parentHoverMenuColorStruct, layoutStruct, mask, stackDirection,
+                spacingDimensionValueStruct, textAlign, startExpanded,
+                elementAnimationStruct,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_CLASS] : null,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_METHOD] : null,
+                onClick != null ? onClick[MenuSetting.MENU_CALLBACK_ARGUMENT] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_CLASS] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_METHOD] : null,
+                onDrag != null ? onDrag[MenuSetting.MENU_CALLBACK_ARGUMENT] : null);
 
-        ElementStateStruct hoverEnterState = parseStateBlock(
-                scope, id, arpg, "on_hover_enter", fontName, fontSize, explicitFontSize);
-        ElementStateStruct hoverState = parseStateBlock(
-                scope, id, arpg, "on_hover", fontName, fontSize, explicitFontSize);
-        ElementStateStruct hoverExitState = parseStateBlock(
-                scope, id, arpg, "on_hover_exit", fontName, fontSize, explicitFontSize);
-        ElementStateStruct clickState = parseStateBlock(
-                scope, id, arpg, "click_state", fontName, fontSize, explicitFontSize);
+        ElementStateStruct hoverEnterElementStateStruct = parseStateBlock(
+                scope, id, arpg, MenuSetting.MENU_KEY_ON_HOVER_ENTER, fontName, fontSizeDimensionValueStruct,
+                explicitFontSize);
+        ElementStateStruct hoverElementStateStruct = parseStateBlock(
+                scope, id, arpg, MenuSetting.MENU_KEY_ON_HOVER, fontName, fontSizeDimensionValueStruct,
+                explicitFontSize);
+        ElementStateStruct hoverExitElementStateStruct = parseStateBlock(
+                scope, id, arpg, MenuSetting.MENU_KEY_ON_HOVER_EXIT, fontName, fontSizeDimensionValueStruct,
+                explicitFontSize);
+        ElementStateStruct clickElementStateStruct = parseStateBlock(
+                scope, id, arpg, MenuSetting.MENU_KEY_CLICK_STATE, fontName, fontSizeDimensionValueStruct,
+                explicitFontSize);
 
-        ElementHandle master = create(ElementHandle.class);
-        master.constructor(data, defaultChildren, hoverEnterState, hoverState, hoverExitState, clickState);
+        ElementHandle masterElementHandle = create(ElementHandle.class);
 
-        return master;
+        masterElementHandle
+                .constructor(elementData, defaultChildren, hoverEnterElementStateStruct, hoverElementStateStruct,
+                hoverExitElementStateStruct, clickElementStateStruct);
+
+        return masterElementHandle;
     }
 
     // Fit \\
 
-    // A height declared "fit" made the height of the rows the element holds: the vertical stack inside it, every row's
-    // fixed height and the spacing between them, plus whatever the elements around the stack inset it by
-    private LayoutStruct resolveFit(String id, LayoutStruct layout, ObjectArrayList<MenuNodeStruct> children) {
+    private LayoutStruct resolveFit(String id, LayoutStruct layoutStruct, ObjectArrayList<MenuNodeStruct> children) {
 
-        if (!layout.getSize().getY().isFit())
-            return layout;
+        if (!layoutStruct.getSize().getY().isFit())
+            return layoutStruct;
 
         float height = resolveFitHeight(children);
 
         if (height <= 0f)
             throwException("Menu element '" + id + "' fits its height to its rows, but holds no row of fixed height.");
 
-        return layout.withHeight(DimensionValueStruct.ofAbsolute(height));
+        return layoutStruct.withHeight(DimensionValueStruct.ofAbsolute(height));
     }
 
     private float resolveFitHeight(ObjectArrayList<MenuNodeStruct> children) {
@@ -445,34 +465,34 @@ class MenuBuilder extends BuilderPackage {
         return height;
     }
 
-    // The height a parent needs to hold an element: its own when fixed, otherwise its content's through its share
-    private float resolveRequiredHeight(MenuNodeStruct node) {
+    private float resolveRequiredHeight(MenuNodeStruct menuNodeStruct) {
 
-        LayoutStruct layout = node.getLayoutOverride() != null
-                ? node.getLayoutOverride()
-                : node.getMaster().getLayout();
-        DimensionValueStruct height = layout.getSize().getY();
+        LayoutStruct layoutStruct = menuNodeStruct.getLayoutOverride() != null
+                ? menuNodeStruct.getLayoutOverride()
+                : menuNodeStruct.getMaster().getLayout();
+        DimensionValueStruct heightDimensionValueStruct = layoutStruct.getSize().getY();
 
-        if (!height.isPercentage())
-            return height.getRawValue() + height.getOffset();
+        if (!heightDimensionValueStruct.isPercentage())
+            return heightDimensionValueStruct.getRawValue() + heightDimensionValueStruct.getOffset();
 
-        float content = resolveContentHeight(node);
+        float content = resolveContentHeight(menuNodeStruct);
 
-        if (content <= 0f || height.getRawValue() <= 0f)
+        if (content <= 0f || heightDimensionValueStruct.getRawValue() <= 0f)
             return 0f;
 
-        return (content - height.getOffset()) * EngineSetting.PERCENT_MAX / height.getRawValue();
+        return (content - heightDimensionValueStruct.getOffset()) * EngineSetting.PERCENT_MAX
+                / heightDimensionValueStruct.getRawValue();
     }
 
-    private float resolveContentHeight(MenuNodeStruct node) {
+    private float resolveContentHeight(MenuNodeStruct menuNodeStruct) {
 
-        ElementHandle master = node.getMaster();
-        ObjectArrayList<MenuNodeStruct> children = node.getChildren();
+        ElementHandle masterElementHandle = menuNodeStruct.getMaster();
+        ObjectArrayList<MenuNodeStruct> children = menuNodeStruct.getChildren();
 
-        if (master.getStackDirection() != StackDirection.VERTICAL)
+        if (masterElementHandle.getStackDirection() != StackDirection.VERTICAL)
             return resolveFitHeight(children);
 
-        float spacing = master.getSpacing() != null ? master.getSpacing().resolve(0f) : 0f;
+        float spacing = masterElementHandle.getSpacing() != null ? masterElementHandle.getSpacing().resolve(0f) : 0f;
         float height = Math.max(0, children.size() - 1) * spacing;
 
         for (int i = 0; i < children.size(); i++)
@@ -481,7 +501,7 @@ class MenuBuilder extends BuilderPackage {
         return height;
     }
 
-    // State Block Parsing \\
+    // State Blocks \\
 
     private ElementStateStruct parseStateBlock(
             String scope,
@@ -489,7 +509,7 @@ class MenuBuilder extends BuilderPackage {
             ArpgObjectStruct arpg,
             String stateKey,
             String inheritedFontName,
-            DimensionValueStruct inheritedFontSize,
+            DimensionValueStruct inheritedFontSizeDimensionValueStruct,
             boolean inheritedExplicitFontSize) {
 
         if (!arpg.has(stateKey))
@@ -497,69 +517,72 @@ class MenuBuilder extends BuilderPackage {
 
         ArpgObjectStruct stateArpg = arpg.getAsObject(stateKey);
 
-        ElementHandle baseMaster = null;
+        ElementHandle baseMasterElementHandle = null;
 
-        if (stateArpg.has("use")) {
-            String usePath = stateArpg.get("use").getAsString();
-            baseMaster = resolveTemplate(usePath, id);
+        if (stateArpg.has(MenuSetting.MENU_KEY_USE)) {
+            String usePath = stateArpg.get(MenuSetting.MENU_KEY_USE).getAsString();
+
+            baseMasterElementHandle = resolveTemplate(usePath, id);
         }
 
-        boolean explicitFontSize = stateArpg.has("font_size")
-                || (baseMaster != null
-                        ? baseMaster.hasExplicitFontSize()
+        boolean explicitFontSize = stateArpg.has(MenuSetting.MENU_KEY_FONT_SIZE)
+                || (baseMasterElementHandle != null
+                        ? baseMasterElementHandle.hasExplicitFontSize()
                         : inheritedExplicitFontSize);
-        String fontName = ArpgUtility.getString(stateArpg, "font",
-                baseMaster != null ? baseMaster.getFontName() : inheritedFontName);
-        DimensionValueStruct fontSize = stateArpg.has("font_size")
-                ? DimensionValueStruct.parse(stateArpg.get("font_size").getAsString())
-                : (baseMaster != null ? baseMaster.getFontSize() : inheritedFontSize);
+        String fontName = ArpgUtility.getString(stateArpg, MenuSetting.MENU_KEY_FONT,
+                baseMasterElementHandle != null ? baseMasterElementHandle.getFontName() : inheritedFontName);
+        DimensionValueStruct fontSizeDimensionValueStruct = stateArpg.has(MenuSetting.MENU_KEY_FONT_SIZE)
+                ? DimensionValueStruct.parse(stateArpg.get(MenuSetting.MENU_KEY_FONT_SIZE).getAsString())
+                : (baseMasterElementHandle != null ? baseMasterElementHandle.getFontSize()
+                        : inheritedFontSizeDimensionValueStruct);
 
         ObjectArrayList<MenuNodeStruct> arpgChildren = buildNodes(
-                scope + "/" + id + "/" + stateKey, stateArpg, fontName, fontSize, explicitFontSize);
+                scope + MenuSetting.MENU_PATH_SEPARATOR + id + MenuSetting.MENU_PATH_SEPARATOR + stateKey, stateArpg,
+                fontName, fontSizeDimensionValueStruct, explicitFontSize);
         ObjectArrayList<MenuNodeStruct> children = !arpgChildren.isEmpty()
                 ? arpgChildren
-                : baseMaster != null ? baseMaster.getChildren() : new ObjectArrayList<>();
+                : baseMasterElementHandle != null ? baseMasterElementHandle.getChildren() : new ObjectArrayList<>();
 
-        LayoutStruct partialLayout = MenuFileParserUtility.parseLayoutOverride(stateArpg);
-        LayoutStruct layoutOverride = null;
+        LayoutStruct partialLayoutStruct = MenuFileParserUtility.parseLayoutOverride(stateArpg);
+        LayoutStruct layoutOverrideLayoutStruct = null;
 
-        if (partialLayout != null)
-            layoutOverride = baseMaster != null
-                    ? LayoutStruct.merge(baseMaster.getLayout(), partialLayout)
-                    : partialLayout;
+        if (partialLayoutStruct != null)
+            layoutOverrideLayoutStruct = baseMasterElementHandle != null
+                    ? LayoutStruct.merge(baseMasterElementHandle.getLayout(), partialLayoutStruct)
+                    : partialLayoutStruct;
 
-        String spritePath = ArpgUtility.getString(stateArpg, "sprite", null);
+        String spritePath = ArpgUtility.getString(stateArpg, MenuSetting.MENU_KEY_SPRITE, null);
         String spriteOverride = spritePath != null ? resolveSpriteName(id, spritePath) : null;
-        String textOverride = ArpgUtility.getString(stateArpg, "text", null);
-        MenuColorStruct colorOverride = MenuFileParserUtility.parseColor(stateArpg);
+        String textOverride = ArpgUtility.getString(stateArpg, MenuSetting.MENU_KEY_TEXT, null);
+        MenuColorStruct colorOverrideMenuColorStruct = MenuFileParserUtility.parseColor(stateArpg);
 
         String[] callback = MenuFileParserUtility.parseOnClick(stateArpg);
-        String actionClass = callback != null ? callback[0] : null;
-        String actionMethod = callback != null ? callback[1] : null;
-        String actionArg = callback != null ? callback[2] : null;
+        String actionClass = callback != null ? callback[MenuSetting.MENU_CALLBACK_CLASS] : null;
+        String actionMethod = callback != null ? callback[MenuSetting.MENU_CALLBACK_METHOD] : null;
+        String actionArg = callback != null ? callback[MenuSetting.MENU_CALLBACK_ARGUMENT] : null;
 
         return new ElementStateStruct(
-                baseMaster,
+                baseMasterElementHandle,
                 spriteOverride,
                 textOverride,
-                colorOverride,
-                layoutOverride,
+                colorOverrideMenuColorStruct,
+                layoutOverrideLayoutStruct,
                 actionClass,
                 actionMethod,
                 actionArg,
                 children);
     }
 
-    // Ref Key Resolution \\
+    // Ref Keys \\
 
     private ElementHandle resolveRefKey(String refKey) {
 
-        ElementHandle resolved = elementSystem.getMaster(refKey);
+        ElementHandle resolvedElementHandle = elementSystem.getMaster(refKey);
 
-        if (resolved != null)
-            return resolved;
+        if (resolvedElementHandle != null)
+            return resolvedElementHandle;
 
-        String suffix = "/" + refKey;
+        String suffix = MenuSetting.MENU_PATH_SEPARATOR + refKey;
 
         for (String key : elementSystem.getMasterKeys())
             if (key.endsWith(suffix))
@@ -568,11 +591,11 @@ class MenuBuilder extends BuilderPackage {
         return null;
     }
 
-    // Template Resolution \\
+    // Templates \\
 
     private ElementHandle resolveTemplate(String usePath, String localId) {
 
-        String candidateKey = usePath + "/" + localId;
+        String candidateKey = usePath + MenuSetting.MENU_PATH_SEPARATOR + localId;
 
         if (elementSystem.hasMaster(candidateKey))
             return elementSystem.getMaster(candidateKey);
@@ -581,10 +604,13 @@ class MenuBuilder extends BuilderPackage {
 
         if (fileByPath != null) {
             processFile(fileByPath, usePath);
-            ElementHandle master = elementSystem.getMaster(candidateKey);
-            if (master == null)
+
+            ElementHandle masterElementHandle = elementSystem.getMaster(candidateKey);
+
+            if (masterElementHandle == null)
                 throwException("Element '" + localId + "' not found in file '" + usePath + "'");
-            return master;
+
+            return masterElementHandle;
         }
 
         if (elementSystem.hasMaster(usePath))
@@ -597,41 +623,55 @@ class MenuBuilder extends BuilderPackage {
                     + "' — no file found and path has no slash.");
 
         String filePath = usePath.substring(0, lastSlash);
+
         processFile(resolveFile(filePath), filePath);
 
-        ElementHandle master = elementSystem.getMaster(usePath);
+        ElementHandle masterElementHandle = elementSystem.getMaster(usePath);
 
-        if (master == null)
+        if (masterElementHandle == null)
             throwException("Element '" + usePath + "' not found after loading '" + filePath + "'");
 
-        return master;
+        return masterElementHandle;
     }
 
     private File tryResolveFile(String filePath) {
+
         for (String ext : EngineSetting.ARPG_FILE_EXTENSIONS) {
-            File f = new File(root, filePath + (ext.startsWith(".") ? "" : ".") + ext);
+            File f =
+                    new File(root,
+                    filePath
+                    + (ext.startsWith(EngineSetting.EXTENSION_SEPARATOR) ? "" : EngineSetting.EXTENSION_SEPARATOR)
+                    + ext);
+
             if (f.exists())
                 return f;
         }
+
         return null;
     }
 
     private File resolveFile(String filePath) {
+
         File f = tryResolveFile(filePath);
+
         if (f == null)
             throwException("File not found: '" + filePath
                     + "' (root: " + root.getAbsolutePath() + ")");
+
         return f;
     }
 
-    // Sprite Resolution \\
+    // Sprites \\
 
     private String resolveSpriteName(String elementId, String spritePath) {
+
         if (spritePath == null)
             return null;
+
         if (!spriteManager.hasSprite(spritePath))
             throwException("Sprite not found for element '" + elementId
                     + "': '" + spritePath + "'");
+
         return spritePath;
     }
 }

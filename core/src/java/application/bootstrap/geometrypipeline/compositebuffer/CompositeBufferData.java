@@ -29,7 +29,6 @@ public class CompositeBufferData extends DataPackage {
 
     // Version Tracking
     private int cpuVersion;
-    private int uploadedVersion;
 
     // Realloc
     private boolean needsGpuRealloc;
@@ -57,7 +56,6 @@ public class CompositeBufferData extends DataPackage {
 
         // Version Tracking
         this.cpuVersion = 0;
-        this.uploadedVersion = 0;
 
         // Realloc
         this.needsGpuRealloc = false;
@@ -85,32 +83,16 @@ public class CompositeBufferData extends DataPackage {
         return meshHandle;
     }
 
-    public void setMeshHandle(MeshHandle meshHandle) {
-        this.meshHandle = meshHandle;
-    }
-
     public int[] getInstanceAttrSizes() {
         return instanceAttrSizes;
-    }
-
-    public void setInstanceAttrSizes(int[] instanceAttrSizes) {
-        this.instanceAttrSizes = instanceAttrSizes;
     }
 
     public int getFloatsPerInstance() {
         return floatsPerInstance;
     }
 
-    public void setFloatsPerInstance(int floatsPerInstance) {
-        this.floatsPerInstance = floatsPerInstance;
-    }
-
     public int getIndexCount() {
         return indexCount;
-    }
-
-    public void setIndexCount(int indexCount) {
-        this.indexCount = indexCount;
     }
 
     public float[] getInstanceData() {
@@ -143,14 +125,6 @@ public class CompositeBufferData extends DataPackage {
 
     public void setCpuVersion(int cpuVersion) {
         this.cpuVersion = cpuVersion;
-    }
-
-    public int getUploadedVersion() {
-        return uploadedVersion;
-    }
-
-    public void setUploadedVersion(int uploadedVersion) {
-        this.uploadedVersion = uploadedVersion;
     }
 
     public boolean isNeedsGpuRealloc() {

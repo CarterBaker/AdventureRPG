@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Arrays;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.instrument.InstrumentHandle;
 import application.bootstrap.musicpipeline.instrumentmanager.InstrumentManager;
 import application.bootstrap.musicpipeline.sampler.SamplerPcmStruct;
@@ -15,6 +16,7 @@ import application.bootstrap.musicpipeline.song.SongCursorStruct;
 import application.bootstrap.musicpipeline.song.SongData;
 import application.bootstrap.musicpipeline.util.SamplerMixUtility;
 import application.bootstrap.musicpipeline.util.SongFlattenUtility;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.sound.SoundHandle;
 import application.bootstrap.soundpipeline.soundmanager.SoundManager;
 import application.bootstrap.soundpipeline.util.SoundDecodeUtility;
@@ -82,7 +84,7 @@ class RecordingRenderBranch extends BranchPackage {
             return EditorSetting.RECORDER_STATUS_RENDER_EMPTY;
 
         ObjectArrayList<SongCursorStruct> cursors = new ObjectArrayList<>();
-        int count = SongFlattenUtility.flatten(song, EngineSetting.SONG_LANE_ALL, cursors);
+        int count = SongFlattenUtility.flatten(song, MusicSetting.SONG_LANE_ALL, cursors);
         InstrumentHandle[] instruments = new InstrumentHandle[count];
         ObjectArrayList<String> soundNames = new ObjectArrayList<>();
 
@@ -211,7 +213,7 @@ class RecordingRenderBranch extends BranchPackage {
 
                 for (int at = 0; at < frames * channels; at++) {
 
-                    short sample = SoundDecodeUtility.toSample(mixed[at] / EngineSetting.SOUND_SAMPLE_SCALE);
+                    short sample = SoundDecodeUtility.toSample(mixed[at] / SoundSetting.SOUND_SAMPLE_SCALE);
 
                     bytes[at * Short.BYTES] = (byte) sample;
                     bytes[at * Short.BYTES + 1] = (byte) (sample >> Byte.SIZE);

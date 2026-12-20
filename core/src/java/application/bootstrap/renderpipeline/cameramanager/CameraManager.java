@@ -1,9 +1,7 @@
 package application.bootstrap.renderpipeline.cameramanager;
 
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.assets.camera.CameraInstance;
 import engine.root.ManagerPackage;
-import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 
 public class CameraManager extends ManagerPackage {
 
@@ -18,9 +16,6 @@ public class CameraManager extends ManagerPackage {
     // Systems
     private CameraBufferSystem cameraBufferSystem;
 
-    // Cameras
-    private ObjectLinkedOpenHashSet<CameraInstance> cameraInstances;
-
     // Internal \\
 
     @Override
@@ -30,18 +25,11 @@ public class CameraManager extends ManagerPackage {
         this.cameraBufferSystem = create(CameraBufferSystem.class);
 
         // Cameras
-        this.cameraInstances = new ObjectLinkedOpenHashSet<>();
     }
 
     // Buffer \\
 
     public void pushCamera(WindowInstance windowInstance) {
         cameraBufferSystem.pushForWindow(windowInstance);
-    }
-
-    // Accessible \\
-
-    public ObjectLinkedOpenHashSet<CameraInstance> getCameraInstances() {
-        return cameraInstances;
     }
 }

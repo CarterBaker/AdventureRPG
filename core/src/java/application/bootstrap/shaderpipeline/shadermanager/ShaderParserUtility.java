@@ -13,7 +13,8 @@ class ShaderParserUtility extends EngineUtility {
 
     /*
      * Stateless text-parsing helpers for reading and pre-processing GLSL source
-     * files. Handles comment stripping, line conversion, and token extraction.
+     * files. Handles comment stripping, directive stripping, line conversion,
+     * and token extraction.
      */
 
     // File Reading \\
@@ -86,6 +87,14 @@ class ShaderParserUtility extends EngineUtility {
         }
 
         return stringBuilder.toString();
+    }
+
+    static String stripDirectives(String source) {
+
+        String stripped = ShaderSetting.SHADER_GLSL_DIRECTIVE_LINE_PATTERN.matcher(source).replaceAll("");
+
+        return ShaderSetting.SHADER_GLSL_BLANK_RUN_PATTERN.matcher(stripped)
+                .replaceAll(ShaderSetting.SHADER_GLSL_INCLUDE_SEPARATOR).trim();
     }
 
     // Token Parsing \\

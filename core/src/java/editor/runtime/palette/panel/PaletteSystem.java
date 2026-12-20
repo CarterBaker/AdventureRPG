@@ -3,16 +3,16 @@ package editor.runtime.palette.panel;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
 import editor.bootstrap.propertiespipeline.properties.PaletteProvider;
 import editor.bootstrap.propertiespipeline.propertiesmanager.PropertiesManager;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
-import editor.runtime.EditorSetting;
 import editor.runtime.palette.PaletteSetting;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -106,7 +106,7 @@ public class PaletteSystem extends SystemPackage {
 
         if (title != null)
             title.setFontText(activeWindowManager.nameContext(
-                    EditorSetting.TAB_TITLE_PALETTE,
+                    TabSetting.TAB_TITLE_PALETTE,
                     propertiesManager.getPaletteWindow()));
     }
 

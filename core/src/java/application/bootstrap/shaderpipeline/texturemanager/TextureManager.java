@@ -191,6 +191,16 @@ public class TextureManager extends ManagerPackage {
         textureStreamBranch.removeUser(user);
     }
 
+    public void pushTextureStreamViewer(
+            float viewerX,
+            float viewerZ,
+            float velocityX,
+            float velocityZ,
+            float fieldOfViewDegrees,
+            int windowHeight) {
+        textureStreamBranch.pushViewer(viewerX, viewerZ, velocityX, velocityZ, fieldOfViewDegrees, windowHeight);
+    }
+
     public void completeTextureStreaming() {
         textureStreamBranch.completeStreaming();
     }

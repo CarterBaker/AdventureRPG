@@ -21,10 +21,6 @@ public class FurnishingHandle extends HandlePackage {
 
     // Accessible \\
 
-    public FurnishingData getFurnishingData() {
-        return furnishingData;
-    }
-
     public String getFurnishingName() {
         return furnishingData.getFurnishingName();
     }

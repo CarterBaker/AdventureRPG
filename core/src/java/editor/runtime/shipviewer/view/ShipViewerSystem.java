@@ -3,6 +3,7 @@ package editor.runtime.shipviewer.view;
 import application.bootstrap.furnishingpipeline.furnishing.FurnishingSlotStruct;
 import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipDraftStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipLayoutStruct;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipwrightSessionInstance;
@@ -230,9 +231,9 @@ public class ShipViewerSystem extends SystemPackage implements ViewCameraSubject
         if (part.getRole() != VehiclePartRole.HULL)
             return;
 
-        int layers = part.getMaxY() / EngineSetting.SHIP_OCTANT_SUB_VOXELS;
+        int layers = part.getMaxY() / ShipwrightSetting.SHIP_OCTANT_SUB_VOXELS;
 
-        this.deckCount = Math.max(deckCount, (Math.max(1, layers) - 1) / EngineSetting.SHIP_DECK_HEIGHT + 1);
+        this.deckCount = Math.max(deckCount, (Math.max(1, layers) - 1) / ShipwrightSetting.SHIP_DECK_HEIGHT + 1);
     }
 
     // Cutaway \\
@@ -336,7 +337,7 @@ public class ShipViewerSystem extends SystemPackage implements ViewCameraSubject
         if (deck == ShipViewerSetting.DECK_ALL)
             return EditorSetting.ITEM_VIEWER_CUTAWAY_NONE;
 
-        return (deck + 1) * EngineSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE
+        return (deck + 1) * ShipwrightSetting.SHIP_DECK_HEIGHT * GeometrySetting.SUB_BLOCK_SIZE
                 - ShipViewerSetting.CUTAWAY_EPSILON;
     }
 

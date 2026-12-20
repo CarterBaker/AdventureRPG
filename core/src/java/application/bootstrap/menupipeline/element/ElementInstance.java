@@ -1,11 +1,8 @@
 package application.bootstrap.menupipeline.element;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.font.FontInstance;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.LayoutStruct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
 import application.bootstrap.shaderpipeline.sprite.SpriteInstance;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import engine.util.mathematics.matrices.Matrix4;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -13,16 +10,15 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ElementInstance extends InstancePackage {
 
     /*
-     * Runtime instance of a UI element. Holds its computed layout, the hover,
-     * pointed and click state ElementHitSystem sets, runtime overrides for
-     * text, size and click arguments, and the pose applied to animated
-     * elements. A runtime rotation, in degrees counter-clockwise about the
-     * element's pivot, turns it on top of any pose, as a dial's needle turns.
+     * Runtime instance of a UI element. Holds its computed layout, the hover, pointed and click state ElementHitSystem
+     * sets, runtime overrides for text, size and click arguments, and the pose applied to animated elements. A runtime
+     * rotation, in degrees counter-clockwise about the element's pivot, turns it on top of any pose, as a dial's needle
+     * turns.
      */
 
     // Internal
-    private ElementHandle handle;
-    private ElementData data;
+    private ElementHandle handleElementHandle;
+    private ElementData elementData;
     private SpriteInstance spriteInstance;
     private SpriteInstance hoverEnterSpriteInstance;
     private SpriteInstance hoverSpriteInstance;
@@ -30,25 +26,23 @@ public class ElementInstance extends InstancePackage {
     private SpriteInstance clickSpriteInstance;
     private FontInstance fontInstance;
 
-    // Action overrides — on_click
+    // Callbacks
     private String actionClassOverride;
     private String actionMethodOverride;
     private String actionArgOverride;
-
-    // Action overrides — on_drag
     private String onDragClassOverride;
     private String onDragMethodOverride;
     private String onDragArgOverride;
 
     // Layout
-    private LayoutStruct layoutOverride;
-    private DimensionVector2Struct positionOverride;
+    private LayoutStruct overrideLayoutStruct;
+    private DimensionVector2Struct positionOverrideDimensionVector2Struct;
 
     // Text
     private String textOverride;
 
     // Color
-    private MenuColorStruct colorOverride;
+    private MenuColorStruct overrideMenuColorStruct;
 
     // Rotation
     private float rotation;
@@ -59,14 +53,10 @@ public class ElementInstance extends InstancePackage {
     private ObjectArrayList<ElementInstance> hoverStateChildren;
     private ObjectArrayList<ElementInstance> hoverExitStateChildren;
     private ObjectArrayList<ElementInstance> clickStateChildren;
-
-    // Hover state root instances — for master-based state overlays
-    private ElementInstance hoverEnterStateRoot;
-    private ElementInstance hoverStateRoot;
-    private ElementInstance hoverExitStateRoot;
-
-    // Active hover state — set by ElementHitSystem
-    private ElementStateStruct activeHoverState;
+    private ElementInstance hoverEnterStateRootElementInstance;
+    private ElementInstance hoverStateRootElementInstance;
+    private ElementInstance hoverExitStateRootElementInstance;
+    private ElementStateStruct activeHoverElementStateStruct;
 
     // Computed
     private Matrix4 transform;
@@ -96,6 +86,8 @@ public class ElementInstance extends InstancePackage {
     private boolean pointed;
     private boolean clickExpanded;
 
+    // Internal \\
+
     @Override
     protected void create() {
         this.transform = new Matrix4();
@@ -104,7 +96,7 @@ public class ElementInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            ElementHandle handle,
+            ElementHandle elementHandle,
             SpriteInstance spriteInstance,
             SpriteInstance hoverEnterSpriteInstance,
             SpriteInstance hoverSpriteInstance,
@@ -112,22 +104,22 @@ public class ElementInstance extends InstancePackage {
             SpriteInstance clickSpriteInstance,
             FontInstance fontInstance,
             String textOverride,
-            MenuColorStruct colorOverride,
+            MenuColorStruct colorOverrideMenuColorStruct,
             String actionClassOverride,
             String actionMethodOverride,
             String actionArgOverride,
             String onDragClassOverride,
             String onDragMethodOverride,
             String onDragArgOverride,
-            LayoutStruct layoutOverride,
+            LayoutStruct layoutOverrideLayoutStruct,
             ObjectArrayList<ElementInstance> children,
             ObjectArrayList<ElementInstance> hoverEnterStateChildren,
             ObjectArrayList<ElementInstance> hoverStateChildren,
             ObjectArrayList<ElementInstance> hoverExitStateChildren,
             ObjectArrayList<ElementInstance> clickStateChildren) {
 
-        this.handle = handle;
-        this.data = handle.getElementData();
+        this.handleElementHandle = elementHandle;
+        this.elementData = elementHandle.getElementData();
         this.spriteInstance = spriteInstance;
         this.hoverEnterSpriteInstance = hoverEnterSpriteInstance;
         this.hoverSpriteInstance = hoverSpriteInstance;
@@ -135,76 +127,76 @@ public class ElementInstance extends InstancePackage {
         this.clickSpriteInstance = clickSpriteInstance;
         this.fontInstance = fontInstance;
         this.textOverride = textOverride;
-        this.colorOverride = colorOverride;
+        this.overrideMenuColorStruct = colorOverrideMenuColorStruct;
         this.actionClassOverride = actionClassOverride;
         this.actionMethodOverride = actionMethodOverride;
         this.actionArgOverride = actionArgOverride;
         this.onDragClassOverride = onDragClassOverride;
         this.onDragMethodOverride = onDragMethodOverride;
         this.onDragArgOverride = onDragArgOverride;
-        this.layoutOverride = layoutOverride;
+        this.overrideLayoutStruct = layoutOverrideLayoutStruct;
         this.children = children;
         this.hoverEnterStateChildren = hoverEnterStateChildren;
         this.hoverStateChildren = hoverStateChildren;
         this.hoverExitStateChildren = hoverExitStateChildren;
         this.clickStateChildren = clickStateChildren;
-        this.expanded = data.isStartExpanded();
+        this.expanded = elementData.isStartExpanded();
     }
 
     // Active Hover State \\
 
-    public void setActiveHoverState(ElementStateStruct state) {
-        this.activeHoverState = state;
+    public void setActiveHoverState(ElementStateStruct elementStateStruct) {
+        this.activeHoverElementStateStruct = elementStateStruct;
     }
 
     public void clearActiveHoverState() {
-        this.activeHoverState = null;
+        this.activeHoverElementStateStruct = null;
     }
 
     public ElementStateStruct getActiveHoverState() {
-        return activeHoverState;
+        return activeHoverElementStateStruct;
     }
 
     public boolean hasActiveHoverState() {
-        return activeHoverState != null;
+        return activeHoverElementStateStruct != null;
     }
 
     // Hover State Root \\
 
-    public void setHoverEnterStateRoot(ElementInstance root) {
-        this.hoverEnterStateRoot = root;
+    public void setHoverEnterStateRoot(ElementInstance rootElementInstance) {
+        this.hoverEnterStateRootElementInstance = rootElementInstance;
     }
 
     public ElementInstance getHoverEnterStateRoot() {
-        return hoverEnterStateRoot;
+        return hoverEnterStateRootElementInstance;
     }
 
     public boolean hasHoverEnterStateRoot() {
-        return hoverEnterStateRoot != null;
+        return hoverEnterStateRootElementInstance != null;
     }
 
-    public void setHoverStateRoot(ElementInstance root) {
-        this.hoverStateRoot = root;
+    public void setHoverStateRoot(ElementInstance rootElementInstance) {
+        this.hoverStateRootElementInstance = rootElementInstance;
     }
 
     public ElementInstance getHoverStateRoot() {
-        return hoverStateRoot;
+        return hoverStateRootElementInstance;
     }
 
     public boolean hasHoverStateRoot() {
-        return hoverStateRoot != null;
+        return hoverStateRootElementInstance != null;
     }
 
-    public void setHoverExitStateRoot(ElementInstance root) {
-        this.hoverExitStateRoot = root;
+    public void setHoverExitStateRoot(ElementInstance rootElementInstance) {
+        this.hoverExitStateRootElementInstance = rootElementInstance;
     }
 
     public ElementInstance getHoverExitStateRoot() {
-        return hoverExitStateRoot;
+        return hoverExitStateRootElementInstance;
     }
 
     public boolean hasHoverExitStateRoot() {
-        return hoverExitStateRoot != null;
+        return hoverExitStateRootElementInstance != null;
     }
 
     // Runtime Mutation \\
@@ -218,43 +210,45 @@ public class ElementInstance extends InstancePackage {
     }
 
     public void setFontText(String text) {
+
         this.textOverride = text;
+
         if (fontInstance != null)
             fontInstance.setText(text);
     }
 
-    public void setColorOverride(MenuColorStruct color) {
-        this.colorOverride = color;
+    public void setColorOverride(MenuColorStruct menuColorStruct) {
+        this.overrideMenuColorStruct = menuColorStruct;
     }
 
     public void setRotation(float rotation) {
         this.rotation = rotation;
     }
 
-    // Effective Action Accessors \\
+    // Callbacks \\
 
     public String getEffectiveActionClass() {
-        return actionClassOverride != null ? actionClassOverride : data.getActionClass();
+        return actionClassOverride != null ? actionClassOverride : elementData.getActionClass();
     }
 
     public String getEffectiveActionMethod() {
-        return actionMethodOverride != null ? actionMethodOverride : data.getActionMethod();
+        return actionMethodOverride != null ? actionMethodOverride : elementData.getActionMethod();
     }
 
     public String getEffectiveActionArg() {
-        return actionArgOverride != null ? actionArgOverride : data.getActionArg();
+        return actionArgOverride != null ? actionArgOverride : elementData.getActionArg();
     }
 
     public String getEffectiveOnDragClass() {
-        return onDragClassOverride != null ? onDragClassOverride : data.getOnDragClass();
+        return onDragClassOverride != null ? onDragClassOverride : elementData.getOnDragClass();
     }
 
     public String getEffectiveOnDragMethod() {
-        return onDragMethodOverride != null ? onDragMethodOverride : data.getOnDragMethod();
+        return onDragMethodOverride != null ? onDragMethodOverride : elementData.getOnDragMethod();
     }
 
     public String getEffectiveOnDragArg() {
-        return onDragArgOverride != null ? onDragArgOverride : data.getOnDragArg();
+        return onDragArgOverride != null ? onDragArgOverride : elementData.getOnDragArg();
     }
 
     public boolean hasAction() {
@@ -266,7 +260,7 @@ public class ElementInstance extends InstancePackage {
     }
 
     public boolean isHoverable() {
-        return handle.isHoverable() || hasAction() || hasOnDrag();
+        return handleElementHandle.isHoverable() || hasAction() || hasOnDrag();
     }
 
     // Layout \\
@@ -274,29 +268,31 @@ public class ElementInstance extends InstancePackage {
     public void computeTransform(
             float parentLeft, float parentTop,
             float parentW, float parentH,
-            LayoutStruct stateLayout) {
+            LayoutStruct stateLayoutStruct) {
 
-        LayoutStruct layout = stateLayout != null ? stateLayout
-                : layoutOverride != null ? layoutOverride
-                        : data.getLayout();
+        LayoutStruct layoutStruct = stateLayoutStruct != null ? stateLayoutStruct
+                : overrideLayoutStruct != null ? overrideLayoutStruct
+                        : elementData.getLayout();
 
-        DimensionVector2Struct pos = positionOverride != null ? positionOverride : layout.getPosition();
+        DimensionVector2Struct posDimensionVector2Struct =
+                positionOverrideDimensionVector2Struct != null ? positionOverrideDimensionVector2Struct
+                : layoutStruct.getPosition();
 
-        float posX = pos.getX().resolve(parentW);
-        float posY = pos.getY().resolve(parentH);
-        float w = layout.resolveWidth(parentW, parentH);
-        float h = layout.resolveHeight(parentW, parentH);
+        float posX = posDimensionVector2Struct.getX().resolve(parentW);
+        float posY = posDimensionVector2Struct.getY().resolve(parentH);
+        float w = layoutStruct.resolveWidth(parentW, parentH);
+        float h = layoutStruct.resolveHeight(parentW, parentH);
 
-        float anchorX = parentLeft + layout.getAnchor().x * parentW;
-        float anchorY = parentTop + layout.getAnchor().y * parentH;
-        float tx = anchorX + posX - layout.getPivot().x * w;
-        float ty = anchorY + posY - (1f - layout.getPivot().y) * h;
+        float anchorX = parentLeft + layoutStruct.getAnchor().x * parentW;
+        float anchorY = parentTop + layoutStruct.getAnchor().y * parentH;
+        float tx = anchorX + posX - layoutStruct.getPivot().x * w;
+        float ty = anchorY + posY - (1f - layoutStruct.getPivot().y) * h;
 
         this.computedLeft = tx;
         this.computedTop = ty;
         this.computedW = w;
         this.computedH = h;
-        storePivot(layout);
+        storePivot(layoutStruct);
 
         transform.set(w, 0, 0, tx, 0, h, 0, ty, 0, 0, 1, 0, 0, 0, 0, 1);
     }
@@ -308,20 +304,20 @@ public class ElementInstance extends InstancePackage {
     public void computeStackedTransform(
             float left, float top,
             float parentW, float parentH,
-            LayoutStruct stateLayout) {
+            LayoutStruct stateLayoutStruct) {
 
-        LayoutStruct layout = stateLayout != null ? stateLayout
-                : layoutOverride != null ? layoutOverride
-                        : data.getLayout();
+        LayoutStruct layoutStruct = stateLayoutStruct != null ? stateLayoutStruct
+                : overrideLayoutStruct != null ? overrideLayoutStruct
+                        : elementData.getLayout();
 
-        float w = layout.resolveWidth(parentW, parentH);
-        float h = layout.resolveHeight(parentW, parentH);
+        float w = layoutStruct.resolveWidth(parentW, parentH);
+        float h = layoutStruct.resolveHeight(parentW, parentH);
 
         this.computedLeft = left;
         this.computedTop = top;
         this.computedW = w;
         this.computedH = h;
-        storePivot(layout);
+        storePivot(layoutStruct);
 
         transform.set(w, 0, 0, left, 0, h, 0, top, 0, 0, 1, 0, 0, 0, 0, 1);
     }
@@ -332,31 +328,32 @@ public class ElementInstance extends InstancePackage {
 
     public void computeToolbarTransform(float screenW, float screenH) {
 
-        LayoutStruct layout = layoutOverride != null ? layoutOverride : data.getLayout();
+        LayoutStruct layoutStruct = overrideLayoutStruct != null ? overrideLayoutStruct : elementData.getLayout();
 
-        float h = layout.resolveHeight(screenW, screenH);
+        float h = layoutStruct.resolveHeight(screenW, screenH);
         float top = screenH - h;
 
         this.computedLeft = 0f;
         this.computedTop = top;
         this.computedW = screenW;
         this.computedH = h;
-        storePivot(layout);
+        storePivot(layoutStruct);
 
         transform.set(screenW, 0, 0, 0f, 0, h, 0, top, 0, 0, 1, 0, 0, 0, 0, 1);
     }
 
-    // Layout pivot y counts down from the top edge — flipped to a fraction up from the bottom
-    private void storePivot(LayoutStruct layout) {
-        this.computedPivotX = layout.getPivot().x;
-        this.computedPivotY = 1f - layout.getPivot().y;
+    private void storePivot(LayoutStruct layoutStruct) {
+
+        this.computedPivotX = layoutStruct.getPivot().x;
+        this.computedPivotY = 1f - layoutStruct.getPivot().y;
     }
 
     // Pose \\
 
-    public void applyPose(ElementPoseStruct pose) {
-        applyPose(pose.getOffsetX(), pose.getOffsetY(), pose.getScaleX(), pose.getScaleY(),
-                pose.getRotation() + rotation);
+    public void applyPose(ElementPoseStruct elementPoseStruct) {
+        applyPose(elementPoseStruct.getOffsetX(), elementPoseStruct.getOffsetY(), elementPoseStruct.getScaleX(),
+                elementPoseStruct.getScaleY(),
+                elementPoseStruct.getRotation() + rotation);
     }
 
     public void applyRotation() {
@@ -389,23 +386,28 @@ public class ElementInstance extends InstancePackage {
 
     // Child Mutation \\
 
-    public void addChild(ElementInstance child) {
-        children.add(child);
+    public void addChild(ElementInstance childElementInstance) {
+        children.add(childElementInstance);
     }
 
-    public void removeChild(ElementInstance child) {
-        children.remove(child);
+    public void removeChild(ElementInstance childElementInstance) {
+        children.remove(childElementInstance);
     }
 
     public ElementInstance findChildById(String id) {
+
         for (int i = 0; i < children.size(); i++) {
-            ElementInstance child = children.get(i);
-            if (child.getElementData().getId().equals(id))
-                return child;
-            ElementInstance found = child.findChildById(id);
-            if (found != null)
-                return found;
+            ElementInstance childElementInstance = children.get(i);
+
+            if (childElementInstance.getElementData().getId().equals(id))
+                return childElementInstance;
+
+            ElementInstance foundElementInstance = childElementInstance.findChildById(id);
+
+            if (foundElementInstance != null)
+                return foundElementInstance;
         }
+
         return null;
     }
 
@@ -445,14 +447,6 @@ public class ElementInstance extends InstancePackage {
         this.contentH = h;
     }
 
-    public float getContentW() {
-        return contentW;
-    }
-
-    public float getContentH() {
-        return contentH;
-    }
-
     // Click-State Content Size \\
 
     public void setClickStateContentH(float h) {
@@ -465,27 +459,23 @@ public class ElementInstance extends InstancePackage {
 
     // Position Override \\
 
-    public void setPositionOverride(DimensionVector2Struct pos) {
-        this.positionOverride = pos;
-    }
-
-    public void clearPositionOverride() {
-        this.positionOverride = null;
+    public void setPositionOverride(DimensionVector2Struct posDimensionVector2Struct) {
+        this.positionOverrideDimensionVector2Struct = posDimensionVector2Struct;
     }
 
     // Size Override \\
 
-    public void setSizeOverride(DimensionVector2Struct size) {
+    public void setSizeOverride(DimensionVector2Struct sizeDimensionVector2Struct) {
 
-        LayoutStruct base = layoutOverride != null ? layoutOverride : data.getLayout();
-        this.layoutOverride = LayoutStruct.merge(base, new LayoutStruct(null, null, null, size, null, null, 0f));
+        LayoutStruct baseLayoutStruct = overrideLayoutStruct != null ? overrideLayoutStruct : elementData.getLayout();
+
+        this.overrideLayoutStruct =
+                LayoutStruct
+                .merge(baseLayoutStruct,
+                new LayoutStruct(null, null, null, sizeDimensionVector2Struct, null, null, 0f));
     }
 
     // Expansion \\
-
-    public void toggleExpanded() {
-        this.expanded = !expanded;
-    }
 
     public boolean isExpanded() {
         return expanded;
@@ -520,7 +510,7 @@ public class ElementInstance extends InstancePackage {
     }
 
     public boolean hasClickState() {
-        return handle.hasClickState();
+        return handleElementHandle.hasClickState();
     }
 
     public boolean hasClickStateChildren() {
@@ -574,11 +564,11 @@ public class ElementInstance extends InstancePackage {
     // Accessible \\
 
     public ElementHandle getHandle() {
-        return handle;
+        return handleElementHandle;
     }
 
     public ElementData getElementData() {
-        return data;
+        return elementData;
     }
 
     public SpriteInstance getSpriteInstance() {
@@ -593,20 +583,17 @@ public class ElementInstance extends InstancePackage {
         return fontInstance;
     }
 
-    // The font size this element draws its text at, at full size, when it stands the given height
     public float resolveFontSize(float height) {
-        return Math.max(1f, data.getFontSize().resolve(height));
+        return Math.max(1f, elementData.getFontSize().resolve(height));
     }
 
-    // The width this element's text takes whole at the font size given, its fit padding included; zero for an element
-    // without text
     public float resolveTextWidth(float fontSize) {
 
         if (fontInstance == null || fontInstance.getWholeTextWidth() <= 0f)
             return 0f;
 
         return fontInstance.getWholeTextWidth() * fontSize / fontInstance.getHandle().getRasterPixelSize()
-                + EngineSetting.FONT_FIT_PADDING_X_PIXELS * 2f;
+                + MenuSetting.FONT_FIT_PADDING_X_PIXELS * MenuSetting.FONT_FIT_PADDED_SIDES;
     }
 
     public ObjectArrayList<ElementInstance> getChildren() {
@@ -614,7 +601,7 @@ public class ElementInstance extends InstancePackage {
     }
 
     public LayoutStruct getLayoutOverride() {
-        return layoutOverride;
+        return overrideLayoutStruct;
     }
 
     public Matrix4 getTransform() {
@@ -637,7 +624,6 @@ public class ElementInstance extends InstancePackage {
         return computedH;
     }
 
-    // True when the point, in the hover mouse's space, lies within the element's computed bounds
     public boolean containsPoint(float x, float y) {
         return x >= computedLeft && x <= computedLeft + computedW && y >= computedTop && y <= computedTop + computedH;
     }
@@ -659,10 +645,10 @@ public class ElementInstance extends InstancePackage {
     }
 
     public String getText() {
-        return textOverride != null ? textOverride : data.getText();
+        return textOverride != null ? textOverride : elementData.getText();
     }
 
     public MenuColorStruct getColor() {
-        return colorOverride != null ? colorOverride : data.getColor();
+        return overrideMenuColorStruct != null ? overrideMenuColorStruct : elementData.getColor();
     }
 }

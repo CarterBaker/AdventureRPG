@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.GeometrySetting;
 import application.bootstrap.oceanpipeline.tidemanager.TideManager;
 import application.bootstrap.physicspipeline.PhysicsSetting;
 import application.bootstrap.physicspipeline.util.SubBlockSampleUtility;
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import application.bootstrap.vehiclepipeline.util.VehicleSpaceUtility;
 import application.bootstrap.vehiclepipeline.util.VehicleVerletUtility;
 import application.bootstrap.vehiclepipeline.vehicle.VehicleHandle;
@@ -24,23 +25,17 @@ import engine.util.mathematics.vectors.Vector3;
 class VehicleMooringBranch extends BranchPackage {
 
     /*
-     * Anchoring, and the pose a vehicle enters the world in. Every anchor
-     * pays out cable on its own once the anchors are let go, sinking under
-     * its own weight until it bites the bottom or its cable runs out, so in
-     * water deeper than its reach it only hangs; one that bites lets out a
-     * little more, as a scope of cable, and holds there. Weighing hauls
-     * every cable in until each anchor hangs at its cathead again, and the
-     * capstan turns with the cable as it runs. Each cable is a chain of
-     * points from its hawse to its anchor, stepped as a Verlet rope in the
-     * vehicle's model frame under gravity, kept to its length and out of the
-     * ground, so it hangs, swings and lies as a chain does. An anchor that
-     * holds pulls the hawse back whenever the hull drifts farther than its
-     * cable, and drags against the hull's drift and swing as much as its
-     * share of the anchors that hold, so a hull at anchor stays where it lies
-     * yet still floats, rolls and heaves with the sea. A vehicle enters the
-     * world level, its bow on the heading given and its design waterline on
-     * the still water under it, or where it was put when there is no water
-     * there, every anchor already lying on the bottom where it can reach it.
+     * Anchoring, and the pose a vehicle enters the world in. Every anchor pays out cable on its own once the anchors
+     * are let go, sinking under its own weight until it bites the bottom or its cable runs out, so in water deeper than
+     * its reach it only hangs; one that bites lets out a little more, as a scope of cable, and holds there. Weighing
+     * hauls every cable in until each anchor hangs at its cathead again, and the capstan turns with the cable as it
+     * runs. Each cable is a chain of points from its hawse to its anchor, stepped as a Verlet rope in the vehicle's
+     * model frame under gravity, kept to its length and out of the ground, so it hangs, swings and lies as a chain
+     * does. An anchor that holds pulls the hawse back whenever the hull drifts farther than its cable, and drags
+     * against the hull's drift and swing as much as its share of the anchors that hold, so a hull at anchor stays where
+     * it lies yet still floats, rolls and heaves with the sea. A vehicle enters the world level, its bow on the heading
+     * given and its design waterline on the still water under it, or where it was put when there is no water there,
+     * every anchor already lying on the bottom where it can reach it.
      */
 
     // Internal
@@ -54,7 +49,7 @@ class VehicleMooringBranch extends BranchPackage {
     private Vector3 pointScratch;
     private Vector3 gravityScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -68,6 +63,7 @@ class VehicleMooringBranch extends BranchPackage {
 
     @Override
     protected void get() {
+
         this.worldStreamManager = get(WorldStreamManager.class);
         this.blockManager = get(BlockManager.class);
         this.tideManager = get(TideManager.class);
@@ -75,68 +71,62 @@ class VehicleMooringBranch extends BranchPackage {
 
     // Anchor \\
 
-    void dropAnchor(VehicleInstance vehicle) {
-        vehicle.setAnchored(true);
+    void dropAnchor(VehicleInstance vehicleInstance) {
+        vehicleInstance.setAnchored(true);
     }
 
-    void weighAnchor(VehicleInstance vehicle) {
-        vehicle.setAnchored(false);
+    void weighAnchor(VehicleInstance vehicleInstance) {
+        vehicleInstance.setAnchored(false);
     }
 
     // Settle \\
 
-    // Every anchor laid at once where it would come to rest: let go, on the bottom straight under its hawse with a
-    // scope of cable out where its cable reaches it, else hanging at the full length of its cable; aboard, at its
-    // cathead
-    void settleAnchors(VehicleInstance vehicle) {
+    void settleAnchors(VehicleInstance vehicleInstance) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         float reach = vehicleHandle.getHandling().getAnchorReach();
 
         for (int anchorIndex = 0; anchorIndex < vehicleHandle.getAnchorCount(); anchorIndex++) {
 
             resolveHawse(vehicleHandle.getAnchor(anchorIndex), hawseScratch);
 
-            float depth = vehicle.isAnchored() ? findBottom(vehicle, hawseScratch, reach) : 0f;
-            float payout = !vehicle.isAnchored() ? 0f
-                    : depth > 0f ? Math.min(reach, depth * EngineSetting.VEHICLE_ANCHOR_SCOPE) : reach;
+            float depth = vehicleInstance.isAnchored() ? findBottom(vehicleInstance, hawseScratch, reach) : 0f;
+            float payout = !vehicleInstance.isAnchored() ? 0f
+                    : depth > 0f ? Math.min(reach, depth * VehicleSetting.VEHICLE_ANCHOR_SCOPE) : reach;
             float hang = depth > 0f ? depth : payout;
 
-            vehicle.setAnchorPayout(anchorIndex, payout);
+            vehicleInstance.setAnchorPayout(anchorIndex, payout);
 
             if (depth > 0f)
-                holdAt(vehicle, anchorIndex, hawseScratch.x, hawseScratch.y - depth, hawseScratch.z);
+                holdAt(vehicleInstance, anchorIndex, hawseScratch.x, hawseScratch.y - depth, hawseScratch.z);
 
-            layCable(vehicle, anchorIndex, hawseScratch, hang);
+            layCable(vehicleInstance, anchorIndex, hawseScratch, hang);
         }
     }
 
-    // How far below a model point the bottom lies within a reach, straight down in the world; zero when it lies
-    // deeper
-    private float findBottom(VehicleInstance vehicle, Vector3 hawse, float reach) {
+    private float findBottom(VehicleInstance vehicleInstance, Vector3 hawse, float reach) {
 
         float step = GeometrySetting.SUB_BLOCK_SIZE;
 
         for (float drop = step; drop <= reach; drop += step) {
 
-            VehicleSpaceUtility.modelToOffset(vehicle, hawse.x, hawse.y, hawse.z, offsetScratch);
+            VehicleSpaceUtility.modelToOffset(vehicleInstance, hawse.x, hawse.y, hawse.z, offsetScratch);
             offsetScratch.y -= drop;
 
-            if (isGround(vehicle, offsetScratch))
+            if (isGround(vehicleInstance, offsetScratch))
                 return drop;
         }
 
         return 0f;
     }
 
-    // A cable laid straight down in the world from its hawse by a length, every point at rest
-    private void layCable(VehicleInstance vehicle, int anchorIndex, Vector3 hawse, float length) {
+    private void layCable(VehicleInstance vehicleInstance, int anchorIndex, Vector3 hawse, float length) {
 
-        float[] points = vehicle.getCablePoints();
-        float[] previous = vehicle.getCablePrevious();
-        int count = EngineSetting.VEHICLE_CABLE_POINTS;
+        float[] points = vehicleInstance.getCablePoints();
+        float[] previous = vehicleInstance.getCablePrevious();
+        int count = VehicleSetting.VEHICLE_CABLE_POINTS;
 
-        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -1f, 0f, gravityScratch);
+        VehicleSpaceUtility.toModelDirection(vehicleInstance, 0f, -1f, 0f, gravityScratch);
 
         for (int i = 0; i < count; i++) {
 
@@ -145,85 +135,80 @@ class VehicleMooringBranch extends BranchPackage {
 
             points[base] = hawse.x + gravityScratch.x * along;
             points[base + 1] = hawse.y + gravityScratch.y * along;
-            points[base + 2] = hawse.z + gravityScratch.z * along;
+            points[base + EngineSetting.AXIS_Z] = hawse.z + gravityScratch.z * along;
             previous[base] = points[base];
             previous[base + 1] = points[base + 1];
-            previous[base + 2] = points[base + 2];
+            previous[base + EngineSetting.AXIS_Z] = points[base + EngineSetting.AXIS_Z];
         }
     }
 
     // Step \\
 
-    // Every anchor's cable paid out toward the bottom or hauled in, breaking out of the bottom as the anchors are
-    // weighed, the capstan turned by the cable that ran over it, and every cable stepped as a rope
-    void stepAnchors(VehicleInstance vehicle, float timeStep) {
+    void stepAnchors(VehicleInstance vehicleInstance, float timeStep) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         float reach = vehicleHandle.getHandling().getAnchorReach();
         float ran = 0f;
 
-        VehicleSpaceUtility.toModelDirection(vehicle, 0f, -PhysicsSetting.GRAVITY_FORCE * timeStep * timeStep, 0f,
+        VehicleSpaceUtility.toModelDirection(vehicleInstance, 0f, -PhysicsSetting.GRAVITY_FORCE * timeStep * timeStep,
+                0f,
                 gravityScratch);
 
         for (int anchorIndex = 0; anchorIndex < vehicleHandle.getAnchorCount(); anchorIndex++) {
 
             resolveHawse(vehicleHandle.getAnchor(anchorIndex), hawseScratch);
 
-            if (!vehicle.isAnchored() && vehicle.isAnchorHolding(anchorIndex))
-                vehicle.setAnchorHolding(anchorIndex, false, 0L, 0f, 0f, 0f);
+            if (!vehicleInstance.isAnchored() && vehicleInstance.isAnchorHolding(anchorIndex))
+                vehicleInstance.setAnchorHolding(anchorIndex, false, 0L, 0f, 0f, 0f);
 
-            float payout = vehicle.getAnchorPayout(anchorIndex);
-            float target = resolvePayoutTarget(vehicle, anchorIndex, reach);
-            float rate = target > payout ? EngineSetting.VEHICLE_ANCHOR_PAYOUT_RATE
-                    : EngineSetting.VEHICLE_ANCHOR_HAUL_RATE;
-            float next = payout + clamp(target - payout, -rate * timeStep, rate * timeStep);
+            float payout = vehicleInstance.getAnchorPayout(anchorIndex);
+            float target = resolvePayoutTarget(vehicleInstance, anchorIndex, reach);
+            float rate = target > payout ? VehicleSetting.VEHICLE_ANCHOR_PAYOUT_RATE
+                    : VehicleSetting.VEHICLE_ANCHOR_HAUL_RATE;
+            float next = payout + Math.clamp(target - payout, -rate * timeStep, rate * timeStep);
 
             ran += Math.abs(next - payout);
-            vehicle.setAnchorPayout(anchorIndex, next);
-            stepCable(vehicle, anchorIndex, hawseScratch, next);
+            vehicleInstance.setAnchorPayout(anchorIndex, next);
+            stepCable(vehicleInstance, anchorIndex, hawseScratch, next);
 
-            if (vehicle.isAnchored() && !vehicle.isAnchorHolding(anchorIndex) && next > 0f)
-                biteBottom(vehicle, anchorIndex);
+            if (vehicleInstance.isAnchored() && !vehicleInstance.isAnchorHolding(anchorIndex) && next > 0f)
+                biteBottom(vehicleInstance, anchorIndex);
         }
 
-        vehicle.setCapstanTurn((vehicle.getCapstanTurn()
-                + ran * EngineSetting.VEHICLE_CAPSTAN_TURNS_PER_BLOCK * (vehicle.isAnchored() ? 1f : -1f))
-                % EngineSetting.VEHICLE_FULL_TURN);
+        vehicleInstance.setCapstanTurn((vehicleInstance.getCapstanTurn()
+                + ran * VehicleSetting.VEHICLE_CAPSTAN_TURNS_PER_BLOCK * (vehicleInstance.isAnchored() ? 1f : -1f))
+                % VehicleSetting.VEHICLE_FULL_TURN);
     }
 
-    // How much cable an anchor is paid out to: none while the anchors are aboard, a scope of the depth from its
-    // hawse down to its hold while it holds, so a hull drifting off it soon draws its cable taut, else all it has
-    private float resolvePayoutTarget(VehicleInstance vehicle, int anchorIndex, float reach) {
+    private float resolvePayoutTarget(VehicleInstance vehicleInstance, int anchorIndex, float reach) {
 
-        if (!vehicle.isAnchored())
+        if (!vehicleInstance.isAnchored())
             return 0f;
 
-        if (!vehicle.isAnchorHolding(anchorIndex))
+        if (!vehicleInstance.isAnchorHolding(anchorIndex))
             return reach;
 
-        VehicleSpaceUtility.modelToOffset(vehicle, hawseScratch.x, hawseScratch.y, hawseScratch.z, offsetScratch);
+        VehicleSpaceUtility.modelToOffset(vehicleInstance, hawseScratch.x, hawseScratch.y, hawseScratch.z,
+                offsetScratch);
 
-        float depth = vehicle.getWorldPositionStruct().getPosition().y + offsetScratch.y
-                - vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y);
+        float depth = vehicleInstance.getWorldPositionStruct().getPosition().y + offsetScratch.y
+                - vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y);
 
-        return clamp(depth * EngineSetting.VEHICLE_ANCHOR_SCOPE, 0f, reach);
+        return Math.clamp(depth * VehicleSetting.VEHICLE_ANCHOR_SCOPE, 0f, reach);
     }
 
-    // One cable stepped as a Verlet rope from its hawse: every free point carried on by its last motion, damped,
-    // and pulled down; then held to its length link by link, its hawse fixed and its anchor fixed where it holds;
-    // then kept out of the ground
-    private void stepCable(VehicleInstance vehicle, int anchorIndex, Vector3 hawse, float payout) {
+    private void stepCable(VehicleInstance vehicleInstance, int anchorIndex, Vector3 hawse, float payout) {
 
-        float[] points = vehicle.getCablePoints();
-        float[] previous = vehicle.getCablePrevious();
-        int count = EngineSetting.VEHICLE_CABLE_POINTS;
+        float[] points = vehicleInstance.getCablePoints();
+        float[] previous = vehicleInstance.getCablePrevious();
+        int count = VehicleSetting.VEHICLE_CABLE_POINTS;
         int first = anchorIndex * count * EngineSetting.AXIS_COUNT;
         int last = first + (count - 1) * EngineSetting.AXIS_COUNT;
-        boolean holding = vehicle.isAnchorHolding(anchorIndex);
+        boolean holding = vehicleInstance.isAnchorHolding(anchorIndex);
         float link = payout / (count - 1);
 
         if (payout <= 0f) {
-            layCable(vehicle, anchorIndex, hawse, 0f);
+            layCable(vehicleInstance, anchorIndex, hawse, 0f);
             return;
         }
 
@@ -233,15 +218,15 @@ class VehicleMooringBranch extends BranchPackage {
                 float point = points[base + axis];
                 float pull = axis == 0 ? gravityScratch.x : axis == 1 ? gravityScratch.y : gravityScratch.z;
 
-                points[base + axis] = point + (point - previous[base + axis]) * EngineSetting.VEHICLE_CABLE_DAMPING
+                points[base + axis] = point + (point - previous[base + axis]) * VehicleSetting.VEHICLE_CABLE_DAMPING
                         + pull;
                 previous[base + axis] = point;
             }
 
         if (holding)
-            resolveHoldModel(vehicle, anchorIndex, pointScratch);
+            resolveHoldModel(vehicleInstance, anchorIndex, pointScratch);
 
-        for (int iteration = 0; iteration < EngineSetting.VEHICLE_ROPE_ITERATIONS; iteration++) {
+        for (int iteration = 0; iteration < VehicleSetting.VEHICLE_ROPE_ITERATIONS; iteration++) {
 
             setPoint(points, first, hawse.x, hawse.y, hawse.z);
 
@@ -254,167 +239,159 @@ class VehicleMooringBranch extends BranchPackage {
         }
 
         for (int base = first + EngineSetting.AXIS_COUNT; base <= last; base += EngineSetting.AXIS_COUNT)
-            keepAboveGround(vehicle, points, previous, base);
+            keepAboveGround(vehicleInstance, points, previous, base);
     }
 
-    // A point that has sunk into the ground put back where it stood a step before
-    private void keepAboveGround(VehicleInstance vehicle, float[] points, float[] previous, int base) {
+    private void keepAboveGround(VehicleInstance vehicleInstance, float[] points, float[] previous, int base) {
 
-        VehicleSpaceUtility.modelToOffset(vehicle, points[base], points[base + 1], points[base + 2], offsetScratch);
+        VehicleSpaceUtility.modelToOffset(vehicleInstance, points[base], points[base + 1],
+                points[base + EngineSetting.AXIS_Z], offsetScratch);
 
-        if (!isGround(vehicle, offsetScratch))
+        if (!isGround(vehicleInstance, offsetScratch))
             return;
 
         points[base] = previous[base];
         points[base + 1] = previous[base + 1];
-        points[base + 2] = previous[base + 2];
+        points[base + EngineSetting.AXIS_Z] = previous[base + EngineSetting.AXIS_Z];
     }
 
-    // An anchor whose crown has reached the bottom takes hold there
-    private void biteBottom(VehicleInstance vehicle, int anchorIndex) {
+    private void biteBottom(VehicleInstance vehicleInstance, int anchorIndex) {
 
-        float[] points = vehicle.getCablePoints();
-        int last = (anchorIndex * EngineSetting.VEHICLE_CABLE_POINTS + EngineSetting.VEHICLE_CABLE_POINTS - 1)
+        float[] points = vehicleInstance.getCablePoints();
+        int last = (anchorIndex * VehicleSetting.VEHICLE_CABLE_POINTS + VehicleSetting.VEHICLE_CABLE_POINTS - 1)
                 * EngineSetting.AXIS_COUNT;
 
-        VehicleSpaceUtility.modelToOffset(vehicle, points[last], points[last + 1], points[last + 2], offsetScratch);
-        offsetScratch.y -= EngineSetting.VEHICLE_ANCHOR_BITE;
+        VehicleSpaceUtility.modelToOffset(vehicleInstance, points[last], points[last + 1],
+                points[last + EngineSetting.AXIS_Z], offsetScratch);
+        offsetScratch.y -= VehicleSetting.VEHICLE_ANCHOR_BITE;
 
-        if (!isGround(vehicle, offsetScratch))
+        if (!isGround(vehicleInstance, offsetScratch))
             return;
 
-        offsetScratch.y += EngineSetting.VEHICLE_ANCHOR_BITE;
-        holdAtOffset(vehicle, anchorIndex, offsetScratch);
+        offsetScratch.y += VehicleSetting.VEHICLE_ANCHOR_BITE;
+        holdAtOffset(vehicleInstance, anchorIndex, offsetScratch);
     }
 
     // Forces \\
 
-    // Every anchor that holds pulls its hawse back once the hull has drifted farther from it than its cable, and
-    // the anchors drag against the hull's drift and swing as much as their share that holds
-    void applyForces(VehicleInstance vehicle) {
+    void applyForces(VehicleInstance vehicleInstance) {
 
-        VehicleHandle vehicleHandle = vehicle.getVehicleHandle();
+        VehicleHandle vehicleHandle = vehicleInstance.getVehicleHandle();
         int anchorCount = vehicleHandle.getAnchorCount();
 
         if (anchorCount == 0)
             return;
 
-        VehicleHullStruct hull = vehicleHandle.getHull();
-        float share = hull.getMass() / anchorCount;
+        VehicleHullStruct vehicleHullStruct = vehicleHandle.getHull();
+        float share = vehicleHullStruct.getMass() / anchorCount;
         int holding = 0;
 
         for (int anchorIndex = 0; anchorIndex < anchorCount; anchorIndex++) {
 
-            if (!vehicle.isAnchorHolding(anchorIndex))
+            if (!vehicleInstance.isAnchorHolding(anchorIndex))
                 continue;
 
             holding++;
-            pullHawse(vehicle, anchorIndex, share);
+            pullHawse(vehicleInstance, anchorIndex, share);
         }
 
         if (holding == 0)
             return;
 
         float hold = vehicleHandle.getHandling().getAnchorHold() * holding / anchorCount;
-        Vector3 velocity = vehicle.getVelocity();
-        Vector3 spin = vehicle.getAngularVelocity();
-        float drift = hold * hull.getMass();
+        Vector3 velocity = vehicleInstance.getVelocity();
+        Vector3 spin = vehicleInstance.getAngularVelocity();
+        float drift = hold * vehicleHullStruct.getMass();
 
-        vehicle.applyForce(-velocity.x * drift, 0f, -velocity.z * drift, 0f, 0f, 0f);
-        vehicle.getTorque().add(0f, -spin.y * hold * hull.getInertia().y, 0f);
+        vehicleInstance.applyForce(-velocity.x * drift, 0f, -velocity.z * drift, 0f, 0f, 0f);
+        vehicleInstance.getTorque().add(0f, -spin.y * hold * vehicleHullStruct.getInertia().y, 0f);
     }
 
-    // A taut cable's pull on its hawse: a spring by how far the hawse lies past the cable's length, damped while it
-    // pulls away
-    private void pullHawse(VehicleInstance vehicle, int anchorIndex, float share) {
+    private void pullHawse(VehicleInstance vehicleInstance, int anchorIndex, float share) {
 
-        resolveHawse(vehicle.getVehicleHandle().getAnchor(anchorIndex), hawseScratch);
-        VehicleSpaceUtility.modelToOffset(vehicle, hawseScratch.x, hawseScratch.y, hawseScratch.z, offsetScratch);
+        resolveHawse(vehicleInstance.getVehicleHandle().getAnchor(anchorIndex), hawseScratch);
+        VehicleSpaceUtility.modelToOffset(vehicleInstance, hawseScratch.x, hawseScratch.y, hawseScratch.z,
+                offsetScratch);
         VehicleSpaceUtility.toOffset(
-                vehicle,
-                vehicle.getHoldChunk(anchorIndex),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_X),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_Z),
+                vehicleInstance,
+                vehicleInstance.getHoldChunk(anchorIndex),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_X),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_Z),
                 pointScratch).subtract(offsetScratch);
 
         float length = pointScratch.length();
-        float stretch = length - vehicle.getAnchorPayout(anchorIndex);
+        float stretch = length - vehicleInstance.getAnchorPayout(anchorIndex);
 
         if (stretch <= 0f || length < EngineSetting.DIVISION_EPSILON)
             return;
 
         pointScratch.multiply(1f / length);
 
-        Vector3 velocity = vehicle.getVelocity();
-        Vector3 spin = vehicle.getAngularVelocity();
+        Vector3 velocity = vehicleInstance.getVelocity();
+        Vector3 spin = vehicleInstance.getAngularVelocity();
         float pointX = velocity.x + spin.y * offsetScratch.z - spin.z * offsetScratch.y;
         float pointY = velocity.y + spin.z * offsetScratch.x - spin.x * offsetScratch.z;
         float pointZ = velocity.z + spin.x * offsetScratch.y - spin.y * offsetScratch.x;
         float away = -(pointX * pointScratch.x + pointY * pointScratch.y + pointZ * pointScratch.z);
-        float pull = share * (EngineSetting.VEHICLE_ANCHOR_CABLE_STIFFNESS * stretch
-                + EngineSetting.VEHICLE_ANCHOR_CABLE_DAMPING * Math.max(away, 0f));
+        float pull = share * (VehicleSetting.VEHICLE_ANCHOR_CABLE_STIFFNESS * stretch
+                + VehicleSetting.VEHICLE_ANCHOR_CABLE_DAMPING * Math.max(away, 0f));
 
-        vehicle.applyForce(
+        vehicleInstance.applyForce(
                 pointScratch.x * pull, pointScratch.y * pull, pointScratch.z * pull,
                 offsetScratch.x, offsetScratch.y, offsetScratch.z);
     }
 
     // Hold \\
 
-    // The hawse an anchor's cable runs from, the top of the anchor's shank at its cathead, in model blocks
-    static Vector3 resolveHawse(VehiclePartStruct anchor, Vector3 out) {
+    static Vector3 resolveHawse(VehiclePartStruct anchorVehiclePartStruct, Vector3 out) {
 
         float scale = 1f / EngineSetting.SUB_VOXEL_RESOLUTION;
 
         return out.set(
-                (anchor.getMinX() + anchor.getMaxX()) * 0.5f * scale,
-                anchor.getMaxY() * scale,
-                (anchor.getMinZ() + anchor.getMaxZ()) * 0.5f * scale);
+                (anchorVehiclePartStruct.getMinX() + anchorVehiclePartStruct.getMaxX()) * EngineSetting.HALF * scale,
+                anchorVehiclePartStruct.getMaxY() * scale,
+                (anchorVehiclePartStruct.getMinZ() + anchorVehiclePartStruct.getMaxZ()) * EngineSetting.HALF * scale);
     }
 
-    // The point an anchor holds at, in model blocks
-    private Vector3 resolveHoldModel(VehicleInstance vehicle, int anchorIndex, Vector3 out) {
+    private Vector3 resolveHoldModel(VehicleInstance vehicleInstance, int anchorIndex, Vector3 out) {
         return VehicleSpaceUtility.toModel(
-                vehicle,
-                vehicle.getHoldChunk(anchorIndex),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_X),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y),
-                vehicle.getHoldPoint(anchorIndex, EngineSetting.AXIS_Z),
+                vehicleInstance,
+                vehicleInstance.getHoldChunk(anchorIndex),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_X),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_Y),
+                vehicleInstance.getHoldPoint(anchorIndex, EngineSetting.AXIS_Z),
                 out);
     }
 
-    // An anchor holding at a model point
-    private void holdAt(VehicleInstance vehicle, int anchorIndex, float x, float y, float z) {
-        holdAtOffset(vehicle, anchorIndex, VehicleSpaceUtility.modelToOffset(vehicle, x, y, z, offsetScratch));
+    private void holdAt(VehicleInstance vehicleInstance, int anchorIndex, float x, float y, float z) {
+        holdAtOffset(vehicleInstance, anchorIndex,
+                VehicleSpaceUtility.modelToOffset(vehicleInstance, x, y, z, offsetScratch));
     }
 
-    // An anchor holding at an offset from the vehicle's centre of mass, kept as the chunk it lies in and a point
-    // local to it, so it stays where it bit however far the hull swings
-    private void holdAtOffset(VehicleInstance vehicle, int anchorIndex, Vector3 offset) {
+    private void holdAtOffset(VehicleInstance vehicleInstance, int anchorIndex, Vector3 offset) {
 
-        Vector3 position = vehicle.getWorldPositionStruct().getPosition();
+        Vector3 position = vehicleInstance.getWorldPositionStruct().getPosition();
         float x = position.x + offset.x;
         float z = position.z + offset.z;
 
-        vehicle.setAnchorHolding(
+        vehicleInstance.setAnchorHolding(
                 anchorIndex,
                 true,
-                VehicleSpaceUtility.toChunkCoordinate(vehicle, x, z),
+                VehicleSpaceUtility.toChunkCoordinate(vehicleInstance, x, z),
                 VehicleSpaceUtility.toChunkLocal(x),
                 position.y + offset.y,
                 VehicleSpaceUtility.toChunkLocal(z));
     }
 
-    // True when an offset from the vehicle's centre of mass lies in solid ground
-    private boolean isGround(VehicleInstance vehicle, Vector3 offset) {
+    private boolean isGround(VehicleInstance vehicleInstance, Vector3 offset) {
 
-        Vector3 position = vehicle.getWorldPositionStruct().getPosition();
+        Vector3 position = vehicleInstance.getWorldPositionStruct().getPosition();
 
         return SubBlockSampleUtility.isSolid(
                 worldStreamManager,
                 blockManager,
-                vehicle.getWorldPositionStruct().getChunkCoordinate(),
+                vehicleInstance.getWorldPositionStruct().getChunkCoordinate(),
                 SubBlockSampleUtility.toSub(position.x + offset.x),
                 SubBlockSampleUtility.toSub(position.y + offset.y),
                 SubBlockSampleUtility.toSub(position.z + offset.z));
@@ -422,58 +399,53 @@ class VehicleMooringBranch extends BranchPackage {
 
     // Pose \\
 
-    // Level, bow on the heading given — a turn about the world's up axis taking the model's x onto the heading
     Quaternion resolveLevelOrientation(float heading, Quaternion out) {
-        return out.setFromAxisAngle(0f, 1f, 0f, heading - (float) Math.PI * 0.5f);
+        return out.setFromAxisAngle(0f, 1f, 0f, heading - EngineSetting.QUARTER_TURN_RADIANS);
     }
 
-    // The centre-of-mass height that puts a level hull's design waterline on the still water under its centre,
-    // or leaves it where it stands when there is no water there
-    float resolveRestHeight(VehicleInstance vehicle) {
+    float resolveRestHeight(VehicleInstance vehicleInstance) {
 
-        VehicleHullStruct hull = vehicle.getVehicleHandle().getHull();
-        float surface = sampleStillSurface(vehicle.getWorldPositionStruct());
+        VehicleHullStruct vehicleHullStruct = vehicleInstance.getVehicleHandle().getHull();
+        float surface = sampleStillSurface(vehicleInstance.getWorldPositionStruct());
 
         if (Float.isNaN(surface))
-            return vehicle.getWorldPositionStruct().getPosition().y;
+            return vehicleInstance.getWorldPositionStruct().getPosition().y;
 
-        vehicle.getOrientation().transform(offsetScratch.set(hull.getCenterOfMass()));
+        vehicleInstance.getOrientation().transform(offsetScratch.set(vehicleHullStruct.getCenterOfMass()));
 
-        return surface - hull.getDraft() + offsetScratch.y;
+        return surface - vehicleHullStruct.getDraft() + offsetScratch.y;
     }
 
-    // The resting surface of the water under a point: the still tide over the sea, the fill level of any other
-    private float sampleStillSurface(WorldPositionStruct point) {
+    private float sampleStillSurface(WorldPositionStruct pointWorldPositionStruct) {
 
-        ChunkInstance chunk = worldStreamManager.getChunkInstance(point.getChunkCoordinate());
+        ChunkInstance chunkInstance =
+                worldStreamManager.getChunkInstance(pointWorldPositionStruct.getChunkCoordinate());
 
-        if (chunk == null)
+        if (chunkInstance == null)
             return WorldSetting.LIQUID_NO_SURFACE;
 
-        Vector3 position = point.getPosition();
+        Vector3 position = pointWorldPositionStruct.getPosition();
         int blockX = Math.floorMod((int) Math.floor(position.x), EngineSetting.CHUNK_SIZE);
         int blockZ = Math.floorMod((int) Math.floor(position.z), EngineSetting.CHUNK_SIZE);
         float tide = tideManager.getSurfaceHeightBlocks();
-        int waterY = LiquidColumnUtility.findWaterY(chunk, blockManager, blockX, (int) Math.floor(tide), blockZ, tide);
+        int waterY = LiquidColumnUtility.findWaterY(chunkInstance, blockManager, blockX, (int) Math.floor(tide), blockZ,
+                tide);
 
         if (waterY == EngineSetting.INDEX_NOT_FOUND)
             return WorldSetting.LIQUID_NO_SURFACE;
 
-        if (LiquidColumnUtility.isTidal(chunk, blockX, waterY, blockZ))
+        if (LiquidColumnUtility.isTidal(chunkInstance, blockX, waterY, blockZ))
             return tide;
 
-        return LiquidColumnUtility.findSurfaceHeight(chunk, blockManager, blockX, waterY, blockZ);
+        return LiquidColumnUtility.findSurfaceHeight(chunkInstance, blockManager, blockX, waterY, blockZ);
     }
 
     // Utility \\
 
     private static void setPoint(float[] points, int base, float x, float y, float z) {
+
         points[base] = x;
         points[base + 1] = y;
-        points[base + 2] = z;
-    }
-
-    private static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
+        points[base + EngineSetting.AXIS_Z] = z;
     }
 }

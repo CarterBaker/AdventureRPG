@@ -142,9 +142,9 @@ class RenderSystem extends SystemPackage {
         RenderGLSLUtility.clearBuffer(0f, 0f, 0f, resolveScreenClearAlpha(windowInstance));
         RenderGLSLUtility.clearDepthBuffer();
 
-        drawScreenPass(renderQueueHandle, windowInstance, EngineSetting.SCREEN_ORDER_BACKGROUND);
+        drawScreenPass(renderQueueHandle, windowInstance, RenderSetting.SCREEN_ORDER_BACKGROUND);
         compositeRenderSystem.drawScreen(renderQueueHandle, windowInstance);
-        drawScreenPass(renderQueueHandle, windowInstance, EngineSetting.SCREEN_ORDER_FOREGROUND);
+        drawScreenPass(renderQueueHandle, windowInstance, RenderSetting.SCREEN_ORDER_FOREGROUND);
 
         renderQueueHandle.rewindFrame();
 

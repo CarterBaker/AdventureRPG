@@ -1,8 +1,8 @@
 package editor.bootstrap.toolpipeline.tool;
 
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.util.ToolOption;
 import editor.bootstrap.toolpipeline.util.ToolOptionKind;
-import editor.runtime.EditorSetting;
 import engine.root.StructPackage;
 
 public class ToolOptionStruct extends StructPackage {
@@ -25,7 +25,7 @@ public class ToolOptionStruct extends StructPackage {
     private final float step;
     private final float defaultValue;
 
-    // Names — one for each whole step from the low end, null for an option shown as its number
+    // Names
     private final String[] names;
 
     // Constructor \\
@@ -34,7 +34,6 @@ public class ToolOptionStruct extends StructPackage {
         this(option, ToolOptionKind.NUMBER, min, max, step, defaultValue, null);
     }
 
-    // An option of named steps, a switch or a choice, from 0 to the last name, starting at the step given
     public ToolOptionStruct(ToolOption option, ToolOptionKind kind, String[] names, int defaultIndex) {
         this(option, kind, 0f, names.length - 1, 1f, defaultIndex, names);
     }
@@ -62,12 +61,10 @@ public class ToolOptionStruct extends StructPackage {
 
     // Range \\
 
-    // A value one step from another, held to the range
     public float step(float value, int direction) {
         return clamp(value + direction * step);
     }
 
-    // The value one step on from another, past the high end back to the low, as a flip turns over
     public float cycle(float value) {
 
         float next = value + step;
@@ -79,32 +76,28 @@ public class ToolOptionStruct extends StructPackage {
         return Math.max(min, Math.min(max, value));
     }
 
-    // The value a share of the range stands for, on the step nearest it
     public float fromFraction(float fraction) {
         return clamp(min + Math.round(Math.clamp(fraction, 0f, 1f) * (max - min) / step) * step);
     }
 
-    // The share of the range a value lies at
     public float toFraction(float value) {
         return max > min ? (clamp(value) - min) / (max - min) : 0f;
     }
 
     // Text \\
 
-    // A named step by its name, whole numbers as they are, fractions to the precision the Tools panel shows and keeps
     public String format(float value) {
 
         if (names != null)
             return names[Math.round(clamp(value))];
 
-        float precision = EditorSetting.TOOL_OPTION_PRECISION;
+        float precision = ToolSetting.TOOL_OPTION_PRECISION;
 
         return value == Math.round(value)
                 ? Integer.toString(Math.round(value))
                 : Float.toString(Math.round(value * precision) / precision);
     }
 
-    // The value typed: a named step by its name, ignoring case, else a number; not a number for neither
     public float parse(String text) {
 
         if (names != null)
@@ -134,7 +127,6 @@ public class ToolOptionStruct extends StructPackage {
         return kind;
     }
 
-    // How many named steps a switch or a choice has, none for a number
     public int getChoiceCount() {
         return names != null ? names.length : 0;
     }

@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import application.bootstrap.entitypipeline.animationtree.AnimationBlendMode;
 import editor.bootstrap.animationtreeeditorpipeline.treedocument.TreeDocumentInstance;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
@@ -42,7 +43,7 @@ class AnimationTreeEditBranch extends BranchPackage {
 
     private void edit(TreeDocumentInstance document, Consumer<ArpgObjectStruct> editor) {
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_ANIMATION_TREES,
+                InfoSetting.INFO_SCHEMA_ANIMATION_TREES,
                 document.getTreeName(),
                 document.getTreeName(),
                 editor);

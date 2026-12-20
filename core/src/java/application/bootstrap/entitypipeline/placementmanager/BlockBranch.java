@@ -19,6 +19,7 @@ import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
 import application.bootstrap.itempipeline.itemdefinitionmanager.ItemDefinitionManager;
 import application.bootstrap.itempipeline.itemmanager.ItemManager;
 import application.bootstrap.physicspipeline.util.BlockCastStruct;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -123,7 +124,7 @@ class BlockBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.turnedCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TURNED);
+        this.turnedCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_TURNED);
 
         // Block IDs
         this.airBlockID = (short) blockManager.getBlockIDFromBlockName(WorldSetting.AIR_BLOCK_NAME);
@@ -342,14 +343,6 @@ class BlockBranch extends BranchPackage {
     }
 
     // Place \\
-
-    boolean tryPlace(BlockCastStruct blockCastStruct, short blockID) {
-        return blockPlacementSystem.placeBlockAgainstFace(blockCastStruct, blockID);
-    }
-
-    boolean tryPlaceSubBlock(BlockCastStruct blockCastStruct, short blockID) {
-        return blockPlacementSystem.placeSubBlockAgainstFace(blockCastStruct, blockID);
-    }
 
     boolean tryPlacePiece(EntityInstance entityInstance, BlockCastStruct blockCastStruct) {
 

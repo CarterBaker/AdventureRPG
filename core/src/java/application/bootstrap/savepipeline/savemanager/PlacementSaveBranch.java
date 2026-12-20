@@ -13,15 +13,14 @@ import engine.util.arpg.ArpgUtility;
 class PlacementSaveBranch extends BranchPackage {
 
     /*
-     * The structures players stood in a world, for SaveManager: kept once
-     * per world in its saves, shared by every character in it, and never in
-     * the world's companion file, which holds only what was authored for it.
+     * The structures players stood in a world, for SaveManager: kept once per world in its saves, shared by every
+     * character in it, and never in the world's companion file, which holds only what was authored for it.
      */
 
     // Internal
     private SaveManager saveManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -30,7 +29,6 @@ class PlacementSaveBranch extends BranchPackage {
 
     // Read \\
 
-    // The structures stood in a world, none when its saves hold none or cannot be read
     WorldPlacementStruct[] read(WorldHandle worldHandle) {
 
         File file = resolveFile(worldHandle);

@@ -447,35 +447,12 @@ public final class BlockPaletteHandle extends HandlePackage {
             newBlockTypePaletteHandle.add(index);
     }
 
-    private BlockTypePaletteHandle requireTypePalette(DynamicGeometryType dynamicGeometryType) {
-
-        if (!isPartitioned())
-            throwException("Block type queries require a palette constructed with a BlockManager");
-
-        BlockTypePaletteHandle blockTypePaletteHandle = geometryType2TypePalette[dynamicGeometryType.ordinal()];
-
-        if (blockTypePaletteHandle == null)
-            throwException("Geometry type " + dynamicGeometryType + " has no child palette");
-
-        return blockTypePaletteHandle;
-    }
-
     private LiquidBlockPaletteHandle requireLiquidPalette() {
 
         if (!isPartitioned())
             throwException("Liquid queries require a palette constructed with a BlockManager");
 
         return liquidBlockPaletteHandle;
-    }
-
-    // Block Types \\
-
-    public int getBlockTypeCount(DynamicGeometryType dynamicGeometryType) {
-        return requireTypePalette(dynamicGeometryType).getCount();
-    }
-
-    public int nextBlockOfType(DynamicGeometryType dynamicGeometryType, int fromIndex) {
-        return requireTypePalette(dynamicGeometryType).nextMember(fromIndex);
     }
 
     // Liquid \\

@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 
 import application.bootstrap.menupipeline.hierarchy.HierarchyNodeStruct;
 import application.bootstrap.menupipeline.hierarchymanager.HierarchyManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infodocument.InfoDocumentInstance;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infoissue.InfoIssueStruct;
@@ -77,15 +78,16 @@ public class InfoManager extends ManagerPackage {
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2ChangeListeners;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2DeleteListeners;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2SaveListeners;
-    private Object2ObjectOpenHashMap<String, ObjectArrayList<BiConsumer<InfoLinkStruct, String>>> schemaName2ReplaceListeners;
+    private Object2ObjectOpenHashMap<String, ObjectArrayList<BiConsumer<InfoLinkStruct,
+            String>>> schemaName2ReplaceListeners;
 
     // Dependencies
     private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> schemaName2ReferrerSchemas;
     private Object2ObjectOpenHashMap<String, ObjectArrayList<InfoSchemaHandle>> directory2ReferrerSchemas;
 
     // Selection
-    private InfoSchemaHandle activeSchema;
-    private InfoDocumentInstance selectedDocument;
+    private InfoSchemaHandle activeInfoSchemaHandle;
+    private InfoDocumentInstance selectedInfoDocumentInstance;
     private String selectedEntryName;
     private String selectedFolderName;
 
@@ -103,7 +105,7 @@ public class InfoManager extends ManagerPackage {
     private String refusal;
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -141,7 +143,7 @@ public class InfoManager extends ManagerPackage {
         this.schemaName2UniqueRevision = new Object2IntOpenHashMap<>();
 
         // Status
-        this.refusal = EditorSetting.INFO_REFUSAL_NONE;
+        this.refusal = InfoSetting.INFO_REFUSAL_NONE;
 
         create(InfoSchemaLoader.class);
     }
@@ -159,16 +161,15 @@ public class InfoManager extends ManagerPackage {
         registerTabs();
     }
 
-    // Every schema a field names verified, and each schema and directory given the schemas whose entries name it
     private void registerDependencies() {
 
-        for (InfoSchemaHandle schema : schemaName2InfoSchemaHandle.values())
-            schemaName2ReferrerSchemas.put(schema.getSchemaName(), new ObjectArrayList<>());
+        for (InfoSchemaHandle infoSchemaHandle : schemaName2InfoSchemaHandle.values())
+            schemaName2ReferrerSchemas.put(infoSchemaHandle.getSchemaName(), new ObjectArrayList<>());
 
-        for (InfoSchemaHandle schema : schemaName2InfoSchemaHandle.values()) {
+        for (InfoSchemaHandle infoSchemaHandle : schemaName2InfoSchemaHandle.values()) {
 
-            ObjectArrayList<String> referencedSchemaNames = schema.getReferencedSchemaNames();
-            ObjectArrayList<String> referencedDirectories = schema.getReferencedDirectories();
+            ObjectArrayList<String> referencedSchemaNames = infoSchemaHandle.getReferencedSchemaNames();
+            ObjectArrayList<String> referencedDirectories = infoSchemaHandle.getReferencedDirectories();
 
             for (int i = 0; i < referencedSchemaNames.size(); i++) {
 
@@ -176,16 +177,16 @@ public class InfoManager extends ManagerPackage {
                         referencedSchemaNames.get(i));
 
                 if (referrers == null)
-                    throwException("Info schema '" + schema.getSchemaName() + "' references unknown schema '"
+                    throwException("Info schema '" + infoSchemaHandle.getSchemaName() + "' references unknown schema '"
                             + referencedSchemaNames.get(i) + "'.");
 
-                referrers.add(schema);
+                referrers.add(infoSchemaHandle);
             }
 
             for (int i = 0; i < referencedDirectories.size(); i++)
                 directory2ReferrerSchemas
                         .computeIfAbsent(referencedDirectories.get(i), directory -> new ObjectArrayList<>())
-                        .add(schema);
+                        .add(infoSchemaHandle);
         }
     }
 
@@ -199,26 +200,26 @@ public class InfoManager extends ManagerPackage {
 
         for (int i = 0; i < schemas.size(); i++) {
 
-            InfoTabInstance tab = create(InfoTabInstance.class);
-            tab.constructor(schemas.get(i), this);
-            hierarchyManager.registerTabProvider(tab);
+            InfoTabInstance infoTabInstance = create(InfoTabInstance.class);
+
+            infoTabInstance.constructor(schemas.get(i), this);
+            hierarchyManager.registerTabProvider(infoTabInstance);
         }
 
         if (!schemas.isEmpty())
-            this.activeSchema = schemas.get(0);
+            this.activeInfoSchemaHandle = schemas.get(0);
     }
 
     // Management \\
 
-    void addSchema(InfoSchemaHandle schemaHandle) {
-        schemaName2InfoSchemaHandle.put(schemaHandle.getSchemaName(), schemaHandle);
+    void addSchema(InfoSchemaHandle infoSchemaHandle) {
+        schemaName2InfoSchemaHandle.put(infoSchemaHandle.getSchemaName(), infoSchemaHandle);
     }
 
     public void addSelectionListener(String schemaName, Consumer<InfoEntryStruct> listener) {
         schemaName2Listeners.computeIfAbsent(schemaName, name -> new ObjectArrayList<>()).add(listener);
     }
 
-    // A listener told of every entry selected, whatever its schema
     public void addSelectionListener(Consumer<InfoEntryStruct> listener) {
         anySchemaListeners.add(listener);
     }
@@ -231,81 +232,100 @@ public class InfoManager extends ManagerPackage {
         schemaName2DeleteListeners.computeIfAbsent(schemaName, name -> new ObjectArrayList<>()).add(listener);
     }
 
-    // A listener told of every entry of a schema once its file is written, by whatever saved it
     public void addSaveListener(String schemaName, Consumer<InfoEntryStruct> listener) {
         schemaName2SaveListeners.computeIfAbsent(schemaName, name -> new ObjectArrayList<>()).add(listener);
     }
 
-    // Heard as a delete replaces a name an entry of the schema holds: the link replaced and the name it now holds.
-    // A schema heard this way keeps more than its entries say, so a delete only ever replaces its links
     public void addReplaceListener(String referrerSchemaName, BiConsumer<InfoLinkStruct, String> listener) {
         schemaName2ReplaceListeners.computeIfAbsent(referrerSchemaName, k -> new ObjectArrayList<>()).add(listener);
     }
 
+    // Build \\
+
+    public void buildNodes(InfoSchemaHandle infoSchemaHandle, ObjectArrayList<HierarchyNodeStruct> roots) {
+        infoHierarchyBranch.buildNodes(infoSchemaHandle, roots);
+    }
+
+    public void buildRows(ObjectArrayList<InfoRowStruct> rows) {
+
+        ArpgObjectStruct entryArpg = getSelectedEntryArpg();
+
+        if (entryArpg != null)
+            infoRowBranch.buildRows(
+                    entryArpg,
+                    activeInfoSchemaHandle.getRootField(),
+                    collectSelectedIssuePaths(InfoIssueSeverity.ERROR),
+                    collectSelectedIssuePaths(InfoIssueSeverity.IGNORED),
+                    rows);
+    }
+
     // Documents \\
 
-    ObjectArrayList<InfoDocumentInstance> getDocuments(InfoSchemaHandle schema) {
+    ObjectArrayList<InfoDocumentInstance> getDocuments(InfoSchemaHandle infoSchemaHandle) {
 
-        ObjectArrayList<InfoDocumentInstance> documents = schemaName2Documents.get(schema.getSchemaName());
+        ObjectArrayList<InfoDocumentInstance> documents = schemaName2Documents.get(infoSchemaHandle.getSchemaName());
 
         if (documents == null) {
-            documents = loadDocuments(schema);
-            schemaName2Documents.put(schema.getSchemaName(), documents);
+            documents = loadDocuments(infoSchemaHandle);
+            schemaName2Documents.put(infoSchemaHandle.getSchemaName(), documents);
         }
 
         return documents;
     }
 
-    private ObjectArrayList<InfoDocumentInstance> loadDocuments(InfoSchemaHandle schema) {
+    private ObjectArrayList<InfoDocumentInstance> loadDocuments(InfoSchemaHandle infoSchemaHandle) {
 
-        ObjectArrayList<String> definitionNames = infoLibraryBranch.scanDefinitionNames(schema);
+        ObjectArrayList<String> definitionNames = infoLibraryBranch.scanDefinitionNames(infoSchemaHandle);
         ObjectArrayList<InfoDocumentInstance> documents = new ObjectArrayList<>(definitionNames.size());
 
         for (int i = 0; i < definitionNames.size(); i++) {
 
-            ArpgObjectStruct root = infoLibraryBranch.load(schema, definitionNames.get(i));
+            ArpgObjectStruct root = infoLibraryBranch.load(infoSchemaHandle, definitionNames.get(i));
 
             if (root != null)
-                documents.add(createDocument(schema, definitionNames.get(i), root, true));
+                documents.add(createDocument(infoSchemaHandle, definitionNames.get(i), root, true));
         }
 
         return documents;
     }
 
     private InfoDocumentInstance createDocument(
-            InfoSchemaHandle schema,
+            InfoSchemaHandle infoSchemaHandle,
             String definitionName,
             ArpgObjectStruct root,
             boolean onDisk) {
 
-        InfoDocumentInstance document = create(InfoDocumentInstance.class);
-        document.constructor(schema, definitionName, root, onDisk);
-        return document;
+        InfoDocumentInstance infoDocumentInstance = create(InfoDocumentInstance.class);
+
+        infoDocumentInstance.constructor(infoSchemaHandle, definitionName, root, onDisk);
+
+        return infoDocumentInstance;
     }
 
     private InfoDocumentInstance openNewDocument(
-            InfoSchemaHandle schema,
+            InfoSchemaHandle infoSchemaHandle,
             String definitionName,
             ArpgObjectStruct root) {
 
-        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(schema);
-        InfoDocumentInstance document = createDocument(schema, definitionName, root, false);
+        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(infoSchemaHandle);
+        InfoDocumentInstance infoDocumentInstance = createDocument(infoSchemaHandle, definitionName, root, false);
 
-        documents.add(document);
+        documents.add(infoDocumentInstance);
         documents.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.getDefinitionName(), b.getDefinitionName()));
-        notifyDocumentsChanged(schema);
-        return document;
+        notifyDocumentsChanged(infoSchemaHandle);
+
+        return infoDocumentInstance;
     }
 
-    private void closeDocument(InfoDocumentInstance document) {
+    private void closeDocument(InfoDocumentInstance infoDocumentInstance) {
 
-        getDocuments(document.getSchema()).remove(document);
-        notifyDocumentsChanged(document.getSchema());
+        getDocuments(infoDocumentInstance.getSchema()).remove(infoDocumentInstance);
+        notifyDocumentsChanged(infoDocumentInstance.getSchema());
     }
 
-    InfoDocumentInstance findDocument(InfoSchemaHandle schema, String definitionName) {
+    InfoDocumentInstance findDocument(InfoSchemaHandle infoSchemaHandle, String definitionName) {
 
-        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(schema);
+        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(infoSchemaHandle);
 
         for (int i = 0; i < documents.size(); i++)
             if (documents.get(i).getDefinitionName().equals(definitionName))
@@ -314,65 +334,61 @@ public class InfoManager extends ManagerPackage {
         return null;
     }
 
-    boolean isDefinitionNameTaken(InfoSchemaHandle schema, String definitionName) {
-        return findDocument(schema, definitionName) != null || infoLibraryBranch.exists(schema, definitionName);
+    boolean isDefinitionNameTaken(InfoSchemaHandle infoSchemaHandle, String definitionName) {
+        return findDocument(infoSchemaHandle, definitionName) != null
+                || infoLibraryBranch.exists(infoSchemaHandle, definitionName);
     }
 
     // Commit \\
 
-    // The one path every change to a file's content goes through, from a panel or a tool: it marks the file and moves
-    // every revision the change can reach, so its problems, and those of every file naming it, are found again
-    private void commit(InfoDocumentInstance document) {
+    private void commit(InfoDocumentInstance infoDocumentInstance) {
 
-        document.markEdited();
-        refreshDependents(document);
+        infoDocumentInstance.markEdited();
+        refreshDependents(infoDocumentInstance);
 
         this.statusMessage = null;
         this.statusRefused = false;
         notifyChanged();
     }
 
-    // An edit made in place to one entry of a file, committed and heard by its change listeners
-    void commitEntry(InfoDocumentInstance document, String entryName) {
+    void commitEntry(InfoDocumentInstance infoDocumentInstance, String entryName) {
 
-        InfoSchemaHandle schema = document.getSchema();
-        ArpgObjectStruct entryArpg = schema.isArrayLayout() ? document.findEntry(entryName) : document.getRoot();
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        ArpgObjectStruct entryArpg =
+                infoSchemaHandle.isArrayLayout() ? infoDocumentInstance.findEntry(entryName)
+                : infoDocumentInstance.getRoot();
 
-        commit(document);
+        commit(infoDocumentInstance);
 
         if (entryArpg != null)
             notifyEntry(schemaName2ChangeListeners, new InfoEntryStruct(
-                    schema.getSchemaName(), document.getDefinitionName(), entryName, entryArpg));
+                    infoSchemaHandle.getSchemaName(), infoDocumentInstance.getDefinitionName(), entryName, entryArpg));
     }
 
-    // A file's tree replaced whole by a tool's write, or put back when the write was refused
-    private void replaceContent(InfoDocumentInstance document, ArpgObjectStruct root, boolean dirty) {
+    private void replaceContent(InfoDocumentInstance infoDocumentInstance, ArpgObjectStruct root, boolean dirty) {
 
-        document.restoreRoot(root, dirty);
-        notifyContentReplaced(document);
+        infoDocumentInstance.restoreRoot(root, dirty);
+        notifyContentReplaced(infoDocumentInstance);
     }
 
-    // Moves every revision a commit moves, for a tree replaced whole rather than edited
-    private void notifyContentReplaced(InfoDocumentInstance document) {
+    private void notifyContentReplaced(InfoDocumentInstance infoDocumentInstance) {
 
-        refreshDependents(document);
+        refreshDependents(infoDocumentInstance);
         notifyChanged();
     }
 
-    // Names moved anywhere make every file look again for what it names; unique values moved, every file of the schema
-    private void refreshDependents(InfoDocumentInstance document) {
+    private void refreshDependents(InfoDocumentInstance infoDocumentInstance) {
 
-        if (document.refreshEntryNames())
+        if (infoDocumentInstance.refreshEntryNames())
             notifyNamesChanged();
 
-        if (document.refreshUniqueSignature())
-            schemaName2UniqueRevision.addTo(document.getSchema().getSchemaName(), 1);
+        if (infoDocumentInstance.refreshUniqueSignature())
+            schemaName2UniqueRevision.addTo(infoDocumentInstance.getSchema().getSchemaName(), 1);
     }
 
-    // A file opened or closed, so its schema's names and unique values change with it
-    private void notifyDocumentsChanged(InfoSchemaHandle schema) {
+    private void notifyDocumentsChanged(InfoSchemaHandle infoSchemaHandle) {
 
-        schemaName2UniqueRevision.addTo(schema.getSchemaName(), 1);
+        schemaName2UniqueRevision.addTo(infoSchemaHandle.getSchemaName(), 1);
         notifyNamesChanged();
     }
 
@@ -382,7 +398,6 @@ public class InfoManager extends ManagerPackage {
         dependencyRevision++;
     }
 
-    // A tool wrote or removed a resource file, so every name of one is looked for again
     public void notifyResourcesChanged() {
 
         infoReferenceBranch.forgetResources();
@@ -392,61 +407,63 @@ public class InfoManager extends ManagerPackage {
 
     // Selection \\
 
-    public void selectTab(InfoSchemaHandle schema) {
+    public void selectTab(InfoSchemaHandle infoSchemaHandle) {
 
-        if (schema == activeSchema)
+        if (infoSchemaHandle == activeInfoSchemaHandle)
             return;
 
-        select(schema, null, null, null);
+        select(infoSchemaHandle, null, null, null);
     }
 
-    public void selectNode(InfoSchemaHandle schema, String nodeKey) {
+    public void selectNode(InfoSchemaHandle infoSchemaHandle, String nodeKey) {
 
-        if (nodeKey.startsWith(EditorSetting.HIERARCHY_FOLDER_KEY_PREFIX)) {
-            select(schema, null, null, nodeKey.substring(EditorSetting.HIERARCHY_FOLDER_KEY_PREFIX.length()));
+        if (nodeKey.startsWith(InfoSetting.HIERARCHY_FOLDER_KEY_PREFIX)) {
+            select(infoSchemaHandle, null, null, nodeKey.substring(InfoSetting.HIERARCHY_FOLDER_KEY_PREFIX.length()));
             return;
         }
 
-        if (nodeKey.startsWith(EditorSetting.HIERARCHY_FILE_KEY_PREFIX)) {
-            String definitionName = nodeKey.substring(EditorSetting.HIERARCHY_FILE_KEY_PREFIX.length());
-            select(schema, findDocument(schema, definitionName), null, null);
+        if (nodeKey.startsWith(InfoSetting.HIERARCHY_FILE_KEY_PREFIX)) {
+            String definitionName = nodeKey.substring(InfoSetting.HIERARCHY_FILE_KEY_PREFIX.length());
+
+            select(infoSchemaHandle, findDocument(infoSchemaHandle, definitionName), null, null);
             return;
         }
 
-        if (!nodeKey.startsWith(EditorSetting.HIERARCHY_ENTRY_KEY_PREFIX))
+        if (!nodeKey.startsWith(InfoSetting.HIERARCHY_ENTRY_KEY_PREFIX))
             return;
 
-        String entryKey = nodeKey.substring(EditorSetting.HIERARCHY_ENTRY_KEY_PREFIX.length());
-        int separator = entryKey.indexOf(EditorSetting.HIERARCHY_KEY_SEPARATOR);
-        InfoDocumentInstance document = findDocument(schema, entryKey.substring(0, separator));
+        String entryKey = nodeKey.substring(InfoSetting.HIERARCHY_ENTRY_KEY_PREFIX.length());
+        int separator = entryKey.indexOf(InfoSetting.HIERARCHY_KEY_SEPARATOR);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, entryKey.substring(0, separator));
 
-        select(schema, document, entryKey.substring(separator + EditorSetting.HIERARCHY_KEY_SEPARATOR.length()), null);
+        select(infoSchemaHandle, infoDocumentInstance,
+                entryKey.substring(separator + InfoSetting.HIERARCHY_KEY_SEPARATOR.length()), null);
     }
 
-    // Selects an entry for a tool, turning every hierarchy panel to its tab
     public void selectEntry(String schemaName, String definitionName, String entryName) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
-        InfoDocumentInstance document = findDocument(schema, definitionName);
-        String selectedName = schema.isArrayLayout() ? entryName : null;
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
+        String selectedName = infoSchemaHandle.isArrayLayout() ? entryName : null;
 
-        if (document == null)
+        if (infoDocumentInstance == null)
             return;
 
-        if (schema != activeSchema || document != selectedDocument || !Objects.equals(selectedName, selectedEntryName))
-            select(schema, document, selectedName, null);
+        if (infoSchemaHandle != activeInfoSchemaHandle || infoDocumentInstance != selectedInfoDocumentInstance
+                || !Objects.equals(selectedName, selectedEntryName))
+            select(infoSchemaHandle, infoDocumentInstance, selectedName, null);
 
-        hierarchyManager.showTab(schema.getTabName());
+        hierarchyManager.showTab(infoSchemaHandle.getTabName());
     }
 
     private void select(
-            InfoSchemaHandle schema,
-            InfoDocumentInstance document,
+            InfoSchemaHandle infoSchemaHandle,
+            InfoDocumentInstance infoDocumentInstance,
             String entryName,
             String folderName) {
 
-        this.activeSchema = schema;
-        this.selectedDocument = document;
+        this.activeInfoSchemaHandle = infoSchemaHandle;
+        this.selectedInfoDocumentInstance = infoDocumentInstance;
         this.selectedEntryName = entryName;
         this.selectedFolderName = folderName;
         this.statusMessage = null;
@@ -457,30 +474,31 @@ public class InfoManager extends ManagerPackage {
 
     private void notifyListeners() {
 
-        InfoEntryStruct entry = getSelectedEntry();
-        ObjectArrayList<Consumer<InfoEntryStruct>> listeners = entry != null
-                ? schemaName2Listeners.get(activeSchema.getSchemaName())
+        InfoEntryStruct infoEntryStruct = getSelectedEntry();
+        ObjectArrayList<Consumer<InfoEntryStruct>> listeners = infoEntryStruct != null
+                ? schemaName2Listeners.get(activeInfoSchemaHandle.getSchemaName())
                 : null;
 
         if (listeners != null)
             for (int i = 0; i < listeners.size(); i++)
-                listeners.get(i).accept(entry);
+                listeners.get(i).accept(infoEntryStruct);
 
-        if (entry != null)
+        if (infoEntryStruct != null)
             for (int i = 0; i < anySchemaListeners.size(); i++)
-                anySchemaListeners.get(i).accept(entry);
+                anySchemaListeners.get(i).accept(infoEntryStruct);
     }
 
-    boolean isFolderSelected(InfoSchemaHandle schema, String folderName) {
-        return schema == activeSchema && folderName.equals(selectedFolderName);
+    boolean isFolderSelected(InfoSchemaHandle infoSchemaHandle, String folderName) {
+        return infoSchemaHandle == activeInfoSchemaHandle && folderName.equals(selectedFolderName);
     }
 
-    boolean isFileSelected(InfoDocumentInstance document) {
-        return document == selectedDocument && (!document.getSchema().isArrayLayout() || selectedEntryName == null);
+    boolean isFileSelected(InfoDocumentInstance infoDocumentInstance) {
+        return infoDocumentInstance == selectedInfoDocumentInstance
+                && (!infoDocumentInstance.getSchema().isArrayLayout() || selectedEntryName == null);
     }
 
-    boolean isEntrySelected(InfoDocumentInstance document, String entryName) {
-        return document == selectedDocument && entryName.equals(selectedEntryName);
+    boolean isEntrySelected(InfoDocumentInstance infoDocumentInstance, String entryName) {
+        return infoDocumentInstance == selectedInfoDocumentInstance && entryName.equals(selectedEntryName);
     }
 
     private InfoEntryStruct getSelectedEntry() {
@@ -491,38 +509,32 @@ public class InfoManager extends ManagerPackage {
             return null;
 
         return new InfoEntryStruct(
-                activeSchema.getSchemaName(),
-                selectedDocument.getDefinitionName(),
+                activeInfoSchemaHandle.getSchemaName(),
+                selectedInfoDocumentInstance.getDefinitionName(),
                 getSelectedIssueEntryName(),
                 entryArpg);
     }
 
     private ArpgObjectStruct getSelectedEntryArpg() {
 
-        if (selectedDocument == null)
+        if (selectedInfoDocumentInstance == null)
             return null;
 
-        if (!activeSchema.isArrayLayout())
-            return selectedDocument.getRoot();
+        if (!activeInfoSchemaHandle.isArrayLayout())
+            return selectedInfoDocumentInstance.getRoot();
 
-        return selectedEntryName != null ? selectedDocument.findEntry(selectedEntryName) : null;
+        return selectedEntryName != null ? selectedInfoDocumentInstance.findEntry(selectedEntryName) : null;
     }
 
-    // The entry name the selected entry's issues are filed under: its file's name when the file is the entry
     private String getSelectedIssueEntryName() {
-        return activeSchema.isArrayLayout() ? selectedEntryName : selectedDocument.getDefinitionName();
+        return activeInfoSchemaHandle.isArrayLayout() ? selectedEntryName
+                : selectedInfoDocumentInstance.getDefinitionName();
     }
 
     // Create \\
 
-    public boolean hasActiveSchema() {
-        return activeSchema != null;
-    }
-
-    // The one New: a new file when a folder is picked in a schema that keeps its entries in files, else a new entry,
-    // a file of its own in a schema that keeps one entry to a file
     public boolean isNewNameValid(String name) {
-        return activeSchema != null && (createsFile() ? isNewFileNameValid(name) : isNewEntryNameValid(name));
+        return activeInfoSchemaHandle != null && (createsFile() ? isNewFileNameValid(name) : isNewEntryNameValid(name));
     }
 
     public void createNew(String name) {
@@ -537,26 +549,28 @@ public class InfoManager extends ManagerPackage {
     }
 
     private boolean createsFile() {
-        return activeSchema.isArrayLayout() && selectedFolderName != null;
+        return activeInfoSchemaHandle.isArrayLayout() && selectedFolderName != null;
     }
 
     private boolean isNewEntryNameValid(String entryName) {
 
-        if (activeSchema == null || activeSchema.hasFixedEntries()
+        if (activeInfoSchemaHandle == null || activeInfoSchemaHandle.hasFixedEntries()
                 || !FileUtility.isValidFileName(entryName, EditorSetting.NAME_INPUT_MAX_LENGTH))
             return false;
 
-        if (!activeSchema.isArrayLayout())
-            return !isDefinitionNameTaken(activeSchema, resolveFolderPrefix() + entryName);
+        if (!activeInfoSchemaHandle.isArrayLayout())
+            return !isDefinitionNameTaken(activeInfoSchemaHandle, resolveFolderPrefix() + entryName);
 
-        InfoDocumentInstance document = findDocument(activeSchema, resolveTargetDefinitionName());
-        return document == null || document.findEntryIndex(entryName) == EngineSetting.INDEX_NOT_FOUND;
+        InfoDocumentInstance infoDocumentInstance = findDocument(activeInfoSchemaHandle, resolveTargetDefinitionName());
+
+        return infoDocumentInstance == null
+                || infoDocumentInstance.findEntryIndex(entryName) == EngineSetting.INDEX_NOT_FOUND;
     }
 
     private boolean isNewFileNameValid(String fileName) {
-        return activeSchema != null && !activeSchema.hasFixedEntries()
+        return activeInfoSchemaHandle != null && !activeInfoSchemaHandle.hasFixedEntries()
                 && FileUtility.isValidFileName(fileName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !isDefinitionNameTaken(activeSchema, resolveFolderPrefix() + fileName);
+                && !isDefinitionNameTaken(activeInfoSchemaHandle, resolveFolderPrefix() + fileName);
     }
 
     private void createEntry(String entryName) {
@@ -564,8 +578,8 @@ public class InfoManager extends ManagerPackage {
         if (!isNewEntryNameValid(entryName))
             return;
 
-        if (activeSchema.isArrayLayout())
-            createEntry(activeSchema.getSchemaName(), resolveTargetDefinitionName(), entryName, null);
+        if (activeInfoSchemaHandle.isArrayLayout())
+            createEntry(activeInfoSchemaHandle.getSchemaName(), resolveTargetDefinitionName(), entryName, null);
         else
             createFile(entryName);
     }
@@ -576,31 +590,32 @@ public class InfoManager extends ManagerPackage {
             String entryName,
             Consumer<ArpgObjectStruct> customizer) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
 
-        if (!schema.isArrayLayout())
+        if (!infoSchemaHandle.isArrayLayout())
             throwException("Info schema '" + schemaName + "' keeps one entry per file; create a file instead.");
 
-        InfoDocumentInstance document = findDocument(schema, definitionName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
 
-        if (document == null)
-            document = openNewDocument(schema, definitionName, new ArpgObjectStruct());
+        if (infoDocumentInstance == null)
+            infoDocumentInstance = openNewDocument(infoSchemaHandle, definitionName, new ArpgObjectStruct());
 
-        if (document.findEntryIndex(entryName) != EngineSetting.INDEX_NOT_FOUND)
+        if (infoDocumentInstance.findEntryIndex(entryName) != EngineSetting.INDEX_NOT_FOUND)
             throwException("Info file '" + definitionName + "' already holds an entry named '" + entryName + "'.");
 
-        ArpgObjectStruct entryArpg = infoEditBranch.createDefault(schema.getRootField()).getAsObject();
-        entryArpg.addProperty(schema.getNameField(), entryName);
+        ArpgObjectStruct entryArpg = infoEditBranch.createDefault(infoSchemaHandle.getRootField()).getAsObject();
+
+        entryArpg.addProperty(infoSchemaHandle.getNameField(), entryName);
 
         if (customizer != null)
             customizer.accept(entryArpg);
 
-        document.requireEntryArray().add(entryArpg);
-        commit(document);
+        infoDocumentInstance.requireEntryArray().add(entryArpg);
+        commit(infoDocumentInstance);
 
-        select(schema, document, entryName, null);
+        select(infoSchemaHandle, infoDocumentInstance, entryName, null);
         notifyEntry(schemaName2ChangeListeners, getSelectedEntry());
-        setStatusMessage(EditorSetting.INFO_MESSAGE_CREATED + entryName);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_CREATED + entryName);
     }
 
     private void createFile(String fileName) {
@@ -609,91 +624,90 @@ public class InfoManager extends ManagerPackage {
             return;
 
         String definitionName = resolveFolderPrefix() + fileName;
-        ArpgObjectStruct root = activeSchema.isArrayLayout()
+        ArpgObjectStruct root = activeInfoSchemaHandle.isArrayLayout()
                 ? new ArpgObjectStruct()
-                : infoEditBranch.createDefault(activeSchema.getRootField()).getAsObject();
+                : infoEditBranch.createDefault(activeInfoSchemaHandle.getRootField()).getAsObject();
 
-        if (activeSchema.isArrayLayout())
-            root.add(activeSchema.getEntriesKey(), new ArpgArrayStruct());
+        if (activeInfoSchemaHandle.isArrayLayout())
+            root.add(activeInfoSchemaHandle.getEntriesKey(), new ArpgArrayStruct());
 
-        InfoDocumentInstance document = openNewDocument(activeSchema, definitionName, root);
+        InfoDocumentInstance infoDocumentInstance = openNewDocument(activeInfoSchemaHandle, definitionName, root);
 
-        select(activeSchema, document, null, null);
-        notifyEntries(schemaName2ChangeListeners, activeSchema, document);
-        setStatusMessage(EditorSetting.INFO_MESSAGE_CREATED + definitionName);
+        select(activeInfoSchemaHandle, infoDocumentInstance, null, null);
+        notifyEntries(schemaName2ChangeListeners, activeInfoSchemaHandle, infoDocumentInstance);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_CREATED + definitionName);
     }
 
-    // Creates a one-entry file for a tool and selects it
     public void createDocument(String schemaName, String definitionName, Consumer<ArpgObjectStruct> customizer) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
 
-        if (schema.isArrayLayout())
+        if (infoSchemaHandle.isArrayLayout())
             throwException("Info schema '" + schemaName + "' keeps its entries in an array; create an entry instead.");
 
-        if (isDefinitionNameTaken(schema, definitionName))
+        if (isDefinitionNameTaken(infoSchemaHandle, definitionName))
             throwException("Info file '" + definitionName + "' already exists under schema '" + schemaName + "'.");
 
-        ArpgObjectStruct root = infoEditBranch.createDefault(schema.getRootField()).getAsObject();
+        ArpgObjectStruct root = infoEditBranch.createDefault(infoSchemaHandle.getRootField()).getAsObject();
 
         if (customizer != null)
             customizer.accept(root);
 
-        InfoDocumentInstance document = openNewDocument(schema, definitionName, root);
+        InfoDocumentInstance infoDocumentInstance = openNewDocument(infoSchemaHandle, definitionName, root);
 
-        select(schema, document, null, null);
-        notifyEntries(schemaName2ChangeListeners, schema, document);
-        setStatusMessage(EditorSetting.INFO_MESSAGE_CREATED + definitionName);
+        select(infoSchemaHandle, infoDocumentInstance, null, null);
+        notifyEntries(schemaName2ChangeListeners, infoSchemaHandle, infoDocumentInstance);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_CREATED + definitionName);
     }
 
     private String resolveTargetDefinitionName() {
-        return selectedDocument != null ? selectedDocument.getDefinitionName() : activeSchema.getDefaultFile();
+        return selectedInfoDocumentInstance != null ? selectedInfoDocumentInstance.getDefinitionName()
+                : activeInfoSchemaHandle.getDefaultFile();
     }
 
     private String resolveFolderPrefix() {
 
         String folderName = selectedFolderName != null
                 ? selectedFolderName
-                : selectedDocument != null ? selectedDocument.getFolderName() : "";
+                : selectedInfoDocumentInstance != null ? selectedInfoDocumentInstance.getFolderName() : "";
 
         return toFolderPrefix(folderName);
     }
 
     private String toFolderPrefix(String folderName) {
-        return folderName.isEmpty() ? "" : folderName + EditorSetting.INFO_FOLDER_SEPARATOR;
+        return folderName.isEmpty() ? "" : folderName + InfoSetting.INFO_FOLDER_SEPARATOR;
     }
 
     // Draft \\
 
-    // Whether New makes a file here, named alone, rather than an entry drafted in the dialog
     public boolean createsNewFile() {
-        return activeSchema != null && createsFile();
+        return activeInfoSchemaHandle != null && createsFile();
     }
 
-    // A blank entry drafted where New would make it, refused where the schema's entries are the game's own
     public boolean beginNewDraft() {
 
-        if (activeSchema == null || activeSchema.hasFixedEntries() || createsFile())
+        if (activeInfoSchemaHandle == null || activeInfoSchemaHandle.hasFixedEntries() || createsFile())
             return false;
 
-        infoDraftBranch.begin(activeSchema, resolveTargetDefinitionName(), resolveFolderPrefix(), null, null);
+        infoDraftBranch.begin(activeInfoSchemaHandle, resolveTargetDefinitionName(), resolveFolderPrefix(), null, null);
+
         return true;
     }
 
-    // A copy of the entry selected drafted beside it
     public boolean beginCopyDraft() {
 
         ArpgObjectStruct sourceArpg = getSelectedEntryArpg();
 
-        if (sourceArpg == null || activeSchema.hasFixedEntries())
+        if (sourceArpg == null || activeInfoSchemaHandle.hasFixedEntries())
             return false;
 
         infoDraftBranch.begin(
-                activeSchema,
-                selectedDocument.getDefinitionName(),
-                toFolderPrefix(selectedDocument.getFolderName()),
+                activeInfoSchemaHandle,
+                selectedInfoDocumentInstance.getDefinitionName(),
+                toFolderPrefix(selectedInfoDocumentInstance.getFolderName()),
                 sourceArpg,
                 getSelectionName());
+
         return true;
     }
 
@@ -745,7 +759,6 @@ public class InfoManager extends ManagerPackage {
         infoDraftBranch.editValue(key, text);
     }
 
-    // Why the draft cannot be made under this name, empty once it can
     public String findDraftProblem(String name) {
         return infoDraftBranch.findProblem(name);
     }
@@ -760,7 +773,6 @@ public class InfoManager extends ManagerPackage {
 
     // Delete Plan \\
 
-    // Every place the selection is named, each planned removed or replaced before it is deleted
     public boolean beginDeletePlan() {
 
         String selectionName = getSelectionName();
@@ -769,9 +781,10 @@ public class InfoManager extends ManagerPackage {
             return false;
 
         infoDeleteBranch.begin(
-                selectedDocument,
-                activeSchema.isArrayLayout() ? selectedEntryName : null,
+                selectedInfoDocumentInstance,
+                activeInfoSchemaHandle.isArrayLayout() ? selectedEntryName : null,
                 selectionName);
+
         return true;
     }
 
@@ -799,7 +812,6 @@ public class InfoManager extends ManagerPackage {
         infoDeleteBranch.step(index, steps);
     }
 
-    // Why the plan cannot be carried out, empty once it can
     public String findDeleteProblem() {
         return infoDeleteBranch.findProblem();
     }
@@ -816,119 +828,122 @@ public class InfoManager extends ManagerPackage {
         return schemaName2ReplaceListeners.containsKey(referrerSchemaName);
     }
 
-    void notifyReplaced(InfoLinkStruct link, String replacementName) {
+    void notifyReplaced(InfoLinkStruct infoLinkStruct, String replacementName) {
 
         ObjectArrayList<BiConsumer<InfoLinkStruct, String>> listeners =
-                schemaName2ReplaceListeners.get(link.getSourceSchemaName());
+                schemaName2ReplaceListeners.get(infoLinkStruct.getSourceSchemaName());
 
         if (listeners != null)
             for (int i = 0; i < listeners.size(); i++)
-                listeners.get(i).accept(link, replacementName);
+                listeners.get(i).accept(infoLinkStruct, replacementName);
     }
 
     // Delete \\
 
     public String getSelectionName() {
 
-        if (selectedDocument == null)
+        if (selectedInfoDocumentInstance == null)
             return null;
 
-        return activeSchema.isArrayLayout() && selectedEntryName != null
+        return activeInfoSchemaHandle.isArrayLayout() && selectedEntryName != null
                 ? selectedEntryName
-                : selectedDocument.getFileName();
+                : selectedInfoDocumentInstance.getFileName();
     }
 
     public boolean isSelectionName(String name) {
         return name.equals(getSelectionName());
     }
 
-    // Whether the entry of that name in that schema is the one selected
     public boolean isSelected(String schemaName, String name) {
-        return activeSchema != null && activeSchema.getSchemaName().equals(schemaName) && isSelectionName(name);
+        return activeInfoSchemaHandle != null && activeInfoSchemaHandle.getSchemaName().equals(schemaName)
+                && isSelectionName(name);
     }
 
     public void deleteSelection() {
 
-        if (selectedDocument == null)
+        if (selectedInfoDocumentInstance == null)
             return;
 
-        if (activeSchema.isArrayLayout() && selectedEntryName != null) {
-            deleteEntry(activeSchema.getSchemaName(), selectedDocument.getDefinitionName(), selectedEntryName);
+        if (activeInfoSchemaHandle.isArrayLayout() && selectedEntryName != null) {
+            deleteEntry(activeInfoSchemaHandle.getSchemaName(), selectedInfoDocumentInstance.getDefinitionName(),
+                    selectedEntryName);
             return;
         }
 
-        deleteFile(selectedDocument);
+        deleteFile(selectedInfoDocumentInstance);
     }
 
-    // True once the file is gone; refused, with the reason kept, while anything still names it
     public boolean deleteDocument(String schemaName, String definitionName) {
 
-        InfoDocumentInstance document = findDocument(getSchema(schemaName), definitionName);
-        return document != null && deleteFile(document);
+        InfoDocumentInstance infoDocumentInstance = findDocument(getSchema(schemaName), definitionName);
+
+        return infoDocumentInstance != null && deleteFile(infoDocumentInstance);
     }
 
-    private boolean deleteFile(InfoDocumentInstance document) {
+    private boolean deleteFile(InfoDocumentInstance infoDocumentInstance) {
 
-        String deleteRefusal = infoIntegrityBranch.findDeleteRefusal(document, null);
+        String deleteRefusal = infoIntegrityBranch.findDeleteRefusal(infoDocumentInstance, null);
 
         if (!deleteRefusal.isEmpty())
             return refuse(deleteRefusal);
 
-        InfoSchemaHandle schema = document.getSchema();
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
 
-        if (document.isOnDisk())
-            infoLibraryBranch.delete(document);
+        if (infoDocumentInstance.isOnDisk())
+            infoLibraryBranch.delete(infoDocumentInstance);
 
-        notifyEntries(schemaName2DeleteListeners, schema, document);
-        closeDocument(document);
+        notifyEntries(schemaName2DeleteListeners, infoSchemaHandle, infoDocumentInstance);
+        closeDocument(infoDocumentInstance);
 
-        if (document == selectedDocument)
-            select(schema, null, null, emptyToNull(document.getFolderName()));
+        if (infoDocumentInstance == selectedInfoDocumentInstance)
+            select(infoSchemaHandle, null, null, emptyToNull(infoDocumentInstance.getFolderName()));
 
-        setStatusMessage(EditorSetting.INFO_MESSAGE_DELETED + document.getDefinitionName());
+        setStatusMessage(InfoSetting.INFO_MESSAGE_DELETED + infoDocumentInstance.getDefinitionName());
+
         return true;
     }
 
-    // True once the entry is gone from its file; refused, with the reason kept, while anything still names it
     public boolean deleteEntry(String schemaName, String definitionName, String entryName) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
-        InfoDocumentInstance document = findDocument(schema, definitionName);
-        int entryIndex = document != null ? document.findEntryIndex(entryName) : EngineSetting.INDEX_NOT_FOUND;
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
+        int entryIndex =
+                infoDocumentInstance != null ? infoDocumentInstance.findEntryIndex(entryName)
+                : EngineSetting.INDEX_NOT_FOUND;
 
         if (entryIndex == EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        String deleteRefusal = infoIntegrityBranch.findDeleteRefusal(document, entryName);
+        String deleteRefusal = infoIntegrityBranch.findDeleteRefusal(infoDocumentInstance, entryName);
 
         if (!deleteRefusal.isEmpty())
             return refuse(deleteRefusal);
 
         notifyEntry(schemaName2DeleteListeners, new InfoEntryStruct(
-                schemaName, definitionName, entryName, document.findEntry(entryName)));
-        document.requireEntryArray().remove(entryIndex);
-        commit(document);
+                schemaName, definitionName, entryName, infoDocumentInstance.findEntry(entryName)));
+        infoDocumentInstance.requireEntryArray().remove(entryIndex);
+        commit(infoDocumentInstance);
 
-        if (document == selectedDocument && entryName.equals(selectedEntryName))
-            select(schema, document, null, null);
+        if (infoDocumentInstance == selectedInfoDocumentInstance && entryName.equals(selectedEntryName))
+            select(infoSchemaHandle, infoDocumentInstance, null, null);
 
-        setStatusMessage(EditorSetting.INFO_MESSAGE_DELETED + entryName);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_DELETED + entryName);
+
         return true;
     }
 
     // Save \\
 
     public void saveSelection() {
-
-        if (selectedDocument != null)
-            save(selectedDocument);
+        if (selectedInfoDocumentInstance != null)
+            save(selectedInfoDocumentInstance);
     }
 
-    // True once the file is on disk; refused, with the reason kept, when the game could not load it
     public boolean saveDocument(String schemaName, String definitionName) {
 
-        InfoDocumentInstance document = findDocument(getSchema(schemaName), definitionName);
-        return document != null && save(document);
+        InfoDocumentInstance infoDocumentInstance = findDocument(getSchema(schemaName), definitionName);
+
+        return infoDocumentInstance != null && save(infoDocumentInstance);
     }
 
     public void saveAll() {
@@ -941,43 +956,42 @@ public class InfoManager extends ManagerPackage {
                     dirtyDocuments.add(documents.get(i));
 
         if (dirtyDocuments.isEmpty()) {
-            setStatusMessage(EditorSetting.INFO_MESSAGE_NOTHING_TO_SAVE);
+            setStatusMessage(InfoSetting.INFO_MESSAGE_NOTHING_TO_SAVE);
             return;
         }
 
         int written = writeDocuments(dirtyDocuments);
 
         if (written == dirtyDocuments.size()) {
-            setStatusMessage(EditorSetting.INFO_MESSAGE_SAVED_ALL);
+            setStatusMessage(InfoSetting.INFO_MESSAGE_SAVED_ALL);
             return;
         }
 
-        refuse(EditorSetting.INFO_MESSAGE_SAVED + written + EditorSetting.INFO_MESSAGE_SAVED_OF
-                + dirtyDocuments.size() + EditorSetting.INFO_MESSAGE_SAVED_SUFFIX + refusal);
+        refuse(InfoSetting.INFO_MESSAGE_SAVED + written + InfoSetting.INFO_MESSAGE_SAVED_OF
+                + dirtyDocuments.size() + InfoSetting.INFO_MESSAGE_SAVED_SUFFIX + refusal);
     }
 
-    private boolean save(InfoDocumentInstance document) {
+    private boolean save(InfoDocumentInstance infoDocumentInstance) {
 
         ObjectArrayList<InfoDocumentInstance> documents = new ObjectArrayList<>(1);
-        documents.add(document);
+
+        documents.add(infoDocumentInstance);
 
         if (writeDocuments(documents) == 0)
             return refuse(refusal);
 
-        setStatusMessage(EditorSetting.INFO_MESSAGE_SAVED + document.getDefinitionName());
+        setStatusMessage(InfoSetting.INFO_MESSAGE_SAVED + infoDocumentInstance.getDefinitionName());
+
         return true;
     }
 
-    // The one path every content file reaches disk through. Resources are looked for afresh, then every document the
-    // game could load once the rest are written is written; a document refused takes those depending on it along,
-    // and the first refusal is kept. Returns how many were written.
     int writeDocuments(ObjectArrayList<InfoDocumentInstance> candidates) {
 
         ObjectArrayList<InfoDocumentInstance> writable = new ObjectArrayList<>(candidates);
         ObjectArrayList<InfoDocumentInstance> refused = new ObjectArrayList<>();
 
         infoReferenceBranch.forgetResources();
-        this.refusal = EditorSetting.INFO_REFUSAL_NONE;
+        this.refusal = InfoSetting.INFO_REFUSAL_NONE;
 
         do {
 
@@ -1008,89 +1022,89 @@ public class InfoManager extends ManagerPackage {
         }
 
         notifyChanged();
+
         return writable.size();
     }
 
-    // Writes a tool's whole content for one file through the same checks as every save, leaving the editor's copy as
-    // it was when the game could not load the content
     public boolean writeDocument(String schemaName, String definitionName, ArpgObjectStruct root) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
 
-        if (schema.isArrayLayout())
+        if (infoSchemaHandle.isArrayLayout())
             throwException("Info schema '" + schemaName + "' keeps its entries in an array; write an entry instead.");
 
-        InfoDocumentInstance document = findDocument(schema, definitionName);
-        boolean created = document == null;
-        ArpgObjectStruct previousRoot = created ? null : document.getRoot();
-        boolean previousDirty = !created && document.isDirty();
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
+        boolean created = infoDocumentInstance == null;
+        ArpgObjectStruct previousRoot = created ? null : infoDocumentInstance.getRoot();
+        boolean previousDirty = !created && infoDocumentInstance.isDirty();
 
         if (created)
-            document = openNewDocument(schema, definitionName, root);
+            infoDocumentInstance = openNewDocument(infoSchemaHandle, definitionName, root);
         else
-            replaceContent(document, root, true);
+            replaceContent(infoDocumentInstance, root, true);
 
-        if (!save(document)) {
+        if (!save(infoDocumentInstance)) {
 
             if (created)
-                closeDocument(document);
+                closeDocument(infoDocumentInstance);
             else
-                replaceContent(document, previousRoot, previousDirty);
+                replaceContent(infoDocumentInstance, previousRoot, previousDirty);
 
             return refuse(refusal);
         }
 
-        notifyEntries(schemaName2ChangeListeners, schema, document);
+        notifyEntries(schemaName2ChangeListeners, infoSchemaHandle, infoDocumentInstance);
+
         return true;
     }
 
     public void revertSelection() {
-
-        if (selectedDocument != null)
-            revert(selectedDocument);
+        if (selectedInfoDocumentInstance != null)
+            revert(selectedInfoDocumentInstance);
     }
 
     public void revertDocument(String schemaName, String definitionName) {
 
-        InfoDocumentInstance document = findDocument(getSchema(schemaName), definitionName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(getSchema(schemaName), definitionName);
 
-        if (document != null)
-            revert(document);
+        if (infoDocumentInstance != null)
+            revert(infoDocumentInstance);
     }
 
-    private void revert(InfoDocumentInstance document) {
+    private void revert(InfoDocumentInstance infoDocumentInstance) {
 
-        InfoSchemaHandle schema = document.getSchema();
-        boolean selected = document == selectedDocument;
+        InfoSchemaHandle infoSchemaHandle = infoDocumentInstance.getSchema();
+        boolean selected = infoDocumentInstance == selectedInfoDocumentInstance;
 
-        if (!document.isOnDisk()) {
-            notifyEntries(schemaName2DeleteListeners, schema, document);
-            closeDocument(document);
+        if (!infoDocumentInstance.isOnDisk()) {
+            notifyEntries(schemaName2DeleteListeners, infoSchemaHandle, infoDocumentInstance);
+            closeDocument(infoDocumentInstance);
 
             if (selected)
-                select(schema, null, null, emptyToNull(document.getFolderName()));
+                select(infoSchemaHandle, null, null, emptyToNull(infoDocumentInstance.getFolderName()));
 
-            setStatusMessage(EditorSetting.INFO_MESSAGE_REVERTED + document.getDefinitionName());
+            setStatusMessage(InfoSetting.INFO_MESSAGE_REVERTED + infoDocumentInstance.getDefinitionName());
             return;
         }
 
-        ArpgObjectStruct root = infoLibraryBranch.load(schema, document.getDefinitionName());
+        ArpgObjectStruct root = infoLibraryBranch.load(infoSchemaHandle, infoDocumentInstance.getDefinitionName());
 
         if (root == null)
             return;
 
-        document.replaceRoot(root);
-        notifyContentReplaced(document);
-        notifyEntries(schemaName2ChangeListeners, schema, document);
+        infoDocumentInstance.replaceRoot(root);
+        notifyContentReplaced(infoDocumentInstance);
+        notifyEntries(schemaName2ChangeListeners, infoSchemaHandle, infoDocumentInstance);
 
         if (selected)
-            select(schema, document, resolveRevertedEntryName(document), null);
+            select(infoSchemaHandle, infoDocumentInstance, resolveRevertedEntryName(infoDocumentInstance), null);
 
-        setStatusMessage(EditorSetting.INFO_MESSAGE_REVERTED + document.getDefinitionName());
+        setStatusMessage(InfoSetting.INFO_MESSAGE_REVERTED + infoDocumentInstance.getDefinitionName());
     }
 
-    private String resolveRevertedEntryName(InfoDocumentInstance document) {
-        return selectedEntryName != null && document.findEntryIndex(selectedEntryName) != EngineSetting.INDEX_NOT_FOUND
+    private String resolveRevertedEntryName(InfoDocumentInstance infoDocumentInstance) {
+        return selectedEntryName != null
+                && infoDocumentInstance.findEntryIndex(selectedEntryName) != EngineSetting.INDEX_NOT_FOUND
                 ? selectedEntryName
                 : null;
     }
@@ -1099,27 +1113,29 @@ public class InfoManager extends ManagerPackage {
 
     public InfoFieldType getValueType(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
-        return target != null && target.hasValue() ? target.resolveType() : null;
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
+
+        return infoTargetStruct != null && infoTargetStruct.hasValue() ? infoTargetStruct.resolveType() : null;
     }
 
     public String getValueText(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        return target != null && target.hasValue()
-                ? infoEditBranch.formatValue(target.getValue(), target.resolveType())
+        return infoTargetStruct != null && infoTargetStruct.hasValue()
+                ? infoEditBranch.formatValue(infoTargetStruct.getValue(), infoTargetStruct.resolveType())
                 : "";
     }
 
     public boolean isValueValid(String path, String text) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue())
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue())
             return false;
 
-        ArpgElementStruct value = infoEditBranch.parse(target, text);
+        ArpgElementStruct value = infoEditBranch.parse(infoTargetStruct, text);
+
         return value != null && isNameValueValid(path, value);
     }
 
@@ -1128,10 +1144,10 @@ public class InfoManager extends ManagerPackage {
         if (!isValueValid(path, text))
             return;
 
-        InfoTargetStruct target = resolveSelected(path);
-        ArpgElementStruct value = infoEditBranch.parse(target, text);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
+        ArpgElementStruct value = infoEditBranch.parse(infoTargetStruct, text);
 
-        target.write(value);
+        infoTargetStruct.write(value);
 
         if (isNamePath(path))
             this.selectedEntryName = value.getAsString();
@@ -1139,110 +1155,110 @@ public class InfoManager extends ManagerPackage {
         commitSelection();
     }
 
-    // A number moved a count of its steps, or a choice that many places along its choices
     public void stepValue(String path, int steps) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue() || steps == 0)
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue() || steps == 0)
             return;
 
-        InfoFieldType type = target.resolveType();
+        InfoFieldType type = infoTargetStruct.resolveType();
         boolean changed = type == InfoFieldType.INT || type == InfoFieldType.FLOAT
-                ? infoEditBranch.step(target, steps)
-                : stepChoice(target, steps);
+                ? infoEditBranch.step(infoTargetStruct, steps)
+                : stepChoice(infoTargetStruct, steps);
 
         if (changed)
             commitSelection();
     }
 
-    private boolean stepChoice(InfoTargetStruct target, int steps) {
+    private boolean stepChoice(InfoTargetStruct infoTargetStruct, int steps) {
 
-        if (!infoChoiceBranch.isChoice(target.getField()))
+        if (!infoChoiceBranch.isChoice(infoTargetStruct.getField()))
             return false;
 
-        infoChoiceBranch.cycle(target, steps);
+        infoChoiceBranch.cycle(infoTargetStruct, steps);
+
         return true;
     }
 
-    // A number declaring both ends of its range set at a share of it, as its slider is dragged
     public void setValueFraction(String path, float fraction) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue() || !infoEditBranch.hasRange(target.getField()))
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue()
+                || !infoEditBranch.hasRange(infoTargetStruct.getField()))
             return;
 
-        if (infoEditBranch.setFraction(target, fraction))
+        if (infoEditBranch.setFraction(infoTargetStruct, fraction))
             commitSelection();
     }
 
     public boolean isMapEntry(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
-        return target != null && target.hasValue() && infoEditBranch.isMapEntry(target);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
+
+        return infoTargetStruct != null && infoTargetStruct.hasValue() && infoEditBranch.isMapEntry(infoTargetStruct);
     }
 
-    // A copy of a list's element placed beside it
     public void duplicateValue(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue() || !target.isInArray() || !infoEditBranch.isDuplicable(target))
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue() || !infoTargetStruct.isInArray()
+                || !infoEditBranch.isDuplicable(infoTargetStruct))
             return;
 
-        infoEditBranch.duplicateElement(target);
-        setStatusMessage(EditorSetting.INFO_MESSAGE_DUPLICATED + path);
+        infoEditBranch.duplicateElement(infoTargetStruct);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_DUPLICATED + path);
         commitSelection();
     }
 
     public boolean isDuplicateKeyValid(String path, String key) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        return target != null
-                && target.hasValue()
-                && infoEditBranch.isMapEntry(target)
-                && infoEditBranch.isDuplicateKeyAvailable(target, key);
+        return infoTargetStruct != null
+                && infoTargetStruct.hasValue()
+                && infoEditBranch.isMapEntry(infoTargetStruct)
+                && infoEditBranch.isDuplicateKeyAvailable(infoTargetStruct, key);
     }
 
-    // A copy of a map's entry under a new key
     public void duplicateMapEntry(String path, String key) {
 
         if (!isDuplicateKeyValid(path, key))
             return;
 
         infoEditBranch.duplicateMapEntry(resolveSelected(path), key);
-        setStatusMessage(EditorSetting.INFO_MESSAGE_DUPLICATED + key);
+        setStatusMessage(InfoSetting.INFO_MESSAGE_DUPLICATED + key);
         commitSelection();
     }
 
     public void addField(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || target.hasValue() || target.getField() == null)
+        if (infoTargetStruct == null || infoTargetStruct.hasValue() || infoTargetStruct.getField() == null)
             return;
 
-        infoEditBranch.addField(target);
+        infoEditBranch.addField(infoTargetStruct);
         commitSelection();
     }
 
     public void removeValue(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue())
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue())
             return;
 
-        if (!infoEditBranch.isRemovable(target)) {
-            setStatusMessage(target.isInArray()
-                    ? EditorSetting.INFO_MESSAGE_FIXED_LENGTH
-                    : EditorSetting.INFO_MESSAGE_REQUIRED);
+        if (!infoEditBranch.isRemovable(infoTargetStruct)) {
+            setStatusMessage(infoTargetStruct.isInArray()
+                    ? InfoSetting.INFO_MESSAGE_FIXED_LENGTH
+                    : InfoSetting.INFO_MESSAGE_REQUIRED);
             return;
         }
 
-        target.remove();
+        infoTargetStruct.remove();
         commitSelection();
     }
 
@@ -1252,28 +1268,29 @@ public class InfoManager extends ManagerPackage {
 
     public void addElement(String path) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        if (target == null || !target.hasValue() || target.resolveType() != InfoFieldType.ARRAY)
+        if (infoTargetStruct == null || !infoTargetStruct.hasValue()
+                || infoTargetStruct.resolveType() != InfoFieldType.ARRAY)
             return;
 
-        if (!infoEditBranch.isAddable(target)) {
-            setStatusMessage(EditorSetting.INFO_MESSAGE_FIXED_LENGTH);
+        if (!infoEditBranch.isAddable(infoTargetStruct)) {
+            setStatusMessage(InfoSetting.INFO_MESSAGE_FIXED_LENGTH);
             return;
         }
 
-        infoEditBranch.addElement(target);
+        infoEditBranch.addElement(infoTargetStruct);
         commitSelection();
     }
 
     public boolean isMapKeyValid(String path, String key) {
 
-        InfoTargetStruct target = resolveSelected(path);
+        InfoTargetStruct infoTargetStruct = resolveSelected(path);
 
-        return target != null
-                && target.hasValue()
-                && target.resolveType() == InfoFieldType.MAP
-                && infoEditBranch.isMapKeyAvailable(target, key);
+        return infoTargetStruct != null
+                && infoTargetStruct.hasValue()
+                && infoTargetStruct.resolveType() == InfoFieldType.MAP
+                && infoEditBranch.isMapKeyAvailable(infoTargetStruct, key);
     }
 
     public void addMapEntry(String path, String key) {
@@ -1285,22 +1302,23 @@ public class InfoManager extends ManagerPackage {
         commitSelection();
     }
 
-    // Applies a tool's edit to one entry in place, marking its file changed and telling every change listener
     public void editEntry(
             String schemaName,
             String definitionName,
             String entryName,
             Consumer<ArpgObjectStruct> editor) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
-        InfoDocumentInstance document = findDocument(schema, definitionName);
-        ArpgObjectStruct entryArpg = document != null ? resolveEntryArpg(schema, document, entryName) : null;
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
+        ArpgObjectStruct entryArpg =
+                infoDocumentInstance != null ? resolveEntryArpg(infoSchemaHandle, infoDocumentInstance, entryName)
+                : null;
 
         if (entryArpg == null)
             throwException("Info file '" + definitionName + "' holds no entry named '" + entryName + "'.");
 
         editor.accept(entryArpg);
-        commit(document);
+        commit(infoDocumentInstance);
 
         notifyEntry(
                 schemaName2ChangeListeners,
@@ -1308,20 +1326,23 @@ public class InfoManager extends ManagerPackage {
     }
 
     private ArpgObjectStruct resolveEntryArpg(
-            InfoSchemaHandle schema,
-            InfoDocumentInstance document,
+            InfoSchemaHandle infoSchemaHandle,
+            InfoDocumentInstance infoDocumentInstance,
             String entryName) {
-        return schema.isArrayLayout() ? document.findEntry(entryName) : document.getRoot();
+        return infoSchemaHandle.isArrayLayout() ? infoDocumentInstance.findEntry(entryName)
+                : infoDocumentInstance.getRoot();
     }
 
     private InfoTargetStruct resolveSelected(String path) {
 
         ArpgObjectStruct entryArpg = getSelectedEntryArpg();
-        return entryArpg != null ? infoEditBranch.resolve(entryArpg, activeSchema.getRootField(), path) : null;
+
+        return entryArpg != null ? infoEditBranch.resolve(entryArpg, activeInfoSchemaHandle.getRootField(), path)
+                : null;
     }
 
     private boolean isNamePath(String path) {
-        return activeSchema.isArrayLayout() && path.equals(activeSchema.getNameField());
+        return activeInfoSchemaHandle.isArrayLayout() && path.equals(activeInfoSchemaHandle.getNameField());
     }
 
     private boolean isNameValueValid(String path, ArpgElementStruct value) {
@@ -1338,13 +1359,13 @@ public class InfoManager extends ManagerPackage {
             return true;
 
         return !entryName.isEmpty()
-                && !entryName.contains(EditorSetting.HIERARCHY_KEY_SEPARATOR)
-                && selectedDocument.findEntryIndex(entryName) == EngineSetting.INDEX_NOT_FOUND;
+                && !entryName.contains(InfoSetting.HIERARCHY_KEY_SEPARATOR)
+                && selectedInfoDocumentInstance.findEntryIndex(entryName) == EngineSetting.INDEX_NOT_FOUND;
     }
 
     private void commitSelection() {
 
-        commit(selectedDocument);
+        commit(selectedInfoDocumentInstance);
         notifyListeners();
         notifyEntry(schemaName2ChangeListeners, getSelectedEntry());
     }
@@ -1353,14 +1374,15 @@ public class InfoManager extends ManagerPackage {
 
     private void notifyEntries(
             Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2EntryListeners,
-            InfoSchemaHandle schema,
-            InfoDocumentInstance document) {
+            InfoSchemaHandle infoSchemaHandle,
+            InfoDocumentInstance infoDocumentInstance) {
 
-        if (!schemaName2EntryListeners.containsKey(schema.getSchemaName()))
+        if (!schemaName2EntryListeners.containsKey(infoSchemaHandle.getSchemaName()))
             return;
 
         ObjectArrayList<InfoEntryStruct> entries = new ObjectArrayList<>();
-        addEntries(schema, document, entries);
+
+        addEntries(infoSchemaHandle, infoDocumentInstance, entries);
 
         for (int i = 0; i < entries.size(); i++)
             notifyEntry(schemaName2EntryListeners, entries.get(i));
@@ -1368,46 +1390,44 @@ public class InfoManager extends ManagerPackage {
 
     private void notifyEntry(
             Object2ObjectOpenHashMap<String, ObjectArrayList<Consumer<InfoEntryStruct>>> schemaName2EntryListeners,
-            InfoEntryStruct entry) {
+            InfoEntryStruct infoEntryStruct) {
 
-        ObjectArrayList<Consumer<InfoEntryStruct>> listeners = entry != null
-                ? schemaName2EntryListeners.get(entry.getSchemaName())
+        ObjectArrayList<Consumer<InfoEntryStruct>> listeners = infoEntryStruct != null
+                ? schemaName2EntryListeners.get(infoEntryStruct.getSchemaName())
                 : null;
 
         if (listeners != null)
             for (int i = 0; i < listeners.size(); i++)
-                listeners.get(i).accept(entry);
+                listeners.get(i).accept(infoEntryStruct);
     }
 
     // Issues \\
 
-    // A document's problems, found again only once a change has reached it
-    ObjectArrayList<InfoIssueStruct> getIssues(InfoDocumentInstance document) {
+    ObjectArrayList<InfoIssueStruct> getIssues(InfoDocumentInstance infoDocumentInstance) {
 
-        if (!document.hasIssuesAt(document.getEditRevision(), toDependencyStamp(document)))
-            refreshIssues(document);
+        if (!infoDocumentInstance
+                .hasIssuesAt(infoDocumentInstance.getEditRevision(), toDependencyStamp(infoDocumentInstance)))
+            refreshIssues(infoDocumentInstance);
 
-        return document.getIssues();
+        return infoDocumentInstance.getIssues();
     }
 
-    // A document's problems found again now, whatever has moved, for a save that must judge it as it stands
-    ObjectArrayList<InfoIssueStruct> refreshIssues(InfoDocumentInstance document) {
+    ObjectArrayList<InfoIssueStruct> refreshIssues(InfoDocumentInstance infoDocumentInstance) {
 
-        document.setIssues(
-                infoValidationBranch.validate(document), document.getEditRevision(), toDependencyStamp(document));
-        return document.getIssues();
+        infoDocumentInstance.setIssues(
+                infoValidationBranch.validate(infoDocumentInstance), infoDocumentInstance.getEditRevision(),
+                toDependencyStamp(infoDocumentInstance));
+
+        return infoDocumentInstance.getIssues();
     }
 
-    // What a document's problems hang on beyond its own edits: names and resources anywhere, and its schema's
-    // unique values; both only ever count up, so their sum moves whenever either does
-    private int toDependencyStamp(InfoDocumentInstance document) {
-        return dependencyRevision + getUniqueRevision(document.getSchema());
+    private int toDependencyStamp(InfoDocumentInstance infoDocumentInstance) {
+        return dependencyRevision + getUniqueRevision(infoDocumentInstance.getSchema());
     }
 
-    // True when any file of a schema holds an error, so its tab shows it
-    public boolean hasProblem(InfoSchemaHandle schema) {
+    public boolean hasProblem(InfoSchemaHandle infoSchemaHandle) {
 
-        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(schema);
+        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(infoSchemaHandle);
 
         for (int i = 0; i < documents.size(); i++)
             if (hasErrors(documents.get(i)))
@@ -1416,15 +1436,16 @@ public class InfoManager extends ManagerPackage {
         return false;
     }
 
-    boolean hasErrors(InfoDocumentInstance document) {
+    boolean hasErrors(InfoDocumentInstance infoDocumentInstance) {
 
-        getIssues(document);
-        return document.hasErrors();
+        getIssues(infoDocumentInstance);
+
+        return infoDocumentInstance.hasErrors();
     }
 
-    boolean hasEntryErrors(InfoDocumentInstance document, String entryName) {
+    boolean hasEntryErrors(InfoDocumentInstance infoDocumentInstance, String entryName) {
 
-        ObjectArrayList<InfoIssueStruct> issues = getIssues(document);
+        ObjectArrayList<InfoIssueStruct> issues = getIssues(infoDocumentInstance);
 
         for (int i = 0; i < issues.size(); i++)
             if (issues.get(i).isError() && entryName.equals(issues.get(i).getEntryName()))
@@ -1433,8 +1454,6 @@ public class InfoManager extends ManagerPackage {
         return false;
     }
 
-    // Every row path of the selected entry at or above an issue of a severity, so a collapsed group shows what lies
-    // inside it
     private ObjectOpenHashSet<String> collectSelectedIssuePaths(InfoIssueSeverity severity) {
 
         ObjectOpenHashSet<String> issuePaths = new ObjectOpenHashSet<>();
@@ -1449,7 +1468,8 @@ public class InfoManager extends ManagerPackage {
 
             while (!path.isEmpty() && issuePaths.add(path)) {
 
-                int separator = path.lastIndexOf(EditorSetting.INFO_PATH_SEPARATOR);
+                int separator = path.lastIndexOf(InfoSetting.INFO_PATH_SEPARATOR);
+
                 path = separator != EngineSetting.INDEX_NOT_FOUND ? path.substring(0, separator) : "";
             }
         }
@@ -1457,16 +1477,14 @@ public class InfoManager extends ManagerPackage {
         return issuePaths;
     }
 
-    // The issues of the selected entry, or of the selected file as a whole when no entry of it is selected, its
-    // errors first
     private ObjectArrayList<InfoIssueStruct> getSelectedIssues() {
 
         ObjectArrayList<InfoIssueStruct> selectedIssues = new ObjectArrayList<>();
 
-        if (selectedDocument == null)
+        if (selectedInfoDocumentInstance == null)
             return selectedIssues;
 
-        ObjectArrayList<InfoIssueStruct> issues = getIssues(selectedDocument);
+        ObjectArrayList<InfoIssueStruct> issues = getIssues(selectedInfoDocumentInstance);
         String entryName = getSelectedEntryArpg() != null ? getSelectedIssueEntryName() : null;
 
         for (int i = 0; i < issues.size(); i++)
@@ -1474,6 +1492,7 @@ public class InfoManager extends ManagerPackage {
                 selectedIssues.add(issues.get(i));
 
         selectedIssues.sort((a, b) -> Boolean.compare(b.isError(), a.isError()));
+
         return selectedIssues;
     }
 
@@ -1488,42 +1507,40 @@ public class InfoManager extends ManagerPackage {
         return errors;
     }
 
-    String describeIssue(InfoIssueStruct issue) {
+    String describeIssue(InfoIssueStruct infoIssueStruct) {
 
-        String location = issue.getPath().isEmpty()
-                ? issue.getEntryName() != null ? issue.getEntryName() : ""
-                : toDisplayPath(issue.getPath());
+        String location = infoIssueStruct.getPath().isEmpty()
+                ? infoIssueStruct.getEntryName() != null ? infoIssueStruct.getEntryName() : ""
+                : toDisplayPath(infoIssueStruct.getPath());
 
         return location.isEmpty()
-                ? issue.getMessage()
-                : location + EditorSetting.INFO_ISSUE_SEPARATOR + issue.getMessage();
+                ? infoIssueStruct.getMessage()
+                : location + InfoSetting.INFO_ISSUE_SEPARATOR + infoIssueStruct.getMessage();
     }
 
     String toDisplayPath(String path) {
-        return path.replace(EditorSetting.INFO_PATH_SEPARATOR, EditorSetting.INFO_ISSUE_PATH_SEPARATOR);
+        return path.replace(InfoSetting.INFO_PATH_SEPARATOR, InfoSetting.INFO_ISSUE_PATH_SEPARATOR);
     }
 
-    // True when any content, live or on disk, names a file of a resource directory, so a tool may not remove it
-    // The first file of a resource directory an entry names, null when it names none: the one way a window that
-    // shows resources (the Material Viewer, a texture) follows the Hierarchy's selection
-    public String findResourceName(InfoEntryStruct entry, String directory) {
+    public String findResourceName(InfoEntryStruct infoEntryStruct, String directory) {
 
-        InfoSchemaHandle schema = getSchema(entry.getSchemaName());
-        InfoDocumentInstance document = findDocument(schema, entry.getDefinitionName());
+        InfoSchemaHandle infoSchemaHandle = getSchema(infoEntryStruct.getSchemaName());
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, infoEntryStruct.getDefinitionName());
 
-        if (document == null)
+        if (infoDocumentInstance == null)
             return null;
 
         ObjectArrayList<InfoLinkStruct> links = infoValidationBranch.collectLinks(
-                schema, document.getDefinitionName(), document.getRoot());
+                infoSchemaHandle, infoDocumentInstance.getDefinitionName(), infoDocumentInstance.getRoot());
 
         for (int i = 0; i < links.size(); i++) {
 
-            InfoLinkStruct link = links.get(i);
+            InfoLinkStruct infoLinkStruct = links.get(i);
 
-            if (link.getKind() == InfoReferenceKind.RESOURCE && link.getTargetName().equals(directory)
-                    && link.getEntryName().equals(entry.getEntryName()))
-                return link.getName();
+            if (infoLinkStruct.getKind() == InfoReferenceKind.RESOURCE
+                    && infoLinkStruct.getTargetName().equals(directory)
+                    && infoLinkStruct.getEntryName().equals(infoEntryStruct.getEntryName()))
+                return infoLinkStruct.getName();
         }
 
         return null;
@@ -1553,29 +1570,10 @@ public class InfoManager extends ManagerPackage {
     }
 
     private String toExpansionKey(String path) {
-        return activeSchema.getSchemaName() + EditorSetting.HIERARCHY_KEY_SEPARATOR
-                + selectedDocument.getDefinitionName() + EditorSetting.HIERARCHY_KEY_SEPARATOR
-                + selectedEntryName + EditorSetting.HIERARCHY_KEY_SEPARATOR
+        return activeInfoSchemaHandle.getSchemaName() + InfoSetting.HIERARCHY_KEY_SEPARATOR
+                + selectedInfoDocumentInstance.getDefinitionName() + InfoSetting.HIERARCHY_KEY_SEPARATOR
+                + selectedEntryName + InfoSetting.HIERARCHY_KEY_SEPARATOR
                 + path;
-    }
-
-    // Build \\
-
-    public void buildNodes(InfoSchemaHandle schema, ObjectArrayList<HierarchyNodeStruct> roots) {
-        infoHierarchyBranch.buildNodes(schema, roots);
-    }
-
-    public void buildRows(ObjectArrayList<InfoRowStruct> rows) {
-
-        ArpgObjectStruct entryArpg = getSelectedEntryArpg();
-
-        if (entryArpg != null)
-            infoRowBranch.buildRows(
-                    entryArpg,
-                    activeSchema.getRootField(),
-                    collectSelectedIssuePaths(InfoIssueSeverity.ERROR),
-                    collectSelectedIssuePaths(InfoIssueSeverity.IGNORED),
-                    rows);
     }
 
     // Status \\
@@ -1591,47 +1589,49 @@ public class InfoManager extends ManagerPackage {
         notifyChanged();
     }
 
-    // Keeps why an action was refused, for the panel and for the tool that asked, and reports it was not done
     boolean refuse(String reason) {
 
         this.refusal = reason;
         setStatusMessage(reason);
         this.statusRefused = true;
+
         return false;
     }
 
-    // Why the last save, write or delete asked for was refused
     public String getRefusal() {
         return refusal;
     }
 
     public String getTitleText() {
 
-        if (activeSchema == null)
+        if (activeInfoSchemaHandle == null)
             return "";
 
-        StringBuilder title = new StringBuilder(activeSchema.getTabName());
+        StringBuilder titleStringBuilder = new StringBuilder(activeInfoSchemaHandle.getTabName());
 
         if (selectedFolderName != null)
-            title.append(EditorSetting.INFO_TITLE_SEPARATOR).append(selectedFolderName);
+            titleStringBuilder.append(InfoSetting.INFO_TITLE_SEPARATOR).append(selectedFolderName);
 
-        if (selectedDocument == null)
-            return title.toString();
+        if (selectedInfoDocumentInstance == null)
+            return titleStringBuilder.toString();
 
-        title.append(EditorSetting.INFO_TITLE_SEPARATOR).append(selectedDocument.getDefinitionName());
+        titleStringBuilder.append(InfoSetting.INFO_TITLE_SEPARATOR)
+                .append(selectedInfoDocumentInstance.getDefinitionName());
 
-        if (selectedDocument.isDirty())
-            title.append(EditorSetting.INFO_DIRTY_MARKER);
+        if (selectedInfoDocumentInstance.isDirty())
+            titleStringBuilder.append(InfoSetting.INFO_DIRTY_MARKER);
 
-        if (activeSchema.isArrayLayout() && selectedEntryName != null)
-            title.append(EditorSetting.INFO_TITLE_SEPARATOR).append(selectedEntryName);
+        if (activeInfoSchemaHandle.isArrayLayout() && selectedEntryName != null)
+            titleStringBuilder.append(InfoSetting.INFO_TITLE_SEPARATOR).append(selectedEntryName);
 
-        return title.toString();
+        return titleStringBuilder.toString();
     }
 
     public File getSelectedFile() {
-        return selectedDocument != null
-                ? infoLibraryBranch.getFile(selectedDocument.getSchema(), selectedDocument.getDefinitionName())
+        return selectedInfoDocumentInstance != null
+                ? infoLibraryBranch
+                        .getFile(selectedInfoDocumentInstance.getSchema(),
+                        selectedInfoDocumentInstance.getDefinitionName())
                 : null;
     }
 
@@ -1641,32 +1641,31 @@ public class InfoManager extends ManagerPackage {
             return statusMessage;
 
         if (selectedFolderName != null)
-            return EditorSetting.INFO_STATUS_FOLDER_SELECTED;
+            return InfoSetting.INFO_STATUS_FOLDER_SELECTED;
 
-        if (selectedDocument == null)
-            return EditorSetting.INFO_STATUS_NO_SELECTION;
+        if (selectedInfoDocumentInstance == null)
+            return InfoSetting.INFO_STATUS_NO_SELECTION;
 
         ObjectArrayList<InfoIssueStruct> issues = getSelectedIssues();
         int errors = countErrors(issues);
 
         if (errors > 0)
             return errors + (errors == 1
-                    ? EditorSetting.INFO_STATUS_PROBLEM
-                    : EditorSetting.INFO_STATUS_PROBLEMS) + describeIssue(issues.get(0));
+                    ? InfoSetting.INFO_STATUS_PROBLEM
+                    : InfoSetting.INFO_STATUS_PROBLEMS) + describeIssue(issues.get(0));
 
         if (!issues.isEmpty())
             return issues.size() + (issues.size() == 1
-                    ? EditorSetting.INFO_STATUS_IGNORED
-                    : EditorSetting.INFO_STATUS_IGNORED_PLURAL) + describeIssue(issues.get(0));
+                    ? InfoSetting.INFO_STATUS_IGNORED
+                    : InfoSetting.INFO_STATUS_IGNORED_PLURAL) + describeIssue(issues.get(0));
 
         if (getSelectedEntryArpg() == null)
-            return EditorSetting.INFO_STATUS_FILE_SELECTED;
+            return InfoSetting.INFO_STATUS_FILE_SELECTED;
 
-        return activeSchema.getDirectory() + EditorSetting.INFO_FOLDER_SEPARATOR
-                + ArpgUtility.toFileName(selectedDocument.getDefinitionName());
+        return activeInfoSchemaHandle.getDirectory() + InfoSetting.INFO_FOLDER_SEPARATOR
+                + ArpgUtility.toFileName(selectedInfoDocumentInstance.getDefinitionName());
     }
 
-    // True when the status line reports a refusal or an error of the selection, so the panel shows it in red
     public boolean hasStatusProblem() {
         return statusMessage != null ? statusRefused : countErrors(getSelectedIssues()) > 0;
     }
@@ -1681,12 +1680,12 @@ public class InfoManager extends ManagerPackage {
 
     InfoSchemaHandle getSchema(String schemaName) {
 
-        InfoSchemaHandle schema = schemaName2InfoSchemaHandle.get(schemaName);
+        InfoSchemaHandle infoSchemaHandle = schemaName2InfoSchemaHandle.get(schemaName);
 
-        if (schema == null)
+        if (infoSchemaHandle == null)
             throwException("Unknown info schema '" + schemaName + "'.");
 
-        return schema;
+        return infoSchemaHandle;
     }
 
     ObjectArrayList<InfoSchemaHandle> getReferrerSchemas(String schemaName) {
@@ -1696,11 +1695,12 @@ public class InfoManager extends ManagerPackage {
     ObjectArrayList<InfoSchemaHandle> getResourceReferrerSchemas(String directory) {
 
         ObjectArrayList<InfoSchemaHandle> referrers = directory2ReferrerSchemas.get(directory);
+
         return referrers != null ? referrers : new ObjectArrayList<>();
     }
 
-    int getUniqueRevision(InfoSchemaHandle schema) {
-        return schemaName2UniqueRevision.getInt(schema.getSchemaName());
+    int getUniqueRevision(InfoSchemaHandle infoSchemaHandle) {
+        return schemaName2UniqueRevision.getInt(infoSchemaHandle.getSchemaName());
     }
 
     int getNameRevision() {
@@ -1709,11 +1709,12 @@ public class InfoManager extends ManagerPackage {
 
     public boolean hasEntry(String schemaName, String definitionName, String entryName) {
 
-        InfoDocumentInstance document = findDocument(getSchema(schemaName), definitionName);
-        return document != null && document.findEntryIndex(entryName) != EngineSetting.INDEX_NOT_FOUND;
+        InfoDocumentInstance infoDocumentInstance = findDocument(getSchema(schemaName), definitionName);
+
+        return infoDocumentInstance != null
+                && infoDocumentInstance.findEntryIndex(entryName) != EngineSetting.INDEX_NOT_FOUND;
     }
 
-    // Whether a field of the schema's entries names entries of the other schema
     public boolean referencesSchema(String schemaName, String referencedSchemaName) {
         return getSchema(schemaName).getReferencedSchemaNames().contains(referencedSchemaName);
     }
@@ -1724,49 +1725,53 @@ public class InfoManager extends ManagerPackage {
 
     public boolean isDocumentDirty(String schemaName, String definitionName) {
 
-        InfoDocumentInstance document = findDocument(getSchema(schemaName), definitionName);
-        return document != null && document.isDirty();
+        InfoDocumentInstance infoDocumentInstance = findDocument(getSchema(schemaName), definitionName);
+
+        return infoDocumentInstance != null && infoDocumentInstance.isDirty();
     }
 
     public InfoEntryStruct findEntry(String schemaName, String definitionName, String entryName) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
-        InfoDocumentInstance document = findDocument(schema, definitionName);
-        ArpgObjectStruct entryArpg = document != null ? resolveEntryArpg(schema, document, entryName) : null;
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
+        InfoDocumentInstance infoDocumentInstance = findDocument(infoSchemaHandle, definitionName);
+        ArpgObjectStruct entryArpg =
+                infoDocumentInstance != null ? resolveEntryArpg(infoSchemaHandle, infoDocumentInstance, entryName)
+                : null;
 
         return entryArpg != null ? new InfoEntryStruct(schemaName, definitionName, entryName, entryArpg) : null;
     }
 
     public ObjectArrayList<InfoEntryStruct> getEntries(String schemaName) {
 
-        InfoSchemaHandle schema = getSchema(schemaName);
-        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(schema);
+        InfoSchemaHandle infoSchemaHandle = getSchema(schemaName);
+        ObjectArrayList<InfoDocumentInstance> documents = getDocuments(infoSchemaHandle);
         ObjectArrayList<InfoEntryStruct> entries = new ObjectArrayList<>();
 
         for (int i = 0; i < documents.size(); i++)
-            addEntries(schema, documents.get(i), entries);
+            addEntries(infoSchemaHandle, documents.get(i), entries);
 
         return entries;
     }
 
     private void addEntries(
-            InfoSchemaHandle schema,
-            InfoDocumentInstance document,
+            InfoSchemaHandle infoSchemaHandle,
+            InfoDocumentInstance infoDocumentInstance,
             ObjectArrayList<InfoEntryStruct> entries) {
 
-        if (!schema.isArrayLayout()) {
+        if (!infoSchemaHandle.isArrayLayout()) {
             entries.add(new InfoEntryStruct(
-                    schema.getSchemaName(), document.getDefinitionName(), document.getDefinitionName(),
-                    document.getRoot()));
+                    infoSchemaHandle.getSchemaName(), infoDocumentInstance.getDefinitionName(),
+                    infoDocumentInstance.getDefinitionName(),
+                    infoDocumentInstance.getRoot()));
             return;
         }
 
-        ObjectArrayList<String> entryNames = document.getEntryNames();
+        ObjectArrayList<String> entryNames = infoDocumentInstance.getEntryNames();
 
         for (int i = 0; i < entryNames.size(); i++)
             entries.add(new InfoEntryStruct(
-                    schema.getSchemaName(), document.getDefinitionName(), entryNames.get(i),
-                    document.findEntry(entryNames.get(i))));
+                    infoSchemaHandle.getSchemaName(), infoDocumentInstance.getDefinitionName(), entryNames.get(i),
+                    infoDocumentInstance.findEntry(entryNames.get(i))));
     }
 
     public int getRevision() {

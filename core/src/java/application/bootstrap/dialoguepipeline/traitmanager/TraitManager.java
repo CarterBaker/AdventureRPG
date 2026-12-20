@@ -11,9 +11,8 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class TraitManager extends ManagerPackage {
 
     /*
-     * Owns the trait palette: every lasting part of a being's nature and speech.
-     * IDs are assigned in registration order, and a name declared twice is
-     * rejected. Every trait is resolved in awake(), where a trait naming an
+     * Owns the trait palette: every lasting part of a being's nature and speech. IDs are assigned in registration
+     * order, and a name declared twice is rejected. Every trait is resolved in awake(), where a trait naming an
      * opposite no file declares is caught.
      */
 
@@ -21,7 +20,7 @@ public class TraitManager extends ManagerPackage {
     private Object2IntOpenHashMap<String> traitName2TraitID;
     private ObjectArrayList<TraitHandle> traitID2TraitHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -80,24 +79,18 @@ public class TraitManager extends ManagerPackage {
 
     public TraitHandle getTraitHandleFromTraitID(short traitID) {
 
-        TraitHandle handle = RegistryUtility.getHandle(traitID2TraitHandle, traitID);
+        TraitHandle traitHandle = RegistryUtility.getHandle(traitID2TraitHandle, traitID);
 
-        if (handle == null)
+        if (traitHandle == null)
             throwException("Trait ID not found: " + traitID);
 
-        return handle;
+        return traitHandle;
     }
 
     public TraitHandle getTraitHandleFromTraitName(String traitName) {
         return getTraitHandleFromTraitID(getTraitIDFromTraitName(traitName));
     }
 
-    // Every trait ID lies below this — the length of an array indexed by trait ID
-    public int getTraitIDCount() {
-        return traitID2TraitHandle.size();
-    }
-
-    // True when the two traits can never be held by one being
     public boolean areOpposed(short traitID, short otherTraitID) {
         return getTraitHandleFromTraitID(traitID).getOppositeID() == otherTraitID
                 || getTraitHandleFromTraitID(otherTraitID).getOppositeID() == traitID;

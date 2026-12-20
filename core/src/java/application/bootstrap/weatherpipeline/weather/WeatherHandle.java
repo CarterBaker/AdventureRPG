@@ -19,10 +19,6 @@ public class WeatherHandle extends HandlePackage {
         this.weatherData = weatherData;
     }
 
-    public WeatherData getWeatherData() {
-        return weatherData;
-    }
-
     public String getWeatherName() {
         return weatherData.getWeatherName();
     }
@@ -35,10 +31,6 @@ public class WeatherHandle extends HandlePackage {
 
     public int getCloudCount() {
         return weatherData.getCloudHandles().size();
-    }
-
-    public boolean hasClouds() {
-        return !weatherData.getCloudHandles().isEmpty();
     }
 
     public CloudHandle getCloudHandle(int index) {

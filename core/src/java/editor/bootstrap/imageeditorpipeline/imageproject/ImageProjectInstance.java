@@ -6,7 +6,7 @@ import application.bootstrap.imagepipeline.imagedocument.ImageDocumentInstance;
 import application.bootstrap.imagepipeline.imagelayer.ImageLayeredInstance;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
-import editor.runtime.EditorSetting;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 
 public class ImageProjectInstance extends ImageLayeredInstance {
 
@@ -21,7 +21,7 @@ public class ImageProjectInstance extends ImageLayeredInstance {
      * since it was saved.
      */
 
-    // Maps — by ImageMap ordinal, null where not generated
+    // Maps
     private ImageDocumentInstance[] maps;
     private float[][] mapSettings;
     private ImageMap shownMap;
@@ -47,13 +47,13 @@ public class ImageProjectInstance extends ImageLayeredInstance {
     // Constructor \\
 
     public void constructor(String imageName, File file, int width, int height) {
-        constructor(imageName, file, EditorSetting.IMAGE_EDITOR_DOCUMENT_PREFIX, width, height);
+        constructor(imageName, file, ImageEditorSetting.IMAGE_EDITOR_DOCUMENT_PREFIX, width, height);
     }
 
     // Maps \\
 
-    public void setMap(ImageMap map, ImageDocumentInstance document) {
-        maps[map.ordinal()] = document;
+    public void setMap(ImageMap map, ImageDocumentInstance imageDocumentInstance) {
+        maps[map.ordinal()] = imageDocumentInstance;
     }
 
     public void setShownMap(ImageMap shownMap) {
@@ -66,15 +66,14 @@ public class ImageProjectInstance extends ImageLayeredInstance {
 
     // State \\
 
-    // Whether anything painted, layered, generated or set has not yet been saved
     @Override
     public boolean isDirty() {
 
         if (mapsChanged || super.isDirty())
             return true;
 
-        for (ImageDocumentInstance map : maps)
-            if (map != null && map.isDirty())
+        for (ImageDocumentInstance mapImageDocumentInstance : maps)
+            if (mapImageDocumentInstance != null && mapImageDocumentInstance.isDirty())
                 return true;
 
         return false;
@@ -92,9 +91,5 @@ public class ImageProjectInstance extends ImageLayeredInstance {
 
     public ImageMap getShownMap() {
         return shownMap;
-    }
-
-    public boolean isMapsChanged() {
-        return mapsChanged;
     }
 }

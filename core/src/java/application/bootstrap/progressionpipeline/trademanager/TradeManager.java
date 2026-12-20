@@ -84,10 +84,6 @@ public class TradeManager extends ManagerPackage {
         return tradeHandle;
     }
 
-    public TradeHandle getTradeHandleFromTradeName(String tradeName) {
-        return getTradeHandleFromTradeID(getTradeIDFromTradeName(tradeName));
-    }
-
     public int getTradeIDCount() {
         return tradeID2TradeHandle.size();
     }

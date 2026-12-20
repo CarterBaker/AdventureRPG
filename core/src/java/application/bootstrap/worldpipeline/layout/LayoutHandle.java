@@ -21,10 +21,6 @@ public class LayoutHandle extends HandlePackage {
 
     // Accessible \\
 
-    public LayoutData getLayoutData() {
-        return layoutData;
-    }
-
     public String getLayoutName() {
         return layoutData.getLayoutName();
     }

@@ -112,19 +112,11 @@ public class MegaBatchHandle extends HandlePackage {
         return batchedChunks.isEmpty();
     }
 
-    public long getMegaChunkCoordinate() {
-        return megaChunkCoordinate;
-    }
-
     public Long2ObjectOpenHashMap<ChunkInstance> getBatchedChunks() {
         return batchedChunks;
     }
 
     public ObjectArrayList<ChunkInstance> getBatchedChunkList() {
         return batchedChunkList;
-    }
-
-    public ChunkInstance getBatchedChunk(long chunkCoordinate) {
-        return batchedChunks.get(chunkCoordinate);
     }
 }

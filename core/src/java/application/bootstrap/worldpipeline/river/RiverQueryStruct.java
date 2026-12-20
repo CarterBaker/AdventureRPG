@@ -61,10 +61,6 @@ public class RiverQueryStruct extends StructPackage {
         return distance;
     }
 
-    public float getAlong() {
-        return along;
-    }
-
     public float getFlowX() {
         return flowX;
     }

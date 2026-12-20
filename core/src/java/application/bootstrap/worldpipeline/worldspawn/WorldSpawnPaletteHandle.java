@@ -26,10 +26,6 @@ public class WorldSpawnPaletteHandle extends HandlePackage {
         spawns.add(worldSpawnStruct);
     }
 
-    public void removeSpawn(WorldSpawnStruct worldSpawnStruct) {
-        spawns.remove(worldSpawnStruct);
-    }
-
     public void clear() {
         spawns.clear();
     }

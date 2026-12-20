@@ -91,10 +91,6 @@ public class RecipeManager extends ManagerPackage {
         return recipeID2RecipeHandle.get(recipeID);
     }
 
-    public RecipeHandle findRecipe(String recipeName) {
-        return RegistryUtility.getHandle(recipeName2RecipeID, recipeID2RecipeHandle, recipeName);
-    }
-
     public IntArrayList getStationRecipeIDs(String stationName) {
         return stationName2RecipeIDs.getOrDefault(stationName, noRecipes);
     }

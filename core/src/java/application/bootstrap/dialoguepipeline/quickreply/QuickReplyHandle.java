@@ -1,14 +1,13 @@
 package application.bootstrap.dialoguepipeline.quickreply;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
 import engine.root.HandlePackage;
 
 public class QuickReplyHandle extends HandlePackage {
 
     /*
-     * Persistent reference to a loaded quick reply definition. Registered and
-     * owned by QuickReplyManager. Delegates all accessors through
-     * QuickReplyData.
+     * Persistent reference to a loaded quick reply definition. Registered and owned by QuickReplyManager. Delegates all
+     * accessors through QuickReplyData.
      */
 
     // Internal
@@ -23,10 +22,6 @@ public class QuickReplyHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public QuickReplyData getQuickReplyData() {
-        return quickReplyData;
-    }
 
     public String getQuickReplyName() {
         return quickReplyData.getQuickReplyName();

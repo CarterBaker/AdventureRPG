@@ -263,10 +263,6 @@ public class InputManager extends ManagerPackage {
         return isHovered(window) && binding.isClicked(getRawInput(window));
     }
 
-    public boolean bindingReleased(Binding binding, WindowInstance window) {
-        return isHovered(window) && binding.isReleased(getRawInput(window));
-    }
-
     public float getMouseX(WindowInstance window) {
         return isHovered(window) ? localX(window, getRawInput(window).getMouseX()) : 0f;
     }
@@ -295,14 +291,6 @@ public class InputManager extends ManagerPackage {
 
     public float getGlobalMouseY(WindowInstance window) {
         return getRawInput(window).getMouseY();
-    }
-
-    public float getCursorXForWindow(WindowInstance osWindow) {
-        return internal.windowPlatform.getCursorX(osWindow);
-    }
-
-    public float getCursorYForWindow(WindowInstance osWindow) {
-        return internal.windowPlatform.getCursorY(osWindow);
     }
 
     public void captureCursor(boolean captured, WindowInstance window) {

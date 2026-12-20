@@ -18,6 +18,7 @@ public class TabPipeline extends PipelinePackage {
 
     @Override
     protected void create() {
+
         create(TabManager.class);
         create(ActiveWindowManager.class);
         create(TabDragManager.class);

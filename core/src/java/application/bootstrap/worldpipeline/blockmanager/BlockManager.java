@@ -25,7 +25,6 @@ public class BlockManager extends ManagerPackage {
 
     // Internal
     private DynamicGeometryManager dynamicGeometryManager;
-    private BlockBufferSystem blockBufferSystem;
 
     // Palette
     private Object2IntOpenHashMap<String> blockName2BlockID;
@@ -49,7 +48,7 @@ public class BlockManager extends ManagerPackage {
         // Storage
         this.blockStoragePoolStruct = new BlockStoragePoolStruct();
 
-        this.blockBufferSystem = create(BlockBufferSystem.class);
+        create(BlockBufferSystem.class);
         create(BlockPlacementSystem.class);
 
         create(BlockLoader.class);

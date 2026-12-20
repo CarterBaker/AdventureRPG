@@ -14,6 +14,7 @@ import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsDropProvider;
 import editor.bootstrap.constructeditorpipeline.connections.ConnectionsPieceStruct;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.layerspipeline.layers.LayerNodeStruct;
 import editor.bootstrap.layerspipeline.layersmanager.LayersManager;
@@ -384,7 +385,7 @@ public class ConnectionsManager extends ManagerPackage {
 
         if (piece != null)
             infoManager.selectEntry(
-                    EditorSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName(), piece.getConstructName());
+                    InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName(), piece.getConstructName());
 
         notifyChanged();
     }
@@ -486,7 +487,7 @@ public class ConnectionsManager extends ManagerPackage {
     // listener and settled here once its revision moves
     private void editConnectors(String constructName, Consumer<ArpgArrayStruct> editor) {
 
-        infoManager.editEntry(EditorSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName, constructArpg -> {
+        infoManager.editEntry(InfoSetting.INFO_SCHEMA_CONSTRUCTS, constructName, constructName, constructArpg -> {
 
             if (!ArpgUtility.hasArray(constructArpg, EditorSetting.CONNECTIONS_FIELD_CONNECTORS))
                 constructArpg.add(EditorSetting.CONNECTIONS_FIELD_CONNECTORS, new ArpgArrayStruct());
@@ -560,7 +561,7 @@ public class ConnectionsManager extends ManagerPackage {
             return;
         }
 
-        String message = infoManager.saveDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName())
+        String message = infoManager.saveDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName())
                 ? EditorSetting.CONNECTIONS_MESSAGE_SAVED
                 : EditorSetting.CONNECTIONS_MESSAGE_SAVE_FAILED;
 
@@ -576,7 +577,7 @@ public class ConnectionsManager extends ManagerPackage {
             return;
         }
 
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_CONSTRUCTS, piece.getConstructName());
         setStatusMessage(EditorSetting.CONNECTIONS_MESSAGE_REVERTED + piece.getConstructName());
     }
 

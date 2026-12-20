@@ -2,6 +2,7 @@ package editor.runtime.charactereditor;
 
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorMode;
 import editor.bootstrap.filemenupipeline.filemenu.FileMenuTableStruct;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.runtime.EditorSetting;
 
 public class CharacterHairContext extends CharacterToolContext {
@@ -23,7 +24,7 @@ public class CharacterHairContext extends CharacterToolContext {
 
     @Override
     protected String getTabTitle() {
-        return EditorSetting.TAB_TITLE_CHARACTER_HAIR;
+        return TabSetting.TAB_TITLE_CHARACTER_HAIR;
     }
 
     // File Menu \\

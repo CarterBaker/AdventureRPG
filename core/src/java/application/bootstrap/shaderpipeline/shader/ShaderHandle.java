@@ -39,10 +39,6 @@ public class ShaderHandle extends HandlePackage {
 
     // Accessible \\
 
-    public ShaderData getShaderData() {
-        return shaderData;
-    }
-
     public String getShaderName() {
         return shaderData.getShaderName();
     }

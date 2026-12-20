@@ -1,10 +1,11 @@
 package editor.runtime.characterview.panel;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.runtime.EditorSetting;
@@ -208,8 +209,8 @@ public class CharacterViewPanelSystem extends SystemPackage {
 
             if (header)
                 setText(element, EditorSetting.CHARACTER_VIEW_FOLD_ELEMENT, panel.isFolded(row.getLabel())
-                        ? EngineSetting.HIERARCHY_COLLAPSED_MARKER
-                        : EngineSetting.HIERARCHY_EXPANDED_MARKER);
+                        ? MenuSetting.HIERARCHY_COLLAPSED_MARKER
+                        : MenuSetting.HIERARCHY_EXPANDED_MARKER);
         });
     }
 

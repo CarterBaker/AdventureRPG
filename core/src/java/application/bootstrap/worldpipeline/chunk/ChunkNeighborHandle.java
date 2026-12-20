@@ -87,10 +87,6 @@ public class ChunkNeighborHandle extends HandlePackage {
 
     // Accessible \\
 
-    public long getNeighborCoordinate(int direction2VectorIndex) {
-        return neighborCoordinates[direction2VectorIndex];
-    }
-
     public ChunkInstance getNeighborChunk(int direction2VectorIndex) {
         return activeChunks.get(neighborCoordinates[direction2VectorIndex]);
     }

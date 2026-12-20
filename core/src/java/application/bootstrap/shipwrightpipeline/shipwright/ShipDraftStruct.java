@@ -1,22 +1,21 @@
 package application.bootstrap.shipwrightpipeline.shipwright;
 
 import application.bootstrap.geometrypipeline.mesh.MeshInstance;
-import engine.root.EngineSetting;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import engine.root.StructPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ShipDraftStruct extends StructPackage {
 
     /*
-     * The ship on a drafting table's sheet built for a viewer while it is
-     * still being drawn: a compiled layout of its own, apart from the table's,
-     * and the meshes every part but the anchor cables is drawn with at rest,
-     * made once the sheet has rested and freed before the next are made, so
-     * a viewer shows the ship as it stands without anything being saved.
+     * The ship on a drafting table's sheet built for a viewer while it is still being drawn: a compiled layout of its
+     * own, apart from the table's, and the meshes every part but the anchor cables is drawn with at rest, made once the
+     * sheet has rested and freed before the next are made, so a viewer shows the ship as it stands without anything
+     * being saved.
      */
 
     // Layout
-    private final ShipLayoutStruct layout;
+    private final ShipLayoutStruct shipLayoutStruct;
 
     // Meshes
     private final ObjectArrayList<MeshInstance> meshes;
@@ -30,18 +29,19 @@ public class ShipDraftStruct extends StructPackage {
     public ShipDraftStruct() {
 
         // Layout
-        this.layout = new ShipLayoutStruct(new ShipOctantGridStruct());
+        this.shipLayoutStruct = new ShipLayoutStruct(new ShipOctantGridStruct());
 
         // Meshes
         this.meshes = new ObjectArrayList<>();
 
         // Identity
-        this.displayName = EngineSetting.SHIP_NAME_NONE;
+        this.displayName = ShipwrightSetting.SHIP_NAME_NONE;
     }
 
     // Management \\
 
     public void setIdentity(String displayName, int deckCount) {
+
         this.displayName = displayName;
         this.deckCount = deckCount;
     }
@@ -49,7 +49,7 @@ public class ShipDraftStruct extends StructPackage {
     // Accessible \\
 
     public ShipLayoutStruct getLayout() {
-        return layout;
+        return shipLayoutStruct;
     }
 
     public ObjectArrayList<MeshInstance> getMeshes() {

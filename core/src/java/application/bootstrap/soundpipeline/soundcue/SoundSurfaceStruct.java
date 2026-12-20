@@ -5,9 +5,8 @@ import engine.root.StructPackage;
 public class SoundSurfaceStruct extends StructPackage {
 
     /*
-     * The four cues a surface sounds with — stepped on, struck while worked,
-     * broken and set down — resolved once by SoundCueManager and shared by
-     * every block and covering that names the surface.
+     * The four cues a surface sounds with — stepped on, struck while worked, broken and set down — resolved once by
+     * SoundCueManager and shared by every block and covering that names the surface.
      */
 
     // Cues

@@ -23,10 +23,6 @@ public class BlockHandle extends HandlePackage {
 
     // Accessible \\
 
-    public BlockData getBlockData() {
-        return blockData;
-    }
-
     public String getBlockName() {
         return blockData.getBlockName();
     }

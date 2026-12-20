@@ -5,11 +5,10 @@ import engine.root.StructPackage;
 public class VehicleLumpStruct extends StructPackage {
 
     /*
-     * One lump of a hull's dry volume, VEHICLE_LUMP_SUB_VOXELS on a side: the
-     * centroid of its dry cells in model blocks, the volume of dry hull it
-     * holds, and the column whose sampled sea it floats in. The sea lifts a
-     * hull lump by lump, each by the share of it under the surface, so the
-     * lift moves across the hull exactly as it heels, however far it goes.
+     * One lump of a hull's dry volume, VEHICLE_LUMP_SUB_VOXELS on a side: the centroid of its dry cells in model
+     * blocks, the volume of dry hull it holds, and the column whose sampled sea it floats in. The sea lifts a hull lump
+     * by lump, each by the share of it under the surface, so the lift moves across the hull exactly as it heels,
+     * however far it goes.
      */
 
     // Position

@@ -10,18 +10,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class MoodManager extends ManagerPackage {
 
     /*
-     * Owns the mood palette: every feeling a being can hold for a while. IDs are
-     * assigned in registration order, and a name declared twice is rejected. Every
-     * mood is resolved in awake(), so a being's mood levels are held in one array
-     * indexed by ID; the reserved ID stands for calm, the state of a being no mood
-     * has hold of.
+     * Owns the mood palette: every feeling a being can hold for a while. IDs are assigned in registration order, and a
+     * name declared twice is rejected. Every mood is resolved in awake(), so a being's mood levels are held in one
+     * array indexed by ID; the reserved ID stands for calm, the state of a being no mood has hold of.
      */
 
     // Palette
     private Object2IntOpenHashMap<String> moodName2MoodID;
     private ObjectArrayList<MoodHandle> moodID2MoodHandle;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -34,7 +32,6 @@ public class MoodManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-
         internalLoader.requestAll();
     }
 
@@ -76,19 +73,14 @@ public class MoodManager extends ManagerPackage {
 
     public MoodHandle getMoodHandleFromMoodID(short moodID) {
 
-        MoodHandle handle = RegistryUtility.getHandle(moodID2MoodHandle, moodID);
+        MoodHandle moodHandle = RegistryUtility.getHandle(moodID2MoodHandle, moodID);
 
-        if (handle == null)
+        if (moodHandle == null)
             throwException("Mood ID not found: " + moodID);
 
-        return handle;
+        return moodHandle;
     }
 
-    public MoodHandle getMoodHandleFromMoodName(String moodName) {
-        return getMoodHandleFromMoodID(getMoodIDFromMoodName(moodName));
-    }
-
-    // Every mood ID lies below this — the length of an array indexed by mood ID
     public int getMoodIDCount() {
         return moodID2MoodHandle.size();
     }

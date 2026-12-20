@@ -4,6 +4,7 @@ import application.bootstrap.geometrypipeline.mesh.RiggedMeshStruct;
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterMeshDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorShape;
 import editor.bootstrap.charactereditorpipeline.util.CharacterEditorTransform;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.runtime.characterview.util.CharacterViewUtility;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -343,7 +344,7 @@ class CharacterMeshPropertyBranch extends BranchPackage {
 
     private String toTextureText(String textureName) {
         return textureName != null
-                ? textureName.substring(textureName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1)
+                ? textureName.substring(textureName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1)
                 : EditorSetting.CHARACTER_VIEW_NONE;
     }
 
@@ -522,7 +523,8 @@ class CharacterMeshPropertyBranch extends BranchPackage {
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_FLIP_FACES -> characterEdgeBranch.flipFaces(document);
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_TRIANGULATE -> characterEdgeBranch.triangulate(document);
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_JOIN_TRIANGLES -> characterEdgeBranch.joinTriangles(document);
-            case EditorSetting.CHARACTER_TOPOLOGY_KEY_DELETE_DEGENERATE -> characterEdgeBranch.deleteDegenerate(document);
+            case EditorSetting.CHARACTER_TOPOLOGY_KEY_DELETE_DEGENERATE ->
+                    characterEdgeBranch.deleteDegenerate(document);
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_POLES -> characterEdgeBranch.selectPoles(document);
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_TRIANGLES -> characterEdgeBranch.selectTriangles(document);
             case EditorSetting.CHARACTER_TOPOLOGY_KEY_SELECT_NON_MANIFOLD ->

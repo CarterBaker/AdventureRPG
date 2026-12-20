@@ -8,6 +8,7 @@ import editor.bootstrap.propertiespipeline.properties.PaletteRowSource;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.bootstrap.propertiespipeline.util.PaletteContent;
 import editor.bootstrap.propertiespipeline.util.PropertiesContent;
+import editor.bootstrap.tabpipeline.TabSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
@@ -32,16 +33,13 @@ public class UVEditorContext extends ContextPackage
         CharacterViewRowSource, FileMenuProvider, CharacterModeProvider {
 
     /*
-     * The UV Editor, the flat half of the UV tool beside the Character UV
-     * tab, as Blender's UV Editing workspace pairs its UV Editor with the 3D
-     * view: the UVs of the part's faces selected there laid over the tile
-     * they are textured with, selected, moved, turned and scaled with the
-     * Tools tab's tools, and unwrapped, packed, evened, stitched, pinned and
-     * flipped by its actions; the Properties tab fine-tunes the centre of
-     * the UVs selected, the Palette tab lists the maps of the texture under
-     * them, and the File and Edit menus save and undo the character. While it is the active window it works the editor in the
-     * UV mode on the region picked for the modelling tabs. All state lives in
-     * CharacterEditorManager; this tab reads input, keeps its view and draws.
+     * The UV Editor, the flat half of the UV tool beside the Character UV tab, as Blender's UV Editing workspace pairs
+     * its UV Editor with the 3D view: the UVs of the part's faces selected there laid over the tile they are textured
+     * with, selected, moved, turned and scaled with the Tools tab's tools, and unwrapped, packed, evened, stitched,
+     * pinned and flipped by its actions; the Properties tab fine-tunes the centre of the UVs selected, the Palette tab
+     * lists the maps of the texture under them, and the File and Edit menus save and undo the character. While it is
+     * the active window it works the editor in the UV mode on the region picked for the modelling tabs. All state lives
+     * in CharacterEditorManager; this tab reads input, keeps its view and draws.
      */
 
     // Internal
@@ -115,7 +113,7 @@ public class UVEditorContext extends ContextPackage
     @Override
     public String getRowTitle() {
         return EditorSetting.CHARACTER_PROPERTIES_TITLE + EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR
-                + EditorSetting.TAB_TITLE_UV_EDITOR;
+                + TabSetting.TAB_TITLE_UV_EDITOR;
     }
 
     @Override

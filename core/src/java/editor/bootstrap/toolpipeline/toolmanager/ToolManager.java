@@ -2,16 +2,17 @@ package editor.bootstrap.toolpipeline.toolmanager;
 
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.tabpipeline.activewindowmanager.ActiveWindowManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.tool.ToolActionProvider;
 import editor.bootstrap.toolpipeline.tool.ToolCanvasProvider;
 import editor.bootstrap.toolpipeline.tool.ToolOptionStruct;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import engine.root.ManagerPackage;
 import engine.root.UtilityPackage.InternalException;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -60,7 +61,7 @@ public class ToolManager extends ManagerPackage {
     private EditorTool[] canvas2Tool;
     private float[][] canvas2OptionValues;
 
-    // Choices — the option whose drop-down is open, null while none is
+    // Choices
     private ToolOption openChoice;
 
     // Status
@@ -70,7 +71,7 @@ public class ToolManager extends ManagerPackage {
     private int savedStateRevision;
     private int savedBrushRevision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -92,16 +93,17 @@ public class ToolManager extends ManagerPackage {
 
             for (int j = 0; j < ToolOption.VALUES.length; j++) {
 
-                ToolOptionStruct option = ToolCanvas.VALUES[i].findOption(ToolOption.VALUES[j]);
+                ToolOptionStruct toolOptionStruct = ToolCanvas.VALUES[i].findOption(ToolOption.VALUES[j]);
 
-                if (option != null)
-                    canvas2OptionValues[i][j] = option.getDefaultValue();
+                if (toolOptionStruct != null)
+                    canvas2OptionValues[i][j] = toolOptionStruct.getDefaultValue();
             }
         }
     }
 
     @Override
     protected void get() {
+
         this.activeWindowManager = get(ActiveWindowManager.class);
         this.brushManager = get(BrushManager.class);
         this.infoManager = get(InfoManager.class);
@@ -110,10 +112,10 @@ public class ToolManager extends ManagerPackage {
     @Override
     protected void awake() {
 
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_BRUSHES, this::rebuildBrush);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_BRUSHES,
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_BRUSHES, this::rebuildBrush);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_BRUSHES,
                 entry -> brushManager.retireBrush(entry.getEntryName()));
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_BRUSHES,
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_BRUSHES,
                 entry -> brushManager.selectBrush(entry.getEntryName()));
         toolStateBranch.restore();
 
@@ -137,7 +139,6 @@ public class ToolManager extends ManagerPackage {
         saveChanges();
     }
 
-    // The tools and the brush in use written once either moves; moving the target alone changes nothing kept
     private void saveChanges() {
 
         int brushRevision = brushManager.getRevision();
@@ -152,44 +153,39 @@ public class ToolManager extends ManagerPackage {
 
     // Brushes \\
 
-    // A brush edited in the Hierarchy built again live, its refusal reported when it cannot be built
-    private void rebuildBrush(InfoEntryStruct entry) {
-
+    private void rebuildBrush(InfoEntryStruct infoEntryStruct) {
         try {
-            brushManager.rebuildBrush(entry.getEntryName(), entry.getArpg());
+            brushManager.rebuildBrush(infoEntryStruct.getEntryName(), infoEntryStruct.getArpg());
         } catch (InternalException e) {
-            errorLog(EditorSetting.BRUSH_MESSAGE_REFUSED + e.getMessage());
+            errorLog(ToolSetting.BRUSH_MESSAGE_REFUSED + e.getMessage());
         }
     }
 
-    // The brush in use picked in the Hierarchy, so the Info Panel shows it
     public void showActiveBrush() {
 
         String brushName = brushManager.getActiveBrush().getBrushName();
 
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_BRUSHES, brushName, brushName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_BRUSHES, brushName, brushName);
     }
 
     // Windows \\
 
-    // A window the shared tool keys work in; a canvas comes with what supplies its canvas, a panel with null
-    public void openWindow(WindowInstance window, ToolCanvasProvider provider) {
+    public void openWindow(WindowInstance windowInstance, ToolCanvasProvider provider) {
 
-        toolWindows.add(window);
+        toolWindows.add(windowInstance);
 
         if (provider != null)
-            window2Provider.put(window, provider);
+            window2Provider.put(windowInstance, provider);
     }
 
-    public void closeWindow(WindowInstance window) {
+    public void closeWindow(WindowInstance windowInstance) {
 
-        toolWindows.remove(window);
-        window2Provider.remove(window);
+        toolWindows.remove(windowInstance);
+        window2Provider.remove(windowInstance);
     }
 
-    // True for a window the shared tool keys work in
-    public boolean isToolWindow(WindowInstance window) {
-        return toolWindows.contains(window);
+    public boolean isToolWindow(WindowInstance windowInstance) {
+        return toolWindows.contains(windowInstance);
     }
 
     // Tools \\
@@ -202,12 +198,10 @@ public class ToolManager extends ManagerPackage {
             setTool(canvas, tool);
     }
 
-    // A tool chosen on a canvas other than the one worked last, as a window handing work to another chooses for it
     public void selectTool(ToolCanvas canvas, EditorTool tool) {
         setTool(canvas, tool);
     }
 
-    // A tool made a canvas's own, when the canvas takes it
     void setTool(ToolCanvas canvas, EditorTool tool) {
 
         if (!canvas.supports(tool) || canvas2Tool[canvas.ordinal()] == tool)
@@ -219,11 +213,10 @@ public class ToolManager extends ManagerPackage {
 
     // Actions \\
 
-    // One of the target canvas's actions run by its window, when the canvas lists it
     public void runAction(String actionKey) {
 
-        WindowInstance targetWindow = activeWindowManager.findRecent(window2Provider);
-        ToolCanvasProvider provider = targetWindow != null ? window2Provider.get(targetWindow) : null;
+        WindowInstance targetWindowInstance = activeWindowManager.findRecent(window2Provider);
+        ToolCanvasProvider provider = targetWindowInstance != null ? window2Provider.get(targetWindowInstance) : null;
         ToolCanvas canvas = provider != null ? provider.getToolCanvas() : null;
 
         if (canvas != null && canvas.hasAction(actionKey) && provider instanceof ToolActionProvider actionProvider)
@@ -232,28 +225,24 @@ public class ToolManager extends ManagerPackage {
 
     // Options \\
 
-    // One of the target canvas's options moved a step, when the canvas honours it
     public void stepOption(ToolOption option, int direction) {
 
         ToolCanvas canvas = getCanvas();
-        ToolOptionStruct range = canvas != null ? canvas.findOption(option) : null;
+        ToolOptionStruct rangeToolOptionStruct = canvas != null ? canvas.findOption(option) : null;
 
-        if (range != null)
-            setOption(canvas, option, range.step(getOption(canvas, option), direction));
+        if (rangeToolOptionStruct != null)
+            setOption(canvas, option, rangeToolOptionStruct.step(getOption(canvas, option), direction));
     }
 
-    // One of the target canvas's options moved one step on, past its end back to its start
     public void cycleOption(ToolOption option) {
 
         ToolCanvas canvas = getCanvas();
-        ToolOptionStruct range = canvas != null ? canvas.findOption(option) : null;
+        ToolOptionStruct rangeToolOptionStruct = canvas != null ? canvas.findOption(option) : null;
 
-        if (range != null)
-            setOption(canvas, option, range.cycle(getOption(canvas, option)));
+        if (rangeToolOptionStruct != null)
+            setOption(canvas, option, rangeToolOptionStruct.cycle(getOption(canvas, option)));
     }
 
-    // The size the target canvas's tools work at stepped: the brush's tip where the canvas takes a brush, otherwise
-    // the scale a part is placed at
     public void stepSize(int direction) {
 
         ToolCanvas canvas = getCanvas();
@@ -262,7 +251,6 @@ public class ToolManager extends ManagerPackage {
             stepOption(canvas.takesBrush() ? ToolOption.SIZE : ToolOption.SCALE, direction);
     }
 
-    // One of the target canvas's options set outright, by a slider or a typed value, when the canvas honours it
     public void setTargetOption(ToolOption option, float value) {
 
         ToolCanvas canvas = getCanvas();
@@ -271,34 +259,33 @@ public class ToolManager extends ManagerPackage {
             setOption(canvas, option, value);
     }
 
-    // A choice option's drop-down opened under its row, or closed when it is the one open; any other closes
     public void toggleChoice(ToolOption option) {
+
         this.openChoice = openChoice == option ? null : option;
         notifyChanged();
     }
 
-    // The open drop-down's option set to the choice named, and the drop-down closed
     public void choose(String choiceName) {
 
         ToolCanvas canvas = getCanvas();
-        ToolOptionStruct range = canvas != null && openChoice != null ? canvas.findOption(openChoice) : null;
+        ToolOptionStruct rangeToolOptionStruct =
+                canvas != null && openChoice != null ? canvas.findOption(openChoice) : null;
 
-        if (range != null && range.accepts(choiceName))
-            setOption(canvas, openChoice, range.parse(choiceName));
+        if (rangeToolOptionStruct != null && rangeToolOptionStruct.accepts(choiceName))
+            setOption(canvas, openChoice, rangeToolOptionStruct.parse(choiceName));
 
         this.openChoice = null;
         notifyChanged();
     }
 
-    // An option of a canvas set, held to the canvas's range for it; only a value that moves counts as a change
     void setOption(ToolCanvas canvas, ToolOption option, float value) {
 
-        ToolOptionStruct range = canvas.findOption(option);
+        ToolOptionStruct rangeToolOptionStruct = canvas.findOption(option);
 
-        if (range == null)
+        if (rangeToolOptionStruct == null)
             return;
 
-        float clamped = range.clamp(value);
+        float clamped = rangeToolOptionStruct.clamp(value);
         float[] optionValues = canvas2OptionValues[canvas.ordinal()];
 
         if (optionValues[option.ordinal()] == clamped)
@@ -315,32 +302,30 @@ public class ToolManager extends ManagerPackage {
     }
 
     private void notifyStateChanged() {
+
         stateRevision++;
         notifyChanged();
     }
 
-    // An option's value moves without changing what the Tools panel lists, so its rows update in place
     private void notifyOptionChanged() {
+
         stateRevision++;
         optionRevision++;
     }
 
     // Accessible \\
 
-    // What the target works on, null while there is no target or it takes no tools right now
     public ToolCanvas getCanvas() {
         return getWindowCanvas(getCanvasWindow());
     }
 
-    // The window the Tools tab targets, null before any is worked in
     public WindowInstance getCanvasWindow() {
         return activeWindowManager.findRecent(window2Provider);
     }
 
-    // What a window works on, null for a window that takes no tools or none right now
-    public ToolCanvas getWindowCanvas(WindowInstance window) {
+    public ToolCanvas getWindowCanvas(WindowInstance windowInstance) {
 
-        ToolCanvasProvider provider = window != null ? window2Provider.get(window) : null;
+        ToolCanvasProvider provider = windowInstance != null ? window2Provider.get(windowInstance) : null;
 
         return provider != null ? provider.getToolCanvas() : null;
     }
@@ -353,7 +338,6 @@ public class ToolManager extends ManagerPackage {
         return canvas2OptionValues[canvas.ordinal()][option.ordinal()];
     }
 
-    // The target canvas's range for an option, null while there is no canvas or it does not honour the option
     public ToolOptionStruct findTargetOption(ToolOption option) {
 
         ToolCanvas canvas = getCanvas();
@@ -361,18 +345,14 @@ public class ToolManager extends ManagerPackage {
         return canvas != null ? canvas.findOption(option) : null;
     }
 
-    // The option whose drop-down is open, null while none is
     public ToolOption getOpenChoice() {
         return openChoice;
     }
 
-    // Moves whenever what the Tools panel lists changes: the target's canvas, the tool chosen on it, or a drop-down
-    // opened or closed
     public int getRevision() {
         return revision;
     }
 
-    // Moves whenever an option's value changes, which the Tools panel shows without listing anything again
     public int getOptionRevision() {
         return optionRevision;
     }

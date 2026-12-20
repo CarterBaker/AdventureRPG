@@ -2,6 +2,7 @@ package application.bootstrap.musicpipeline.notesetmanager;
 
 import java.io.File;
 
+import application.bootstrap.musicpipeline.MusicSetting;
 import application.bootstrap.musicpipeline.noteset.NoteEnvelopeStruct;
 import application.bootstrap.musicpipeline.noteset.NoteLoopMode;
 import application.bootstrap.musicpipeline.noteset.NoteRegionStruct;
@@ -18,19 +19,14 @@ import engine.util.arpg.ArpgUtility;
 class NoteSetBuilder extends BuilderPackage {
 
     /*
-     * Parses one note set ARPG file into a NoteSetData and wraps it in a
-     * NoteSetHandle, under the short note set ID NoteSetManager assigns its
-     * name. "regions" lists at least one region, in order of its "low" pitch:
-     * the "sound" it plays, which must stand under the sound directory, the
-     * "root" pitch it was recorded at, the "low" to "high" pitches it covers,
-     * each no more than NOTE_SET_MAX_TRANSPOSE steps from its root, the
-     * "velocity_low" to "velocity_high" it answers within 1 to 127, its
-     * "round_robin" turn of "round_robin_count", its "tune" in cents, its
-     * "volume" in decibels and its "loop_mode". Two regions that sound for
-     * one pitch and velocity share a round robin count and take different
-     * turns of it, so every note finds one region. "envelope" sets the
-     * "attack", "hold", "decay", "sustain" level and "release" every note
-     * plays with, and "velocity_tracking" how strongly velocity sets
+     * Parses one note set ARPG file into a NoteSetData and wraps it in a NoteSetHandle, under the short note set ID
+     * NoteSetManager assigns its name. "regions" lists at least one region, in order of its "low" pitch: the "sound" it
+     * plays, which must stand under the sound directory, the "root" pitch it was recorded at, the "low" to "high"
+     * pitches it covers, each no more than NOTE_SET_MAX_TRANSPOSE steps from its root, the "velocity_low" to
+     * "velocity_high" it answers within 1 to 127, its "round_robin" turn of "round_robin_count", its "tune" in cents,
+     * its "volume" in decibels and its "loop_mode". Two regions that sound for one pitch and velocity share a round
+     * robin count and take different turns of it, so every note finds one region. "envelope" sets the "attack", "hold",
+     * "decay", "sustain" level and "release" every note plays with, and "velocity_tracking" how strongly velocity sets
      * loudness. The per-pitch index findRegion walks is built here, once.
      */
 
@@ -38,7 +34,7 @@ class NoteSetBuilder extends BuilderPackage {
     private NoteSetManager noteSetManager;
     private SoundManager soundManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -54,16 +50,17 @@ class NoteSetBuilder extends BuilderPackage {
 
         ArpgObjectStruct arpg = ArpgUtility.loadObject(file);
         short noteSetID = noteSetManager.registerNoteSetName(noteSetName);
-        String owner = "Note set \"" + noteSetName + "\"";
+        String owner = describe(noteSetName);
 
-        NoteRegionStruct[] regions = parseRegions(ArpgUtility.validateArray(arpg, "regions"), owner, file);
-        NoteEnvelopeStruct envelope = parseEnvelope(arpg, owner, file);
-        float velocityTracking = parseRange(arpg, "velocity_tracking",
-                EngineSetting.DEFAULT_NOTE_VELOCITY_TRACKING, 0f, 1f, owner, file);
+        NoteRegionStruct[] regions =
+                parseRegions(ArpgUtility.validateArray(arpg, MusicSetting.NOTE_SET_KEY_REGIONS), owner, file);
+        NoteEnvelopeStruct noteEnvelopeStruct = parseEnvelope(arpg, owner, file);
+        float velocityTracking = parseRange(arpg, MusicSetting.NOTE_SET_KEY_VELOCITY_TRACKING,
+                MusicSetting.DEFAULT_NOTE_VELOCITY_TRACKING, 0f, 1f, owner, file);
 
         validateOverlaps(regions, owner, file);
 
-        int[] pitch2RegionStart = new int[EngineSetting.NOTE_PITCH_COUNT + 1];
+        int[] pitch2RegionStart = new int[MusicSetting.NOTE_PITCH_COUNT + 1];
         int[] regionIndices = buildIndex(regions, pitch2RegionStart);
 
         NoteSetData noteSetData = new NoteSetData(
@@ -72,15 +69,16 @@ class NoteSetBuilder extends BuilderPackage {
                 regions,
                 pitch2RegionStart,
                 regionIndices,
-                envelope,
+                noteEnvelopeStruct,
                 velocityTracking,
                 findLow(regions),
                 findHigh(regions));
 
-        NoteSetHandle handle = create(NoteSetHandle.class);
-        handle.constructor(noteSetData);
+        NoteSetHandle noteSetHandle = create(NoteSetHandle.class);
 
-        return handle;
+        noteSetHandle.constructor(noteSetData);
+
+        return noteSetHandle;
     }
 
     // Region Parsing \\
@@ -106,27 +104,37 @@ class NoteSetBuilder extends BuilderPackage {
 
     private NoteRegionStruct parseRegion(ArpgObjectStruct regionArpg, String owner, File file) {
 
-        String soundName = ArpgUtility.validateString(regionArpg, "sound");
-        int root = parsePitch(regionArpg, "root", ArpgUtility.validateInt(regionArpg, "root"), owner, file);
-        int low = parsePitch(regionArpg, "low", root, owner, file);
-        int high = parsePitch(regionArpg, "high", root, owner, file);
-        int velocityLow = parseVelocity(regionArpg, "velocity_low", EngineSetting.NOTE_VELOCITY_MIN, owner, file);
-        int velocityHigh = parseVelocity(regionArpg, "velocity_high", EngineSetting.NOTE_VELOCITY_MAX, owner, file);
-        int roundRobin = ArpgUtility.getInt(regionArpg, "round_robin", EngineSetting.DEFAULT_NOTE_ROUND_ROBIN);
+        String soundName = ArpgUtility.validateString(regionArpg, MusicSetting.NOTE_SET_KEY_SOUND);
+        int root =
+                parsePitch(regionArpg, MusicSetting.NOTE_SET_KEY_ROOT,
+                ArpgUtility.validateInt(regionArpg, MusicSetting.NOTE_SET_KEY_ROOT), owner, file);
+        int low = parsePitch(regionArpg, MusicSetting.NOTE_SET_KEY_LOW, root, owner, file);
+        int high = parsePitch(regionArpg, MusicSetting.NOTE_SET_KEY_HIGH, root, owner, file);
+        int velocityLow =
+                parseVelocity(regionArpg, MusicSetting.NOTE_SET_KEY_VELOCITY_LOW, MusicSetting.NOTE_VELOCITY_MIN, owner,
+                file);
+        int velocityHigh =
+                parseVelocity(regionArpg, MusicSetting.NOTE_SET_KEY_VELOCITY_HIGH, MusicSetting.NOTE_VELOCITY_MAX,
+                owner, file);
+        int roundRobin =
+                ArpgUtility
+                .getInt(regionArpg, MusicSetting.NOTE_SET_KEY_ROUND_ROBIN, MusicSetting.DEFAULT_NOTE_ROUND_ROBIN);
         int roundRobinCount = ArpgUtility.getInt(
-                regionArpg, "round_robin_count", EngineSetting.DEFAULT_NOTE_ROUND_ROBIN_COUNT);
-        float tune = parseRange(regionArpg, "tune", EngineSetting.DEFAULT_NOTE_TUNE,
-                -EngineSetting.NOTE_SET_MAX_TUNE, EngineSetting.NOTE_SET_MAX_TUNE, owner, file);
-        float volume = parseRange(regionArpg, "volume", EngineSetting.DEFAULT_NOTE_VOLUME,
-                EngineSetting.NOTE_SET_MIN_VOLUME, EngineSetting.NOTE_SET_MAX_VOLUME, owner, file);
-        NoteLoopMode loopMode = ArpgUtility.getEnum(regionArpg, "loop_mode", NoteLoopMode.class, NoteLoopMode.NONE);
+                regionArpg, MusicSetting.NOTE_SET_KEY_ROUND_ROBIN_COUNT, MusicSetting.DEFAULT_NOTE_ROUND_ROBIN_COUNT);
+        float tune = parseRange(regionArpg, MusicSetting.NOTE_SET_KEY_TUNE, MusicSetting.DEFAULT_NOTE_TUNE,
+                -MusicSetting.NOTE_SET_MAX_TUNE, MusicSetting.NOTE_SET_MAX_TUNE, owner, file);
+        float volume = parseRange(regionArpg, MusicSetting.NOTE_SET_KEY_VOLUME, MusicSetting.DEFAULT_NOTE_VOLUME,
+                MusicSetting.NOTE_SET_MIN_VOLUME, MusicSetting.NOTE_SET_MAX_VOLUME, owner, file);
+        NoteLoopMode loopMode =
+                ArpgUtility
+                .getEnum(regionArpg, MusicSetting.NOTE_SET_KEY_LOOP_MODE, NoteLoopMode.class, NoteLoopMode.NONE);
 
         if (low > high)
             throwException(owner + " covers from \"low\" " + low + " above its \"high\" " + high + ". File: "
                     + file.getName());
 
-        if (root - low > EngineSetting.NOTE_SET_MAX_TRANSPOSE || high - root > EngineSetting.NOTE_SET_MAX_TRANSPOSE)
-            throwException(owner + " stretches its sample more than " + EngineSetting.NOTE_SET_MAX_TRANSPOSE
+        if (root - low > MusicSetting.NOTE_SET_MAX_TRANSPOSE || high - root > MusicSetting.NOTE_SET_MAX_TRANSPOSE)
+            throwException(owner + " stretches its sample more than " + MusicSetting.NOTE_SET_MAX_TRANSPOSE
                     + " steps from its \"root\" " + root + " (covers " + low + " to " + high + "). File: "
                     + file.getName());
 
@@ -162,9 +170,9 @@ class NoteSetBuilder extends BuilderPackage {
 
         int pitch = ArpgUtility.getInt(arpg, field, fallback);
 
-        if (pitch < EngineSetting.NOTE_PITCH_MIN || pitch > EngineSetting.NOTE_PITCH_MAX)
-            throwException(owner + " field \"" + field + "\" must be a pitch from " + EngineSetting.NOTE_PITCH_MIN
-                    + " to " + EngineSetting.NOTE_PITCH_MAX + ", got: " + pitch + ". File: " + file.getName());
+        if (pitch < MusicSetting.NOTE_PITCH_MIN || pitch > MusicSetting.NOTE_PITCH_MAX)
+            throwException(owner + " field \"" + field + "\" must be a pitch from " + MusicSetting.NOTE_PITCH_MIN
+                    + " to " + MusicSetting.NOTE_PITCH_MAX + ", got: " + pitch + ". File: " + file.getName());
 
         return pitch;
     }
@@ -173,9 +181,9 @@ class NoteSetBuilder extends BuilderPackage {
 
         int velocity = ArpgUtility.getInt(arpg, field, fallback);
 
-        if (velocity < EngineSetting.NOTE_VELOCITY_MIN || velocity > EngineSetting.NOTE_VELOCITY_MAX)
+        if (velocity < MusicSetting.NOTE_VELOCITY_MIN || velocity > MusicSetting.NOTE_VELOCITY_MAX)
             throwException(owner + " field \"" + field + "\" must be a velocity from "
-                    + EngineSetting.NOTE_VELOCITY_MIN + " to " + EngineSetting.NOTE_VELOCITY_MAX + ", got: "
+                    + MusicSetting.NOTE_VELOCITY_MIN + " to " + MusicSetting.NOTE_VELOCITY_MAX + ", got: "
                     + velocity + ". File: " + file.getName());
 
         return velocity;
@@ -185,44 +193,48 @@ class NoteSetBuilder extends BuilderPackage {
 
     private NoteEnvelopeStruct parseEnvelope(ArpgObjectStruct arpg, String owner, File file) {
 
-        ArpgObjectStruct envelopeArpg = ArpgUtility.hasObject(arpg, "envelope")
-                ? arpg.getAsObject("envelope")
+        ArpgObjectStruct envelopeArpg = ArpgUtility.hasObject(arpg, MusicSetting.NOTE_SET_KEY_ENVELOPE)
+                ? arpg.getAsObject(MusicSetting.NOTE_SET_KEY_ENVELOPE)
                 : new ArpgObjectStruct();
         String envelopeOwner = owner + " envelope";
 
         return new NoteEnvelopeStruct(
-                parseSeconds(envelopeArpg, "attack", EngineSetting.DEFAULT_NOTE_ATTACK, envelopeOwner, file),
-                parseSeconds(envelopeArpg, "hold", EngineSetting.DEFAULT_NOTE_HOLD, envelopeOwner, file),
-                parseSeconds(envelopeArpg, "decay", EngineSetting.DEFAULT_NOTE_DECAY, envelopeOwner, file),
-                parseRange(envelopeArpg, "sustain", EngineSetting.DEFAULT_NOTE_SUSTAIN, 0f, 1f, envelopeOwner, file),
-                parseSeconds(envelopeArpg, "release", EngineSetting.DEFAULT_NOTE_RELEASE, envelopeOwner, file));
+                parseSeconds(envelopeArpg, MusicSetting.NOTE_SET_KEY_ATTACK, MusicSetting.DEFAULT_NOTE_ATTACK,
+                envelopeOwner, file),
+                parseSeconds(envelopeArpg, MusicSetting.NOTE_SET_KEY_HOLD, MusicSetting.DEFAULT_NOTE_HOLD,
+                envelopeOwner, file),
+                parseSeconds(envelopeArpg, MusicSetting.NOTE_SET_KEY_DECAY, MusicSetting.DEFAULT_NOTE_DECAY,
+                envelopeOwner, file),
+                parseRange(envelopeArpg, MusicSetting.NOTE_SET_KEY_SUSTAIN, MusicSetting.DEFAULT_NOTE_SUSTAIN, 0f, 1f,
+                envelopeOwner, file),
+                parseSeconds(envelopeArpg, MusicSetting.NOTE_SET_KEY_RELEASE, MusicSetting.DEFAULT_NOTE_RELEASE,
+                envelopeOwner, file));
     }
 
     private float parseSeconds(ArpgObjectStruct arpg, String field, float fallback, String owner, File file) {
-        return parseRange(arpg, field, fallback, 0f, EngineSetting.NOTE_ENVELOPE_MAX_SECONDS, owner, file);
+        return parseRange(arpg, field, fallback, 0f, MusicSetting.NOTE_ENVELOPE_MAX_SECONDS, owner, file);
     }
 
     // Validation \\
 
-    // Two regions sounding for one pitch and velocity take different turns of one round robin
     private void validateOverlaps(NoteRegionStruct[] regions, String owner, File file) {
-
         for (int i = 0; i < regions.length; i++) {
 
-            NoteRegionStruct first = regions[i];
+            NoteRegionStruct firstNoteRegionStruct = regions[i];
 
-            for (int j = i + 1; j < regions.length && regions[j].getLow() <= first.getHigh(); j++) {
+            for (int j = i + 1; j < regions.length && regions[j].getLow() <= firstNoteRegionStruct.getHigh(); j++) {
 
-                NoteRegionStruct second = regions[j];
+                NoteRegionStruct secondNoteRegionStruct = regions[j];
 
-                if (second.getVelocityLow() > first.getVelocityHigh()
-                        || first.getVelocityLow() > second.getVelocityHigh())
+                if (secondNoteRegionStruct.getVelocityLow() > firstNoteRegionStruct.getVelocityHigh()
+                        || firstNoteRegionStruct.getVelocityLow() > secondNoteRegionStruct.getVelocityHigh())
                     continue;
 
-                if (first.getRoundRobinCount() != second.getRoundRobinCount()
-                        || first.getRoundRobin() == second.getRoundRobin())
+                if (firstNoteRegionStruct.getRoundRobinCount() != secondNoteRegionStruct.getRoundRobinCount()
+                        || firstNoteRegionStruct.getRoundRobin() == secondNoteRegionStruct.getRoundRobin())
                     throwException(owner + " regions " + i + " and " + j + " both sound for pitch "
-                            + second.getLow() + " at one velocity; regions that share a pitch and velocity take "
+                            + secondNoteRegionStruct.getLow()
+                                    + " at one velocity; regions that share a pitch and velocity take "
                             + "different turns of one round robin. File: " + file.getName());
             }
         }
@@ -230,10 +242,9 @@ class NoteSetBuilder extends BuilderPackage {
 
     // Index \\
 
-    // Every pitch's regions in velocity order, laid end to end, with where each pitch's run starts
     private int[] buildIndex(NoteRegionStruct[] regions, int[] pitch2RegionStart) {
 
-        int[] counts = new int[EngineSetting.NOTE_PITCH_COUNT];
+        int[] counts = new int[MusicSetting.NOTE_PITCH_COUNT];
         int total = 0;
 
         for (int i = 0; i < regions.length; i++)
@@ -242,11 +253,11 @@ class NoteSetBuilder extends BuilderPackage {
                 total++;
             }
 
-        for (int pitch = 0; pitch < EngineSetting.NOTE_PITCH_COUNT; pitch++)
+        for (int pitch = 0; pitch < MusicSetting.NOTE_PITCH_COUNT; pitch++)
             pitch2RegionStart[pitch + 1] = pitch2RegionStart[pitch] + counts[pitch];
 
         int[] regionIndices = new int[total];
-        int[] filled = new int[EngineSetting.NOTE_PITCH_COUNT];
+        int[] filled = new int[MusicSetting.NOTE_PITCH_COUNT];
 
         for (int i = 0; i < regions.length; i++)
             for (int pitch = regions[i].getLow(); pitch <= regions[i].getHigh(); pitch++)
@@ -255,7 +266,6 @@ class NoteSetBuilder extends BuilderPackage {
         return regionIndices;
     }
 
-    // The region placed into its pitch's run so the run stays in order of the velocity each region starts at
     private void insertByVelocity(NoteRegionStruct[] regions, int[] regionIndices, int start, int count, int region) {
 
         int at = start + count;
@@ -272,7 +282,7 @@ class NoteSetBuilder extends BuilderPackage {
 
     private int findLow(NoteRegionStruct[] regions) {
 
-        int low = EngineSetting.NOTE_PITCH_MAX;
+        int low = MusicSetting.NOTE_PITCH_MAX;
 
         for (int i = 0; i < regions.length; i++)
             low = Math.min(low, regions[i].getLow());
@@ -282,7 +292,7 @@ class NoteSetBuilder extends BuilderPackage {
 
     private int findHigh(NoteRegionStruct[] regions) {
 
-        int high = EngineSetting.NOTE_PITCH_MIN;
+        int high = MusicSetting.NOTE_PITCH_MIN;
 
         for (int i = 0; i < regions.length; i++)
             high = Math.max(high, regions[i].getHigh());
@@ -306,5 +316,9 @@ class NoteSetBuilder extends BuilderPackage {
                     + ", got: " + value + ". File: " + file.getName());
 
         return value;
+    }
+
+    private String describe(String noteSetName) {
+        return "Note set \"" + noteSetName + "\"";
     }
 }

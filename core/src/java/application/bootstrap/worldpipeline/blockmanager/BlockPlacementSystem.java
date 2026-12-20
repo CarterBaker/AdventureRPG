@@ -126,10 +126,6 @@ public class BlockPlacementSystem extends SystemPackage {
         return true;
     }
 
-    public boolean placeBlockAgainstFace(BlockCastStruct blockCastStruct, short blockID) {
-        return placeAgainstFace(blockCastStruct, blockID, false);
-    }
-
     public boolean placeSubBlockAgainstFace(BlockCastStruct blockCastStruct, short blockID) {
         return placeAgainstFace(blockCastStruct, blockID, true);
     }

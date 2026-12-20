@@ -6,8 +6,8 @@ import engine.root.HandlePackage;
 public class IntentHandle extends HandlePackage {
 
     /*
-     * Persistent reference to an loaded intent definition. Registered and owned by
-     * IntentManager. Delegates all accessors through IntentData.
+     * Persistent reference to an loaded intent definition. Registered and owned by IntentManager. Delegates all
+     * accessors through IntentData.
      */
 
     // Internal
@@ -22,10 +22,6 @@ public class IntentHandle extends HandlePackage {
     }
 
     // Accessible \\
-
-    public IntentData getIntentData() {
-        return intentData;
-    }
 
     public String getIntentName() {
         return intentData.getIntentName();

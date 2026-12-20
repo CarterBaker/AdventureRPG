@@ -40,6 +40,7 @@ public class ApplicationBootstrapAssembly extends AssemblyPackage {
 
     @Override
     protected void create() {
+
         create(GeometryPipeline.class);
         create(AnimationPipeline.class);
         create(ShaderPipeline.class);

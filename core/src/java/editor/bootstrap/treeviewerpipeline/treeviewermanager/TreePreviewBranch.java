@@ -10,8 +10,8 @@ import application.bootstrap.worldpipeline.tree.TreeModelStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
 import application.bootstrap.worldpipeline.util.TreeLodUtility;
 import application.kernel.threadpipeline.thread.ThreadHandle;
+import editor.bootstrap.treeviewerpipeline.TreeViewerSetting;
 import editor.bootstrap.treeviewerpipeline.treeviewer.TreePreviewLayerStruct;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 
@@ -38,8 +38,8 @@ class TreePreviewBranch extends BranchPackage {
     // Layers
     private TreePreviewLayerStruct[] layers;
 
-    // Build — the worker's scratch and what it publishes, read by the main thread once built is set
-    private TreeModelStruct model;
+    // Build
+    private TreeModelStruct treeModelStruct;
     private float[] builtTreeInstance;
     private float[] builtSharedInstance;
     private boolean[] builtImpostorLayers;
@@ -54,10 +54,10 @@ class TreePreviewBranch extends BranchPackage {
     private float requestedAge;
     private int requestedSharedLevel;
 
-    // Frame — the height of the tallest tree of the preview, in blocks
+    // Frame
     private float height;
 
-    // Impostor — which layers draw it, and its instance for the preview's tree and for the shared tree
+    // Impostor
     private boolean[] impostorLayers;
     private float[] treeInstance;
     private float[] sharedInstance;
@@ -65,38 +65,38 @@ class TreePreviewBranch extends BranchPackage {
     // Revision
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Layers
-        this.layers = new TreePreviewLayerStruct[EditorSetting.TREE_VIEWER_LAYER_COUNT];
+        this.layers = new TreePreviewLayerStruct[TreeViewerSetting.TREE_VIEWER_LAYER_COUNT];
 
         for (int i = 0; i < layers.length; i++)
             layers[i] = new TreePreviewLayerStruct();
 
         // Build
-        this.model = new TreeModelStruct();
+        this.treeModelStruct = new TreeModelStruct();
         this.builtTreeInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
         this.builtSharedInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
-        this.builtImpostorLayers = new boolean[EditorSetting.TREE_VIEWER_LAYER_COUNT];
+        this.builtImpostorLayers = new boolean[TreeViewerSetting.TREE_VIEWER_LAYER_COUNT];
 
         // Impostor
-        this.impostorLayers = new boolean[EditorSetting.TREE_VIEWER_LAYER_COUNT];
+        this.impostorLayers = new boolean[TreeViewerSetting.TREE_VIEWER_LAYER_COUNT];
         this.treeInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
         this.sharedInstance = new float[WorldSetting.TREE_IMPOSTOR_INSTANCE_FLOATS];
     }
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.threadHandle = getThreadHandleFromThreadName(EngineSetting.WORLD_STREAMING_THREAD_NAME);
     }
 
     // Request \\
 
-    // The preview built again for a species, seed, age and shared level — a species of null leaves it empty
     void request(String treeName, long seed, float age, int sharedLevel) {
 
         this.requested = true;
@@ -108,7 +108,6 @@ class TreePreviewBranch extends BranchPackage {
 
     // Refresh \\
 
-    // Main thread — a finished build uploaded, then the latest request begun once no build runs
     void refresh() {
 
         if (built)
@@ -118,8 +117,6 @@ class TreePreviewBranch extends BranchPackage {
             beginBuild();
     }
 
-    // Main thread — the requested tree and its species' shared tree created and handed to the worker, or the
-    // preview emptied when there is none
     private void beginBuild() {
 
         requested = false;
@@ -132,82 +129,89 @@ class TreePreviewBranch extends BranchPackage {
             return;
         }
 
-        TreeInstance tree = createTree(treeHandle, requestedSeed, requestedAge);
-        TreeInstance sharedTree = createTree(treeHandle, TreeLodUtility.resolveSharedSeed(treeHandle), 1f);
+        TreeInstance treeInstance = createTree(treeHandle, requestedSeed, requestedAge);
+        TreeInstance sharedTreeInstance = createTree(treeHandle, TreeLodUtility.resolveSharedSeed(treeHandle), 1f);
         int sharedLevel = requestedSharedLevel;
 
         building = true;
-        executeAsync(threadHandle, () -> build(tree, sharedTree, sharedLevel));
+        executeAsync(threadHandle, () -> build(treeInstance, sharedTreeInstance, sharedLevel));
     }
 
     private TreeInstance createTree(TreeHandle treeHandle, long seed, float age) {
 
-        TreeInstance tree = create(TreeInstance.class);
-        tree.constructor(treeHandle, null, 0L, 0L, 0, seed, -age * treeHandle.getGrowth().getDays(), false, 0.0);
+        TreeInstance treeInstance = create(TreeInstance.class);
 
-        return tree;
+        treeInstance
+                .constructor(treeHandle, null, 0L, 0L, 0, seed, -age * treeHandle.getGrowth().getDays(), false, 0.0);
+
+        return treeInstance;
     }
 
-    // Worker — every layer's vertices, each tree's root centre at the origin of its own frame
-    private void build(TreeInstance tree, TreeInstance sharedTree, int sharedLevel) {
-
+    // Worker
+    private void build(TreeInstance treeInstance, TreeInstance sharedTreeInstance, int sharedLevel) {
         try {
 
             for (int level = 0; level < EngineSetting.TREE_LOD_LEVEL_COUNT; level++)
-                buildLevel(tree, level, sharedLevel, layers[level]);
+                buildLevel(treeInstance, level, sharedLevel, layers[level]);
 
-            TreePreviewLayerStruct shared = layers[EditorSetting.TREE_VIEWER_LAYER_SHARED];
-            TreeHandle treeHandle = tree.getTreeHandle();
+            TreePreviewLayerStruct sharedTreePreviewLayerStruct = layers[TreeViewerSetting.TREE_VIEWER_LAYER_SHARED];
+            TreeHandle treeHandle = treeInstance.getTreeHandle();
 
-            shared.getBuiltBark().clear();
-            shared.getBuiltLeaves().clear();
-            builtImpostorLayers[EditorSetting.TREE_VIEWER_LAYER_SHARED] =
-                    writeInstance(sharedTree, builtSharedInstance);
-            writeInstance(tree, builtTreeInstance);
+            sharedTreePreviewLayerStruct.getBuiltBark().clear();
+            sharedTreePreviewLayerStruct.getBuiltLeaves().clear();
+            builtImpostorLayers[TreeViewerSetting.TREE_VIEWER_LAYER_SHARED] =
+                    writeInstance(sharedTreeInstance, builtSharedInstance);
+            writeInstance(treeInstance, builtTreeInstance);
 
             builtHeight = Math.max(
-                    Math.max(tree.getShape().getMaxY(), treeHandle.getImpostor() != null
+                    Math.max(treeInstance.getShape().getMaxY(), treeHandle.getImpostor() != null
                             ? builtSharedInstance[WorldSetting.TREE_IMPOSTOR_CENTER_Y_FLOAT]
                                     + builtSharedInstance[WorldSetting.TREE_IMPOSTOR_RADIUS_FLOAT]
                             : 0f),
-                    EditorSetting.TREE_VIEWER_MIN_FRAME_BLOCKS);
+                    TreeViewerSetting.TREE_VIEWER_MIN_FRAME_BLOCKS);
         } finally {
             built = true;
         }
     }
 
-    // The preview's tree at a level, as its impostor where the world would draw it so
-    private void buildLevel(TreeInstance tree, int level, int sharedLevel, TreePreviewLayerStruct layer) {
+    private void buildLevel(
+            TreeInstance treeInstance,
+            int level,
+            int sharedLevel,
+            TreePreviewLayerStruct treePreviewLayerStruct) {
 
         int lod = TreeLodUtility.resolveLod(level, sharedLevel);
 
-        layer.getBuiltBark().clear();
-        layer.getBuiltLeaves().clear();
-        builtImpostorLayers[level] = TreeLodUtility.isImpostor(tree.getTreeHandle(), lod, false);
+        treePreviewLayerStruct.getBuiltBark().clear();
+        treePreviewLayerStruct.getBuiltLeaves().clear();
+        builtImpostorLayers[level] = TreeLodUtility.isImpostor(treeInstance.getTreeHandle(), lod, false);
 
         if (builtImpostorLayers[level])
             return;
 
         if (level == WorldSetting.TREE_LOD_FULL) {
-            treeManager.buildShapeGeometry(tree.getShape(), layer.getBuiltBark(), layer.getBuiltLeaves());
+            treeManager
+                    .buildShapeGeometry(treeInstance.getShape(), treePreviewLayerStruct.getBuiltBark(),
+                    treePreviewLayerStruct.getBuiltLeaves());
             return;
         }
 
-        TreeModelUtility.emit(tree, 0f, 0f, lod, model, layer.getBuiltBark(), layer.getBuiltLeaves());
+        TreeModelUtility
+                .emit(treeInstance, 0f, 0f, lod, treeModelStruct, treePreviewLayerStruct.getBuiltBark(),
+                treePreviewLayerStruct.getBuiltLeaves());
     }
 
-    // A tree's impostor instance with its root at the origin and never turned, false while its species has none
-    private boolean writeInstance(TreeInstance tree, float[] out) {
+    private boolean writeInstance(TreeInstance treeInstance, float[] out) {
 
         boolean written = TreeLodUtility.writeImpostorInstance(
-                tree.getTreeHandle(), tree.getSeed(), tree.getMatureHeight(), tree.getAge(), 0L, 0L, 0f, out, 0);
+                treeInstance.getTreeHandle(), treeInstance.getSeed(), treeInstance.getMatureHeight(),
+                treeInstance.getAge(), 0L, 0L, 0f, out, 0);
 
         out[WorldSetting.TREE_IMPOSTOR_TURN_FLOAT] = 0f;
 
         return written;
     }
 
-    // Main thread — every layer's old meshes let go and its new vertices uploaded, then given back
     private void upload() {
 
         built = false;
@@ -215,21 +219,22 @@ class TreePreviewBranch extends BranchPackage {
 
         for (int i = 0; i < layers.length; i++) {
 
-            TreePreviewLayerStruct layer = layers[i];
+            TreePreviewLayerStruct treePreviewLayerStruct = layers[i];
 
-            treeManager.disposeTreeMeshes(layer.getBarkMeshes());
-            treeManager.disposeTreeMeshes(layer.getLeafMeshes());
-            treeManager.uploadTreeMeshes(layer.getBuiltBark(), layer.getBarkMeshes());
-            treeManager.uploadTreeMeshes(layer.getBuiltLeaves(), layer.getLeafMeshes());
+            treeManager.disposeTreeMeshes(treePreviewLayerStruct.getBarkMeshes());
+            treeManager.disposeTreeMeshes(treePreviewLayerStruct.getLeafMeshes());
+            treeManager.uploadTreeMeshes(treePreviewLayerStruct.getBuiltBark(), treePreviewLayerStruct.getBarkMeshes());
+            treeManager
+                    .uploadTreeMeshes(treePreviewLayerStruct.getBuiltLeaves(), treePreviewLayerStruct.getLeafMeshes());
             impostorLayers[i] = builtImpostorLayers[i];
-            layer.setVertexCount(impostorLayers[i]
+            treePreviewLayerStruct.setVertexCount(impostorLayers[i]
                     ? RenderSetting.QUAD_VERTEX_COUNT
-                    : (layer.getBuiltBark().size() + layer.getBuiltLeaves().size())
+                    : (treePreviewLayerStruct.getBuiltBark().size() + treePreviewLayerStruct.getBuiltLeaves().size())
                             / GeometrySetting.CHUNK_VERTEX_FLOAT_COUNT);
-            layer.getBuiltBark().clear();
-            layer.getBuiltBark().trim();
-            layer.getBuiltLeaves().clear();
-            layer.getBuiltLeaves().trim();
+            treePreviewLayerStruct.getBuiltBark().clear();
+            treePreviewLayerStruct.getBuiltBark().trim();
+            treePreviewLayerStruct.getBuiltLeaves().clear();
+            treePreviewLayerStruct.getBuiltLeaves().trim();
         }
 
         System.arraycopy(builtTreeInstance, 0, treeInstance, 0, treeInstance.length);
@@ -239,7 +244,6 @@ class TreePreviewBranch extends BranchPackage {
     }
 
     private void clearLayers() {
-
         for (int i = 0; i < layers.length; i++) {
             treeManager.disposeTreeMeshes(layers[i].getBarkMeshes());
             treeManager.disposeTreeMeshes(layers[i].getLeafMeshes());
@@ -262,9 +266,8 @@ class TreePreviewBranch extends BranchPackage {
         return impostorLayers[layer];
     }
 
-    // The instance an impostor layer draws: the shared tree's for the impostor's own layer, the preview tree's else
     float[] getImpostorInstance(int layer) {
-        return layer == EditorSetting.TREE_VIEWER_LAYER_SHARED ? sharedInstance : treeInstance;
+        return layer == TreeViewerSetting.TREE_VIEWER_LAYER_SHARED ? sharedInstance : treeInstance;
     }
 
     int getRevision() {

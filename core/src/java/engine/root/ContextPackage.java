@@ -131,7 +131,4 @@ public abstract class ContextPackage extends ManagerPackage {
         this.windowInstance = windowInstance;
     }
 
-    public boolean hasWindow() {
-        return windowInstance != null;
-    }
 }

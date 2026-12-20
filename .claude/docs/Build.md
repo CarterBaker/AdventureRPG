@@ -86,3 +86,9 @@ virtual display in a cloud session:
 ```
 cd assets && xvfb-run -a java -XX:+UseZGC -XX:+ZGenerational -cp "$S/out:$N/natives:$CP" lwjgl3.Lwjgl3LauncherBenchmark
 ```
+
+It takes about ten minutes. The two checksums (generation and meshing) must match the run before a change: a speed
+change never alters what the world generates. To profile, add
+`-XX:StartFlightRecording=filename=bench.jfr,settings=profile` and read
+`jfr print --events jdk.ObjectAllocationSample` (garbage by stack) and `jdk.ExecutionSample` (CPU by stack). A run
+in the steady title screen with its live world shows per-frame garbage the same way.

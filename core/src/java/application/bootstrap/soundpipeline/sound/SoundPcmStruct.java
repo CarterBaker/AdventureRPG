@@ -5,8 +5,8 @@ import engine.root.StructPackage;
 public class SoundPcmStruct extends StructPackage {
 
     /*
-     * One sound's decoded samples: signed 16-bit, every channel of a frame
-     * side by side, at the rate and over the channels they were decoded to.
+     * One sound's decoded samples: signed 16-bit, every channel of a frame side by side, at the rate and over the
+     * channels they were decoded to.
      */
 
     // Samples

@@ -105,8 +105,8 @@ class TreeFallBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.fallCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TREE_FALL);
-        this.landCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TREE_LAND);
+        this.fallCueID = soundCueManager.getCueIDFromCueName(WorldSetting.SOUND_CUE_TREE_FALL);
+        this.landCueID = soundCueManager.getCueIDFromCueName(WorldSetting.SOUND_CUE_TREE_LAND);
     }
 
     // Fell \\

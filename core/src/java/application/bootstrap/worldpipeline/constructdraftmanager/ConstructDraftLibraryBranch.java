@@ -3,6 +3,7 @@ package application.bootstrap.worldpipeline.constructdraftmanager;
 import java.io.File;
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftAssetWriter;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
@@ -259,7 +260,7 @@ class ConstructDraftLibraryBranch extends BranchPackage {
                 : writeAsset(constructBlueprintStruct.getConstructName(), arpg);
 
         return written
-                ? EngineSetting.DRAFTING_STATUS_NONE
+                ? CraftingSetting.DRAFTING_STATUS_NONE
                 : WorldSetting.CONSTRUCT_DRAFT_STATUS_SAVE_FAILED;
     }
 

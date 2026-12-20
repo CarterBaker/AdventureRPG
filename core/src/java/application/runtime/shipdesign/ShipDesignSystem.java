@@ -3,12 +3,13 @@ package application.runtime.shipdesign;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.craftingpipeline.util.DraftNameUtility;
-import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackStruct;
+import application.bootstrap.imagepipeline.imagelayer.ImageLayerStackInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignSessionInstance;
 import application.bootstrap.shipwrightpipeline.shipdesign.ShipDesignTool;
 import application.bootstrap.shipwrightpipeline.shipdesignmanager.ShipDesignManager;
@@ -82,7 +83,7 @@ public class ShipDesignSystem extends SystemPackage {
     private int shownRevision;
     private int shownLayerRevision;
     private int shownActiveLayer;
-    private ImageLayerStackStruct shownStack;
+    private ImageLayerStackInstance shownStack;
     private StringBuilder text;
 
     // Colors — every swatch's colour and the tool in hand's
@@ -99,7 +100,7 @@ public class ShipDesignSystem extends SystemPackage {
         this.text = new StringBuilder();
 
         // Colors
-        int[] palette = EngineSetting.SHIP_DESIGN_PALETTE;
+        int[] palette = ShipwrightSetting.SHIP_DESIGN_PALETTE;
 
         this.swatchColors = new MenuColorStruct[palette.length];
 
@@ -112,7 +113,7 @@ public class ShipDesignSystem extends SystemPackage {
                     (palette[i] & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / EngineSetting.COLOR_CHANNEL_BYTE_MAX,
                     1f));
 
-        this.pickedToolColor = new MenuColorStruct(EngineSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
+        this.pickedToolColor = new MenuColorStruct(ShipwrightSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
     }
 
     @Override
@@ -137,7 +138,7 @@ public class ShipDesignSystem extends SystemPackage {
         if (session == null || session.getStorage() != storage)
             this.session = shipDesignManager.openSession(storage);
 
-        this.easelMenu = menuManager.openMenu(EngineSetting.SHIP_DESIGN_MENU_EASEL, context.getWindow());
+        this.easelMenu = menuManager.openMenu(ShipwrightSetting.SHIP_DESIGN_MENU_EASEL, context.getWindow());
 
         layColorSwatches();
 
@@ -179,18 +180,18 @@ public class ShipDesignSystem extends SystemPackage {
     // Every colour of the design palette laid as a swatch, a row at a time
     private void layColorSwatches() {
 
-        int perRow = EngineSetting.SHIP_DESIGN_SWATCHES_PER_ROW;
+        int perRow = ShipwrightSetting.SHIP_DESIGN_SWATCHES_PER_ROW;
 
         for (int start = 0; start < swatchColors.length; start += perRow) {
 
-            ElementInstance row = menuManager.inject(easelMenu, EngineSetting.SHIP_DESIGN_ENTRY_SWATCHES,
-                    EngineSetting.SHIP_DESIGN_TEMPLATE_SWATCH_ROW);
+            ElementInstance row = menuManager.inject(easelMenu, ShipwrightSetting.SHIP_DESIGN_ENTRY_SWATCHES,
+                    ShipwrightSetting.SHIP_DESIGN_TEMPLATE_SWATCH_ROW);
 
             for (int i = start; i < Math.min(start + perRow, swatchColors.length); i++) {
 
                 int colorIndex = i;
 
-                menuManager.inject(row, EngineSetting.SHIP_DESIGN_TEMPLATE_SWATCH, swatch -> {
+                menuManager.inject(row, ShipwrightSetting.SHIP_DESIGN_TEMPLATE_SWATCH, swatch -> {
                     swatch.setActionArgOverride(Integer.toString(colorIndex));
                     swatch.setColorOverride(swatchColors[colorIndex]);
                 });
@@ -234,7 +235,7 @@ public class ShipDesignSystem extends SystemPackage {
     private boolean updateBindings(WindowInstance window) {
 
         if (isClosable() && inputManager.bindingClicked(KeyBindings.PAUSE, window)) {
-            shipDesignDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.SHIP_NAME_NONE);
+            shipDesignDialogSystem.requestLeave(DraftLeave.CLOSE, ShipwrightSetting.SHIP_NAME_NONE);
             return true;
         }
 
@@ -286,7 +287,7 @@ public class ShipDesignSystem extends SystemPackage {
             return;
         }
 
-        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), EngineSetting.SHIP_NAME_MAX_LENGTH))
+        if (NameInputUtility.typeName(rawInput, session.getNameBuffer(), ShipwrightSetting.SHIP_NAME_MAX_LENGTH))
             session.markChanged();
     }
 
@@ -295,8 +296,8 @@ public class ShipDesignSystem extends SystemPackage {
     // The canvas fitted into its area at the largest whole square that fits, centred
     private void fitCanvas() {
 
-        ElementInstance area = easelMenu.getEntryPoint(EngineSetting.SHIP_DESIGN_ENTRY_CANVAS);
-        int size = EngineSetting.SHIP_DESIGN_SIZE;
+        ElementInstance area = easelMenu.getEntryPoint(ShipwrightSetting.SHIP_DESIGN_ENTRY_CANVAS);
+        int size = ShipwrightSetting.SHIP_DESIGN_SIZE;
 
         this.texelSize = Math.max(0f, Math.min(area.getComputedW(), area.getComputedH()) / size);
         this.canvasSize = size * texelSize;
@@ -362,7 +363,7 @@ public class ShipDesignSystem extends SystemPackage {
         if (moved || rawInput.isMouseDown(Buttons.LEFT) || rawInput.isMouseDown(Buttons.RIGHT))
             session.moveCursor(
                     (int) ((mouseX - canvasLeft) / texelSize),
-                    EngineSetting.SHIP_DESIGN_SIZE - 1 - (int) ((mouseY - canvasBottom) / texelSize));
+                    ShipwrightSetting.SHIP_DESIGN_SIZE - 1 - (int) ((mouseY - canvasBottom) / texelSize));
 
         float wheel = rawInput.getScrollY();
 
@@ -392,13 +393,13 @@ public class ShipDesignSystem extends SystemPackage {
             if (repeatCountdown > 0f)
                 return;
 
-            repeatCountdown += EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
+            repeatCountdown += ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
         } else {
             this.stepping = true;
-            this.repeatCountdown = EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
+            this.repeatCountdown = ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
         }
 
-        int last = EngineSetting.SHIP_DESIGN_SIZE - 1;
+        int last = ShipwrightSetting.SHIP_DESIGN_SIZE - 1;
 
         session.moveCursor(
                 Math.clamp(session.getCursorX() + stepX, 0, last),
@@ -425,11 +426,11 @@ public class ShipDesignSystem extends SystemPackage {
 
         this.shownRevision = session.getRevision();
 
-        setLabel(EngineSetting.SHIP_DESIGN_ENTRY_NAME, resolveName());
-        setLabel(EngineSetting.SHIP_DESIGN_ENTRY_STATUS, session.getStatus());
-        setLabel(EngineSetting.SHIP_DESIGN_ENTRY_HINT, EngineSetting.SHIP_DESIGN_TEXT_HINT);
-        setLabel(EngineSetting.SHIP_DESIGN_ENTRY_INSPECT, resolveInspection());
-        easelMenu.getEntryPoint(EngineSetting.SHIP_DESIGN_ENTRY_COLOR)
+        setLabel(ShipwrightSetting.SHIP_DESIGN_ENTRY_NAME, resolveName());
+        setLabel(ShipwrightSetting.SHIP_DESIGN_ENTRY_STATUS, session.getStatus());
+        setLabel(ShipwrightSetting.SHIP_DESIGN_ENTRY_HINT, ShipwrightSetting.SHIP_DESIGN_TEXT_HINT);
+        setLabel(ShipwrightSetting.SHIP_DESIGN_ENTRY_INSPECT, resolveInspection());
+        easelMenu.getEntryPoint(ShipwrightSetting.SHIP_DESIGN_ENTRY_COLOR)
                 .setColorOverride(swatchColors[session.getColorIndex()]);
         refreshTools();
         refreshLayers();
@@ -440,15 +441,15 @@ public class ShipDesignSystem extends SystemPackage {
         text.setLength(0);
 
         if (session.isNaming())
-            return text.append(session.getNameBuffer()).append(EngineSetting.SHIPWRIGHT_NAME_CARET).toString();
+            return text.append(session.getNameBuffer()).append(ShipwrightSetting.SHIPWRIGHT_NAME_CARET).toString();
 
         if (session.getDesignName().isEmpty())
-            text.append(EngineSetting.SHIP_DESIGN_NAME_UNNAMED);
+            text.append(ShipwrightSetting.SHIP_DESIGN_NAME_UNNAMED);
         else
             text.append(DraftNameUtility.toWords(session.getDesignName()));
 
         if (session.isDirty())
-            text.append(EngineSetting.SHIPWRIGHT_NAME_DIRTY);
+            text.append(ShipwrightSetting.SHIPWRIGHT_NAME_DIRTY);
 
         return text.toString();
     }
@@ -458,21 +459,21 @@ public class ShipDesignSystem extends SystemPackage {
 
         text.setLength(0);
 
-        return text.append(session.getTool().getTitle()).append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
-                .append(EngineSetting.SHIP_DESIGN_TEXT_TEXEL).append(session.getCursorX())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getCursorY())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
-                .append(EngineSetting.SHIP_DESIGN_TEXT_COLOR).append(session.getColorIndex() + 1)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
-                .append(EngineSetting.SHIP_DESIGN_TEXT_BRUSH).append(shipDesignManager.getBrushName())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getBrushSize())
+        return text.append(session.getTool().getTitle()).append(ShipwrightSetting.SHIPWRIGHT_TEXT_SEPARATOR)
+                .append(ShipwrightSetting.SHIP_DESIGN_TEXT_TEXEL).append(session.getCursorX())
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getCursorY())
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_SEPARATOR)
+                .append(ShipwrightSetting.SHIP_DESIGN_TEXT_COLOR).append(session.getColorIndex() + 1)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_SEPARATOR)
+                .append(ShipwrightSetting.SHIP_DESIGN_TEXT_BRUSH).append(shipDesignManager.getBrushName())
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getBrushSize())
                 .toString();
     }
 
     // The tool in hand lit among the tools
     private void refreshTools() {
 
-        ElementInstance tools = easelMenu.getEntryPoint(EngineSetting.SHIP_DESIGN_ENTRY_TOOLS);
+        ElementInstance tools = easelMenu.getEntryPoint(ShipwrightSetting.SHIP_DESIGN_ENTRY_TOOLS);
 
         for (int i = 0; i < tools.getChildren().size() && i < ShipDesignTool.VALUES.length; i++)
             tools.getChildren().get(i).setColorOverride(
@@ -482,7 +483,7 @@ public class ShipDesignSystem extends SystemPackage {
     // The layers listed again, top first, the one painted lit, only when they changed
     private void refreshLayers() {
 
-        ImageLayerStackStruct stack = session.getLayered().getStack();
+        ImageLayerStackInstance stack = session.getLayered().getStack();
 
         if (stack == shownStack && stack.getLayerRevision() == shownLayerRevision
                 && stack.getActiveLayer() == shownActiveLayer)
@@ -492,24 +493,24 @@ public class ShipDesignSystem extends SystemPackage {
         this.shownLayerRevision = stack.getLayerRevision();
         this.shownActiveLayer = stack.getActiveLayer();
 
-        menuManager.ejectAll(easelMenu, EngineSetting.SHIP_DESIGN_ENTRY_LAYERS);
+        menuManager.ejectAll(easelMenu, ShipwrightSetting.SHIP_DESIGN_ENTRY_LAYERS);
 
         for (int i = stack.getLayerCount() - 1; i >= 0; i--) {
 
             int layerIndex = i;
             String layerName = stack.isLayerVisible(i)
                     ? stack.getLayerName(i)
-                    : stack.getLayerName(i) + EngineSetting.SHIP_DESIGN_TEXT_LAYER_HIDDEN;
+                    : stack.getLayerName(i) + ShipwrightSetting.SHIP_DESIGN_TEXT_LAYER_HIDDEN;
 
-            menuManager.inject(easelMenu, EngineSetting.SHIP_DESIGN_ENTRY_LAYERS,
-                    EngineSetting.SHIP_DESIGN_TEMPLATE_LAYER_ROW, row -> {
-                        ElementInstance eye = row.findChildById(EngineSetting.SHIP_DESIGN_ELEMENT_LAYER_EYE);
-                        ElementInstance pick = row.findChildById(EngineSetting.SHIP_DESIGN_ELEMENT_LAYER_PICK);
+            menuManager.inject(easelMenu, ShipwrightSetting.SHIP_DESIGN_ENTRY_LAYERS,
+                    ShipwrightSetting.SHIP_DESIGN_TEMPLATE_LAYER_ROW, row -> {
+                        ElementInstance eye = row.findChildById(ShipwrightSetting.SHIP_DESIGN_ELEMENT_LAYER_EYE);
+                        ElementInstance pick = row.findChildById(ShipwrightSetting.SHIP_DESIGN_ELEMENT_LAYER_PICK);
 
                         eye.setActionArgOverride(Integer.toString(layerIndex));
                         pick.setActionArgOverride(Integer.toString(layerIndex));
                         pick.setColorOverride(layerIndex == stack.getActiveLayer() ? pickedToolColor : null);
-                        row.findChildById(EngineSetting.SHIP_DESIGN_ELEMENT_LAYER_LABEL).setFontText(layerName);
+                        row.findChildById(ShipwrightSetting.SHIP_DESIGN_ELEMENT_LAYER_LABEL).setFontText(layerName);
                     });
         }
     }

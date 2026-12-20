@@ -10,11 +10,10 @@ import engine.root.StructPackage;
 public class SoundBuildStruct extends StructPackage {
 
     /*
-     * One sound on its way into the palette: its name and ID, the file it is
-     * decoded from and everything its companion file sets, read on the main
-     * thread, then its samples once they are decoded, on the main thread for
-     * a sound loaded at once or on a worker for one asked for while the game
-     * runs. The main thread uploads the samples and lets this go.
+     * One sound on its way into the palette: its name and ID, the file it is decoded from and everything its companion
+     * file sets, read on the main thread, then its samples once they are decoded, on the main thread for a sound loaded
+     * at once or on a worker for one asked for while the game runs. The main thread uploads the samples and lets this
+     * go.
      */
 
     // Identity
@@ -39,11 +38,9 @@ public class SoundBuildStruct extends StructPackage {
     private final float keepSeconds;
     private final float loopCrossfadeSeconds;
 
-    // Loop Points — seconds into the kept samples, both 0 for none
+    // Loop Points
     private final float loopStartSeconds;
     private final float loopEndSeconds;
-
-    // Samples — written once by whichever thread decodes them
     private volatile SoundPcmStruct pcm;
     private Future<?> decodeFuture;
 
@@ -96,8 +93,8 @@ public class SoundBuildStruct extends StructPackage {
 
     // Samples \\
 
-    public void setPcm(SoundPcmStruct pcm) {
-        this.pcm = pcm;
+    public void setPcm(SoundPcmStruct soundPcmStruct) {
+        this.pcm = soundPcmStruct;
     }
 
     public SoundPcmStruct getPcm() {
@@ -112,7 +109,6 @@ public class SoundBuildStruct extends StructPackage {
         this.decodeFuture = decodeFuture;
     }
 
-    // Main thread — waits for a worker's decode to land, for a sound needed this frame
     public void awaitDecoded() {
 
         if (pcm != null || decodeFuture == null)

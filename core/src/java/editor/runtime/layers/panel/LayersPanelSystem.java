@@ -1,12 +1,13 @@
 package editor.runtime.layers.panel;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.bootstrap.renderpipeline.fbomanager.FBOManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -245,9 +246,9 @@ public class LayersPanelSystem extends SystemPackage {
     private String resolveMarker(LayerNodeStruct node, boolean expanded) {
 
         if (!node.isGroup())
-            return EngineSetting.HIERARCHY_LEAF_MARKER;
+            return MenuSetting.HIERARCHY_LEAF_MARKER;
 
-        return expanded ? EngineSetting.HIERARCHY_EXPANDED_MARKER : EngineSetting.HIERARCHY_COLLAPSED_MARKER;
+        return expanded ? MenuSetting.HIERARCHY_EXPANDED_MARKER : MenuSetting.HIERARCHY_COLLAPSED_MARKER;
     }
 
     // Utility \\

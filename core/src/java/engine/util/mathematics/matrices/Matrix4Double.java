@@ -513,14 +513,4 @@ public class Matrix4Double extends EngineUtility {
                 ")";
     }
 
-    // Utility \\
-
-    public boolean hasValues() {
-
-        for (double v : val)
-            if (v != 0)
-                return true;
-
-        return false;
-    }
 }

@@ -6,9 +6,9 @@ import application.bootstrap.worldpipeline.tree.TreeHandle;
 import application.bootstrap.worldpipeline.tree.TreeImpostorStruct;
 import application.bootstrap.worldpipeline.treemanager.TreeImpostorArpgUtility;
 import application.bootstrap.worldpipeline.treemanager.TreeManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
-import editor.runtime.EditorSetting;
 import engine.root.EngineSetting;
 import engine.root.ManagerPackage;
 import engine.util.arpg.ArpgObjectStruct;
@@ -34,14 +34,14 @@ public class TreeImpostorManager extends ManagerPackage {
     private InfoManager infoManager;
     private TreeImpostorBakeBranch treeImpostorBakeBranch;
 
-    // Queue — the species waiting and the source each carries, front first
+    // Queue
     private ObjectArrayList<String> queuedNames;
     private LongArrayList queuedSources;
 
     // Status
     private int revision;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -56,13 +56,14 @@ public class TreeImpostorManager extends ManagerPackage {
 
     @Override
     protected void get() {
+
         this.treeManager = get(TreeManager.class);
         this.infoManager = get(InfoManager.class);
     }
 
     @Override
     protected void awake() {
-        infoManager.addSaveListener(EditorSetting.INFO_SCHEMA_TREES, this::applySave);
+        infoManager.addSaveListener(InfoSetting.INFO_SCHEMA_TREES, this::applySave);
     }
 
     @Override
@@ -86,7 +87,6 @@ public class TreeImpostorManager extends ManagerPackage {
 
     // Queue \\
 
-    // Every loaded species whose impostor is missing or stale, in palette order
     private void queueStale() {
 
         File treeRoot = new File(EngineSetting.TREE_PATH);
@@ -105,19 +105,17 @@ public class TreeImpostorManager extends ManagerPackage {
                 continue;
 
             long source = TreeImpostorArpgUtility.computeSource(treeArpg);
-            TreeImpostorStruct impostor = treeHandle.getImpostor();
+            TreeImpostorStruct treeImpostorStruct = treeHandle.getImpostor();
 
-            if (impostor == null || impostor.getSource() != source)
+            if (treeImpostorStruct == null || treeImpostorStruct.getSource() != source)
                 queue(treeHandle.getTreeName(), source, false);
         }
     }
 
-    // A species just saved baked next, from what was saved
-    private void applySave(InfoEntryStruct entry) {
-        queue(entry.getEntryName(), TreeImpostorArpgUtility.computeSource(entry.getArpg()), true);
+    private void applySave(InfoEntryStruct infoEntryStruct) {
+        queue(infoEntryStruct.getEntryName(), TreeImpostorArpgUtility.computeSource(infoEntryStruct.getArpg()), true);
     }
 
-    // A species queued at the back or the front, any earlier place it held given up
     private void queue(String treeName, long source, boolean first) {
 
         int index = queuedNames.indexOf(treeName);
@@ -132,9 +130,7 @@ public class TreeImpostorManager extends ManagerPackage {
         revision++;
     }
 
-    // The species at the front taken off and begun, those no longer loaded passed over
     private void beginNext() {
-
         while (!queuedNames.isEmpty()) {
 
             String treeName = queuedNames.remove(0);
@@ -149,7 +145,6 @@ public class TreeImpostorManager extends ManagerPackage {
 
     // Accessible \\
 
-    // The species baking now, null while none is
     public String getBakingName() {
         return treeImpostorBakeBranch.getTreeName();
     }

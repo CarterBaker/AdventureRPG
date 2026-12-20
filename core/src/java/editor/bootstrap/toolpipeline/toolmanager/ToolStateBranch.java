@@ -3,10 +3,10 @@ package editor.bootstrap.toolpipeline.toolmanager;
 import java.io.File;
 
 import application.bootstrap.brushpipeline.brushmanager.BrushManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.util.EditorTool;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
 import engine.util.arpg.ArpgObjectStruct;
@@ -32,7 +32,7 @@ class ToolStateBranch extends BranchPackage {
     // File
     private File stateFile;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -40,11 +40,12 @@ class ToolStateBranch extends BranchPackage {
         // File
         this.stateFile = ArpgUtility.resolveFile(
                 new File(internal.path, EngineSetting.BIN_DIRECTORY),
-                EditorSetting.TOOL_STATE_FILE_NAME);
+                ToolSetting.TOOL_STATE_FILE_NAME);
     }
 
     @Override
     protected void get() {
+
         this.toolManager = get(ToolManager.class);
         this.brushManager = get(BrushManager.class);
     }
@@ -58,15 +59,15 @@ class ToolStateBranch extends BranchPackage {
         if (stateArpg == null)
             return;
 
-        String brushName = ArpgUtility.getString(stateArpg, EditorSetting.TOOL_STATE_KEY_BRUSH, "");
+        String brushName = ArpgUtility.getString(stateArpg, ToolSetting.TOOL_STATE_KEY_BRUSH, "");
 
         if (brushManager.hasBrush(brushName))
             brushManager.selectBrush(brushName);
 
-        if (!ArpgUtility.hasObject(stateArpg, EditorSetting.TOOL_STATE_KEY_CANVASES))
+        if (!ArpgUtility.hasObject(stateArpg, ToolSetting.TOOL_STATE_KEY_CANVASES))
             return;
 
-        ArpgObjectStruct canvasesArpg = stateArpg.getAsObject(EditorSetting.TOOL_STATE_KEY_CANVASES);
+        ArpgObjectStruct canvasesArpg = stateArpg.getAsObject(ToolSetting.TOOL_STATE_KEY_CANVASES);
 
         for (int i = 0; i < ToolCanvas.VALUES.length; i++) {
 
@@ -79,15 +80,15 @@ class ToolStateBranch extends BranchPackage {
 
     private void restoreCanvas(ToolCanvas canvas, ArpgObjectStruct canvasArpg) {
 
-        EditorTool tool = findTool(canvas, ArpgUtility.getString(canvasArpg, EditorSetting.TOOL_STATE_KEY_TOOL, ""));
+        EditorTool tool = findTool(canvas, ArpgUtility.getString(canvasArpg, ToolSetting.TOOL_STATE_KEY_TOOL, ""));
 
         if (tool != null)
             toolManager.setTool(canvas, tool);
 
-        if (!ArpgUtility.hasObject(canvasArpg, EditorSetting.TOOL_STATE_KEY_OPTIONS))
+        if (!ArpgUtility.hasObject(canvasArpg, ToolSetting.TOOL_STATE_KEY_OPTIONS))
             return;
 
-        ArpgObjectStruct optionsArpg = canvasArpg.getAsObject(EditorSetting.TOOL_STATE_KEY_OPTIONS);
+        ArpgObjectStruct optionsArpg = canvasArpg.getAsObject(ToolSetting.TOOL_STATE_KEY_OPTIONS);
 
         for (int i = 0; i < ToolOption.VALUES.length; i++) {
 
@@ -98,7 +99,6 @@ class ToolStateBranch extends BranchPackage {
         }
     }
 
-    // The canvas's tool written under a name, null for one it does not take
     private EditorTool findTool(ToolCanvas canvas, String toolName) {
 
         EditorTool[] tools = canvas.getTools();
@@ -117,12 +117,12 @@ class ToolStateBranch extends BranchPackage {
         ArpgObjectStruct stateArpg = new ArpgObjectStruct();
         ArpgObjectStruct canvasesArpg = new ArpgObjectStruct();
 
-        stateArpg.addProperty(EditorSetting.TOOL_STATE_KEY_BRUSH, brushManager.getActiveBrush().getBrushName());
+        stateArpg.addProperty(ToolSetting.TOOL_STATE_KEY_BRUSH, brushManager.getActiveBrush().getBrushName());
 
         for (int i = 0; i < ToolCanvas.VALUES.length; i++)
             canvasesArpg.add(ArpgUtility.toEnumName(ToolCanvas.VALUES[i]), buildCanvas(ToolCanvas.VALUES[i]));
 
-        stateArpg.add(EditorSetting.TOOL_STATE_KEY_CANVASES, canvasesArpg);
+        stateArpg.add(ToolSetting.TOOL_STATE_KEY_CANVASES, canvasesArpg);
         ArpgUtility.tryWriteObject(stateFile, stateArpg);
     }
 
@@ -130,9 +130,9 @@ class ToolStateBranch extends BranchPackage {
 
         ArpgObjectStruct canvasArpg = new ArpgObjectStruct();
         ArpgObjectStruct optionsArpg = new ArpgObjectStruct();
-        float precision = EditorSetting.TOOL_OPTION_PRECISION;
+        float precision = ToolSetting.TOOL_OPTION_PRECISION;
 
-        canvasArpg.addProperty(EditorSetting.TOOL_STATE_KEY_TOOL, ArpgUtility.toEnumName(toolManager.getTool(canvas)));
+        canvasArpg.addProperty(ToolSetting.TOOL_STATE_KEY_TOOL, ArpgUtility.toEnumName(toolManager.getTool(canvas)));
 
         for (int i = 0; i < ToolOption.VALUES.length; i++) {
 
@@ -144,7 +144,7 @@ class ToolStateBranch extends BranchPackage {
                         Math.round(toolManager.getOption(canvas, option) * precision) / (double) precision);
         }
 
-        canvasArpg.add(EditorSetting.TOOL_STATE_KEY_OPTIONS, optionsArpg);
+        canvasArpg.add(ToolSetting.TOOL_STATE_KEY_OPTIONS, optionsArpg);
 
         return canvasArpg;
     }

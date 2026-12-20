@@ -1,10 +1,10 @@
 package editor.runtime.imageeditor.tool;
 
 import application.kernel.inputpipeline.input.RawInputHandle;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageeditormanager.ImageEditorManager;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import editor.runtime.EditorSetting;
-import editor.runtime.imageeditor.ImageEditorSetting;
 import editor.runtime.input.EditorInputSystem;
 import editor.runtime.uveditor.view.UVEditorViewSystem;
 import engine.root.SystemPackage;

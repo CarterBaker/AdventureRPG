@@ -539,7 +539,7 @@ public class WorldRenderManager extends ManagerPackage {
             materialInstance.setUBO(gridInstance.getWeatherMapUBO());
         }
 
-        renderManager.pushRetainedCall(retainedCallInstance, worldFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+        renderManager.pushRetainedCall(retainedCallInstance, worldFBOInstance, WorldSetting.DEFAULT_RENDER_DEPTH,
                 windowInstance);
     }
 
@@ -583,7 +583,7 @@ public class WorldRenderManager extends ManagerPackage {
         materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_COLOR, waterCloudColorTexture);
         materialInstance.setUniform(OceanSetting.UNIFORM_WATER_CLOUD_DISTANCE, waterCloudDistanceTexture);
 
-        renderManager.pushRetainedCall(retainedCallInstance, waterFBOInstance, EngineSetting.DEFAULT_RENDER_DEPTH,
+        renderManager.pushRetainedCall(retainedCallInstance, waterFBOInstance, WorldSetting.DEFAULT_RENDER_DEPTH,
                 windowInstance);
     }
 

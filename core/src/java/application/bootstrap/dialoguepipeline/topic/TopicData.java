@@ -1,17 +1,16 @@
 package application.bootstrap.dialoguepipeline.topic;
 
-import application.bootstrap.dialoguepipeline.util.DialogueConditionStruct;
-import application.bootstrap.dialoguepipeline.util.DialogueLineStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueConditionStruct;
+import application.bootstrap.dialoguepipeline.dialogue.DialogueLineStruct;
 import engine.root.DataPackage;
 
 public class TopicData extends DataPackage {
 
     /*
-     * Immutable topic loaded from ARPG: a subject a being can be asked about, the
-     * dictionary words that raise it, who knows enough to speak of it, what
-     * they can say, and whether it is private — shady dealings, courting, coarse
-     * talk — so beings who speak of it mind being listened in on. The seed is the stable number of its name the dialogue models
-     * weigh it by. Owned by TopicHandle for the engine lifetime.
+     * Immutable topic loaded from ARPG: a subject a being can be asked about, the dictionary words that raise it, who
+     * knows enough to speak of it, what they can say, and whether it is private — shady dealings, courting, coarse talk
+     * — so beings who speak of it mind being listened in on. The seed is the stable number of its name the dialogue
+     * models weigh it by. Owned by TopicHandle for the engine lifetime.
      */
 
     // Identity
@@ -27,7 +26,7 @@ public class TopicData extends DataPackage {
 
     // Speech
     private final int[] wordIDs;
-    private final DialogueConditionStruct condition;
+    private final DialogueConditionStruct conditionDialogueConditionStruct;
     private final DialogueLineStruct[] lines;
 
     // Constructor \\
@@ -39,7 +38,7 @@ public class TopicData extends DataPackage {
             String displayName,
             boolean secret,
             int[] wordIDs,
-            DialogueConditionStruct condition,
+            DialogueConditionStruct dialogueConditionStruct,
             DialogueLineStruct[] lines) {
 
         // Identity
@@ -55,7 +54,7 @@ public class TopicData extends DataPackage {
 
         // Speech
         this.wordIDs = wordIDs;
-        this.condition = condition;
+        this.conditionDialogueConditionStruct = dialogueConditionStruct;
         this.lines = lines;
     }
 
@@ -86,7 +85,7 @@ public class TopicData extends DataPackage {
     }
 
     public DialogueConditionStruct getCondition() {
-        return condition;
+        return conditionDialogueConditionStruct;
     }
 
     public DialogueLineStruct[] getLines() {

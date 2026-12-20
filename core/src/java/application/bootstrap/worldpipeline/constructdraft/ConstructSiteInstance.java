@@ -2,6 +2,7 @@ package application.bootstrap.worldpipeline.constructdraft;
 
 import java.util.Arrays;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.world.WorldHandle;
@@ -137,7 +138,7 @@ public class ConstructSiteInstance extends InstancePackage {
         clearJoins();
 
         // Status
-        this.status = EngineSetting.DRAFTING_STATUS_NONE;
+        this.status = CraftingSetting.DRAFTING_STATUS_NONE;
     }
 
     // Home \\
@@ -331,10 +332,6 @@ public class ConstructSiteInstance extends InstancePackage {
         return originZ;
     }
 
-    public EntityInstance getCrafter() {
-        return crafterEntityInstance;
-    }
-
     public int getSurveyState() {
         return surveyState;
     }
@@ -435,22 +432,6 @@ public class ConstructSiteInstance extends InstancePackage {
         return level;
     }
 
-    public int getFootprintMinU() {
-        return footprintMinU;
-    }
-
-    public int getFootprintMaxU() {
-        return footprintMaxU;
-    }
-
-    public int getFootprintMinV() {
-        return footprintMinV;
-    }
-
-    public int getFootprintMaxV() {
-        return footprintMaxV;
-    }
-
     public boolean isFitStale() {
         return fitStale;
     }
@@ -482,10 +463,6 @@ public class ConstructSiteInstance extends InstancePackage {
 
     public int getJoinY(int index) {
         return joinY.getInt(index);
-    }
-
-    public int getJoinTurns(int index) {
-        return joinTurns.getInt(index);
     }
 
     public int getCursorTurns() {

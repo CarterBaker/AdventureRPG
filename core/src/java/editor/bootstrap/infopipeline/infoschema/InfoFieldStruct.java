@@ -32,13 +32,13 @@ public class InfoFieldStruct extends StructPackage {
     private final ObjectArrayList<String> values;
 
     // Rules
-    private final InfoReferenceStruct reference;
-    private final InfoReferenceStruct keyReference;
-    private final InfoRuleStruct rule;
+    private final InfoReferenceStruct infoReferenceStruct;
+    private final InfoReferenceStruct keyInfoReferenceStruct;
+    private final InfoRuleStruct infoRuleStruct;
 
     // Structure
     private final ObjectArrayList<InfoFieldStruct> fields;
-    private final InfoFieldStruct element;
+    private final InfoFieldStruct elementInfoFieldStruct;
     private final int length;
 
     // Constructor \\
@@ -51,11 +51,11 @@ public class InfoFieldStruct extends StructPackage {
             boolean distinct,
             ArpgElementStruct defaultValue,
             ObjectArrayList<String> values,
-            InfoReferenceStruct reference,
-            InfoReferenceStruct keyReference,
-            InfoRuleStruct rule,
+            InfoReferenceStruct infoReferenceStruct,
+            InfoReferenceStruct keyInfoReferenceStruct,
+            InfoRuleStruct infoRuleStruct,
             ObjectArrayList<InfoFieldStruct> fields,
-            InfoFieldStruct element,
+            InfoFieldStruct elementInfoFieldStruct,
             int length) {
 
         // Identity
@@ -70,13 +70,13 @@ public class InfoFieldStruct extends StructPackage {
         this.values = values;
 
         // Rules
-        this.reference = reference;
-        this.keyReference = keyReference;
-        this.rule = rule;
+        this.infoReferenceStruct = infoReferenceStruct;
+        this.keyInfoReferenceStruct = keyInfoReferenceStruct;
+        this.infoRuleStruct = infoRuleStruct;
 
         // Structure
         this.fields = fields;
-        this.element = element;
+        this.elementInfoFieldStruct = elementInfoFieldStruct;
         this.length = length;
     }
 
@@ -95,16 +95,13 @@ public class InfoFieldStruct extends StructPackage {
         return length > 0;
     }
 
-    // Rules \
-
     public boolean hasReference() {
-        return reference != null;
+        return infoReferenceStruct != null;
     }
 
     public boolean hasKeyReference() {
-        return keyReference != null;
+        return keyInfoReferenceStruct != null;
     }
-
 
     // Accessible \\
 
@@ -137,15 +134,15 @@ public class InfoFieldStruct extends StructPackage {
     }
 
     public InfoReferenceStruct getReference() {
-        return reference;
+        return infoReferenceStruct;
     }
 
     public InfoReferenceStruct getKeyReference() {
-        return keyReference;
+        return keyInfoReferenceStruct;
     }
 
     public InfoRuleStruct getRule() {
-        return rule;
+        return infoRuleStruct;
     }
 
     public ObjectArrayList<InfoFieldStruct> getFields() {
@@ -153,7 +150,7 @@ public class InfoFieldStruct extends StructPackage {
     }
 
     public InfoFieldStruct getElement() {
-        return element;
+        return elementInfoFieldStruct;
     }
 
     public int getLength() {

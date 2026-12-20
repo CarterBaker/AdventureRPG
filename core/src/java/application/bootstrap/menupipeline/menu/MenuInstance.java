@@ -1,31 +1,30 @@
 package application.bootstrap.menupipeline.menu;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.canvas.CanvasInstance;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.kernel.windowpipeline.window.WindowInstance;
-import engine.root.EngineSetting;
 import engine.root.InstancePackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class MenuInstance extends InstancePackage {
 
     /*
-     * Runtime menu opened by MenuManager. Holds the shared MenuData, the live
-     * element tree, its window, an optional canvas, and a capped clock that
-     * drives element animation. The clock starts over each time a hidden menu
-     * is shown again, so its animations replay as on opening. Entry points
-     * resolve anywhere in the tree, including hover overlay roots.
+     * Runtime menu opened by MenuManager. Holds the shared MenuData, the live element tree, its window, an optional
+     * canvas, and a capped clock that drives element animation. The clock starts over each time a hidden menu is shown
+     * again, so its animations replay as on opening. Entry points resolve anywhere in the tree, including hover overlay
+     * roots.
      */
 
     // Internal
-    private MenuData data;
+    private MenuData dataMenuData;
     private ObjectArrayList<ElementInstance> elements;
 
     // Identity
-    private WindowInstance window;
+    private WindowInstance windowWindowInstance;
 
     // Canvas
-    private CanvasInstance canvas;
+    private CanvasInstance canvasInstance;
 
     // State
     private boolean visible;
@@ -36,72 +35,83 @@ public class MenuInstance extends InstancePackage {
     // Constructor \\
 
     public void constructor(
-            MenuData data,
+            MenuData menuData,
             ObjectArrayList<ElementInstance> elements,
-            WindowInstance window) {
-        this.data = data;
+            WindowInstance windowInstance) {
+
+        this.dataMenuData = menuData;
         this.elements = elements;
-        this.window = window;
-        this.canvas = data.hasCanvasArea() ? create(CanvasInstance.class) : null;
+        this.windowWindowInstance = windowInstance;
+        this.canvasInstance = menuData.hasCanvasArea() ? create(CanvasInstance.class) : null;
         this.visible = true;
     }
 
     // Entry Points \\
 
     public ElementInstance getEntryPoint(int index) {
-        ObjectArrayList<String> eps = data.getEntryPoints();
+
+        ObjectArrayList<String> eps = dataMenuData.getEntryPoints();
+
         if (eps == null || index >= eps.size())
             return null;
+
         return findById(elements, eps.get(index));
     }
 
-    public void addToEntryPoint(int index, ElementInstance element) {
-        ElementInstance container = getEntryPoint(index);
-        if (container != null)
-            container.addChild(element);
+    public void addToEntryPoint(int index, ElementInstance elementInstance) {
+
+        ElementInstance containerElementInstance = getEntryPoint(index);
+
+        if (containerElementInstance != null)
+            containerElementInstance.addChild(elementInstance);
     }
 
-    public void removeFromEntryPoint(int index, ElementInstance element) {
-        ElementInstance container = getEntryPoint(index);
-        if (container != null)
-            container.removeChild(element);
+    public void removeFromEntryPoint(int index, ElementInstance elementInstance) {
+
+        ElementInstance containerElementInstance = getEntryPoint(index);
+
+        if (containerElementInstance != null)
+            containerElementInstance.removeChild(elementInstance);
     }
 
     private ElementInstance findById(ObjectArrayList<ElementInstance> list, String id) {
+
         for (int i = 0; i < list.size(); i++) {
-            ElementInstance found = findById(list.get(i), id);
-            if (found != null)
-                return found;
+            ElementInstance foundElementInstance = findById(list.get(i), id);
+
+            if (foundElementInstance != null)
+                return foundElementInstance;
         }
+
         return null;
     }
 
-    private ElementInstance findById(ElementInstance element, String id) {
+    private ElementInstance findById(ElementInstance elementInstance, String id) {
 
-        if (element == null)
+        if (elementInstance == null)
             return null;
 
-        if (element.getElementData().getId().equals(id))
-            return element;
+        if (elementInstance.getElementData().getId().equals(id))
+            return elementInstance;
 
-        ElementInstance found = findById(element.getChildren(), id);
+        ElementInstance foundElementInstance = findById(elementInstance.getChildren(), id);
 
-        if (found == null)
-            found = findById(element.getHoverEnterStateRoot(), id);
+        if (foundElementInstance == null)
+            foundElementInstance = findById(elementInstance.getHoverEnterStateRoot(), id);
 
-        if (found == null)
-            found = findById(element.getHoverStateRoot(), id);
+        if (foundElementInstance == null)
+            foundElementInstance = findById(elementInstance.getHoverStateRoot(), id);
 
-        if (found == null)
-            found = findById(element.getHoverExitStateRoot(), id);
+        if (foundElementInstance == null)
+            foundElementInstance = findById(elementInstance.getHoverExitStateRoot(), id);
 
-        return found;
+        return foundElementInstance;
     }
 
     // Clock \\
 
     public void advance(float deltaTime) {
-        this.elapsed += Math.min(deltaTime, EngineSetting.MENU_ANIMATION_MAX_STEP_SECONDS);
+        this.elapsed += Math.min(deltaTime, MenuSetting.MENU_ANIMATION_MAX_STEP_SECONDS);
     }
 
     private void restart() {
@@ -126,7 +136,6 @@ public class MenuInstance extends InstancePackage {
         this.visible = false;
     }
 
-    // True when the menu is shown and the point lies on one of its top-level elements
     public boolean containsPoint(float x, float y) {
 
         if (!visible)
@@ -142,7 +151,7 @@ public class MenuInstance extends InstancePackage {
     // Accessible \\
 
     public MenuData getMenuData() {
-        return data;
+        return dataMenuData;
     }
 
     public ObjectArrayList<ElementInstance> getElements() {
@@ -150,11 +159,11 @@ public class MenuInstance extends InstancePackage {
     }
 
     public WindowInstance getWindow() {
-        return window;
+        return windowWindowInstance;
     }
 
     public int getWindowID() {
-        return window.getWindowID();
+        return windowWindowInstance.getWindowID();
     }
 
     public boolean isVisible() {
@@ -162,6 +171,6 @@ public class MenuInstance extends InstancePackage {
     }
 
     public CanvasInstance getCanvas() {
-        return canvas;
+        return canvasInstance;
     }
 }

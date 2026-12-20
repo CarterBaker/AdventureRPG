@@ -16,6 +16,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlay;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct;
 import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedVariantStruct;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
+import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.grid.GridInstance;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
@@ -36,22 +37,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerSaveBranch extends BranchPackage {
 
     /*
-     * Captures a window's player as an ARPG character save and writes it to
-     * disk. The character records the race it was made as and its gender, by
-     * name, its body size, its weight and, when it has one, its appearance —
-     * skin and hair color, head proportion, and the feature worn in every
-     * filled slot. The location records the world, the chunk coordinate, and
-     * the chunk-local position the player stands at, on a globe as the face
-     * cell its grid's chart lays it on, so a save never depends on the path
-     * the chart followed. The inventory records the item in every filled
-     * equipment slot, how many a stack holds, the slots left hidden, and —
-     * for any container item — everything packed inside it with where it
-     * rests, however deeply nested. The discoveries record every name the
-     * player has found, in the order found. The away life records the game
-     * day the character was last seen on and the life it has made while away:
-     * the day it began, the days lived and stages reached, and every
-     * structure it stood. The look is the character and the inventory alone,
-     * without a place, for copying how any being appears.
+     * Captures a window's player as an ARPG character save and writes it to disk. The character records the race it was
+     * made as and its gender, by name, its body size, its weight and, when it has one, its appearance — skin and hair
+     * color, head proportion, and the feature worn in every filled slot. The location records the world, the chunk
+     * coordinate, and the chunk-local position the player stands at, on a globe as the face cell its grid's chart lays
+     * it on, so a save never depends on the path the chart followed. The inventory records the item in every filled
+     * equipment slot, how many a stack holds, the slots left hidden, and — for any container item — everything packed
+     * inside it with where it rests, however deeply nested. The discoveries record every name the player has found, in
+     * the order found. The away life records the game day the character was last seen on and the life it has made while
+     * away: the day it began, the days lived and stages reached, and every structure it stood. The look is the
+     * character and the inventory alone, without a place, for copying how any being appears.
      */
 
     // Internal
@@ -59,22 +54,23 @@ class PlayerSaveBranch extends BranchPackage {
     private WorldStreamManager worldStreamManager;
     private ItemArpgBranch itemArpgBranch;
 
-    // Location — scratch for the canonical place a save records
-    private WorldPositionStruct canonicalScratch;
-    private GlobeFrameStruct frameScratch;
+    // Location
+    private WorldPositionStruct canonicalScratchWorldPositionStruct;
+    private GlobeFrameStruct frameScratchGlobeFrameStruct;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Location
-        this.canonicalScratch = new WorldPositionStruct();
-        this.frameScratch = new GlobeFrameStruct();
+        this.canonicalScratchWorldPositionStruct = new WorldPositionStruct();
+        this.frameScratchGlobeFrameStruct = new GlobeFrameStruct();
     }
 
     @Override
     protected void get() {
+
         this.genderManager = get(GenderManager.class);
         this.worldStreamManager = get(WorldStreamManager.class);
         this.itemArpgBranch = get(ItemArpgBranch.class);
@@ -82,47 +78,54 @@ class PlayerSaveBranch extends BranchPackage {
 
     // Management \\
 
-    void save(File characterFile, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
+    void save(File characterFile, EntityInstance playerEntityInstance, AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct playerArpg = new ArpgObjectStruct();
-        playerArpg.add("character", buildCharacter(player));
-        playerArpg.add("location", buildLocation(player));
-        playerArpg.add("inventory", buildInventory(player.getInventoryHandle()));
-        playerArpg.add("discoveries", buildDiscoveries(player.getDiscoveryHandle()));
-        playerArpg.add("away", buildAwayLife(awayLifeRecordInstance));
+
+        playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_CHARACTER, buildCharacter(playerEntityInstance));
+        playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_LOCATION, buildLocation(playerEntityInstance));
+        playerArpg
+                .add(SaveSetting.PLAYER_SAVE_KEY_INVENTORY, buildInventory(playerEntityInstance.getInventoryHandle()));
+        playerArpg
+                .add(SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES,
+                buildDiscoveries(playerEntityInstance.getDiscoveryHandle()));
+        playerArpg.add(SaveSetting.PLAYER_SAVE_KEY_AWAY, buildAwayLife(awayLifeRecordInstance));
 
         ArpgUtility.writeObject(characterFile, playerArpg);
     }
 
-    ArpgObjectStruct buildLook(EntityInstance entity) {
+    ArpgObjectStruct buildLook(EntityInstance entityInstance) {
 
         ArpgObjectStruct lookArpg = new ArpgObjectStruct();
-        lookArpg.add("character", buildCharacter(entity));
-        lookArpg.add("inventory", buildInventory(entity.getInventoryHandle()));
+
+        lookArpg.add(SaveSetting.PLAYER_SAVE_KEY_CHARACTER, buildCharacter(entityInstance));
+        lookArpg.add(SaveSetting.PLAYER_SAVE_KEY_INVENTORY, buildInventory(entityInstance.getInventoryHandle()));
+
         return lookArpg;
     }
 
     // Build \\
 
-    private ArpgObjectStruct buildCharacter(EntityInstance player) {
+    private ArpgObjectStruct buildCharacter(EntityInstance playerEntityInstance) {
 
         ArpgObjectStruct characterArpg = new ArpgObjectStruct();
-        characterArpg.addProperty("race", player.getRaceData().getRaceName());
-        characterArpg.addProperty(
-                "gender", genderManager.getGenderHandleFromGenderID(player.getGenderID()).getGenderName());
-        characterArpg.add("size", buildVector(player.getSize()));
-        characterArpg.addProperty("weight", player.getWeight());
 
-        if (player.hasAppearance())
-            characterArpg.add("appearance", buildAppearance(
-                    player.getAppearanceHandle(),
-                    player.getRaceData().getAppearanceData(),
-                    player.getRaceGender()));
+        characterArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_RACE, playerEntityInstance.getRaceData().getRaceName());
+        characterArpg.addProperty(
+                SaveSetting.PLAYER_SAVE_KEY_GENDER,
+                genderManager.getGenderHandleFromGenderID(playerEntityInstance.getGenderID()).getGenderName());
+        characterArpg.add(SaveSetting.PLAYER_SAVE_KEY_SIZE, buildVector(playerEntityInstance.getSize()));
+        characterArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_WEIGHT, playerEntityInstance.getWeight());
+
+        if (playerEntityInstance.hasAppearance())
+            characterArpg.add(SaveSetting.PLAYER_SAVE_KEY_APPEARANCE, buildAppearance(
+                    playerEntityInstance.getAppearanceHandle(),
+                    playerEntityInstance.getRaceData().getAppearanceData(),
+                    playerEntityInstance.getRaceGender()));
 
         return characterArpg;
     }
 
-    // Every discovery by name, in the order found
     private ArpgArrayStruct buildDiscoveries(DiscoveryHandle discoveryHandle) {
 
         ArpgArrayStruct discoveriesArpg = new ArpgArrayStruct();
@@ -134,8 +137,6 @@ class PlayerSaveBranch extends BranchPackage {
         return discoveriesArpg;
     }
 
-    // The day last seen and the life made while away, its structures as the world's saves keep them, and what it set
-    // down that does not stand yet
     private ArpgObjectStruct buildAwayLife(AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct awayArpg = new ArpgObjectStruct();
@@ -144,23 +145,22 @@ class PlayerSaveBranch extends BranchPackage {
         for (int i = 0; i < structures.length; i++)
             structures[i] = awayLifeRecordInstance.getStructure(i);
 
-        awayArpg.addProperty("seen_day", awayLifeRecordInstance.getSeenDay());
+        awayArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_SEEN_DAY, awayLifeRecordInstance.getSeenDay());
 
         if (awayLifeRecordInstance.hasLife()) {
-            awayArpg.addProperty("began_day", awayLifeRecordInstance.getBeganDay());
-            awayArpg.addProperty("days_lived", awayLifeRecordInstance.getDaysLived());
-            awayArpg.addProperty("stages", awayLifeRecordInstance.getStagesReached());
+            awayArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_BEGAN_DAY, awayLifeRecordInstance.getBeganDay());
+            awayArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_DAYS_LIVED, awayLifeRecordInstance.getDaysLived());
+            awayArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_STAGES, awayLifeRecordInstance.getStagesReached());
         }
 
         WorldPlacementArpgUtility.writePlacements(awayArpg, structures);
 
         if (awayLifeRecordInstance.hasSetDown())
-            awayArpg.add("set_down", buildSetDown(awayLifeRecordInstance));
+            awayArpg.add(SaveSetting.PLAYER_SAVE_KEY_SET_DOWN, buildSetDown(awayLifeRecordInstance));
 
         return awayArpg;
     }
 
-    // The things set down while away not yet standing, and the structure they stand at
     private ArpgObjectStruct buildSetDown(AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ArpgObjectStruct setDownArpg = new ArpgObjectStruct();
@@ -172,7 +172,7 @@ class PlayerSaveBranch extends BranchPackage {
         for (int i = 0; i < awayLifeRecordInstance.getSetDown().size(); i++)
             itemsArpg.add(itemArpgBranch.buildItem(awayLifeRecordInstance.getSetDown().get(i)));
 
-        setDownArpg.add("items", itemsArpg);
+        setDownArpg.add(SaveSetting.PLAYER_SAVE_KEY_ITEMS, itemsArpg);
 
         return setDownArpg;
     }
@@ -180,20 +180,24 @@ class PlayerSaveBranch extends BranchPackage {
     private ArpgObjectStruct buildAppearance(
             AppearanceHandle appearanceHandle,
             AppearanceData appearanceData,
-            RaceGenderStruct raceGender) {
+            RaceGenderStruct raceGenderStruct) {
 
         ArpgObjectStruct appearanceArpg = new ArpgObjectStruct();
-        appearanceArpg.add("colors", buildColors(appearanceHandle));
-        appearanceArpg.add("details", buildDetails(appearanceHandle));
-        appearanceArpg.add("shapes", buildShapes(appearanceHandle, appearanceData));
-        appearanceArpg.add("head_proportion", buildVector(appearanceHandle.getHeadProportion()));
-        appearanceArpg.add("features", buildFeatures(appearanceHandle));
-        appearanceArpg.add("overlay_styles", buildOverlayStyles(appearanceHandle, raceGender));
-        appearanceArpg.add("feature_variants", buildFeatureVariants(appearanceHandle));
+
+        appearanceArpg.add(SaveSetting.PLAYER_SAVE_KEY_COLORS, buildColors(appearanceHandle));
+        appearanceArpg.add(SaveSetting.PLAYER_SAVE_KEY_DETAILS, buildDetails(appearanceHandle));
+        appearanceArpg.add(SaveSetting.PLAYER_SAVE_KEY_SHAPES, buildShapes(appearanceHandle, appearanceData));
+        appearanceArpg
+                .add(SaveSetting.PLAYER_SAVE_KEY_HEAD_PROPORTION, buildVector(appearanceHandle.getHeadProportion()));
+        appearanceArpg.add(SaveSetting.PLAYER_SAVE_KEY_FEATURES, buildFeatures(appearanceHandle));
+        appearanceArpg
+                .add(SaveSetting.PLAYER_SAVE_KEY_OVERLAY_STYLES,
+                buildOverlayStyles(appearanceHandle, raceGenderStruct));
+        appearanceArpg.add(SaveSetting.PLAYER_SAVE_KEY_FEATURE_VARIANTS, buildFeatureVariants(appearanceHandle));
+
         return appearanceArpg;
     }
 
-    // The variant of every worn feature the player chose one for, by name, so it survives the variants' order changing
     private ArpgObjectStruct buildFeatureVariants(AppearanceHandle appearanceHandle) {
 
         ArpgObjectStruct variantsArpg = new ArpgObjectStruct();
@@ -205,27 +209,29 @@ class PlayerSaveBranch extends BranchPackage {
             if (!appearanceHandle.hasFeature(featureSlot) || !appearanceHandle.getFeature(featureSlot).hasVariants())
                 continue;
 
-            SkinnedVariantStruct variants = appearanceHandle.getFeature(featureSlot).getVariants();
+            SkinnedVariantStruct skinnedVariantStruct = appearanceHandle.getFeature(featureSlot).getVariants();
 
-            if (variantIndex >= 0 && variantIndex < variants.getCount())
-                variantsArpg.addProperty(ArpgUtility.toEnumName(featureSlot), variants.getName(variantIndex));
+            if (variantIndex >= 0 && variantIndex < skinnedVariantStruct.getCount())
+                variantsArpg
+                        .addProperty(ArpgUtility.toEnumName(featureSlot), skinnedVariantStruct.getName(variantIndex));
         }
 
         return variantsArpg;
     }
 
-    // The style of every overlay the player chose one for, by name, so it survives the styles' order changing
-    private ArpgObjectStruct buildOverlayStyles(AppearanceHandle appearanceHandle, RaceGenderStruct raceGender) {
+    private ArpgObjectStruct buildOverlayStyles(AppearanceHandle appearanceHandle, RaceGenderStruct raceGenderStruct) {
 
         ArpgObjectStruct stylesArpg = new ArpgObjectStruct();
 
         for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
 
-            SkinnedOverlayStruct overlay = raceGender.getOverlay(skinnedOverlay);
+            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
             int styleIndex = appearanceHandle.getOverlayStyle(skinnedOverlay);
 
-            if (overlay != null && styleIndex >= 0 && styleIndex < overlay.getStyleCount())
-                stylesArpg.addProperty(ArpgUtility.toEnumName(skinnedOverlay), overlay.getStyleName(styleIndex));
+            if (skinnedOverlayStruct != null && styleIndex >= 0 && styleIndex < skinnedOverlayStruct.getStyleCount())
+                stylesArpg
+                        .addProperty(ArpgUtility.toEnumName(skinnedOverlay),
+                        skinnedOverlayStruct.getStyleName(styleIndex));
         }
 
         return stylesArpg;
@@ -251,7 +257,6 @@ class PlayerSaveBranch extends BranchPackage {
         return detailsArpg;
     }
 
-    // Shapes by their names, so a save survives sliders being added to or reordered in the template
     private ArpgObjectStruct buildShapes(AppearanceHandle appearanceHandle, AppearanceData appearanceData) {
 
         ArpgObjectStruct shapesArpg = new ArpgObjectStruct();
@@ -292,38 +297,45 @@ class PlayerSaveBranch extends BranchPackage {
         }
 
         ArpgObjectStruct inventoryArpg = new ArpgObjectStruct();
-        inventoryArpg.add("equipment", equipmentArpg);
-        inventoryArpg.add("hidden", hiddenArpg);
+
+        inventoryArpg.add(SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT, equipmentArpg);
+        inventoryArpg.add(SaveSetting.PLAYER_SAVE_KEY_HIDDEN, hiddenArpg);
+
         return inventoryArpg;
     }
 
-    private ArpgObjectStruct buildLocation(EntityInstance player) {
+    private ArpgObjectStruct buildLocation(EntityInstance playerEntityInstance) {
 
-        WorldPositionStruct worldPositionStruct = resolveSavedPosition(player);
+        WorldPositionStruct worldPositionStruct = resolveSavedPosition(playerEntityInstance);
         long chunkCoordinate = worldPositionStruct.getChunkCoordinate();
 
         ArpgObjectStruct chunkArpg = new ArpgObjectStruct();
-        chunkArpg.addProperty("x", Coordinate2Long.unpackX(chunkCoordinate));
-        chunkArpg.addProperty("z", Coordinate2Long.unpackY(chunkCoordinate));
+
+        chunkArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_X, Coordinate2Long.unpackX(chunkCoordinate));
+        chunkArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_Z, Coordinate2Long.unpackY(chunkCoordinate));
 
         ArpgObjectStruct locationArpg = new ArpgObjectStruct();
-        locationArpg.addProperty("world", player.getWorldHandle().getWorldName());
-        locationArpg.add("chunk", chunkArpg);
-        locationArpg.add("position", buildVector(worldPositionStruct.getPosition()));
+
+        locationArpg
+                .addProperty(SaveSetting.PLAYER_SAVE_KEY_WORLD, playerEntityInstance.getWorldHandle().getWorldName());
+        locationArpg.add(SaveSetting.PLAYER_SAVE_KEY_CHUNK, chunkArpg);
+        locationArpg.add(SaveSetting.PLAYER_SAVE_KEY_POSITION, buildVector(worldPositionStruct.getPosition()));
+
         return locationArpg;
     }
 
-    // The position a save records: on a globe the canonical form of where the grid following the player holds it
-    private WorldPositionStruct resolveSavedPosition(EntityInstance player) {
+    private WorldPositionStruct resolveSavedPosition(EntityInstance playerEntityInstance) {
 
-        GridInstance grid = worldStreamManager.getGridForFocal(player);
+        GridInstance gridInstance = worldStreamManager.getGridForFocal(playerEntityInstance);
 
-        if (grid == null)
-            return player.getWorldPositionStruct();
+        if (gridInstance == null)
+            return playerEntityInstance.getWorldPositionStruct();
 
-        WorldPositionUtility.toCanonical(grid, player.getWorldPositionStruct(), frameScratch, canonicalScratch);
+        WorldPositionUtility
+                .toCanonical(gridInstance, playerEntityInstance.getWorldPositionStruct(), frameScratchGlobeFrameStruct,
+                canonicalScratchWorldPositionStruct);
 
-        return canonicalScratch;
+        return canonicalScratchWorldPositionStruct;
     }
 
     // Utility \\
@@ -331,18 +343,22 @@ class PlayerSaveBranch extends BranchPackage {
     private ArpgObjectStruct buildVector(Vector3 vector) {
 
         ArpgObjectStruct vectorArpg = new ArpgObjectStruct();
-        vectorArpg.addProperty("x", vector.x);
-        vectorArpg.addProperty("y", vector.y);
-        vectorArpg.addProperty("z", vector.z);
+
+        vectorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_X, vector.x);
+        vectorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_Y, vector.y);
+        vectorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_Z, vector.z);
+
         return vectorArpg;
     }
 
     private ArpgObjectStruct buildColor(Color color) {
 
         ArpgObjectStruct colorArpg = new ArpgObjectStruct();
-        colorArpg.addProperty("r", color.r);
-        colorArpg.addProperty("g", color.g);
-        colorArpg.addProperty("b", color.b);
+
+        colorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_R, color.r);
+        colorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_G, color.g);
+        colorArpg.addProperty(SaveSetting.PLAYER_SAVE_KEY_B, color.b);
+
         return colorArpg;
     }
 }

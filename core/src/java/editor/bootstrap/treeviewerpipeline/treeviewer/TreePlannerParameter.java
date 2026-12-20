@@ -139,7 +139,6 @@ public enum TreePlannerParameter implements PlannerParameter {
         this.choices = choices;
     }
 
-
     // Planner Parameter \\
 
     @Override
@@ -192,7 +191,6 @@ public enum TreePlannerParameter implements PlannerParameter {
         return choices;
     }
 
-    // True for one end of a range, the other end of which is its partner
     @Override
     public boolean isRangeEnd() {
         return end != EngineSetting.INDEX_NOT_FOUND;

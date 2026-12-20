@@ -10,21 +10,19 @@ import engine.util.io.FileUtility;
 class ShipwrightLoader extends LoaderPackage {
 
     /*
-     * Scans the ship ARPG directory and loads every ship in the assets into
-     * ShipwrightManager, one ship per file, named by its path below the
-     * directory, each registered as a vehicle as it loads. ShipwrightManager
-     * requests every one in its awake(), so every ship can be launched before
-     * the game starts. It is the one loader of vehicles, which are only ever
-     * drawn, never written by hand; the directory is optional, so a game may
-     * keep none of its own until the editor draws one.
+     * Scans the ship ARPG directory and loads every ship in the assets into ShipwrightManager, one ship per file, named
+     * by its path below the directory, each registered as a vehicle as it loads. ShipwrightManager requests every one
+     * in its awake(), so every ship can be launched before the game starts. It is the one loader of vehicles, which are
+     * only ever drawn, never written by hand; the directory is optional, so a game may keep none of its own until the
+     * editor draws one.
      */
 
     // Internal
     private File root;
     private ShipwrightManager shipwrightManager;
-    private ShipwrightBuilder internalBuilder;
+    private ShipwrightBuilder internalShipwrightBuilder;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void scan() {
@@ -40,7 +38,7 @@ class ShipwrightLoader extends LoaderPackage {
 
     @Override
     protected void create() {
-        this.internalBuilder = create(ShipwrightBuilder.class);
+        this.internalShipwrightBuilder = create(ShipwrightBuilder.class);
     }
 
     @Override
@@ -54,8 +52,8 @@ class ShipwrightLoader extends LoaderPackage {
     protected void load(File file) {
 
         String shipName = FileUtility.getPathWithFileNameWithoutExtension(root, file);
-        ShipBlueprintStruct blueprint = internalBuilder.build(file, shipName);
+        ShipBlueprintStruct shipBlueprintStruct = internalShipwrightBuilder.build(file, shipName);
 
-        shipwrightManager.addContentShip(blueprint);
+        shipwrightManager.addContentShip(shipBlueprintStruct);
     }
 }

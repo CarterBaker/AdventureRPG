@@ -1,6 +1,6 @@
 package editor.runtime.menueventsmanager.menus.settings;
 
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import editor.runtime.EditorSetting;
 import engine.settings.Settings;
 

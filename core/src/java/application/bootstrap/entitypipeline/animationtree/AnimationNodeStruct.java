@@ -66,10 +66,6 @@ public class AnimationNodeStruct extends StructPackage {
 
     // Accessible \\
 
-    public String getNodeName() {
-        return nodeName;
-    }
-
     public boolean hasParameter() {
         return parameter != null;
     }

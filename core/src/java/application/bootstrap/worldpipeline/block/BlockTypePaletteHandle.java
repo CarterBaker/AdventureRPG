@@ -2,7 +2,6 @@ package application.bootstrap.worldpipeline.block;
 
 import java.util.BitSet;
 
-import engine.root.EngineSetting;
 import engine.root.HandlePackage;
 
 class BlockTypePaletteHandle extends HandlePackage {
@@ -86,16 +85,5 @@ class BlockTypePaletteHandle extends HandlePackage {
 
     boolean contains(int cellIndex) {
         return members.get(cellIndex);
-    }
-
-    int getCount() {
-        return memberCount;
-    }
-
-    int nextMember(int fromIndex) {
-
-        int cellIndex = members.nextSetBit(fromIndex);
-
-        return cellIndex < 0 ? EngineSetting.INDEX_NOT_FOUND : cellIndex;
     }
 }

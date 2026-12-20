@@ -7,12 +7,10 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class VehicleDesignStruct extends StructPackage {
 
     /*
-     * Everything a vehicle type is assembled from, however it was written: its
-     * names and category, its parts in the order they fill the model grid with
-     * their boxes laid in, its design draft and centre of mass height in
-     * blocks, how its data tunes its handling, and the places it comes
-     * furnished at. A vehicle file and a ship drawn at the drafting table both
-     * become one, and VehicleManager assembles every one the same way.
+     * Everything a vehicle type is assembled from, however it was written: its names and category, its parts in the
+     * order they fill the model grid with their boxes laid in, its design draft and centre of mass height in blocks,
+     * how its data tunes its handling, and the places it comes furnished at. A vehicle file and a ship drawn at the
+     * drafting table both become one, and VehicleManager assembles every one the same way.
      */
 
     // Identity
@@ -23,12 +21,11 @@ public class VehicleDesignStruct extends StructPackage {
     // Parts
     private final ObjectArrayList<VehiclePartStruct> parts;
 
-    // Hull — model blocks
     private final float draft;
     private final float centerOfMassHeight;
 
     // Handling
-    private final VehicleHandlingStruct handling;
+    private final VehicleHandlingStruct handlingVehicleHandlingStruct;
 
     // Cargo
     private final ObjectArrayList<FurnishingSlotStruct> cargoSlots;
@@ -42,7 +39,7 @@ public class VehicleDesignStruct extends StructPackage {
             ObjectArrayList<VehiclePartStruct> parts,
             float draft,
             float centerOfMassHeight,
-            VehicleHandlingStruct handling,
+            VehicleHandlingStruct vehicleHandlingStruct,
             ObjectArrayList<FurnishingSlotStruct> cargoSlots) {
 
         // Identity
@@ -58,7 +55,7 @@ public class VehicleDesignStruct extends StructPackage {
         this.centerOfMassHeight = centerOfMassHeight;
 
         // Handling
-        this.handling = handling;
+        this.handlingVehicleHandlingStruct = vehicleHandlingStruct;
 
         // Cargo
         this.cargoSlots = cargoSlots;
@@ -91,7 +88,7 @@ public class VehicleDesignStruct extends StructPackage {
     }
 
     public VehicleHandlingStruct getHandling() {
-        return handling;
+        return handlingVehicleHandlingStruct;
     }
 
     public ObjectArrayList<FurnishingSlotStruct> getCargoSlots() {

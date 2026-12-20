@@ -1,6 +1,8 @@
 package application.bootstrap.shipwrightpipeline.shipwrightmanager;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.craftingmanager.CraftingManager;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.shipwrightpipeline.shipstyle.ShipStyleHandle;
 import application.bootstrap.shipwrightpipeline.shipstylemanager.ShipStyleManager;
 import application.bootstrap.shipwrightpipeline.shipwright.ShipBlueprintStruct;
@@ -27,45 +29,31 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 class ShipwrightEditBranch extends BranchPackage {
 
     /*
-     * Works every change a drafting table makes to its blueprint, always on
-     * the deck picked. Holding draw or erase starts a stroke at the cursor: a
-     * deck's outline is drawn out to the cursor at every octant along the
-     * sheet it crosses, mirrored either side of the centre line; the waist is
-     * cut through the open floor it passes over, mirrored too, erase filling
-     * it back in and taking up any cover laid there, and every octant of the
-     * bottom deck's waist a stroke cuts, or uncovers, is glazed over with a
-     * glass floor so the sea shows below — one taken up afterwards leaves a
-     * diving bay open to the sea; and walls, half walls, railings and lips
-     * are painted alike on the open floor it passes over, in place of the
-     * waist's rail or a bulwark standing there, and all but a full wall in
-     * place of the ship's side, opening it right through, above the waterline
-     * wherever they open the ship to the sea; erase takes any of them down
-     * and so puts the side or bulwark back. Every other tool works the octant
-     * the stroke began on once, the same way for everything: erase takes away
-     * whatever stands there, found over its whole footprint; draw over
-     * something already set down picks it up into the hand — the tool, the
-     * option and the quarter turn that set it down — so the next draw sets it
-     * down again wherever it is wanted, but a cannon in hand drawn over a gun
-     * platform with none on it is set down on it, where the platform stands
-     * and facing its way; draw anywhere else sets the thing in hand down, or
-     * refuses with the reason when it cannot stand there. Why the thing in
-     * hand could not stand at an octant is one rule per kind, asked for the
-     * ghost under the cursor and again before anything is set down, and
-     * enforced once more by the compile. Only the outline and the waist are
-     * mirrored. A mast is only stepped or taken down; its height, sails and
-     * rigging are worked out from the hull. A door or a window is set on the
-     * wall or side it is cut through and turns itself to face across it, a
-     * boarding ladder faces outboard, and taking a wall down takes every door
-     * and window in it along. The catalogue is four tabs, each listing the
-     * options of several tools, picked by index or stepped through, every
-     * option taken into the hand opening the tab it is listed in and kept as
-     * the one that tab hands back. Every stroke, and every option worked from
-     * the menu, is one change: the blueprint as it stood is kept to undo and
-     * the blueprint is compiled. Redrawing a deck takes up whatever no longer
-     * stands on it and is always kept, its shape's problems only shown; any
-     * other change that leaves something built with no room to stand when
-     * nothing was is taken back and the reason shown. Sheet octants arrive as
-     * texels, the plan's starboard drawn down.
+     * Works every change a drafting table makes to its blueprint, always on the deck picked. Holding draw or erase
+     * starts a stroke at the cursor: a deck's outline is drawn out to the cursor at every octant along the sheet it
+     * crosses, mirrored either side of the centre line; the waist is cut through the open floor it passes over,
+     * mirrored too, erase filling it back in and taking up any cover laid there, and every octant of the bottom deck's
+     * waist a stroke cuts, or uncovers, is glazed over with a glass floor so the sea shows below — one taken up
+     * afterwards leaves a diving bay open to the sea; and walls, half walls, railings and lips are painted alike on the
+     * open floor it passes over, in place of the waist's rail or a bulwark standing there, and all but a full wall in
+     * place of the ship's side, opening it right through, above the waterline wherever they open the ship to the sea;
+     * erase takes any of them down and so puts the side or bulwark back. Every other tool works the octant the stroke
+     * began on once, the same way for everything: erase takes away whatever stands there, found over its whole
+     * footprint; draw over something already set down picks it up into the hand — the tool, the option and the quarter
+     * turn that set it down — so the next draw sets it down again wherever it is wanted, but a cannon in hand drawn
+     * over a gun platform with none on it is set down on it, where the platform stands and facing its way; draw
+     * anywhere else sets the thing in hand down, or refuses with the reason when it cannot stand there. Why the thing
+     * in hand could not stand at an octant is one rule per kind, asked for the ghost under the cursor and again before
+     * anything is set down, and enforced once more by the compile. Only the outline and the waist are mirrored. A mast
+     * is only stepped or taken down; its height, sails and rigging are worked out from the hull. A door or a window is
+     * set on the wall or side it is cut through and turns itself to face across it, a boarding ladder faces outboard,
+     * and taking a wall down takes every door and window in it along. The catalogue is four tabs, each listing the
+     * options of several tools, picked by index or stepped through, every option taken into the hand opening the tab it
+     * is listed in and kept as the one that tab hands back. Every stroke, and every option worked from the menu, is one
+     * change: the blueprint as it stood is kept to undo and the blueprint is compiled. Redrawing a deck takes up
+     * whatever no longer stands on it and is always kept, its shape's problems only shown; any other change that leaves
+     * something built with no room to stand when nothing was is taken back and the reason shown. Sheet octants arrive
+     * as texels, the plan's starboard drawn down.
      */
 
     // Internal
@@ -82,24 +70,24 @@ class ShipwrightEditBranch extends BranchPackage {
     private int placeCueID;
     private int refusedCueID;
 
-    // Scratch — main thread only
-    private ShipPickStruct pickScratch;
-    private ShipPickStruct footprintScratch;
+    private ShipPickStruct pickScratchShipPickStruct;
+    private ShipPickStruct footprintScratchShipPickStruct;
     private IntArrayList glazedScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Scratch
-        this.pickScratch = new ShipPickStruct();
-        this.footprintScratch = new ShipPickStruct();
+        this.pickScratchShipPickStruct = new ShipPickStruct();
+        this.footprintScratchShipPickStruct = new ShipPickStruct();
         this.glazedScratch = new IntArrayList();
     }
 
     @Override
     protected void get() {
+
         this.shipwrightManager = get(ShipwrightManager.class);
         this.shipwrightHullBranch = get(ShipwrightHullBranch.class);
         this.shipwrightFittingBranch = get(ShipwrightFittingBranch.class);
@@ -114,114 +102,110 @@ class ShipwrightEditBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.placeCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIPWRIGHT_PLACE);
-        this.refusedCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_SHIPWRIGHT_REFUSED);
+        this.placeCueID = soundCueManager.getCueIDFromCueName(ShipwrightSetting.SOUND_CUE_SHIPWRIGHT_PLACE);
+        this.refusedCueID = soundCueManager.getCueIDFromCueName(ShipwrightSetting.SOUND_CUE_SHIPWRIGHT_REFUSED);
     }
 
     // Stroke \\
 
-    void beginStroke(ShipwrightSessionInstance session, boolean erasing) {
+    void beginStroke(ShipwrightSessionInstance shipwrightSessionInstance, boolean erasing) {
 
-        if (session.isStroking())
+        if (shipwrightSessionInstance.isStroking())
             return;
 
-        session.beginStroke(erasing, session.getLayout().hasBuildProblem());
-        session.setStatus(EngineSetting.DRAFTING_STATUS_NONE);
+        shipwrightSessionInstance.beginStroke(erasing, shipwrightSessionInstance.getLayout().hasBuildProblem());
+        shipwrightSessionInstance.setStatus(CraftingSetting.DRAFTING_STATUS_NONE);
 
-        if (isGlazing(session))
-            collectGlazed(session, session.getBlueprint());
+        if (isGlazing(shipwrightSessionInstance))
+            collectGlazed(shipwrightSessionInstance, shipwrightSessionInstance.getBlueprint());
     }
 
-    // Works the octant under the cursor, once per octant for a painted hand and only the first for any other; walls,
-    // the waist, roofs and windows are built again at every octant they change, so the sheet shows them as they are
-    // painted and erased
-    void strokeAt(ShipwrightSessionInstance session, int u, int v) {
+    void strokeAt(ShipwrightSessionInstance shipwrightSessionInstance, int u, int v) {
 
-        if (!session.isStroking() || !session.moveStroke(u, v))
+        if (!shipwrightSessionInstance.isStroking() || !shipwrightSessionInstance.moveStroke(u, v))
             return;
 
-        if (!session.isStrokeStart() && !isPaintedHand(session))
+        if (!shipwrightSessionInstance.isStrokeStart() && !isPaintedHand(shipwrightSessionInstance))
             return;
 
-        if (!apply(session, u, v, session.isStrokeErasing()))
+        if (!apply(shipwrightSessionInstance, u, v, shipwrightSessionInstance.isStrokeErasing()))
             return;
 
-        session.markStrokeChanged();
+        shipwrightSessionInstance.markStrokeChanged();
 
-        if (session.getTool() != ShipwrightTool.DECK && isPaintedHand(session))
-            shipwrightManager.compileSession(session);
+        if (shipwrightSessionInstance.getTool() != ShipwrightTool.DECK && isPaintedHand(shipwrightSessionInstance))
+            shipwrightManager.compileSession(shipwrightSessionInstance);
     }
 
-    // True when the thing in hand is painted octant by octant as the cursor is dragged: the deck, the waist, the
-    // roof, every wall and windows
-    boolean isPaintedHand(ShipwrightSessionInstance session) {
-        return session.getTool().isPainted()
-                || session.getTool() == ShipwrightTool.OPENINGS && session.getOpening() == ShipOpening.WINDOW;
+    boolean isPaintedHand(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightSessionInstance.getTool().isPainted()
+                || shipwrightSessionInstance.getTool() == ShipwrightTool.OPENINGS
+                        && shipwrightSessionInstance.getOpening() == ShipOpening.WINDOW;
     }
 
-    // True when a stroke cuts the bottom deck's waist, whose octants are glazed once it ends
-    private boolean isGlazing(ShipwrightSessionInstance session) {
-        return session.getTool() == ShipwrightTool.WAIST && session.getDeck() == 0;
+    private boolean isGlazing(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightSessionInstance.getTool() == ShipwrightTool.WAIST && shipwrightSessionInstance.getDeck() == 0;
     }
 
-    void endStroke(ShipwrightSessionInstance session) {
+    void endStroke(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        if (!session.isStroking())
+        if (!shipwrightSessionInstance.isStroking())
             return;
 
-        boolean changed = session.isStrokeChanged();
-        ShipBlueprintStruct before = session.endStroke();
+        boolean changed = shipwrightSessionInstance.isStrokeChanged();
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipwrightSessionInstance.endStroke();
 
         if (!changed)
             return;
 
-        if (session.getTool() == ShipwrightTool.DECK) {
-            session.getBlueprint().prunePlacements();
-            commit(session, before, false, session.getStatus(), session.hadStrokeBuildProblem());
+        if (shipwrightSessionInstance.getTool() == ShipwrightTool.DECK) {
+            shipwrightSessionInstance.getBlueprint().prunePlacements();
+            commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, shipwrightSessionInstance.getStatus(),
+                    shipwrightSessionInstance.hadStrokeBuildProblem());
             return;
         }
 
-        if (commit(session, before, true, session.getStatus(), session.hadStrokeBuildProblem()) && isGlazing(session))
-            glazeWaist(session, before);
+        if (commit(shipwrightSessionInstance, beforeShipBlueprintStruct, true, shipwrightSessionInstance.getStatus(),
+                shipwrightSessionInstance.hadStrokeBuildProblem()) && isGlazing(shipwrightSessionInstance))
+            glazeWaist(shipwrightSessionInstance, beforeShipBlueprintStruct);
     }
 
-    // One octant worked by the tool in hand, true when the blueprint changed
-    private boolean apply(ShipwrightSessionInstance session, int u, int v, boolean erasing) {
+    private boolean apply(ShipwrightSessionInstance shipwrightSessionInstance, int u, int v, boolean erasing) {
 
         int x = toSheetX(u);
         int z = toSheetZ(v);
 
-        if (x < 0 || x >= EngineSetting.SHIP_SHEET_LENGTH || z < 0 || z >= EngineSetting.SHIP_SHEET_BREADTH)
+        if (x < 0 || x >= ShipwrightSetting.SHIP_SHEET_LENGTH || z < 0 || z >= ShipwrightSetting.SHIP_SHEET_BREADTH)
             return false;
 
-        String locked = findLockProblem(session, session.getTool(), getHeldOption(session));
+        String locked = findLockProblem(shipwrightSessionInstance, shipwrightSessionInstance.getTool(),
+                getHeldOption(shipwrightSessionInstance));
 
         if (!locked.isEmpty())
-            return session.isStrokeStart() && refuse(session, locked);
+            return shipwrightSessionInstance.isStrokeStart() && refuse(shipwrightSessionInstance, locked);
 
-        return switch (session.getTool()) {
-            case DECK -> drawOutline(session, x, z, erasing);
-            case WAIST -> paintWaist(session, x, z, erasing);
-            case ROOF -> paintRoof(session, x, z, erasing);
-            case WALLS -> paintWall(session, x, z, erasing);
-            case OPENINGS -> session.getOpening() == ShipOpening.WINDOW
-                    ? paintWindow(session, x, z, erasing)
-                    : pickOrPlace(session, x, z, erasing);
+        return switch (shipwrightSessionInstance.getTool()) {
+            case DECK -> drawOutline(shipwrightSessionInstance, x, z, erasing);
+            case WAIST -> paintWaist(shipwrightSessionInstance, x, z, erasing);
+            case ROOF -> paintRoof(shipwrightSessionInstance, x, z, erasing);
+            case WALLS -> paintWall(shipwrightSessionInstance, x, z, erasing);
+            case OPENINGS -> shipwrightSessionInstance.getOpening() == ShipOpening.WINDOW
+                    ? paintWindow(shipwrightSessionInstance, x, z, erasing)
+                    : pickOrPlace(shipwrightSessionInstance, x, z, erasing);
             case STYLES -> false;
-            default -> pickOrPlace(session, x, z, erasing);
+            default -> pickOrPlace(shipwrightSessionInstance, x, z, erasing);
         };
     }
 
-    // Paints a window on the wall or side at an octant, found across the side however it curves, or with erase takes
-    // the window there away, as walls are painted: a stroke dragged along a wall glazes every octant it crosses
-    private boolean paintWindow(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean paintWindow(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        IntArrayList windows = session.getBlueprint().getWindows();
-        int cell = resolveWallCell(session, ShipOpening.WINDOW, x, z);
+        IntArrayList windows = shipwrightSessionInstance.getBlueprint().getWindows();
+        int cell = resolveWallCell(shipwrightSessionInstance, ShipOpening.WINDOW, x, z);
         int index = ShipBlueprintStruct.findPlacement(windows, cell);
 
         if (index == EngineSetting.INDEX_NOT_FOUND)
-            index = ShipBlueprintStruct.findPlacement(windows, ShipCellUtility.pack(session.getDeck(), x, z, 0));
+            index = ShipBlueprintStruct.findPlacement(windows,
+                    ShipCellUtility.pack(shipwrightSessionInstance.getDeck(), x, z, 0));
 
         if (erasing) {
 
@@ -229,19 +213,18 @@ class ShipwrightEditBranch extends BranchPackage {
                 return false;
 
             windows.removeInt(index);
-
             return true;
         }
 
         if (index != EngineSetting.INDEX_NOT_FOUND)
             return false;
 
-        String problem = findOpeningProblem(session, x, z, cell);
+        String problem = findOpeningProblem(shipwrightSessionInstance, x, z, cell);
 
         if (!problem.isEmpty()) {
 
-            if (session.isStrokeStart())
-                refuse(session, problem);
+            if (shipwrightSessionInstance.isStrokeStart())
+                refuse(shipwrightSessionInstance, problem);
 
             return false;
         }
@@ -251,179 +234,165 @@ class ShipwrightEditBranch extends BranchPackage {
         return true;
     }
 
-    // The deck's outline drawn out to the cursor at its octant along the sheet, or taken back to nothing there: on
-    // both sides mirrored, or as a porch on the cursor's side alone
-    private boolean drawOutline(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean drawOutline(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int deck = session.getDeck();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int deck = shipwrightSessionInstance.getDeck();
         int halfBeam = erasing ? 0 : ShipCellUtility.toHalfBreadth(z) + 1;
 
-        if (!session.isMirroring()) {
+        if (!shipwrightSessionInstance.isMirroring()) {
 
             int side = ShipCellUtility.toSide(z);
 
-            if (blueprint.getOutline(deck, x, side) == halfBeam)
+            if (shipBlueprintStruct.getOutline(deck, x, side) == halfBeam)
                 return false;
 
-            blueprint.setOutline(deck, x, side, halfBeam);
-
+            shipBlueprintStruct.setOutline(deck, x, side, halfBeam);
             return true;
         }
 
-        if (blueprint.getOutline(deck, x, EngineSetting.SHIP_SIDE_STARBOARD) == halfBeam
-                && blueprint.getOutline(deck, x, EngineSetting.SHIP_SIDE_PORT) == halfBeam)
+        if (shipBlueprintStruct.getOutline(deck, x, ShipwrightSetting.SHIP_SIDE_STARBOARD) == halfBeam
+                && shipBlueprintStruct.getOutline(deck, x, ShipwrightSetting.SHIP_SIDE_PORT) == halfBeam)
             return false;
 
-        blueprint.setOutline(deck, x, halfBeam);
+        shipBlueprintStruct.setOutline(deck, x, halfBeam);
 
         return true;
     }
 
-    // Cuts the waist through the deck picked at an octant and, mirrored, its mirror, or fills them back in with any
-    // cover set there; only open floor with open room or the sea below it is cut, so a stroke dragged across the deck
-    // stops at whatever stands on it
-    private boolean paintWaist(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean paintWaist(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int deck = session.getDeck();
-        boolean mirrored = session.isMirroring();
-        int mirrorZ = EngineSetting.SHIP_SHEET_BREADTH - 1 - z;
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int deck = shipwrightSessionInstance.getDeck();
+        boolean mirrored = shipwrightSessionInstance.isMirroring();
+        int mirrorZ = ShipwrightSetting.SHIP_SHEET_BREADTH - 1 - z;
 
         if (erasing) {
 
-            if (!blueprint.hasWaist(deck, x, z))
+            if (!shipBlueprintStruct.hasWaist(deck, x, z))
                 return false;
 
-            blueprint.setWaist(deck, x, z, false, mirrored);
-            removeCovers(blueprint, ShipCellUtility.pack(deck, x, z, 0));
+            shipBlueprintStruct.setWaist(deck, x, z, false, mirrored);
+            removeCovers(shipBlueprintStruct, ShipCellUtility.pack(deck, x, z, 0));
 
             if (mirrored)
-                removeCovers(blueprint, ShipCellUtility.pack(deck, x, mirrorZ, 0));
+                removeCovers(shipBlueprintStruct, ShipCellUtility.pack(deck, x, mirrorZ, 0));
 
             return true;
         }
 
-        if (blueprint.hasWaist(deck, x, z) || !isCuttableFloor(session, x, z)
-                || mirrored && !isCuttableFloor(session, x, mirrorZ))
+        if (shipBlueprintStruct.hasWaist(deck, x, z) || !isCuttableFloor(shipwrightSessionInstance, x, z)
+                || mirrored && !isCuttableFloor(shipwrightSessionInstance, x, mirrorZ))
             return false;
 
-        blueprint.setWaist(deck, x, z, true, mirrored);
+        shipBlueprintStruct.setWaist(deck, x, z, true, mirrored);
 
         return true;
     }
 
-    // Lays a roof over the deck picked at an octant and, mirrored, its mirror, or takes it up; only floor open to the
-    // sky with no deck above takes a roof, the refusal shown where a stroke begins
-    private boolean paintRoof(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean paintRoof(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int deck = session.getDeck();
-        boolean mirrored = session.isMirroring();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int deck = shipwrightSessionInstance.getDeck();
+        boolean mirrored = shipwrightSessionInstance.isMirroring();
 
         if (erasing) {
 
-            if (!blueprint.hasRoof(deck, x, z))
+            if (!shipBlueprintStruct.hasRoof(deck, x, z))
                 return false;
 
-            blueprint.setRoof(deck, x, z, false, mirrored);
-
+            shipBlueprintStruct.setRoof(deck, x, z, false, mirrored);
             return true;
         }
 
-        if (blueprint.hasRoof(deck, x, z))
+        if (shipBlueprintStruct.hasRoof(deck, x, z))
             return false;
 
-        String problem = findRoofProblem(session, x, z);
+        String problem = findRoofProblem(shipwrightSessionInstance, x, z);
 
         if (problem.isEmpty() && mirrored)
-            problem = findRoofProblem(session, x, EngineSetting.SHIP_SHEET_BREADTH - 1 - z);
+            problem = findRoofProblem(shipwrightSessionInstance, x, ShipwrightSetting.SHIP_SHEET_BREADTH - 1 - z);
 
         if (!problem.isEmpty()) {
 
-            if (session.isStrokeStart())
-                refuse(session, problem);
+            if (shipwrightSessionInstance.isStrokeStart())
+                refuse(shipwrightSessionInstance, problem);
 
             return false;
         }
 
-        blueprint.setRoof(deck, x, z, true, mirrored);
+        shipBlueprintStruct.setRoof(deck, x, z, true, mirrored);
 
         return true;
     }
 
-    // Why a roof cannot be laid over an octant of the deck picked, SHIP_PROBLEM_NONE when it can
-    private String findRoofProblem(ShipwrightSessionInstance session, int x, int z) {
+    private String findRoofProblem(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        if (!session.getBlueprint().isOnDeck(session.getDeck(), x, z))
-            return EngineSetting.SHIPWRIGHT_PROBLEM_OFF_DECK;
+        if (!shipwrightSessionInstance.getBlueprint().isOnDeck(shipwrightSessionInstance.getDeck(), x, z))
+            return ShipwrightSetting.SHIPWRIGHT_PROBLEM_OFF_DECK;
 
-        return shipwrightHullBranch.findRoofProblem(session.getLayout(), session.getDeck(), x, z);
+        return shipwrightHullBranch.findRoofProblem(shipwrightSessionInstance.getLayout(),
+                shipwrightSessionInstance.getDeck(), x, z);
     }
 
-    // True when the deck picked is drawn and was built with open floor at an octant, nothing standing on it but the
-    // rail round the waist already cut beside it, and open room or, under the bottom deck, the sea below
-    private boolean isCuttableFloor(ShipwrightSessionInstance session, int x, int z) {
+    private boolean isCuttableFloor(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        ShipLayoutStruct layout = session.getLayout();
-        int gridX = layout.getOriginX() + x;
-        int floor = session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT;
-        ShipPiece standing = layout.getGrid().get(gridX, floor + 1, z);
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        int gridX = shipLayoutStruct.getOriginX() + x;
+        int floor = shipwrightSessionInstance.getDeck() * ShipwrightSetting.SHIP_DECK_HEIGHT;
+        ShipPiece standing = shipLayoutStruct.getGrid().get(gridX, floor + 1, z);
 
-        return session.getBlueprint().isOnDeck(session.getDeck(), x, z) && isOpenFloor(session, x, z)
+        return shipwrightSessionInstance.getBlueprint().isOnDeck(shipwrightSessionInstance.getDeck(), x, z)
+                && isOpenFloor(shipwrightSessionInstance, x, z)
                 && (standing == null || standing == ShipPiece.RAILS)
-                && shipwrightHullBranch.isOpenBelow(layout, x, floor, z);
+                && shipwrightHullBranch.isOpenBelow(shipLayoutStruct, x, floor, z);
     }
 
-    // Paints the wall picked, any kind under the one rule: on open floor, in place of the waist's rail or a bulwark,
-    // and every kind but a full wall in place of the side; erase takes a wall down with its doors and windows, putting
-    // back whatever it stood in place of
-    private boolean paintWall(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean paintWall(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        ShipWall wall = session.getWall();
-        int deck = session.getDeck();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        ShipWall wall = shipwrightSessionInstance.getWall();
+        int deck = shipwrightSessionInstance.getDeck();
 
         if (erasing) {
 
-            if (!blueprint.hasWall(deck, x, z))
+            if (!shipBlueprintStruct.hasWall(deck, x, z))
                 return false;
 
             int place = ShipCellUtility.pack(deck, x, z, 0);
 
-            blueprint.setWall(deck, x, z, null);
-            removePlacement(blueprint.getDoors(), place);
-            removePlacement(blueprint.getWindows(), place);
-
+            shipBlueprintStruct.setWall(deck, x, z, null);
+            removePlacement(shipBlueprintStruct.getDoors(), place);
+            removePlacement(shipBlueprintStruct.getWindows(), place);
             return true;
         }
 
-        if (blueprint.getWall(deck, x, z) == wall)
+        if (shipBlueprintStruct.getWall(deck, x, z) == wall)
             return false;
 
-        String problem = shipwrightHullBranch.findWallProblem(session.getLayout(), deck, x, z, wall,
-                blueprint.hasWall(deck, x, z));
+        String problem = shipwrightHullBranch.findWallProblem(shipwrightSessionInstance.getLayout(), deck, x, z, wall,
+                shipBlueprintStruct.hasWall(deck, x, z));
 
         if (!problem.isEmpty()) {
 
-            if (session.isStrokeStart())
-                refuse(session, problem);
+            if (shipwrightSessionInstance.isStrokeStart())
+                refuse(shipwrightSessionInstance, problem);
 
             return false;
         }
 
-        blueprint.setWall(deck, x, z, wall);
+        shipBlueprintStruct.setWall(deck, x, z, wall);
 
         return true;
     }
 
     // Glazing \\
 
-    // Every octant of the bottom deck's waist a glass floor lay over before a stroke, so one the stroke uncovers is
-    // glazed again
-    private void collectGlazed(ShipwrightSessionInstance session, ShipBlueprintStruct before) {
+    private void collectGlazed(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipBlueprintStruct beforeShipBlueprintStruct) {
 
-        IntArrayList waists = before.getWaists();
+        IntArrayList waists = beforeShipBlueprintStruct.getWaists();
 
         glazedScratch.clear();
 
@@ -431,18 +400,19 @@ class ShipwrightEditBranch extends BranchPackage {
 
             int cell = waists.getInt(i);
 
-            if (ShipCellUtility.unpackLevel(cell) == 0 && shipwrightHullBranch.isCovered(session.getLayout(),
+            if (ShipCellUtility.unpackLevel(cell) == 0
+                    && shipwrightHullBranch.isCovered(shipwrightSessionInstance.getLayout(),
                     ShipOpening.GLASS, 0, ShipCellUtility.unpackX(cell), ShipCellUtility.unpackZ(cell)))
                 glazedScratch.add(cell);
         }
     }
 
-    // A glass floor laid over every octant of the bottom deck's waist the stroke cut or uncovered that no cover lies
-    // over, the ship compiled after each, so the sea is seen below wherever the waist was not left open on purpose
-    private void glazeWaist(ShipwrightSessionInstance session, ShipBlueprintStruct before) {
+    private void glazeWaist(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipBlueprintStruct beforeShipBlueprintStruct) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        IntArrayList waists = blueprint.getWaists();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        IntArrayList waists = shipBlueprintStruct.getWaists();
 
         for (int i = 0; i < waists.size(); i++) {
 
@@ -451,344 +421,353 @@ class ShipwrightEditBranch extends BranchPackage {
             int z = ShipCellUtility.unpackZ(cell);
 
             if (ShipCellUtility.unpackLevel(cell) != 0
-                    || before.hasWaist(0, x, z) && !glazedScratch.contains(cell)
-                    || isCovered(session.getLayout(), x, z)
-                    || ShipBlueprintStruct.findPlacement(blueprint.getGlassFloors(), cell)
+                    || beforeShipBlueprintStruct.hasWaist(0, x, z) && !glazedScratch.contains(cell)
+                    || isCovered(shipwrightSessionInstance.getLayout(), x, z)
+                    || ShipBlueprintStruct.findPlacement(shipBlueprintStruct.getGlassFloors(), cell)
                             != EngineSetting.INDEX_NOT_FOUND)
                 continue;
 
-            ShipBlueprintStruct.togglePlacement(blueprint.getGlassFloors(), cell);
-            shipwrightManager.compileSession(session);
+            ShipBlueprintStruct.togglePlacement(shipBlueprintStruct.getGlassFloors(), cell);
+            shipwrightManager.compileSession(shipwrightSessionInstance);
         }
 
         glazedScratch.clear();
     }
 
-    // True when a grate or a glass floor lies over an octant of the bottom deck
-    private boolean isCovered(ShipLayoutStruct layout, int x, int z) {
-        return shipwrightHullBranch.isCovered(layout, ShipOpening.GLASS, 0, x, z)
-                || shipwrightHullBranch.isCovered(layout, ShipOpening.GRATE, 0, x, z);
+    private boolean isCovered(ShipLayoutStruct shipLayoutStruct, int x, int z) {
+        return shipwrightHullBranch.isCovered(shipLayoutStruct, ShipOpening.GLASS, 0, x, z)
+                || shipwrightHullBranch.isCovered(shipLayoutStruct, ShipOpening.GRATE, 0, x, z);
     }
 
-    // Every grate or glass floor set at a place taken up
-    private static void removeCovers(ShipBlueprintStruct blueprint, int place) {
-
+    private static void removeCovers(ShipBlueprintStruct shipBlueprintStruct, int place) {
         for (int i = 0; i < ShipOpening.VALUES.length; i++)
             if (ShipOpening.VALUES[i].isCover())
-                removePlacement(blueprint.getOpenings(ShipOpening.VALUES[i]), place);
+                removePlacement(shipBlueprintStruct.getOpenings(ShipOpening.VALUES[i]), place);
     }
 
     // Pick \\
 
-    // Erase takes away whatever stands at an octant; draw picks it up into the hand, or with nothing there — or a gun
-    // platform for the cannon in hand — sets the thing in hand down
-    private boolean pickOrPlace(ShipwrightSessionInstance session, int x, int z, boolean erasing) {
+    private boolean pickOrPlace(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, boolean erasing) {
 
-        ShipPickStruct pick = pickScratch;
+        ShipPickStruct shipPickStruct = pickScratchShipPickStruct;
 
-        shipwrightInspectBranch.pick(session, x, z, pick);
+        shipwrightInspectBranch.pick(shipwrightSessionInstance, x, z, shipPickStruct);
 
-        if (pick.isEmpty() || !erasing && isMounting(session, pick))
-            return !erasing && place(session, x, z);
+        if (shipPickStruct.isEmpty() || !erasing && isMounting(shipwrightSessionInstance, shipPickStruct))
+            return !erasing && place(shipwrightSessionInstance, x, z);
 
-        takeAway(session, pick);
+        takeAway(shipwrightSessionInstance, shipPickStruct);
 
         if (erasing) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_REMOVED
-                    + shipwrightManager.getOptionName(session, pick.getTool(), pick.getOption()));
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_REMOVED
+                    + shipwrightManager.getOptionName(shipwrightSessionInstance, shipPickStruct.getTool(),
+                            shipPickStruct.getOption()));
             return true;
         }
 
-        hold(session, pick.getTool(),
-                pick.getTool() == ShipwrightTool.MASTS ? EngineSetting.INDEX_NOT_FOUND : pick.getOption());
-        session.setSpin(ShipCellUtility.unpackSpin(pick.getCell()));
+        hold(shipwrightSessionInstance, shipPickStruct.getTool(),
+                shipPickStruct.getTool() == ShipwrightTool.MASTS ? EngineSetting.INDEX_NOT_FOUND
+                : shipPickStruct.getOption());
+        shipwrightSessionInstance.setSpin(ShipCellUtility.unpackSpin(shipPickStruct.getCell()));
 
-        session.setStatus(EngineSetting.SHIPWRIGHT_STATUS_PICKED_UP
-                + shipwrightManager.getOptionName(session, pick.getTool(), pick.getOption()));
+        shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_STATUS_PICKED_UP
+                + shipwrightManager.getOptionName(shipwrightSessionInstance, shipPickStruct.getTool(),
+                        shipPickStruct.getOption()));
 
         return true;
     }
 
-    // Whatever a pick found taken out of the blueprint
-    private void takeAway(ShipwrightSessionInstance session, ShipPickStruct pick) {
+    private void takeAway(ShipwrightSessionInstance shipwrightSessionInstance, ShipPickStruct shipPickStruct) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
 
-        switch (pick.getTool()) {
-            case OPENINGS -> blueprint.getOpenings(ShipOpening.VALUES[pick.getOption()]).removeInt(pick.getIndex());
-            case STAIRS -> blueprint.getClimbs(ShipClimb.VALUES[pick.getOption()]).removeInt(pick.getIndex());
+        switch (shipPickStruct.getTool()) {
+            case OPENINGS ->
+                    shipBlueprintStruct.getOpenings(ShipOpening.VALUES[shipPickStruct.getOption()])
+                    .removeInt(shipPickStruct.getIndex());
+            case STAIRS ->
+                    shipBlueprintStruct.getClimbs(ShipClimb.VALUES[shipPickStruct.getOption()])
+                    .removeInt(shipPickStruct.getIndex());
             case MASTS -> {
-                blueprint.getMasts().remove(pick.getIndex());
-                session.setMastIndex(EngineSetting.INDEX_NOT_FOUND);
+                shipBlueprintStruct.getMasts().remove(shipPickStruct.getIndex());
+                shipwrightSessionInstance.setMastIndex(EngineSetting.INDEX_NOT_FOUND);
             }
-            default -> takeAwayItem(blueprint, pick);
+            default -> takeAwayItem(shipBlueprintStruct, shipPickStruct);
         }
     }
 
-    private void takeAwayItem(ShipBlueprintStruct blueprint, ShipPickStruct pick) {
+    private void takeAwayItem(ShipBlueprintStruct shipBlueprintStruct, ShipPickStruct shipPickStruct) {
 
-        ShipDrive drive = ShipDrive.ofItem(pick.getOption());
+        ShipDrive drive = ShipDrive.ofItem(shipPickStruct.getOption());
 
         if (drive != null)
-            blueprint.getDrives(drive).removeInt(pick.getIndex());
-        else if (pick.getIndex() != EngineSetting.INDEX_NOT_FOUND)
-            blueprint.getFurniture().remove(pick.getIndex());
-        else if (pick.getOption() == EngineSetting.SHIPWRIGHT_ITEM_HELM)
-            blueprint.setHelm(EngineSetting.SHIP_CELL_NONE);
-        else if (pick.getOption() == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE)
-            blueprint.setConsole(EngineSetting.SHIP_CELL_NONE);
+            shipBlueprintStruct.getDrives(drive).removeInt(shipPickStruct.getIndex());
+        else if (shipPickStruct.getIndex() != EngineSetting.INDEX_NOT_FOUND)
+            shipBlueprintStruct.getFurniture().remove(shipPickStruct.getIndex());
+        else if (shipPickStruct.getOption() == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
+            shipBlueprintStruct.setHelm(ShipwrightSetting.SHIP_CELL_NONE);
+        else if (shipPickStruct.getOption() == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
+            shipBlueprintStruct.setConsole(ShipwrightSetting.SHIP_CELL_NONE);
         else
-            blueprint.setCapstan(EngineSetting.SHIP_CELL_NONE);
+            shipBlueprintStruct.setCapstan(ShipwrightSetting.SHIP_CELL_NONE);
     }
 
     // Place \\
 
-    // The thing in hand set down at an octant, or refused with the reason it cannot stand there
-    private boolean place(ShipwrightSessionInstance session, int x, int z) {
+    private boolean place(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        String problem = findPlacementProblem(session, x, z);
+        String problem = findPlacementProblem(shipwrightSessionInstance, x, z);
 
         if (!problem.isEmpty())
-            return refuse(session, problem);
+            return refuse(shipwrightSessionInstance, problem);
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int cell = resolvePlacementCell(session, x, z);
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int cell = resolvePlacementCell(shipwrightSessionInstance, x, z);
 
-        switch (session.getTool()) {
-            case OPENINGS -> ShipBlueprintStruct.togglePlacement(blueprint.getOpenings(session.getOpening()), cell);
-            case STAIRS -> ShipBlueprintStruct.togglePlacement(blueprint.getClimbs(session.getClimb()), cell);
-            case MASTS -> session.setMastIndex(blueprint.addMast(new ShipMastStruct(ShipCellUtility.unpackX(cell))));
-            default -> placeItem(session, cell);
+        switch (shipwrightSessionInstance.getTool()) {
+            case OPENINGS ->
+                    ShipBlueprintStruct
+                    .togglePlacement(shipBlueprintStruct.getOpenings(shipwrightSessionInstance.getOpening()), cell);
+            case STAIRS ->
+                    ShipBlueprintStruct
+                    .togglePlacement(shipBlueprintStruct.getClimbs(shipwrightSessionInstance.getClimb()), cell);
+            case MASTS ->
+                    shipwrightSessionInstance
+                    .setMastIndex(shipBlueprintStruct.addMast(new ShipMastStruct(ShipCellUtility.unpackX(cell))));
+            default -> placeItem(shipwrightSessionInstance, cell);
         }
 
         return true;
     }
 
-    // Sets the helm, the capstan, the console, a drive or a piece of furniture down at a cell
-    private void placeItem(ShipwrightSessionInstance session, int cell) {
+    private void placeItem(ShipwrightSessionInstance shipwrightSessionInstance, int cell) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int item = resolveHeldItem(session);
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int item = resolveHeldItem(shipwrightSessionInstance);
         ShipDrive drive = ShipDrive.ofItem(item);
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM)
-            blueprint.setHelm(cell);
-        else if (item == EngineSetting.SHIPWRIGHT_ITEM_CAPSTAN)
-            blueprint.setCapstan(cell);
-        else if (item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE)
-            blueprint.setConsole(cell);
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM)
+            shipBlueprintStruct.setHelm(cell);
+        else if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CAPSTAN)
+            shipBlueprintStruct.setCapstan(cell);
+        else if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE)
+            shipBlueprintStruct.setConsole(cell);
         else if (drive != null)
-            ShipBlueprintStruct.togglePlacement(blueprint.getDrives(drive), cell);
+            ShipBlueprintStruct.togglePlacement(shipBlueprintStruct.getDrives(drive), cell);
         else
-            blueprint.getFurniture().add(new ShipFurnitureStruct(shipwrightManager.getItemFurnishingName(item), cell));
+            shipBlueprintStruct.getFurniture()
+                    .add(new ShipFurnitureStruct(shipwrightManager.getItemFurnishingName(item), cell));
     }
 
-    // Why the thing in hand could not be set down at an octant of the deck picked, SHIP_PROBLEM_NONE when it could:
-    // the one rule the ghost, the table and, once more, the compile all keep
-    String findPlacementProblem(ShipwrightSessionInstance session, int x, int z) {
+    String findPlacementProblem(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        String locked = findLockProblem(session, session.getTool(), getHeldOption(session));
+        String locked = findLockProblem(shipwrightSessionInstance, shipwrightSessionInstance.getTool(),
+                getHeldOption(shipwrightSessionInstance));
 
         if (!locked.isEmpty())
             return locked;
 
-        if (session.getTool().isPainted() || session.getTool() == ShipwrightTool.STYLES)
-            return EngineSetting.SHIP_PROBLEM_NONE;
+        if (shipwrightSessionInstance.getTool().isPainted()
+                || shipwrightSessionInstance.getTool() == ShipwrightTool.STYLES)
+            return ShipwrightSetting.SHIP_PROBLEM_NONE;
 
-        if (!session.getBlueprint().isOnDeck(session.getDeck(), x, z))
-            return EngineSetting.SHIPWRIGHT_PROBLEM_OFF_DECK;
+        if (!shipwrightSessionInstance.getBlueprint().isOnDeck(shipwrightSessionInstance.getDeck(), x, z))
+            return ShipwrightSetting.SHIPWRIGHT_PROBLEM_OFF_DECK;
 
-        ShipLayoutStruct layout = session.getLayout();
-        int cell = resolvePlacementCell(session, x, z);
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        int cell = resolvePlacementCell(shipwrightSessionInstance, x, z);
 
-        return switch (session.getTool()) {
-            case OPENINGS -> findOpeningProblem(session, x, z, cell);
-            case STAIRS -> switch (session.getClimb()) {
-                case STAIR -> shipwrightHullBranch.findStairProblem(layout, cell);
-                case LADDER -> shipwrightHullBranch.findLadderProblem(layout, cell);
-                case BOARDING -> shipwrightHullBranch.findBoardingProblem(layout, cell);
+        return switch (shipwrightSessionInstance.getTool()) {
+            case OPENINGS -> findOpeningProblem(shipwrightSessionInstance, x, z, cell);
+            case STAIRS -> switch (shipwrightSessionInstance.getClimb()) {
+                case STAIR -> shipwrightHullBranch.findStairProblem(shipLayoutStruct, cell);
+                case LADDER -> shipwrightHullBranch.findLadderProblem(shipLayoutStruct, cell);
+                case BOARDING -> shipwrightHullBranch.findBoardingProblem(shipLayoutStruct, cell);
             };
-            case MASTS -> findMastProblem(session.getBlueprint(), ShipCellUtility.unpackX(cell));
-            default -> findItemProblem(session, cell);
+            case MASTS -> findMastProblem(shipwrightSessionInstance.getBlueprint(), ShipCellUtility.unpackX(cell));
+            default -> findItemProblem(shipwrightSessionInstance, cell);
         };
     }
 
-    // A hatch where a hatch may lie, a cover over an opening, a gun platform facing the side; a door or window only
-    // on a wall or the side
-    private String findOpeningProblem(ShipwrightSessionInstance session, int x, int z, int cell) {
+    private String findOpeningProblem(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, int cell) {
 
-        if (session.getOpening() == ShipOpening.HATCH)
-            return shipwrightHullBranch.findHatchProblem(session.getLayout(), cell);
+        if (shipwrightSessionInstance.getOpening() == ShipOpening.HATCH)
+            return shipwrightHullBranch.findHatchProblem(shipwrightSessionInstance.getLayout(), cell);
 
-        if (session.getOpening().isCover())
-            return shipwrightHullBranch.findCoverProblem(session.getLayout(), cell);
+        if (shipwrightSessionInstance.getOpening().isCover())
+            return shipwrightHullBranch.findCoverProblem(shipwrightSessionInstance.getLayout(), cell);
 
-        if (session.getOpening() == ShipOpening.PLATFORM)
-            return findPlatformProblem(session, cell);
+        if (shipwrightSessionInstance.getOpening() == ShipOpening.PLATFORM)
+            return findPlatformProblem(shipwrightSessionInstance, cell);
 
-        return shipwrightFittingBranch.isOpeningWall(session.getLayout(), session.getDeck(), x, z,
-                resolveOpeningSill(session.getOpening()))
-                ? EngineSetting.SHIP_PROBLEM_NONE
-                : EngineSetting.SHIPWRIGHT_PROBLEM_OPENING_WALL;
+        return shipwrightFittingBranch.isOpeningWall(shipwrightSessionInstance.getLayout(),
+                shipwrightSessionInstance.getDeck(), x, z,
+                resolveOpeningSill(shipwrightSessionInstance.getOpening()))
+                ? ShipwrightSetting.SHIP_PROBLEM_NONE
+                : ShipwrightSetting.SHIPWRIGHT_PROBLEM_OPENING_WALL;
     }
 
-    // A mast's foot on the sheet clear of every other mast, over the hull at both its octants
-    private String findMastProblem(ShipBlueprintStruct blueprint, int foot) {
+    private String findMastProblem(ShipBlueprintStruct shipBlueprintStruct, int foot) {
 
-        if (!blueprint.canStepMast(foot)
-                || blueprint.findLowestDeck(foot) == EngineSetting.SHIP_DECK_NONE
-                || blueprint.findLowestDeck(foot + EngineSetting.SHIP_MAST_OCTANTS - 1) == EngineSetting.SHIP_DECK_NONE)
-            return EngineSetting.SHIPWRIGHT_PROBLEM_MAST_ROOM;
+        if (!shipBlueprintStruct.canStepMast(foot)
+                || shipBlueprintStruct.findLowestDeck(foot) == ShipwrightSetting.SHIP_DECK_NONE
+                || shipBlueprintStruct.findLowestDeck(foot + ShipwrightSetting.SHIP_MAST_OCTANTS
+                        - 1) == ShipwrightSetting.SHIP_DECK_NONE)
+            return ShipwrightSetting.SHIPWRIGHT_PROBLEM_MAST_ROOM;
 
-        return EngineSetting.SHIP_PROBLEM_NONE;
+        return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
-    // A gun platform's whole footprint clear of anything else set down, then the platform's own rule
-    private String findPlatformProblem(ShipwrightSessionInstance session, int cell) {
+    private String findPlatformProblem(ShipwrightSessionInstance shipwrightSessionInstance, int cell) {
 
-        ShipPickStruct footprint = footprintScratch;
-        ShipPickStruct pick = pickScratch;
+        ShipPickStruct footprintShipPickStruct = footprintScratchShipPickStruct;
+        ShipPickStruct shipPickStruct = pickScratchShipPickStruct;
 
-        shipwrightInspectBranch.resolveFootprint(session, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(), cell,
-                footprint);
+        shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, ShipwrightTool.OPENINGS,
+                ShipOpening.PLATFORM.ordinal(), cell,
+                footprintShipPickStruct);
 
-        for (int z = footprint.getMinZ(); z < footprint.getMaxZ(); z++)
-            for (int x = footprint.getMinX(); x < footprint.getMaxX(); x++) {
+        for (int z = footprintShipPickStruct.getMinZ(); z < footprintShipPickStruct.getMaxZ(); z++)
+            for (int x = footprintShipPickStruct.getMinX(); x < footprintShipPickStruct.getMaxX(); x++) {
 
-                shipwrightInspectBranch.pick(session, x, z, pick);
+                shipwrightInspectBranch.pick(shipwrightSessionInstance, x, z, shipPickStruct);
 
-                if (!pick.isEmpty())
-                    return EngineSetting.SHIPWRIGHT_PROBLEM_OCCUPIED;
+                if (!shipPickStruct.isEmpty())
+                    return ShipwrightSetting.SHIPWRIGHT_PROBLEM_OCCUPIED;
             }
 
-        return shipwrightFittingBranch.findPlatformProblem(session.getLayout(), cell);
+        return shipwrightFittingBranch.findPlatformProblem(shipwrightSessionInstance.getLayout(), cell);
     }
 
-    // An item's whole footprint on open floor with nothing else set down over any of it; a cannon on a gun platform;
-    // a ship steered from one helm or console; a drive by its own rule
-    private String findItemProblem(ShipwrightSessionInstance session, int cell) {
+    private String findItemProblem(ShipwrightSessionInstance shipwrightSessionInstance, int cell) {
 
-        ShipPickStruct footprint = footprintScratch;
-        ShipPickStruct pick = pickScratch;
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        int item = resolveHeldItem(session);
+        ShipPickStruct footprintShipPickStruct = footprintScratchShipPickStruct;
+        ShipPickStruct shipPickStruct = pickScratchShipPickStruct;
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        int item = resolveHeldItem(shipwrightSessionInstance);
         ShipDrive drive = ShipDrive.ofItem(item);
 
         if (isCannon(item))
-            return shipwrightFittingBranch.findCannonProblem(blueprint, cell, EngineSetting.INDEX_NOT_FOUND);
+            return shipwrightFittingBranch.findCannonProblem(shipBlueprintStruct, cell, EngineSetting.INDEX_NOT_FOUND);
 
-        if (item == EngineSetting.SHIPWRIGHT_ITEM_HELM && blueprint.hasConsole()
-                || item == EngineSetting.SHIPWRIGHT_ITEM_CONSOLE && blueprint.hasHelm())
-            return EngineSetting.SHIPWRIGHT_PROBLEM_ONE_HELM;
+        if (item == ShipwrightSetting.SHIPWRIGHT_ITEM_HELM && shipBlueprintStruct.hasConsole()
+                || item == ShipwrightSetting.SHIPWRIGHT_ITEM_CONSOLE && shipBlueprintStruct.hasHelm())
+            return ShipwrightSetting.SHIPWRIGHT_PROBLEM_ONE_HELM;
 
-        shipwrightInspectBranch.resolveFootprint(session, ShipwrightTool.FURNITURE, item, cell, footprint);
+        shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, ShipwrightTool.FURNITURE, item, cell,
+                footprintShipPickStruct);
 
-        for (int z = footprint.getMinZ(); z < footprint.getMaxZ(); z++)
-            for (int x = footprint.getMinX(); x < footprint.getMaxX(); x++) {
+        for (int z = footprintShipPickStruct.getMinZ(); z < footprintShipPickStruct.getMaxZ(); z++)
+            for (int x = footprintShipPickStruct.getMinX(); x < footprintShipPickStruct.getMaxX(); x++) {
 
-                if (drive == null && (!blueprint.isOnDeck(session.getDeck(), x, z) || !isClearFloor(session, x, z)))
-                    return EngineSetting.SHIPWRIGHT_PROBLEM_FURNITURE_FLOOR;
+                if (drive == null
+                        && (!shipBlueprintStruct.isOnDeck(shipwrightSessionInstance.getDeck(), x, z)
+                        || !isClearFloor(shipwrightSessionInstance, x, z)))
+                    return ShipwrightSetting.SHIPWRIGHT_PROBLEM_FURNITURE_FLOOR;
 
-                shipwrightInspectBranch.pick(session, x, z, pick);
+                shipwrightInspectBranch.pick(shipwrightSessionInstance, x, z, shipPickStruct);
 
-                if (!pick.isEmpty())
-                    return EngineSetting.SHIPWRIGHT_PROBLEM_OCCUPIED;
+                if (!shipPickStruct.isEmpty())
+                    return ShipwrightSetting.SHIPWRIGHT_PROBLEM_OCCUPIED;
             }
 
         if (drive != null)
-            return shipwrightDriveBranch.findDriveProblem(blueprint, session.getLayout(), drive, cell,
+            return shipwrightDriveBranch.findDriveProblem(shipBlueprintStruct, shipwrightSessionInstance.getLayout(),
+                    drive, cell,
                     EngineSetting.INDEX_NOT_FOUND);
 
-        return EngineSetting.SHIP_PROBLEM_NONE;
+        return ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
-    // The packed cell the thing in hand is set down at from an octant: facing the way set, a door or window across
-    // its wall, a boarding ladder outboard, a mast's foot centred on the octant along the length, a cannon where the
-    // gun platform under the octant stands
-    int resolvePlacementCell(ShipwrightSessionInstance session, int x, int z) {
+    int resolvePlacementCell(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        int deck = session.getDeck();
-        int spin = session.getSpin();
+        int deck = shipwrightSessionInstance.getDeck();
+        int spin = shipwrightSessionInstance.getSpin();
 
-        return switch (session.getTool()) {
-            case OPENINGS -> session.getOpening().isTurned()
+        return switch (shipwrightSessionInstance.getTool()) {
+            case OPENINGS -> shipwrightSessionInstance.getOpening().isTurned()
                     ? ShipCellUtility.pack(deck, x, z, spin)
-                    : resolveWallCell(session, session.getOpening(), x, z);
-            case STAIRS -> ShipCellUtility.pack(deck, x, z, session.getClimb() == ShipClimb.BOARDING
+                    : resolveWallCell(shipwrightSessionInstance, shipwrightSessionInstance.getOpening(), x, z);
+            case STAIRS -> ShipCellUtility.pack(deck, x, z, shipwrightSessionInstance.getClimb() == ShipClimb.BOARDING
                     ? resolveOutboardSpin(z) : spin);
-            case MASTS -> ShipCellUtility.pack(0, Math.max(0, x - EngineSetting.SHIP_MAST_OCTANTS / 2),
-                    EngineSetting.SHIP_SHEET_HALF_BREADTH, 0);
-            case FURNITURE -> isCannon(resolveHeldItem(session))
-                    ? resolveMountCell(session, x, z, ShipCellUtility.pack(deck, x, z, spin))
-                    : ShipCellUtility.pack(deck, x, z, isOutboardDrive(session) ? resolveOutboardSpin(z) : spin);
+            case MASTS -> ShipCellUtility.pack(0,
+                    Math.max(0, x - ShipwrightSetting.SHIP_MAST_OCTANTS / EngineSetting.HALVES_PER_WHOLE),
+                    ShipwrightSetting.SHIP_SHEET_HALF_BREADTH, 0);
+            case FURNITURE -> isCannon(resolveHeldItem(shipwrightSessionInstance))
+                    ? resolveMountCell(shipwrightSessionInstance, x, z, ShipCellUtility.pack(deck, x, z, spin))
+                    : ShipCellUtility.pack(deck, x, z,
+                            isOutboardDrive(shipwrightSessionInstance) ? resolveOutboardSpin(z) : spin);
             default -> ShipCellUtility.pack(deck, x, z, spin);
         };
     }
 
-    // The cell a door or window set at an octant of the deck picked is kept at: the wall, bulwark or planking found
-    // across the side from it at the opening's height, however the side curves, facing across that wall
-    private int resolveWallCell(ShipwrightSessionInstance session, ShipOpening opening, int x, int z) {
+    private int resolveWallCell(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipOpening opening,
+            int x,
+            int z) {
 
-        ShipLayoutStruct layout = session.getLayout();
-        int deck = session.getDeck();
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        int deck = shipwrightSessionInstance.getDeck();
         int sill = resolveOpeningSill(opening);
-        int wallZ = shipwrightFittingBranch.resolveOpeningZ(layout, deck, x, z, sill);
+        int wallZ = shipwrightFittingBranch.resolveOpeningZ(shipLayoutStruct, deck, x, z, sill);
         int cellZ = wallZ == EngineSetting.INDEX_NOT_FOUND ? z : wallZ;
 
         return ShipCellUtility.pack(deck, x, cellZ,
-                shipwrightFittingBranch.resolveOpeningSpin(layout, deck, x, cellZ, sill, session.getSpin()));
+                shipwrightFittingBranch.resolveOpeningSpin(shipLayoutStruct, deck, x, cellZ, sill,
+                shipwrightSessionInstance.getSpin()));
     }
 
-    // The cell of the gun platform whose footprint covers an octant of the deck picked, the cell given when none does
-    private int resolveMountCell(ShipwrightSessionInstance session, int x, int z, int cell) {
+    private int resolveMountCell(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z, int cell) {
 
-        IntArrayList platforms = session.getBlueprint().getGunPlatforms();
+        IntArrayList platforms = shipwrightSessionInstance.getBlueprint().getGunPlatforms();
 
         for (int i = 0; i < platforms.size(); i++) {
 
             int platform = platforms.getInt(i);
 
-            if (ShipCellUtility.unpackLevel(platform) != session.getDeck())
+            if (ShipCellUtility.unpackLevel(platform) != shipwrightSessionInstance.getDeck())
                 continue;
 
-            shipwrightInspectBranch.resolveFootprint(session, ShipwrightTool.OPENINGS, ShipOpening.PLATFORM.ordinal(),
-                    platform, footprintScratch);
+            shipwrightInspectBranch.resolveFootprint(shipwrightSessionInstance, ShipwrightTool.OPENINGS,
+                    ShipOpening.PLATFORM.ordinal(),
+                    platform, footprintScratchShipPickStruct);
 
-            if (footprintScratch.covers(x, z))
+            if (footprintScratchShipPickStruct.covers(x, z))
                 return platform;
         }
 
         return cell;
     }
 
-    // True when the cannon in hand would be set down on the gun platform a pick found, none standing on it yet
-    boolean isMounting(ShipwrightSessionInstance session, ShipPickStruct pick) {
-        return session.getTool() == ShipwrightTool.FURNITURE && isCannon(resolveHeldItem(session))
-                && pick.getTool() == ShipwrightTool.OPENINGS && pick.getOption() == ShipOpening.PLATFORM.ordinal()
-                && shipwrightFittingBranch.findCannonProblem(session.getBlueprint(), pick.getCell(),
+    boolean isMounting(ShipwrightSessionInstance shipwrightSessionInstance, ShipPickStruct shipPickStruct) {
+        return shipwrightSessionInstance.getTool() == ShipwrightTool.FURNITURE
+                && isCannon(resolveHeldItem(shipwrightSessionInstance))
+                && shipPickStruct.getTool() == ShipwrightTool.OPENINGS
+                        && shipPickStruct.getOption() == ShipOpening.PLATFORM.ordinal()
+                && shipwrightFittingBranch.findCannonProblem(shipwrightSessionInstance.getBlueprint(),
+                        shipPickStruct.getCell(),
                         EngineSetting.INDEX_NOT_FOUND).isEmpty();
     }
 
-    // True when the item in hand is a drive hung over a deck's edge, facing outboard
-    private boolean isOutboardDrive(ShipwrightSessionInstance session) {
+    private boolean isOutboardDrive(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipDrive drive = ShipDrive.ofItem(resolveHeldItem(session));
+        ShipDrive drive = ShipDrive.ofItem(resolveHeldItem(shipwrightSessionInstance));
 
         return drive != null && drive.isOutboard();
     }
 
     private boolean isCannon(int item) {
-        return item >= EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS
-                && shipwrightManager.getItemFurnishingName(item).equals(EngineSetting.SHIP_CANNON_FURNISHING);
+        return item >= ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS
+                && shipwrightManager.getItemFurnishingName(item).equals(ShipwrightSetting.SHIP_CANNON_FURNISHING);
     }
 
-    // The quarter turn facing away from the centre line on the side an octant lies
     private static int resolveOutboardSpin(int z) {
-        return z >= EngineSetting.SHIP_SHEET_HALF_BREADTH ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
+        return z >= ShipwrightSetting.SHIP_SHEET_HALF_BREADTH ? 1 : WorldSetting.ENCODED_FACE_SPIN_COUNT - 1;
     }
 
     private static int resolveOpeningSill(ShipOpening opening) {
-        return opening == ShipOpening.WINDOW ? EngineSetting.SHIP_WINDOW_SILL : 1;
+        return opening == ShipOpening.WINDOW ? ShipwrightSetting.SHIP_WINDOW_SILL : 1;
     }
 
     private static void removePlacement(IntArrayList cells, int place) {
@@ -799,138 +778,136 @@ class ShipwrightEditBranch extends BranchPackage {
             cells.removeInt(index);
     }
 
-    // Why the one working the table may not use a tool's option, SHIP_PROBLEM_NONE when it may: locked until a
-    // recipe naming it is unlocked; nothing is locked at the editor's table
-    private String findLockProblem(ShipwrightSessionInstance session, ShipwrightTool tool, int option) {
+    private String findLockProblem(
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipwrightTool tool,
+            int option) {
 
-        if (session.getCrafter() == null || option == EngineSetting.INDEX_NOT_FOUND && tool != ShipwrightTool.MASTS)
-            return EngineSetting.SHIP_PROBLEM_NONE;
+        if (shipwrightSessionInstance.getCrafter() == null
+                || option == EngineSetting.INDEX_NOT_FOUND && tool != ShipwrightTool.MASTS)
+            return ShipwrightSetting.SHIP_PROBLEM_NONE;
 
         String unlockName = shipwrightManager.getOptionUnlockName(tool, option);
 
-        return craftingManager.isLocked(session.getCrafter(), unlockName)
-                ? EngineSetting.SHIPWRIGHT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
-                : EngineSetting.SHIP_PROBLEM_NONE;
+        return craftingManager.isLocked(shipwrightSessionInstance.getCrafter(), unlockName)
+                ? ShipwrightSetting.SHIPWRIGHT_PROBLEM_LOCKED + craftingManager.describeLock(unlockName)
+                : ShipwrightSetting.SHIP_PROBLEM_NONE;
     }
 
-    // A placement turned down with the reason shown, nothing changed
-    private boolean refuse(ShipwrightSessionInstance session, String reason) {
+    private boolean refuse(ShipwrightSessionInstance shipwrightSessionInstance, String reason) {
 
-        session.setStatus(reason);
+        shipwrightSessionInstance.setStatus(reason);
         soundCueManager.playCue(refusedCueID);
 
         return false;
     }
 
-    // True when the deck picked was built with open floor at an octant, so a wall dragged across its edge stops there
-    private boolean isOpenFloor(ShipwrightSessionInstance session, int x, int z) {
+    private boolean isOpenFloor(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        ShipLayoutStruct layout = session.getLayout();
-        ShipPiece piece = layout.getGrid().get(
-                layout.getOriginX() + x, session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT, z);
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
+        ShipPiece piece = shipLayoutStruct.getGrid().get(
+                shipLayoutStruct.getOriginX() + x,
+                shipwrightSessionInstance.getDeck() * ShipwrightSetting.SHIP_DECK_HEIGHT, z);
 
-        return layout.getSectionLayers() > 0 && piece != null && piece.isFloor();
+        return shipLayoutStruct.getSectionLayers() > 0 && piece != null && piece.isFloor();
     }
 
-    // True when the deck picked was built with open floor at an octant and nothing standing on it
-    private boolean isClearFloor(ShipwrightSessionInstance session, int x, int z) {
+    private boolean isClearFloor(ShipwrightSessionInstance shipwrightSessionInstance, int x, int z) {
 
-        ShipLayoutStruct layout = session.getLayout();
+        ShipLayoutStruct shipLayoutStruct = shipwrightSessionInstance.getLayout();
 
-        return layout.getSectionLayers() > 0 && shipwrightHullBranch.isOpenFloor(layout.getGrid(),
-                layout.getOriginX() + x, session.getDeck() * EngineSetting.SHIP_DECK_HEIGHT, z, 1, 1);
+        return shipLayoutStruct.getSectionLayers() > 0 && shipwrightHullBranch.isOpenFloor(shipLayoutStruct.getGrid(),
+                shipLayoutStruct.getOriginX() + x,
+                shipwrightSessionInstance.getDeck() * ShipwrightSetting.SHIP_DECK_HEIGHT, z, 1, 1);
     }
 
-    // The helm, the capstan, the console, the drives and every furnishing table the drafting table offers
     private int resolveItemCount() {
-        return EngineSetting.SHIPWRIGHT_ITEM_FURNISHINGS + shipwrightManager.getFurnishingCount();
+        return ShipwrightSetting.SHIPWRIGHT_ITEM_FURNISHINGS + shipwrightManager.getFurnishingCount();
     }
 
-    // The furniture item in hand, within the drafting table's list
-    private int resolveHeldItem(ShipwrightSessionInstance session) {
-        return Math.floorMod(session.getItemIndex(), resolveItemCount());
+    private int resolveHeldItem(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return Math.floorMod(shipwrightSessionInstance.getItemIndex(), resolveItemCount());
     }
 
-    // The octant along the sheet and across its full breadth a texel of the sheet lies on, starboard drawn down
     static int toSheetX(int u) {
-        return u - EngineSetting.SHIP_AFT_MARGIN;
+        return u - ShipwrightSetting.SHIP_AFT_MARGIN;
     }
 
     static int toSheetZ(int v) {
-        return EngineSetting.SHIP_SHEET_BREADTH - 1 - v;
+        return ShipwrightSetting.SHIP_SHEET_BREADTH - 1 - v;
     }
 
     // Decks \\
 
-    void stepDeck(ShipwrightSessionInstance session, int step) {
-        session.setDeck(clamp(session.getDeck() + step, 0, session.getBlueprint().getDeckCount() - 1));
+    void stepDeck(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
+        shipwrightSessionInstance.setDeck(Math.clamp(shipwrightSessionInstance.getDeck() + step, 0,
+                shipwrightSessionInstance.getBlueprint().getDeckCount() - 1));
     }
 
-    // A deck laid on top of the stack, drawn as the deck under it to start from, and picked
-    void addDeck(ShipwrightSessionInstance session) {
+    void addDeck(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        ShipBlueprintStruct before = blueprint.copy();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipBlueprintStruct.copy();
 
-        if (!blueprint.addDeck()) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_REFUSAL_DECKS_FULL);
+        if (!shipBlueprintStruct.addDeck()) {
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_REFUSAL_DECKS_FULL);
             return;
         }
 
-        session.setDeck(blueprint.getDeckCount() - 1);
-        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
+        shipwrightSessionInstance.setDeck(shipBlueprintStruct.getDeckCount() - 1);
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, CraftingSetting.DRAFTING_STATUS_NONE,
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
-    // The deck picked taken out with everything standing on it, the decks above lowered into its place
-    void removeDeck(ShipwrightSessionInstance session) {
+    void removeDeck(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipBlueprintStruct blueprint = session.getBlueprint();
-        ShipBlueprintStruct before = blueprint.copy();
+        ShipBlueprintStruct shipBlueprintStruct = shipwrightSessionInstance.getBlueprint();
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipBlueprintStruct.copy();
 
-        if (!blueprint.removeDeck(session.getDeck())) {
-            session.setStatus(EngineSetting.SHIPWRIGHT_REFUSAL_LAST_DECK);
+        if (!shipBlueprintStruct.removeDeck(shipwrightSessionInstance.getDeck())) {
+            shipwrightSessionInstance.setStatus(ShipwrightSetting.SHIPWRIGHT_REFUSAL_LAST_DECK);
             return;
         }
 
-        blueprint.prunePlacements();
-        session.setDeck(Math.min(session.getDeck(), blueprint.getDeckCount() - 1));
-        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
+        shipBlueprintStruct.prunePlacements();
+        shipwrightSessionInstance.setDeck(Math.min(shipwrightSessionInstance.getDeck(),
+                shipBlueprintStruct.getDeckCount() - 1));
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, CraftingSetting.DRAFTING_STATUS_NONE,
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
     // Options \\
 
-    // Turns what is set down next a quarter turn either way
-    void turn(ShipwrightSessionInstance session, int step) {
-        session.setSpin(Math.floorMod(session.getSpin() + step, WorldSetting.ENCODED_FACE_SPIN_COUNT));
+    void turn(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
+        shipwrightSessionInstance.setSpin(Math.floorMod(shipwrightSessionInstance.getSpin() + step,
+                WorldSetting.ENCODED_FACE_SPIN_COUNT));
     }
 
     // Catalogue \\
 
-    // How many options the tab open lists: its fixed entries, then every mast stepped or every furnishing after them
-    int getOptionCount(ShipwrightSessionInstance session) {
-        return session.getTab().getEntryCount() + resolveFollowingCount(session, session.getTab());
+    int getOptionCount(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return shipwrightSessionInstance.getTab().getEntryCount()
+                + resolveFollowingCount(shipwrightSessionInstance, shipwrightSessionInstance.getTab());
     }
 
-    private int resolveFollowingCount(ShipwrightSessionInstance session, ShipwrightTab tab) {
+    private int resolveFollowingCount(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTab tab) {
 
         if (!tab.hasFollowing())
             return 0;
 
         return switch (tab.getFollowingTool()) {
-            case MASTS -> session.getBlueprint().getMasts().size();
+            case MASTS -> shipwrightSessionInstance.getBlueprint().getMasts().size();
             case STYLES -> shipwrightManager.getStyleOptionCount();
             case FURNITURE -> resolveItemCount() - tab.getFollowingOffset();
             default -> 0;
         };
     }
 
-    // The entry of the tab open the option in hand is listed as, INDEX_NOT_FOUND when it is not listed there or no
-    // mast is picked
-    int getOptionIndex(ShipwrightSessionInstance session) {
+    int getOptionIndex(ShipwrightSessionInstance shipwrightSessionInstance) {
 
-        ShipwrightTab tab = session.getTab();
-        ShipwrightTool tool = session.getTool();
-        int option = getHeldOption(session);
+        ShipwrightTab tab = shipwrightSessionInstance.getTab();
+        ShipwrightTool tool = shipwrightSessionInstance.getTool();
+        int option = getHeldOption(shipwrightSessionInstance);
 
         if (option == EngineSetting.INDEX_NOT_FOUND)
             return option;
@@ -943,238 +920,222 @@ class ShipwrightEditBranch extends BranchPackage {
         return tab.getEntryCount() + option - tab.getFollowingOffset();
     }
 
-    // The option of the tool in hand held, INDEX_NOT_FOUND for no mast picked; the deck, the waist and the roof are
-    // mirrored or one side alone
-    int getHeldOption(ShipwrightSessionInstance session) {
-        return switch (session.getTool()) {
-            case DECK, WAIST, ROOF -> session.getSideOption();
-            case WALLS -> session.getWall().ordinal();
-            case OPENINGS -> session.getOpening().ordinal();
-            case STAIRS -> session.getClimb().ordinal();
-            case FURNITURE -> resolveHeldItem(session);
-            case MASTS -> session.hasMastPicked() ? session.getMastIndex() : EngineSetting.INDEX_NOT_FOUND;
-            case STYLES -> session.hasDesign()
-                    ? session.getDesignOption()
-                    : resolveStyleOption(session.getBlueprint().getStyleName());
+    int getHeldOption(ShipwrightSessionInstance shipwrightSessionInstance) {
+        return switch (shipwrightSessionInstance.getTool()) {
+            case DECK, WAIST, ROOF -> shipwrightSessionInstance.getSideOption();
+            case WALLS -> shipwrightSessionInstance.getWall().ordinal();
+            case OPENINGS -> shipwrightSessionInstance.getOpening().ordinal();
+            case STAIRS -> shipwrightSessionInstance.getClimb().ordinal();
+            case FURNITURE -> resolveHeldItem(shipwrightSessionInstance);
+            case MASTS -> shipwrightSessionInstance.hasMastPicked() ? shipwrightSessionInstance.getMastIndex()
+                    : EngineSetting.INDEX_NOT_FOUND;
+            case STYLES -> shipwrightSessionInstance.hasDesign()
+                    ? shipwrightSessionInstance.getDesignOption()
+                    : resolveStyleOption(shipwrightSessionInstance.getBlueprint().getStyleName());
         };
     }
 
-    // The option of the styles a style is listed as: as built first, then every style kept in palette order;
-    // INDEX_NOT_FOUND for a style no longer kept
     private int resolveStyleOption(String styleName) {
 
-        if (styleName.equals(EngineSetting.SHIP_STYLE_AS_BUILT))
+        if (styleName.equals(ShipwrightSetting.SHIP_STYLE_AS_BUILT))
             return 0;
 
-        ShipStyleHandle style = shipStyleManager.findStyle(styleName);
+        ShipStyleHandle shipStyleHandle = shipStyleManager.findStyle(styleName);
 
-        return style == null ? EngineSetting.INDEX_NOT_FOUND : style.getStyleID();
+        return shipStyleHandle == null ? EngineSetting.INDEX_NOT_FOUND : shipStyleHandle.getStyleID();
     }
 
-    // The tool an entry of the tab open works
-    ShipwrightTool getEntryTool(ShipwrightSessionInstance session, int entry) {
+    ShipwrightTool getEntryTool(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
 
-        ShipwrightTab tab = session.getTab();
+        ShipwrightTab tab = shipwrightSessionInstance.getTab();
 
         return entry < tab.getEntryCount() ? tab.getEntryTool(entry) : tab.getFollowingTool();
     }
 
-    // The option of its tool an entry of the tab open stands for
-    int getEntryOption(ShipwrightSessionInstance session, int entry) {
+    int getEntryOption(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
 
-        ShipwrightTab tab = session.getTab();
+        ShipwrightTab tab = shipwrightSessionInstance.getTab();
 
         return entry < tab.getEntryCount()
                 ? tab.getEntryOption(entry)
                 : tab.getFollowingOffset() + entry - tab.getEntryCount();
     }
 
-    // Takes the option an entry of the tab open stands for into the hand
-    void pickOption(ShipwrightSessionInstance session, int entry) {
+    void pickOption(ShipwrightSessionInstance shipwrightSessionInstance, int entry) {
 
-        if (entry < 0 || entry >= getOptionCount(session))
+        if (entry < 0 || entry >= getOptionCount(shipwrightSessionInstance))
             return;
 
-        hold(session, getEntryTool(session, entry), getEntryOption(session, entry));
+        hold(shipwrightSessionInstance, getEntryTool(shipwrightSessionInstance, entry),
+                getEntryOption(shipwrightSessionInstance, entry));
     }
 
-    // Takes a tool's option into the hand, opening the tab it is listed in and keeping it as the one that tab holds
-    private void hold(ShipwrightSessionInstance session, ShipwrightTool tool, int option) {
+    private void hold(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTool tool, int option) {
 
         ShipwrightTab tab = ShipwrightTab.of(tool, option);
 
-        session.setTool(tab, tool);
+        shipwrightSessionInstance.setTool(tab, tool);
 
         if (tool == ShipwrightTool.STYLES && shipwrightManager.isDesignOption(option)) {
-            session.holdDesign(option);
+            shipwrightSessionInstance.holdDesign(option);
             return;
         }
 
         switch (tool) {
-            case DECK, WAIST, ROOF -> session.setSideOption(option);
-            case WALLS -> session.setWall(ShipWall.VALUES[option]);
-            case OPENINGS -> session.setOpening(ShipOpening.VALUES[option]);
-            case STAIRS -> session.setClimb(ShipClimb.VALUES[option]);
-            case FURNITURE -> session.setItemIndex(option);
-            case MASTS -> session.setMastIndex(option);
+            case DECK, WAIST, ROOF -> shipwrightSessionInstance.setSideOption(option);
+            case WALLS -> shipwrightSessionInstance.setWall(ShipWall.VALUES[option]);
+            case OPENINGS -> shipwrightSessionInstance.setOpening(ShipOpening.VALUES[option]);
+            case STAIRS -> shipwrightSessionInstance.setClimb(ShipClimb.VALUES[option]);
+            case FURNITURE -> shipwrightSessionInstance.setItemIndex(option);
+            case MASTS -> shipwrightSessionInstance.setMastIndex(option);
             case STYLES -> {
-                session.dropDesign();
-                dress(session, option);
+                shipwrightSessionInstance.dropDesign();
+                dress(shipwrightSessionInstance, option);
             }
             default -> {
             }
         }
 
-        session.setTabEntry(tab, getOptionIndex(session));
+        shipwrightSessionInstance.setTabEntry(tab, getOptionIndex(shipwrightSessionInstance));
     }
 
-    // Dresses the whole ship in the style an option of the styles stands for, as one change, unless it already is
-    private void dress(ShipwrightSessionInstance session, int option) {
+    private void dress(ShipwrightSessionInstance shipwrightSessionInstance, int option) {
 
         String styleName = option <= 0 || option > shipStyleManager.getStyleCount()
-                ? EngineSetting.SHIP_STYLE_AS_BUILT
+                ? ShipwrightSetting.SHIP_STYLE_AS_BUILT
                 : shipStyleManager.getStyle(option - 1).getStyleName();
 
-        if (styleName.equals(session.getBlueprint().getStyleName()))
+        if (styleName.equals(shipwrightSessionInstance.getBlueprint().getStyleName()))
             return;
 
-        String locked = findLockProblem(session, ShipwrightTool.STYLES, option);
+        String locked = findLockProblem(shipwrightSessionInstance, ShipwrightTool.STYLES, option);
 
         if (!locked.isEmpty()) {
-            refuse(session, locked);
+            refuse(shipwrightSessionInstance, locked);
             return;
         }
 
-        ShipBlueprintStruct before = session.getBlueprint().copy();
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipwrightSessionInstance.getBlueprint().copy();
 
-        session.getBlueprint().setStyleName(styleName);
-        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_STYLED
-                + shipwrightManager.getOptionName(session, ShipwrightTool.STYLES, option),
-                session.getLayout().hasBuildProblem());
+        shipwrightSessionInstance.getBlueprint().setStyleName(styleName);
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, ShipwrightSetting.SHIPWRIGHT_STATUS_STYLED
+                + shipwrightManager.getOptionName(shipwrightSessionInstance, ShipwrightTool.STYLES, option),
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
-    // Lays the design in hand on the sails or the flag, as one change, unless it already lies there
-    void layDesign(ShipwrightSessionInstance session, ShipDesignTarget target) {
+    void layDesign(ShipwrightSessionInstance shipwrightSessionInstance, ShipDesignTarget target) {
 
-        if (!session.hasDesign())
+        if (!shipwrightSessionInstance.hasDesign())
             return;
 
-        String designName = shipwrightManager.getOptionDesignName(session.getDesignOption());
+        String designName = shipwrightManager.getOptionDesignName(shipwrightSessionInstance.getDesignOption());
 
-        if (designName.equals(session.getBlueprint().getDesignName(target)))
+        if (designName.equals(shipwrightSessionInstance.getBlueprint().getDesignName(target)))
             return;
 
-        String locked = findLockProblem(session, ShipwrightTool.STYLES, session.getDesignOption());
+        String locked = findLockProblem(shipwrightSessionInstance, ShipwrightTool.STYLES,
+                shipwrightSessionInstance.getDesignOption());
 
         if (!locked.isEmpty()) {
-            refuse(session, locked);
+            refuse(shipwrightSessionInstance, locked);
             return;
         }
 
-        ShipBlueprintStruct before = session.getBlueprint().copy();
+        ShipBlueprintStruct beforeShipBlueprintStruct = shipwrightSessionInstance.getBlueprint().copy();
 
-        session.getBlueprint().setDesignName(target, designName);
-        commit(session, before, false, EngineSetting.SHIPWRIGHT_STATUS_DESIGNED
-                + shipwrightManager.getStyleName(session.getDesignOption()) + target.getTitle(),
-                session.getLayout().hasBuildProblem());
+        shipwrightSessionInstance.getBlueprint().setDesignName(target, designName);
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, ShipwrightSetting.SHIPWRIGHT_STATUS_DESIGNED
+                + shipwrightManager.getStyleName(shipwrightSessionInstance.getDesignOption()) + target.getTitle(),
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
-    // Opens a tab, taking up again the option it last held, or its first, or for the masts a new mast
-    void selectTab(ShipwrightSessionInstance session, ShipwrightTab tab) {
+    void selectTab(ShipwrightSessionInstance shipwrightSessionInstance, ShipwrightTab tab) {
 
-        session.setTab(tab);
+        shipwrightSessionInstance.setTab(tab);
 
-        int entry = session.getTabEntry(tab);
+        int entry = shipwrightSessionInstance.getTabEntry(tab);
 
-        if (entry >= 0 && entry < getOptionCount(session)) {
-            pickOption(session, entry);
+        if (entry >= 0 && entry < getOptionCount(shipwrightSessionInstance)) {
+            pickOption(shipwrightSessionInstance, entry);
             return;
         }
 
         if (tab.getFirstTool() == ShipwrightTool.MASTS) {
-            hold(session, ShipwrightTool.MASTS, EngineSetting.INDEX_NOT_FOUND);
+            hold(shipwrightSessionInstance, ShipwrightTool.MASTS, EngineSetting.INDEX_NOT_FOUND);
             return;
         }
 
-        pickOption(session, 0);
+        pickOption(shipwrightSessionInstance, 0);
     }
 
-    // Steps the option in hand through the tab open, round either end
-    void stepOption(ShipwrightSessionInstance session, int step) {
+    void stepOption(ShipwrightSessionInstance shipwrightSessionInstance, int step) {
 
-        int count = getOptionCount(session);
+        int count = getOptionCount(shipwrightSessionInstance);
 
         if (count == 0)
             return;
 
-        int index = getOptionIndex(session);
+        int index = getOptionIndex(shipwrightSessionInstance);
 
-        pickOption(session, index == EngineSetting.INDEX_NOT_FOUND
+        pickOption(shipwrightSessionInstance, index == EngineSetting.INDEX_NOT_FOUND
                 ? (step > 0 ? 0 : count - 1)
                 : Math.floorMod(index + step, count));
     }
 
     // Naming \\
 
-    // Names the ship what was typed, as one change, when it holds a letter or digit
-    void confirmName(ShipwrightSessionInstance session, String displayName) {
+    void confirmName(ShipwrightSessionInstance shipwrightSessionInstance, String displayName) {
 
-        ShipBlueprintStruct before = craftingManager.renameDraft(session, displayName);
+        ShipBlueprintStruct beforeShipBlueprintStruct = craftingManager.renameDraft(shipwrightSessionInstance,
+                displayName);
 
-        if (before == null)
+        if (beforeShipBlueprintStruct == null)
             return;
 
-        commit(session, before, false, EngineSetting.DRAFTING_STATUS_NONE, session.getLayout().hasBuildProblem());
+        commit(shipwrightSessionInstance, beforeShipBlueprintStruct, false, CraftingSetting.DRAFTING_STATUS_NONE,
+                shipwrightSessionInstance.getLayout().hasBuildProblem());
     }
 
     // History \\
 
-    void undo(ShipwrightSessionInstance session) {
-        if (craftingManager.undoDraft(session))
-            shipwrightManager.compileSession(session);
+    void undo(ShipwrightSessionInstance shipwrightSessionInstance) {
+        if (craftingManager.undoDraft(shipwrightSessionInstance))
+            shipwrightManager.compileSession(shipwrightSessionInstance);
     }
 
-    void redo(ShipwrightSessionInstance session) {
-        if (craftingManager.redoDraft(session))
-            shipwrightManager.compileSession(session);
+    void redo(ShipwrightSessionInstance shipwrightSessionInstance) {
+        if (craftingManager.redoDraft(shipwrightSessionInstance))
+            shipwrightManager.compileSession(shipwrightSessionInstance);
     }
 
     // Commit \\
 
-    // Keeps a change once compiled, showing what was done or the problem it left, true when it was kept; a strict
-    // change that leaves something built with no room to stand when nothing was before it is taken back with the
-    // reason
     private boolean commit(
-            ShipwrightSessionInstance session,
-            ShipBlueprintStruct before,
+            ShipwrightSessionInstance shipwrightSessionInstance,
+            ShipBlueprintStruct beforeShipBlueprintStruct,
             boolean strict,
             String done,
             boolean hadBuildProblem) {
 
-        session.pushUndo(before);
-        shipwrightManager.compileSession(session);
+        shipwrightSessionInstance.pushUndo(beforeShipBlueprintStruct);
+        shipwrightManager.compileSession(shipwrightSessionInstance);
 
-        if (strict && !hadBuildProblem && session.getLayout().hasBuildProblem()) {
+        if (strict && !hadBuildProblem && shipwrightSessionInstance.getLayout().hasBuildProblem()) {
 
-            String refusal = session.getLayout().getBuildProblem();
+            String refusal = shipwrightSessionInstance.getLayout().getBuildProblem();
 
-            session.discardLast();
-            shipwrightManager.compileSession(session);
-            session.setStatus(refusal);
+            shipwrightSessionInstance.discardLast();
+            shipwrightManager.compileSession(shipwrightSessionInstance);
+            shipwrightSessionInstance.setStatus(refusal);
             soundCueManager.playCue(refusedCueID);
             return false;
         }
 
-        session.markDirty();
-        session.setStatus(session.getLayout().hasProblem() ? session.getLayout().getProblem() : done);
+        shipwrightSessionInstance.markDirty();
+        shipwrightSessionInstance.setStatus(shipwrightSessionInstance.getLayout().hasProblem()
+                ? shipwrightSessionInstance.getLayout().getProblem() : done);
         soundCueManager.playCue(placeCueID);
 
         return true;
-    }
-
-    // Utility \\
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
     }
 }

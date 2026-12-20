@@ -13,6 +13,7 @@ import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairCardS
 import editor.bootstrap.charactereditorpipeline.charactermesh.CharacterHairLockStruct;
 import editor.bootstrap.charactereditorpipeline.util.CharacterMeshUtility;
 import editor.bootstrap.charactereditorpipeline.util.CharacterRegionStruct;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.runtime.EditorSetting;
@@ -270,7 +271,7 @@ class CharacterRigBranch extends BranchPackage {
             return null;
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RIGS,
+                InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
                 rigHandle.getRigName());
 
@@ -394,7 +395,7 @@ class CharacterRigBranch extends BranchPackage {
 
         history.record(rigArpg);
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_RIGS,
+                InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
                 rigHandle.getRigName(),
                 editor.andThen(this::keepLeaderBones));
@@ -408,7 +409,7 @@ class CharacterRigBranch extends BranchPackage {
             return;
 
         InfoEntryStruct leaderEntry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_RIGS,
+                InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getLeaderRig().getRigName(),
                 rigHandle.getLeaderRig().getRigName());
 
@@ -430,7 +431,7 @@ class CharacterRigBranch extends BranchPackage {
 
     private void replace(ArpgObjectStruct snapshot) {
         infoManager.editEntry(
-                EditorSetting.INFO_SCHEMA_RIGS,
+                InfoSetting.INFO_SCHEMA_RIGS,
                 rigHandle.getRigName(),
                 rigHandle.getRigName(),
                 rig -> CharacterViewUtility.replaceObject(rig, snapshot));
@@ -1752,7 +1753,7 @@ class CharacterRigBranch extends BranchPackage {
 
     boolean isDirty() {
         return rigHandle != null
-                && infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
+                && infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
     }
 
     // The rig written when it holds unsaved changes; false, with the refusal said, when it could not be
@@ -1761,7 +1762,7 @@ class CharacterRigBranch extends BranchPackage {
         if (!isDirty())
             return true;
 
-        if (infoManager.saveDocument(EditorSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName()))
+        if (infoManager.saveDocument(InfoSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName()))
             return true;
 
         characterEditorManager.setStatusMessage(infoManager.getRefusal());
@@ -1774,7 +1775,7 @@ class CharacterRigBranch extends BranchPackage {
             return;
 
         history.clear();
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_RIGS, rigHandle.getRigName());
     }
 
     // Selection \\

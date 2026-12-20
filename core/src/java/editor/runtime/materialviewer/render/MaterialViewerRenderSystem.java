@@ -15,7 +15,9 @@ import application.bootstrap.shaderpipeline.material.MaterialInstance;
 import application.bootstrap.shaderpipeline.materialmanager.MaterialManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
 import editor.bootstrap.materialspipeline.materialsmanager.MaterialsManager;
+import editor.bootstrap.toolpipeline.ToolSetting;
 import editor.bootstrap.toolpipeline.toolmanager.ToolManager;
 import editor.bootstrap.toolpipeline.util.ToolCanvas;
 import editor.bootstrap.toolpipeline.util.ToolOption;
@@ -76,7 +78,7 @@ public class MaterialViewerRenderSystem extends SystemPackage {
     protected void create() {
 
         // Shapes
-        this.shapeMeshes = new MeshInstance[EditorSetting.TOOL_SHAPE_NAMES.length];
+        this.shapeMeshes = new MeshInstance[ToolSetting.TOOL_SHAPE_NAMES.length];
 
         // Uniforms
         this.mapTextures = new int[MaterialViewerSetting.SHOWN_MAPS.length];
@@ -187,14 +189,14 @@ public class MaterialViewerRenderSystem extends SystemPackage {
     private void pushUniforms(MaterialInstance material) {
 
         baseColor.set(
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_RED),
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_GREEN),
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_BLUE));
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_RED),
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_GREEN),
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_BLUE));
         surface.set(
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_TILING),
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_NORMAL_STRENGTH),
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_ROUGHNESS),
-                materialsManager.getParameter(EditorSetting.MATERIALS_PARAMETER_METALLIC));
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_TILING),
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_NORMAL_STRENGTH),
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_ROUGHNESS),
+                materialsManager.getParameter(MaterialsSetting.MATERIALS_PARAMETER_METALLIC));
 
         for (int i = 0; i < mapTextureValues.length; i++)
             material.setUniform(MaterialViewerSetting.UNIFORM_MAPS[i], mapTextureValues[i]);

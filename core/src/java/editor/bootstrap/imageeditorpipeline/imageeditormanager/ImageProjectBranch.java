@@ -8,8 +8,8 @@ import application.bootstrap.imagepipeline.imagemanager.ImageManager;
 import application.bootstrap.imagepipeline.util.ImageMap;
 import application.bootstrap.imagepipeline.util.MapGenerateOption;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
-import editor.runtime.EditorSetting;
 import engine.assets.image.Pixmap;
 import engine.root.BranchPackage;
 import engine.util.arpg.ArpgElementStruct;
@@ -37,15 +37,16 @@ class ImageProjectBranch extends BranchPackage {
     // Directory
     private File imageRoot;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
-        this.imageRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EDITOR_USER_DIRECTORY);
+        this.imageRoot = WorkspaceUtility.resolveFolder(internal.path, ImageEditorSetting.IMAGE_EDITOR_USER_DIRECTORY);
     }
 
     @Override
     protected void get() {
+
         this.imageManager = get(ImageManager.class);
         this.imageEditorMapBranch = get(ImageEditorMapBranch.class);
     }
@@ -64,7 +65,6 @@ class ImageProjectBranch extends BranchPackage {
         return resolveFile(imageName).isFile();
     }
 
-    // Every image saved in the folder, by name, in name order
     void collectImageNames(ObjectArrayList<String> out) {
 
         File[] files = imageRoot.listFiles();
@@ -81,12 +81,10 @@ class ImageProjectBranch extends BranchPackage {
 
     // Read \\
 
-    // The image's file as written, null with the reason in the log when it cannot be read
     ArpgObjectStruct readFile(String imageName) {
         return ArpgUtility.tryLoadObject(resolveFile(imageName));
     }
 
-    // The size a file records, zero where it records none
     int readWidth(ArpgObjectStruct arpg) {
         return imageManager.readLayeredWidth(arpg);
     }
@@ -95,17 +93,16 @@ class ImageProjectBranch extends BranchPackage {
         return imageManager.readLayeredHeight(arpg);
     }
 
-    // The layers and maps of a file laid into a project made at the file's size; false when an image will not decode
-    boolean load(ImageProjectInstance project, ArpgObjectStruct arpg) {
+    boolean load(ImageProjectInstance imageProjectInstance, ArpgObjectStruct arpg) {
 
-        if (!imageManager.readLayers(project, arpg))
+        if (!imageManager.readLayers(imageProjectInstance, arpg))
             return false;
 
-        return !ArpgUtility.hasObject(arpg, EditorSetting.IMAGE_FILE_KEY_MAPS)
-                || loadMaps(project, arpg.getAsObject(EditorSetting.IMAGE_FILE_KEY_MAPS));
+        return !ArpgUtility.hasObject(arpg, ImageEditorSetting.IMAGE_FILE_KEY_MAPS)
+                || loadMaps(imageProjectInstance, arpg.getAsObject(ImageEditorSetting.IMAGE_FILE_KEY_MAPS));
     }
 
-    private boolean loadMaps(ImageProjectInstance project, ArpgObjectStruct mapsArpg) {
+    private boolean loadMaps(ImageProjectInstance imageProjectInstance, ArpgObjectStruct mapsArpg) {
 
         for (ImageMap map : ImageMap.VALUES) {
 
@@ -115,11 +112,11 @@ class ImageProjectBranch extends BranchPackage {
                 continue;
 
             ArpgObjectStruct mapArpg = mapsArpg.getAsObject(mapKey);
-            float[] settings = project.getMapSettings(map);
+            float[] settings = imageProjectInstance.getMapSettings(map);
 
-            if (ArpgUtility.hasObject(mapArpg, EditorSetting.IMAGE_FILE_KEY_SETTINGS)) {
+            if (ArpgUtility.hasObject(mapArpg, ImageEditorSetting.IMAGE_FILE_KEY_SETTINGS)) {
 
-                ArpgObjectStruct settingsArpg = mapArpg.getAsObject(EditorSetting.IMAGE_FILE_KEY_SETTINGS);
+                ArpgObjectStruct settingsArpg = mapArpg.getAsObject(ImageEditorSetting.IMAGE_FILE_KEY_SETTINGS);
 
                 for (MapGenerateOption option : map.getOptions())
                     settings[option.ordinal()] = option.clamp(ArpgUtility.getFloat(
@@ -130,12 +127,12 @@ class ImageProjectBranch extends BranchPackage {
                 continue;
 
             Pixmap pixmap = imageManager.decodeLayer(
-                    project, ArpgUtility.validateBytes(mapArpg, ImageSetting.IMAGE_FILE_KEY_PIXELS));
+                    imageProjectInstance, ArpgUtility.validateBytes(mapArpg, ImageSetting.IMAGE_FILE_KEY_PIXELS));
 
             if (pixmap == null)
                 return false;
 
-            imageEditorMapBranch.openMap(project, map, pixmap);
+            imageEditorMapBranch.openMap(imageProjectInstance, map, pixmap);
         }
 
         return true;
@@ -143,13 +140,12 @@ class ImageProjectBranch extends BranchPackage {
 
     // Write \\
 
-    // The image written to a file, its own or a copy's
-    boolean write(ImageProjectInstance project, File file) {
+    boolean write(ImageProjectInstance imageProjectInstance, File file) {
 
         ArpgObjectStruct arpg = new ArpgObjectStruct();
         ArpgObjectStruct mapsArpg = new ArpgObjectStruct();
 
-        if (!imageManager.writeLayers(project, arpg))
+        if (!imageManager.writeLayers(imageProjectInstance, arpg))
             return false;
 
         for (ImageMap map : ImageMap.VALUES) {
@@ -157,7 +153,7 @@ class ImageProjectBranch extends BranchPackage {
             if (!map.isGenerated())
                 continue;
 
-            ArpgElementStruct mapArpg = writeMap(project, map);
+            ArpgElementStruct mapArpg = writeMap(imageProjectInstance, map);
 
             if (mapArpg == null)
                 return false;
@@ -165,42 +161,42 @@ class ImageProjectBranch extends BranchPackage {
             mapsArpg.add(ArpgUtility.toEnumName(map), mapArpg);
         }
 
-        arpg.add(EditorSetting.IMAGE_FILE_KEY_MAPS, mapsArpg);
+        arpg.add(ImageEditorSetting.IMAGE_FILE_KEY_MAPS, mapsArpg);
         imageRoot.mkdirs();
 
         return ArpgUtility.tryWriteObject(file, arpg);
     }
 
-    // A map's settings and, once generated, its pixels; null when they cannot be encoded
-    private ArpgObjectStruct writeMap(ImageProjectInstance project, ImageMap map) {
+    private ArpgObjectStruct writeMap(ImageProjectInstance imageProjectInstance, ImageMap map) {
 
         ArpgObjectStruct mapArpg = new ArpgObjectStruct();
         ArpgObjectStruct settingsArpg = new ArpgObjectStruct();
-        float[] settings = project.getMapSettings(map);
-        ImageDocumentInstance document = project.getMap(map);
+        float[] settings = imageProjectInstance.getMapSettings(map);
+        ImageDocumentInstance imageDocumentInstance = imageProjectInstance.getMap(map);
 
         for (MapGenerateOption option : map.getOptions())
             settingsArpg.addProperty(ArpgUtility.toEnumName(option), option.get(settings));
 
-        mapArpg.add(EditorSetting.IMAGE_FILE_KEY_SETTINGS, settingsArpg);
+        mapArpg.add(ImageEditorSetting.IMAGE_FILE_KEY_SETTINGS, settingsArpg);
 
-        if (document == null)
+        if (imageDocumentInstance == null)
             return mapArpg;
 
-        byte[] pixels = imageManager.encodeImage(document.getPixmap());
+        byte[] pixels = imageManager.encodeImage(imageDocumentInstance.getPixmap());
 
         if (pixels == null)
             return null;
 
         mapArpg.addProperty(ImageSetting.IMAGE_FILE_KEY_PIXELS, pixels);
+
         return mapArpg;
     }
 
     // Delete \\
 
-    boolean delete(ImageProjectInstance project) {
+    boolean delete(ImageProjectInstance imageProjectInstance) {
 
-        File file = project.getFile();
+        File file = imageProjectInstance.getFile();
 
         return !file.isFile() || file.delete();
     }

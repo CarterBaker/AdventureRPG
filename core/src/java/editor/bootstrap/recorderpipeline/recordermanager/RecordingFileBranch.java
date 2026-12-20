@@ -5,7 +5,8 @@ import java.nio.ByteBuffer;
 
 import application.bootstrap.entitypipeline.entity.EntityAction;
 import application.bootstrap.entitypipeline.entity.EntityState;
-import application.bootstrap.musicpipeline.util.NoteScale;
+import application.bootstrap.musicpipeline.MusicSetting;
+import application.bootstrap.musicpipeline.song.NoteScale;
 import application.bootstrap.musicpipeline.util.SongArpgUtility;
 import editor.bootstrap.recorderpipeline.recording.RecorderChannel;
 import editor.bootstrap.recorderpipeline.recording.RecorderClipEdge;
@@ -31,6 +32,7 @@ import editor.bootstrap.recorderpipeline.recording.RecordingVehicleTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.RecordingWeatherTrackStruct;
 import editor.bootstrap.recorderpipeline.recording.VideoFormat;
 import editor.bootstrap.recorderpipeline.util.RecordingArpgUtility;
+import editor.bootstrap.transitionpipeline.TransitionSetting;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import engine.root.EngineSetting;
@@ -713,9 +715,9 @@ class RecordingFileBranch extends BranchPackage {
                 || !ArpgUtility.hasArray(recordingArpg, layered ? "layers" : "takes"))
             return rejectFile(recordingName);
 
-        int beatsPerBar = ArpgUtility.getInt(recordingArpg, "beats_per_bar", EngineSetting.DEFAULT_SONG_BEATS_PER_BAR);
-        int beatUnit = ArpgUtility.getInt(recordingArpg, "beat_unit", EngineSetting.DEFAULT_SONG_BEAT_UNIT);
-        int keyRoot = ArpgUtility.getInt(recordingArpg, "key_root", EngineSetting.DEFAULT_SONG_KEY_ROOT);
+        int beatsPerBar = ArpgUtility.getInt(recordingArpg, "beats_per_bar", MusicSetting.DEFAULT_SONG_BEATS_PER_BAR);
+        int beatUnit = ArpgUtility.getInt(recordingArpg, "beat_unit", MusicSetting.DEFAULT_SONG_BEAT_UNIT);
+        int keyRoot = ArpgUtility.getInt(recordingArpg, "key_root", MusicSetting.DEFAULT_SONG_KEY_ROOT);
         String owner = EditorSetting.RECORDER_FILE_OWNER_PREFIX + recordingName;
 
         SongArpgUtility.validateMeter(beatsPerBar, beatUnit, owner);
@@ -878,7 +880,7 @@ class RecordingFileBranch extends BranchPackage {
                     recording,
                     clipArpg.get("in").getAsFloat(),
                     clipArpg.get("out").getAsFloat(),
-                    Math.clamp(ArpgUtility.getInt(clipArpg, "lane", 0), 0, EngineSetting.SONG_LANE_COUNT - 1),
+                    Math.clamp(ArpgUtility.getInt(clipArpg, "lane", 0), 0, MusicSetting.SONG_LANE_COUNT - 1),
                     clipArpg.get("start").getAsFloat(),
                     parseChannels(clipArpg.getAsArray("channels")),
                     owner + EditorSetting.RECORDER_FILE_CLIP_OWNER + i);
@@ -949,8 +951,8 @@ class RecordingFileBranch extends BranchPackage {
 
             if (ArpgUtility.hasString(transitionArpg, "name"))
                 clip.setTransition(edge, transitionArpg.get("name").getAsString(), Math.clamp(
-                        ArpgUtility.getFloat(transitionArpg, "seconds", EditorSetting.TRANSITION_DEFAULT_SECONDS),
-                        EditorSetting.TRANSITION_MIN_SECONDS, EditorSetting.TRANSITION_MAX_SECONDS));
+                        ArpgUtility.getFloat(transitionArpg, "seconds", TransitionSetting.TRANSITION_DEFAULT_SECONDS),
+                        TransitionSetting.TRANSITION_MIN_SECONDS, TransitionSetting.TRANSITION_MAX_SECONDS));
         }
     }
 
@@ -990,7 +992,7 @@ class RecordingFileBranch extends BranchPackage {
                     take,
                     0f,
                     take.getDuration(),
-                    Math.min(i, EngineSetting.SONG_LANE_COUNT - 1),
+                    Math.min(i, MusicSetting.SONG_LANE_COUNT - 1),
                     start,
                     take.getChannelMask());
 

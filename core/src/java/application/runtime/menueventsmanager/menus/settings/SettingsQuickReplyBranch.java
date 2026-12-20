@@ -1,11 +1,13 @@
 package application.runtime.menueventsmanager.menus.settings;
 
+import application.bootstrap.dialoguepipeline.DialogueSetting;
 import application.bootstrap.dialoguepipeline.intentmanager.IntentManager;
 import application.bootstrap.dialoguepipeline.quickreply.QuickReplyLineStruct;
 import application.bootstrap.dialoguepipeline.quickreplymanager.QuickReplyManager;
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.runtime.RuntimeSetting;
@@ -101,7 +103,7 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
                 session,
                 RuntimeSetting.MENU_SETTINGS_REPLY_RESTORE,
                 RuntimeSetting.SETTINGS_ACTION_RESTORE_REPLIES,
-                EngineSetting.DIALOGUE_TEXT_NONE);
+                DialogueSetting.DIALOGUE_TEXT_NONE);
     }
 
     private void populateOccasion(SettingsSessionStruct session, String occasion) {
@@ -200,10 +202,10 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
     // What an occasion is called: the opening, any turn, or after the intent its description names
     private String resolveTitle(String occasion) {
 
-        if (occasion.equals(EngineSetting.QUICK_REPLY_OCCASION_OPENING))
+        if (occasion.equals(DialogueSetting.QUICK_REPLY_OCCASION_OPENING))
             return RuntimeSetting.SETTINGS_REPLY_OPENING;
 
-        if (occasion.equals(EngineSetting.QUICK_REPLY_OCCASION_ANY))
+        if (occasion.equals(DialogueSetting.QUICK_REPLY_OCCASION_ANY))
             return RuntimeSetting.SETTINGS_REPLY_ANY;
 
         String description = intentManager.getIntentHandleFromIntentName(occasion).getDescription();
@@ -247,7 +249,7 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
     }
 
     public void addLine(String occasion, WindowInstance window) {
-        beginWriting(window, null, occasion, EngineSetting.DIALOGUE_TEXT_NONE);
+        beginWriting(window, null, occasion, DialogueSetting.DIALOGUE_TEXT_NONE);
     }
 
     public void restoreLines(WindowInstance window) {
@@ -311,8 +313,8 @@ public class SettingsQuickReplyBranch extends BranchPackage implements InputList
     @Override
     public void onChar(char character) {
 
-        if (writingSession == null || writing.length() >= EngineSetting.QUICK_REPLY_LENGTH_MAX
-                || EngineSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
+        if (writingSession == null || writing.length() >= DialogueSetting.QUICK_REPLY_LENGTH_MAX
+                || MenuSetting.FONT_DEFAULT_CHARSET.indexOf(character) == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         writing.append(character);

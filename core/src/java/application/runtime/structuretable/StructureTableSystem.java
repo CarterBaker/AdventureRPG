@@ -1,5 +1,6 @@
 package application.runtime.structuretable;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftLeave;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.entitypipeline.entity.EntityInstance;
@@ -7,7 +8,8 @@ import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.ElementHitSystem;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.shipwrightpipeline.ShipwrightSetting;
 import application.bootstrap.worldpipeline.WorldSetting;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftSessionInstance;
 import application.bootstrap.worldpipeline.constructdraft.ConstructDraftTool;
@@ -104,7 +106,7 @@ public class StructureTableSystem extends SystemPackage {
         this.text = new StringBuilder();
 
         // Colors
-        this.pickedToolColor = new MenuColorStruct(EngineSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
+        this.pickedToolColor = new MenuColorStruct(ShipwrightSetting.SHIPWRIGHT_PICKED_TOOL_COLOR);
     }
 
     @Override
@@ -225,7 +227,7 @@ public class StructureTableSystem extends SystemPackage {
     private boolean updateBindings(WindowInstance window) {
 
         if (isClosable() && inputManager.bindingClicked(KeyBindings.PAUSE, window)) {
-            structureTableDialogSystem.requestLeave(DraftLeave.CLOSE, EngineSetting.DRAFTING_NAME_NONE);
+            structureTableDialogSystem.requestLeave(DraftLeave.CLOSE, CraftingSetting.DRAFTING_NAME_NONE);
             return true;
         }
 
@@ -378,10 +380,10 @@ public class StructureTableSystem extends SystemPackage {
             if (repeatCountdown > 0f)
                 return;
 
-            repeatCountdown += EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
+            repeatCountdown += ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_INTERVAL;
         } else {
             this.stepping = true;
-            this.repeatCountdown = EngineSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
+            this.repeatCountdown = ShipwrightSetting.SHIPWRIGHT_CURSOR_REPEAT_DELAY;
         }
 
         constructDraftManager.moveCursor(session, session.getCursorU() + stepU, session.getCursorV() + stepV);
@@ -422,14 +424,14 @@ public class StructureTableSystem extends SystemPackage {
         text.setLength(0);
 
         if (session.isNaming())
-            return text.append(session.getNameBuffer()).append(EngineSetting.SHIPWRIGHT_NAME_CARET).toString();
+            return text.append(session.getNameBuffer()).append(ShipwrightSetting.SHIPWRIGHT_NAME_CARET).toString();
 
         String displayName = session.getBlueprint().getDisplayName();
 
         text.append(displayName.isEmpty() ? WorldSetting.STRUCTURE_TABLE_NAME_UNNAMED : displayName);
 
         if (session.isDirty())
-            text.append(EngineSetting.SHIPWRIGHT_NAME_DIRTY);
+            text.append(ShipwrightSetting.SHIPWRIGHT_NAME_DIRTY);
 
         return text.toString();
     }
@@ -440,7 +442,7 @@ public class StructureTableSystem extends SystemPackage {
         int tool = session.getTool().ordinal();
 
         return text.append(WorldSetting.STRUCTURE_TABLE_TOOL_NAMES[tool])
-                .append(EngineSetting.SHIPWRIGHT_TEXT_SEPARATOR)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_SEPARATOR)
                 .append(WorldSetting.STRUCTURE_TABLE_TOOL_HINTS[tool]).toString();
     }
 
@@ -449,7 +451,8 @@ public class StructureTableSystem extends SystemPackage {
         text.setLength(0);
 
         return text.append(WorldSetting.STRUCTURE_TABLE_TEXT_STOREY).append(session.getStorey() + 1)
-                .append(EngineSetting.SHIPWRIGHT_TEXT_OF).append(session.getBlueprint().getStoreyCount()).toString();
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_OF).append(session.getBlueprint().getStoreyCount())
+                        .toString();
     }
 
     // What the tool in hand lays: a roof's kind, pitch and turn, a stair's turn, the furniture, or how worn
@@ -459,9 +462,9 @@ public class StructureTableSystem extends SystemPackage {
 
         return switch (session.getTool()) {
             case ROOF -> text.append(WorldSetting.STRUCTURE_TABLE_ROOF_NAMES[session.getRoofKind().ordinal()])
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                     .append(String.format(WorldSetting.STRUCTURE_TABLE_FORMAT_PITCH, session.getRoofPitch()))
-                    .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                    .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                     .append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
             case STAIR -> text.append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]).toString();
             case FURNITURE -> appendFurniture().toString();
@@ -477,7 +480,7 @@ public class StructureTableSystem extends SystemPackage {
             return text.append(WorldSetting.CONSTRUCT_DRAFT_PROBLEM_NO_FURNITURE);
 
         return text.append(constructDraftManager.getFurnishingName(session.getFurnitureIndex()))
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA)
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA)
                 .append(WorldSetting.STRUCTURE_TABLE_FACINGS[session.getSpin()]);
     }
 
@@ -486,16 +489,16 @@ public class StructureTableSystem extends SystemPackage {
 
         text.setLength(0);
         text.append(WorldSetting.STRUCTURE_TABLE_TEXT_CELL).append(session.getCursorU())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getCursorV())
-                .append(EngineSetting.SHIPWRIGHT_TEXT_DASH);
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA).append(session.getCursorV())
+                .append(ShipwrightSetting.SHIPWRIGHT_TEXT_DASH);
 
         if (!session.getPlacementProblem().isEmpty())
             return text.append(session.getPlacementProblem()).toString();
 
-        appendKeys(KeyBindings.JUMP, EngineSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
-                .append(WorldSetting.STRUCTURE_TABLE_TEXT_LAYS).append(EngineSetting.SHIPWRIGHT_TEXT_COMMA);
+        appendKeys(KeyBindings.JUMP, ShipwrightSetting.SHIPWRIGHT_TEXT_LEFT_CLICK)
+                .append(WorldSetting.STRUCTURE_TABLE_TEXT_LAYS).append(ShipwrightSetting.SHIPWRIGHT_TEXT_COMMA);
 
-        return appendKeys(KeyBindings.SPRINT, EngineSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
+        return appendKeys(KeyBindings.SPRINT, ShipwrightSetting.SHIPWRIGHT_TEXT_RIGHT_CLICK)
                 .append(WorldSetting.STRUCTURE_TABLE_TEXT_TAKES_AWAY).toString();
     }
 

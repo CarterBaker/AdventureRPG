@@ -1,5 +1,6 @@
 package application.bootstrap.worldpipeline.constructdraft;
 
+import application.bootstrap.craftingpipeline.CraftingSetting;
 import application.bootstrap.craftingpipeline.drafting.DraftSessionInstance;
 import application.bootstrap.craftingpipeline.drafting.DraftStorage;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -71,7 +72,7 @@ public class ConstructDraftSessionInstance extends DraftSessionInstance<Construc
                 WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / EngineSetting.HALVES_PER_WHOLE,
                 WorldSetting.CONSTRUCT_DRAFT_MIN_SHEET_CELLS / EngineSetting.HALVES_PER_WHOLE);
 
-        load(constructBlueprintStruct, EngineSetting.DRAFTING_NAME_NONE);
+        load(constructBlueprintStruct, CraftingSetting.DRAFTING_NAME_NONE);
     }
 
     // Blueprint \\

@@ -22,10 +22,6 @@ public class BehaviorHandle extends HandlePackage {
 
     // Accessible \\
 
-    public BehaviorData getBehaviorData() {
-        return behaviorData;
-    }
-
     public String getBehaviorName() {
         return behaviorData.getBehaviorName();
     }

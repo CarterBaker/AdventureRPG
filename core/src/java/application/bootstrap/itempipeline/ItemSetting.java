@@ -1,5 +1,6 @@
 package application.bootstrap.itempipeline;
 
+import application.bootstrap.vehiclepipeline.VehicleSetting;
 import engine.root.EngineSetting;
 
 public class ItemSetting {
@@ -64,6 +65,7 @@ public class ItemSetting {
     public static final String ITEM_DEFINITION_KEY_ITEM = "item";
     public static final String ITEM_DEFINITION_KEY_MUZZLE = "muzzle";
     public static final String ITEM_DEFINITION_KEY_SPEED = "speed";
+    public static final String ITEM_INSTRUMENT_NONE = "";
 
     // Worn Model Branch
     public static final String WORN_MODEL_KEY_MESH = "mesh";
@@ -103,7 +105,7 @@ public class ItemSetting {
     public static final String[][] ITEM_PAINTED_MATERIAL_TWINS = {
             { DEFAULT_ITEM_MATERIAL, "items/StandardPaintedItemMaterial" },
             { EQUIPMENT_ITEM_MATERIAL, "items/EquipmentPaintedItemMaterial" },
-            { EngineSetting.VEHICLE_ITEM_MATERIAL, "items/VehiclePaintedItemMaterial" },
+            { VehicleSetting.VEHICLE_ITEM_MATERIAL, "items/VehiclePaintedItemMaterial" },
             { INVENTORY_ITEM_MATERIAL, "items/InventoryPaintedItemMaterial" } };
     public static final String ITEM_TOOL_NONE = "";
     public static final int MAX_ITEM_STACK_SIZE = 512;

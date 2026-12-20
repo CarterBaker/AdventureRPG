@@ -96,10 +96,6 @@ public class PossessionManager extends ManagerPackage {
         return false;
     }
 
-    public String getTagName(short tagID) {
-        return tagID2TagName.get(tagID);
-    }
-
     public PossessionHandle getPossessionHandleFromPossessionID(short possessionID) {
         return possessionID2PossessionHandle.get(possessionID);
     }

@@ -2,7 +2,8 @@ package editor.bootstrap.materialspipeline.materialsmanager;
 
 import java.io.File;
 
-import editor.bootstrap.materialspipeline.materials.MaterialDocumentStruct;
+import editor.bootstrap.materialspipeline.MaterialsSetting;
+import editor.bootstrap.materialspipeline.materials.MaterialDocumentInstance;
 import editor.runtime.EditorSetting;
 import editor.runtime.characterview.panel.CharacterViewRowStruct;
 import editor.runtime.characterview.util.CharacterViewUtility;
@@ -27,7 +28,7 @@ class MaterialRowBranch extends BranchPackage {
     // Internal
     private MaterialsManager materialsManager;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
@@ -38,99 +39,98 @@ class MaterialRowBranch extends BranchPackage {
 
     void buildRows(ObjectArrayList<CharacterViewRowStruct> rows) {
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance materialDocumentInstance = materialsManager.getChosenDocument();
 
-        if (document == null) {
+        if (materialDocumentInstance == null) {
             buildTextureRows(rows, materialsManager.getSelectedMaterial());
             return;
         }
 
-        rows.add(CharacterViewRowStruct.header(document.isDirty()
-                ? document.getMaterialName() + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
-                : document.getMaterialName()));
+        rows.add(CharacterViewRowStruct.header(materialDocumentInstance.isDirty()
+                ? materialDocumentInstance.getMaterialName() + EditorSetting.CHARACTER_VIEW_DIRTY_MARKER
+                : materialDocumentInstance.getMaterialName()));
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.MATERIALS_KEY_BASE,
-                EditorSetting.MATERIALS_LABEL_BASE,
-                CharacterViewUtility.toResourceLabel(document.getBaseTexture())));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.MATERIALS_HEADER_MAPS));
+                MaterialsSetting.MATERIALS_KEY_BASE,
+                MaterialsSetting.MATERIALS_LABEL_BASE,
+                CharacterViewUtility.toResourceLabel(materialDocumentInstance.getBaseTexture())));
+        rows.add(CharacterViewRowStruct.header(MaterialsSetting.MATERIALS_HEADER_MAPS));
 
         for (int m = 0; m < EditorSetting.CHARACTER_PAINT_MAP_LABELS.length; m++) {
             rows.add(CharacterViewRowStruct.choice(
-                    CharacterViewUtility.toKey(EditorSetting.MATERIALS_KEY_MAP, m),
+                    CharacterViewUtility.toKey(MaterialsSetting.MATERIALS_KEY_MAP, m),
                     EditorSetting.CHARACTER_PAINT_MAP_LABELS[m],
-                    toSourceLabel(document, m)));
+                    toSourceLabel(materialDocumentInstance, m)));
             rows.add(CharacterViewRowStruct.action(
-                    CharacterViewUtility.toKey(EditorSetting.MATERIALS_KEY_IMAGE, m),
-                    EditorSetting.MATERIALS_LABEL_IMAGE_PREFIX + EditorSetting.CHARACTER_PAINT_MAP_LABELS[m]
-                            + EditorSetting.MATERIALS_LABEL_IMAGE_SUFFIX));
+                    CharacterViewUtility.toKey(MaterialsSetting.MATERIALS_KEY_IMAGE, m),
+                    MaterialsSetting.MATERIALS_LABEL_IMAGE_PREFIX + EditorSetting.CHARACTER_PAINT_MAP_LABELS[m]
+                            + MaterialsSetting.MATERIALS_LABEL_IMAGE_SUFFIX));
         }
 
-        rows.add(CharacterViewRowStruct.header(EditorSetting.MATERIALS_HEADER_PARAMETERS));
+        rows.add(CharacterViewRowStruct.header(MaterialsSetting.MATERIALS_HEADER_PARAMETERS));
 
-        for (int p = 0; p < EditorSetting.MATERIALS_PARAMETER_KEYS.length; p++)
+        for (int p = 0; p < MaterialsSetting.MATERIALS_PARAMETER_KEYS.length; p++)
             rows.add(CharacterViewRowStruct.ranged(
-                    CharacterViewUtility.toKey(EditorSetting.MATERIALS_KEY_PARAMETER, p),
-                    EditorSetting.MATERIALS_PARAMETER_LABELS[p],
-                    CharacterViewUtility.formatNumber(document.getParameter(p)),
-                    document.getParameter(p),
-                    EditorSetting.MATERIALS_PARAMETER_MIN[p],
-                    EditorSetting.MATERIALS_PARAMETER_MAX[p],
-                    EditorSetting.MATERIALS_PARAMETER_STEP[p]));
+                    CharacterViewUtility.toKey(MaterialsSetting.MATERIALS_KEY_PARAMETER, p),
+                    MaterialsSetting.MATERIALS_PARAMETER_LABELS[p],
+                    CharacterViewUtility.formatNumber(materialDocumentInstance.getParameter(p)),
+                    materialDocumentInstance.getParameter(p),
+                    MaterialsSetting.MATERIALS_PARAMETER_MIN[p],
+                    MaterialsSetting.MATERIALS_PARAMETER_MAX[p],
+                    MaterialsSetting.MATERIALS_PARAMETER_STEP[p]));
     }
 
-    // A texture of the game, stepped through every material, and how to make a material of the workspace from it
     private void buildTextureRows(ObjectArrayList<CharacterViewRowStruct> rows, String textureName) {
+
         rows.add(CharacterViewRowStruct.header(CharacterViewUtility.toResourceLabel(textureName)));
         rows.add(CharacterViewRowStruct.choice(
-                EditorSetting.MATERIALS_KEY_MATERIAL,
-                EditorSetting.MATERIALS_LABEL_MATERIAL,
+                MaterialsSetting.MATERIALS_KEY_MATERIAL,
+                MaterialsSetting.MATERIALS_LABEL_MATERIAL,
                 CharacterViewUtility.toResourceLabel(textureName)));
-        rows.add(CharacterViewRowStruct.header(EditorSetting.MATERIALS_TEXT_NEW_HINT));
+        rows.add(CharacterViewRowStruct.header(MaterialsSetting.MATERIALS_TEXT_NEW_HINT));
     }
 
-    // What a map is taken from: its image file by name, its own texture, or the base
-    private String toSourceLabel(MaterialDocumentStruct document, int map) {
+    private String toSourceLabel(MaterialDocumentInstance materialDocumentInstance, int map) {
 
-        if (document.hasMapImage(map))
-            return FileUtility.getFileName(document.getMapImage(map));
+        if (materialDocumentInstance.hasMapImage(map))
+            return FileUtility.getFileName(materialDocumentInstance.getMapImage(map));
 
-        return document.getMapTexture(map).isEmpty()
-                ? EditorSetting.MATERIALS_TEXT_FROM_BASE
-                : CharacterViewUtility.toResourceLabel(document.getMapTexture(map));
+        return materialDocumentInstance.getMapTexture(map).isEmpty()
+                ? MaterialsSetting.MATERIALS_TEXT_FROM_BASE
+                : CharacterViewUtility.toResourceLabel(materialDocumentInstance.getMapTexture(map));
     }
 
     // Step \\
 
-    // A parameter moved by whole steps of its own
     void step(String key, int steps) {
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance materialDocumentInstance = materialsManager.getChosenDocument();
         int parameter = resolveParameter(key);
 
-        if (document == null || parameter == EngineSetting.INDEX_NOT_FOUND)
+        if (materialDocumentInstance == null || parameter == EngineSetting.INDEX_NOT_FOUND)
             return;
 
         materialsManager.setParameter(
                 parameter,
-                document.getParameter(parameter) + steps * EditorSetting.MATERIALS_PARAMETER_STEP[parameter],
+                materialDocumentInstance.getParameter(parameter)
+                + steps * MaterialsSetting.MATERIALS_PARAMETER_STEP[parameter],
                 key);
     }
 
-    // The material, the base or a map's texture stepped to the next or previous material, a map's passing its base
     void cycle(String key, int direction) {
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance materialDocumentInstance = materialsManager.getChosenDocument();
         int map = resolveMap(key);
 
-        if (key.equals(EditorSetting.MATERIALS_KEY_MATERIAL))
+        if (key.equals(MaterialsSetting.MATERIALS_KEY_MATERIAL))
             materialsManager.cycleMaterial(direction);
-        else if (document != null && key.equals(EditorSetting.MATERIALS_KEY_BASE))
-            materialsManager.setBaseTexture(materialsManager.stepMaterialName(document.getBaseTexture(), direction));
-        else if (document != null && map != EngineSetting.INDEX_NOT_FOUND)
-            materialsManager.setMapTexture(map, stepSource(document.getMapTexture(map), direction));
+        else if (materialDocumentInstance != null && key.equals(MaterialsSetting.MATERIALS_KEY_BASE))
+            materialsManager
+                    .setBaseTexture(materialsManager
+                    .stepMaterialName(materialDocumentInstance.getBaseTexture(), direction));
+        else if (materialDocumentInstance != null && map != EngineSetting.INDEX_NOT_FOUND)
+            materialsManager.setMapTexture(map, stepSource(materialDocumentInstance.getMapTexture(map), direction));
     }
 
-    // The texture after or before a map's own, through the base between the last material and the first
     private String stepSource(String textureName, int direction) {
 
         String stepped = materialsManager.stepMaterialName(textureName, direction);
@@ -145,23 +145,22 @@ class MaterialRowBranch extends BranchPackage {
 
     String getValueText(String key) {
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance materialDocumentInstance = materialsManager.getChosenDocument();
         int parameter = resolveParameter(key);
         int map = resolveMap(key);
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             return materialsManager.getSelectedMaterial();
 
         if (parameter != EngineSetting.INDEX_NOT_FOUND)
-            return CharacterViewUtility.formatNumber(document.getParameter(parameter));
+            return CharacterViewUtility.formatNumber(materialDocumentInstance.getParameter(parameter));
 
         if (map != EngineSetting.INDEX_NOT_FOUND)
-            return document.getMapTexture(map);
+            return materialDocumentInstance.getMapTexture(map);
 
-        return document.getBaseTexture();
+        return materialDocumentInstance.getBaseTexture();
     }
 
-    // A number for a parameter, a material's name for the material and the base, either or nothing for a map
     boolean isValueValid(String key, String text) {
 
         if (resolveParameter(key) != EngineSetting.INDEX_NOT_FOUND)
@@ -175,14 +174,14 @@ class MaterialRowBranch extends BranchPackage {
 
     void setValue(String key, String text) {
 
-        MaterialDocumentStruct document = materialsManager.getChosenDocument();
+        MaterialDocumentInstance materialDocumentInstance = materialsManager.getChosenDocument();
         int parameter = resolveParameter(key);
         int map = resolveMap(key);
 
         if (!isValueValid(key, text))
             return;
 
-        if (document == null)
+        if (materialDocumentInstance == null)
             materialsManager.selectMaterial(text);
         else if (parameter != EngineSetting.INDEX_NOT_FOUND)
             materialsManager.setParameter(parameter, CharacterViewUtility.parseNumber(text), null);
@@ -194,10 +193,11 @@ class MaterialRowBranch extends BranchPackage {
 
     // Images \\
 
-    // The map an image row names taken from the image file chosen
     void setImage(String key, File imageFile) {
 
-        int map = resolveIndex(key, EditorSetting.MATERIALS_KEY_IMAGE, EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
+        int map =
+                resolveIndex(key, MaterialsSetting.MATERIALS_KEY_IMAGE,
+                EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
 
         if (map != EngineSetting.INDEX_NOT_FOUND)
             materialsManager.setMapImage(map, imageFile);
@@ -205,14 +205,13 @@ class MaterialRowBranch extends BranchPackage {
 
     // Keys \\
 
-    // The parameter a key names, none for a key that names none
     private int resolveParameter(String key) {
-        return resolveIndex(key, EditorSetting.MATERIALS_KEY_PARAMETER, EditorSetting.MATERIALS_PARAMETER_KEYS.length);
+        return resolveIndex(key, MaterialsSetting.MATERIALS_KEY_PARAMETER,
+                MaterialsSetting.MATERIALS_PARAMETER_KEYS.length);
     }
 
-    // The map a key names, none for a key that names none
     private int resolveMap(String key) {
-        return resolveIndex(key, EditorSetting.MATERIALS_KEY_MAP, EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
+        return resolveIndex(key, MaterialsSetting.MATERIALS_KEY_MAP, EditorSetting.CHARACTER_PAINT_MAP_LABELS.length);
     }
 
     private int resolveIndex(String key, String name, int count) {

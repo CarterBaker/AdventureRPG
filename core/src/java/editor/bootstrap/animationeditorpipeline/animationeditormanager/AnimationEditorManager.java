@@ -6,6 +6,7 @@ import application.bootstrap.geometrypipeline.rig.RigHandle;
 import application.bootstrap.geometrypipeline.rig.RigIkChainStruct;
 import editor.bootstrap.animationeditorpipeline.animationdocument.AnimationDocumentInstance;
 import editor.bootstrap.charactereditorpipeline.charactereditormanager.CharacterEditorManager;
+import editor.bootstrap.infopipeline.InfoSetting;
 import editor.bootstrap.infopipeline.infoentry.InfoEntryStruct;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.recorderpipeline.recordermanager.RecorderManager;
@@ -121,9 +122,9 @@ public class AnimationEditorManager extends ManagerPackage {
 
     @Override
     protected void awake() {
-        infoManager.addSelectionListener(EditorSetting.INFO_SCHEMA_ANIMATIONS, this::openEntry);
-        infoManager.addChangeListener(EditorSetting.INFO_SCHEMA_ANIMATIONS, this::refreshEntry);
-        infoManager.addDeleteListener(EditorSetting.INFO_SCHEMA_ANIMATIONS, this::closeEntry);
+        infoManager.addSelectionListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::openEntry);
+        infoManager.addChangeListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::refreshEntry);
+        infoManager.addDeleteListener(InfoSetting.INFO_SCHEMA_ANIMATIONS, this::closeEntry);
     }
 
     // Update \\
@@ -207,7 +208,7 @@ public class AnimationEditorManager extends ManagerPackage {
 
     // The clip picked to be opened here and on the timeline, through InfoManager so every window follows
     public void openClip(String clipName) {
-        infoManager.selectEntry(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
+        infoManager.selectEntry(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName, clipName);
     }
 
     // The active clip made the one the recorder's timeline holds, so its keys, playhead and history are this
@@ -267,7 +268,7 @@ public class AnimationEditorManager extends ManagerPackage {
                         EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG)
                 : characterRig != null ? characterRig.getRigName() : EditorSetting.ANIMATION_EDITOR_DEFAULT_RIG;
 
-        infoManager.createDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, toSiblingName(localName), root -> {
+        infoManager.createDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, toSiblingName(localName), root -> {
             root.addProperty(EditorSetting.ANIMATION_EDITOR_FIELD_RIG, rigName);
             root.addProperty(EditorSetting.ANIMATION_EDITOR_FIELD_LOOP, false);
             root.add(EditorSetting.ANIMATION_EDITOR_FIELD_TRACKS, new ArpgObjectStruct());
@@ -280,7 +281,7 @@ public class AnimationEditorManager extends ManagerPackage {
         if (activeDocument == null)
             return;
 
-        setStatusMessage(infoManager.saveDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName())
+        setStatusMessage(infoManager.saveDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName())
                 ? EditorSetting.ANIMATION_EDITOR_MESSAGE_SAVED + activeDocument.getClipName()
                 : infoManager.getRefusal());
     }
@@ -291,7 +292,7 @@ public class AnimationEditorManager extends ManagerPackage {
             return;
 
         cancelPose();
-        infoManager.revertDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName());
+        infoManager.revertDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName());
         setStatusMessage(EditorSetting.ANIMATION_EDITOR_MESSAGE_REVERTED + activeDocument.getClipName());
     }
 
@@ -302,14 +303,14 @@ public class AnimationEditorManager extends ManagerPackage {
 
         String clipName = activeDocument.getClipName();
 
-        setStatusMessage(infoManager.deleteDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, clipName)
+        setStatusMessage(infoManager.deleteDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, clipName)
                 ? EditorSetting.ANIMATION_EDITOR_MESSAGE_DELETED + clipName
                 : infoManager.getRefusal());
     }
 
     public boolean isClipNameAvailable(String localName) {
         return FileUtility.isValidFileName(localName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !infoManager.hasDocument(EditorSetting.INFO_SCHEMA_ANIMATIONS, toSiblingName(localName));
+                && !infoManager.hasDocument(InfoSetting.INFO_SCHEMA_ANIMATIONS, toSiblingName(localName));
     }
 
     public boolean isActiveClipName(String localName) {
@@ -327,15 +328,15 @@ public class AnimationEditorManager extends ManagerPackage {
             return localName;
 
         String clipName = activeDocument.getClipName();
-        int separator = clipName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR);
+        int separator = clipName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR);
 
         return separator == EngineSetting.INDEX_NOT_FOUND
                 ? localName
-                : clipName.substring(0, separator + EditorSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
+                : clipName.substring(0, separator + InfoSetting.INFO_FOLDER_SEPARATOR.length()) + localName;
     }
 
     private String toLocalName(String clipName) {
-        return clipName.substring(clipName.lastIndexOf(EditorSetting.INFO_FOLDER_SEPARATOR) + 1);
+        return clipName.substring(clipName.lastIndexOf(InfoSetting.INFO_FOLDER_SEPARATOR) + 1);
     }
 
     // Playback \\
@@ -404,7 +405,7 @@ public class AnimationEditorManager extends ManagerPackage {
         if (rigHandle == null)
             return;
 
-        ObjectArrayList<InfoEntryStruct> entries = infoManager.getEntries(EditorSetting.INFO_SCHEMA_ANIMATIONS);
+        ObjectArrayList<InfoEntryStruct> entries = infoManager.getEntries(InfoSetting.INFO_SCHEMA_ANIMATIONS);
 
         for (int i = 0; i < entries.size(); i++)
             if (rigHandle.getRigName().equals(ArpgUtility.getString(
@@ -696,7 +697,7 @@ public class AnimationEditorManager extends ManagerPackage {
     ArpgObjectStruct getClipArpg() {
 
         InfoEntryStruct entry = infoManager.findEntry(
-                EditorSetting.INFO_SCHEMA_ANIMATIONS,
+                InfoSetting.INFO_SCHEMA_ANIMATIONS,
                 activeDocument.getClipName(),
                 activeDocument.getClipName());
 
@@ -766,7 +767,7 @@ public class AnimationEditorManager extends ManagerPackage {
 
         status.append(activeDocument.getClipName());
 
-        if (infoManager.isDocumentDirty(EditorSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName()))
+        if (infoManager.isDocumentDirty(InfoSetting.INFO_SCHEMA_ANIMATIONS, activeDocument.getClipName()))
             status.append(EditorSetting.CHARACTER_VIEW_DIRTY_MARKER);
 
         status.append(EditorSetting.CHARACTER_VIEW_STATUS_SEPARATOR)

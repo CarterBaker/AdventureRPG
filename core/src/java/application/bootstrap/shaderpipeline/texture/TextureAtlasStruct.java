@@ -32,10 +32,6 @@ public class TextureAtlasStruct extends StructPackage {
 
     // Accessible \\
 
-    public int getAtlasSize() {
-        return atlasSize;
-    }
-
     BufferedImage getAtlas() {
         return atlas;
     }

@@ -5,10 +5,8 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 import application.bootstrap.worldpipeline.WorldSetting;
-import application.bootstrap.worldpipeline.util.TerrainCarveUtility;
 import application.kernel.kernelpipeline.kernel.KernelArgumentInstance;
 import engine.root.AsyncContainerPackage;
-import engine.root.EngineSetting;
 import engine.util.memory.BufferUtility;
 
 class CaveDensityAsyncContainer extends AsyncContainerPackage {
@@ -23,8 +21,6 @@ class CaveDensityAsyncContainer extends AsyncContainerPackage {
      * the largest frame, lake count and point count any caller can bind, so a
      * field allocates nothing.
      */
-
-    // Capacity
 
     // Frame
     FloatBuffer lattice;
@@ -165,10 +161,6 @@ class CaveDensityAsyncContainer extends AsyncContainerPackage {
 
     void clearPoints() {
         pointCount = 0;
-    }
-
-    boolean hasRoom(int points) {
-        return pointCount + points <= WorldSetting.CAVE_DENSITY_POINT_CAPACITY;
     }
 
     void addPoint(float frameX, float frameY, float frameZ, int columnIndex, int tag) {

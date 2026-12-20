@@ -2,20 +2,21 @@ package editor.runtime.properties.panel;
 
 import java.util.function.Consumer;
 
+import application.bootstrap.menupipeline.MenuSetting;
 import application.bootstrap.menupipeline.element.ElementInstance;
 import application.bootstrap.menupipeline.menu.MenuInstance;
 import application.bootstrap.menupipeline.menumanager.MenuManager;
-import application.bootstrap.menupipeline.util.DimensionValueStruct;
-import application.bootstrap.menupipeline.util.DimensionVector2Struct;
-import application.bootstrap.menupipeline.util.MenuColorStruct;
-import application.bootstrap.menupipeline.util.ThemeColor;
+import application.bootstrap.menupipeline.element.DimensionValueStruct;
+import application.bootstrap.menupipeline.element.DimensionVector2Struct;
+import application.bootstrap.menupipeline.element.MenuColorStruct;
+import application.bootstrap.menupipeline.element.ThemeColor;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import editor.bootstrap.infopipeline.infomanager.InfoManager;
 import editor.bootstrap.infopipeline.inforow.InfoRowStruct;
+import editor.bootstrap.propertiespipeline.PropertiesSetting;
 import editor.bootstrap.propertiespipeline.properties.PropertiesProvider;
 import editor.runtime.EditorSetting;
-import editor.runtime.properties.PropertiesSetting;
 import editor.runtime.slider.SliderUtility;
 import engine.root.EngineSetting;
 import engine.root.SystemPackage;
@@ -223,8 +224,8 @@ public class InfoPropertiesSystem extends SystemPackage implements PropertiesVie
 
         toggleLabel.setPositionOverride(toOffset(toIndent(row)));
         toggleLabel.setFontText(row.isExpanded()
-                ? EngineSetting.HIERARCHY_EXPANDED_MARKER
-                : EngineSetting.HIERARCHY_COLLAPSED_MARKER);
+                ? MenuSetting.HIERARCHY_EXPANDED_MARKER
+                : MenuSetting.HIERARCHY_COLLAPSED_MARKER);
     }
 
     private void fillMissingRow(ElementInstance element, InfoRowStruct row) {

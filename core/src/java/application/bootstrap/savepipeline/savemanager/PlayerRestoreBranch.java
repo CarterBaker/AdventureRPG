@@ -18,6 +18,7 @@ import application.bootstrap.geometrypipeline.skinnedbuffer.SkinnedOverlayStruct
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.progressionpipeline.gendermanager.GenderManager;
 import application.bootstrap.progressionpipeline.progressionmanager.ProgressionManager;
+import application.bootstrap.savepipeline.SaveSetting;
 import application.bootstrap.worldpipeline.awaylife.AwayLifeRecordInstance;
 import application.bootstrap.worldpipeline.util.WorldPlacementArpgUtility;
 import application.bootstrap.worldpipeline.util.WorldWrapUtility;
@@ -36,18 +37,14 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class PlayerRestoreBranch extends BranchPackage {
 
     /*
-     * Applies a character save to a window's player in place. The save is
-     * fully validated first, so a stale one changes nothing; the location is
-     * wrapped into world bounds; inventory restores leniently, logging and
-     * skipping items that no longer exist or fit. The race and gender a save
-     * names are taken on first, so the appearance restores onto their model;
-     * a save older than them keeps the being's own. The discoveries a save
-     * holds replace the being's, each recorded through ProgressionManager as
-     * it was first found; a save older than them leaves none. The away life a
-     * save holds is read into the record given; a save older than it leaves
-     * a character never yet seen, which makes nothing of the time before. A
-     * look — a character and inventory without a place — restores onto any
-     * being the same way.
+     * Applies a character save to a window's player in place. The save is fully validated first, so a stale one changes
+     * nothing; the location is wrapped into world bounds; inventory restores leniently, logging and skipping items that
+     * no longer exist or fit. The race and gender a save names are taken on first, so the appearance restores onto
+     * their model; a save older than them keeps the being's own. The discoveries a save holds replace the being's, each
+     * recorded through ProgressionManager as it was first found; a save older than them leaves none. The away life a
+     * save holds is read into the record given; a save older than it leaves a character never yet seen, which makes
+     * nothing of the time before. A look — a character and inventory without a place — restores onto any being the same
+     * way.
      */
 
     // Internal
@@ -58,10 +55,11 @@ class PlayerRestoreBranch extends BranchPackage {
     private ProgressionManager progressionManager;
     private ItemArpgBranch itemArpgBranch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.featureManager = get(FeatureManager.class);
         this.raceManager = get(RaceManager.class);
         this.genderManager = get(GenderManager.class);
@@ -72,102 +70,115 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Management \\
 
-    boolean restore(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
+    boolean restore(
+            ArpgObjectStruct playerArpg,
+            EntityInstance playerEntityInstance,
+            AwayLifeRecordInstance awayLifeRecordInstance) {
 
-        if (!isPlayerValid(playerArpg, player))
+        if (!isPlayerValid(playerArpg, playerEntityInstance))
             return false;
 
-        restoreLocation(ArpgUtility.validateObject(playerArpg, "location"), player);
-        restoreCharacter(ArpgUtility.validateObject(playerArpg, "character"), player);
-        restoreInventory(playerArpg, player.getInventoryHandle());
-        restoreDiscoveries(playerArpg, player);
-        restoreAwayLife(playerArpg, player, awayLifeRecordInstance);
+        restoreLocation(ArpgUtility.validateObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION),
+                playerEntityInstance);
+        restoreCharacter(ArpgUtility.validateObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
+                playerEntityInstance);
+        restoreInventory(playerArpg, playerEntityInstance.getInventoryHandle());
+        restoreDiscoveries(playerArpg, playerEntityInstance);
+        restoreAwayLife(playerArpg, playerEntityInstance, awayLifeRecordInstance);
 
         return true;
     }
 
-    boolean restoreLook(ArpgObjectStruct lookArpg, EntityInstance entity) {
+    boolean restoreLook(ArpgObjectStruct lookArpg, EntityInstance entityInstance) {
 
-        if (!ArpgUtility.hasObject(lookArpg, "character")
-                || !isCharacterValid(lookArpg.getAsObject("character"), entity))
+        if (!ArpgUtility.hasObject(lookArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
+                || !isCharacterValid(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER), entityInstance))
             return false;
 
-        restoreCharacter(lookArpg.getAsObject("character"), entity);
-        restoreInventory(lookArpg, entity.getInventoryHandle());
+        restoreCharacter(lookArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER), entityInstance);
+        restoreInventory(lookArpg, entityInstance.getInventoryHandle());
 
         return true;
     }
 
     // Location \\
 
-    private void restoreLocation(ArpgObjectStruct locationArpg, EntityInstance player) {
+    private void restoreLocation(ArpgObjectStruct locationArpg, EntityInstance playerEntityInstance) {
 
-        ArpgObjectStruct chunkArpg = ArpgUtility.validateObject(locationArpg, "chunk");
+        ArpgObjectStruct chunkArpg = ArpgUtility.validateObject(locationArpg, SaveSetting.PLAYER_SAVE_KEY_CHUNK);
         long chunkCoordinate = Coordinate2Long.pack(
-                ArpgUtility.validateInt(chunkArpg, "x"),
-                ArpgUtility.validateInt(chunkArpg, "z"));
+                ArpgUtility.validateInt(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_X),
+                ArpgUtility.validateInt(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_Z));
 
-        player.setLocation(
-                WorldWrapUtility.wrapAroundChunk(parseVector(locationArpg, "position")),
-                WorldWrapUtility.wrapAroundWorld(player.getWorldHandle(), chunkCoordinate));
-        worldStreamManager.restartChartFor(player);
+        playerEntityInstance.setLocation(
+                WorldWrapUtility.wrapAroundChunk(parseVector(locationArpg, SaveSetting.PLAYER_SAVE_KEY_POSITION)),
+                WorldWrapUtility.wrapAroundWorld(playerEntityInstance.getWorldHandle(), chunkCoordinate));
+        worldStreamManager.restartChartFor(playerEntityInstance);
     }
 
     // Discoveries \\
 
-    private void restoreDiscoveries(ArpgObjectStruct playerArpg, EntityInstance player) {
+    private void restoreDiscoveries(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
 
-        progressionManager.clearDiscoveries(player);
+        progressionManager.clearDiscoveries(playerEntityInstance);
 
-        if (!ArpgUtility.hasArray(playerArpg, "discoveries"))
+        if (!ArpgUtility.hasArray(playerArpg, SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES))
             return;
 
-        ArpgArrayStruct discoveriesArpg = playerArpg.getAsArray("discoveries");
+        ArpgArrayStruct discoveriesArpg = playerArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_DISCOVERIES);
 
         for (int i = 0; i < discoveriesArpg.size(); i++)
-            progressionManager.discover(player, discoveriesArpg.get(i).getAsString());
+            progressionManager.discover(playerEntityInstance, discoveriesArpg.get(i).getAsString());
     }
 
     // Away Life \\
 
-    private void restoreAwayLife(ArpgObjectStruct playerArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
+    private void restoreAwayLife(
+            ArpgObjectStruct playerArpg,
+            EntityInstance playerEntityInstance,
+            AwayLifeRecordInstance awayLifeRecordInstance) {
 
         awayLifeRecordInstance.reset();
 
-        if (!ArpgUtility.hasObject(playerArpg, "away"))
+        if (!ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_AWAY))
             return;
 
-        ArpgObjectStruct awayArpg = playerArpg.getAsObject("away");
+        ArpgObjectStruct awayArpg = playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_AWAY);
 
-        if (!ArpgUtility.hasNumber(awayArpg, "seen_day"))
+        if (!ArpgUtility.hasNumber(awayArpg, SaveSetting.PLAYER_SAVE_KEY_SEEN_DAY))
             return;
 
         awayLifeRecordInstance.restore(
-                awayArpg.get("seen_day").getAsDouble(),
-                ArpgUtility.hasNumber(awayArpg, "began_day") ? awayArpg.get("began_day").getAsDouble() : Double.NaN,
-                ArpgUtility.hasNumber(awayArpg, "days_lived") ? awayArpg.get("days_lived").getAsDouble() : 0.0,
-                ArpgUtility.getInt(awayArpg, "stages", 0));
+                awayArpg.get(SaveSetting.PLAYER_SAVE_KEY_SEEN_DAY).getAsDouble(),
+                ArpgUtility.hasNumber(awayArpg, SaveSetting.PLAYER_SAVE_KEY_BEGAN_DAY)
+                ? awayArpg.get(SaveSetting.PLAYER_SAVE_KEY_BEGAN_DAY).getAsDouble() : Double.NaN,
+                ArpgUtility.hasNumber(awayArpg, SaveSetting.PLAYER_SAVE_KEY_DAYS_LIVED)
+                ? awayArpg.get(SaveSetting.PLAYER_SAVE_KEY_DAYS_LIVED).getAsDouble() : 0.0,
+                ArpgUtility.getInt(awayArpg, SaveSetting.PLAYER_SAVE_KEY_STAGES, 0));
 
         ObjectArrayList<WorldPlacementStruct> structures = WorldPlacementArpgUtility.parsePlacements(
-                awayArpg, player.getWorldHandle().getWorldName());
+                awayArpg, playerEntityInstance.getWorldHandle().getWorldName());
 
         for (int i = 0; i < structures.size(); i++)
             awayLifeRecordInstance.addStructure(structures.get(i));
 
-        if (ArpgUtility.hasObject(awayArpg, "set_down"))
-            restoreSetDown(awayArpg.getAsObject("set_down"), player, awayLifeRecordInstance);
+        if (ArpgUtility.hasObject(awayArpg, SaveSetting.PLAYER_SAVE_KEY_SET_DOWN))
+            restoreSetDown(awayArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_SET_DOWN), playerEntityInstance,
+                    awayLifeRecordInstance);
     }
 
-    // The things set down while away that did not stand yet, at the structure they stand at; none when it is unread
-    private void restoreSetDown(ArpgObjectStruct setDownArpg, EntityInstance player, AwayLifeRecordInstance awayLifeRecordInstance) {
+    private void restoreSetDown(
+            ArpgObjectStruct setDownArpg,
+            EntityInstance playerEntityInstance,
+            AwayLifeRecordInstance awayLifeRecordInstance) {
 
         ObjectArrayList<WorldPlacementStruct> at = WorldPlacementArpgUtility.parsePlacements(
-                setDownArpg, player.getWorldHandle().getWorldName());
+                setDownArpg, playerEntityInstance.getWorldHandle().getWorldName());
 
-        if (at.isEmpty() || !ArpgUtility.hasArray(setDownArpg, "items"))
+        if (at.isEmpty() || !ArpgUtility.hasArray(setDownArpg, SaveSetting.PLAYER_SAVE_KEY_ITEMS))
             return;
 
-        ArpgArrayStruct itemsArpg = setDownArpg.getAsArray("items");
+        ArpgArrayStruct itemsArpg = setDownArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_ITEMS);
 
         for (int i = 0; i < itemsArpg.size(); i++) {
 
@@ -182,35 +193,36 @@ class PlayerRestoreBranch extends BranchPackage {
 
     // Character \\
 
-    private void restoreCharacter(ArpgObjectStruct characterArpg, EntityInstance player) {
+    private void restoreCharacter(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
 
-        player.setRaceData(resolveRace(characterArpg, player));
+        playerEntityInstance.setRaceData(resolveRace(characterArpg, playerEntityInstance));
 
-        if (ArpgUtility.hasString(characterArpg, "gender"))
-            player.setGenderID(genderManager.getGenderIDFromGenderName(characterArpg.get("gender").getAsString()));
+        if (ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_GENDER))
+            playerEntityInstance
+                    .setGenderID(genderManager
+                    .getGenderIDFromGenderName(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_GENDER).getAsString()));
 
-        player.setSize(parseVector(characterArpg, "size"));
-        player.setWeight(ArpgUtility.validateFloat(characterArpg, "weight"));
+        playerEntityInstance.setSize(parseVector(characterArpg, SaveSetting.PLAYER_SAVE_KEY_SIZE));
+        playerEntityInstance.setWeight(ArpgUtility.validateFloat(characterArpg, SaveSetting.PLAYER_SAVE_KEY_WEIGHT));
 
-        if (player.hasAppearance())
+        if (playerEntityInstance.hasAppearance())
             restoreAppearance(
-                    ArpgUtility.validateObject(characterArpg, "appearance"),
-                    player.getAppearanceHandle(),
-                    player.getRaceData().getAppearanceData(),
-                    player.getRaceGender());
+                    ArpgUtility.validateObject(characterArpg, SaveSetting.PLAYER_SAVE_KEY_APPEARANCE),
+                    playerEntityInstance.getAppearanceHandle(),
+                    playerEntityInstance.getRaceData().getAppearanceData(),
+                    playerEntityInstance.getRaceGender());
     }
 
-    // Every color, amount and shape the save holds; anything it leaves out keeps the template's default
     private void restoreAppearance(
             ArpgObjectStruct appearanceArpg,
             AppearanceHandle appearanceHandle,
             AppearanceData appearanceData,
-            RaceGenderStruct raceGender) {
+            RaceGenderStruct raceGenderStruct) {
 
-        Vector3 headProportion = parseVector(appearanceArpg, "head_proportion");
-        ArpgObjectStruct colorsArpg = getBlock(appearanceArpg, "colors");
-        ArpgObjectStruct detailsArpg = getBlock(appearanceArpg, "details");
-        ArpgObjectStruct shapesArpg = getBlock(appearanceArpg, "shapes");
+        Vector3 headProportion = parseVector(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_HEAD_PROPORTION);
+        ArpgObjectStruct colorsArpg = getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_COLORS);
+        ArpgObjectStruct detailsArpg = getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_DETAILS);
+        ArpgObjectStruct shapesArpg = getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_SHAPES);
 
         appearanceHandle.resetToDefaults();
 
@@ -222,11 +234,12 @@ class PlayerRestoreBranch extends BranchPackage {
                 continue;
 
             ArpgObjectStruct colorArpg = colorsArpg.getAsObject(key);
+
             appearanceHandle.setColor(
                     skinnedColor,
-                    ArpgUtility.validateFloat(colorArpg, "r"),
-                    ArpgUtility.validateFloat(colorArpg, "g"),
-                    ArpgUtility.validateFloat(colorArpg, "b"));
+                    ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_R),
+                    ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_G),
+                    ArpgUtility.validateFloat(colorArpg, SaveSetting.PLAYER_SAVE_KEY_B));
         }
 
         for (SkinnedDetail skinnedDetail : SkinnedDetail.VALUES) {
@@ -247,14 +260,15 @@ class PlayerRestoreBranch extends BranchPackage {
 
         appearanceHandle.setHeadProportion(headProportion.x, headProportion.y, headProportion.z);
 
-        restoreFeatures(ArpgUtility.validateObject(appearanceArpg, "features"), appearanceHandle);
-        restoreOverlayStyles(getBlock(appearanceArpg, "overlay_styles"), appearanceHandle, raceGender);
-        restoreFeatureVariants(getBlock(appearanceArpg, "feature_variants"), appearanceHandle);
+        restoreFeatures(ArpgUtility.validateObject(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_FEATURES),
+                appearanceHandle);
+        restoreOverlayStyles(getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_OVERLAY_STYLES), appearanceHandle,
+                raceGenderStruct);
+        restoreFeatureVariants(getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_FEATURE_VARIANTS),
+                appearanceHandle);
     }
 
-    // A variant the save names that the worn feature no longer offers leaves the feature in its default
     private void restoreFeatureVariants(ArpgObjectStruct variantsArpg, AppearanceHandle appearanceHandle) {
-
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
             String key = ArpgUtility.toEnumName(featureSlot);
@@ -266,19 +280,19 @@ class PlayerRestoreBranch extends BranchPackage {
         }
     }
 
-    // A style the save names that the gender's model no longer offers leaves the overlay in its default
     private void restoreOverlayStyles(
             ArpgObjectStruct stylesArpg,
             AppearanceHandle appearanceHandle,
-            RaceGenderStruct raceGender) {
-
+            RaceGenderStruct raceGenderStruct) {
         for (SkinnedOverlay skinnedOverlay : SkinnedOverlay.VALUES) {
 
             String key = ArpgUtility.toEnumName(skinnedOverlay);
-            SkinnedOverlayStruct overlay = raceGender.getOverlay(skinnedOverlay);
+            SkinnedOverlayStruct skinnedOverlayStruct = raceGenderStruct.getOverlay(skinnedOverlay);
 
-            if (overlay != null && ArpgUtility.hasString(stylesArpg, key))
-                appearanceHandle.setOverlayStyle(skinnedOverlay, overlay.findStyle(stylesArpg.get(key).getAsString()));
+            if (skinnedOverlayStruct != null && ArpgUtility.hasString(stylesArpg, key))
+                appearanceHandle
+                        .setOverlayStyle(skinnedOverlay,
+                        skinnedOverlayStruct.findStyle(stylesArpg.get(key).getAsString()));
         }
     }
 
@@ -286,11 +300,7 @@ class PlayerRestoreBranch extends BranchPackage {
         return ArpgUtility.hasObject(arpg, key) ? arpg.getAsObject(key) : new ArpgObjectStruct();
     }
 
-    // A feature a save names that no longer exists leaves the slot as the gender starts it; a slot the save leaves
-    // bare stays bare where the player may bare it, and keeps its start otherwise, so a save written before a slot
-    // existed takes the gender's eyes and teeth
     private void restoreFeatures(ArpgObjectStruct featuresArpg, AppearanceHandle appearanceHandle) {
-
         for (FeatureSlot featureSlot : FeatureSlot.VALUES) {
 
             String key = ArpgUtility.toEnumName(featureSlot);
@@ -316,20 +326,19 @@ class PlayerRestoreBranch extends BranchPackage {
 
         inventoryHandle.clear();
 
-        if (!ArpgUtility.hasObject(playerArpg, "inventory"))
+        if (!ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_INVENTORY))
             return;
 
-        ArpgObjectStruct inventoryArpg = playerArpg.getAsObject("inventory");
+        ArpgObjectStruct inventoryArpg = playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_INVENTORY);
 
-        if (ArpgUtility.hasObject(inventoryArpg, "equipment"))
-            restoreEquipment(inventoryArpg.getAsObject("equipment"), inventoryHandle);
+        if (ArpgUtility.hasObject(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT))
+            restoreEquipment(inventoryArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_EQUIPMENT), inventoryHandle);
 
-        if (ArpgUtility.hasArray(inventoryArpg, "hidden"))
-            restoreHidden(inventoryArpg.getAsArray("hidden"), inventoryHandle);
+        if (ArpgUtility.hasArray(inventoryArpg, SaveSetting.PLAYER_SAVE_KEY_HIDDEN))
+            restoreHidden(inventoryArpg.getAsArray(SaveSetting.PLAYER_SAVE_KEY_HIDDEN), inventoryHandle);
     }
 
     private void restoreEquipment(ArpgObjectStruct equipmentArpg, InventoryHandle inventoryHandle) {
-
         for (EquipmentSlot equipmentSlot : EquipmentSlot.VALUES) {
 
             String key = ArpgUtility.toEnumName(equipmentSlot);
@@ -351,7 +360,6 @@ class PlayerRestoreBranch extends BranchPackage {
     }
 
     private void restoreHidden(ArpgArrayStruct hiddenArpg, InventoryHandle inventoryHandle) {
-
         for (int i = 0; i < hiddenArpg.size(); i++) {
 
             ArpgElementStruct slotArpg = hiddenArpg.get(i);
@@ -363,104 +371,96 @@ class PlayerRestoreBranch extends BranchPackage {
         }
     }
 
-    // Utility \\
-
-    private Vector3 parseVector(ArpgObjectStruct arpg, String key) {
-
-        ArpgObjectStruct vectorArpg = ArpgUtility.validateObject(arpg, key);
-
-        return new Vector3(
-                ArpgUtility.validateFloat(vectorArpg, "x"),
-                ArpgUtility.validateFloat(vectorArpg, "y"),
-                ArpgUtility.validateFloat(vectorArpg, "z"));
-    }
-
     // Validation \\
 
-    private boolean isPlayerValid(ArpgObjectStruct playerArpg, EntityInstance player) {
-        return ArpgUtility.hasObject(playerArpg, "location")
-                && ArpgUtility.hasObject(playerArpg, "character")
-                && isLocationValid(playerArpg.getAsObject("location"), player)
-                && isCharacterValid(playerArpg.getAsObject("character"), player);
+    private boolean isPlayerValid(ArpgObjectStruct playerArpg, EntityInstance playerEntityInstance) {
+        return ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_LOCATION)
+                && ArpgUtility.hasObject(playerArpg, SaveSetting.PLAYER_SAVE_KEY_CHARACTER)
+                && isLocationValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_LOCATION), playerEntityInstance)
+                && isCharacterValid(playerArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHARACTER),
+                        playerEntityInstance);
     }
 
-    private boolean isLocationValid(ArpgObjectStruct locationArpg, EntityInstance player) {
+    private boolean isLocationValid(ArpgObjectStruct locationArpg, EntityInstance playerEntityInstance) {
 
-        if (!ArpgUtility.hasString(locationArpg, "world") || !ArpgUtility.hasObject(locationArpg, "chunk"))
+        if (!ArpgUtility.hasString(locationArpg, SaveSetting.PLAYER_SAVE_KEY_WORLD)
+                || !ArpgUtility.hasObject(locationArpg, SaveSetting.PLAYER_SAVE_KEY_CHUNK))
             return false;
 
-        ArpgObjectStruct chunkArpg = locationArpg.getAsObject("chunk");
+        ArpgObjectStruct chunkArpg = locationArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_CHUNK);
 
-        return locationArpg.get("world").getAsString().equals(player.getWorldHandle().getWorldName())
-                && ArpgUtility.hasNumber(chunkArpg, "x")
-                && ArpgUtility.hasNumber(chunkArpg, "z")
-                && isVectorValid(locationArpg, "position");
+        return locationArpg.get(SaveSetting.PLAYER_SAVE_KEY_WORLD).getAsString()
+                .equals(playerEntityInstance.getWorldHandle().getWorldName())
+                && ArpgUtility.hasNumber(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_X)
+                && ArpgUtility.hasNumber(chunkArpg, SaveSetting.PLAYER_SAVE_KEY_Z)
+                && isVectorValid(locationArpg, SaveSetting.PLAYER_SAVE_KEY_POSITION);
     }
 
-    private boolean isCharacterValid(ArpgObjectStruct characterArpg, EntityInstance player) {
+    private boolean isCharacterValid(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
 
-        if (!isVectorValid(characterArpg, "size") || !ArpgUtility.hasNumber(characterArpg, "weight"))
+        if (!isVectorValid(characterArpg, SaveSetting.PLAYER_SAVE_KEY_SIZE)
+                || !ArpgUtility.hasNumber(characterArpg, SaveSetting.PLAYER_SAVE_KEY_WEIGHT))
             return false;
 
-        if (!isVectorPositive(characterArpg.getAsObject("size")) || characterArpg.get("weight").getAsFloat() <= 0f)
+        if (!isVectorPositive(characterArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_SIZE))
+                || characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_WEIGHT).getAsFloat() <= 0f)
             return false;
 
         if (!isRaceValid(characterArpg))
             return false;
 
-        RaceData raceData = resolveRace(characterArpg, player);
+        RaceData raceData = resolveRace(characterArpg, playerEntityInstance);
 
         if (!isGenderValid(characterArpg, raceData))
             return false;
 
         if (!raceData.hasAppearance())
-            return !ArpgUtility.hasObject(characterArpg, "appearance");
+            return !ArpgUtility.hasObject(characterArpg, SaveSetting.PLAYER_SAVE_KEY_APPEARANCE);
 
-        return ArpgUtility.hasObject(characterArpg, "appearance")
-                && isAppearanceValid(characterArpg.getAsObject("appearance"), raceData.getAppearanceData());
+        return ArpgUtility.hasObject(characterArpg, SaveSetting.PLAYER_SAVE_KEY_APPEARANCE)
+                && isAppearanceValid(characterArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_APPEARANCE),
+                        raceData.getAppearanceData());
     }
 
-    // A race the save names must still exist; a save naming none is of the being's own race
     private boolean isRaceValid(ArpgObjectStruct characterArpg) {
 
-        if (!characterArpg.has("race"))
+        if (!characterArpg.has(SaveSetting.PLAYER_SAVE_KEY_RACE))
             return true;
 
-        return ArpgUtility.hasString(characterArpg, "race")
-                && raceManager.hasRace(characterArpg.get("race").getAsString());
+        return ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_RACE)
+                && raceManager.hasRace(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_RACE).getAsString());
     }
 
-    private RaceData resolveRace(ArpgObjectStruct characterArpg, EntityInstance player) {
-        return ArpgUtility.hasString(characterArpg, "race")
-                ? raceManager.getRaceHandleFromRaceName(characterArpg.get("race").getAsString()).getRaceData()
-                : player.getRaceData();
+    private RaceData resolveRace(ArpgObjectStruct characterArpg, EntityInstance playerEntityInstance) {
+        return ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_RACE)
+                ? raceManager
+                        .getRaceHandleFromRaceName(characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_RACE).getAsString())
+                        .getRaceData()
+                : playerEntityInstance.getRaceData();
     }
 
-    // A gender the save names must be one the race still allows; a save naming none takes the race's default
     private boolean isGenderValid(ArpgObjectStruct characterArpg, RaceData raceData) {
 
-        if (!characterArpg.has("gender"))
+        if (!characterArpg.has(SaveSetting.PLAYER_SAVE_KEY_GENDER))
             return true;
 
-        if (!ArpgUtility.hasString(characterArpg, "gender"))
+        if (!ArpgUtility.hasString(characterArpg, SaveSetting.PLAYER_SAVE_KEY_GENDER))
             return false;
 
-        String genderName = characterArpg.get("gender").getAsString();
+        String genderName = characterArpg.get(SaveSetting.PLAYER_SAVE_KEY_GENDER).getAsString();
 
         return genderManager.hasGender(genderName)
                 && raceData.allowsGender(genderManager.getGenderIDFromGenderName(genderName));
     }
 
-    // A save's appearance block is valid when every entry it holds is well formed; entries it leaves out, or names the
-    // template no longer has, fall back to the template
     private boolean isAppearanceValid(ArpgObjectStruct appearanceArpg, AppearanceData appearanceData) {
-        return isVectorValid(appearanceArpg, "head_proportion")
-                && isVectorPositive(appearanceArpg.getAsObject("head_proportion"))
-                && areColorsValid(getBlock(appearanceArpg, "colors"))
-                && areNumbersValid(getBlock(appearanceArpg, "details"))
-                && areNumbersValid(getBlock(appearanceArpg, "shapes"))
-                && ArpgUtility.hasObject(appearanceArpg, "features")
-                && areFeaturesValid(appearanceArpg.getAsObject("features"), appearanceData);
+        return isVectorValid(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_HEAD_PROPORTION)
+                && isVectorPositive(appearanceArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_HEAD_PROPORTION))
+                && areColorsValid(getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_COLORS))
+                && areNumbersValid(getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_DETAILS))
+                && areNumbersValid(getBlock(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_SHAPES))
+                && ArpgUtility.hasObject(appearanceArpg, SaveSetting.PLAYER_SAVE_KEY_FEATURES)
+                && areFeaturesValid(appearanceArpg.getAsObject(SaveSetting.PLAYER_SAVE_KEY_FEATURES), appearanceData);
     }
 
     private boolean areColorsValid(ArpgObjectStruct colorsArpg) {
@@ -520,15 +520,15 @@ class PlayerRestoreBranch extends BranchPackage {
 
         ArpgObjectStruct vectorArpg = arpg.getAsObject(key);
 
-        return ArpgUtility.hasNumber(vectorArpg, "x")
-                && ArpgUtility.hasNumber(vectorArpg, "y")
-                && ArpgUtility.hasNumber(vectorArpg, "z");
+        return ArpgUtility.hasNumber(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_X)
+                && ArpgUtility.hasNumber(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Y)
+                && ArpgUtility.hasNumber(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Z);
     }
 
     private boolean isVectorPositive(ArpgObjectStruct vectorArpg) {
-        return vectorArpg.get("x").getAsFloat() > 0f
-                && vectorArpg.get("y").getAsFloat() > 0f
-                && vectorArpg.get("z").getAsFloat() > 0f;
+        return vectorArpg.get(SaveSetting.PLAYER_SAVE_KEY_X).getAsFloat() > 0f
+                && vectorArpg.get(SaveSetting.PLAYER_SAVE_KEY_Y).getAsFloat() > 0f
+                && vectorArpg.get(SaveSetting.PLAYER_SAVE_KEY_Z).getAsFloat() > 0f;
     }
 
     private boolean isColorValid(ArpgObjectStruct arpg, String key) {
@@ -538,8 +538,21 @@ class PlayerRestoreBranch extends BranchPackage {
 
         ArpgObjectStruct colorArpg = arpg.getAsObject(key);
 
-        return ArpgUtility.hasNumber(colorArpg, "r")
-                && ArpgUtility.hasNumber(colorArpg, "g")
-                && ArpgUtility.hasNumber(colorArpg, "b");
+        return ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_R)
+                && ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_G)
+                && ArpgUtility.hasNumber(colorArpg, SaveSetting.PLAYER_SAVE_KEY_B);
     }
+
+    // Utility \\
+
+    private Vector3 parseVector(ArpgObjectStruct arpg, String key) {
+
+        ArpgObjectStruct vectorArpg = ArpgUtility.validateObject(arpg, key);
+
+        return new Vector3(
+                ArpgUtility.validateFloat(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_X),
+                ArpgUtility.validateFloat(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Y),
+                ArpgUtility.validateFloat(vectorArpg, SaveSetting.PLAYER_SAVE_KEY_Z));
+    }
+
 }

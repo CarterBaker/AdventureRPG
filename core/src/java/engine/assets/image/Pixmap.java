@@ -4,7 +4,6 @@ import engine.root.EngineSetting;
 import engine.util.memory.BufferUtility;
 import javax.imageio.ImageIO;
 
-import engine.graphics.color.Color;
 import engine.root.EngineUtility;
 
 import java.awt.image.BufferedImage;
@@ -85,20 +84,6 @@ public class Pixmap {
 
     public int getPixelRGB(int x, int y) {
         return getPixel(x, y) >>> EngineSetting.RGBA_RGB_SHIFT;
-    }
-
-    public Color getPixelColor(int x, int y) {
-
-        int rgba = getPixel(x, y);
-        float r = ((rgba >> EngineSetting.RGBA_RED_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float g = ((rgba >> EngineSetting.RGBA_GREEN_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float b = ((rgba >> EngineSetting.RGBA_BLUE_SHIFT) & EngineSetting.PACKED_COLOR_CHANNEL_MASK)
-                / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-        float a = (rgba & EngineSetting.PACKED_COLOR_CHANNEL_MASK) / EngineSetting.COLOR_CHANNEL_BYTE_MAX;
-
-        return new Color(r, g, b, a);
     }
 
     public int getWidth() {

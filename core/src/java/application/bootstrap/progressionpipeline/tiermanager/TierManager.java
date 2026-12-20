@@ -108,21 +108,6 @@ public class TierManager extends ManagerPackage {
 
     // Accessible \\
 
-    public boolean hasTier(String tierName) {
-        return RegistryUtility.getHandle(tierName2TierID, tierID2TierHandle, tierName) != null;
-    }
-
-    public short getTierIDFromTierName(String tierName) {
-
-        if (!hasTier(tierName) && internalLoader != null)
-            ((TierLoader) internalLoader).request(tierName);
-
-        if (!hasTier(tierName))
-            throwException("Tier not found after load: \"" + tierName + "\"");
-
-        return (short) tierName2TierID.getInt(tierName);
-    }
-
     public TierHandle getTierHandleFromTierID(short tierID) {
 
         TierHandle tierHandle = RegistryUtility.getHandle(tierID2TierHandle, tierID);
@@ -131,10 +116,6 @@ public class TierManager extends ManagerPackage {
             throwException("Tier ID not found: " + tierID);
 
         return tierHandle;
-    }
-
-    public TierHandle getTierHandleFromTierName(String tierName) {
-        return getTierHandleFromTierID(getTierIDFromTierName(tierName));
     }
 
     public int getTierIDCount() {

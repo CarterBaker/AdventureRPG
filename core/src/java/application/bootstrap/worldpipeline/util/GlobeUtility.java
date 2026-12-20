@@ -360,10 +360,22 @@ public final class GlobeUtility extends EngineUtility {
     public static void resolveFaceDirection(WorldHandle worldHandle, int face, double u, double v, Vector3Double out) {
 
         int faceBlocks = getFaceBlocks(worldHandle);
-        double s = Math.tan(WorldSetting.GLOBE_QUARTER_PI
-                * (EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * u / faceBlocks - 1.0));
-        double t = Math.tan(WorldSetting.GLOBE_QUARTER_PI
-                * (EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * v / faceBlocks - 1.0));
+
+        resolveTangentDirection(
+                worldHandle, face, toFaceTangent(faceBlocks, u), toFaceTangent(faceBlocks, v), out);
+    }
+
+    public static double toFaceTangent(int faceBlocks, double faceCoordinate) {
+        return Math.tan(WorldSetting.GLOBE_QUARTER_PI
+                * (EngineSetting.SIGNED_UNIT_SPAN_DOUBLE * faceCoordinate / faceBlocks - 1.0));
+    }
+
+    public static void resolveTangentDirection(
+            WorldHandle worldHandle,
+            int face,
+            double s,
+            double t,
+            Vector3Double out) {
 
         int[] normal = WorldSetting.GLOBE_FACE_NORMAL[face];
         int[] axisS = WorldSetting.GLOBE_FACE_S[face];

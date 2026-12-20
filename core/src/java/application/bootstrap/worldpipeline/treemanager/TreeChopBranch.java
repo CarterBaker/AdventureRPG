@@ -7,6 +7,7 @@ import application.bootstrap.geometrypipeline.dynamicgeometrymanager.util.TreeRa
 import application.bootstrap.geometrypipeline.subvoxel.SubVoxelGridStruct;
 import application.bootstrap.itempipeline.item.ItemInstance;
 import application.bootstrap.itempipeline.itemdefinition.ItemDefinitionHandle;
+import application.bootstrap.soundpipeline.SoundSetting;
 import application.bootstrap.soundpipeline.soundcue.SoundSurfaceStruct;
 import application.bootstrap.soundpipeline.soundcuemanager.SoundCueManager;
 import application.bootstrap.worldpipeline.WorldSetting;
@@ -85,9 +86,9 @@ class TreeChopBranch extends BranchPackage {
     protected void awake() {
 
         // Cues
-        this.leafSoundSurfaceStruct = soundCueManager.getSurfaceStruct(EngineSetting.SOUND_SURFACE_LEAVES);
-        this.chopCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_CHOP);
-        this.turnedCueID = soundCueManager.getCueIDFromCueName(EngineSetting.SOUND_CUE_TURNED);
+        this.leafSoundSurfaceStruct = soundCueManager.getSurfaceStruct(WorldSetting.SOUND_SURFACE_LEAVES);
+        this.chopCueID = soundCueManager.getCueIDFromCueName(WorldSetting.SOUND_CUE_CHOP);
+        this.turnedCueID = soundCueManager.getCueIDFromCueName(SoundSetting.SOUND_CUE_TURNED);
     }
 
     // Strike \\

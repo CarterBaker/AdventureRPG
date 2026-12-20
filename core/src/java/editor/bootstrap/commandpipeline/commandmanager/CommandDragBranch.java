@@ -6,8 +6,8 @@ import application.bootstrap.menupipeline.menumanager.MenuManager;
 import application.kernel.inputpipeline.inputmanager.InputManager;
 import application.kernel.windowpipeline.window.WindowInstance;
 import application.kernel.windowpipeline.windowmanager.WindowManager;
+import editor.bootstrap.commandpipeline.CommandSetting;
 import editor.runtime.dev.DevContext;
-import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
@@ -33,16 +33,17 @@ public class CommandDragBranch extends BranchPackage {
     // Drag
     private String draggedCommandLine;
     private String draggedLabel;
-    private WindowInstance sourceWindow;
-    private ElementInstance sourceElement;
+    private WindowInstance sourceWindowInstance;
+    private ElementInstance sourceElementInstance;
 
     // Ghost
-    private MenuInstance ghost;
+    private MenuInstance ghostMenuInstance;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void get() {
+
         this.windowManager = get(WindowManager.class);
         this.inputManager = get(InputManager.class);
         this.menuManager = get(MenuManager.class);
@@ -55,12 +56,12 @@ public class CommandDragBranch extends BranchPackage {
         if (draggedCommandLine == null)
             return;
 
-        if (!windowManager.getWindows().contains(sourceWindow)) {
+        if (!windowManager.getWindows().contains(sourceWindowInstance)) {
             clearState();
             return;
         }
 
-        if (!inputManager.getRawInput(sourceWindow).isMouseDown(EditorSetting.COMMAND_DRAG_BUTTON)) {
+        if (!inputManager.getRawInput(sourceWindowInstance).isMouseDown(CommandSetting.COMMAND_DRAG_BUTTON)) {
             drop();
             return;
         }
@@ -70,45 +71,47 @@ public class CommandDragBranch extends BranchPackage {
 
     // Entry Point \\
 
-    void dragCommand(String commandLine, String label, WindowInstance window, ElementInstance element) {
+    void dragCommand(String commandLine, String label, WindowInstance windowInstance, ElementInstance elementInstance) {
 
         if (draggedCommandLine != null)
             return;
 
         this.draggedCommandLine = commandLine;
         this.draggedLabel = label;
-        this.sourceWindow = window;
-        this.sourceElement = element;
+        this.sourceWindowInstance = windowInstance;
+        this.sourceElementInstance = elementInstance;
     }
 
     // Ghost \\
 
     private void updateGhost() {
 
-        WindowInstance osWindow = resolveHoveredOsWindow();
+        WindowInstance osWindowInstance = resolveHoveredOsWindow();
 
-        if (ghost != null && (osWindow == null || ghost.getWindow().getGLWindow() != osWindow))
+        if (ghostMenuInstance != null
+                && (osWindowInstance == null || ghostMenuInstance.getWindow().getGLWindow() != osWindowInstance))
             closeGhost();
 
-        if (osWindow == null)
+        if (osWindowInstance == null)
             return;
 
-        if (ghost == null) {
-            ghost = menuManager.openMenuWindow(EditorSetting.MENU_COMMAND_DRAG_GHOST, osWindow);
-            ghost.getEntryPoint(EditorSetting.ENTRY_COMMAND_DRAG_GHOST_LABEL).setFontText(draggedLabel);
+        if (ghostMenuInstance == null) {
+            ghostMenuInstance = menuManager.openMenuWindow(CommandSetting.MENU_COMMAND_DRAG_GHOST, osWindowInstance);
+            ghostMenuInstance.getEntryPoint(CommandSetting.ENTRY_COMMAND_DRAG_GHOST_LABEL).setFontText(draggedLabel);
         }
 
-        ghost.getWindow().place(
-                inputManager.getGlobalMouseX(osWindow) + EditorSetting.COMMAND_DRAG_GHOST_OFFSET,
-                inputManager.getGlobalMouseY(osWindow) - EditorSetting.COMMAND_DRAG_GHOST_OFFSET
-                        - EditorSetting.COMMAND_DRAG_GHOST_H,
-                EditorSetting.COMMAND_DRAG_GHOST_W,
-                EditorSetting.COMMAND_DRAG_GHOST_H);
+        ghostMenuInstance.getWindow().place(
+                inputManager.getGlobalMouseX(osWindowInstance) + CommandSetting.COMMAND_DRAG_GHOST_OFFSET,
+                inputManager.getGlobalMouseY(osWindowInstance) - CommandSetting.COMMAND_DRAG_GHOST_OFFSET
+                        - CommandSetting.COMMAND_DRAG_GHOST_H,
+                CommandSetting.COMMAND_DRAG_GHOST_W,
+                CommandSetting.COMMAND_DRAG_GHOST_H);
     }
 
     private void closeGhost() {
-        menuManager.closeMenuWindow(ghost);
-        ghost = null;
+
+        menuManager.closeMenuWindow(ghostMenuInstance);
+        ghostMenuInstance = null;
     }
 
     // Drop \\
@@ -116,12 +119,12 @@ public class CommandDragBranch extends BranchPackage {
     private void drop() {
 
         String commandLine = draggedCommandLine;
-        WindowInstance target = resolveHoveredContentWindow();
-        boolean overSource = target == sourceWindow && isOverSourceElement();
+        WindowInstance targetWindowInstance = resolveHoveredContentWindow();
+        boolean overSource = targetWindowInstance == sourceWindowInstance && isOverSourceElement();
 
         clearState();
 
-        if (target != null && target.getContext() instanceof DevContext devContext) {
+        if (targetWindowInstance != null && targetWindowInstance.getContext() instanceof DevContext devContext) {
             commandManager.executeCommand(commandLine, devContext);
             return;
         }
@@ -132,18 +135,17 @@ public class CommandDragBranch extends BranchPackage {
 
     private void clearState() {
 
-        if (ghost != null)
+        if (ghostMenuInstance != null)
             closeGhost();
 
         this.draggedCommandLine = null;
         this.draggedLabel = null;
-        this.sourceWindow = null;
-        this.sourceElement = null;
+        this.sourceWindowInstance = null;
+        this.sourceElementInstance = null;
     }
 
     // Targets \\
 
-    // Hovered windows run highest first, so the first OS window is the one on top under the cursor
     private WindowInstance resolveHoveredOsWindow() {
 
         ObjectArrayList<WindowInstance> hoveredWindows = windowManager.getHoveredWindows();
@@ -155,7 +157,6 @@ public class CommandDragBranch extends BranchPackage {
         return null;
     }
 
-    // The topmost hovered window a context runs in — a tab's content above its own chrome
     private WindowInstance resolveHoveredContentWindow() {
 
         ObjectArrayList<WindowInstance> hoveredWindows = windowManager.getHoveredWindows();
@@ -169,12 +170,12 @@ public class CommandDragBranch extends BranchPackage {
 
     private boolean isOverSourceElement() {
 
-        float x = inputManager.getHoverMouseX(sourceWindow);
-        float y = inputManager.getHoverMouseY(sourceWindow);
+        float x = inputManager.getHoverMouseX(sourceWindowInstance);
+        float y = inputManager.getHoverMouseY(sourceWindowInstance);
 
-        return x >= sourceElement.getComputedLeft()
-                && x <= sourceElement.getComputedLeft() + sourceElement.getComputedW()
-                && y >= sourceElement.getComputedTop()
-                && y <= sourceElement.getComputedTop() + sourceElement.getComputedH();
+        return x >= sourceElementInstance.getComputedLeft()
+                && x <= sourceElementInstance.getComputedLeft() + sourceElementInstance.getComputedW()
+                && y >= sourceElementInstance.getComputedTop()
+                && y <= sourceElementInstance.getComputedTop() + sourceElementInstance.getComputedH();
     }
 }

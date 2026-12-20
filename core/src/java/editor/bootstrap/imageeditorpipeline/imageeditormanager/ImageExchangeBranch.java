@@ -18,6 +18,7 @@ import application.bootstrap.shaderpipeline.texturemanager.TextureBakeUtility;
 import application.bootstrap.shaderpipeline.texturemanager.TextureCompressionScratchStruct;
 import application.bootstrap.shaderpipeline.texturemanager.TextureManager;
 import editor.bootstrap.filemenupipeline.util.WorkspaceUtility;
+import editor.bootstrap.imageeditorpipeline.ImageEditorSetting;
 import editor.bootstrap.imageeditorpipeline.imageproject.ImageProjectInstance;
 import editor.runtime.EditorSetting;
 import engine.root.BranchPackage;
@@ -52,37 +53,36 @@ class ImageExchangeBranch extends BranchPackage {
     private File bakeRoot;
 
     // Scratch
-    private TextureCompressionScratchStruct compressionScratch;
+    private TextureCompressionScratchStruct textureCompressionScratchStruct;
     private ObjectArrayList<File> fileScratch;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
 
         // Directory
-        this.exportRoot = WorkspaceUtility.resolveFolder(internal.path, EditorSetting.IMAGE_EXPORT_DIRECTORY);
+        this.exportRoot = WorkspaceUtility.resolveFolder(internal.path, ImageEditorSetting.IMAGE_EXPORT_DIRECTORY);
         this.textureRoot = new File(EngineSetting.BLOCK_TEXTURE_PATH);
         this.bakeRoot = new File(ShaderSetting.BAKED_TEXTURE_PATH);
 
         // Scratch
-        this.compressionScratch = new TextureCompressionScratchStruct();
+        this.textureCompressionScratchStruct = new TextureCompressionScratchStruct();
         this.fileScratch = new ObjectArrayList<>();
     }
 
     @Override
     protected void get() {
+
         this.imageManager = get(ImageManager.class);
         this.textureManager = get(TextureManager.class);
     }
 
     // Export \\
 
-    // Every map the image holds written as a PNG, any it wrote before cleared first; how many were written, or -1 when
-    // one could not be
-    int export(ImageProjectInstance project) {
+    int export(ImageProjectInstance imageProjectInstance) {
 
-        File folder = resolveExportFolder(project.getImageName());
+        File folder = resolveExportFolder(imageProjectInstance.getImageName());
 
         clearExports(folder);
         folder.mkdirs();
@@ -91,12 +91,15 @@ class ImageExchangeBranch extends BranchPackage {
 
         for (ImageMap map : ImageMap.VALUES) {
 
-            ImageDocumentInstance document = map == ImageMap.ALBEDO ? project.getComposite() : project.getMap(map);
+            ImageDocumentInstance imageDocumentInstance =
+                    map == ImageMap.ALBEDO ? imageProjectInstance.getComposite() : imageProjectInstance.getMap(map);
 
-            if (document == null)
+            if (imageDocumentInstance == null)
                 continue;
 
-            if (!imageManager.writeImage(resolveExportFile(folder, project.getImageName(), map), document.getPixmap()))
+            if (!imageManager
+                    .writeImage(resolveExportFile(folder, imageProjectInstance.getImageName(), map),
+                    imageDocumentInstance.getPixmap()))
                 return EngineSetting.INDEX_NOT_FOUND;
 
             written++;
@@ -107,35 +110,30 @@ class ImageExchangeBranch extends BranchPackage {
 
     // Import \\
 
-    // Whether the image has exported maps waiting to be imported
     boolean hasExports(String imageName) {
         return hasMaps(resolveExportFolder(imageName));
     }
 
-    // Whether a folder holds exported maps waiting to be imported
     boolean hasMaps(File folder) {
 
         collectExports(folder, fileScratch);
+
         return !fileScratch.isEmpty();
     }
 
-    // Whether a pack names a folder of the game's textures
     boolean isPack(String packName) {
         return !packName.isEmpty() && new File(textureRoot, packName).isDirectory();
     }
 
-    // Whether a name can be a tile's: a file name with no separator in it, which splits a tile's name from its alias
     boolean isTileName(String tileName) {
         return FileUtility.isValidFileName(tileName, EditorSetting.NAME_INPUT_MAX_LENGTH)
-                && !tileName.contains(EditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR);
+                && !tileName.contains(ImageEditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR);
     }
 
-    // A folder's exported maps a texture alias takes laid into the pack as the tile and baked, then cleared from the
-    // workspace; null when it imported, else why it could not
     String importMaps(File folder, String packName, String tileName) {
 
         File packFolder = new File(textureRoot, packName);
-        AliasLibraryStruct library = textureManager.getAliasLibrary();
+        AliasLibraryStruct aliasLibraryStruct = textureManager.getAliasLibrary();
 
         collectExports(folder, fileScratch);
         clearTileSources(packFolder, tileName);
@@ -146,47 +144,50 @@ class ImageExchangeBranch extends BranchPackage {
                 File file = fileScratch.get(i);
                 String suffix = toSuffix(file);
 
-                if (library.findAlias(suffix) != null)
+                if (aliasLibraryStruct.findAlias(suffix) != null)
                     Files.copy(file.toPath(), new File(packFolder, toFileName(tileName, suffix)).toPath(),
                             StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
-            return EditorSetting.IMAGE_IMPORT_MESSAGE_NOT_COPIED + e.getMessage();
+            return ImageEditorSetting.IMAGE_IMPORT_MESSAGE_NOT_COPIED + e.getMessage();
         }
 
         String textureName = TextureBakeUtility.toTileName(packName, tileName);
-        TextureSourceStruct source = TextureBakeUtility.collectTileSource(textureRoot, textureName, library);
+        TextureSourceStruct textureSourceStruct =
+                TextureBakeUtility.collectTileSource(textureRoot, textureName, aliasLibraryStruct);
 
-        if (source.getSourceCount() == 0)
-            return EditorSetting.IMAGE_IMPORT_MESSAGE_NO_MAPS;
+        if (textureSourceStruct.getSourceCount() == 0)
+            return ImageEditorSetting.IMAGE_IMPORT_MESSAGE_NO_MAPS;
 
-        bake(textureName, source, library);
+        bake(textureName, textureSourceStruct, aliasLibraryStruct);
         clearExports(folder);
 
         return null;
     }
 
-    // The tile baked from its images and written where the game streams it, and shown at once
-    private void bake(String textureName, TextureSourceStruct source, AliasLibraryStruct library) {
+    private void bake(
+            String textureName,
+            TextureSourceStruct textureSourceStruct,
+            AliasLibraryStruct aliasLibraryStruct) {
 
-        BufferedImage[] images = new BufferedImage[source.getSourceCount()];
-        AliasStruct[] aliases = new AliasStruct[source.getSourceCount()];
+        BufferedImage[] images = new BufferedImage[textureSourceStruct.getSourceCount()];
+        AliasStruct[] aliases = new AliasStruct[textureSourceStruct.getSourceCount()];
 
         for (int i = 0; i < images.length; i++) {
-            images[i] = TextureBakeUtility.readImage(source.getFile(i));
-            aliases[i] = source.getAlias(i);
+            images[i] = TextureBakeUtility.readImage(textureSourceStruct.getFile(i));
+            aliases[i] = textureSourceStruct.getAlias(i);
         }
 
-        TextureBakeStruct bake = TextureBakeUtility.bakeImages(
+        TextureBakeStruct textureBakeStruct = TextureBakeUtility.bakeImages(
                 textureName,
                 images,
                 aliases,
-                library,
-                TextureBakeUtility.computeChecksum(source),
-                compressionScratch);
+                aliasLibraryStruct,
+                TextureBakeUtility.computeChecksum(textureSourceStruct),
+                textureCompressionScratchStruct);
 
-        TextureBakeUtility.writeBake(bakeRoot, bake);
-        textureManager.applyTileBake(bake);
+        TextureBakeUtility.writeBake(bakeRoot, textureBakeStruct);
+        textureManager.applyTileBake(textureBakeStruct);
     }
 
     // Files \\
@@ -200,15 +201,15 @@ class ImageExchangeBranch extends BranchPackage {
     }
 
     private static String toFileName(String stem, String suffix) {
-        return stem + EditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR + suffix + EditorSetting.IMAGE_EXPORT_EXTENSION;
+        return stem + ImageEditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR + suffix
+                + ImageEditorSetting.IMAGE_EXPORT_EXTENSION;
     }
 
-    // The suffix after an exported PNG's last separator, the map it holds
     private static String toSuffix(File file) {
 
         String name = FileUtility.getFileName(file);
 
-        return name.substring(name.lastIndexOf(EditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR) + 1);
+        return name.substring(name.lastIndexOf(ImageEditorSetting.IMAGE_IMPORT_ALIAS_SEPARATOR) + 1);
     }
 
     private void collectExports(File folder, ObjectArrayList<File> out) {
@@ -219,7 +220,6 @@ class ImageExchangeBranch extends BranchPackage {
             out.addAll(FileUtility.collectFilesShallow(folder, EngineSetting.TEXTURE_FILE_EXTENSIONS));
     }
 
-    // Every PNG an earlier export left in the folder removed, and the folder with them once it is empty
     private void clearExports(File folder) {
 
         collectExports(folder, fileScratch);
@@ -233,7 +233,6 @@ class ImageExchangeBranch extends BranchPackage {
             folder.delete();
     }
 
-    // The tile's images already in the pack removed, so a map the new import does not bring is not kept from before
     private void clearTileSources(File packFolder, String tileName) {
 
         ObjectArrayList<File> files = FileUtility.collectFilesShallow(

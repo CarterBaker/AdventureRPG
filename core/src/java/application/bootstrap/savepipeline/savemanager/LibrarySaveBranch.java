@@ -13,18 +13,16 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 class LibrarySaveBranch extends BranchPackage {
 
     /*
-     * The libraries a player keeps in their saves, for SaveManager, each a
-     * folder under the saves. An entry is one file named by its resource
-     * name, kept at the top of its library's folder; a library may keep
-     * files of other kinds beside its entries (a design's picture and its
-     * bake), written into the folder named here. An entry that cannot be read
-     * is passed over, and writing one never stops the game.
+     * The libraries a player keeps in their saves, for SaveManager, each a folder under the saves. An entry is one file
+     * named by its resource name, kept at the top of its library's folder; a library may keep files of other kinds
+     * beside its entries (a design's picture and its bake), written into the folder named here. An entry that cannot be
+     * read is passed over, and writing one never stops the game.
      */
 
     // Directory
     private File[] library2Directory;
 
-    // Base \\
+    // Internal \\
 
     @Override
     protected void create() {
@@ -39,7 +37,6 @@ class LibrarySaveBranch extends BranchPackage {
 
     // Read \\
 
-    // Every entry a library keeps, by resource name, sorted
     ObjectArrayList<String> list(SaveLibrary library) {
 
         File directory = resolveDirectory(library);
@@ -62,7 +59,6 @@ class LibrarySaveBranch extends BranchPackage {
         return resolveFile(library, name).isFile();
     }
 
-    // An entry as it is kept, null when the library holds none of the name or it cannot be read
     ArpgObjectStruct read(SaveLibrary library, String name) {
 
         File file = resolveFile(library, name);
